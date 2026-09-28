@@ -365,6 +365,106 @@ provider calls. Inspect `validation-01-verification-report.png`,
 `validation-04-segments-stale.png` in that ignored folder for visual evidence;
 `validation-05-fixture-restored-stale.png` shows the final replayable source state.
 
+## Paused workflow review and installed-source absence decisions
+
+This later isolated trial uses the same app, worker, personal recipe Git store and
+loopback provider. It adds only a fictional installed Mongo source collection,
+`dmw_research_trial.research_trial_import_source`, separate from `RG_raw`. To
+repeat it with fresh thread and recipe IDs, leave shared Mongo and main app
+3012 running, then use only the trial helper:
+
+```powershell
+.venv\Scripts\python.exe -m scripts.research_trial stop
+.venv\Scripts\python.exe -m scripts.research_trial setup
+.venv\Scripts\python.exe -m scripts.research_trial source-fixture --phase full
+.venv\Scripts\python.exe -m scripts.research_trial reset-replies --scenario human-gate
+.venv\Scripts\python.exe -m scripts.research_trial start
+.venv\Scripts\python.exe -m scripts.research_trial accounts
+```
+
+The ignored browser drivers share one receipt. For an automated repeat after
+resetting replies, give both a new receipt path so earlier evidence remains
+intact:
+
+```powershell
+$env:RESEARCH_TRIAL_RECEIPT = ".local/research-trial/gate-absence-$(Get-Date -Format yyyyMMddHHmmss).json"
+node .local/research-trial/browser-import-absence.cjs
+node .local/research-trial/browser-human-gate.cjs
+Remove-Item Env:RESEARCH_TRIAL_RECEIPT
+```
+
+In **Sources → Import sources**, select **Fictional trial source** under
+**Configured MongoDB source**, then **Start full capture**. Once terminal,
+**Open generation review**, inspect the three fictional records and **Activate
+reviewed import**. After that activation, run `source-fixture --phase missing`:
+it removes Bea and Cleo only from the separate fictional connector collection.
+Start another full capture and open its generation review. The two
+**unresolved absence** rows show **Prior source text** and **Current source
+text**, with no proposed upstream text. Enter a distinct **Reason for
+decision** for each, choose **Keep in current corpus** for Bea and **Exclude
+from current corpus** for Cleo. Activation stays disabled while either row is
+unresolved. An attempt to activate with the old preview hash is rejected;
+activate only after both decisions produce the new hash. The sealed import's
+record detail retains each exact prior source revision after activation. Run
+`source-fixture --phase full` afterward to restore the fictional connector for
+future trials; this does not reactivate excluded Cleo in the reviewed corpus.
+
+For the human gate, start a **Datamodel discussion** from Alice (`99993101`)
+and add Bob (`99993102`). Save an intent beginning `D2 human-gate continuation
+trial:`. In **Workflow and prompts**, choose **CQ & SHACL → Use workflow**,
+check **Pause for review after this step** on the plan and model nodes, assign
+a fresh personal recipe ID, **Validate recipe**, then **Save and use revision**.
+Reload to check the saved selection. Under **Run workflow**, choose the local
+fixture connection and model, **Preview inputs**, and submit that exact preview
+hash. After the plan succeeds, **Review paused step** shows its frozen source,
+output and checkpoint; reload and restart only the trial services to confirm
+the same gate persists. **Continue workflow** resumes the same attempt through
+TBox, ABox, SHACL and model without rerunning the plan. The terminal model gate
+still has no model review decision or draft approval; continue it to produce a
+normal draft that requires its own **Mark reviewed** decision.
+
+Start a second fresh thread with intent prefix `D2 human-gate changes trial:`
+and a saved **CQ & SHACL** recipe gated only after plan. At its plan gate,
+enter a reason and **Request changes**. The thread returns to needs-input with
+the checkpoint and reason in history, and no suffix provider call. Another
+trial account cannot read the paused review or submit a decision.
+
+| Result | Exact saved identity |
+| --- | --- |
+| Continued [thread](http://127.0.0.1:3013/app?view=threads&thread=thread_5df37e8f5fb740a58c31045a20bf12ba) | Recipe commit `96b28ddf253da4befe12d9d1d74d5a819f9d1b0f`; preview/frozen envelope `71be990d27546241ac59a59530663e113559ec862a31800578d1601d75d6a264`; plan checkpoint `9ac9eb66e214b8e38ce3e5c8ba407fb10a5ba4ead901a2cd8f800cc44c4e867b`; model checkpoint `5856eb81b25d2f2b46e3e6f20da98b2c69b9d29f2f899077912c6eea9e88c402`. |
+| Changes-requested [thread](http://127.0.0.1:3013/app?view=threads&thread=thread_3c63de55f5c543d19bbd942aedd22ad7) | Recipe commit `616bfcce05094133215b37b38c27557b4556c41f`; preview/frozen envelope `38e1b812e712588b53580a089ae0a06c9997e2d17257912787520c3cf8430de4`; one plan checkpoint and a saved reason, with no later provider reply. |
+| Installed-source refresh | Initial scan `b98ed9d4d4e43729bb03c586ed01027c129ac6aecaf327b578cb398dca7c462f`; missing-member scan `f95c97eab9f1c282d8370310e1d9c210325b93439205a870917120dab78e5dd2`; old preview `cc88bab5657f75f58c6fd27b1b2b409c2089efc9a9620c3723db596d319aae6f` rejected; activated preview `2e3cdd380624855b053950685853cce948f45c763923a8dc58706874425c38e5`. |
+
+The maintained-UI trial passed on 2026-09-28 with **6/6 loopback replies,
+zero paid calls and no browser errors**. A full trial-service/worker restart
+between the first checkpoint and continuation did not replay the plan. The
+five checkpoint leaves extend one frozen attempt, and continuing the terminal
+gate made zero calls. The second thread's changes request consumed no call.
+The absence decisions changed the preview hash twice; old-hash activation
+returned 409, fresh all-resolved activation kept Bea and excluded Cleo, and
+both decision receipts pin their prior `DocumentRef`. The fictional source
+collection was restored without editing `RG_raw`; earlier research, CQ,
+artifact and report threads remain readable. This is review of fictional
+evidence and workflow behavior, not approval of historical interpretation,
+ontology quality or a model publication.
+
+The exact ignored receipt is
+`.local/research-trial/browser-human-gate-absence-receipt.json`. The paired
+`browser-import-absence.cjs` and `browser-human-gate.cjs` drivers use the
+maintained UI; `verify-gate-absence.py` independently recomputes frozen hashes
+and audits saved checkpoints and import records through read-only calls.
+Screenshots `gate-absence-01-initial-activated.png` through
+`gate-absence-04-activated.png` show the import review, and
+`gate-absence-01-plan-paused.png` through `gate-absence-04-changes-request.png`
+show the two gates and final draft. All are under ignored `.local/research-trial`.
+Those paused-card images precede a small presentation change that abbreviates
+visible source revision labels and calls the optional/required input **Review
+note (required for changes)**; the exact references still expand in **Inspect
+source revisions**. That presentation change passed 45 focused UI tests and
+TypeScript checking without another generation call. The independent audit
+confirmed all ten prior trial threads and unchanged Alice/Bob `RG_raw` rows;
+main app 3012 returned HTTP 200 after its frontend-only refresh.
+
 ## Earlier checks with Core and local providers
 
 The first **real-source** conversation is now available in the

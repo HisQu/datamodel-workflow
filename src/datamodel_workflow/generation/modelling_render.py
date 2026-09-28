@@ -8,7 +8,9 @@ from gta.completion import Message
 from pydantic import BaseModel
 
 from .engine import format_annotation_example
+from .context import AnnotationDraft
 from .modelling_inputs import ModellingInput, PreparedModellingRun, StageProposal
+from .modelling_results import ModellingStageResult
 from .pipelines import resolve_installed_pipeline
 from .prompts import PREPARED_CQS, PromptSet, PromptStage, prepare_prompt, render_messages
 from .stages.artifacts import ABoxProposal, ModelCompletionProposal, SHACLProposal, TBoxProposal
@@ -115,6 +117,56 @@ def _initial_artifacts(
     if inputs.selected_cqs is not None:
         artifacts[PREPARED_CQS] = inputs.selected_cqs.proposal
     return artifacts
+
+
+def modelling_execution_units(
+    prepared: PreparedModellingRun, stages: tuple[PromptStage, ...],
+) -> tuple[tuple[PromptStage, str | None], ...]:
+    """Expand per-source annotation work in the frozen recipe order."""
+    units: list[tuple[PromptStage, str | None]] = []
+    for stage in stages:
+        if stage.parser == "annotation":
+            units.extend((stage, source.source_id) for source in prepared.inputs.sources)
+        else:
+            units.append((stage, None))
+    return tuple(units)
+
+
+def remember_modelling_result(
+    prepared: PreparedModellingRun, stage: PromptStage,
+    result: ModellingStageResult, results: list[ModellingStageResult],
+    artifacts: dict[str, StageProposal | list[dict[str, object]]],
+    values: dict[str, str],
+) -> PlanProposal | None:
+    """Record one successful result and expose completed stage output to consumers."""
+    if not result.report.valid or result.proposal is None:
+        raise ValueError("only a complete valid result can feed later stages")
+    results.append(result)
+    output: StageProposal | list[dict[str, object]]
+    if stage.parser == "annotation":
+        source_results = [item for item in results if item.stage_id == stage.id]
+        if len(source_results) < len(prepared.inputs.sources):
+            return None
+        annotations: list[dict[str, object]] = []
+        for source, item in zip(prepared.inputs.sources, source_results, strict=True):
+            if item.source_id != source.source_id or not isinstance(item.proposal, AnnotationDraft):
+                raise ValueError("completed annotation source differs from frozen order")
+            annotations.append({
+                "source_id": source.source_id,
+                "document": source.document.model_dump(mode="json"),
+                "annotation": item.proposal.model_dump(mode="json"),
+            })
+        output = annotations
+    else:
+        if isinstance(result.proposal, AnnotationDraft):
+            raise ValueError("non-annotation stage returned an annotation draft")
+        output = result.proposal
+    artifacts[stage.id] = output
+    values[f"stage.{stage.id}.output"] = (
+        json.dumps(output, ensure_ascii=False) if isinstance(output, list)
+        else output.model_dump_json()
+    )
+    return output if isinstance(output, PlanProposal) else None
 
 
 def first_modelling_stage_messages(

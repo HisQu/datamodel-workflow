@@ -63,13 +63,76 @@ def test_trial_environments_are_isolated_and_frontend_has_no_secret(monkeypatch,
     backend = research_trial._environment()
     frontend = research_trial._frontend_environment()
     assert backend["MONGO_DB"] == "dmw_research_trial"
+    assert backend["CORPUS_SOURCE_TRIAL_URI"] == "mongodb://127.0.0.1:27027"
     assert backend["KISSKI_BASE_URL"] == "http://127.0.0.1:8023/v1"
     assert backend["APPDATA"] == frontend["APPDATA"] == str(tmp_path / "config")
     assert backend["XDG_CACHE_HOME"] == frontend["XDG_CACHE_HOME"] == str(tmp_path / "cache")
     assert backend["TEMP"] == frontend["TEMP"] == str(tmp_path / "tmp")
     assert "OPENAI_API_KEY" not in backend
     assert "OPENAI_API_KEY" not in frontend
-    assert "MONGO_URI" not in frontend and "DMW_CONNECTION_KEYRING" not in frontend
+    assert "MONGO_URI" not in frontend and "CORPUS_SOURCE_TRIAL_URI" not in frontend
+    assert "DMW_CONNECTION_KEYRING" not in frontend
+    connection, = research_trial._settings("a" * 40).project.corpus_imports.connections
+    assert (connection.database, connection.collection, connection.source_id) == (
+        "dmw_research_trial", "research_trial_import_source", "research-trial-installed",
+    )
+    assert connection.uri_env == "CORPUS_SOURCE_TRIAL_URI"
+
+
+def test_fictional_source_fixture_changes_only_named_collection(monkeypatch, tmp_path):
+    monkeypatch.setattr(research_trial, "RUNTIME", tmp_path)
+    (tmp_path / "project.yaml").write_text("trial", encoding="utf-8")
+    rows: dict[str, dict] = {}
+
+    class Cursor:
+        def limit(self, count):
+            return list(rows.values())[:count]
+
+    class Collection:
+        def find(self, query, projection):
+            assert query == {} and projection == {"_id": 0}
+            return Cursor()
+
+        def replace_one(self, query, row, *, upsert):
+            assert upsert and query == {"id": row["id"]}
+            rows[row["id"]] = dict(row)
+
+        def delete_one(self, query):
+            del rows[query["id"]]
+
+    class Database:
+        def __getitem__(self, name):
+            assert name == "research_trial_import_source"
+            return Collection()
+
+    class Client:
+        admin = type("Admin", (), {"command": lambda self, command: command == "ping"})()
+
+        def __init__(self, uri, *, serverSelectionTimeoutMS):
+            assert uri == "mongodb://127.0.0.1:27027"
+            assert serverSelectionTimeoutMS == 3000
+
+        def __getitem__(self, name):
+            assert name == "dmw_research_trial"
+            return Database()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(research_trial, "MongoClient", Client)
+    with pytest.raises(RuntimeError, match="Stage the full"):
+        research_trial.source_fixture("missing")
+    research_trial.source_fixture("full")
+    assert set(rows) == {row["id"] for row in research_trial.IMPORT_ROWS}
+    research_trial.source_fixture("missing")
+    assert set(rows) == {"trial-import-a"}
+    rows["unexpected"] = {"id": "unexpected", "text": "different"}
+    with pytest.raises(RuntimeError, match="refusing edits"):
+        research_trial.source_fixture("full")
+    assert set(rows) == {"trial-import-a", "unexpected"}
+    del rows["unexpected"]
+    research_trial.source_fixture("full")
+    assert set(rows) == {row["id"] for row in research_trial.IMPORT_ROWS}
 
 
 @pytest.mark.integration
@@ -276,3 +339,52 @@ def test_verification_assessment_sequence_cites_bound_failure(tmp_path):
                 "verification-assessment", index + 1,
             )
         assert call(prompt(8, "ai_review", "D2 assessment trial:"))[0] == 409
+
+
+@pytest.mark.integration
+def test_human_gate_sequence_resumes_without_replaying_provider_prefix(tmp_path):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "human-gate", "step": 0}), encoding="utf-8")
+    sources = fixture_sources()
+    blocks = {
+        "plan": "Exact selected source revisions and segment offsets:\n" + json.dumps(sources),
+        "part": "Sources: " + json.dumps(sources),
+    }
+    contracts = {
+        "plan": ("Research intent:", "PlanProposal"),
+        "tbox": ("Propose only TBox declarations", "TBoxProposal"),
+        "abox": ("Propose only source-grounded ABox assertions", "ABoxProposal"),
+        "shacl": ("Propose only owned SHACL shapes", "SHACLProposal"),
+        "model": ("Complete the bound ontology proposal", "ModelCompletionProposal"),
+    }
+    upstream = {1: ("plan",), 2: ("plan", "tbox"),
+                3: ("plan", "tbox", "abox"),
+                4: ("plan", "tbox", "abox", "shacl")}
+
+    def prompt(index: int) -> str:
+        kind, marker, _ = research_trial_provider.HUMAN_GATE_STEPS[index]
+        return "\n".join((
+            *contracts[kind], marker,
+            blocks["plan" if kind == "plan" else "part"],
+            *(f"Bound {port} proposal:" for port in upstream.get(index, ())),
+        ))
+
+    with running_provider(cursor) as (server, call):
+        first = call(prompt(0))
+        assert first[0] == 200
+        assert server.step == 1
+        assert call(prompt(0))[0] == 409
+        assert server.step == 1
+    with running_provider(cursor) as (server, call):
+        assert server.step == 1
+        for index in range(1, len(research_trial_provider.HUMAN_GATE_STEPS)):
+            response = call(prompt(index))
+            assert response[0] == 200
+            proposal = json.loads(response[1]["choices"][0]["message"]["content"])
+            if index == 4:
+                assert set(proposal) == {"summary", "queries"}
+            if index == 5:
+                assert "questions" in proposal
+            assert server.step == index + 1
+        assert call(prompt(5))[0] == 409
+    assert research_trial_provider.load_cursor(cursor) == ("human-gate", 6)

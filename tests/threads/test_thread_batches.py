@@ -27,7 +27,7 @@ from src.datamodel_workflow.text_references import document_reference, segment_r
 from src.datamodel_workflow.threads.acceptance import AcceptanceService
 from src.datamodel_workflow.threads.batches import BatchService
 from src.datamodel_workflow.threads.models import ModellingDraftRef, ThreadCreate, ThreadScope
-from src.datamodel_workflow.threads.queue import WorkerPolicy
+from src.datamodel_workflow.threads.config import WorkerPolicy
 from src.datamodel_workflow.threads.repository import ThreadRepository
 from src.datamodel_workflow.threads.service import ThreadService
 from src.datamodel_workflow.threads.worker import ThreadWorker

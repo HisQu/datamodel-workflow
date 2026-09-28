@@ -10,7 +10,17 @@ from ..datamodel_snapshots.models import SourceRequest
 from ..extraction.config import ExtractionConfig
 from ..knowledge.config import KnowledgeConfig
 from ..projects.context import SourcePath, StableId
-from .queue import WorkerPolicy
+from .models import FrozenModel
+
+
+class WorkerPolicy(FrozenModel):
+    concurrency: int = Field(default=4, ge=1, le=32)
+    interactive_burst: int = Field(default=4, ge=1, le=100)
+    poll_seconds: float = Field(default=0.5, gt=0, le=30)
+    run_timeout_seconds: float = Field(default=300.0, gt=0, le=3600)
+    rate_limit_delay_seconds: float = Field(default=30.0, gt=0, le=3600)
+    rate_limit_deadline_seconds: float = Field(default=600.0, gt=0, le=86400)
+    max_rate_limit_deferrals: int = Field(default=3, ge=0, le=20)
 
 
 class ModellingConfig(BaseModel):

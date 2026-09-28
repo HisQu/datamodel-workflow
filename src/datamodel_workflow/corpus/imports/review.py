@@ -109,14 +109,16 @@ class ImportReviewer:
                     review["rows"][-1]["document_id"]
                     if review.get("rows_truncated") and review["rows"] else None
                 )}
-            return {**review, "state": "activated",
+            rows = [self._activated_absence_row(row) for row in review["rows"]]
+            return {**review, "rows": rows, "state": "activated",
                     "created_at": utc_timestamp(review["created_at"]),
                     "retrieved_at": utc_timestamp(review["retrieved_at"])}
         scope = CorpusScope(manifest["project_id"], manifest["corpus_id"])
         source_state = await self.sources.find_one({"_id": manifest["source_key"]})
         active = source_state["active_manifest_id"] if source_state else None
         counts = {name: 0 for name in (
-            "added", "changed", "unchanged", "conflict", "unresolved_removal",
+            "added", "changed", "unchanged", "conflict",
+            "unresolved_removal", "kept_absent", "excluded_absent",
         )}
         version: int | None = None
         async for page in self.journal.pages(manifest):
@@ -133,13 +135,12 @@ class ImportReviewer:
                     active != manifest["expected_source_manifest_id"],
                 )
                 counts[status] += 1
-        counts["unresolved_removal"] = await self.corpus.generations.members.count_documents({
-            "project_id": scope.project_id, "corpus_id": scope.corpus_id,
-            "source_key": manifest["source_key"], "generation_id": manifest["_id"],
-            "unverified_absence": True,
-        })
+        counts["unresolved_removal"] = manifest.get("unresolved_removals", 0)
+        counts["kept_absent"] = manifest.get("kept_absent", 0)
+        counts["excluded_absent"] = manifest.get("excluded_absent", 0)
         if version is None:
             version = await self.corpus.visibility_version(scope)
+        counts["conflict"] += await self._stale_absence_count(manifest, scope, version)
         if await self.corpus.visibility_version(scope) != version:
             raise SourceConflict("corpus changed during generation review", None)
         digest = self._generation_digest(manifest, active, version)
@@ -165,7 +166,54 @@ class ImportReviewer:
 
     @staticmethod
     def _generation_digest(manifest: Row, active: str | None, version: int) -> str:
-        return _digest((manifest["fingerprint"], manifest["page_digest"], active, version))
+        facts = (manifest["fingerprint"], manifest["page_digest"], active, version)
+        decision_digest = manifest.get("decision_digest")
+        return _digest((*facts, decision_digest) if decision_digest else facts)
+
+    async def _stale_absence_count(self, manifest: Row, scope: CorpusScope,
+                                   version: int) -> int:
+        query = {
+            "project_id": scope.project_id, "corpus_id": scope.corpus_id,
+            "source_key": manifest["source_key"], "generation_id": manifest["_id"],
+            "unverified_absence": True, "absence_decision": {"$exists": True},
+        }
+        cursor = self.corpus.generations.members.find(query, {
+            "document_id": 1, "absence_decision.reviewed_document": 1,
+        })
+        stale = 0
+        batch: list[Row] = []
+
+        async def compare() -> int:
+            observed, current = await self.corpus.current_many_with_version(
+                scope, tuple(row["document_id"] for row in batch),
+            )
+            if observed != version:
+                raise SourceConflict("corpus changed during generation review", None)
+            return sum(
+                (current[row["document_id"]].document.model_dump()
+                 if row["document_id"] in current else None)
+                != row["absence_decision"]["reviewed_document"]
+                for row in batch
+            )
+
+        async for member in cursor:
+            batch.append(member)
+            if len(batch) == 100:
+                stale += await compare()
+                batch.clear()
+        if batch:
+            stale += await compare()
+        return stale
+
+    @staticmethod
+    def _activated_absence_row(row: Row) -> Row:
+        if row["status"] not in {"kept_absent", "excluded_absent"}:
+            return row
+        reviewed = row["absence_decision"]["reviewed_document"]
+        return {**row, "current_revision": (
+            (reviewed["revision"] if reviewed else row["revision"])
+            if row["status"] == "kept_absent" else None
+        )}
 
     async def generation_rows(
         self, scope: CorpusScope, owner_id: str, import_id: str, *,
@@ -216,8 +264,7 @@ class ImportReviewer:
             raise RuntimeError("sealed generation page is missing")
         staged = {(page["_id"], item["document_id"]): item
                   for page in pages for item in page["rows"]}
-        ids = tuple(member["document_id"] for member in selected
-                    if not member.get("unverified_absence"))
+        ids = tuple(member["document_id"] for member in selected)
         if version is not None:
             observed, current = await self.corpus.current_many_with_version(scope, ids)
             if observed != version:
@@ -238,9 +285,21 @@ class ImportReviewer:
                         current: dict[str, Any], activated: bool, source_key: str,
                         source_changed: bool) -> Row:
         if member.get("unverified_absence"):
+            decision = member.get("absence_decision")
+            status = ({"keep": "kept_absent", "exclude": "excluded_absent"}[
+                decision["action"]] if decision else "unresolved_removal")
+            actual = current.get(member["document_id"])
+            actual_document = actual.document.model_dump() if actual else None
+            if decision and not activated and actual_document != decision["reviewed_document"]:
+                status = "conflict"
             return {"document_id": member["document_id"], "revision": member["revision"],
-                    "current_revision": member["revision"], "status": "unresolved_removal",
-                    "row_locator": member["row_locator"]}
+                    "current_revision": (
+                        (decision["reviewed_document"] or member).get("revision")
+                        if activated and decision and decision["action"] == "keep" else
+                        None if activated else actual.document.revision if actual else None
+                    ),
+                    "status": status,
+                    "row_locator": member["row_locator"], "absence_decision": decision}
         item = staged.get((member["page_import_id"], member["document_id"]))
         if item is None or item["revision"] != member["revision"]:
             raise RuntimeError("sealed generation row is missing")
@@ -272,10 +331,31 @@ class ImportReviewer:
             member = await self.corpus.generations.members.find_one({
                 "project_id": scope.project_id, "corpus_id": scope.corpus_id,
                 "source_key": manifest["source_key"], "generation_id": import_id,
-                "document_id": document_id, "disposition": "present",
+                "document_id": document_id,
             })
-            if member is None or member.get("unverified_absence"):
+            if member is None:
                 raise LookupError("record not found in import")
+            if member.get("unverified_absence"):
+                prior = await self.corpus.read_revision(
+                    scope, document_id, member["revision"],
+                )
+                if prior is None:
+                    raise RuntimeError("prior imported source revision is missing")
+                decision = member.get("absence_decision")
+                reviewed = decision.get("reviewed_document") if decision else None
+                current = (await self.corpus.read_revision(
+                    scope, document_id, reviewed["revision"] if reviewed else member["revision"],
+                ) if activated and decision and decision["action"] == "keep"
+                           else None if activated else await self.corpus.current(scope, document_id))
+                return {
+                    "document_id": document_id, "row_locator": member["row_locator"],
+                    "metadata": {}, "proposed": None,
+                    "current": {"document": current.document.model_dump(),
+                                "sections": list(current.sections)} if current else None,
+                    "base": {"document": prior.document.model_dump(),
+                             "sections": list(prior.sections)},
+                    "absence_decision": decision,
+                }
             manifest = await self.manifest(scope, owner_id, member["page_import_id"])
         item = next((row for row in manifest["rows"] if row["document_id"] == document_id), None)
         if item is None:

@@ -18,7 +18,7 @@ Status = Literal[
 _TRANSITIONS: dict[str, frozenset[str]] = {
     "queued": frozenset({"running", "cancelled"}),
     "running": frozenset({"queued", "needs_review", "needs_input", "failed", "cancelled"}),
-    "needs_review": frozenset({"queued", "discarded", "cancelled"}),
+    "needs_review": frozenset({"queued", "needs_input", "discarded", "cancelled"}),
     "needs_input": frozenset({"queued", "discarded", "cancelled"}),
     "failed": frozenset({"queued", "discarded", "cancelled"}),
     "accepted": frozenset(),

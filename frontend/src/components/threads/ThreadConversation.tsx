@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AssessedArtifact, isArtifactDraft, isReportDraft, isReviewArtifactKind, selectedArtifactStage, selectedReportStage,
-  sourceDocumentsForDraft, Thread, ThreadItem, VerificationArtifact } from "../../threads/types";
+  sourceDocumentsForDraft, StageCheckpoint, Thread, ThreadItem, VerificationArtifact } from "../../threads/types";
 import { getThreadWorkspace, threadWorkspaceGeneration, updateThreadWorkspace } from "../../threads/workspaceMemory";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
@@ -9,6 +9,7 @@ import ModelDraftReview from "./ModelDraftReview";
 import CQDraftReview from "./CQDraftReview";
 import ArtifactDraftReview from "./ArtifactDraftReview";
 import ReportDraftReview from "./ReportDraftReview";
+import { StageOutput } from "./StageReviewPanel";
 import ExtractionDraftReview from "./ExtractionDraftReview";
 import CQDecisionHistory from "./CQDecisionHistory";
 import SelectedCQEvidence from "./SelectedCQEvidence";
@@ -83,7 +84,16 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
         if (item.type === "attempt" && item.body.prepared?.inputs?.selected_cqs) return <li className="threads-activity" key={item.item_id}>
           <details><summary>{t("threads.item.attempt")}<time dateTime={item.created_at}>{time}</time></summary>
             <SelectedCQEvidence selection={item.body.prepared.inputs.selected_cqs} />
+        </details></li>;
+        if (item.type === "stage_checkpoint") {
+          const checkpoint = item.body as unknown as StageCheckpoint;
+          return <li className="threads-artifact" key={item.item_id}><details>
+            <summary>{t("threads.stageReviewCheckpoint", { id: checkpoint.stage?.stage_id ?? "?" })}
+              {checkpoint.stage?.source_id ? ` · ${checkpoint.stage.source_id}` : ""}
+              <time dateTime={item.created_at}>{time}</time></summary>
+            {checkpoint.stage && <StageOutput checkpoint={checkpoint} />}
           </details></li>;
+        }
         if (item.type === "draft") {
           const modelling = item.body.content?.kind === "datamodel" ? item.body.content : null;
           const cqs = item.body.content?.kind === "cqs" ? item.body.content : null;
@@ -143,8 +153,13 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
               <li key={index}>{issue.location}: {issue.message}</li>)}</ul></details> :
             <div className="threads-activity-line">{heading}</div>}</li>;
         }
-        const heading = <>{t(`threads.item.${item.type}`, { defaultValue: item.type })}<time dateTime={item.created_at}>{time}</time></>;
+        const stageReview = item.type === "stage_review" ? item.body.request as
+          { stage_id?: string; decision?: "continue" | "changes_requested"; reason?: string | null } | undefined : undefined;
+        const heading = <>{item.type === "stage_review" ?
+          `${t("threads.stageReviewHistory")} · ${t(`threads.stageReviewDecision.${stageReview?.decision ?? ""}`)}` :
+          t(`threads.item.${item.type}`, { defaultValue: item.type })}<time dateTime={item.created_at}>{time}</time></>;
         const detail = item.type === "status" ? String(item.body.to ?? "") :
+          item.type === "stage_review" ? `${stageReview?.stage_id ?? ""}${stageReview?.reason ? ` · ${stageReview.reason}` : ""}` :
           item.type === "artifact_review" ? `${isReviewArtifactKind(item.body.artifact_kind) ?
             `${t(`threads.artifactKind.${item.body.artifact_kind}`)} · ` : ""}${t(`threads.reviewDecision.${String(item.body.decision ?? "")}`)}` :
           item.type === "model_review" || item.type === "cq_review" || item.type === "extraction_review" ?

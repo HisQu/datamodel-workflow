@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import sys
+from time import monotonic
 from collections.abc import Awaitable, Callable, Coroutine, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -13,11 +14,13 @@ from typing import Any
 
 from gta.completion.errors import RateLimitedError
 
+from ..generation.modelling_checkpoint import ModellingCheckpoint
 from ..connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
 from ..connections.usage import UsageLimitExceeded
 from ..runners.dispatch import RemoteOutcomeUnknown, RunnerNotReady
 from .acceptance import AcceptanceConflict, AcceptanceService
-from .queue import ThreadQueue, WorkerPolicy, scope_of
+from .config import WorkerPolicy
+from .queue import ThreadQueue, scope_of
 from ..runtime.work_scheduler import WorkScheduler, WorkSource
 from .repository import MongoDocument
 
@@ -29,9 +32,16 @@ class ExecutionContext:
     thread_id: str
     attempt_id: str
     claim_token: str
+    resume: tuple[ModellingCheckpoint, ...] = ()
+    on_checkpoint: Callable[[ModellingCheckpoint, bool], Awaitable[None]] | None = None
 
 
-Execute = Callable[[MongoDocument, ExecutionContext], Awaitable[tuple[MongoDocument, bool]]]
+@dataclass(frozen=True, slots=True)
+class PausedRun:
+    """A committed stage gate, distinct from a terminal reviewable draft."""
+
+
+Execute = Callable[[MongoDocument, ExecutionContext], Awaitable[tuple[MongoDocument, bool] | PausedRun]]
 
 
 @contextmanager
@@ -100,6 +110,29 @@ class ThreadWorker:
             after = operations[-1]["_id"]
 
     async def _execute(self, claimed: MongoDocument) -> None:
+        try:
+            resume = (await self.queue.checkpoints(
+                claimed["_id"], scope_of(claimed), claimed["current_attempt_id"],
+            ) if (claimed["work"]["prepared"].get("kind") == "datamodel"
+                  and claimed["work"].get("checkpoint_head")) else ())
+        except Exception as error:  # noqa: BLE001 - corrupt progress must never trigger paid replay
+            logger.warning("Checkpoint recovery failed: %s", type(error).__name__)
+            await self.queue.fail(claimed, "checkpoint_invalid")
+            return
+        active_before = float(claimed["work"].get("active_seconds_used", 0))
+        remaining = self.policy.run_timeout_seconds - active_before
+        if remaining <= 0:
+            await self.queue.fail(claimed, "generation_timeout")
+            return
+        started = monotonic()
+
+        async def checkpoint(leaf: ModellingCheckpoint, pause_after: bool) -> None:
+            if not await self.queue.checkpoint(
+                claimed, leaf, pause_after=pause_after,
+                active_seconds_used=active_before + monotonic() - started,
+            ):
+                raise RuntimeError("worker claim changed before checkpoint persistence")
+
         cancelled_by_owner = asyncio.Event()
         monitor_failed = asyncio.Event()
         execution = asyncio.ensure_future(self.execute(
@@ -107,15 +140,16 @@ class ThreadWorker:
                 owner_id=claimed["owner_id"], thread_id=claimed["_id"],
                 attempt_id=claimed["current_attempt_id"],
                 claim_token=claimed["work"]["token"],
+                resume=resume, on_checkpoint=checkpoint,
             ),
         ))
         monitor = asyncio.create_task(
             self._watch_claim(claimed, execution, cancelled_by_owner, monitor_failed)
         )
         try:
-            content, valid = await asyncio.wait_for(
+            outcome = await asyncio.wait_for(
                 execution,
-                self.policy.run_timeout_seconds,
+                remaining,
             )
         except RateLimitedError as error:
             if claimed["work"]["prepared"].get("kind") in {"datamodel", "extraction"}:
@@ -151,7 +185,9 @@ class ThreadWorker:
             logger.warning("Generation failed: %s", type(error).__name__)
             await self.queue.fail(claimed, type(error).__name__)
         else:
-            await self.queue.finish(claimed, content, valid=valid)
+            if not isinstance(outcome, PausedRun):
+                content, valid = outcome
+                await self.queue.finish(claimed, content, valid=valid)
         finally:
             monitor.cancel()
             await asyncio.gather(monitor, return_exceptions=True)
@@ -159,7 +195,7 @@ class ThreadWorker:
     async def _watch_claim(
         self,
         claimed: MongoDocument,
-        execution: asyncio.Future[tuple[MongoDocument, bool]],
+        execution: asyncio.Future[tuple[MongoDocument, bool] | PausedRun],
         cancelled_by_owner: asyncio.Event,
         monitor_failed: asyncio.Event,
     ) -> None:
@@ -176,6 +212,12 @@ class ThreadWorker:
             if (current["status"] != "running"
                     or current.get("current_attempt_id") != claimed["current_attempt_id"]
                     or current.get("work", {}).get("token") != claimed["work"]["token"]):
+                if (current.get("status") == "needs_review"
+                        and (current.get("pending_stage_review") or {}).get("attempt_id")
+                        == claimed["current_attempt_id"]
+                        and current.get("work", {}).get("paused_claim_token")
+                        == claimed["work"]["token"]):
+                    return
                 cancelled_by_owner.set()
                 execution.cancel()
                 return

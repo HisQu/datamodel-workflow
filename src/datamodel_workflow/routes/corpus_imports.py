@@ -4,7 +4,7 @@ import json
 from collections.abc import Awaitable, Callable, Iterator
 from contextlib import contextmanager
 from pathlib import PureWindowsPath
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -33,6 +33,15 @@ class MongoImportRequest(BaseModel):
 
 class ImportActivation(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+    expected_preview_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class AbsenceDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    operation_id: str = Field(min_length=1, max_length=200)
+    document_id: str = Field(min_length=1, max_length=200)
+    action: Literal["keep", "exclude"]
+    reason: str = Field(min_length=1, max_length=2000)
     expected_preview_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
 
 
@@ -244,6 +253,18 @@ def create_import_router(
         with import_errors():
             corpus, imports = await services()
             return await imports.record(corpus.scope, str(user["_id"]), import_id, document_id)
+
+    @router.post("/imports/{import_id}/absence-decisions")
+    async def decide_absence(import_id: str, body: AbsenceDecision,
+                             user: Importer) -> dict[str, Any]:
+        with import_errors():
+            corpus, imports = await services()
+            return await imports.decide_absence(
+                corpus.scope, str(user["_id"]), import_id,
+                operation_id=body.operation_id, document_id=body.document_id,
+                action=body.action, reason=body.reason,
+                expected_preview_sha256=body.expected_preview_sha256,
+            )
 
     @router.post("/imports/{import_id}/activate")
     async def activate(import_id: str, body: ImportActivation, user: Importer) -> dict[str, Any]:

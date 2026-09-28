@@ -45,7 +45,7 @@ export default function WorkflowOverview({ recipe, selectedId, onSelect, types =
       ...recipe.stages.map((stage, index) => ({
         id: stage.id, position: { x: offset + index * 300, y: 50 },
         sourcePosition: Position.Right, targetPosition: Position.Left,
-        data: { label: `${index + 1}. ${t(`threads.recipeStageType.${stage.parser}`)} · ${stage.id}` },
+        data: { label: `${index + 1}. ${t(`threads.recipeStageType.${stage.parser}`)} · ${stage.id}${stage.review_after ? ` · ${t("threads.recipeReviewMarker")}` : ""}` },
         selected: stage.id === selectedId, draggable: false,
       })),
     ];

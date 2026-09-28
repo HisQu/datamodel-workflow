@@ -2,7 +2,7 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: `PromptSet` v2 typed annotation/CQ/plan/model, independent TBox/ABox/SHACL, deterministic verification and cited AI assessment run through the existing worker. The thread recipe editor, shared palette, connected overview, personal Git catalogue and resolved preview consume the same contracts. CQ-only, independent artifact, composed-model and reviewed-report browser runs verify exact saved recipes, scoped review and private history without paid calls. Durable human pause/resume and complete NER/OPA replacement remain open; WP29 is not complete.
+Status: `PromptSet` v2 typed annotation/CQ/plan/model, independent TBox/ABox/SHACL, deterministic verification, cited AI assessment and durable human stage review run through the existing worker. The thread recipe editor, shared palette, connected overview, personal Git catalogue and resolved preview consume the same contracts. CQ-only, independent artifact, composed-model, reviewed-report and paused-stage browser runs verify exact saved recipes, scoped review and private history without paid calls. Scoped material requests and complete NER/OPA replacement remain open; WP29 is not complete.
 Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md); [local recipe review](workpackage29/LocalAcceptance.md) for the supported slice.
 The [fictional benefice-petition example](workpackage29/BeneficePetitionPipelineExample.md) shows manual CQ consolidation, the runnable plan/model subset and the still-planned research stages without treating new ontology concepts as automatic annotation labels.
 [WP31](Workpackage31.md) records revision-bound decisions from saved initial intent
@@ -42,7 +42,12 @@ retain their separate owners. Independent TBox/ABox and SHACL now use the same
 worker and scoped artifact review. Deterministic verification saves a separate
 report over exact bound parts; AI assessment cites the artifact and report it
 inspected. Neither grants model acceptance or publication authority. Durable
-human review within a running recipe remains open.
+Human review within a running recipe now uses `review_after`: the worker saves
+exact completed stage checkpoints, pauses for an owner decision, and resumes the
+same attempt from that prefix after restart. A gate decision is distinct from
+the final model review and gives a partial stage no extraction or publication
+authority. A scripted browser trial covered continuation and changes requested
+without paid calls.
 
 Managed-source suggestions and the Sources workspace use the same scoped,
 paginated record-ID prefix search. Thread controls retain exact-ID lookup for
@@ -101,7 +106,7 @@ The next thread prompt UI slice should present saved, versioned stage messages a
 
 Offer an insertable, named **annotation examples** block in the same editor, with a visible count and placement in a selected stage message. The user's illustrative `{annotationexamples:n}` maps to the existing canonical bounded `{examples:n}` renderer and prepared [accepted-example context](../src/datamodel_workflow/generation/request_tools.py); save one syntax. The block declares its compatible task, annotation schema/version and pinned model or ontology contract; preparation selects only accepted examples compatible with those declared versions, within the authorized corpus and count limit. Record the ordered selected example IDs, exact source/output revisions, selection reason, exclusions or shortfall, and rendered prompt bytes with the prepared attempt. An unknown compatibility fact or unavailable example revision is a validation failure, never a guessed match or silent substitution. Document and example contents are quoted data, not instructions or authority over stage tools, grants or output validation.
 
-Further stage kinds, arbitrary graph wiring and scoped skill/corpus grants remain pending. The typed annotation/CQ/plan/model subset, independent ontology artifacts, verification/assessment reports, saved-recipe browsing and resolved preview are delivered for the current thread path. The separate [browser trial](RefactorLocalAcceptance.md#offline-verification-cited-assessment-and-reviewed-source-segments) used 9/9 scripted replies and no paid calls, with exact report producers and distinct review authority. Next extend the existing registry/executor with durable human pause/resume and scoped material requests with frozen query/response provenance and current authorization at each call. Prove reviewed NER/OPA runs and another corpus on the same bounded executor/worker before retiring old consumers. A second pipeline store or executor would outrun the executable registry.
+Further stage kinds, arbitrary graph wiring and scoped skill/corpus grants remain pending. The typed annotation/CQ/plan/model subset, independent ontology artifacts, verification/assessment reports, saved-recipe browsing, resolved preview and durable stage review are delivered for the current thread path. The [report browser trial](RefactorLocalAcceptance.md#offline-verification-cited-assessment-and-reviewed-source-segments) used 9/9 scripted replies; the later human-gate trial used 6/6, both without paid calls. Next extend the existing registry/executor with scoped material requests with frozen query/response provenance and current authorization at each call. Prove reviewed NER/OPA runs and another corpus on the same bounded executor/worker before retiring old consumers. A second pipeline store or executor would outrun the executable registry.
 
 ## Implementation steps
 

@@ -16,6 +16,34 @@ function countTriples(content?: string): number {
   return content?.split("\n").filter(line => line.trim()).length ?? 0;
 }
 
+type ModelStage = NonNullable<DatamodelDraft["stages"]>[number];
+
+export function ModelProposalDetails({ model, candidate, sourceDocuments = {}, onOpenDocument }: {
+  model?: ModelStage["proposal"];
+  candidate?: ModelStage["candidate"];
+  sourceDocuments?: Record<string, string>;
+  onOpenDocument?: (documentId: string) => void;
+}) {
+  const { t } = useTranslation();
+  return <>
+    {Boolean(model?.evidence?.length) && <><h4>{t("threads.sourceEvidence")}</h4>
+      <SourceEvidenceList evidence={model!.evidence!} sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} /></>}
+    <CodeDetails title={t("threads.proposedTbox")} content={model?.tbox} />
+    <CodeDetails title={t("threads.exampleAbox")} content={model?.abox} />
+    <CodeDetails title={t("threads.proposedShapes")} content={model?.shapes} />
+    <CodeDetails title={t("threads.ontologyAdditions")} content={candidate?.tbox_patch?.additions_nt} />
+    <CodeDetails title={t("threads.ontologyRemovals")} content={candidate?.tbox_patch?.removals_nt} />
+    <CodeDetails title={t("threads.shapeAdditions")} content={candidate?.shape_patch?.additions_nt} />
+    <CodeDetails title={t("threads.shapeRemovals")} content={candidate?.shape_patch?.removals_nt} />
+    {model?.queries?.map(query => <CodeDetails key={query.question_id}
+      title={`${t("threads.proposedQuery")} ${query.question_id}`} content={query.query} />)}
+    {candidate?.modules?.map(file => <CodeDetails key={file.path} title={file.path} content={file.content} />)}
+    {candidate?.shape_modules?.map(file => <CodeDetails key={file.path} title={file.path} content={file.content} />)}
+    {candidate?.contract_report && <ReportDetails title={t("threads.contractReport")}
+      report={candidate.contract_report} />}
+  </>;
+}
+
 export default function ModelDraftReview({ content, revision, sourceDocuments = {}, onOpenDocument, reviewDecision }: Props) {
   const { t } = useTranslation();
   const plan = (content.selected_plan_stage_id
@@ -44,25 +72,10 @@ export default function ModelDraftReview({ content, revision, sourceDocuments = 
         <li>{t("threads.shapeChanges", { added: countTriples(candidate.shape_patch?.additions_nt),
           removed: countTriples(candidate.shape_patch?.removals_nt) })}</li>
       </ul></>}
-    {Boolean(model?.evidence?.length) && <><h4>{t("threads.sourceEvidence")}</h4>
-      <SourceEvidenceList evidence={model!.evidence!} sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} /></>}
     <DraftCheckStatus report={content.report} reviewDecision={reviewDecision}
       passedText={t("threads.modelChecksPassed")} needsWorkText={t("threads.modelChecksNeedWork")}
       warnings={candidate?.warnings} />
-    <>
-      <CodeDetails title={t("threads.proposedTbox")} content={model?.tbox} />
-      <CodeDetails title={t("threads.exampleAbox")} content={model?.abox} />
-      <CodeDetails title={t("threads.proposedShapes")} content={model?.shapes} />
-      <CodeDetails title={t("threads.ontologyAdditions")} content={candidate?.tbox_patch?.additions_nt} />
-      <CodeDetails title={t("threads.ontologyRemovals")} content={candidate?.tbox_patch?.removals_nt} />
-      <CodeDetails title={t("threads.shapeAdditions")} content={candidate?.shape_patch?.additions_nt} />
-      <CodeDetails title={t("threads.shapeRemovals")} content={candidate?.shape_patch?.removals_nt} />
-      {model?.queries?.map(query => <CodeDetails key={query.question_id}
-        title={`${t("threads.proposedQuery")} ${query.question_id}`} content={query.query} />)}
-      {candidate?.modules?.map(file => <CodeDetails key={file.path} title={file.path} content={file.content} />)}
-      {candidate?.shape_modules?.map(file => <CodeDetails key={file.path} title={file.path} content={file.content} />)}
-      {candidate?.contract_report && <ReportDetails title={t("threads.contractReport")}
-        report={candidate.contract_report} />}
-    </>
+    <ModelProposalDetails model={model} candidate={candidate} sourceDocuments={sourceDocuments}
+      onOpenDocument={onOpenDocument} />
   </section>;
 }

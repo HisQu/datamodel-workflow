@@ -1,0 +1,299 @@
+"""A human stage gate resumes one frozen attempt without replaying its provider prefix."""
+
+from __future__ import annotations
+
+import pytest
+import yaml
+from gta.completion import CompletionService, MockAdapter
+
+from src.datamodel_workflow.generation.context import CompletionSelection
+from src.datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
+from src.datamodel_workflow.generation.prompts import bundled_artifact_stages_prompt
+from src.datamodel_workflow.runtime.generation import WorkflowExecutor
+from src.datamodel_workflow.threads.models import ThreadScope
+from src.datamodel_workflow.threads.prepared import make_attempt, prepared_payload, prepared_run
+from src.datamodel_workflow.threads.queue import queued_work, now_utc
+from src.datamodel_workflow.threads.repository import ThreadConflict
+from src.datamodel_workflow.threads.worker import ExecutionContext
+from tests.support.modelling import SOURCE, artifact_response, modelling_inputs
+from tests.support.modelling_actions import (
+    completion_response, run_model_worker, start_model_thread,
+)
+
+pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
+pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
+
+
+def gated_recipe(*, terminal: bool = False) -> str:
+    recipe = yaml.safe_load(bundled_artifact_stages_prompt())
+    tbox, abox = recipe["stages"][:2]
+    tbox["review_after"] = True
+    if terminal:
+        recipe["stages"] = [tbox]
+    else:
+        abox["inputs"] = {"tbox": "tbox"}
+        abox["messages"][-1]["template"] += "\nBound TBox: {input.tbox}"
+        recipe["stages"] = [tbox, abox]
+    return yaml.safe_dump(recipe, sort_keys=False, allow_unicode=True)
+
+
+def run_body(thread_id: str, revision: int) -> dict[str, object]:
+    return {
+        "expected_revision": revision,
+        "selection": {"provider": "test", "model": "test"},
+        "document_ids": ["s1", "s2"],
+        "intent_item_id": f"{thread_id}:initial",
+    }
+
+
+def decision_body(thread: dict, *, decision: str = "continue", reason: str | None = None,
+                  operation_id: str = "stage-decision") -> dict[str, object]:
+    gate = thread["pending_stage_review"]
+    return {"expected_revision": thread["revision"], "operation_id": operation_id,
+            **gate, "decision": decision, "reason": reason}
+
+
+async def test_gate_resumes_exact_prefix_after_restart_without_provider_replay(model_http) -> None:
+    client, service, database, state = model_http
+    thread_id = "gated-two-stage"
+    thread = await start_model_thread(client, thread_id)
+    state["prompt_yaml"] = gated_recipe()
+    state["pause_return_delay"] = 0.05  # Let the watcher observe the committed pause.
+    state["fixtures"].append([completion_response(artifact_response("tbox"))])
+    queued = await client.post(f"/api/threads/{thread_id}/model", json=run_body(
+        thread_id, thread["revision"],
+    ))
+    assert queued.status_code == 202, queued.text
+    await run_model_worker(service, state)
+    paused = (await client.get(f"/api/threads/{thread_id}")).json()
+    assert paused["status"] == "needs_review"
+    assert paused["current_draft"] is None
+    gate = paused["pending_stage_review"]
+    assert gate["stage_id"] == "tbox"
+    assert gate["attempt_id"] == paused["current_attempt_id"]
+    checkpoint = await database.thread_items.find_one({
+        "thread_id": thread_id, "item_id": gate["checkpoint_item_id"],
+        "type": "stage_checkpoint",
+    })
+    assert checkpoint["body"]["checkpoint_sha256"] == gate["checkpoint_sha256"]
+    assert checkpoint["body"]["input_sha256"]
+    assert checkpoint["body"]["prompt_sha256"]
+    assert checkpoint["body"]["prompt_source_sha256"]
+    assert checkpoint["body"]["rendered_messages_sha256"]
+    assert checkpoint["body"]["bound_inputs_sha256"]
+    assert checkpoint["body"]["calls_used"] == 1
+    stage = checkpoint["body"]["stage"]
+    assert stage["proposal_kind"] == "tbox" and stage["proposal"]
+    gate_view = await client.get(f"/api/threads/{thread_id}/stage-review")
+    assert gate_view.status_code == 200, gate_view.text
+    assert gate_view.json()["gate"] == gate
+    assert gate_view.json()["stage_leaves"] == [checkpoint["body"]]
+    assert gate_view.json()["bound_inputs"] == []
+    retry = await client.post(f"/api/threads/{thread_id}/retry", json={
+        "expected_revision": paused["revision"],
+    })
+    assert retry.status_code == 409
+    another = await client.post(f"/api/threads/{thread_id}/model", json=run_body(
+        thread_id, paused["revision"],
+    ))
+    assert another.status_code == 409
+    scope = ThreadScope(project_id="rg", owner_id="alice")
+    stored = await database.threads.find_one({"_id": thread_id})
+    frozen = prepared_run(stored["work"]["prepared"])
+    with pytest.raises(ThreadConflict):
+        await service.repository.add_attempt(
+            thread_id, scope, make_attempt(frozen, (f"{thread_id}:initial",)),
+            paused["revision"], work=queued_work(
+                stored["work"]["prepared"], service.policy, now_utc(),
+            ),
+        )
+    with pytest.raises(ThreadConflict):
+        await service.repository.transition(thread_id, scope, "queued", paused["revision"])
+    foreign = await client.post(f"/api/threads/{thread_id}/stage-review", json=decision_body(paused),
+                                headers={"x-test-owner": "bob"})
+    assert foreign.status_code == 404
+    stale = await client.post(f"/api/threads/{thread_id}/stage-review", json={
+        **decision_body(paused), "checkpoint_sha256": "0" * 64,
+    })
+    assert stale.status_code == 409
+    stale_revision = await client.post(f"/api/threads/{thread_id}/stage-review", json={
+        **decision_body(paused), "expected_revision": paused["revision"] - 1,
+    })
+    assert stale_revision.status_code == 409
+    approved = await client.post(f"/api/threads/{thread_id}/stage-review",
+                                 json=decision_body(paused))
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "queued"
+    assert approved.json()["current_attempt_id"] == gate["attempt_id"]
+    assert approved.json()["pending_stage_review"] is None
+    replay = await client.post(f"/api/threads/{thread_id}/stage-review",
+                               json=decision_body(paused))
+    assert replay.status_code == 200, replay.text
+    assert replay.json()["revision"] == approved.json()["revision"]
+    collision = await client.post(f"/api/threads/{thread_id}/stage-review", json={
+        **decision_body(paused), "decision": "changes_requested",
+        "reason": "Change the TBox.",
+    })
+    assert collision.status_code == 409
+    receipt = await database.thread_items.find_one({"thread_id": thread_id,
+                                                     "type": "stage_review"})
+    assert receipt["body"]["request"] == {
+        key: value for key, value in decision_body(paused).items() if key != "operation_id"
+    }
+    assert await database.thread_items.count_documents({
+        "thread_id": thread_id, "type": "model_review",
+    }) == 0
+    state["fixtures"].append([completion_response(artifact_response("abox"))])
+    await run_model_worker(service, state)
+    finished = (await client.get(f"/api/threads/{thread_id}")).json()
+    assert finished["current_attempt_id"] == gate["attempt_id"]
+    assert finished["status"] == "needs_review" and finished["current_draft"]
+    final_draft = await database.thread_items.find_one({
+        "thread_id": thread_id, "item_id": finished["current_draft"]["item_id"],
+    })
+    stages = final_draft["body"]["content"]["stages"]
+    assert [item["stage_id"] for item in stages] == ["tbox", "abox"]
+    assert stages[0] == stage
+    assert len(state["calls"]) == 2
+    assert [len(requests) for requests in state["calls"]] == [1, 1]
+
+
+async def test_terminal_gate_requires_a_separate_final_draft_review(model_http) -> None:
+    client, service, database, state = model_http
+    thread_id = "terminal-gate"
+    thread = await start_model_thread(client, thread_id)
+    state["prompt_yaml"] = gated_recipe(terminal=True)
+    state["fixtures"].append([completion_response(artifact_response("tbox"))])
+    queued = await client.post(f"/api/threads/{thread_id}/model", json=run_body(
+        thread_id, thread["revision"],
+    ))
+    assert queued.status_code == 202, queued.text
+    await run_model_worker(service, state)
+    paused = (await client.get(f"/api/threads/{thread_id}")).json()
+    assert paused["current_draft"] is None
+    continued = await client.post(f"/api/threads/{thread_id}/stage-review",
+                                  json=decision_body(paused))
+    assert continued.status_code == 200, continued.text
+    state["fixtures"].append([])
+    await run_model_worker(service, state)
+    final = (await client.get(f"/api/threads/{thread_id}")).json()
+    assert final["status"] == "needs_review" and final["current_draft"]
+    assert await database.thread_items.count_documents({
+        "thread_id": thread_id, "type": "artifact_review",
+    }) == 0
+    assert [len(requests) for requests in state["calls"]] == [1, 0]
+
+
+async def test_pending_checkpoint_reservation_survives_worker_restart(
+    model_http, monkeypatch,
+) -> None:
+    client, service, database, state = model_http
+    thread_id = "gate-pending-reservation"
+    thread = await start_model_thread(client, thread_id)
+    state["prompt_yaml"] = gated_recipe()
+    state["fixtures"].append([completion_response(artifact_response("tbox"))])
+    queued = await client.post(f"/api/threads/{thread_id}/model", json=run_body(
+        thread_id, thread["revision"],
+    ))
+    assert queued.status_code == 202, queued.text
+    recover = service.repository.recover_item
+    interrupted = False
+
+    async def crash_after_reservation(selected_thread_id, scope):
+        nonlocal interrupted
+        stored = await service.repository.get(selected_thread_id, scope)
+        if (not interrupted and stored.get("pending_item")
+                and stored["pending_item"]["type"] == "stage_checkpoint"):
+            interrupted = True
+            raise RuntimeError("worker stopped after checkpoint reservation")
+        await recover(selected_thread_id, scope)
+
+    monkeypatch.setattr(service.repository, "recover_item", crash_after_reservation)
+    await run_model_worker(service, state)
+    assert interrupted
+    stored = await database.threads.find_one({"_id": thread_id})
+    assert stored["status"] == "needs_review"
+    assert stored["pending_item"]["type"] == "stage_checkpoint"
+    assert await database.thread_items.find_one({
+        "thread_id": thread_id,
+        "item_id": stored["pending_stage_review"]["checkpoint_item_id"],
+    }) is None
+    monkeypatch.setattr(service.repository, "recover_item", recover)
+    pending = await client.get(f"/api/threads/{thread_id}/stage-review")
+    assert pending.status_code == 200, pending.text
+    assert len(pending.json()["stage_leaves"]) == 1
+    stored = await database.threads.find_one({"_id": thread_id})
+    assert stored["pending_item"] is None
+    assert await database.thread_items.find_one({
+        "thread_id": thread_id,
+        "item_id": stored["pending_stage_review"]["checkpoint_item_id"],
+    }) is not None
+
+
+async def test_changes_requested_and_cancellation_never_resume_provider(model_http) -> None:
+    client, service, database, state = model_http
+    for decision in ("changes_requested", "cancel"):
+        thread_id = f"gate-{decision}"
+        thread = await start_model_thread(client, thread_id)
+        state["prompt_yaml"] = gated_recipe()
+        state["fixtures"].append([completion_response(artifact_response("tbox"))])
+        queued = await client.post(f"/api/threads/{thread_id}/model", json=run_body(
+            thread_id, thread["revision"],
+        ))
+        assert queued.status_code == 202, queued.text
+        await run_model_worker(service, state)
+        paused = (await client.get(f"/api/threads/{thread_id}")).json()
+        if decision == "changes_requested":
+            missing_reason = await client.post(f"/api/threads/{thread_id}/stage-review",
+                                               json=decision_body(paused, decision=decision))
+            assert missing_reason.status_code == 422
+            result = await client.post(f"/api/threads/{thread_id}/stage-review", json={
+                **decision_body(paused, decision=decision, reason="Revise the TBox."),
+                "operation_id": "request-stage-changes",
+            })
+            assert result.status_code == 200, result.text
+            assert result.json()["status"] == "needs_input"
+        else:
+            result = await client.post(f"/api/threads/{thread_id}/cancel", json={
+                "expected_revision": paused["revision"],
+            })
+            assert result.status_code == 200, result.text
+            assert result.json()["pending_stage_review"] is None
+            stale = await client.post(f"/api/threads/{thread_id}/stage-review",
+                                      json=decision_body(paused))
+            assert stale.status_code == 409
+        assert await database.thread_items.count_documents({
+            "thread_id": thread_id, "type": "draft",
+        }) == 0
+    assert [len(requests) for requests in state["calls"]] == [1, 1]
+
+
+async def test_terminal_resume_finalizes_offline_without_provider_credentials() -> None:
+    prepared = prepare_modelling(
+        modelling_inputs(selection=CompletionSelection(provider="openai", model="test-model")),
+        prompt_yaml=gated_recipe(terminal=True), source=SOURCE,
+    )
+    leaves = []
+
+    async def checkpoint(leaf, pause_after):
+        assert pause_after
+        leaves.append(leaf)
+
+    async with CompletionService(MockAdapter([
+        completion_response(artifact_response("tbox")),
+    ])) as completion:
+        first = await run_modelling(
+            prepared, service=completion, run_id="offline-attempt", on_checkpoint=checkpoint,
+        )
+    assert first.status == "paused" and len(leaves) == 1
+    executor = WorkflowExecutor(1, connections=None)
+    outcome = await executor(
+        prepared_payload(prepared),
+        ExecutionContext(owner_id="alice", thread_id="offline-thread",
+                         attempt_id="offline-attempt", claim_token="claim",
+                         resume=tuple(leaves), on_checkpoint=checkpoint),
+    )
+    assert isinstance(outcome, tuple)
+    content, valid = outcome
+    assert valid and content["kind"] == "tbox"
+    assert len(content["stages"]) == 1

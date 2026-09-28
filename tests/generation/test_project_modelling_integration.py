@@ -25,7 +25,7 @@ from src.datamodel_workflow.projects.corpus_sources import installed_corpus_sour
 from src.datamodel_workflow.routes.threads import create_thread_router
 from src.datamodel_workflow.threads.acceptance import AcceptanceService
 from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.queue import WorkerPolicy
+from src.datamodel_workflow.threads.config import WorkerPolicy
 from src.datamodel_workflow.threads.repository import ThreadRepository
 from src.datamodel_workflow.threads.service import ThreadService
 from src.datamodel_workflow.threads.worker import ThreadWorker

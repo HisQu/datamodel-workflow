@@ -12,3 +12,7 @@ export function sameDocumentRef(left: DocumentRef, right: DocumentRef): boolean 
     left.document_id === right.document_id && left.revision === right.revision &&
     left.text_sha256 === right.text_sha256;
 }
+
+export function briefDocumentRevision(revision: string): string {
+  return revision.length > 12 ? `…${revision.slice(-8)}` : revision;
+}

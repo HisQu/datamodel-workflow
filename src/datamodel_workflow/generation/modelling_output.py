@@ -7,11 +7,17 @@ from dataclasses import asdict, dataclass
 from typing import Any, Literal
 
 from gta.completion import Message, Usage
-from pydantic import Field
+from ontology_merging.patch import PatchPlan
+from pydantic import Field, TypeAdapter
 
-from ..validation.models import RdfInput
-from .context import AnnotationDraft, FrozenModel, ValidationReport
-from .modelling import ModellingResult, ModellingStageResult, PreparedModellingRun
+from ..content_hash import utf8_sha256
+from ..rdf import parse_rdf, verify_file
+from ..validation.models import RdfInput, ValidationReport as ContractReport
+from .candidate import CandidateArtifacts
+from .context import AnnotationDraft, FrozenModel, GenerationTurn, ValidationReport
+from .modelling_checks import CandidateCheck
+from .modelling_inputs import PreparedModellingRun
+from .modelling_results import ModellingResult, ModellingStageResult
 from .pipelines import terminal_artifact_stage_id, terminal_cq_stage_id, terminal_model_stage_ids
 from .prompts import parse_prompt_set
 from .stages.modelling import CQProposal, ModelProposal, PlanProposal, ProposedQuestion
@@ -221,7 +227,8 @@ def _candidate(stage: ModellingStageResult) -> DurableCandidate | None:
     )
 
 
-def _stage(stage: ModellingStageResult) -> DurableStage:
+def durable_stage(stage: ModellingStageResult) -> DurableStage:
+    """Encode one completed engine result without losing its reviewable bytes."""
     proposal = stage.proposal
     kind: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl", "verification", "assessment"] | None = None
     if isinstance(proposal, AnnotationDraft):
@@ -256,6 +263,98 @@ def _stage(stage: ModellingStageResult) -> DurableStage:
         transcript=stage.transcript, usage_by_call=stage.usage_by_call,
         rounds=rounds, candidate=_candidate(stage),
     )
+
+
+def _restore_rdf_file(value: DurableRdfFile) -> RdfInput:
+    rdf = RdfInput(
+        path=value.path, format=value.format, sha256=value.sha256,
+        content=value.content.encode("utf-8"),
+    )
+    verify_file(rdf)
+    return rdf
+
+
+def _restore_patch(value: DurablePatch, *, max_triples: int) -> PatchPlan:
+    def triples(content: str) -> set[tuple[object, object, object]]:
+        if not content:
+            return set()
+        patch = RdfInput(
+            path="@checkpoint/patch.nt", content=content.encode("utf-8"),
+            sha256=utf8_sha256(content), format="nt",
+        )
+        return set(parse_rdf(patch, max_triples=max_triples))
+
+    return PatchPlan(
+        staged_additions=triples(value.additions_nt),
+        staged_removals=triples(value.removals_nt),
+    )
+
+
+def _restore_candidate(
+    value: DurableCandidate | None, report: ValidationReport, *, max_triples: int,
+) -> CandidateCheck | None:
+    if value is None:
+        return None
+    artifacts: CandidateArtifacts | None = None
+    if value.tbox_patch is not None and value.shape_patch is not None:
+        artifacts = CandidateArtifacts(
+            modules=tuple(_restore_rdf_file(item) for item in value.modules),
+            shape_modules=tuple(_restore_rdf_file(item) for item in value.shape_modules),
+            shapes=_restore_rdf_file(value.shapes) if value.shapes else None,
+            tbox_patch=_restore_patch(value.tbox_patch, max_triples=max_triples),
+            shape_patch=_restore_patch(value.shape_patch, max_triples=max_triples),
+            tbox_additions_nt=value.tbox_patch.additions_nt,
+            tbox_removals_nt=value.tbox_patch.removals_nt,
+            shape_additions_nt=value.shape_patch.additions_nt,
+            shape_removals_nt=value.shape_patch.removals_nt,
+        )
+    elif value.tbox_patch is not None or value.shape_patch is not None:
+        raise ValueError("saved candidate has an incomplete patch pair")
+    contracts = (TypeAdapter(ContractReport).validate_python(value.contract_report)
+                 if value.contract_report is not None else None)
+    return CandidateCheck(
+        artifacts=artifacts, contracts=contracts, report=report,
+        evidence_coverage_assessed=value.evidence_coverage_assessed,
+        warnings=value.warnings,
+    )
+
+
+def _restore_turns(stage: DurableStage) -> tuple[GenerationTurn, ...]:
+    assistant_indices = tuple(index for index, message in enumerate(stage.transcript)
+                              if message.role == "assistant")
+    if len(assistant_indices) != len(stage.usage_by_call):
+        raise ValueError("saved transcript and provider usage counts differ")
+    turns: list[GenerationTurn] = []
+    previous_index = -1
+    for item in stage.rounds:
+        index = item.response_index
+        if index <= previous_index or index not in assistant_indices:
+            raise ValueError("saved round does not identify an ordered assistant response")
+        message = stage.transcript[index]
+        turns.append(GenerationTurn(
+            messages=stage.transcript[:index], raw_response=message.content or "",
+            assistant_message=message,
+            usage=stage.usage_by_call[assistant_indices.index(index)],
+            report=item.report,
+        ))
+        previous_index = index
+    return tuple(turns)
+
+
+def restore_durable_stage(
+    stage: DurableStage, *, max_triples: int,
+) -> ModellingStageResult:
+    """Rehydrate a frozen successful stage without calling the provider or checker."""
+    result = ModellingStageResult(
+        stage_id=stage.stage_id, source_id=stage.source_id,
+        proposal=stage.proposal, report=stage.report,
+        turns=_restore_turns(stage), transcript=stage.transcript,
+        usage_by_call=stage.usage_by_call,
+        candidate=_restore_candidate(stage.candidate, stage.report, max_triples=max_triples),
+    )
+    if durable_stage(result).model_dump(mode="json") != stage.model_dump(mode="json"):
+        raise ValueError("saved stage cannot be restored exactly")
+    return result
 
 
 def _assistant(stage: ModellingStageResult, prepared: PreparedModellingRun) -> AssistantSummary | None:
@@ -351,7 +450,9 @@ def _cq_changes(prepared: PreparedModellingRun, result: ModellingResult) -> tupl
 
 def encode_modelling_result(prepared: PreparedModellingRun, result: ModellingResult) -> ModellingOutput:
     """Convert exact engine output to bounded JSON without raw RDF/PatchPlan objects."""
-    stages = tuple(_stage(stage) for stage in result.stages)
+    if result.status == "paused":
+        raise ValueError("a paused run has no terminal modelling output")
+    stages = tuple(durable_stage(stage) for stage in result.stages)
     assistants = tuple(item for stage in result.stages
                        if (item := _assistant(stage, prepared)) is not None)
     report = result.stages[-1].report if result.stages else ValidationReport(valid=False)

@@ -110,6 +110,7 @@ class PromptStage(BaseModel):
         "term_search", "term_contracts", "similar_examples", "source_reference",
     ], ...] = ()
     messages: tuple[PromptMessage, ...] = ()
+    review_after: bool = Field(default=False, exclude_if=lambda value: value is False)
 
 
 class PromptBasedOnComponent(BaseModel):
@@ -141,6 +142,8 @@ class PromptSet(BaseModel):
     def known_sources_and_dependencies(self) -> Self:
         previous: set[str] = set()
         for stage in self.stages:
+            if stage.review_after and self.schema_version != 2:
+                raise ValueError("stage review gates require prompt schema version 2")
             if stage.parser == "verify_abox":
                 if self.schema_version != 2 or stage.messages or stage.tools:
                     raise ValueError("deterministic ABox verification has no messages or tools")

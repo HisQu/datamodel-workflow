@@ -1,6 +1,6 @@
 # Refactor completion plan
 
-Updated 2026-09-28 after D1, D2 verification/assessment and D3 named-segment browser trials on `refactor/datamodel-workflow`.
+Updated 2026-09-28 after D2 human-stage review and D3 missing-row decision browser trials on `refactor/datamodel-workflow`.
 This is the **single current delivery order and remaining-work ledger**. The
 [overall plan](refactor_plan.md) defines product intent; existing Workpackage1–31
 and Workpackage9a retain their detailed contracts and acceptance criteria.
@@ -44,7 +44,7 @@ Do not restart the architecture or keep every workpackage active at once.
 | Scoped source revisions, corrections, uploads and resumable Mongo capture | [WP26–29 handoff](Workpackage26-29-Continuation.md); complete source preparation, reconciliation and semantic mapping remain open. |
 | Core/import snapshots, examples, ontology context and shared checks | [Architecture contracts](ArchitectureAlignment.md#module-contracts-and-independent-use); ranked quality, example production and official release acceptance have remaining gates. |
 | Private conversations, frozen attempts, one worker, draft review and recovery | [Thread repository](../src/datamodel_workflow/threads/repository.py), [queue](../src/datamodel_workflow/threads/queue.py); maintain one durable run history. |
-| Saved annotation/CQ/plan/model recipes, palette, preview and graph overview | [WP29](Workpackage29.md); CQ-only, independent ontology artifacts, verification and assessment are saved and reviewable. Durable in-pipeline human continuation remains open. |
+| Saved annotation/CQ/plan/model recipes, palette, preview and graph overview | [WP29](Workpackage29.md); CQ-only, independent ontology artifacts, verification, assessment and durable in-pipeline human stage review are saved and reviewable. Full NER/OPA replacement remains open. |
 | Manual CQ decisions and explicit use in the next attempt | [CQ walkthrough](RefactorLocalAcceptance.md#question-only-workflow): saved initial intent, same-thread drafts and decisions; question-only generation/review uses the same runner. Questions remain unassessed. |
 | Draft extraction, correction, pilot membership and return to modelling | [WP20/21 evidence](workpackage20/Implementation.md); real release, provenance RDF and accepted export remain open. |
 | Personal encrypted API connections, usage guards and local Claude transport | [WP17](Workpackage17.md), [WP18](Workpackage18.md); do not rebuild existing counters/reservations. Other local adapters, guided setup and deployment acceptance remain open. |
@@ -63,17 +63,17 @@ package records are supporting evidence rather than additional scheduling author
 | Delivery | User outcome | Current state | Prerequisite |
 | --- | --- | --- | --- |
 | D1 | Complete the existing research loop in the current frontend | **Software verified**: complete deterministic browser journey, reviewed corrections and private-user isolation; historian/live-release acceptance remains separate | Existing foundation |
-| D2 | Compose and revise the full research workflow | **Active**: CQ-only, independent TBox/ABox/SHACL, composed model, deterministic verification and cited AI assessment are browser verified. Durable human pause/resume is next; full NER/OPA replacement remains open | D1 complete; extend the same artifact/continuation contract |
-| D3 | Prepare and integrate a corpus through that workflow | Partial: revisions/imports and reviewed named line segmentation are browser verified; missing-row decisions, linguistic lemma scope and semantic mapping remain | D1 source contract; D2 for integrated mapping stages |
+| D2 | Compose and revise the full research workflow | **Active**: CQ-only, independent TBox/ABox/SHACL, composed model, deterministic verification, cited AI assessment and durable human stage review are browser verified. Scoped material requests and full NER/OPA replacement remain open | D1 complete; extend the same artifact/continuation contract |
+| D3 | Prepare and integrate a corpus through that workflow | Partial: revisions/imports, reviewed named line segmentation and reasoned missing-row decisions are browser verified; linguistic lemma scope, full-source acceptance and semantic mapping remain | D1 source contract; D2 for integrated mapping stages |
 | D4 | Release, batch-extract and export checked results | Partial drafts/publication; extraction release/export remain | D4a model publication can follow D1 immediately; D4b extraction release uses its model receipt and reviewed pilot; D4c export uses the extraction release. D2/D3 required only for newly composed/mapped paths. |
 | D5 | Connect personal models without developer assistance | Partial API/Claude paths | Existing GTA/DMW boundary; can run alongside D1–D4 |
 | D6 | Finish generic project support and retire replaced code | Partial adapter boundary; final migration/cutover open | Migrate continuously in D1–D5; finish after retained callers have replacements |
 | D7 | Use a visual, searchable pipeline research notebook | Compact thread overview only | Proven recipe/artifact/cohort APIs from D2/D4; full canvas remains the final interface slice. Unrelated provider/ResearchSpace acceptance does not block it. |
 
-Latest local checks: one full offline backend run had **1,084 passed and 2 failed**;
-both failures were corrected and their focused reruns passed. This is not a claim
-of one clean 1,086-test invocation. Integration had **234 passed**, including
-Fuseki; frontend had **292 passed**, with **24 final source-focused tests**.
+Latest local checks: one clean full offline backend run had **1,107 passed**
+with 242 integration tests deselected; the full disposable-Mongo/Fuseki
+integration run had **242 passed**. The full frontend run had **305 passed**,
+followed by 45 focused presentation tests after a source-label display change.
 TypeScript, lint and the production build passed. These are software checks,
 separate from historian and production acceptance.
 
@@ -95,7 +95,7 @@ an exact fixture release for software proof while real model review is pending.
 
 These are bounded changes within the deliveries, not new workpackages. Rows 1–4
 are software verified, including the separate verification/assessment browser run.
-Durable human continuation follows. D2 as a whole remains open.
+Durable human stage continuation has since passed a separate browser trial. D2 as a whole remains open.
 
 | Order | Named change and owner | Completion evidence |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ Durable human continuation follows. D2 as a whole remains open.
 | 2 | D1 affected module owners: fix only gaps found, consolidate duplicate transition logic, migrate any replaced caller | **Passed:** saved-attempt handoff defaults replace mutable-message/link fallbacks; automatic example selection replaces the unconditional maximum; full journey and focused failure/isolation checks pass |
 | 3 | D2 generation + thread owners: enable CQ-only terminal execution and initial-intent decisions, consuming the existing CQ artifact/parser and decision service | **Passed:** author from saved intent, select a versioned recipe, generate/review/revise questions, preserve drafts and verify private access. Browser, regression and boundary checks passed; [evidence](RefactorLocalAcceptance.md#question-only-workflow) |
 | 4 | D2 generation + checker owners: separate TBox/ABox/SHACL outputs, then add typed verification and AI assessment | **Passed:** independent artifacts and composed model retained exact identities and scoped review; deterministic ABox verification and cited AI assessment saved separate reviewed reports. The later trial used 9/9 scripted replies and no paid calls; [artifact evidence](RefactorLocalAcceptance.md#independent-model-parts-and-composed-workflow), [report evidence](RefactorLocalAcceptance.md#offline-verification-cited-assessment-and-reviewed-source-segments) |
-| 5 | D2 thread owner: add durable human review continuation over those artifacts | Restart/resume/stale-review/cancel tests; completed provider stages are not replayed; private and shared decisions keep distinct authority |
+| 5 | D2 thread owner: add durable human review continuation over those artifacts | **Passed for the current saved recipe:** the browser paused on a plan checkpoint, resumed the same attempt after a worker restart without replaying completed provider work, and required a separate terminal-draft review. Changes requested and a second account were exercised separately. Checkpoint and stale-review/cancel regressions preserve the distinction from model approval; no paid calls. [Trial evidence](RefactorLocalAcceptance.md#paused-workflow-review-and-installed-source-absence-decisions) |
 | 6 | D2 prompt/tool owners: reusable prompt components, compatible examples and scoped material references/search | Saved text composes the same prepared messages; revocation/access tests and exact citations; inspect preview in the current editor |
 
 D3 and D5 tasks may run beside these when they do not edit the same contract.
@@ -204,6 +204,15 @@ neither approves the model or releases extraction. The isolated trial consumed
 history, and demonstrated a SHACL violation. See the
 [reviewed report and source trial](RefactorLocalAcceptance.md#offline-verification-cited-assessment-and-reviewed-source-segments).
 
+**Human stage review browser verified:** `review_after` saves a completed stage
+checkpoint and pauses the same attempt for an owner decision. The browser trial
+resumed after a worker restart from the saved plan checkpoint without repeating
+its provider call, then paused at the terminal stage. Continuing that gate
+created a separately reviewable draft; it did not approve a model or release
+extraction. A second thread exercised changes requested and private access.
+The scripted trial used 6/6 responses and no paid calls. Exact prefix, budget,
+stale gate and cancellation behaviour also passed focused regressions.
+
 Version 2 currently has one selected terminal output. Every executed stage must
 feed that output, so a disconnected step cannot quietly spend tokens on unused
 work. Use a separate question-only recipe to explore alternatives; any future
@@ -215,13 +224,14 @@ multi-output execution needs explicit selected outputs and review semantics.
    model requirement now belongs to model consumers; CQ, ontology parts and reports
    have independent saved outcomes. Add any further output only with persistence,
    display, validation and a real caller; do not introduce a parallel registry or engine.
-2. Add durable review pause/resume at the thread repository/queue owner, retaining
-   generation's stage computation and validation's report ownership. Bind the
-   authorized decision to exact stage output. Unchanged frozen stages resume after
-   restart without another provider call; changed upstream content creates a new
-   attempt and invalidates/recomputes its dependent stages. Stale approval or
-   cancellation cannot silently approve changed content. AI assessment has no
-   human approval authority.
+2. Continue the delivered durable stage-review path at the thread repository/queue
+   owner. Each completed source or stage is an exact checkpoint; an owner decision
+   names its attempt, stage and checkpoint hash. Continue resumes the frozen suffix
+   within the same attempt and budget, while changes requested closes that paused
+   attempt. New upstream content needs a new prepared attempt; stale decisions and
+   cancellation cannot approve changed content. A partial checkpoint grants no
+   model publication or extraction authority, and AI assessment has no human
+   approval authority.
 3. Supply composable starter prompts, reusable text components, versioned compatible
    examples and `@` material references using the existing prompt repository and
    shared source picker. Scoped search/retrieval tools cite exact material; grant
@@ -269,9 +279,16 @@ integration or grant export authority.
    expansions lack exact parent/process identities: treat them as review candidates,
    not automatically trusted derivatives. Do not introduce an NLP engine merely
    to satisfy ambiguous terminology.
-2. Finish whole-source review, interrupted capture, removed/missing-row policy and
-   connector administration through the existing import generation journal. An
-   observed absence is not automatic deletion; upstream Mongo remains read-only.
+2. Continue whole-source review, interrupted capture and connector administration
+   through the existing import generation journal. Sealed installed-source scans
+   now require an explicit reasoned keep/exclude decision for each missing prior
+   member before activation. The decision pins the reviewed current revision or
+   absence, preserves prior evidence, and is fenced by the preview and corpus
+   visibility version. A fictional browser scan proved keep and exclude, a stale
+   preview rejection, activation and private access; [trial evidence](RefactorLocalAcceptance.md#paused-workflow-review-and-installed-source-absence-decisions)
+   records the exact hashes. The full original-Mongo scan and human review
+   remain. An observed absence is not automatic deletion;
+   upstream Mongo remains read-only.
 3. Implement deterministic cleaning/mapping as configured functions consumed by
    D2 stages. Ambiguous interpretation becomes a reviewable proposal, not hidden
    cleaning. Reuse the prospective dataset checker for additions/replacements/

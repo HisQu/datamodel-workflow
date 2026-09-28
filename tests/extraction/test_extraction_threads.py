@@ -26,7 +26,8 @@ from src.datamodel_workflow.threads.models import (
     ThreadScope,
 )
 from src.datamodel_workflow.threads.prepared import prepared_run
-from src.datamodel_workflow.threads.queue import ThreadQueue, WorkerPolicy
+from src.datamodel_workflow.threads.config import WorkerPolicy
+from src.datamodel_workflow.threads.queue import ThreadQueue
 from src.datamodel_workflow.threads.repository import ThreadConflict, ThreadRepository
 from src.datamodel_workflow.threads.service import ThreadService
 from src.datamodel_workflow.threads.worker import ThreadWorker

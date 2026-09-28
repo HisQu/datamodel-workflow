@@ -15,7 +15,8 @@ from src.datamodel_workflow.threads.models import (
     ThreadCreate,
     ThreadScope,
 )
-from src.datamodel_workflow.threads.queue import ThreadQueue, WorkerPolicy, now_utc
+from src.datamodel_workflow.threads.config import WorkerPolicy
+from src.datamodel_workflow.threads.queue import ThreadQueue, now_utc
 from src.datamodel_workflow.threads.repository import (
     ThreadConflict, ThreadRepository, ThreadRevisionConflict,
 )

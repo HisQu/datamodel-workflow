@@ -99,6 +99,11 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
       <label className={FORM_LABEL_CLASS} htmlFor="threads-selected-stage-id">{t("threads.recipeStageId")}</label>
       <input id="threads-selected-stage-id" className={FORM_CONTROL_CLASS} value={stage.id} disabled={busy}
         onChange={event => renameStage(event.target.value)} />
+      <label className={FORM_LABEL_CLASS}><input type="checkbox" checked={stage.review_after === true} disabled={busy}
+        onChange={event => {
+          const { review_after: _previous, ...rest } = stage;
+          changeStage(event.target.checked ? { ...rest, review_after: true } : rest);
+        }} /> {t("threads.recipeReviewAfter")}</label>
       {definition?.execution_mode === "deterministic" && <p className="threads-hint">{t("threads.recipeDeterministicStep")}</p>}
       {definition?.inputs.map(port => {
         const producers = recipe.stages.slice(0, index).filter(item =>

@@ -17,7 +17,7 @@ from src.datamodel_workflow.runtime import extraction as runtime
 from src.datamodel_workflow.extraction.config import ExtractionConfig
 from src.datamodel_workflow.threads.config import WorkflowConfig
 from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.queue import WorkerPolicy
+from src.datamodel_workflow.threads.config import WorkerPolicy
 from src.datamodel_workflow.validation.models import ValidationPolicy
 from tests.support.extraction import PROMPT, extraction_contract, extraction_source
 

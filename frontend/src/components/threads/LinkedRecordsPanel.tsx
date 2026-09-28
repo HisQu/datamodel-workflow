@@ -4,6 +4,7 @@ import { hasCurrentDraftReview, isArtifactDraft, Thread, ThreadItem } from "../.
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 import SourcePicker from "../source/SourcePicker";
+import { briefDocumentRevision } from "../../types/documentRef";
 
 interface Props {
   thread: Thread | null;
@@ -12,8 +13,6 @@ interface Props {
   onOpenDocument: (documentId: string) => void;
   onUpdateDocuments: (documentIds: string[], refreshDocumentIds?: string[]) => Promise<boolean>;
 }
-
-const briefRevision = (revision: string) => revision.length > 12 ? `…${revision.slice(-8)}` : revision;
 
 export default function LinkedRecordsPanel({ thread, items = [], busy, onOpenDocument, onUpdateDocuments }: Props) {
   const { t } = useTranslation();
@@ -39,7 +38,7 @@ export default function LinkedRecordsPanel({ thread, items = [], busy, onOpenDoc
       <p className="threads-empty">{t(thread ? "threads.noLinkedRecords" : "threads.noActiveRecord")}</p>}
     {thread && canEdit && <details className="threads-link-editor">
       <summary>{t("threads.manageRecords")}</summary>
-      <ul>{ids.map(id => <li key={id}><span title={JSON.stringify(referenceFor(id))}>{id} · {t("threads.sourceRevision", { revision: briefRevision(referenceFor(id)?.revision ?? "") })}</span>
+      <ul>{ids.map(id => <li key={id}><span title={JSON.stringify(referenceFor(id))}>{id} · {t("threads.sourceRevision", { revision: briefDocumentRevision(referenceFor(id)?.revision ?? "") })}</span>
         {ids.length > (thread.task === "datamodel" ? 0 : 1) && <AppButton size="xs" variant="ghost" disabled={busy}
           aria-label={t("threads.removeRecord", { id })}
           onClick={() => onUpdateDocuments(ids.filter(value => value !== id))}>×</AppButton>}

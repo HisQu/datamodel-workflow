@@ -28,7 +28,7 @@ function CQChecks({ cqs }: { cqs: NonNullable<VerificationArtifact["contract_rep
     section={cq.comparison} />])}</>;
 }
 
-function VerificationDetails({ value }: { value: VerificationArtifact }) {
+export function VerificationDetails({ value }: { value: VerificationArtifact }) {
   const { t } = useTranslation();
   const report = value.contract_report;
   const sections = ["syntax", "vocabulary", "shape_syntax", "shacl", "catalogue", "robot"] as const;
@@ -60,7 +60,7 @@ function VerificationDetails({ value }: { value: VerificationArtifact }) {
   </>;
 }
 
-function AssessmentDetails({ value }: { value: AssessedArtifact }) {
+export function AssessmentDetails({ value }: { value: AssessedArtifact }) {
   const { t } = useTranslation();
   return <>
     <ul className="threads-evidence">

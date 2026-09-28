@@ -57,11 +57,20 @@ ASSESSMENT_STEPS = (
     ("ai_review", "D2 assessment trial:", ""),
 )
 VALIDATION_STEPS = VERIFICATION_STEPS + ASSESSMENT_STEPS
+HUMAN_GATE_STEPS = (
+    ("plan", "D2 human-gate continuation trial:", "plan_initial.json"),
+    ("tbox", "D2 human-gate continuation trial:", MODEL_FIXTURE),
+    ("abox", "D2 human-gate continuation trial:", MODEL_FIXTURE),
+    ("shacl", "D2 human-gate continuation trial:", MODEL_FIXTURE),
+    ("model", "D2 human-gate continuation trial:", MODEL_FIXTURE),
+    ("plan", "D2 human-gate changes trial:", "plan_initial.json"),
+)
 SCENARIOS = {
     "research-loop": RESEARCH_LOOP_STEPS,
     "cq-only": CQ_ONLY_STEPS,
     "artifact-parts": ARTIFACT_STEPS,
     "verification-assessment": VALIDATION_STEPS,
+    "human-gate": HUMAN_GATE_STEPS,
 }
 AUTHOR_QUESTION = "Which petitioner is named in each selected record?"
 CQ_REVISION = "Who petitioned in each record?"
@@ -144,11 +153,20 @@ def validate_validation_prompt(content: str, index: int, kind: str) -> None:
     validate_part_prompt(content, kind, upstream)
 
 
+def validate_human_gate_prompt(content: str, index: int, kind: str) -> None:
+    upstream = {
+        1: ("plan",), 2: ("plan", "tbox"),
+        3: ("plan", "tbox", "abox"),
+        4: ("plan", "tbox", "abox", "shacl"),
+    }.get(index, ())
+    validate_part_prompt(content, kind, upstream)
+
+
 def _alice_source_id(prompt: str, kind: str, scenario: str) -> str:
     marker = (
         "Exact source and offsets:" if kind == "extract"
         else "Sources:" if (kind == "cq" or scenario in {
-            "artifact-parts", "verification-assessment",
+            "artifact-parts", "verification-assessment", "human-gate",
         } and kind != "plan")
         else "Exact selected source revisions and segment offsets:"
     )
@@ -230,7 +248,7 @@ def fixture_reply(scenario: str, kind: str, filename: str, source_id: str,
     if kind == "ai_review" and scenario == "verification-assessment":
         return assessment_reply(prompt, source_id)
     reply = (FIXTURES / filename).read_text(encoding="utf-8")
-    if scenario in {"artifact-parts", "verification-assessment"} and kind != "plan":
+    if scenario in {"artifact-parts", "verification-assessment", "human-gate"} and kind != "plan":
         fixture = json.loads(reply)
         fields = {
             "tbox": ("summary", "tbox", "tbox_removals_nt"),
@@ -331,6 +349,8 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     validate_artifact_prompt(content, index, kind)
                 elif self.server.scenario == "verification-assessment":
                     validate_validation_prompt(content, index, kind)
+                elif self.server.scenario == "human-gate":
+                    validate_human_gate_prompt(content, index, kind)
                 elif self.server.scenario == "cq-only":
                     validate_cq_prompt(content, index)
                 else:

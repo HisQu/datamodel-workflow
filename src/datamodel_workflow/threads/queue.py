@@ -2,27 +2,18 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal, cast
 from uuid import uuid4
 
-from pydantic import Field
-
-from .models import Attempt, Draft, FrozenModel, ThreadScope, transition_status
+from ..generation.modelling_checkpoint import ModellingCheckpoint
+from .config import WorkerPolicy
+from .models import Attempt, Draft, ThreadScope, transition_status
 from .repository import (
     MongoDocument, ThreadConflict, ThreadRepository, ThreadRevisionConflict,
 )
-
-
-class WorkerPolicy(FrozenModel):
-    concurrency: int = Field(default=4, ge=1, le=32)
-    interactive_burst: int = Field(default=4, ge=1, le=100)
-    poll_seconds: float = Field(default=0.5, gt=0, le=30)
-    run_timeout_seconds: float = Field(default=300.0, gt=0, le=3600)
-    rate_limit_delay_seconds: float = Field(default=30.0, gt=0, le=3600)
-    rate_limit_deadline_seconds: float = Field(default=600.0, gt=0, le=86400)
-    max_rate_limit_deferrals: int = Field(default=3, ge=0, le=20)
 
 
 def now_utc() -> datetime:
@@ -157,6 +148,78 @@ class ThreadQueue:
                 item_id=f"{token}:draft",
                 completion_token=token,
                 completion_status="needs_review" if valid else "needs_input",
+            )
+
+        return await self._commit_claimed_outcome(claimed, record)
+
+    async def checkpoints(
+        self, thread_id: str, scope: ThreadScope, attempt_id: str,
+    ) -> tuple[ModellingCheckpoint, ...]:
+        """Load the exact saved prefix for one attempt, never another run's stages."""
+        thread = await self.repository.get(thread_id, scope)
+        if thread.get("current_attempt_id") != attempt_id:
+            raise ThreadConflict("checkpoint attempt is no longer current", thread)
+        await self.repository.recover_item(thread_id, scope)
+        rows = await self.repository.items.find({
+            "thread_id": thread_id, "type": "stage_checkpoint", "body.run_id": attempt_id,
+        }).sort("sequence", 1).to_list(length=None)
+        leaves = tuple(ModellingCheckpoint.model_validate_json(json.dumps(row["body"]))
+                       for row in rows)
+        head = (thread.get("work") or {}).get("checkpoint_head")
+        if bool(leaves) != bool(head) or (head and (
+            rows[-1]["item_id"] != head["item_id"]
+            or leaves[-1].checkpoint_sha256 != head["checkpoint_sha256"]
+            or leaves[-1].ordinal != head["ordinal"]
+        )):
+            raise ThreadConflict("checkpoint chain differs from the current attempt", thread)
+        return leaves
+
+    async def checkpoint(
+        self, claimed: MongoDocument, leaf: ModellingCheckpoint, *,
+        pause_after: bool, active_seconds_used: float,
+    ) -> bool:
+        """Append one valid leaf; a review gate and its leaf share the audited CAS."""
+        token = claimed["work"]["token"]
+        attempt_id = claimed["current_attempt_id"]
+        prepared = claimed["work"]["prepared"]
+        if (leaf.run_id != attempt_id or leaf.input_sha256 != prepared.get("input_sha256")
+                or leaf.prompt_sha256 != prepared.get("prompt_sha256")
+                or active_seconds_used < 0):
+            raise ValueError("checkpoint differs from the frozen attempt")
+        item_id = f"{attempt_id}:checkpoint:{leaf.ordinal}"
+
+        async def record(current: MongoDocument) -> None:
+            previous = current["work"].get("checkpoint_head")
+            if (leaf.ordinal != (previous["ordinal"] + 1 if previous else 0)
+                    or leaf.previous_checkpoint_sha256 != (
+                        previous["checkpoint_sha256"] if previous else None
+                    ) or active_seconds_used < current["work"].get("active_seconds_used", 0)):
+                raise ThreadConflict("checkpoint does not extend the current prefix", current)
+            head = {"item_id": item_id, "checkpoint_sha256": leaf.checkpoint_sha256,
+                    "ordinal": leaf.ordinal}
+            changes: MongoDocument = {
+                "work.checkpoint_head": head,
+                "work.active_seconds_used": active_seconds_used,
+            }
+            if pause_after:
+                changes.update({
+                    "status": "needs_review", "work.token": None,
+                    "work.paused_claim_token": token, "current_draft": None,
+                    "pending_stage_review": {
+                        "attempt_id": attempt_id, "stage_id": leaf.stage.stage_id,
+                        "checkpoint_item_id": item_id,
+                        "checkpoint_sha256": leaf.checkpoint_sha256,
+                    },
+                })
+            await self.repository._record(
+                current["_id"], scope_of(current), item_id=item_id,
+                kind="stage_checkpoint", body=leaf.model_dump(mode="json"),
+                expected_revision=current["revision"], changes=changes,
+                required={
+                    "status": "running", "current_attempt_id": attempt_id,
+                    "work.token": token, "work.checkpoint_head": previous,
+                    "pending_stage_review": None, "accept_operation_id": None,
+                },
             )
 
         return await self._commit_claimed_outcome(claimed, record)

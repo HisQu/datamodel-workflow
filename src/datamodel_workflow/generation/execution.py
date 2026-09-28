@@ -61,6 +61,14 @@ def estimated_request_tokens(
     return estimate_tokens(budget_messages).tokens
 
 
+def reserved_request_tokens(
+    messages: tuple[Message, ...], definitions: tuple[ToolDefinition, ...],
+    max_output_tokens: int | None,
+) -> int:
+    """One provider reservation, shared by live execution and checkpoint audit."""
+    return estimated_request_tokens(messages, definitions) + (max_output_tokens or 0)
+
+
 @dataclass
 class RunBudget:
     """One in-memory aggregate estimate across sequential stages, not a bill."""
@@ -98,6 +106,17 @@ class RunBudget:
         self.calls_used += 1
         self.estimated_tokens_used += estimated_tokens
         return True
+
+    def restore_usage(self, calls_used: int, estimated_tokens_used: int) -> None:
+        """Resume aggregate usage only within this frozen run's configured limits."""
+        if self.calls_used or self.estimated_tokens_used:
+            raise ValueError("run budget usage is already active")
+        if (type(calls_used) is not int or not 0 <= calls_used <= self.max_calls
+                or type(estimated_tokens_used) is not int
+                or not 0 <= estimated_tokens_used <= self.max_estimated_tokens):
+            raise ValueError("checkpoint budget exceeds frozen run limits")
+        self.calls_used = calls_used
+        self.estimated_tokens_used = estimated_tokens_used
 
 
 @dataclass(frozen=True)
@@ -193,10 +212,11 @@ async def run_stage(
     max_provider_calls = tools.max_provider_calls if tools else prepared.feedback_limit + 1
 
     while provider_calls < max_provider_calls:
-        estimated = estimated_request_tokens(messages, definitions)
+        estimated = reserved_request_tokens(
+            messages, definitions, prepared.max_output_tokens,
+        )
         if (prepared.request_token_budget is not None
-                and estimated + (prepared.max_output_tokens or 0)
-                > prepared.request_token_budget):
+                and estimated > prepared.request_token_budget):
             if report is None and not provider_calls:
                 raise ValueError("prepared request exceeds estimated token budget before its first call")
             report = _incomplete(report, "feedback_budget_exceeded",
@@ -211,9 +231,7 @@ async def run_stage(
                 and prepared.selection.provider == "anthropic"
                 and prepared.temperature is not None):
             raise ValueError("local Anthropic execution does not support temperature")
-        if run_budget and not run_budget.reserve(
-            estimated + (prepared.max_output_tokens or 0)
-        ):
+        if run_budget and not run_budget.reserve(estimated):
             report = _incomplete(report, "run_budget_exceeded",
                                  "run estimated token or provider-call budget reached")
             break

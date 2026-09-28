@@ -20,7 +20,7 @@ from src.datamodel_workflow.runtime.inputs import source_document
 from src.datamodel_workflow.text_references import document_reference
 from src.datamodel_workflow.threads.models import ModellingDraftRef, ThreadCreate, ThreadScope
 from src.datamodel_workflow.threads.pilots import ExtractionPilots
-from src.datamodel_workflow.threads.queue import WorkerPolicy
+from src.datamodel_workflow.threads.config import WorkerPolicy
 from src.datamodel_workflow.threads.prepared import make_attempt, prepared_payload, prepared_run
 from src.datamodel_workflow.threads.repository import ThreadRepository
 from src.datamodel_workflow.threads.service import ThreadService

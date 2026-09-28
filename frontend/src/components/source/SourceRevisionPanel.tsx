@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { SourceConflictDetail, SourcePreview, SourceRevisionSummary, SourceView, sourceRevisionApi } from "../../api/sourceRevisions";
-import { sameDocumentRef } from "../../types/documentRef";
+import { briefDocumentRevision, sameDocumentRef } from "../../types/documentRef";
 import { ApiError } from "../../utils/apiError";
 import AppButton from "../ui/AppButton";
 import StatusMessage from "../ui/StatusMessage";
@@ -25,10 +25,6 @@ function conflictDetail(error: unknown): SourceConflictDetail | null {
 function displayDate(value: string, locale: string): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(locale);
-}
-
-function briefRevision(value: string): string {
-  return value.length > 12 ? `…${value.slice(-8)}` : value;
 }
 
 interface Props {
@@ -285,7 +281,7 @@ export default function SourceRevisionPanel({ documentId, onRevisionState, initi
             {!sameDocumentRef(currentView.original, currentView.current) && <option value={currentView.original.revision}>{t("sourceRevisions.original")}</option>}
             {history.filter(item => item.document.revision !== currentView.current.revision && item.document.revision !== currentView.original.revision)
               .map(item => <option key={item.document.revision} value={item.document.revision}
-                title={item.document.revision}>{displayDate(item.created_at, locale)} · {item.reason.slice(0, 80)} · {briefRevision(item.document.revision)}</option>)}
+                title={item.document.revision}>{displayDate(item.created_at, locale)} · {item.reason.slice(0, 80)} · {briefDocumentRevision(item.document.revision)}</option>)}
           </select>
           <AppButton size="sm" onClick={() => void loadCurrent(false)} disabled={busy}>{t("sourceRevisions.refresh")}</AppButton>
           {nextBefore && <AppButton size="sm" disabled={busy || historyBusy} onClick={() => void loadHistory(false)}>

@@ -8,6 +8,7 @@ export interface RecipeStage {
   id: string; parser: "annotation" | "cq" | "plan" | "model" | "tbox" | "abox" | "shacl" | "verify_abox" | "ai_review";
   validator: "annotation" | "cq" | "plan" | "model" | "tbox" | "abox" | "shacl" | "verify_abox" | "ai_review";
   depends_on?: string[]; inputs?: Record<string, string>; tools?: string[]; messages: RecipeMessage[];
+  review_after?: boolean;
 }
 export interface RecipeBasedOn { display_name: string; components: Array<{
   role: "annotation" | "modelling"; source: RecipeSource; prompt_sha256: string }> }
@@ -83,7 +84,8 @@ export function insertRecipeStage(recipe: RecipeSet, source: RecipeStage, defini
     if (producer && (port.required || used)) inputs[port.name] = producer.id;
     else if (port.required || used) throw new Error("recipeCompositionUnsupported");
   }
-  const stage: RecipeStage = { ...source, id: `${definition.type}_${number}`, parser: definition.type,
+  const { review_after: _sourceReviewAfter, ...sourceDefaults } = source;
+  const stage: RecipeStage = { ...sourceDefaults, id: `${definition.type}_${number}`, parser: definition.type,
     validator: definition.type, depends_on: undefined, inputs, tools: [...(source.tools ?? [])],
     messages: source.messages.map(message => ({ ...message })) };
   for (const port of definition.inputs) if (definition.execution_mode !== "deterministic" && inputs[port.name] && !stage.messages.some(message =>

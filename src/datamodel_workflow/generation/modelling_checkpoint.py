@@ -1,0 +1,217 @@
+"""Exact, attempt-scoped leaves for pausing a composed modelling run."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Literal, Self
+
+from gta.completion import Message
+from pydantic import BaseModel, Field, model_validator
+
+from ..content_hash import json_sha256
+from ..text_references import ReferenceId, TextSha256
+from .context import FrozenModel
+from .execution import RunBudget, reserved_request_tokens
+from .modelling_evaluation import StageArtifacts
+from .modelling_inputs import PreparedModellingRun
+from .modelling_output import (
+    _MAX_OUTPUT_BYTES, DurableStage, durable_stage, restore_durable_stage,
+)
+from .modelling_render import (
+    _initial_artifacts, _values, modelling_execution_units, remember_modelling_result,
+    render_modelling_stage_messages,
+)
+from .modelling_results import ModellingStageResult
+from .prompts import PromptSet, PromptStage
+from .request_tools import tool_definitions
+from .stages.modelling import PlanProposal
+
+
+class ModellingCheckpoint(FrozenModel):
+    """One completed source or stage, chained to its predecessor in one attempt."""
+
+    schema_version: Literal[1] = 1
+    run_id: ReferenceId
+    input_sha256: TextSha256
+    prompt_sha256: TextSha256
+    prompt_source_sha256: TextSha256
+    ordinal: int = Field(ge=0, strict=True)
+    previous_checkpoint_sha256: TextSha256 | None = None
+    stage: DurableStage
+    bound_inputs_sha256: TextSha256
+    rendered_messages_sha256: TextSha256
+    calls_used: int = Field(ge=0, strict=True)
+    estimated_tokens_used: int = Field(ge=0, strict=True)
+    checkpoint_sha256: TextSha256
+
+    @model_validator(mode="after")
+    def exact_content_hash(self) -> Self:
+        if len(self.model_dump_json().encode("utf-8")) > _MAX_OUTPUT_BYTES:
+            raise ValueError("checkpoint exceeds the durable output size limit")
+        if self.checkpoint_sha256 != json_sha256(self.model_dump(
+            mode="json", exclude={"checkpoint_sha256"},
+        )):
+            raise ValueError("checkpoint content hash differs from saved stage")
+        return self
+
+
+@dataclass(frozen=True)
+class CheckpointResume:
+    results: tuple[ModellingStageResult, ...]
+    artifacts: StageArtifacts
+    values: dict[str, str]
+    legacy_plan: PlanProposal | None
+    run_budget: RunBudget
+
+
+def _prompt_source_hash(prepared: PreparedModellingRun) -> str:
+    return json_sha256(prepared.prompt_source.model_dump(mode="json"))
+
+
+def _artifact_hash(value: object) -> str:
+    if isinstance(value, list):
+        return json_sha256(value)
+    if isinstance(value, BaseModel):
+        return json_sha256(value.model_dump(mode="json"))
+    raise ValueError("bound stage input has no durable artifact")
+
+
+def _bound_inputs_hash(stage: PromptStage, artifacts: StageArtifacts) -> str:
+    bindings = stage.inputs or {producer: producer for producer in stage.depends_on}
+    return json_sha256({port: {
+        "producer_id": producer, "sha256": _artifact_hash(artifacts[producer]),
+    } for port, producer in bindings.items()})
+
+
+def _messages_hash(messages: tuple[Message, ...]) -> str:
+    return json_sha256([message.model_dump(mode="json") for message in messages])
+
+
+def _expected_proposal_kind(stage: PromptStage) -> str:
+    return {"verify_abox": "verification", "ai_review": "assessment"}.get(
+        stage.parser, stage.parser,
+    )
+
+
+def _stage_reservations(
+    saved: DurableStage, stage: PromptStage, max_output_tokens: int,
+) -> tuple[int, int]:
+    assistant_indices = tuple(index for index, message in enumerate(saved.transcript)
+                              if message.role == "assistant")
+    if len(assistant_indices) != len(saved.usage_by_call):
+        raise ValueError("checkpoint provider calls differ from saved usage")
+    definitions = tool_definitions(tuple(stage.tools))
+    tokens = sum(reserved_request_tokens(
+        saved.transcript[:index], definitions, max_output_tokens,
+    ) for index in assistant_indices)
+    return len(assistant_indices), tokens
+
+
+def make_checkpoint(
+    prepared: PreparedModellingRun, *, run_id: str,
+    previous: ModellingCheckpoint | None, stage: PromptStage,
+    result: ModellingStageResult, artifacts_before: StageArtifacts,
+    rendered_messages: tuple[Message, ...], run_budget: RunBudget,
+) -> ModellingCheckpoint:
+    """Freeze one successful result only after its provider and checker complete."""
+    if not result.report.valid or result.proposal is None or result.stage_id != stage.id:
+        raise ValueError("only a successful matching stage can be checkpointed")
+    if previous is not None and (
+        previous.run_id != run_id or previous.input_sha256 != prepared.input_sha256
+        or previous.prompt_sha256 != prepared.prompt_sha256
+        or previous.prompt_source_sha256 != _prompt_source_hash(prepared)
+    ):
+        raise ValueError("previous checkpoint belongs to another frozen attempt")
+    if (run_budget.max_calls != prepared.inputs.max_total_provider_calls
+            or run_budget.max_estimated_tokens != prepared.inputs.max_total_estimated_tokens):
+        raise ValueError("checkpoint budget limits differ from frozen configuration")
+    if result.transcript[:len(rendered_messages)] != rendered_messages:
+        raise ValueError("checkpoint transcript differs from rendered request")
+    saved = durable_stage(result)
+    if saved.proposal_kind != _expected_proposal_kind(stage):
+        raise ValueError("checkpoint proposal kind differs from its recipe stage")
+    if previous is not None and (
+        run_budget.calls_used < previous.calls_used
+        or run_budget.estimated_tokens_used < previous.estimated_tokens_used
+    ):
+        raise ValueError("checkpoint budget cannot decrease")
+    payload = {
+        "schema_version": 1, "run_id": run_id,
+        "input_sha256": prepared.input_sha256,
+        "prompt_sha256": prepared.prompt_sha256,
+        "prompt_source_sha256": _prompt_source_hash(prepared),
+        "ordinal": previous.ordinal + 1 if previous else 0,
+        "previous_checkpoint_sha256": previous.checkpoint_sha256 if previous else None,
+        "stage": saved.model_dump(mode="json"),
+        "bound_inputs_sha256": _bound_inputs_hash(stage, artifacts_before),
+        "rendered_messages_sha256": _messages_hash(rendered_messages),
+        "calls_used": run_budget.calls_used,
+        "estimated_tokens_used": run_budget.estimated_tokens_used,
+    }
+    return ModellingCheckpoint.model_validate({
+        **payload, "stage": saved,
+        "checkpoint_sha256": json_sha256(payload),
+    })
+
+
+def restore_checkpoint_prefix(
+    prepared: PreparedModellingRun, prompt_set: PromptSet,
+    stages: tuple[PromptStage, ...], *, run_id: str,
+    leaves: tuple[ModellingCheckpoint, ...],
+) -> CheckpointResume:
+    """Validate an ordered prefix before any remaining provider call is made."""
+    units = modelling_execution_units(prepared, stages)
+    if len(leaves) > len(units):
+        raise ValueError("checkpoint has more results than the frozen recipe")
+    artifacts = _initial_artifacts(prepared.inputs)
+    values = _values(prepared.inputs)
+    results: list[ModellingStageResult] = []
+    legacy_plan: PlanProposal | None = None
+    calls_used = estimated_tokens_used = 0
+    previous_hash: str | None = None
+    prompt_source_sha256 = _prompt_source_hash(prepared)
+    for ordinal, leaf in enumerate(leaves):
+        leaf = ModellingCheckpoint.model_validate_json(leaf.model_dump_json())
+        stage, source_id = units[ordinal]
+        if (leaf.run_id != run_id or leaf.input_sha256 != prepared.input_sha256
+                or leaf.prompt_sha256 != prepared.prompt_sha256
+                or leaf.prompt_source_sha256 != prompt_source_sha256
+                or leaf.ordinal != ordinal
+                or leaf.previous_checkpoint_sha256 != previous_hash
+                or (leaf.stage.stage_id, leaf.stage.source_id) != (stage.id, source_id)):
+            raise ValueError("checkpoint differs from the frozen attempt or stage order")
+        if (not leaf.stage.report.valid or leaf.stage.proposal is None
+                or leaf.stage.proposal_kind != _expected_proposal_kind(stage)):
+            raise ValueError("checkpoint contains an incomplete stage")
+        if leaf.bound_inputs_sha256 != _bound_inputs_hash(stage, artifacts):
+            raise ValueError("checkpoint typed inputs differ from prior saved artifacts")
+        rendered = render_modelling_stage_messages(
+            prompt_set, stage, prepared.inputs, values, source_id=source_id,
+            artifacts=artifacts,
+        )
+        if (leaf.rendered_messages_sha256 != _messages_hash(rendered)
+                or leaf.stage.transcript[:len(rendered)] != rendered):
+            raise ValueError("checkpoint request differs from frozen rendered messages")
+        result = restore_durable_stage(
+            leaf.stage, max_triples=prepared.inputs.base.policy.max_triples,
+        )
+        added_calls, added_tokens = _stage_reservations(
+            leaf.stage, stage, prepared.inputs.max_output_tokens,
+        )
+        calls_used += added_calls
+        estimated_tokens_used += added_tokens
+        if (leaf.calls_used != calls_used
+                or leaf.estimated_tokens_used != estimated_tokens_used):
+            raise ValueError("checkpoint budget counters differ from provider transcript")
+        plan = remember_modelling_result(
+            prepared, stage, result, results, artifacts, values,
+        )
+        if plan is not None:
+            legacy_plan = plan
+        previous_hash = leaf.checkpoint_sha256
+    budget = RunBudget(
+        prepared.inputs.max_total_provider_calls,
+        prepared.inputs.max_total_estimated_tokens,
+    )
+    budget.restore_usage(calls_used, estimated_tokens_used)
+    return CheckpointResume(tuple(results), artifacts, values, legacy_plan, budget)

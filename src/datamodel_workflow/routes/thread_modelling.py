@@ -22,6 +22,7 @@ from ..threads.modelling import (
     review_modelling,
 )
 from ..threads.repository import MongoDocument, ThreadConflict
+from ..threads.stage_review import decide_stage_review, stage_review_context
 from ..threads.prepared import prepared_documents
 from ..threads.run_preview import prepared_input_sha256, prepared_preview
 from ..threads.service import ThreadService
@@ -60,6 +61,16 @@ class ReviewModel(RevisionRequest):
     draft_item_id: str = Field(min_length=1, max_length=120)
     draft_revision: int = Field(strict=True, ge=1)
     decision: Literal["reviewed", "changes_requested"]
+
+
+class ReviewStage(RevisionRequest):
+    operation_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
+    attempt_id: str = Field(min_length=1, max_length=120)
+    stage_id: str = Field(min_length=1, max_length=120)
+    checkpoint_item_id: str = Field(min_length=1, max_length=180)
+    checkpoint_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+    decision: Literal["continue", "changes_requested"]
+    reason: str | None = Field(default=None, max_length=16000)
 
 
 class SaveCQDecision(RevisionRequest):
@@ -156,6 +167,25 @@ def create_modelling_router(
         with thread_errors():
             service = await authorized_service(thread_id, owner)
             return public_thread(await review_modelling(
+                service, thread_id, owner, **body.model_dump(),
+            ))
+
+    @router.get("/{thread_id}/stage-review")
+    async def pending_stage_review(
+        thread_id: str, owner: ThreadScope = Depends(scope),
+    ) -> dict[str, object]:
+        with thread_errors():
+            service = await authorized_service(thread_id, owner)
+            _thread, context = await stage_review_context(service, thread_id, owner)
+            return context
+
+    @router.post("/{thread_id}/stage-review")
+    async def stage_review(
+        thread_id: str, body: ReviewStage, owner: ThreadScope = Depends(scope),
+    ) -> MongoDocument | None:
+        with thread_errors():
+            service = await authorized_service(thread_id, owner)
+            return public_thread(await decide_stage_review(
                 service, thread_id, owner, **body.model_dump(),
             ))
 

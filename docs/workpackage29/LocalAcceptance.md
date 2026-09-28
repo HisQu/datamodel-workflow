@@ -86,6 +86,20 @@ that adding the CQ step keeps all three nodes visible and renaming preserves
 focus and the viewport. This is software evidence; no new live-model or historian
 acceptance is implied.
 
+## Durable stage review trial, 2026-09-28
+
+The maintained fictional browser trial saved a recipe with a plan and terminal
+review gate, paused on the first completed checkpoint, restarted the worker and
+continued the same attempt without replaying that provider call. The terminal
+gate then continued without a provider call and produced a separate reviewable
+draft; its stage decision was not model approval. A second thread exercised
+changes requested and private access. The scripted provider consumed 6/6 replies
+and no paid calls. The saved checkpoint retains the exact rendered request,
+bound inputs, output and cumulative provider budget. Focused checkpoint and
+thread tests cover restart, stale gate, cancellation, source aggregation and
+blank-node RDF restoration. This is software behaviour on fictional evidence;
+NER/OPA parity and historian acceptance remain open.
+
 ## Pending thread-path acceptance
 
 To inspect the independent CQ step without a model call, customize a modelling

@@ -15,6 +15,7 @@ export interface Thread {
   status: ThreadStatus;
   revision: number;
   current_draft: { item_id: string; revision: number } | null;
+  pending_stage_review?: StageReviewGate | null;
   model_draft?: ModelDraftRef | null;
   intent_preview?: string;
   message_preview?: string;
@@ -24,6 +25,46 @@ export interface Thread {
   last_error?: string | null;
   accepted_revision?: number;
   continuation_source?: { thread_id: string; revision: number };
+}
+
+export interface StageReviewGate {
+  attempt_id: string;
+  stage_id: string;
+  checkpoint_item_id: string;
+  checkpoint_sha256: string;
+}
+
+export interface StageCheckpoint {
+  schema_version: number;
+  run_id: string;
+  input_sha256: string;
+  prompt_sha256: string;
+  prompt_source_sha256: string;
+  ordinal: number;
+  previous_checkpoint_sha256?: string | null;
+  stage: { stage_id: string; source_id?: string | null; proposal_kind?: string | null;
+    proposal?: unknown; report?: DraftReport; candidate?: unknown; transcript?: unknown[] };
+  bound_inputs_sha256: string;
+  rendered_messages_sha256: string;
+  calls_used: number;
+  estimated_tokens_used: number;
+  checkpoint_sha256: string;
+}
+
+export interface StageReviewDetail {
+  gate: StageReviewGate;
+  bound_inputs: Array<{ port: string; producer_id: string; kind: string; sha256: string; proposal: unknown }>;
+  source_refs: Array<{ source_id: string; document: DocumentRef }>;
+  annotation_sources: Array<{ source_id: string; header: { text: string; start: number; end: number };
+    subentries: Array<{ text: string; start: number; end: number }>; allowed_labels: string[] }>;
+  stage_leaves: StageCheckpoint[];
+}
+
+export interface StageReviewRequest extends StageReviewGate {
+  expected_revision: number;
+  operation_id: string;
+  decision: "continue" | "changes_requested";
+  reason?: string;
 }
 
 export interface AnnotationEntity {

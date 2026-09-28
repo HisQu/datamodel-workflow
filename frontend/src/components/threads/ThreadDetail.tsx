@@ -16,6 +16,7 @@ import ThreadContinuationPanel from "./ThreadContinuationPanel";
 import ThreadPublicationPanel from "./ThreadPublicationPanel";
 import ThreadStatusBadge from "./ThreadStatusBadge";
 import RecipeControl from "./RecipeControl";
+import StageReviewPanel from "./StageReviewPanel";
 import { PersonalRecipeChoice } from "../../threads/recipes";
 
 interface Props {
@@ -27,7 +28,7 @@ interface Props {
   busy: boolean;
   error: string | null;
   conflict: boolean;
-  onRetryLoad: () => void;
+  onRetryLoad: () => void | Promise<void>;
   onEdit: (draft: AnnotationDraft) => Promise<boolean>;
   onAccept: () => Promise<void>;
   onRetry: () => Promise<void>;
@@ -45,6 +46,7 @@ interface Props {
     expected_head_sha: string; acknowledgement_sha256: string; operation_id: string; version: string }) =>
     Promise<{ commit_sha: string; tag: string }>;
   onReviewModel?: (decision: "reviewed" | "changes_requested") => Promise<void>;
+  onStageReview?: (decision: "continue" | "changes_requested", reason?: string) => Promise<boolean>;
   onSaveCQ?: (request: CQDecisionRequest) => Promise<boolean>;
   onReviewExtraction?: (decision: "reviewed" | "changes_requested") => Promise<void>;
   onDiscussExtractionModel?: (evidenceIndex: number, reason: string, stillCurrent: () => boolean) => Promise<void>;
@@ -65,10 +67,12 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   onEdit, onAccept, onRetry, onStatus, onGenerateSaved, onContinueModel, onPreviewContinuation,
   onCompact, onContinueNew, publicationReady, publicationReason, onPublicationReadiness,
   onPreparePublication, onPublishPublication, onReviewModel, onSaveCQ, onReviewExtraction, onDiscussExtractionModel,
-  onAddMessage, onOpenDocument, onOpenThread, onTryExtraction, onOpenExtractionBatch, generationPanel }: Props) {
+  onAddMessage, onOpenDocument, onOpenThread, onTryExtraction, onOpenExtractionBatch, generationPanel,
+  onStageReview }: Props) {
   const { t } = useTranslation();
+  const pendingGate = thread.pending_stage_review ?? null;
   const prepared = [...items].reverse().find(item => item.type === "attempt" && item.body.prepared)?.body.prepared;
-  const draftItem = [...items].reverse().find(item => item.type === "draft" && item.item_id === thread.current_draft?.item_id);
+  const draftItem = pendingGate ? undefined : [...items].reverse().find(item => item.type === "draft" && item.item_id === thread.current_draft?.item_id);
   const content = draftItem?.body.content;
   const savedDraft = thread.task === "annotation" && content?.kind === undefined ? content?.draft : undefined;
   const modelDraft = thread.task === "datamodel" && content?.kind === "datamodel" ? content : null;
@@ -105,7 +109,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const [recipePending, setRecipePending] = useState(false);
   useEffect(() => { if (!dirty) setEdit(savedDraft ? cloneDraft(savedDraft) : null); }, [savedDraft, dirty]);
   const labels = useMemo(() => prepared?.allowed_labels ?? [], [prepared]);
-  const canEditDraft = (thread.status === "needs_input" || thread.status === "needs_review") && Boolean(thread.current_draft) && !busy;
+  const canEditDraft = !pendingGate && (thread.status === "needs_input" || thread.status === "needs_review") && Boolean(thread.current_draft) && !busy;
   const updateSection = (index: number, entities: AnnotationEntity[]) => {
     setEdit(previous => {
       if (!previous) return previous;
@@ -125,6 +129,10 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
     {loading && !items.length && <p role="status">{t("threads.loadingHistory")}</p>}
     {error && <div role="alert" className="threads-error">{error} <AppButton size="xs" onClick={onRetryLoad}>{t("threads.retry")}</AppButton></div>}
     {conflict && <p role="alert" className="threads-error">{t("threads.conflictPreserved")}</p>}
+    {pendingGate && (api && onStageReview ? <StageReviewPanel key={`${ownerId}:${thread._id}:${pendingGate.checkpoint_item_id}`}
+      api={api} threadId={thread._id} gate={pendingGate} busy={busy} onReload={onRetryLoad}
+      onDecision={onStageReview} /> :
+      <p className="threads-error">{t("threads.stageReviewUnavailable")}</p>)}
     {(exceptionSource?.source_thread_id || thread.continuation_source) && onOpenThread && <div className="threads-actions">
       <AppButton size="sm" title={exceptionSource?.draft_item_id}
         onClick={() => onOpenThread(exceptionSource?.source_thread_id || thread.continuation_source!.thread_id)}>
@@ -133,11 +141,11 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
         }) : t("threads.openPreviousConversation")}</AppButton>
     </div>}
     <div className="threads-actions threads-work-actions">
-      {thread.task === "annotation" && thread.status === "needs_input" && !thread.current_draft &&
+      {!pendingGate && thread.task === "annotation" && thread.status === "needs_input" && !thread.current_draft &&
         <AppButton variant="primary" onClick={onGenerateSaved} disabled={busy}>{t("threads.generateAction")}</AppButton>}
-      {thread.task === "datamodel" && ["accepted", "discarded", "cancelled"].includes(thread.status) &&
+      {!pendingGate && thread.task === "datamodel" && ["accepted", "discarded", "cancelled"].includes(thread.status) &&
         <AppButton onClick={onContinueModel} disabled={busy || !onContinueModel}>{t("threads.continueModel")}</AppButton>}
-      {thread.task === "datamodel" && ["needs_input", "needs_review", "failed"].includes(thread.status) &&
+      {!pendingGate && thread.task === "datamodel" && ["needs_input", "needs_review", "failed"].includes(thread.status) &&
         <AppButton variant="primary" onClick={onGenerateSaved} disabled={busy}>{t("threads.runWorkflow")}</AppButton>}
       {modelDraft && onTryExtraction && <AppButton onClick={() => onTryExtraction(
         modelSourceIds, modelIntent,
@@ -150,16 +158,16 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
       {thread.task !== "datamodel" && thread.status === "failed" && <AppButton onClick={onRetry} disabled={busy}>{t("threads.retryGeneration")}</AppButton>}
       {(thread.status === "queued" || thread.status === "running") &&
         <AppButton variant="danger" onClick={() => onStatus("cancel")} disabled={busy}>{t("threads.cancel")}</AppButton>}
-      {thread.task === "annotation" && (thread.status === "needs_review" || thread.status === "needs_input" || thread.status === "failed") && thread.current_draft &&
+      {!pendingGate && thread.task === "annotation" && (thread.status === "needs_review" || thread.status === "needs_input" || thread.status === "failed") && thread.current_draft &&
         <AppButton variant="danger" onClick={() => onStatus("reject")} disabled={busy}>{t("threads.reject")}</AppButton>}
     </div>
-    {(thread.task === "annotation" || thread.task === "datamodel") && api &&
+    {!pendingGate && (thread.task === "annotation" || thread.task === "datamodel") && api &&
       <RecipeControl api={api} task={thread.task} ownerId={ownerId} threadId={thread._id}
         projectId={thread.project_id ?? thread.documents[0]?.project_id ?? ""} branch={thread.branch} busy={busy}
         onChoiceChange={setRecipe} onPendingChange={setRecipePending} />}
-    {generationPanel?.(recipe, recipePending)}
+    {!pendingGate && generationPanel?.(recipe, recipePending)}
     {thread.task === "extraction" && api && <ExtractionPilotPanel key={`${ownerId}:${thread._id}:${JSON.stringify(thread.model_draft)}`} api={api} thread={thread} busy={busy} />}
-    {thread.task !== "extraction" && onPreviewContinuation && onCompact && onContinueNew && !["queued", "running"].includes(thread.status) &&
+    {!pendingGate && thread.task !== "extraction" && onPreviewContinuation && onCompact && onContinueNew && !["queued", "running"].includes(thread.status) &&
       <ThreadContinuationPanel thread={thread} busy={busy} onPreview={onPreviewContinuation}
         onCompact={onCompact} onContinueNew={onContinueNew} />}
     {modelDraft && thread.status === "accepted" && (publicationReady ?
@@ -171,7 +179,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
         t("threads.publicationUnavailable") : publicationReason || t("threads.publicationUnavailable")}</p>)}
     <ThreadConversation thread={thread} items={items} ownerId={ownerId} busy={busy} onAddMessage={onAddMessage}
       onOpenDocument={onOpenDocument}>
-    {thread.task === "datamodel" && onSaveCQ &&
+    {!pendingGate && thread.task === "datamodel" && onSaveCQ &&
       <CQDecisionEditor thread={thread} items={items} busy={busy} onSave={onSaveCQ} />}
     {modelDraft && <><ModelDraftReview content={modelDraft} revision={thread.current_draft?.revision}
       reviewDecision={draftReviewDecision(modelReview)}
@@ -211,7 +219,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
       reviewed={extractionReviewRecorded} busy={busy} sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument}
       onReview={["needs_review", "needs_input"].includes(thread.status) ? onReviewExtraction : undefined}
       onDiscussModel={!["queued", "running"].includes(thread.status) ? onDiscussExtractionModel : undefined} />}
-    {edit && <section className="threads-review">
+    {!pendingGate && edit && <section className="threads-review">
       <div className="threads-section-heading"><h3>{t("threads.draftReview")}</h3>
         <span>{t("threads.revision", { revision: thread.current_draft?.revision })}</span></div>
       {prepared?.document && <p className="threads-hint">{t("threads.frozenTarget", { id: prepared.document.document_id, revision: prepared.document.revision })}</p>}

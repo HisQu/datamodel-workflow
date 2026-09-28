@@ -111,7 +111,8 @@ async def test_empty_terminal_is_durable_and_zero_page_generation_is_reviewable(
     assert reads == 1
     sealed = await scans.seal(SCOPE, "owner", started["scan_id"])
     assert sealed["counts"] == {"added": 0, "changed": 0, "unchanged": 0,
-                                "conflict": 0, "unresolved_removal": 0}
+                                "conflict": 0, "unresolved_removal": 0,
+                                "kept_absent": 0, "excluded_absent": 0}
     assert sealed["rows"] == [] and sealed["activation_ready"] is True
     assert (await scans.seal(SCOPE, "owner", started["scan_id"]))["preview_sha256"] == sealed["preview_sha256"]
 

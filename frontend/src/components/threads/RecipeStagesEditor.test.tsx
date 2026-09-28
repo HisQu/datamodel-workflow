@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import RecipeStagesEditor, { validOrder } from "./RecipeStagesEditor";
-import { insertRecipeStage, RecipeSet, RecipeStageType } from "../../threads/recipes";
+import { copyRecipe, insertRecipeStage, recipeContent, RecipeSet, RecipeStageType } from "../../threads/recipes";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 jest.mock("./WorkflowOverview", () => ({ __esModule: true, default: ({ recipe, onSelect }: any) => {
@@ -23,6 +23,24 @@ const recipe: RecipeSet = { schema_version: 2, id: "work", stages: [
   { id: "model", parser: "model", validator: "model", inputs: { plan: "plan" },
     messages: [{ role: "user", template: "Use {input.plan}" }] },
 ] };
+
+test("review pause survives recipe copy and YAML while false remains omitted", () => {
+  const onChange = jest.fn();
+  render(<RecipeStagesEditor recipe={recipe} types={types} busy={false} onChange={onChange} onAdd={jest.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "plan" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "threads.recipeReviewAfter" }));
+  const checked = onChange.mock.calls[0][0] as RecipeSet;
+  expect(checked.stages[1].review_after).toBe(true);
+  expect(recipeContent(copyRecipe(checked))).toContain("review_after: true");
+  const view = render(<RecipeStagesEditor recipe={checked} types={types} busy={false}
+    onChange={onChange} onAdd={jest.fn()} />);
+  fireEvent.click(screen.getAllByRole("button", { name: "plan" })[1]);
+  fireEvent.click(screen.getAllByRole("checkbox", { name: "threads.recipeReviewAfter" })[1]);
+  const unchecked = onChange.mock.calls[1][0] as RecipeSet;
+  expect(unchecked.stages[1]).not.toHaveProperty("review_after");
+  expect(recipeContent(unchecked)).not.toContain("review_after");
+  view.unmount();
+});
 
 test("input selection adds a typed binding without rewriting existing prompt text", () => {
   const onChange = jest.fn();
@@ -168,10 +186,11 @@ test("catalogued deterministic verification binds three parts without prompt or 
     { id: "model", parser: "model", validator: "model", inputs: {}, messages: [] },
   ] };
   const verify = { id: "verify_abox", parser: "verify_abox" as const, validator: "verify_abox" as const,
-    inputs: {}, tools: [], messages: [] };
+    inputs: {}, tools: [], messages: [], review_after: true };
   const result = insertRecipeStage(prior, verify, deterministicType, catalog);
   expect(result.stages.at(-1)).toMatchObject({ parser: "verify_abox",
     inputs: { tbox: "tbox", abox: "abox", shacl: "shacl" }, messages: [], tools: [] });
+  expect(result.stages.at(-1)).not.toHaveProperty("review_after");
   expect(validOrder(result.stages, catalog)).toBe(true);
   render(<RecipeStagesEditor recipe={result} types={catalog} busy={false} onChange={jest.fn()} onAdd={jest.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "verify_abox_2" }));

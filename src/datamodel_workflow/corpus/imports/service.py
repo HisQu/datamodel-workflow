@@ -15,11 +15,10 @@ from typing import Any, cast
 from bson import BSON
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
-from pymongo.read_concern import ReadConcern
-from pymongo.write_concern import WriteConcern
 
 from ...text_references import document_reference
 from .inputs import ImportLimits, ImportRecipe, ParsedImport
+from .absence import AbsenceDecisions
 from .page_journal import PageJournal
 from .staging import GenerationStager
 from .review import ImportReviewer
@@ -60,6 +59,7 @@ class ImportService:
         self.limits = limits
         self.generation_stager = GenerationStager(repository, limits)
         self.reviewer = ImportReviewer(repository)
+        self.absence = AbsenceDecisions(repository, self.reviewer)
         database = repository.heads.database
         self.journal = PageJournal(database)
         self.manifests: Any = database["corpus_import_manifests"]
@@ -437,6 +437,17 @@ class ImportService:
             after_id=after_id, limit=limit,
         )
 
+    async def decide_absence(
+        self, scope: CorpusScope, owner_id: str, import_id: str, *,
+        operation_id: str, document_id: str, action: str, reason: str,
+        expected_preview_sha256: str,
+    ) -> Row:
+        return await self.absence.decide(
+            scope, owner_id, import_id, operation_id=operation_id,
+            document_id=document_id, action=action, reason=reason,
+            expected_preview_sha256=expected_preview_sha256,
+        )
+
     async def record(self, scope: CorpusScope, owner_id: str, import_id: str,
                      document_id: str) -> Row:
         return await self.reviewer.record(scope, owner_id, import_id, document_id)
@@ -482,6 +493,20 @@ class ImportService:
             active = source_state["active_manifest_id"] if source_state else None
             if active != manifest["expected_source_manifest_id"]:
                 raise SourceConflict("source advanced since generation review", None)
+            manifest_filter: Row = {
+                "_id": generation_id, **self.reviewer.identity(scope, owner_id),
+                "kind": "generation", "activated_at": {"$exists": False},
+            }
+            if manifest.get("decision_revision") is None:
+                manifest_filter["decision_revision"] = {"$exists": False}
+            else:
+                manifest_filter["decision_revision"] = manifest["decision_revision"]
+                manifest_filter["decision_digest"] = manifest["decision_digest"]
+            sealed = await self.manifests.update_one(
+                manifest_filter, {"$set": {"activated_at": _now()}}, session=session,
+            )
+            if sealed.modified_count != 1:
+                raise SourceConflict("absence decisions changed since review", None)
             if source_state:
                 result = await self.sources.update_one({
                     "_id": manifest["source_key"], "active_manifest_id": active,
@@ -508,15 +533,7 @@ class ImportService:
             )
 
         try:
-            async with (
-                asyncio.timeout(30),
-                self.corpus.heads.database.client.start_session() as session,
-                await session.start_transaction(
-                    read_concern=ReadConcern("snapshot"),
-                    write_concern=WriteConcern("majority"), max_commit_time_ms=10_000,
-                ),
-            ):
-                await commit(session)
+            await self.corpus.visibility.transaction(commit)
         except (PyMongoError, TimeoutError):
             receipt = await self.receipts.find_one({"_id": generation_id})
             if receipt is None or receipt["preview_sha256"] != expected_preview_sha256:

@@ -1,0 +1,366 @@
+"""A human gate preserves completed work within one frozen attempt across restarts."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import replace
+
+import pytest
+import yaml
+from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, Usage
+
+from src.datamodel_workflow.generation.modelling import (
+    prepare_modelling, remaining_modelling_requires_provider, run_modelling,
+)
+from src.datamodel_workflow.generation.modelling import AnnotationSourceInput, SelectedCQs
+from src.datamodel_workflow.generation.modelling_checkpoint import ModellingCheckpoint
+from src.datamodel_workflow.generation.modelling_output import (
+    durable_stage, encode_modelling_result, restore_durable_stage,
+)
+from src.datamodel_workflow.generation.context import SourceSection
+from src.datamodel_workflow.generation.prompts import (
+    bundled_annotation_prompt, bundled_modelling_prompt,
+)
+from src.datamodel_workflow.generation.stages.modelling import CQProposal, PlanProposal
+from src.datamodel_workflow.content_hash import json_sha256
+from src.datamodel_workflow.validation import ValidationPolicy
+from tests.support.modelling import (
+    SOURCE, artifact_response, model_response, modelling_base, modelling_inputs, plan_response,
+    verification_recipe,
+)
+
+
+def _response(value: str) -> CompletionResponse:
+    return CompletionResponse(
+        message=Message(role="assistant", content=value),
+        usage=Usage(input_tokens=100, output_tokens=100),
+    )
+
+
+def _gated_recipe() -> str:
+    recipe = yaml.safe_load(bundled_modelling_prompt())
+    recipe["schema_version"] = 2
+    plan, model = recipe["stages"]
+    plan["review_after"] = True
+    model.pop("depends_on")
+    model["inputs"] = {"plan": plan["id"]}
+    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
+        "{stage.plan.output}", "{input.plan}",
+    )
+    model["review_after"] = True
+    return yaml.safe_dump(recipe, sort_keys=False)
+
+
+@pytest.mark.asyncio
+async def test_plan_and_terminal_model_gates_resume_without_replay() -> None:
+    prepared = prepare_modelling(
+        modelling_inputs(), prompt_yaml=_gated_recipe(), source=SOURCE,
+    )
+    leaves: list[ModellingCheckpoint] = []
+    pauses: list[bool] = []
+
+    async def save(leaf: ModellingCheckpoint, pause_after: bool) -> None:
+        leaves.append(ModellingCheckpoint.model_validate_json(leaf.model_dump_json()))
+        pauses.append(pause_after)
+
+    first_adapter = MockAdapter([_response(plan_response())])
+    first = await run_modelling(
+        prepared, service=CompletionService(first_adapter),
+        run_id="attempt-1", on_checkpoint=save,
+    )
+    assert first.status == "paused"
+    assert len(first_adapter.requests) == 1
+    assert pauses == [True]
+    assert [leaf.stage.stage_id for leaf in leaves] == ["plan"]
+    assert remaining_modelling_requires_provider(prepared, resume=tuple(leaves))
+    with pytest.raises(ValueError, match="paused run has no terminal"):
+        encode_modelling_result(prepared, first)
+    with pytest.raises(ValueError, match="require a provider service"):
+        await run_modelling(
+            prepared, service=None, run_id="attempt-1",
+            resume=tuple(leaves), on_checkpoint=save,
+        )
+
+    second_adapter = MockAdapter([_response(model_response())])
+    second = await run_modelling(
+        prepared, service=CompletionService(second_adapter),
+        run_id="attempt-1", resume=tuple(leaves), on_checkpoint=save,
+    )
+    assert second.status == "paused"
+    assert len(second_adapter.requests) == 1
+    assert [leaf.stage.stage_id for leaf in leaves] == ["plan", "turtle"]
+    assert leaves[-1].previous_checkpoint_sha256 == leaves[0].checkpoint_sha256
+    assert second.stages[0] == first.stages[0]
+    assert durable_stage(restore_durable_stage(
+        leaves[-1].stage, max_triples=prepared.inputs.base.policy.max_triples,
+    )).model_dump(mode="json") == (
+        leaves[-1].stage.model_dump(mode="json")
+    )
+
+    reversed_adapter = MockAdapter([])
+    with pytest.raises(ValueError, match="checkpoint differs from the frozen attempt or stage order"):
+        await run_modelling(
+            prepared, service=CompletionService(reversed_adapter),
+            run_id="attempt-1", resume=tuple(reversed(leaves)), on_checkpoint=save,
+        )
+    assert not reversed_adapter.requests
+
+    assert not remaining_modelling_requires_provider(prepared, resume=tuple(leaves))
+    final = await run_modelling(
+        prepared, service=None,
+        run_id="attempt-1", resume=tuple(leaves), on_checkpoint=save,
+    )
+    assert final.status == "proposed"
+    assert pauses == [True, True]
+    output = encode_modelling_result(prepared, final)
+    assert output.selected_plan_stage_id == "plan"
+    assert output.selected_model_stage_id == "turtle"
+    assert output.stages[-1].candidate is not None
+    assert json.loads(output.model_dump_json()) == json.loads(
+        encode_modelling_result(prepared, replace(second, status="proposed")).model_dump_json()
+    )
+
+
+@pytest.mark.asyncio
+async def test_review_gate_without_persistence_fails_before_provider_call() -> None:
+    prepared = prepare_modelling(
+        modelling_inputs(), prompt_yaml=_gated_recipe(), source=SOURCE,
+    )
+    adapter = MockAdapter([_response(plan_response())])
+    with pytest.raises(ValueError, match="review-gated modelling needs"):
+        await run_modelling(prepared, service=CompletionService(adapter))
+    assert not adapter.requests
+
+
+def _annotation_gated_recipe() -> str:
+    recipe = yaml.safe_load(_gated_recipe())
+    annotation = yaml.safe_load(bundled_annotation_prompt())["stages"][0]
+    annotation["review_after"] = True
+    plan, model = recipe["stages"]
+    plan["review_after"] = False
+    model["review_after"] = False
+    plan["inputs"] = {"annotations": annotation["id"]}
+    plan["messages"][-1]["template"] += "\nSource annotations: {input.annotations}"
+    recipe["stages"] = [annotation, plan, model]
+    return yaml.safe_dump(recipe, sort_keys=False)
+
+
+@pytest.mark.asyncio
+async def test_interrupted_annotation_source_resumes_aggregate_before_plan() -> None:
+    inputs = modelling_inputs()
+    sections = tuple(AnnotationSourceInput(
+        source_id=source.source_id,
+        header=SourceSection(text=source.text, start=0, end=len(source.text)),
+        allowed_labels=("Person",),
+    ) for source in inputs.sources)
+    prepared = prepare_modelling(
+        modelling_inputs(annotation_sources=sections),
+        prompt_yaml=_annotation_gated_recipe(), source=SOURCE,
+    )
+    leaves: list[ModellingCheckpoint] = []
+    pauses: list[bool] = []
+
+    async def interrupted_save(leaf: ModellingCheckpoint, pause_after: bool) -> None:
+        leaves.append(ModellingCheckpoint.model_validate_json(leaf.model_dump_json()))
+        pauses.append(pause_after)
+        raise RuntimeError("worker stopped after saving first source")
+
+    first_adapter = MockAdapter([_response('Header:\nEntities: [Person: "Alice"]\nSubentries:\n')])
+    with pytest.raises(RuntimeError, match="worker stopped"):
+        await run_modelling(
+            prepared, service=CompletionService(first_adapter),
+            run_id="attempt-annotations", on_checkpoint=interrupted_save,
+        )
+    assert len(first_adapter.requests) == 1
+    assert [leaf.stage.source_id for leaf in leaves] == ["s1"]
+    assert pauses == [False]
+
+    async def save(leaf: ModellingCheckpoint, pause_after: bool) -> None:
+        leaves.append(ModellingCheckpoint.model_validate_json(leaf.model_dump_json()))
+        pauses.append(pause_after)
+
+    second_adapter = MockAdapter([_response('Header:\nEntities: [Person: "Bob"]\nSubentries:\n')])
+    second = await run_modelling(
+        prepared, service=CompletionService(second_adapter),
+        run_id="attempt-annotations", resume=tuple(leaves), on_checkpoint=save,
+    )
+    assert second.status == "paused"
+    assert len(second_adapter.requests) == 1
+    assert [leaf.stage.source_id for leaf in leaves] == ["s1", "s2"]
+    assert pauses == [False, True]
+
+    final_adapter = MockAdapter([_response(plan_response()), _response(model_response())])
+    final = await run_modelling(
+        prepared, service=CompletionService(final_adapter),
+        run_id="attempt-annotations", resume=tuple(leaves), on_checkpoint=save,
+    )
+    assert final.status == "proposed"
+    assert len(final_adapter.requests) == 2
+    assert "Alice" in (final_adapter.requests[0].messages[-1].content or "")
+    assert "Bob" in (final_adapter.requests[0].messages[-1].content or "")
+    assert [stage.source_id for stage in final.stages[:2]] == ["s1", "s2"]
+
+
+@pytest.mark.asyncio
+async def test_failed_suffix_does_not_checkpoint_or_replay_completed_plan() -> None:
+    prepared = prepare_modelling(
+        modelling_inputs(), prompt_yaml=_gated_recipe(), source=SOURCE,
+    )
+    leaves: list[ModellingCheckpoint] = []
+
+    async def save(leaf: ModellingCheckpoint, _pause_after: bool) -> None:
+        leaves.append(leaf)
+
+    await run_modelling(
+        prepared, service=CompletionService(MockAdapter([_response(plan_response())])),
+        run_id="attempt-failed", on_checkpoint=save,
+    )
+    adapter = MockAdapter([_response("{}")])
+    result = await run_modelling(
+        prepared, service=CompletionService(adapter),
+        run_id="attempt-failed", resume=tuple(leaves), on_checkpoint=save,
+    )
+    assert result.status == "needs_review"
+    assert len(adapter.requests) == 1
+    assert [leaf.stage.stage_id for leaf in leaves] == ["plan"]
+    assert [stage.stage_id for stage in result.stages] == ["plan", "turtle"]
+
+
+@pytest.mark.asyncio
+async def test_feedback_rounds_and_reserved_budget_survive_reload() -> None:
+    prepared = prepare_modelling(
+        modelling_inputs(feedback_limit=1), prompt_yaml=_gated_recipe(), source=SOURCE,
+    )
+    leaves: list[ModellingCheckpoint] = []
+
+    async def save(leaf: ModellingCheckpoint, _pause_after: bool) -> None:
+        leaves.append(ModellingCheckpoint.model_validate_json(leaf.model_dump_json()))
+
+    adapter = MockAdapter([_response("{}"), _response(plan_response())])
+    paused = await run_modelling(
+        prepared, service=CompletionService(adapter),
+        run_id="attempt-feedback", on_checkpoint=save,
+    )
+    assert paused.status == "paused"
+    assert len(adapter.requests) == 2
+    assert leaves[0].calls_used == 2
+    assert leaves[0].estimated_tokens_used > 0
+    restored = restore_durable_stage(
+        leaves[0].stage, max_triples=prepared.inputs.base.policy.max_triples,
+    )
+    assert [turn.raw_response for turn in restored.turns] == ["{}", plan_response()]
+    assert "Correct the issues" in (
+        restored.turns[1].messages[-1].content or ""
+    )
+
+
+@pytest.mark.asyncio
+async def test_saved_cq_decision_remains_bound_after_plan_gate() -> None:
+    recipe = yaml.safe_load(_gated_recipe())
+    recipe["stages"][0]["inputs"] = {"cqs": "prepared.cqs"}
+    recipe["stages"][0]["messages"][-1]["template"] += "\nSaved CQ decision: {input.cqs}"
+    proposal = CQProposal(
+        questions=PlanProposal.model_validate_json(plan_response()).questions,
+    )
+    selected = SelectedCQs(
+        thread_id="thread-1", decision_item_id="decision-1",
+        result_sha256=json_sha256(proposal.model_dump(mode="json")), proposal=proposal,
+    )
+    prepared = prepare_modelling(
+        modelling_inputs(selected_cqs=selected),
+        prompt_yaml=yaml.safe_dump(recipe, sort_keys=False), source=SOURCE,
+    )
+    leaves: list[ModellingCheckpoint] = []
+
+    async def save(leaf: ModellingCheckpoint, _pause_after: bool) -> None:
+        leaves.append(ModellingCheckpoint.model_validate_json(leaf.model_dump_json()))
+
+    first_adapter = MockAdapter([_response(plan_response())])
+    paused = await run_modelling(
+        prepared, service=CompletionService(first_adapter),
+        run_id="attempt-selected-cqs", on_checkpoint=save,
+    )
+    assert paused.status == "paused"
+    assert "Saved CQ decision" in (first_adapter.requests[0].messages[-1].content or "")
+    second_adapter = MockAdapter([_response(model_response())])
+    final_pause = await run_modelling(
+        prepared, service=CompletionService(second_adapter),
+        run_id="attempt-selected-cqs", resume=tuple(leaves), on_checkpoint=save,
+    )
+    assert final_pause.status == "paused"
+    assert len(second_adapter.requests) == 1
+    assert final_pause.stages[0].proposal == paused.stages[0].proposal
+
+
+@pytest.mark.asyncio
+async def test_deterministic_verification_suffix_needs_no_provider_service() -> None:
+    recipe = yaml.safe_load(verification_recipe())
+    recipe["stages"][-2]["review_after"] = True
+    prepared = prepare_modelling(
+        modelling_inputs(), prompt_yaml=yaml.safe_dump(recipe, sort_keys=False),
+        source=SOURCE,
+    )
+    leaves: list[ModellingCheckpoint] = []
+
+    async def save(leaf: ModellingCheckpoint, _pause_after: bool) -> None:
+        leaves.append(ModellingCheckpoint.model_validate_json(leaf.model_dump_json()))
+
+    adapter = MockAdapter([_response(value) for value in (
+        plan_response(), artifact_response("tbox"), artifact_response("abox"),
+        artifact_response("shacl"),
+    )])
+    paused = await run_modelling(
+        prepared, service=CompletionService(adapter),
+        run_id="attempt-offline", on_checkpoint=save,
+    )
+    assert paused.status == "paused"
+    assert len(adapter.requests) == 4
+    assert [leaf.stage.stage_id for leaf in leaves] == [
+        "plan", "tbox", "abox", "shacl",
+    ]
+    assert not remaining_modelling_requires_provider(prepared, resume=tuple(leaves))
+    completed = await run_modelling(
+        prepared, service=None, run_id="attempt-offline",
+        resume=tuple(leaves), on_checkpoint=save,
+    )
+    assert completed.status == "proposed"
+    assert len(completed.stages) == 5
+    assert completed.stages[-1].stage_id == "verify_abox"
+    assert completed.stages[-1].turns == ()
+
+
+@pytest.mark.asyncio
+async def test_candidate_decoder_uses_frozen_nondefault_triple_limit(monkeypatch) -> None:
+    import src.datamodel_workflow.generation.modelling_output as output_codec
+
+    base = replace(modelling_base(), policy=ValidationPolicy(max_seconds=20, max_triples=2_000))
+    prepared = prepare_modelling(
+        modelling_inputs(base=base), prompt_yaml=_gated_recipe(), source=SOURCE,
+    )
+    leaves: list[ModellingCheckpoint] = []
+
+    async def save(leaf: ModellingCheckpoint, _pause_after: bool) -> None:
+        leaves.append(ModellingCheckpoint.model_validate_json(leaf.model_dump_json()))
+
+    await run_modelling(
+        prepared, service=CompletionService(MockAdapter([_response(plan_response())])),
+        run_id="attempt-policy", on_checkpoint=save,
+    )
+    await run_modelling(
+        prepared, service=CompletionService(MockAdapter([_response(model_response())])),
+        run_id="attempt-policy", resume=tuple(leaves), on_checkpoint=save,
+    )
+    observed_limits: list[int] = []
+    original_parse = output_codec.parse_rdf
+
+    def observed_parse(value, max_triples, **kwargs):
+        observed_limits.append(max_triples)
+        return original_parse(value, max_triples, **kwargs)
+
+    monkeypatch.setattr(output_codec, "parse_rdf", observed_parse)
+    completed = await run_modelling(
+        prepared, service=None, run_id="attempt-policy",
+        resume=tuple(leaves), on_checkpoint=save,
+    )
+    assert completed.status == "proposed"
+    assert observed_limits and set(observed_limits) == {2_000}

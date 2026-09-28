@@ -13,26 +13,39 @@ from src.datamodel_workflow.generation.modelling import (
     run_modelling,
 )
 from src.datamodel_workflow.generation.modelling_output import encode_modelling_result
-from src.datamodel_workflow.threads.queue import WorkerPolicy
+from src.datamodel_workflow.generation.prompts import parse_prompt_set
+from src.datamodel_workflow.threads.config import WorkerPolicy
 from src.datamodel_workflow.threads.service import ThreadService
-from src.datamodel_workflow.threads.worker import ThreadWorker
+from src.datamodel_workflow.threads.worker import PausedRun, ThreadWorker
 from tests.support.modelling import model_response, plan_response
 
 POLICY = WorkerPolicy(poll_seconds=0.01)
 
 
 async def run_model_worker(service: ThreadService, state: dict[str, object]) -> None:
-    async def execute(payload: dict[str, object], _owner_id: str) -> tuple[dict[str, object], bool]:
+    async def execute(payload: dict[str, object], context) -> tuple[dict[str, object], bool] | PausedRun:
         prepared = PreparedModellingRun.model_validate_json(json.dumps(payload))
         fixtures = state["fixtures"]
         assert isinstance(fixtures, list)
         responses = fixtures.pop(0)
         adapter = MockAdapter(responses)
         async with CompletionService(adapter) as completion:
-            result = await run_modelling(prepared, service=completion)
+            has_gate = any(stage.review_after for stage in parse_prompt_set(
+                prepared.prompt_yaml,
+            ).stages)
+            result = await run_modelling(
+                prepared, service=completion, run_id=context.attempt_id,
+                resume=context.resume,
+                on_checkpoint=(context.on_checkpoint if has_gate or context.resume else None),
+            )
         calls = state["calls"]
         assert isinstance(calls, list)
         calls.append(adapter.requests)
+        if result.status == "paused":
+            delay = state.get("pause_return_delay", 0)
+            if delay:
+                await asyncio.sleep(float(delay))
+            return PausedRun()
         durable = encode_modelling_result(prepared, result)
         return durable.model_dump(mode="json"), durable.report.valid
 

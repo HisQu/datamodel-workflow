@@ -95,6 +95,7 @@ class ThreadRepository:
             "next_sequence": 2,
             "pending_item": first,
             "current_draft": None,
+            "pending_stage_review": None,
             "accept_operation_id": None,
             "current_attempt_id": None,
             "created_at": at,
@@ -108,7 +109,8 @@ class ThreadRepository:
     def attempt_state(attempt: Attempt, work: MongoDocument | None
                       ) -> tuple[MongoDocument, MongoDocument]:
         changes: MongoDocument = {"current_attempt_id": attempt.attempt_id,
-                                  "current_draft": None}
+                                  "current_draft": None,
+                                  "pending_stage_review": None}
         body = attempt.model_dump(mode="json")
         if work is not None:
             changes.update({"work": deepcopy(work), "status": "queued"})
@@ -460,6 +462,7 @@ class ThreadRepository:
                 raise ValueError("attempt intent must reference an existing user message")
         body, changes = self.attempt_state(attempt, work)
         required: MongoDocument = {"accept_operation_id": None,
+            "pending_stage_review": None,
             "status": {"$nin": ["accepted", "discarded", "cancelled", "running"]}}
         return await self._record(
             thread_id, scope, item_id=attempt.attempt_id, kind="attempt",
@@ -510,11 +513,17 @@ class ThreadRepository:
         transition_status(thread["status"], target)
         if target == "cancelled" and not reason:
             raise ValueError("cancellation requires a reason")
+        if target == "queued" and thread.get("pending_stage_review") is not None:
+            raise ThreadConflict("decide the pending stage review before resuming", thread)
+        changes: MongoDocument = {"status": target}
+        if target in {"cancelled", "discarded"}:
+            changes["pending_stage_review"] = None
         return await self._record(
             thread_id, scope, item_id=str(uuid4()), kind="status",
             body={"from": thread["status"], "to": target, "reason": reason},
-            expected_revision=expected_revision, changes={"status": target},
-            required={"status": thread["status"], "accept_operation_id": None},
+            expected_revision=expected_revision, changes=changes,
+            required={"status": thread["status"], "accept_operation_id": None,
+                      **({"pending_stage_review": None} if target == "queued" else {})},
         )
 
     async def items_for(

@@ -10,6 +10,7 @@ let mockOwnerId = "u";
 const mockApi = {
   capabilities: jest.fn(), recent: jest.fn(), upload: jest.fn(), mongo: jest.fn(),
   import: jest.fn(), rows: jest.fn(), record: jest.fn(), activate: jest.fn(),
+  decideAbsence: jest.fn(),
   scans: jest.fn(), startScan: jest.fn(), scanStatus: jest.fn(), resumeScan: jest.fn(),
   stopScan: jest.fn(), sealScan: jest.fn(),
 };
@@ -27,6 +28,31 @@ const staged: ImportPreview = {
     text_sha256: "text", revision: "r1", base_revision: null, current_revision: null,
     status: "added" as const, metadata: {} })),
 };
+
+const missingRow = { document_id: "missing", row_locator: "prior:missing", revision: "r0",
+  current_revision: "r0", status: "unresolved_removal" as const };
+const missingPreview: ImportPreview = { ...staged, import_id: "scan-import", preview_sha256: "before-decision",
+  source: { kind: "installed_mongo", connection_id: "mongo-1", locator: "installed" },
+  counts: { ...staged.counts, unresolved_removal: 1, kept_absent: 0, excluded_absent: 0 },
+  rows: [missingRow],
+};
+const missingRecord = { document_id: "missing", row_locator: "prior:missing", metadata: {}, proposed: null,
+  base: { document: { project_id: "p", corpus_id: "c", document_id: "missing", revision: "r0",
+    text_sha256: "base" }, sections: ["Prior captured text"] },
+  current: { document: { project_id: "p", corpus_id: "c", document_id: "missing", revision: "edit-r1",
+    text_sha256: "current" }, sections: ["Current local correction"] }, absence_decision: null,
+};
+
+async function openMissingReview() {
+  mockApi.recent.mockResolvedValue({ items: [{ import_id: "scan-import", source: missingPreview.source,
+    source_sha256: "source", created_at: missingPreview.created_at, state: "staged" }] });
+  mockApi.import.mockResolvedValue(missingPreview);
+  mockApi.record.mockResolvedValue(missingRecord);
+  render(<CorpusImportPanel onActivated={jest.fn()} />);
+  fireEvent.click(await screen.findByText(/installed/));
+  fireEvent.click(await screen.findByRole("button", { name: /missing/ }));
+  await screen.findByText("Prior captured text");
+}
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -196,20 +222,164 @@ test("a sealed generation resumed from recent imports uses the existing review a
   expect(onActivated).toHaveBeenCalledTimes(1);
 });
 
-test("unresolved source removals are visible but cannot be inspected or activated", async () => {
-  mockApi.upload.mockResolvedValue({ ...staged,
-    counts: { ...staged.counts, unresolved_removal: 1 },
-    rows: [...staged.rows, { document_id: "missing", row_locator: "old", revision: "r0",
-      current_revision: "r0", status: "unresolved_removal" }],
-  });
-  render(<CorpusImportPanel onActivated={jest.fn()} />);
-  await screen.findByText("corpus.fileUpload");
-  fireEvent.change(screen.getByLabelText("corpus.file"), { target: { files: [new File(["id,text\na/b,A"], "data.csv")] } });
-  fireEvent.click(screen.getByText("corpus.reviewImport"));
-  expect(await screen.findByText("corpus.unresolvedRemovals")).toBeInTheDocument();
-  expect(screen.getByText("missing").closest("p")).toHaveTextContent("corpus.unresolvedRemoval");
-  expect(screen.queryByRole("button", { name: /missing/ })).not.toBeInTheDocument();
+test("absent rows show prior/current text and explicit reversible decisions", async () => {
+  Object.defineProperty(global, "crypto", { configurable: true, value: {
+    randomUUID: jest.fn().mockReturnValueOnce("keep-operation").mockReturnValueOnce("exclude-operation"),
+  } });
+  const keepDecision = { document_id: "missing", action: "keep", actor_id: "u", reason: "Retain correction",
+    decided_at: "2026-09-28T00:00:00Z", operation_id: "keep-operation", decision_revision: 1,
+    reviewed_document: missingRecord.current.document };
+  const excludeDecision = { ...keepDecision, action: "exclude", reason: "Verified absent",
+    operation_id: "exclude-operation", decision_revision: 2 };
+  mockApi.decideAbsence.mockResolvedValueOnce({ decision: keepDecision, preview_sha256: "after-keep",
+    counts: { unresolved_removal: 0, kept_absent: 1, excluded_absent: 0 },
+    conflict_delta: 0,
+    row: { ...missingRow, status: "kept_absent", absence_decision: keepDecision } })
+    .mockResolvedValueOnce({ decision: excludeDecision, preview_sha256: "after-exclude",
+      counts: { unresolved_removal: 0, kept_absent: 0, excluded_absent: 1 },
+      conflict_delta: 0,
+      row: { ...missingRow, status: "excluded_absent", absence_decision: excludeDecision } });
+  await openMissingReview();
+  expect(screen.getByText("Current local correction")).toBeInTheDocument();
+  expect(screen.getByText("corpus.absentSource")).toBeInTheDocument();
+  expect(screen.queryByText("corpus.proposed")).not.toBeInTheDocument();
   expect(screen.getByText("corpus.activate")).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("corpus.absenceReason"), { target: { value: "Retain correction" } });
+  fireEvent.click(screen.getByText("corpus.keepAbsent"));
+  expect(await screen.findByText("corpus.absenceSaved")).toBeInTheDocument();
+  expect(screen.getByText("corpus.activate")).toBeEnabled();
+  expect(mockApi.decideAbsence).toHaveBeenNthCalledWith(1, "scan-import", {
+    operation_id: "keep-operation", document_id: "missing", action: "keep", reason: "Retain correction",
+    expected_preview_sha256: "before-decision",
+  });
+  fireEvent.change(screen.getByLabelText("corpus.absenceReason"), { target: { value: "Verified absent" } });
+  fireEvent.click(screen.getByText("corpus.excludeAbsent"));
+  await waitFor(() => expect(mockApi.decideAbsence).toHaveBeenCalledTimes(2));
+  expect(mockApi.decideAbsence).toHaveBeenNthCalledWith(2, "scan-import", expect.objectContaining({
+    operation_id: "exclude-operation", action: "exclude", expected_preview_sha256: "after-keep", reason: "Verified absent",
+  }));
+  expect(screen.getByText("Prior captured text")).toBeInTheDocument();
+  expect(screen.getByText("Current local correction")).toBeInTheDocument();
+  await waitFor(() => expect(screen.getByRole("button", { name: /missing/ })).toHaveTextContent("corpus.excluded_absent"));
+  mockApi.activate.mockResolvedValue({ ...missingPreview, state: "activated", preview_sha256: "after-exclude" });
+  fireEvent.click(screen.getByText("corpus.activate"));
+  await waitFor(() => expect(mockApi.activate).toHaveBeenCalledWith("scan-import", "after-exclude"));
+});
+
+test("an uncertain absence decision retries with the same operation identity", async () => {
+  const decision = { document_id: "missing", action: "keep", actor_id: "u", reason: "Still present",
+    decided_at: "2026-09-28T00:00:00Z", operation_id: "operation-1", decision_revision: 1,
+    reviewed_document: missingRecord.current.document };
+  mockApi.decideAbsence.mockRejectedValueOnce(new Error("response lost"))
+    .mockResolvedValueOnce({ decision, preview_sha256: "after-keep",
+      counts: { unresolved_removal: 0, kept_absent: 1, excluded_absent: 0 },
+      conflict_delta: 0,
+      row: { ...missingRow, status: "kept_absent", absence_decision: decision } });
+  await openMissingReview();
+  fireEvent.change(screen.getByLabelText("corpus.absenceReason"), { target: { value: "Still present" } });
+  fireEvent.click(screen.getByText("corpus.keepAbsent"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("response lost");
+  fireEvent.click(screen.getByText("corpus.keepAbsent"));
+  await screen.findByText("corpus.absenceSaved");
+  expect(mockApi.decideAbsence.mock.calls).toHaveLength(2);
+  expect(mockApi.decideAbsence.mock.calls[0][1]).toEqual(mockApi.decideAbsence.mock.calls[1][1]);
+});
+
+test("a changed review hash reloads rows and clears the pending choice", async () => {
+  mockApi.decideAbsence.mockRejectedValue(new ApiError("stale", 409, "{}", "application/json"));
+  await openMissingReview();
+  mockApi.import.mockResolvedValue({ ...missingPreview, preview_sha256: "latest",
+    rows: [{ ...missingRow, document_id: "other" }] });
+  fireEvent.change(screen.getByLabelText("corpus.absenceReason"), { target: { value: "Keep it" } });
+  fireEvent.click(screen.getByText("corpus.keepAbsent"));
+  expect(await screen.findByRole("alert")).toHaveTextContent("corpus.absenceStale");
+  expect(screen.queryByText("Prior captured text")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: /other/ })).toBeInTheDocument();
+  expect(screen.getByText("corpus.activate")).toBeDisabled();
+  expect(mockApi.decideAbsence).toHaveBeenCalledWith("scan-import", expect.objectContaining({
+    expected_preview_sha256: "before-decision",
+  }));
+});
+
+test("another account can inspect an absence but cannot submit its decision", async () => {
+  mockOwnerId = "other";
+  await openMissingReview();
+  expect(screen.getByText("Prior captured text")).toBeInTheDocument();
+  expect(screen.queryByLabelText("corpus.absenceReason")).not.toBeInTheDocument();
+  expect(screen.queryByText("corpus.keepAbsent")).not.toBeInTheDocument();
+  expect(mockApi.decideAbsence).not.toHaveBeenCalled();
+});
+
+test("a paged absent row can be opened through the existing review list", async () => {
+  const firstPage = { ...missingPreview, rows: [staged.rows[0]],
+    rows_next_after: "a/b", rows_truncated: true };
+  mockApi.recent.mockResolvedValue({ items: [{ import_id: "scan-import", source: firstPage.source,
+    source_sha256: "source", created_at: firstPage.created_at, state: "staged" }] });
+  mockApi.import.mockResolvedValue(firstPage);
+  mockApi.rows.mockResolvedValue({ items: [missingRow], preview_sha256: "before-decision", next_after: null });
+  mockApi.record.mockResolvedValue(missingRecord);
+  render(<CorpusImportPanel onActivated={jest.fn()} />);
+  fireEvent.click(await screen.findByText(/installed/));
+  fireEvent.click(await screen.findByText("corpus.loadMoreReviewRows"));
+  fireEvent.click(await screen.findByRole("button", { name: /missing/ }));
+  expect(await screen.findByText("Prior captured text")).toBeInTheDocument();
+  expect(screen.getByText("corpus.keepAbsent")).toBeInTheDocument();
+  expect(mockApi.rows).toHaveBeenCalledWith("scan-import", "before-decision", "a/b");
+});
+
+test("re-deciding a changed source clears only that absence conflict", async () => {
+  const oldDecision = { document_id: "missing", action: "keep", actor_id: "u", reason: "Earlier review",
+    decided_at: "2026-09-28T00:00:00Z", operation_id: "old-operation", decision_revision: 1,
+    reviewed_document: missingRecord.base.document };
+  const revisedDecision = { ...oldDecision, reason: "Checked correction", operation_id: "operation-1",
+    decision_revision: 2, reviewed_document: missingRecord.current.document };
+  const conflictPreview = { ...missingPreview, counts: { ...missingPreview.counts, unresolved_removal: 0,
+    kept_absent: 1, conflict: 2 }, rows: [
+    { ...missingRow, status: "conflict", absence_decision: oldDecision },
+    { ...staged.rows[0], status: "conflict" },
+  ] };
+  mockApi.recent.mockResolvedValue({ items: [{ import_id: "scan-import", source: conflictPreview.source,
+    source_sha256: "source", created_at: conflictPreview.created_at, state: "staged" }] });
+  mockApi.import.mockResolvedValue(conflictPreview);
+  mockApi.record.mockResolvedValue({ ...missingRecord, absence_decision: oldDecision });
+  mockApi.decideAbsence.mockResolvedValue({ decision: revisedDecision, preview_sha256: "after-review",
+    counts: { unresolved_removal: 0, kept_absent: 1, excluded_absent: 0 }, conflict_delta: -1,
+    row: { ...missingRow, status: "kept_absent", absence_decision: revisedDecision } });
+  render(<CorpusImportPanel onActivated={jest.fn()} />);
+  fireEvent.click(await screen.findByText(/installed/));
+  fireEvent.click(await screen.findByRole("button", { name: /missing/ }));
+  expect(await screen.findByText("corpus.absenceReviewChanged")).toBeInTheDocument();
+  expect(screen.getByText("Prior captured text")).toBeInTheDocument();
+  expect(screen.getByText("Current local correction")).toBeInTheDocument();
+  expect(screen.getByText("corpus.reviewedSource")).toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("corpus.absenceReason"), { target: { value: "Checked correction" } });
+  fireEvent.click(screen.getByText("corpus.keepAbsent"));
+  await waitFor(() => expect(screen.queryByText("corpus.absenceReviewChanged")).not.toBeInTheDocument());
+  expect(screen.getByRole("button", { name: /missing/ })).toHaveTextContent("corpus.kept_absent");
+  expect(screen.getByText("corpus.activate")).toBeDisabled();
+  expect(mockApi.decideAbsence).toHaveBeenCalledWith("scan-import", expect.objectContaining({
+    expected_preview_sha256: "before-decision", action: "keep",
+  }));
+});
+
+test("activated exclusion keeps prior text readable without a current or proposed source", async () => {
+  const decision = { document_id: "missing", action: "exclude", actor_id: "u", reason: "Confirmed absent",
+    decided_at: "2026-09-28T00:00:00Z", operation_id: "operation-1", decision_revision: 1,
+    reviewed_document: missingRecord.current.document };
+  mockApi.recent.mockResolvedValue({ items: [{ import_id: "scan-import", source: missingPreview.source,
+    source_sha256: "source", created_at: missingPreview.created_at, state: "activated" }] });
+  mockApi.import.mockResolvedValue({ ...missingPreview, state: "activated", counts: {
+    ...missingPreview.counts, unresolved_removal: 0, excluded_absent: 1 },
+    rows: [{ ...missingRow, status: "excluded_absent", current_revision: null, absence_decision: decision }],
+  });
+  mockApi.record.mockResolvedValue({ ...missingRecord, current: null, absence_decision: decision });
+  render(<CorpusImportPanel onActivated={jest.fn()} />);
+  fireEvent.click(await screen.findByText(/installed/));
+  fireEvent.click(await screen.findByRole("button", { name: /missing/ }));
+  expect(await screen.findByText("Prior captured text")).toBeInTheDocument();
+  expect(screen.getByText("corpus.noCurrentSource")).toBeInTheDocument();
+  expect(screen.queryByText("corpus.proposed")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("corpus.absenceReason")).not.toBeInTheDocument();
 });
 
 test("load more reaches a conflict after the first review summaries", async () => {

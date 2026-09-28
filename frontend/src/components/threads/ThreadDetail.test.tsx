@@ -1,7 +1,8 @@
 import React from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import ThreadDetail from "./ThreadDetail";
 import { DatamodelDraft, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
+import { ApiClient } from "../../api/client";
 import { clearThreadWorkspaceMemory } from "../../threads/workspaceMemory";
 
 jest.mock("react-i18next", () => ({
@@ -512,4 +513,54 @@ test("AI assessment renders bound artifact/report references and findings withou
   expect(card.getByText("threads.assessmentReferences")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "threads.tryExtractionDraft" })).toBeNull();
   expect(screen.queryByText("threads.publicationUnavailable")).toBeNull();
+});
+
+test("a pending stage gate outranks an old draft, then a terminal draft still needs normal review", async () => {
+  const gate = { attempt_id: "attempt-1", stage_id: "model", checkpoint_item_id: "checkpoint-1",
+    checkpoint_sha256: "a".repeat(64) };
+  const checkpoint = { schema_version: 1, run_id: "run-1", input_sha256: "b".repeat(64),
+    prompt_sha256: "c".repeat(64), prompt_source_sha256: "1".repeat(64),
+    ordinal: 1, previous_checkpoint_sha256: null,
+    stage: { stage_id: "model", source_id: null, proposal_kind: "model",
+      proposal: { summary: "Frozen checkpoint proposal" }, report: { valid: true, issues: [] } },
+    bound_inputs_sha256: "d".repeat(64), rendered_messages_sha256: "e".repeat(64),
+    calls_used: 1, estimated_tokens_used: 50, checkpoint_sha256: gate.checkpoint_sha256 };
+  const api = { get: jest.fn().mockResolvedValue({ gate, stage_leaves: [checkpoint],
+    bound_inputs: [], source_refs: [], annotation_sources: [] }), post: jest.fn(), put: jest.fn() } as ApiClient;
+  const modelThread: Thread = { ...thread("gate-thread", "old-draft"), task: "datamodel",
+    pending_stage_review: gate };
+  const old: ThreadItem = { item_id: "old-draft", sequence: 1, type: "draft", created_at: "",
+    body: { revision: 1, content: { kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] },
+      stages: [{ stage_id: "old-model", proposal_kind: "model", proposal: { summary: "Old proposal" },
+        report: { valid: true, issues: [] } }] } } };
+  const onStageReview = jest.fn(async () => true);
+  const onReviewModel = jest.fn(async () => {});
+  const view = render(<ThreadDetail {...actions} api={api} thread={modelThread} items={[old]}
+    onStageReview={onStageReview} onReviewModel={onReviewModel} onTryExtraction={jest.fn()}
+    onPreviewContinuation={jest.fn()} onCompact={jest.fn()} onContinueNew={jest.fn()} />);
+  expect(await screen.findByText("Frozen checkpoint proposal")).toBeTruthy();
+  expect(screen.queryByRole("region", { name: "threads.modelDraftReview" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "threads.markReviewed" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "threads.runWorkflow" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "threads.tryExtractionDraft" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "threads.stageReviewContinue" }));
+  await waitFor(() => expect(onStageReview).toHaveBeenCalledWith("continue", undefined));
+  expect(onReviewModel).not.toHaveBeenCalled();
+  const terminal: ThreadItem = { ...old, item_id: "final-draft", sequence: 4,
+    body: { revision: 1, content: { kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] },
+      stages: [{ stage_id: "model", proposal_kind: "model", proposal: { summary: "Final proposal" },
+        report: { valid: true, issues: [] } }] } } };
+  const checkpointItem: ThreadItem = { item_id: "checkpoint-1", sequence: 2, type: "stage_checkpoint",
+    created_at: "", body: checkpoint as unknown as ThreadItem["body"] };
+  const receipt: ThreadItem = { item_id: "stage-review", sequence: 3, type: "stage_review", created_at: "",
+    body: { request: { attempt_id: gate.attempt_id, stage_id: gate.stage_id,
+      checkpoint_item_id: gate.checkpoint_item_id, checkpoint_sha256: gate.checkpoint_sha256,
+      decision: "continue", reason: null } } };
+  view.rerender(<ThreadDetail {...actions} api={api} thread={{ ...modelThread, pending_stage_review: null,
+    current_draft: { item_id: "final-draft", revision: 1 } }} items={[old, checkpointItem, receipt, terminal]}
+    onStageReview={onStageReview} onReviewModel={onReviewModel} />);
+  expect(screen.getAllByRole("region", { name: "threads.modelDraftReview" })).toHaveLength(2);
+  expect(screen.getByRole("button", { name: "threads.markReviewed" })).toBeTruthy();
+  expect(screen.getByText(/threads.stageReviewDecision.continue/)).toBeTruthy();
+  expect(screen.getByText("threads.stageReviewCheckpoint")).toBeTruthy();
 });

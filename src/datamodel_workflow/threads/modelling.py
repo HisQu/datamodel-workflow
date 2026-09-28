@@ -67,6 +67,8 @@ async def modelling_context(
     thread = await repository.get(thread_id, scope)
     if thread["revision"] != expected_revision:
         raise ThreadConflict("stale thread revision", thread)
+    if thread.get("pending_stage_review") is not None:
+        raise ThreadConflict("decide the pending stage review before another modelling turn", thread)
     if thread["task"] != "datamodel" or thread["status"] not in {
         "needs_input",
         "needs_review",

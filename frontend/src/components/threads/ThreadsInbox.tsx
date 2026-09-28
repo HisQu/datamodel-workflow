@@ -60,6 +60,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
   const acceptOperation = useRef<{ threadId: string; draftItemId: string; operationId: string } | null>(null);
   const noteOperation = useRef<{ threadId: string; text: string; messageId: string } | null>(null);
   const compactOperation = useRef<{ threadId: string; revision: number; id: string } | null>(null);
+  const stageReviewOperation = useRef<{ payload: string; id: string } | null>(null);
   const continuationTarget = useRef<{ threadId: string; revision: number; id: string } | null>(null);
   const exceptionTarget = useRef<{ payload: string; id: string } | null>(null);
   const operationSerial = useRef(0);
@@ -320,7 +321,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
         {!composing && selected && <>
           <ThreadDetail key={`${userId ?? ""}:${selected._id}`} api={api} thread={selected} items={selectedItems} ownerId={selected.owner_id || userId || ""}
             loading={events.loading} busy={busy} error={events.error} conflict={conflict}
-            onRetryLoad={() => void events.refresh()} onAddMessage={addNote}
+            onRetryLoad={() => events.refresh()} onAddMessage={addNote}
             onOpenDocument={onOpenDocument}
             onOpenThread={select}
             onTryExtraction={(documentIds, intent) => {
@@ -374,6 +375,20 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
                 expected_revision: selected.revision, draft_item_id: selected.current_draft!.item_id,
                 draft_revision: selected.current_draft!.revision, decision,
               }));
+            }}
+            onStageReview={async (decision, reason) => {
+              const gate = selected.pending_stage_review;
+              if (!gate) return false;
+              const payload = JSON.stringify([userId, activeBranch, selected._id, selected.revision, gate,
+                decision, reason?.trim() ?? ""]);
+              if (stageReviewOperation.current?.payload !== payload)
+                stageReviewOperation.current = { payload, id: `stage_review_${crypto.randomUUID().replace(/-/g, "")}` };
+              const saved = await mutate(() => threadApi.decideStageReview(selected._id, {
+                expected_revision: selected.revision, operation_id: stageReviewOperation.current!.id,
+                ...gate, decision, ...(reason?.trim() ? { reason: reason.trim() } : {}),
+              }));
+              if (saved) stageReviewOperation.current = null;
+              return saved;
             }}
             onSaveCQ={request => mutate(() => threadApi.saveCQDecision(selected._id, request))}
             onReviewExtraction={async decision => {

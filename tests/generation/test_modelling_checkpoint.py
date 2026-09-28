@@ -1,0 +1,211 @@
+"""Frozen stage leaves restore exact requests, candidates and aggregate spend."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+
+import pytest
+from gta.completion import (
+    CompletionResponse, CompletionService, Message, MockAdapter, ToolCall, Usage,
+)
+
+from src.datamodel_workflow.content_hash import json_sha256
+from src.datamodel_workflow.generation.context import (
+    AnnotationIssue, CompletionSelection, GenerationTurn, ValidationReport,
+)
+from src.datamodel_workflow.generation.execution import (
+    RunBudget, ToolRuntime, reserved_request_tokens, run_stage,
+)
+from src.datamodel_workflow.generation.modelling import prepare_modelling
+from src.datamodel_workflow.generation.modelling_checkpoint import (
+    ModellingCheckpoint, _stage_reservations, make_checkpoint, restore_checkpoint_prefix,
+)
+from src.datamodel_workflow.generation.modelling_output import durable_stage, restore_durable_stage
+from src.datamodel_workflow.generation.modelling_render import (
+    _initial_artifacts, _values, render_modelling_stage_messages,
+)
+from src.datamodel_workflow.generation.modelling_results import ModellingStageResult
+from src.datamodel_workflow.generation.pipelines import resolve_installed_pipeline
+from src.datamodel_workflow.generation.prompts import (
+    PromptMessage, PromptSet, PromptStage, bundled_cq_prompt, bundled_modelling_prompt,
+    parse_prompt_set,
+)
+from src.datamodel_workflow.generation.stages.modelling import CQProposal
+from tests.support.knowledge import EX, request_tool_context
+from tests.support.modelling import SOURCE, cq_response, modelling_inputs
+
+
+def _single_cq() -> tuple:
+    prepared = prepare_modelling(
+        modelling_inputs(), prompt_yaml=bundled_cq_prompt(), source=SOURCE,
+    )
+    prompt_set = parse_prompt_set(prepared.prompt_yaml)
+    stages = resolve_installed_pipeline(prompt_set, "datamodel")
+    messages = render_modelling_stage_messages(
+        prompt_set, stages[0], prepared.inputs, _values(prepared.inputs),
+        artifacts=_initial_artifacts(prepared.inputs),
+    )
+    response = Message(role="assistant", content=cq_response())
+    usage = Usage(input_tokens=13, output_tokens=17)
+    report = ValidationReport(valid=True)
+    result = ModellingStageResult(
+        stage_id=stages[0].id,
+        proposal=CQProposal.model_validate_json(cq_response()), report=report,
+        turns=(GenerationTurn(
+            messages=messages, raw_response=cq_response(),
+            assistant_message=response, usage=usage, report=report,
+        ),),
+        transcript=(*messages, response), usage_by_call=(usage,),
+    )
+    budget = RunBudget(
+        prepared.inputs.max_total_provider_calls,
+        prepared.inputs.max_total_estimated_tokens,
+    )
+    assert budget.reserve(reserved_request_tokens(
+        messages, (), prepared.inputs.max_output_tokens,
+    ))
+    leaf = make_checkpoint(
+        prepared, run_id="attempt-1", previous=None, stage=stages[0],
+        result=result, artifacts_before=_initial_artifacts(prepared.inputs),
+        rendered_messages=messages, run_budget=budget,
+    )
+    return prepared, prompt_set, stages, result, leaf
+
+
+def _resign(leaf: ModellingCheckpoint, **changes: object) -> ModellingCheckpoint:
+    payload = leaf.model_dump(mode="json", exclude={"checkpoint_sha256"})
+    payload.update(changes)
+    return ModellingCheckpoint.model_validate_json(json.dumps({
+        **payload, "checkpoint_sha256": json_sha256(payload),
+    }))
+
+
+def test_checkpoint_roundtrip_identity_and_budget_guard() -> None:
+    prepared, prompt_set, stages, result, leaf = _single_cq()
+    restored = ModellingCheckpoint.model_validate_json(leaf.model_dump_json())
+    state = restore_checkpoint_prefix(
+        prepared, prompt_set, stages, run_id="attempt-1", leaves=(restored,),
+    )
+    assert state.results == (result,)
+    assert state.run_budget.calls_used == 1
+    assert state.run_budget.estimated_tokens_used == leaf.estimated_tokens_used
+    assert state.artifacts[stages[0].id] == result.proposal
+    assert "review_after" not in stages[0].model_dump(mode="json")
+    with pytest.raises(ValueError, match="already active"):
+        state.run_budget.restore_usage(0, 0)
+    with pytest.raises(ValueError, match="frozen run limits"):
+        RunBudget(1, 100).restore_usage(2, 20)
+
+
+def test_oversized_checkpoint_is_rejected_before_stage_restore() -> None:
+    _, _, _, _, leaf = _single_cq()
+    payload = leaf.model_dump(mode="json", exclude={"checkpoint_sha256"})
+    payload["stage"]["transcript"].append({
+        "role": "user", "content": "x" * 8_000_000,
+    })
+    with pytest.raises(ValueError, match="durable output size limit"):
+        ModellingCheckpoint.model_validate_json(json.dumps({
+            **payload, "checkpoint_sha256": json_sha256(payload),
+        }))
+
+
+def test_same_prompt_bytes_from_different_git_revision_cannot_resume() -> None:
+    prepared, prompt_set, stages, _, leaf = _single_cq()
+    different_source = prepared.prompt_source.model_copy(update={
+        "commit_sha": "0" * 40,
+    })
+    changed = prepared.model_copy(update={"prompt_source": different_source})
+    assert changed.prompt_yaml == prepared.prompt_yaml
+    assert changed.prompt_sha256 == prepared.prompt_sha256
+    with pytest.raises(ValueError, match="frozen attempt"):
+        restore_checkpoint_prefix(
+            changed, prompt_set, stages, run_id="attempt-1", leaves=(leaf,),
+        )
+
+
+@pytest.mark.parametrize("change,problem", [
+    ({"run_id": "other-attempt"}, "frozen attempt"),
+    ({"bound_inputs_sha256": "0" * 64}, "typed inputs"),
+    ({"rendered_messages_sha256": "0" * 64}, "rendered messages"),
+    ({"calls_used": 0}, "budget counters"),
+    ({"estimated_tokens_used": 0}, "budget counters"),
+    ({"ordinal": 1}, "stage order"),
+])
+def test_resigned_checkpoint_mutations_fail_before_resume(
+    change: dict[str, object], problem: str,
+) -> None:
+    prepared, prompt_set, stages, _, leaf = _single_cq()
+    altered = _resign(leaf, **change)
+    with pytest.raises(ValueError, match=problem):
+        restore_checkpoint_prefix(
+            prepared, prompt_set, stages, run_id="attempt-1", leaves=(altered,),
+        )
+
+
+def test_review_flag_is_v2_only_and_false_keeps_legacy_serialization() -> None:
+    legacy = parse_prompt_set(bundled_modelling_prompt())
+    assert all("review_after" not in stage.model_dump(mode="json")
+               for stage in legacy.stages)
+    with pytest.raises(ValueError, match="schema version 2"):
+        PromptSet.model_validate(legacy.model_copy(update={
+            "stages": (legacy.stages[0].model_copy(update={"review_after": True}),
+                       *legacy.stages[1:]),
+        }).model_dump(mode="json"))
+
+
+@dataclass(frozen=True)
+class _Call:
+    selection: CompletionSelection = CompletionSelection(provider="test", model="test")
+    messages: tuple[Message, ...] = (Message(role="user", content="Check the petition"),)
+    feedback_limit: int = 1
+    max_output_tokens: int = 32
+    request_token_budget: int = 100_000
+    temperature: float | None = None
+
+
+async def _evaluate(raw: str) -> tuple[str, ValidationReport]:
+    return raw, ValidationReport(
+        valid=raw == "final",
+        issues=() if raw == "final" else (AnnotationIssue(
+            code="invalid", location="draft", message="revise",
+        ),),
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("tool_mode", ["native", "emulated"])
+async def test_tool_and_feedback_reservations_match_live_budget(tool_mode: str) -> None:
+    context = request_tool_context()
+    tool_call = ToolCall(
+        id="lookup", name="term_details", arguments={"iri": str(EX.Petition)},
+    )
+    responses = [CompletionResponse(
+        message=Message(role="assistant", content=body, tool_calls=calls),
+        usage=Usage(input_tokens=7, output_tokens=4),
+    ) for body, calls in ((None, (tool_call,)), ("invalid", ()), ("final", ()))]
+    budget = RunBudget(10, 100_000)
+    execution = await run_stage(
+        _Call(), evaluate=_evaluate,
+        feedback=lambda _issues: "Correct the draft",
+        service=CompletionService(MockAdapter(responses)),
+        tools=ToolRuntime(context, tool_mode=tool_mode), run_budget=budget,
+    )
+    stage = PromptStage(
+        id="cqs", parser="cq", validator="cq", tools=context.enabled_tools,
+        messages=(PromptMessage(role="user", template="Check the petition"),),
+    )
+    report = ValidationReport(valid=True)
+    result = ModellingStageResult(
+        stage_id="cqs", proposal=CQProposal.model_validate_json(cq_response()),
+        report=report, turns=execution.turns, transcript=execution.transcript,
+        usage_by_call=execution.usage_by_call,
+    )
+    saved = durable_stage(result)
+    assert restore_durable_stage(saved, max_triples=2_000) == result
+    assert len(saved.rounds) == 2
+    assert len(saved.usage_by_call) == budget.calls_used
+    assert budget.calls_used == (3 if tool_mode == "native" else 2)
+    assert _stage_reservations(saved, stage, _Call.max_output_tokens) == (
+        budget.calls_used, budget.estimated_tokens_used,
+    )

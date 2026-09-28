@@ -154,9 +154,15 @@ def thread_errors() -> Iterator[None]:
 def public_thread(thread: MongoDocument | None) -> MongoDocument | None:
     if thread is None:
         return None
-    hidden = {"pending_item", "work", "accept_operation_id", "next_sequence",
+    hidden = {"pending_item", "work", "pending_stage_review", "accept_operation_id", "next_sequence",
               "initial_document_ids", "continuation_pending"}
     result = {key: value for key, value in thread.items() if key not in hidden}
+    gate = thread.get("pending_stage_review")
+    result["pending_stage_review"] = (
+        {key: gate[key] for key in (
+            "attempt_id", "stage_id", "checkpoint_item_id", "checkpoint_sha256",
+        )} if gate else None
+    )
     result["continuation_incomplete"] = thread.get("continuation_pending") is not None
     work = thread.get("work", {})
     result.update(

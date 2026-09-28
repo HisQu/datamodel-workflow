@@ -133,3 +133,16 @@ test("model generation binds the saved correction, selected sources and previous
   expect(post).toHaveBeenCalledWith("/api/threads/thread-1/review", { expected_revision: 9,
     draft_item_id: "draft-2", draft_revision: 1, decision: "reviewed" });
 });
+
+test("stage review fetches its frozen gate and posts exact checkpoint identity", async () => {
+  const get = jest.fn().mockResolvedValue({ stage_leaves: [] });
+  const post = jest.fn().mockResolvedValue({ _id: "thread-1" });
+  const api = createThreadApi({ get, post, put: jest.fn() } as unknown as ApiClient);
+  await api.stageReview("thread-1");
+  expect(get).toHaveBeenCalledWith("/api/threads/thread-1/stage-review");
+  const request = { expected_revision: 12, operation_id: "stage_review_op", attempt_id: "attempt-3",
+    stage_id: "ontology", checkpoint_item_id: "checkpoint-9", checkpoint_sha256: "a".repeat(64),
+    decision: "changes_requested" as const, reason: "Correct the class name" };
+  await api.decideStageReview("thread-1", request);
+  expect(post).toHaveBeenCalledWith("/api/threads/thread-1/stage-review", request);
+});

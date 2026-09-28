@@ -103,7 +103,7 @@ async def test_review_rows_route_is_scoped_bounded_and_stale_after_edit(disposab
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_unresolved_absence_has_no_proposed_record_route(disposable_mongo):
+async def test_unresolved_absence_record_route_shows_prior_and_current(disposable_mongo):
     config = ProjectConfig(project_id="archive", corpus_id="sources", corpus_adapter="versioned")
     service = installed_corpus_source(config, disposable_mongo)
     await ImportService(service.repository, ImportLimits()).ensure_indexes()
@@ -125,8 +125,10 @@ async def test_unresolved_absence_has_no_proposed_record_route(disposable_mongo)
             f"/api/corpus/imports/{stage['import_id']}/record",
             params={"document_id": "b"}, headers=EDITOR,
         )
-        assert record.status_code == 404
-        assert "record not found in import" in record.text
+        assert record.status_code == 200, record.text
+        assert record.json()["proposed"] is None
+        assert record.json()["base"]["sections"] == ["B"]
+        assert record.json()["current"]["sections"] == ["B"]
 
 
 @pytest.mark.integration

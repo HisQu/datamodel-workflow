@@ -13,6 +13,8 @@ from pymongo.write_concern import WriteConcern
 from ..content_hash import json_sha256
 from .models import CorpusScope, SourceConflict
 
+TRANSACTION_TIMEOUT_SECONDS = 30
+
 
 def scope_key(scope: CorpusScope) -> str:
     return json_sha256((scope.project_id, scope.corpus_id))
@@ -59,6 +61,16 @@ class CorpusVisibility:
             raise SourceConflict("corpus visibility changed; review again", None)
         return current + 1
 
+    async def transaction(self, mutation: Callable[[Any], Awaitable[Any]]) -> Any:
+        """Run one bounded corpus write transaction without implying publication."""
+        await self.require_transactions()
+        async with asyncio.timeout(TRANSACTION_TIMEOUT_SECONDS):
+            async with self.database.client.start_session() as session:
+                return await session.with_transaction(
+                    mutation, read_concern=ReadConcern("snapshot"),
+                    write_concern=WriteConcern("majority"), max_commit_time_ms=10_000,
+                )
+
     async def commit(self, scope: CorpusScope,
                      mutation: Callable[[Any], Awaitable[bool]]) -> bool:
         """Commit a head mutation and its fence together; retry safe Mongo races."""
@@ -70,15 +82,10 @@ class CorpusVisibility:
                 await self.advance(scope, expected_version=None, session=session)
             return changed
 
-        async with asyncio.timeout(30):
+        async with asyncio.timeout(TRANSACTION_TIMEOUT_SECONDS):
             for attempt in range(3):
                 try:
-                    async with self.database.client.start_session() as session:
-                        return cast(bool, await session.with_transaction(
-                            transaction, read_concern=ReadConcern("snapshot"),
-                            write_concern=WriteConcern("majority"),
-                            max_commit_time_ms=10_000,
-                        ))
+                    return cast(bool, await self.transaction(transaction))
                 except _VisibilityRace:
                     if attempt == 2:
                         raise

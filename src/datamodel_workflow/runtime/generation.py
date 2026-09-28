@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import os
 from collections.abc import Callable
+from contextlib import AsyncExitStack
 
 from fastapi import HTTPException
 from gta.completion import (
@@ -41,10 +42,12 @@ from ..generation.context import (
 )
 from ..generation.examples import Example
 from ..generation.engine import prepare_annotation, run_annotation
-from ..generation.modelling import PreparedModellingRun, run_modelling
+from ..generation.modelling import (
+    PreparedModellingRun, remaining_modelling_requires_provider, run_modelling,
+)
 from ..generation.modelling_output import encode_modelling_result
 from ..generation.prompt_repository import read_pinned_prompt
-from ..generation.prompts import selected_prompt_source
+from ..generation.prompts import parse_prompt_set, selected_prompt_source
 from ..knowledge.loading import full_context_from_snapshot
 from .modelling import rebuild_modelling_tool_context
 from ..projects.context import DatamodelSnapshotRef
@@ -55,7 +58,7 @@ from ..threads.models import ThreadScope
 from ..threads.prepared import prepared_run
 from ..threads.repository import MongoDocument, ThreadRepository
 from ..threads.service import ThreadService
-from ..threads.worker import ExecutionContext
+from ..threads.worker import ExecutionContext, PausedRun
 from .inputs import load_thread_document, load_workflow_examples
 from .extraction import extraction_reasons, saved_extraction_reasons
 
@@ -281,10 +284,14 @@ class WorkflowExecutor:
 
     async def __call__(
         self, payload: MongoDocument, context: ExecutionContext,
-    ) -> tuple[MongoDocument, bool]:
+    ) -> tuple[MongoDocument, bool] | PausedRun:
         prepared = prepared_run(payload)
         selection = (prepared.inputs.selection
                      if isinstance(prepared, PreparedModellingRun) else prepared.selection)
+        needs_provider = (
+            not isinstance(prepared, PreparedModellingRun)
+            or remaining_modelling_requires_provider(prepared, resume=context.resume)
+        )
         provider = selection.provider
         factories: dict[str, Callable[[], CompletionAdapter]] = {
             "openai": OpenAIAdapter,
@@ -293,9 +300,9 @@ class WorkflowExecutor:
             "anthropic": AnthropicAdapter,
         }
         credentials = None
-        adapter: CompletionAdapter
+        adapter: CompletionAdapter | None = None
         retry_policy = RetryPolicy()
-        if provider == "test":
+        if needs_provider and provider == "test":
             if isinstance(prepared, PreparedModellingRun):
                 # Deterministic invalid proposal exercises durable review, not history.
                 output = "{}"
@@ -315,7 +322,7 @@ class WorkflowExecutor:
                 [CompletionResponse(message=Message(role="assistant", content=output))
                  for _ in range(responses)]
             )
-        elif selection.connection_mode == "local":
+        elif needs_provider and selection.connection_mode == "local":
             if self.runner_dispatch is None:
                 raise RunnerNotReady("runner_dispatch_unavailable")
             adapter = RemoteCompletionAdapter(
@@ -325,7 +332,7 @@ class WorkflowExecutor:
                 max_attempts=1,
                 timeout_seconds=self.runner_dispatch.policy.completion_deadline_seconds,
             )
-        else:
+        elif needs_provider and provider != "test":
             if selection.connection_id == "installation" or self.connections is None:
                 raise ConnectionUnavailable("connection_unavailable")
             if self.connection_usage is None:
@@ -337,21 +344,31 @@ class WorkflowExecutor:
             adapter = MeteredAdapter(
                 adapter, self.connection_usage, context.owner_id, selection.connection_id,
             )
-        async with CompletionService(
-            adapter, limiter=self.limiter, policy=retry_policy
-        ) as service:
+        async with AsyncExitStack() as stack:
+            service = (await stack.enter_async_context(CompletionService(
+                adapter, limiter=self.limiter, policy=retry_policy,
+            )) if adapter is not None else None)
             if isinstance(prepared, PreparedExtractionRun):
+                assert service is not None
                 extraction_result = await run_extraction(
                     prepared, service=service, credentials=credentials,
                 )
                 extraction_output = encode_extraction_result(prepared, extraction_result)
                 return extraction_output.model_dump(mode="json"), extraction_output.report.valid
             if isinstance(prepared, PreparedModellingRun):
+                has_gate = any(stage.review_after for stage in parse_prompt_set(
+                    prepared.prompt_yaml,
+                ).stages)
                 result = await run_modelling(
                     prepared, service=service, credentials=credentials,
                     tool_context=rebuild_modelling_tool_context(prepared),
+                    run_id=context.attempt_id, resume=context.resume,
+                    on_checkpoint=(context.on_checkpoint if has_gate or context.resume else None),
                 )
+                if result.status == "paused":
+                    return PausedRun()
                 durable = encode_modelling_result(prepared, result)
                 return durable.model_dump(mode="json"), durable.report.valid
+            assert service is not None
             annotation = await run_annotation(prepared, service=service, credentials=credentials)
             return annotation.model_dump(mode="json"), annotation.report.valid

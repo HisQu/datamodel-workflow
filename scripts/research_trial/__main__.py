@@ -35,6 +35,13 @@ SOURCES = (
     {"id": SOURCE_IDS[0], "header": "Alice petitioned.", "subentries": []},
     {"id": SOURCE_IDS[1], "header": "Bob petitioned.", "subentries": []},
 )
+IMPORT_COLLECTION = "research_trial_import_source"
+IMPORT_SOURCE_ID = "research-trial-installed"
+IMPORT_ROWS = (
+    {"id": "trial-import-a", "text": "Ada petitioned in the fictional archive."},
+    {"id": "trial-import-b", "text": "Bea recorded a separate fictional petition."},
+    {"id": "trial-import-c", "text": "Cleo indexed the fictional register."},
+)
 ACCOUNTS = ("research-trial-owner", "research-trial-other")
 SERVICES = ("provider", "backend", "worker", "frontend")
 PORTS = (8023, 8013, 3013)
@@ -80,8 +87,11 @@ def _settings(commit: str) -> object:
     from src.datamodel_workflow.datamodel_snapshots.models import (
         ArtifactRequest, ModuleRequest, SourceRequest,
     )
+    from src.datamodel_workflow.corpus.imports.config import CorpusImportConfig, MongoConnection
+    from src.datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe
     from src.datamodel_workflow.extraction.config import ExtractionConfig
     from src.datamodel_workflow.knowledge.config import KnowledgeConfig, ModuleOwnership
+    from src.datamodel_workflow.projects.config import ProjectConfig
     from src.datamodel_workflow.threads.config import ModellingConfig, WorkflowConfig
 
     def source(path: str) -> SourceRequest:
@@ -89,6 +99,17 @@ def _settings(commit: str) -> object:
 
     iri = "https://example.test/model#"
     return ApplicationSettings(
+        project=ProjectConfig(corpus_imports=CorpusImportConfig(connections=(
+            MongoConnection(
+                source_id=IMPORT_SOURCE_ID, label="Fictional trial source",
+                uri_env="CORPUS_SOURCE_TRIAL_URI", database=MONGO_DB,
+                collection=IMPORT_COLLECTION,
+                recipe=ImportRecipe(version=1, format="json", id_field="id",
+                                    text_fields=("text",)),
+                limits=ImportLimits(max_bytes=50_000, max_records=10),
+                max_time_ms=3_000,
+            ),
+        ))),
         snapshot_catalog=SnapshotCatalog(
             root_module_ids=("core",),
             modules=(ModuleRequest(
@@ -152,6 +173,35 @@ def setup() -> None:
     print(f"Trial sources and private account file ready in {RUNTIME}.")
 
 
+def source_fixture(phase: str) -> None:
+    """Change only the explicit fictional installed-source collection."""
+    require(phase in {"full", "missing"}, "Unknown source fixture phase.")
+    require((RUNTIME / "project.yaml").is_file(), "Run setup first.")
+    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
+    try:
+        client.admin.command("ping")
+        collection = client[MONGO_DB][IMPORT_COLLECTION]
+        previous = list(collection.find({}, {"_id": 0}).limit(len(IMPORT_ROWS) + 1))
+        known = {row["id"]: row for row in IMPORT_ROWS}
+        require(
+            all(isinstance(row.get("id"), str) and
+                row == known.get(row["id"]) for row in previous) and
+            len({row["id"] for row in previous}) == len(previous),
+            "Fictional source collection differs from the named fixture; refusing edits.",
+        )
+        if phase == "full":
+            for row in IMPORT_ROWS:
+                collection.replace_one({"id": row["id"]}, row, upsert=True)
+        else:
+            require({row["id"] for row in previous} == set(known),
+                    "Stage the full fictional source before removing members.")
+            for row in IMPORT_ROWS[1:]:
+                collection.delete_one({"id": row["id"]})
+    finally:
+        client.close()
+    print(f"Fictional installed-source collection {MONGO_DB}.{IMPORT_COLLECTION}: {phase}.")
+
+
 def _environment() -> dict[str, str]:
     env = local_wp2.runtime_environment(RUNTIME)
     env.update({
@@ -160,6 +210,7 @@ def _environment() -> dict[str, str]:
         "DMW_PROJECT_CONFIG": str(RUNTIME / "project.yaml"),
         "RESEARCH_TRIAL_GIT_REPO": str(REPOSITORY),
         "MONGO_URI": MONGO_URI, "MONGO_DB": MONGO_DB,
+        "CORPUS_SOURCE_TRIAL_URI": MONGO_URI,
         "JWT_SECRET": _private_text(RUNTIME / "jwt-secret.txt"),
         "JWT_ISSUER": "dmw-research-trial", "COOKIE_DOMAIN": "",
         "COOKIE_SECURE": "false", "COOKIE_SAMESITE": "lax",
@@ -315,17 +366,26 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=(
         "setup", "start", "accounts", "status", "stop", "reset-replies",
+        "source-fixture",
     ))
     parser.add_argument("--scenario", choices=tuple(SCENARIOS),
                         help="Reply sequence selected by reset-replies (default: research-loop).")
+    parser.add_argument("--phase", choices=("full", "missing"),
+                        help="Fictional installed-source collection state for source-fixture.")
     args = parser.parse_args()
     command = args.command
     if command != "reset-replies" and args.scenario is not None:
         parser.error("--scenario applies only to reset-replies")
+    if command != "source-fixture" and args.phase is not None:
+        parser.error("--phase applies only to source-fixture")
+    if command == "source-fixture" and args.phase is None:
+        parser.error("source-fixture requires --phase full or missing")
     RUNTIME.mkdir(parents=True, exist_ok=True)
     with local_wp2.command_lock(RUNTIME):
         if command == "reset-replies":
             reset_replies(args.scenario or "research-loop")
+        elif command == "source-fixture":
+            source_fixture(args.phase)
         else:
             {"setup": setup, "start": start, "accounts": register_accounts,
              "status": status, "stop": stop}[command]()

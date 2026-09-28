@@ -11,7 +11,7 @@ from gta.completion.errors import RateLimitedError
 from src.datamodel_workflow.connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
 from src.datamodel_workflow.connections.usage import UsageLimitExceeded
 from src.datamodel_workflow.runners.dispatch import RemoteOutcomeUnknown, RunnerNotReady
-from src.datamodel_workflow.threads.queue import WorkerPolicy
+from src.datamodel_workflow.threads.config import WorkerPolicy
 from src.datamodel_workflow.threads.worker import ExecutionContext, ThreadWorker
 
 
@@ -35,6 +35,10 @@ class Queue:
     def __init__(self) -> None:
         self.repository = Repository()
         self.outcomes: list[str] = []
+
+    async def checkpoints(self, thread_id: str, scope: object, attempt_id: str) -> tuple[()]:
+        assert (thread_id, attempt_id) == ("t1", "a1")
+        return ()
 
     async def finish(self, claimed: dict[str, Any], content: dict[str, Any], *, valid: bool) -> bool:
         self.outcomes.append("finish")

@@ -11,6 +11,33 @@ interface Props {
   reviewDecision?: DraftReviewDecision;
 }
 
+type ArtifactProposal = NonNullable<NonNullable<DatamodelDraft["stages"]>[number]["proposal"]>;
+
+export function ArtifactProposalDetails({ kind, proposal, sourceDocuments = {}, onOpenDocument }: {
+  kind: "tbox" | "abox" | "shacl";
+  proposal?: ArtifactProposal | null;
+  sourceDocuments?: Record<string, string>;
+  onOpenDocument?: (documentId: string) => void;
+}) {
+  const { t } = useTranslation();
+  return <>
+    {kind === "tbox" && <>
+      <CodeDetails title={t("threads.proposedTbox")} content={proposal?.tbox} />
+      <CodeDetails title={t("threads.ontologyRemovals")} content={proposal?.tbox_removals_nt} />
+    </>}
+    {kind === "abox" && <>
+      <CodeDetails title={t("threads.exampleAbox")} content={proposal?.abox} />
+      {Boolean(proposal?.evidence?.length) && <><h4>{t("threads.sourceEvidence")}</h4>
+        <SourceEvidenceList evidence={proposal!.evidence!} sourceDocuments={sourceDocuments}
+          onOpenDocument={onOpenDocument} /></>}
+    </>}
+    {kind === "shacl" && <>
+      <CodeDetails title={t("threads.proposedShapes")} content={proposal?.shapes} />
+      <CodeDetails title={t("threads.shapeRemovals")} content={proposal?.shape_removals_nt} />
+    </>}
+  </>;
+}
+
 export default function ArtifactDraftReview({ content, revision, sourceDocuments, onOpenDocument, reviewDecision }: Props) {
   const { t } = useTranslation();
   if (!isArtifactKind(content.kind)) return null;
@@ -26,19 +53,7 @@ export default function ArtifactDraftReview({ content, revision, sourceDocuments
     {proposal?.summary && <p>{proposal.summary}</p>}
     <DraftCheckStatus report={content.report} reviewDecision={reviewDecision}
       passedText={t("threads.artifactChecksPassed")} needsWorkText={t("threads.artifactChecksNeedWork")} />
-    {content.kind === "tbox" && <>
-      <CodeDetails title={t("threads.proposedTbox")} content={proposal?.tbox} />
-      <CodeDetails title={t("threads.ontologyRemovals")} content={proposal?.tbox_removals_nt} />
-    </>}
-    {content.kind === "abox" && <>
-      <CodeDetails title={t("threads.exampleAbox")} content={proposal?.abox} />
-      {Boolean(proposal?.evidence?.length) && <><h4>{t("threads.sourceEvidence")}</h4>
-        <SourceEvidenceList evidence={proposal!.evidence!} sourceDocuments={sourceDocuments}
-          onOpenDocument={onOpenDocument} /></>}
-    </>}
-    {content.kind === "shacl" && <>
-      <CodeDetails title={t("threads.proposedShapes")} content={proposal?.shapes} />
-      <CodeDetails title={t("threads.shapeRemovals")} content={proposal?.shape_removals_nt} />
-    </>}
+    <ArtifactProposalDetails kind={content.kind} proposal={proposal} sourceDocuments={sourceDocuments}
+      onOpenDocument={onOpenDocument} />
   </section>;
 }

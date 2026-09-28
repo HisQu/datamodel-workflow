@@ -301,11 +301,11 @@ class CorpusRepository:
     def _effective_revision(head: Row | None, member: Row | None) -> str | None:
         if member is None:
             return head["current_revision"] if head else None
+        if member["disposition"] == "removed":
+            return None
         if head is not None and head.get("upstream_source_key") == member["source_key"]:
             if head["current_revision"] != head.get("upstream_revision"):
                 return cast(str, head["current_revision"])
-        if member["disposition"] == "removed":
-            return None
         if head is not None and head.get("upstream_source_key") is None:
             if (head["current_revision"] == head["original_revision"]
                     and member["original_revision"] == head["original_revision"]):

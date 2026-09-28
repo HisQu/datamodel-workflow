@@ -38,7 +38,8 @@ async def test_two_pages_activate_as_one_generation(disposable_mongo):
     }).sort("ordinal", 1).to_list(3)
     assert [ref["page_import_id"] for ref in refs] == [first["import_id"], second["import_id"]]
     assert whole["counts"] == {"added": 2, "changed": 0, "unchanged": 0,
-                                "conflict": 0, "unresolved_removal": 0}
+                                "conflict": 0, "unresolved_removal": 0,
+                                "kept_absent": 0, "excluded_absent": 0}
     assert await repository.current_many(scope, ("a", "b")) == {}
     activated = await imports.activate(
         scope, "owner", whole["import_id"], whole["preview_sha256"],

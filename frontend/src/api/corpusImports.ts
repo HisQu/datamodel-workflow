@@ -61,8 +61,22 @@ export interface ImportRow {
   revision: string;
   base_revision?: string | null;
   current_revision: string | null;
-  status: "added" | "changed" | "unchanged" | "conflict" | "unresolved_removal";
+  status: "added" | "changed" | "unchanged" | "conflict" | "unresolved_removal" | "kept_absent" | "excluded_absent";
   metadata?: Record<string, unknown>;
+  absence_decision?: ImportAbsenceDecision | null;
+}
+
+export type ImportAbsenceAction = "keep" | "exclude";
+
+export interface ImportAbsenceDecision {
+  document_id: string;
+  action: ImportAbsenceAction;
+  actor_id: string;
+  reason: string;
+  decided_at: string;
+  operation_id: string;
+  decision_revision: number;
+  reviewed_document: DocumentRef | null;
 }
 
 export interface ImportPreview {
@@ -83,7 +97,8 @@ export interface ImportPreview {
   rights?: { license?: string; attribution?: string };
   state: "staged" | "activated";
   preview_sha256: string;
-  counts: { added: number; changed: number; unchanged: number; conflict: number; unresolved_removal?: number };
+  counts: { added: number; changed: number; unchanged: number; conflict: number;
+    unresolved_removal?: number; kept_absent?: number; excluded_absent?: number };
   rows: ImportRow[];
   conflicts: unknown[];
 }
@@ -91,10 +106,19 @@ export interface ImportPreview {
 export interface ImportRecordPreview {
   document_id: string;
   row_locator: string;
-  proposed: { document: DocumentRef; sections: string[] };
+  proposed: { document: DocumentRef; sections: string[] } | null;
   current: { document: DocumentRef; sections: string[] } | null;
   base: { document: DocumentRef; sections: string[] } | null;
   metadata: Record<string, unknown>;
+  absence_decision?: ImportAbsenceDecision | null;
+}
+
+export interface ImportAbsenceDecisionResult {
+  decision: ImportAbsenceDecision;
+  preview_sha256: string;
+  counts: { unresolved_removal: number; kept_absent: number; excluded_absent: number };
+  conflict_delta: number;
+  row: ImportRow;
 }
 
 export interface ImportRowsPage {
@@ -168,6 +192,10 @@ export function corpusImportApi(fetchJSON: FetchJSON) {
       })}`),
     record: (id: string, documentId: string) => client.get<ImportRecordPreview>(
       `/api/corpus/imports/${encodeURIComponent(id)}/record?${new URLSearchParams({ document_id: documentId })}`),
+    decideAbsence: (id: string, body: { operation_id: string; document_id: string;
+      action: ImportAbsenceAction; reason: string; expected_preview_sha256: string }) =>
+      client.post<ImportAbsenceDecisionResult>(
+        `/api/corpus/imports/${encodeURIComponent(id)}/absence-decisions`, body),
     activate: (id: string, expectedPreviewSha256: string) => client.post<ImportPreview>(
       `/api/corpus/imports/${encodeURIComponent(id)}/activate`, { expected_preview_sha256: expectedPreviewSha256 }),
   };

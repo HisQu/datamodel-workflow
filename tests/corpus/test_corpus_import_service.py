@@ -129,7 +129,7 @@ async def test_activated_review_rows_preserve_historical_status_after_manual_edi
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_unresolved_absence_after_hundred_is_paginated_without_record(disposable_mongo):
+async def test_unresolved_absence_after_hundred_has_pinned_comparison(disposable_mongo):
     repository = CorpusRepository(disposable_mongo)
     imports = ImportService(repository, ImportLimits())
     await imports.ensure_indexes()
@@ -152,8 +152,10 @@ async def test_unresolved_absence_after_hundred_is_paginated_without_record(disp
     assert [(row["document_id"], row["status"]) for row in later["items"]] == [
         ("d100", "unchanged"), ("d101", "unresolved_removal"),
     ]
-    with pytest.raises(LookupError):
-        await imports.record(scope, "owner", refresh["import_id"], "d101")
+    record = await imports.record(scope, "owner", refresh["import_id"], "d101")
+    assert record["proposed"] is None
+    assert record["base"]["sections"] == ["source 101"]
+    assert record["current"]["sections"] == ["source 101"]
 
 
 @pytest.mark.integration

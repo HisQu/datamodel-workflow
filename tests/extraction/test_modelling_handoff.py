@@ -23,7 +23,7 @@ from src.datamodel_workflow.threads.modelling import (
     bind_modelling_turn, enqueue_modelling, modelling_context,
 )
 from src.datamodel_workflow.threads.prepared import make_attempt, prepared_payload
-from src.datamodel_workflow.threads.queue import WorkerPolicy
+from src.datamodel_workflow.threads.config import WorkerPolicy
 from src.datamodel_workflow.threads.repository import ThreadRepository
 from src.datamodel_workflow.threads.service import ThreadService
 from tests.support.extraction import PROMPT, SOURCE, extraction_contract, extraction_source

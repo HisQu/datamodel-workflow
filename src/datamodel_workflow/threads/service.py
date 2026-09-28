@@ -23,7 +23,8 @@ from .prepared import (
     prepared_payload,
     prepared_run,
 )
-from .queue import ThreadQueue, WorkerPolicy
+from .config import WorkerPolicy
+from .queue import ThreadQueue
 from .repository import MongoDocument, ThreadConflict, ThreadRepository
 
 
@@ -97,6 +98,8 @@ class ThreadService:
         expected_revision: int, *, schedule: bool = True,
     ) -> MongoDocument:
         thread = await self.repository.get(thread_id, scope)
+        if thread.get("pending_stage_review") is not None:
+            raise ThreadConflict("decide the pending stage review before retrying", thread)
         if not thread.get("work"):
             raise ThreadConflict("thread has no prepared attempt to retry", thread)
         pinned = prepared_run(thread["work"]["prepared"])

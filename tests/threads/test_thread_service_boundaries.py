@@ -14,7 +14,7 @@ from src.datamodel_workflow.generation.context import (
 )
 from src.datamodel_workflow.text_references import document_reference
 from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.queue import WorkerPolicy
+from src.datamodel_workflow.threads.config import WorkerPolicy
 from src.datamodel_workflow.threads.repository import ThreadConflict
 from src.datamodel_workflow.threads.service import ThreadService
 from tests.support.annotation import prepared_annotation
