@@ -894,7 +894,7 @@ requires-dist = [
     { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=9e5321a" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "ner", git = "https://github.com/HisQu/NER.git?rev=56bebf2" },
-    { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661" },
+    { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=130ca9b" },
     { name = "opa", git = "https://github.com/HisQu/OPA.git?rev=aa10d91" },
     { name = "pydantic", extras = ["email"] },
     { name = "pymongo", specifier = ">=4.6" },
@@ -908,7 +908,7 @@ requires-dist = [
     { name = "requests", specifier = ">=2.0" },
     { name = "requests-cache" },
     { name = "resend" },
-    { name = "rg-ontology-processor", git = "https://github.com/HisQu/Ontology-Development.git?rev=87c48afdbaff2ccdb2b22da36e1807d06dd694b1" },
+    { name = "rg-ontology-processor", git = "https://github.com/HisQu/Ontology-Development.git?rev=6890736" },
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "uv" },
     { name = "uvicorn", specifier = ">=0.22.0" },
@@ -2739,7 +2739,7 @@ wheels = [
 [[package]]
 name = "ontology-merging"
 version = "0.1.0"
-source = { git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661#d9893887a11f269b5c4b7e323c2e5fad98ba5661" }
+source = { git = "https://github.com/HisQu/ontology-merging.git?rev=130ca9b#130ca9bf26565f30344ff844e1ff48052997a8fe" }
 dependencies = [
     { name = "pyyaml" },
     { name = "rapidfuzz" },
@@ -3910,8 +3910,8 @@ wheels = [
 
 [[package]]
 name = "rg-ontology-processor"
-version = "0.1.0"
-source = { git = "https://github.com/HisQu/Ontology-Development.git?rev=87c48afdbaff2ccdb2b22da36e1807d06dd694b1#87c48afdbaff2ccdb2b22da36e1807d06dd694b1" }
+version = "0.2.0"
+source = { git = "https://github.com/HisQu/Ontology-Development.git?rev=6890736#68907364b9bca26e07e9b7526b28a0f4194b92a9" }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "openpyxl" },
