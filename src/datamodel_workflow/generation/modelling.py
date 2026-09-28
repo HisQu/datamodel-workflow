@@ -21,7 +21,7 @@ from .context import (
 )
 from .prompts import PREPARED_CQS, PromptSet, PromptSource, PromptStage
 from .execution import RunBudget, StageExecution, ToolRuntime, run_stage
-from .engine import format_annotation_example
+from .engine import format_annotation_example, parse_annotation_guidelines, validate_annotation_example
 from .modelling_checks import CandidateCheck
 from .modelling_checkpoint import ModellingCheckpoint, make_checkpoint, restore_checkpoint_prefix
 from .modelling_results import (
@@ -33,7 +33,7 @@ from .modelling_evaluation import (
     run_verification,
 )
 from .pipelines import resolve_installed_pipeline, stage_type_catalogue
-from .prompts import placeholders, prepare_prompt
+from .prompts import prepare_prompt, stage_placeholders
 from .request_tools import RequestToolContext
 from .stages.modelling import (
     PlanProposal,
@@ -45,10 +45,12 @@ from .modelling_inputs import (
     PriorModellingProposal as PriorModellingProposal,
     SelectedCQs as SelectedCQs,
     StageProposal as StageProposal,
+    evidence_sources,
 )
 from .modelling_render import (
     _initial_artifacts, _values,
     first_modelling_stage_messages as first_modelling_stage_messages,
+    material_source,
     modelling_execution_units,
     remember_modelling_result,
     render_modelling_stage_messages as render_modelling_stage_messages,
@@ -78,18 +80,29 @@ def prepare_modelling(
     _validate_selected_cqs(stages, inputs.selected_cqs)
     if any(stage.tools for stage in prompt_set.stages) and inputs.knowledge_config is None:
         raise ValueError("configured request tools require frozen knowledge configuration")
+    for alias in prompt_set.materials:
+        material_source(inputs, prompt_set, alias)
     if any(stage.parser == "annotation" for stage in prompt_set.stages) != bool(inputs.annotation_sources):
         raise ValueError("configured annotation requires exact per-source sections and labels")
-    if any(
-        stage.parser == "annotation" and any(
-            source == "examples" for message in stage.messages
-            for source, _ in placeholders(message.template)
-        ) for stage in prompt_set.stages
-    ):
+    counts = tuple(count for stage in prompt_set.stages
+                   for marker, count in stage_placeholders(prompt_set, stage.id)
+                   if marker == "examples")
+    if counts:
+        explicit = tuple(count for count in counts if count is not None)
+        tool_examples = any("similar_examples" in stage.tools for stage in prompt_set.stages)
+        if prompt_set.schema_version == 2 and explicit:
+            if (inputs.example_requested_count is None
+                    or inputs.example_requested_count < max(explicit)
+                    or (None not in counts and not tool_examples
+                        and inputs.example_requested_count != max(explicit))):
+                raise ValueError("prepared example count differs from recipe markers")
         if inputs.examples and inputs.example_task != "annotation":
             raise ValueError("annotation examples require accepted annotation task")
+        allowed_labels = (parse_annotation_guidelines(inputs.guidelines)[0]
+                          if inputs.examples else ())
         for index, example in enumerate(inputs.examples, 1):
             format_annotation_example(index, example)
+            validate_annotation_example(example, allowed_labels)
     # Detach mutable mappings inside third-party dataclasses from the caller.
     frozen_inputs = ModellingInput.model_validate_json(inputs.model_dump_json())
     return PreparedModellingRun(
@@ -158,6 +171,8 @@ def _resolved_recipe(
     ModellingInput.model_validate_json(inputs.model_dump_json())
     prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
     stages = resolve_installed_pipeline(prompt_set, "datamodel")
+    for alias in prompt_set.materials:
+        material_source(inputs, prompt_set, alias)
     _validate_selected_cqs(stages, inputs.selected_cqs)
     if any(stage.parser == "annotation" for stage in stages) != bool(inputs.annotation_sources):
         raise ValueError("configured annotation differs from prepared source sections")
@@ -174,7 +189,7 @@ def _check_execution_scope(
         or tool_context.branch != inputs.branch
         or tool_context.snapshot_sha256 != inputs.snapshot.closure_sha256
         or tool_context.index.identity_sha256 != inputs.index_identity_sha256
-        or tool_context.sources != inputs.sources
+        or tool_context.sources != evidence_sources(inputs)
         or tool_context.examples != inputs.examples
         or tool_context.example_task != inputs.example_task
     ):
@@ -201,6 +216,7 @@ async def _run_annotation_source(
     values: dict[str, str], artifacts: StageArtifacts,
     source_id: str,
     service: CompletionService, credentials: Credentials | None, run_budget: RunBudget,
+    before_sensitive_use: Callable[[], Awaitable[None]] | None,
 ) -> tuple[ModellingStageResult, tuple[Message, ...]]:
     sections = next(item for item in inputs.annotation_sources
                     if item.source_id == source_id)
@@ -216,6 +232,7 @@ async def _run_annotation_source(
         execution: StageExecution[AnnotationDraft] = await run_stage(
             call, evaluate=evaluate, feedback=_feedback, service=service,
             credentials=credentials, run_budget=run_budget,
+            before_sensitive_use=before_sensitive_use,
         )
     except RateLimitedError:
         return _rate_limited_stage(stage.id, call.messages, source_id=source_id), call.messages
@@ -231,6 +248,7 @@ async def _run_provider_stage(
     legacy_plan: PlanProposal | None, service: CompletionService,
     credentials: Credentials | None, tool_context: RequestToolContext | None,
     run_budget: RunBudget,
+    before_sensitive_use: Callable[[], Awaitable[None]] | None,
 ) -> tuple[ModellingStageResult, tuple[Message, ...]]:
     if stage.parser == "ai_review":
         assessment_inputs(stage, artifacts)
@@ -258,6 +276,7 @@ async def _run_provider_stage(
         execution: StageExecution[StageProposal] = await run_stage(
             call, evaluate=evaluate, feedback=_feedback, service=service,
             credentials=credentials, tools=tools, run_budget=run_budget,
+            before_sensitive_use=before_sensitive_use,
         )
     except RateLimitedError:
         return _rate_limited_stage(stage.id, call.messages), call.messages
@@ -274,6 +293,7 @@ async def run_modelling(
     run_id: str | None = None,
     resume: tuple[ModellingCheckpoint, ...] = (),
     on_checkpoint: Callable[[ModellingCheckpoint, bool], Awaitable[None]] | None = None,
+    before_sensitive_use: Callable[[], Awaitable[None]] | None = None,
 ) -> ModellingResult:
     """Compute ordered typed stages with one provider loop and one run budget."""
     prompt_set, stages = _check_execution_scope(prepared, tool_context)
@@ -315,7 +335,7 @@ async def run_modelling(
             assert service is not None
             result, messages = await _run_annotation_source(
                 stage, prompt_set, inputs, values, artifacts, source_id,
-                service, credentials, run_budget,
+                service, credentials, run_budget, before_sensitive_use,
             )
         elif stage.parser == "verify_abox":
             proposal, report = await run_verification(stage, inputs, artifacts)
@@ -325,7 +345,7 @@ async def run_modelling(
             assert service is not None
             result, messages = await _run_provider_stage(
                 stage, prompt_set, inputs, values, artifacts, legacy_plan,
-                service, credentials, tool_context, run_budget,
+                service, credentials, tool_context, run_budget, before_sensitive_use,
             )
 
         if result.proposal is None or not result.report.valid:

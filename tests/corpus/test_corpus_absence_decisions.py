@@ -3,61 +3,15 @@
 from __future__ import annotations
 
 import asyncio
-import json
-from datetime import UTC, datetime
 
 import pytest
 
-from src.datamodel_workflow.corpus.imports.config import CorpusImportConfig, MongoConnection
-from src.datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe, parse_import_bytes
-from src.datamodel_workflow.corpus.imports.mongo_source import MongoReadResult, MongoSourceDescriptor
-from src.datamodel_workflow.corpus.imports.scan import ScanService
-from src.datamodel_workflow.corpus.imports.service import ImportService
 from src.datamodel_workflow.corpus.models import SourceConflict
-from src.datamodel_workflow.projects.config import ProjectConfig
-from src.datamodel_workflow.projects.corpus_sources import installed_corpus_source
 from tests.support.corpus import corpus_client
+from tests.support.corpus_imports import installed_scan_fixture
 
 pytest_plugins = ("tests.support.mongo",)
 EDITOR = {"x-owner": "alice", "x-level": "1"}
-
-
-async def _installed_scan_fixture(database):
-    limits = ImportLimits(max_bytes=100_000, max_records=200)
-    recipe = ImportRecipe(version=1, format="json", id_field="id", text_fields=("text",))
-    connection = MongoConnection(
-        source_id="installed", label="Installed source", uri_env="CORPUS_SOURCE_TEST_URI",
-        database="source", collection="records", recipe=recipe, limits=limits,
-        max_time_ms=1000,
-    )
-    config = ProjectConfig(
-        project_id="archive", corpus_id="sources", corpus_adapter="versioned",
-        corpus_imports=CorpusImportConfig(connections=(connection,), limits=limits),
-    )
-    corpus = installed_corpus_source(config, database)
-    imports = ImportService(corpus.repository, limits)
-    rows = []
-
-    async def read(_connection, after):
-        assert after is None
-        raw = json.dumps(rows).encode()
-        return MongoReadResult(
-            raw, parse_import_bytes(raw, recipe, limits).records, None,
-            MongoSourceDescriptor("installed", "source", "records"),
-        )
-
-    scans = ScanService(imports, connections=(connection,), reader=read)
-    await scans.ensure_indexes()
-
-    async def seal(operation, source_rows):
-        rows[:] = source_rows
-        started = await scans.start(corpus.scope, "alice", operation, "installed")
-        claim = await scans.claim_next(corpus.scope, now=datetime.now(UTC), lease_seconds=180)
-        assert claim is not None and claim["_id"] == started["scan_id"]
-        assert (await scans.step(corpus, claim))["status"] == "terminal"
-        return await scans.seal(corpus.scope, "alice", started["scan_id"])
-
-    return corpus, imports, config, seal
 
 
 @pytest.mark.integration
@@ -65,7 +19,7 @@ async def _installed_scan_fixture(database):
 async def test_sealed_scan_keep_then_exclude_preserves_evidence_and_rejects_stale(
     disposable_mongo,
 ):
-    corpus, imports, config, seal = await _installed_scan_fixture(disposable_mongo)
+    corpus, imports, config, seal = await installed_scan_fixture(disposable_mongo)
     scope = corpus.scope
     original = await seal("original", [{"id": "a", "text": "A"}, {"id": "b", "text": "B"}])
     await imports.activate(scope, "alice", original["import_id"], original["preview_sha256"])
@@ -188,7 +142,7 @@ async def test_sealed_scan_keep_then_exclude_preserves_evidence_and_rejects_stal
 async def test_absence_reversal_fences_activation_and_decision_does_not_scan_members(
     disposable_mongo, monkeypatch,
 ):
-    corpus, imports, _, seal = await _installed_scan_fixture(disposable_mongo)
+    corpus, imports, _, seal = await installed_scan_fixture(disposable_mongo)
     scope = corpus.scope
     old = await seal("many", [{"id": f"d{i:03d}", "text": str(i)} for i in range(102)])
     await imports.activate(scope, "alice", old["import_id"], old["preview_sha256"])

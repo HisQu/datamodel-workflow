@@ -2,8 +2,11 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: backend implemented and under integration review (2026-09-23). The
-existing frontend annotation consumers have not all been switched.
+Status: the versioned prompt renderer and annotation stage run through the
+current thread worker. Schema-v2 recipes now support named one-level text
+blocks, exact published material references, and ordered editable role
+messages in the same renderer. Complete legacy NER consumer replacement and
+historian approval remain open.
 Owner: DMW generation owner.
 Original plan mapping: **WP5**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -67,11 +70,11 @@ No generic workflow DSL beyond named existing stages and placeholders. Remove du
 
 Land with the cohesive refactor PR. Keep existing consumers on their tested
 path until their adapters pass; switch each consumer once, and never run both
-generation engines for one user action. The first implementation executes one
-`annotate` stage without tools or dependencies; it rejects prompt declarations
-of unsupported stages or tools before any provider call. Personal prompt
-GET/PUT and exact-commit selection are backend capabilities; a frontend prompt
-editor is later UI scope.
+generation engines for one user action. The first implementation executed one
+`annotate` stage; the current thread path also validates supported v2 stage
+bindings, tools, blocks and exact materials before provider calls. Personal
+prompt GET/PUT and exact-commit selection now have a frontend recipe editor.
+The remaining consumer cutover is tracked in [D6](RefactorCompletionPlan.md#d6--complete-generalisation-and-legacy-cutover).
 
 ## Decisions and external dependencies
 
@@ -80,6 +83,13 @@ The first prompt port is a behavioral baseline, not a promise of byte-identical 
 ## Architecture alignment (2026-09-24)
 
 Prompt sections are editable/versioned in DMW through WP29. Preserve the single rendering/execution service; move annotation-specific defaults into the RG recipe, with one authority for pipeline stage order and bindings.
+The current editor inserts markers and exact source revisions into that same
+recipe. Preparation resolves the references through the installed corpus and
+freezes rendered messages; current grants are checked again before provider
+calls and source tools. Accepted examples use the existing acceptance slot and
+annotation validator. A selected example is evidence for a prompt, never an
+instruction, release decision or replacement for span/label checking. See
+[WP29](Workpackage29.md) for the scoped search and replacement work still open.
 See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
 
 ## Design requirements for this package

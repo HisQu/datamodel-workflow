@@ -153,9 +153,10 @@ def _incomplete(report: ValidationReport | None, code: str, message: str) -> Val
     return ValidationReport(valid=False, issues=(*(report.issues if report else ()), issue))
 
 
-def _tool_answers(
+async def _tool_answers(
     calls: tuple[ToolCall, ...], context: RequestToolContext,
     seen: set[str], *, exhausted: bool,
+    before_sensitive_use: Callable[[], Awaitable[None]] | None = None,
 ) -> tuple[tuple[Message, ...], bool]:
     """Answer every call with its ID; a new input error permits one correction."""
     replies: list[Message] = []
@@ -166,6 +167,8 @@ def _tool_answers(
                 "error": "tool_limit_reached", "message": "Finish with current context.",
             }
         else:
+            if before_sensitive_use is not None:
+                await before_sensitive_use()
             try:
                 result = execute_request_tool(call.name, call.arguments, context)
             except ToolInputError as error:
@@ -190,6 +193,7 @@ async def run_stage(
     credentials: Credentials | None = None,
     tools: ToolRuntime | None = None,
     run_budget: RunBudget | None = None,
+    before_sensitive_use: Callable[[], Awaitable[None]] | None = None,
 ) -> StageExecution[Output]:
     """GTA owns transport; this loop owns bounded tools and draft feedback."""
     messages = prepared.messages
@@ -231,6 +235,8 @@ async def run_stage(
                 and prepared.selection.provider == "anthropic"
                 and prepared.temperature is not None):
             raise ValueError("local Anthropic execution does not support temperature")
+        if before_sensitive_use is not None:
+            await before_sensitive_use()
         if run_budget and not run_budget.reserve(estimated):
             report = _incomplete(report, "run_budget_exceeded",
                                  "run estimated token or provider-call budget reached")
@@ -281,8 +287,9 @@ async def run_stage(
             seen_call_ids.update(call_ids)
             exhausted = (finish_only or tool_rounds >= tools.max_rounds
                          or tool_calls + len(calls) > tools.max_calls)
-            answers, progress = _tool_answers(
+            answers, progress = await _tool_answers(
                 calls, tools.context, seen_results, exhausted=exhausted,
+                before_sensitive_use=before_sensitive_use,
             )
             messages = (*messages, response.message, *answers)
             tool_rounds += 1

@@ -59,7 +59,7 @@ def modelling_runtime_fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: 
         "schema_version": 1, "module_id": "core", "cqs": [],
     }))
     guidelines = pinned_source("guidelines.md", guidelines_text if guidelines_text is not None
-                               else ("### Kategorie: Names\n#### Label: Person" if annotate
+                               else ("### Kategorie: Names\n#### Label: Person" if annotate or similar_examples
                                      else "Keep unresolved identity explicit."))
     artifacts = () if core_only else tuple(
         ArtifactSource(role=role, source=source)

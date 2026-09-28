@@ -105,6 +105,7 @@ test("continuation and publication use explicit revisions and acknowledgement", 
   const prepare = { expected_revision: 7, draft_item_id: "draft1", draft_revision: 1,
     expected_head_sha: "a".repeat(40), shapes_review_revision: "shapes1",
     reviewed_cqs: [{ question_id: "q1", reviewed_revision: "review1", ask: false }],
+    current_sample_cqs: [],
     reviewed_fixture_cqs: [] };
   await api.preparePublication("t1", prepare);
   const publish = { expected_revision: 7, draft_item_id: "draft1", draft_revision: 1,

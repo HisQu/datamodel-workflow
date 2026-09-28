@@ -7,9 +7,10 @@ from typing import Any
 from gta.completion import Message, estimate_tokens
 
 from ..content_hash import json_sha256
-from ..generation.context import PreparedRun
+from ..generation.context import PreparedRun, prepared_example_sources
 from ..generation.execution import estimated_request_tokens
 from ..generation.modelling import PreparedModellingRun, renderable_modelling_stage_messages
+from ..generation.modelling_inputs import evidence_sources
 from ..generation.pipelines import resolve_installed_pipeline
 from ..generation.prompts import prepare_prompt
 from ..generation.request_tools import tool_definitions
@@ -76,7 +77,12 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
             "selection": prepared.selection.model_dump(mode="json"),
             "sources": [prepared.document.model_dump(mode="json")],
             "examples": [item.model_dump(mode="json") for item in prepared.example_documents],
+            "example_requested_count": prepared.example_requested_count,
+            "example_actual_count": len(prepared.example_documents),
+            "example_sources": [item.model_dump(mode="json")
+                                for item in prepared.example_sources or ()],
             "example_selection_reason": prepared.example_selection_reason,
+            "example_selection_warnings": list(prepared.example_selection_warnings or ()),
             "context": {
                 "identity_sha256": prepared.context_identity_sha256,
                 "knowledge_mode": (prepared.context_choice.knowledge_mode
@@ -93,8 +99,21 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
                    "sha256": prepared.prompt_sha256, "set_id": prompt_set.id},
         "selection": inputs.selection.model_dump(mode="json"),
         "sources": [source.document.model_dump(mode="json") for source in inputs.sources],
+        "reference_materials": [source.document.model_dump(mode="json")
+                                for source in inputs.reference_materials],
+        "materials": [{"alias": alias, "document": reference.model_dump(mode="json"),
+                       "source_id": next(item.source_id for item in evidence_sources(inputs)
+                                         if item.document == reference),
+                       "role": "primary" if any(item.document == reference
+                                                for item in inputs.sources) else "reference"}
+                      for alias, reference in prompt_set.materials.items()],
         "examples": [item.document.model_dump(mode="json") for item in inputs.examples],
+        "example_requested_count": inputs.example_requested_count,
+        "example_actual_count": len(inputs.examples),
+        "example_sources": [item.model_dump(mode="json") for item in
+                            prepared_example_sources(inputs.examples)],
         "example_selection_reason": inputs.example_selection_reason,
+        "example_selection_warnings": list(inputs.example_selection_warnings or ()),
         "context": {
             "identity_sha256": inputs.index_identity_sha256,
             "knowledge_mode": (inputs.context_choice.knowledge_mode

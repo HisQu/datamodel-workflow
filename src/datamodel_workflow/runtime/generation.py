@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import asyncio
 import os
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
 
 from fastapi import HTTPException
 from gta.completion import (
     CompletionLimiter,
+    CompletionRequest,
     CompletionResponse,
     CompletionService,
+    Credentials,
     Message,
     RetryPolicy,
 )
@@ -41,7 +43,10 @@ from ..generation.context import (
     WorkflowContextChoice,
 )
 from ..generation.examples import Example
-from ..generation.engine import prepare_annotation, run_annotation
+from ..generation.engine import (
+    parse_annotation_guidelines, prepare_annotation, run_annotation,
+    validate_annotation_example,
+)
 from ..generation.modelling import (
     PreparedModellingRun, remaining_modelling_requires_provider, run_modelling,
 )
@@ -59,7 +64,7 @@ from ..threads.prepared import prepared_run
 from ..threads.repository import MongoDocument, ThreadRepository
 from ..threads.service import ThreadService
 from ..threads.worker import ExecutionContext, PausedRun
-from .inputs import load_thread_document, load_workflow_examples
+from .inputs import CurrentCorpusAccess, load_thread_document, load_workflow_examples
 from .extraction import extraction_reasons, saved_extraction_reasons
 
 
@@ -150,6 +155,26 @@ def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
     }
 
 
+class AccessCheckedAdapter:
+    """Authorize each actual provider dispatch, including GTA retries."""
+
+    def __init__(
+        self, adapter: CompletionAdapter,
+        before_sensitive_use: Callable[[], Awaitable[None]],
+    ) -> None:
+        self.adapter = adapter
+        self.before_sensitive_use = before_sensitive_use
+
+    async def complete(
+        self, request: CompletionRequest, credentials: Credentials | None = None,
+    ) -> CompletionResponse:
+        await self.before_sensitive_use()
+        return await self.adapter.complete(request, credentials)
+
+    async def close(self) -> None:
+        await self.adapter.close()
+
+
 async def prepare_request(
     body: StartAnnotation, scope: ThreadScope, settings: ApplicationSettings,
     context_choice: WorkflowContextChoice | None = None,
@@ -225,8 +250,11 @@ async def prepare_request(
         )
     except ValueError as error:
         raise HTTPException(409, str(error)) from error
+    allowed_labels, _categories = parse_annotation_guidelines("\n\n".join(guidelines))
     selected_examples: tuple[Example, ...]
     example_reason: str | None
+    example_requested_count: int | None = None
+    example_warnings: tuple[str, ...] | None = None
     if context_choice is not None and context_choice.example_count == 0:
         selected_examples = ()
         example_reason = "disabled_by_context_choice"
@@ -239,9 +267,14 @@ async def prepare_request(
             scope=scope,
             settings=settings,
             max_examples=context_choice.example_count if context_choice else None,
+            validate_example=lambda example: validate_annotation_example(
+                example, allowed_labels,
+            ),
         )
         selected_examples = examples.examples
         example_reason = examples.reason
+        example_requested_count = examples.requested_count
+        example_warnings = examples.warnings or None
     inputs = AnnotationInput(
         document=document,
         document_text=text,
@@ -257,6 +290,8 @@ async def prepare_request(
         context_text=context.text,
         context_identity_sha256=context.identity_sha256,
         examples=selected_examples,
+        example_requested_count=example_requested_count,
+        example_selection_warnings=example_warnings,
         example_selection_reason=example_reason,
         context_choice=context_choice,
         request_token_budget=settings.workflow.request_token_budget,
@@ -276,11 +311,13 @@ class WorkflowExecutor:
         connections: ConnectionService | None = None,
         connection_usage: ConnectionUsageService | None = None,
         runner_dispatch: DispatchStore | None = None,
+        corpus_access: CurrentCorpusAccess | None = None,
     ) -> None:
         self.limiter = CompletionLimiter(concurrency)
         self.connections = connections
         self.connection_usage = connection_usage
         self.runner_dispatch = runner_dispatch
+        self.corpus_access = corpus_access
 
     async def __call__(
         self, payload: MongoDocument, context: ExecutionContext,
@@ -292,6 +329,23 @@ class WorkflowExecutor:
             not isinstance(prepared, PreparedModellingRun)
             or remaining_modelling_requires_provider(prepared, resume=context.resume)
         )
+        before_sensitive_use: Callable[[], Awaitable[None]] | None = None
+        if needs_provider and self.corpus_access is not None:
+            if isinstance(prepared, PreparedModellingRun):
+                references = tuple(item.document for item in (
+                    *prepared.inputs.sources, *prepared.inputs.reference_materials,
+                )) + tuple(item.document for item in prepared.inputs.examples)
+            elif isinstance(prepared, PreparedExtractionRun):
+                references = (prepared.source.document,)
+            else:
+                references = (prepared.document, *prepared.example_documents)
+            await self.corpus_access.require_frozen_sources(context.owner_id, references)
+
+            async def require_current_access() -> None:
+                assert self.corpus_access is not None
+                await self.corpus_access.require_frozen_sources(context.owner_id, references)
+
+            before_sensitive_use = require_current_access
         provider = selection.provider
         factories: dict[str, Callable[[], CompletionAdapter]] = {
             "openai": OpenAIAdapter,
@@ -344,6 +398,8 @@ class WorkflowExecutor:
             adapter = MeteredAdapter(
                 adapter, self.connection_usage, context.owner_id, selection.connection_id,
             )
+        if adapter is not None and before_sensitive_use is not None:
+            adapter = AccessCheckedAdapter(adapter, before_sensitive_use)
         async with AsyncExitStack() as stack:
             service = (await stack.enter_async_context(CompletionService(
                 adapter, limiter=self.limiter, policy=retry_policy,
@@ -364,6 +420,7 @@ class WorkflowExecutor:
                     tool_context=rebuild_modelling_tool_context(prepared),
                     run_id=context.attempt_id, resume=context.resume,
                     on_checkpoint=(context.on_checkpoint if has_gate or context.resume else None),
+                    before_sensitive_use=before_sensitive_use,
                 )
                 if result.status == "paused":
                     return PausedRun()

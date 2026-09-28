@@ -25,7 +25,7 @@ from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from .stages.assessments import AssessedArtifact
 from .verification import VerificationArtifact
 
-_MAX_OUTPUT_BYTES = 8_000_000
+MAX_DURABLE_OUTPUT_BYTES = 8_000_000
 _MAX_CHAT_TEXT = 20_000
 
 
@@ -494,6 +494,6 @@ def encode_modelling_result(prepared: PreparedModellingRun, result: ModellingRes
         assistant_messages=assistants, cq_changes=_cq_changes(prepared, result),
     )
     encoded = json.dumps(output.model_dump(mode="json"), ensure_ascii=False)
-    if len(encoded.encode("utf-8")) > _MAX_OUTPUT_BYTES:
+    if len(encoded.encode("utf-8")) > MAX_DURABLE_OUTPUT_BYTES:
         raise ValueError("durable modelling output exceeds 8 MB")
     return output

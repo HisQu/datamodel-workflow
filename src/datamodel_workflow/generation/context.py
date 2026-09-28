@@ -7,6 +7,7 @@ from typing import Literal, Self
 from gta.completion import Message, Usage
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from ..content_hash import json_sha256
 from ..projects.context import DatamodelSnapshotRef
 from ..text_references import (
     DocumentRef,
@@ -14,7 +15,7 @@ from ..text_references import (
     require_document_text,
     validate_text_span,
 )
-from .examples import Example
+from .examples import AcceptedExampleRevision, Example
 from .prompts import PromptSource
 
 
@@ -102,6 +103,12 @@ class AnnotationInput(FrozenModel):
     context_identity_sha256: TextSha256 | None = None
     examples: tuple[Example, ...] = ()
     example_selection_reason: str | None = None
+    example_requested_count: int | None = Field(
+        default=None, ge=1, le=20, exclude_if=lambda value: value is None,
+    )
+    example_selection_warnings: tuple[str, ...] | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
     context_choice: WorkflowContextChoice | None = Field(
         default=None, exclude_if=lambda value: value is None,
     )
@@ -131,6 +138,23 @@ class AnnotationInput(FrozenModel):
         return self
 
 
+class PreparedExampleSource(FrozenModel):
+    document: DocumentRef
+    accepted: AcceptedExampleRevision | None
+    accepted_output_sha256: TextSha256
+
+
+def prepared_example_sources(examples: tuple[Example, ...]) -> tuple[PreparedExampleSource, ...]:
+    return tuple(
+        PreparedExampleSource(
+            document=example.document,
+            accepted=example.accepted,
+            accepted_output_sha256=json_sha256(example.accepted_output),
+        )
+        for example in examples
+    )
+
+
 class PreparedRun(FrozenModel):
     """Persist this before a provider call; exact messages survive later prompt edits."""
 
@@ -149,6 +173,15 @@ class PreparedRun(FrozenModel):
     context_identity_sha256: TextSha256 | None
     example_documents: tuple[DocumentRef, ...]
     example_selection_reason: str | None
+    example_requested_count: int | None = Field(
+        default=None, ge=1, le=20, exclude_if=lambda value: value is None,
+    )
+    example_selection_warnings: tuple[str, ...] | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
+    example_sources: tuple[PreparedExampleSource, ...] | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
     context_choice: WorkflowContextChoice | None = Field(
         default=None, exclude_if=lambda value: value is None,
     )

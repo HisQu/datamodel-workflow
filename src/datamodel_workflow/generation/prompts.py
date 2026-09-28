@@ -4,15 +4,17 @@ from __future__ import annotations
 
 import re
 from importlib import resources
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Literal, Self
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..datamodel_snapshots.models import SourceRequest
+from ..text_references import DocumentRef
 
-_TOKEN = re.compile(r"\{(?P<source>[a-z][a-z0-9_.]*)(?::(?P<count>\d+))?\}")
+_PART = re.compile(r"\{\{|\}\}|\{(?P<source>[a-z][a-z0-9_.]*)(?::(?P<count>\d+))?\}")
+_COMPONENT_ID = re.compile(r"[a-z][a-z0-9_]{0,39}\Z")
 _SOURCES = frozenset(
     {
         "intent",
@@ -32,6 +34,7 @@ _SOURCES = frozenset(
 _OWNER = re.compile(r"[A-Za-z0-9_-]{1,120}\Z")
 _SET_ID = re.compile(r"[a-z][a-z0-9_-]{0,79}\Z")
 PREPARED_CQS = "prepared.cqs"
+MAX_PROMPT_BYTES = 128_000
 
 
 class PromptSource(BaseModel):
@@ -137,10 +140,35 @@ class PromptSet(BaseModel):
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
     stages: tuple[PromptStage, ...] = Field(min_length=1)
     based_on: PromptBasedOn | None = Field(default=None, exclude_if=lambda value: value is None)
+    blocks: dict[str, str] = Field(default_factory=dict, exclude_if=lambda value: not value)
+    materials: dict[str, DocumentRef] = Field(default_factory=dict, exclude_if=lambda value: not value)
 
     @model_validator(mode="after")
     def known_sources_and_dependencies(self) -> Self:
+        if self.schema_version != 2 and (self.blocks or self.materials):
+            raise ValueError("prompt blocks and materials require schema version 2")
+        if any(_COMPONENT_ID.fullmatch(name) is None or not body.strip()
+               for name, body in self.blocks.items()):
+            raise ValueError("prompt blocks need named nonempty text")
+        if len(self.materials) > 20 or any(
+            _COMPONENT_ID.fullmatch(alias) is None for alias in self.materials
+        ):
+            raise ValueError("prompt materials need at most 20 named exact references")
+        for name, body in self.blocks.items():
+            for source, count in placeholders(body):
+                if source.startswith("block."):
+                    raise ValueError(f"prompt block {name} cannot include another block")
+                if not (
+                    source in _SOURCES
+                    or (source.startswith("input.") and source.count(".") == 1)
+                    or (source.startswith("material.") and source.partition(".")[2] in self.materials)
+                ):
+                    raise ValueError(f"unknown source in prompt block {name}: {source}")
+                if count is not None and (source != "examples" or not 1 <= count <= 20):
+                    raise ValueError("only examples may take a count from 1 to 20")
         previous: set[str] = set()
+        used_materials: set[str] = set()
+        expanded_bytes = 0
         for stage in self.stages:
             if stage.review_after and self.schema_version != 2:
                 raise ValueError("stage review gates require prompt schema version 2")
@@ -172,7 +200,11 @@ class PromptSet(BaseModel):
             ):
                 raise ValueError(f"stage {stage.id} has a later or unknown input producer")
             bound_markers: set[str] = set()
-            for message in stage.messages:
+            expanded = expanded_stage_messages(self, stage.id)
+            expanded_bytes += sum(len(message.template.encode("utf-8")) for message in expanded)
+            if expanded_bytes > MAX_PROMPT_BYTES:
+                raise ValueError("expanded prompt set exceeds 128 KiB")
+            for message in expanded:
                 for source, count in placeholders(message.template):
                     if source.startswith("stage."):
                         if self.schema_version == 2:
@@ -192,6 +224,11 @@ class PromptSet(BaseModel):
                         if port not in stage.inputs:
                             raise ValueError(f"unbound stage input: {port}")
                         bound_markers.add(port)
+                    elif source.startswith("material."):
+                        alias = source.partition(".")[2]
+                        if self.schema_version != 2 or alias not in self.materials:
+                            raise ValueError(f"unknown prompt material: {source}")
+                        used_materials.add(alias)
                     elif source not in _SOURCES:
                         raise ValueError(f"unknown prompt source: {source}")
                     if count is not None and (
@@ -202,13 +239,15 @@ class PromptSet(BaseModel):
                     and bound_markers != set(stage.inputs)):
                 raise ValueError(f"stage {stage.id} has an unused typed input")
             previous.add(stage.id)
+        if used_materials != set(self.materials):
+            raise ValueError("prompt has an unused material reference")
         return self
 
 
 def placeholders(template: str) -> tuple[tuple[str, int | None], ...]:
     """Parse literal text and safe source markers; no Python format/eval syntax."""
-    matches = list(_TOKEN.finditer(template))
-    remainder = _TOKEN.sub("", template)
+    matches = list(_PART.finditer(template))
+    remainder = _PART.sub("", template)
     if "{" in remainder or "}" in remainder:
         raise ValueError("unsupported template expression")
     return tuple(
@@ -216,12 +255,66 @@ def placeholders(template: str) -> tuple[tuple[str, int | None], ...]:
             match.group("source"),
             int(match.group("count")) if match.group("count") else None,
         )
-        for match in matches
+        for match in matches if match.group("source") is not None
     )
 
 
+def replace_markers(
+    template: str, replace: Callable[[str, int | None, str], str],
+) -> str:
+    """Transform safe markers while leaving escaped literal braces untouched."""
+    placeholders(template)
+
+    def substitute(match: re.Match[str]) -> str:
+        source = match.group("source")
+        if source is None:
+            return match.group(0)
+        return replace(source, int(match.group("count")) if match.group("count") else None,
+                       match.group(0))
+
+    return _PART.sub(substitute, template)
+
+
+def expanded_stage_messages(prompt_set: PromptSet, stage_id: str) -> tuple[PromptMessage, ...]:
+    """Insert named text once; the existing marker renderer handles its values."""
+    stage = next((item for item in prompt_set.stages if item.id == stage_id), None)
+    if stage is None:
+        raise ValueError(f"unknown prompt stage: {stage_id}")
+
+    expanded_bytes = sum(len(message.template.encode("utf-8")) for message in stage.messages)
+    block_sizes = {name: len(body.encode("utf-8")) for name, body in prompt_set.blocks.items()}
+
+    def expand(source: str, count: int | None, original: str) -> str:
+        nonlocal expanded_bytes
+        if not source.startswith("block."):
+            return original
+        if count is not None:
+            raise ValueError("prompt block references cannot take a count")
+        name = source.partition(".")[2]
+        try:
+            body = prompt_set.blocks[name]
+        except KeyError as error:
+            raise ValueError(f"unknown prompt block: {name}") from error
+        expanded_bytes += block_sizes[name] - len(original.encode("utf-8"))
+        if expanded_bytes > MAX_PROMPT_BYTES:
+            raise ValueError("expanded prompt stage exceeds 128 KiB")
+        return body
+
+    messages = tuple(message.model_copy(update={"template": replace_markers(message.template, expand)})
+                     for message in stage.messages)
+    if expanded_bytes > MAX_PROMPT_BYTES:
+        raise ValueError("expanded prompt stage exceeds 128 KiB")
+    return messages
+
+
+def stage_placeholders(prompt_set: PromptSet, stage_id: str) -> tuple[tuple[str, int | None], ...]:
+    """Expose the effective markers to preparation without a second parser."""
+    return tuple(marker for message in expanded_stage_messages(prompt_set, stage_id)
+                 for marker in placeholders(message.template))
+
+
 def parse_prompt_set(content: str) -> PromptSet:
-    if len(content.encode("utf-8")) > 128_000:
+    if len(content.encode("utf-8")) > MAX_PROMPT_BYTES:
         raise ValueError("prompt set exceeds 128 KiB")
     try:
         payload = yaml.safe_load(content)
@@ -279,12 +372,10 @@ def render_messages(
     *,
     examples: tuple[str, ...] = (),
 ) -> tuple[tuple[Literal["system", "developer", "user"], str], ...]:
-    stage = next((item for item in prompt_set.stages if item.id == stage_id), None)
-    if stage is None:
-        raise ValueError(f"unknown prompt stage: {stage_id}")
-
     def replace(match: re.Match[str]) -> str:
         source = match.group("source")
+        if source is None:
+            return "{" if match.group(0) == "{{" else "}"
         if source == "examples":
             count = int(match.group("count")) if match.group("count") else len(examples)
             selected = examples[:count]
@@ -299,6 +390,6 @@ def render_messages(
             raise ValueError(f"missing prompt source: {source}") from exc
 
     return tuple(
-        (message.role, _TOKEN.sub(replace, message.template).strip())
-        for message in stage.messages
+        (message.role, _PART.sub(replace, message.template).strip())
+        for message in expanded_stage_messages(prompt_set, stage_id)
     )

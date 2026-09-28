@@ -15,7 +15,7 @@ from ..corpus.derivatives import (
     LINES_RECIPE, DerivativeSummary, ReviewedDerivative, SegmentationRecipe,
 )
 from ..corpus.imports.config import CorpusImportConfig
-from ..corpus.models import SourceConflict, SourceRevision, valid_id
+from ..corpus.models import CorpusReadAccessDenied, SourceConflict, SourceRevision, valid_id
 from ..corpus.revision_encoding import history_cursor
 from ..corpus.service import CorpusService
 from ..corpus.visibility import CorpusUnavailable
@@ -111,19 +111,28 @@ def source_errors() -> Iterator[None]:
 def create_corpus_router(
     *, service_factory: Callable[[], Awaitable[CorpusService]], policy: CorpusPolicy,
     imports: CorpusImportConfig | None = None,
+    policy_reader: Callable[[], CorpusPolicy] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/corpus", tags=["source revisions"])
+
+    def current_policy() -> CorpusPolicy:
+        if policy_reader is None:
+            return policy
+        try:
+            return policy_reader()
+        except CorpusReadAccessDenied as error:
+            raise HTTPException(403, str(error)) from error
 
     def reader(user: Annotated[dict[str, Any], Depends(get_current_user)]) -> dict[str, Any]:
         if not user.get("_id"):
             raise HTTPException(401, "Authentication required")
-        if not policy.allows_read(str(user["_id"])):
+        if not current_policy().allows_read(str(user["_id"])):
             raise HTTPException(403, "Corpus read access denied")
         return user
 
     def can_edit(user: dict[str, Any]) -> bool:
         return (int(user.get("permission_level") or 0) >= 1
-                and policy.allows_edit(str(user["_id"])))
+                and current_policy().allows_edit(str(user["_id"])))
 
     def editor(user: Annotated[dict[str, Any], Depends(reader)]) -> dict[str, Any]:
         if not can_edit(user):

@@ -2,11 +2,19 @@
 
 For the delivery order and definition of complete, use the
 [completion plan](RefactorCompletionPlan.md). D1's complete deterministic software
-journey and the D2 question-only, model-parts, verification and assessment
-journeys, plus D3 reviewed line preparation, have passed through the current
+journey and the D2 question-only, model-parts, verification, assessment,
+human-stage review and prompt/material/example journeys, plus D3 reviewed
+line preparation and missing-row decisions, have passed through the current
 interface. The trials below establish software behaviour, not historical
 quality or release approval. The
 [CQ decision walkthrough](workpackage31/LocalAcceptance.md) is available now.
+
+Current slice verification passed 1,141 full offline backend tests, followed by
+35 focused backend tests after the final boundary and CLI edits; 246 full
+disposable-Mongo/Fuseki integration tests with no skips; and 324 frontend tests
+across 65 files. TypeScript 5.9, affected-owner Python typing, changed-file
+lint and the production frontend build passed. Nine local HTTP checker cases
+passed without publication. These results establish software behavior only.
 
 Updated 2026-09-28 for the existing refactor PR. Use
 `C:/Users/Johannes/Documents/MEPHISTO/datamodel-workflow-refactor`, branch
@@ -465,6 +473,110 @@ TypeScript checking without another generation call. The independent audit
 confirmed all ten prior trial threads and unchanged Alice/Bob `RG_raw` rows;
 main app 3012 returned HTTP 200 after its frontend-only refresh.
 
+## Ordered prompts, historical material and accepted examples
+
+This 2026-09-28 software trial used the isolated app 3013, API 8013, worker,
+local Git and scripted provider 8023. It reused fictional Alice (`99993101`),
+Bob (`99993102`), Ada (`trial-import-a`) and Bea (`trial-import-b`) in the
+reviewed trial corpus. It did not write `RG_raw`, use a paid model or alter the
+main app 3012. The ignored local receipt
+`.local/research-trial/browser-template-material-example-receipt.json`
+contains exact refs and hashes; screenshots `template-01` through `template-16`
+are in the same ignored folder.
+
+To repeat with new IDs, first retain or activate the three fictional installed
+records through **Sources → Import sources → Start full capture → Open
+generation review → Activate reviewed import**, as in the preceding section.
+Then stop only the trial services and prepare its named scripted sequence:
+
+```powershell
+.venv\Scripts\python.exe -m scripts.research_trial stop
+.venv\Scripts\python.exe -m scripts.research_trial setup
+.venv\Scripts\python.exe -m scripts.research_trial source-fixture --phase full
+.venv\Scripts\python.exe -m scripts.research_trial reset-replies --scenario template-material-example
+.venv\Scripts\python.exe -m scripts.research_trial start
+.venv\Scripts\python.exe -m scripts.research_trial accounts
+.venv\Scripts\python.exe -m scripts.research_trial example-index
+.venv\Scripts\python.exe -m scripts.research_trial stop
+.venv\Scripts\python.exe -m scripts.research_trial start
+.venv\Scripts\python.exe -m scripts.research_trial accounts
+```
+
+`example-index` writes a deterministic, isolated `DocumentIndex` for Alice,
+Bob and Ada's exact current refs. It tests accepted-example selection and
+provenance, not semantic ranking. If Ada is not yet activated, finish the
+fictional full capture before running it. The second account gets its own
+loopback fixture connection for a preview without a provider call. Use new
+receipt and thread IDs for a repeat; the existing 6/6 evidence is preserved.
+
+In the maintained UI, start an **Annotation** thread for Ada, preview its
+guideline and exact source, run the first scripted reply, inspect the valid
+`Person: Ada` draft, then **Accept draft**. Start a **Datamodel discussion**
+from Alice and add Bob. Correct Bea's source text through **Source revisions**
+with a reason, preserving its earlier activated revision. Under **Workflow
+and prompts**, choose **CQ & SHACL → Use workflow**. Add one reusable text
+component named `evidence_rules`; insert `{block.evidence_rules}` in ordered
+developer messages of both plan and model. For the plan message, type
+`@trial-import-b`, open **Earlier revisions**, and **Choose revision** to pin
+Bea's original exact `DocumentRef` as reference material. Add `{examples:1}`
+to the plan user message. **Validate recipe**, **Save and use revision**, and
+reload. **Preview inputs** must show Alice and Bob as primary targets, Bea as
+one pinned reference, and Ada as one accepted annotation example. Run only
+the matching scripted preview hash. The resulting composed draft still needs
+human review; no publication or extraction authority follows from it.
+
+The saved [model thread](http://127.0.0.1:3013/app?view=threads&thread=thread_c30a2f6a97544c05956c5b1a38d4e7a4)
+used recipe commit `04c58cdcc65e6f5bae463c4c1d670df7130bcb08`, prompt hash
+`1dd55a5e82570eb78ad58a22a9b19d9a1d109d5aae70448d0a9acb8570062b46`
+and matching preview/run hash
+`ff60c651711f4d44c5f19fe1d4941f4ccd0033c3e42f3955badae7abf35586c5`.
+Its five model-stage replies plus Ada's one annotation reply exhausted the
+named provider at **6/6**. The immutable attempt retains the original Bea
+material and Ada's accepted producer provenance.
+
+The same UI then exercised a sealed missing-source scan using only
+`dmw_research_trial.research_trial_import_source`. Bea's absence row pinned
+her corrected current revision, showed prior/current text and no proposed
+upstream text, and saved an **Exclude from current corpus** reason. The old
+preview hash `376423588730a4851198e24e37f5b49d8d7d5863f758b63ac2d47ba013056a19`
+could not activate (409); the resolved hash
+`766a7a037855539a15f6b084dc1ecd43fa9ba18201177cea859f739a1e3ecb4b`
+activated. Bea then had no current source (404), and a new UI workflow preview
+using the pinned material failed with 422, `prompt material is no longer
+visible`, before provider work. The completed model draft remained visible
+after reload, while another account could not read its private thread. A
+fresh reviewed full capture restored Bea's current membership and retained
+the corrected text. The historical exclusion receipt remains auditable.
+
+After a trial-only service restart, a second account saved its own copy of
+the validated recipe and used the maintained UI to preview a new thread
+without running it. The [second-account thread](http://127.0.0.1:3013/app?view=threads&thread=thread_386c3ce7b1dd496fb3abe1bc49e636a8)
+showed Ada **1/1 accepted examples**, historical Bea material and Alice/Bob
+primary targets. Its preview hash was
+`53fe45c83e4706981a5fc37ed3ff4951ccceca4e60a20d0a94f67711d7046a1c`.
+The fresh accepted-output hash
+`8d01afb3e66b9071b6e95b9436e786b19d5ad69d59c39d9a43f6d6a1dc640500`
+is the canonical hash of only `draft`, `report` and `section_spans`; the old
+completed attempt's different frozen hash was preserved. The second account
+received 404 for Ada's producer thread, and its rendered prompt contained no
+producer intent or private turns. Provider usage stayed **6/6** throughout.
+These checks establish scoped software behavior with fictional evidence, not
+historical quality or release approval.
+
+For an automated repeat after the setup above, the three ignored drivers use
+the same new receipt. They exercise the maintained UI and read-only API
+assertions; only the isolated fictional connector fixture is changed:
+
+```powershell
+$env:RESEARCH_TRIAL_RECEIPT = ".local/research-trial/template-$(Get-Date -Format yyyyMMddHHmmss).json"
+node .local/research-trial/browser-template-material-example.cjs
+node .local/research-trial/browser-template-exclusion.cjs
+.venv\Scripts\python.exe -m scripts.research_trial stop
+.venv\Scripts\python.exe -m scripts.research_trial start
+node .local/research-trial/browser-template-privacy.cjs
+Remove-Item Env:RESEARCH_TRIAL_RECEIPT
+```
+
 ## Earlier checks with Core and local providers
 
 The first **real-source** conversation is now available in the
@@ -641,7 +753,8 @@ and 375 px without overflow or JavaScript errors. Historian review remains open.
 - The shared provider catalogue, immutable ontology snapshots, owner-scoped threads,
   durable worker, supported annotation/modelling recipes and CQ/SHACL checker are implemented.
 - WP12 adds exact-candidate preparation and recoverable Git commit/tag publication.
-  Independently reviewed CQ answers and shape requirements are required; an earlier
+  Independently reviewed current-sample CQ answers for applicable IDs,
+  catalogue/fixture answers and shape requirements are required; an earlier
   **Mark reviewed** action does not publish. The publication UI is available only
   when a project publication repository is configured. This local instance has not
   activated real Core publication.
@@ -656,11 +769,15 @@ and 375 px without overflow or JavaScript errors. Historian review remains open.
 - WP26 now persists exact source-section revisions, first-read RG baselines and
   correction history behind scoped read/edit policy. The Regest entry hosts a neutral
   correction panel; linked sources can be refreshed explicitly for the next attempt.
-  Legacy generation still uses original `RG_raw`, as the UI notes. Named lemma and
-  segmentation versions remain open. WP27 now preserves upload bytes/provenance and
-  supports reviewed bounded activation; durable whole-source refresh remains open.
-  WP29 now edits and validates supported recipes in-app; broader pipeline
-  composition, new stage types and corpus tool grants remain open. The read-only
+  Legacy generation still uses original `RG_raw`, as the UI notes. Named exact-line
+  segmentation now retains its parent source revision and recipe version; linguistic
+  lemmatization scope remains open. WP27 now preserves upload bytes/provenance and
+  supports reviewed bounded activation and reasoned missing-row decisions;
+  full original-source capture and human review remain open. WP29 now edits and
+  validates composed recipes in-app, including named text blocks, exact material
+  references and accepted annotation examples. Dynamic scoped search, additional
+  accepted-example producers, full NER/OPA replacement and corpus tool grants
+  remain open. The read-only
   CQ display and profile/status/navigation refinements are delivered. Versioned
   CQ decisions and independent question proposals are available through
   [WP31](Workpackage31.md); the full flow editor remains in [WP30](Workpackage30.md)

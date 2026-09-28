@@ -17,6 +17,7 @@ from gta.completion.errors import RateLimitedError
 from ..generation.modelling_checkpoint import ModellingCheckpoint
 from ..connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
 from ..connections.usage import UsageLimitExceeded
+from ..corpus.models import CorpusReadAccessDenied
 from ..runners.dispatch import RemoteOutcomeUnknown, RunnerNotReady
 from .acceptance import AcceptanceConflict, AcceptanceService
 from .config import WorkerPolicy
@@ -161,6 +162,8 @@ class ThreadWorker:
                 )
         except ConnectionUnavailable:
             await self.queue.needs_input(claimed, "connection_unavailable")
+        except CorpusReadAccessDenied:
+            await self.queue.needs_input(claimed, "corpus_read_access_denied")
         except UsageLimitExceeded:
             await self.queue.needs_input(claimed, "connection_usage_limit_exceeded")
         except RunnerNotReady:

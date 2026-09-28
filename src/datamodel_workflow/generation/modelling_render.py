@@ -9,13 +9,16 @@ from pydantic import BaseModel
 
 from .engine import format_annotation_example
 from .context import AnnotationDraft
-from .modelling_inputs import ModellingInput, PreparedModellingRun, StageProposal
+from .modelling_inputs import ModellingInput, PreparedModellingRun, StageProposal, evidence_sources
 from .modelling_results import ModellingStageResult
 from .pipelines import resolve_installed_pipeline
-from .prompts import PREPARED_CQS, PromptSet, PromptStage, prepare_prompt, render_messages
+from .prompts import (
+    PREPARED_CQS, PromptSet, PromptStage, prepare_prompt, render_messages,
+    stage_placeholders,
+)
 from .stages.artifacts import ABoxProposal, ModelCompletionProposal, SHACLProposal, TBoxProposal
 from .stages.assessments import AssessmentProposal
-from .stages.modelling import CQProposal, ModelProposal, PlanProposal
+from .stages.modelling import CQProposal, ModelProposal, PlanProposal, SourceDocument
 
 
 def _values(inputs: ModellingInput) -> dict[str, str]:
@@ -53,6 +56,21 @@ def _values(inputs: ModellingInput) -> dict[str, str]:
     }
 
 
+def material_source(
+    inputs: ModellingInput, prompt_set: PromptSet, alias: str,
+) -> SourceDocument:
+    """Resolve a saved alias only to its exact frozen primary or reference revision."""
+    try:
+        reference = prompt_set.materials[alias]
+    except KeyError as error:
+        raise ValueError(f"unknown prompt material: {alias}") from error
+    source = next((item for item in evidence_sources(inputs)
+                   if item.document == reference), None)
+    if source is None:
+        raise ValueError(f"prompt material {alias} lacks its exact prepared revision")
+    return source
+
+
 def render_modelling_stage_messages(
     prompt_set: PromptSet, stage: PromptStage, inputs: ModellingInput,
     values: dict[str, str], *, source_id: str | None = None,
@@ -62,6 +80,12 @@ def render_modelling_stage_messages(
     if stage.parser == "verify_abox":
         return ()
     selected = dict(values)
+    selected.update({
+        f"material.{alias}": json.dumps(
+            material_source(inputs, prompt_set, alias).model_dump(mode="json"),
+            ensure_ascii=False,
+        ) for alias in prompt_set.materials
+    })
     if prompt_set.schema_version == 2:
         for port, producer_id in stage.inputs.items():
             if artifacts is None or producer_id not in artifacts:
@@ -102,7 +126,9 @@ def render_modelling_stage_messages(
         selected["proposal_schema"] = json.dumps(schema, ensure_ascii=False)
     examples = (
         tuple(format_annotation_example(index, example) for index, example in enumerate(inputs.examples, 1))
-        if stage.parser == "annotation" and inputs.example_task == "annotation"
+        if inputs.example_task == "annotation" and any(
+            marker == "examples" for marker, _ in stage_placeholders(prompt_set, stage.id)
+        )
         else ()
     )
     rendered = render_messages(prompt_set, stage.id, selected, examples=examples)

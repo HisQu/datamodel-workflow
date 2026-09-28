@@ -6,13 +6,16 @@ import asyncio
 import hashlib
 import json
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass as standard_dataclass
 from importlib import import_module
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Mapping, Protocol, Sequence, cast
 
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.dataclasses import dataclass
+
 from ..text_references import DocumentRef, require_document_text
-from ..threads.models import AcceptedScope
+from ..threads.models import AcceptedScope, accepted_annotation_projection
 
 
 @dataclass(frozen=True)
@@ -23,13 +26,30 @@ class Example:
     snapshot_sha256: str
     score: float
     explanation: str | None = None
+    accepted: AcceptedExampleRevision | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
 
 
-@dataclass(frozen=True)
+class AcceptedExampleRevision(BaseModel):
+    """Existing accepted slot and producer identity, frozen with selected bytes."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    revision: int = Field(ge=1, strict=True)
+    thread_id: str = Field(min_length=1)
+    attempt_id: str = Field(min_length=1)
+    draft_item_id: str = Field(min_length=1)
+    draft_revision: int = Field(ge=1, strict=True)
+    operation_id: str = Field(min_length=1)
+
+
+@standard_dataclass(frozen=True)
 class ExampleSelection:
     examples: tuple[Example, ...]
     reason: str | None = None
     warnings: tuple[str, ...] = ()
+    requested_count: int | None = None
 
 
 class RankedHit(Protocol):
@@ -72,6 +92,18 @@ class AcceptedExamples(Protocol):
 
 TextLoader = Callable[[DocumentRef], Awaitable[str | None]]
 CurrentLoader = Callable[[Sequence[DocumentRef]], Awaitable[Mapping[DocumentRef, str]]]
+ExampleValidator = Callable[[Example], None]
+
+
+def _accepted_revision(record: Mapping[str, Any]) -> AcceptedExampleRevision:
+    provenance = record.get("provenance")
+    if not isinstance(provenance, Mapping):
+        raise ValueError("accepted record has no producer provenance")
+    fields = ("thread_id", "attempt_id", "draft_item_id", "draft_revision", "operation_id")
+    return AcceptedExampleRevision.model_validate({
+        "revision": record.get("revision"),
+        **{field: provenance.get(field) for field in fields},
+    })
 
 
 def document_vector_id(document: DocumentRef) -> str:
@@ -105,6 +137,7 @@ async def select_examples(
     current_documents: Sequence[DocumentRef] | None = None,
     text_loader: TextLoader | None = None,
     current_loader: CurrentLoader | None = None,
+    validate_example: ExampleValidator | None = None,
 ) -> ExampleSelection:
     """Rank one authorized accepted set, then load only selected records/texts."""
     if not 1 <= max_examples <= 20:
@@ -125,7 +158,7 @@ async def select_examples(
         limit=candidate_limit,
     )
     if not eligible:
-        return ExampleSelection((), "no_accepted_examples")
+        return ExampleSelection((), "no_accepted_examples", requested_count=max_examples)
     current_texts = (
         await current_loader(eligible) if current_loader is not None else None
     )
@@ -138,9 +171,9 @@ async def select_examples(
         if document in authorized and document != query
     }
     if not candidates:
-        return ExampleSelection((), "no_current_accepted_examples")
+        return ExampleSelection((), "no_current_accepted_examples", requested_count=max_examples)
     if ranker is None:
-        return ExampleSelection((), "missing_index")
+        return ExampleSelection((), "missing_index", requested_count=max_examples)
     ranked = await asyncio.to_thread(
         ranker.similar,
         document_vector_id(query),
@@ -149,7 +182,7 @@ async def select_examples(
         max_examples,
     )
     if not ranked.hits:
-        return ExampleSelection((), ranked.reason or "no_candidate_vectors")
+        return ExampleSelection((), ranked.reason or "no_candidate_vectors", requested_count=max_examples)
     selected = [
         (hit, candidates[hit.document_id])
         for hit in ranked.hits[:max_examples]
@@ -174,6 +207,8 @@ async def select_examples(
         if not isinstance(record, dict):
             warnings.append(f"accepted record unavailable: {document.document_id}")
             continue
+        record = accepted_annotation_projection(record)
+        assert record is not None
         provenance = record.get("provenance") or {}
         snapshot = provenance.get("snapshot") if isinstance(provenance, dict) else None
         if (
@@ -183,8 +218,10 @@ async def select_examples(
             warnings.append(f"accepted snapshot changed: {document.document_id}")
             continue
         content = record.get("content")
-        if not isinstance(content, dict):
-            warnings.append(f"accepted output unavailable: {document.document_id}")
+        if not isinstance(content, dict) or set(content) != {
+            "draft", "report", "section_spans",
+        }:
+            warnings.append(f"accepted annotation output unavailable: {document.document_id}")
             continue
         text = (
             current_texts.get(document)
@@ -202,18 +239,25 @@ async def select_examples(
             warnings.append(f"source text revision changed: {document.document_id}")
             continue
         explanation = record.get("reviewed_explanation")
-        examples.append(
-            Example(
+        try:
+            example = Example(
                 document=document,
                 source_text=text,
                 accepted_output=deepcopy(content),
                 snapshot_sha256=snapshot_sha256,
                 score=hit.score,
                 explanation=explanation if isinstance(explanation, str) else None,
+                accepted=_accepted_revision(record),
             )
-        )
+            if validate_example is not None:
+                validate_example(example)
+        except (TypeError, ValueError) as exc:
+            warnings.append(f"accepted example incompatible: {document.document_id}: {exc}")
+            continue
+        examples.append(example)
     return ExampleSelection(
         tuple(examples),
         None if examples else "selected_examples_unavailable",
         tuple(warnings),
+        max_examples,
     )

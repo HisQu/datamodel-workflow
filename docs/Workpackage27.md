@@ -2,7 +2,7 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: atomic generation activation, bounded page journals and durable worker-driven installed-Mongo scans implemented. Reasoned keep/exclude decisions for missing prior rows passed a fictional browser trial on 2026-09-28; real full-source and historian acceptance remain open.
+Status: atomic generation activation, bounded page journals and durable worker-driven installed-Mongo scans implemented. Reasoned keep/exclude decisions for missing prior rows passed a [fictional browser trial](RefactorLocalAcceptance.md#paused-workflow-review-and-installed-source-absence-decisions) on 2026-09-28; real full-source and historian acceptance remain open.
 Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md); [whole-import activation contract](workpackage27/WholeImportActivation.md).
 Owner: DMW corpus/connectors; source owners define access and refresh permissions.
 Plan mapping: [source preparation and integration](refactor_plan.md#36-source-preparation-and-integration), section 3.2 project configuration.

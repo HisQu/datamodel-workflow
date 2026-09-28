@@ -1,9 +1,21 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import RecipeStagesEditor, { validOrder } from "./RecipeStagesEditor";
 import { copyRecipe, insertRecipeStage, recipeContent, RecipeSet, RecipeStageType } from "../../threads/recipes";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock("../source/SourceSuggestions", () => ({ __esModule: true, default: ({ children, open, onSelect }: any) => {
+  const React = require("react");
+  return React.createElement("div", {}, children({ comboboxProps: {}, handleKeyDown: () => {} }),
+    open && React.createElement("button", { onClick: () => onSelect({ document_id: "trial-import-b",
+      current: { project_id: "p", corpus_id: "c", document_id: "trial-import-b",
+        revision: "c".repeat(64), text_sha256: "d".repeat(64) }, preview: "Record" }) }, "pick-source"));
+} }));
+jest.mock("../source/SourceRevisionPicker", () => ({ __esModule: true, default: ({ onSelect }: any) => {
+  const React = require("react");
+  return React.createElement("button", { onClick: () => onSelect({ project_id: "p", corpus_id: "c",
+    document_id: "trial-import-b", revision: "a".repeat(64), text_sha256: "b".repeat(64) }) }, "choose-old");
+} }));
 jest.mock("./WorkflowOverview", () => ({ __esModule: true, default: ({ recipe, onSelect }: any) => {
   const React = require("react");
   return React.createElement("nav", {}, recipe.stages.map((stage: any) =>
@@ -197,4 +209,72 @@ test("catalogued deterministic verification binds three parts without prompt or 
   expect(screen.getByText("threads.recipeDeterministicStep")).toBeTruthy();
   expect(screen.queryByLabelText("threads.recipePromptSection")).toBeNull();
   expect(screen.getAllByLabelText(/threads.recipeInput/)).toHaveLength(3);
+});
+
+test("renaming a reusable component updates active references and keeps escaped text literal", () => {
+  const withBlock: RecipeSet = { ...recipe, blocks: { block_1: "Evidence rules" },
+    stages: recipe.stages.map(stage => stage.id === "plan" ? { ...stage, messages: [
+      { role: "user", template: "{{block.block_1}} {block.block_1}" },
+    ] } : stage) };
+  function Harness() {
+    const [current, setCurrent] = React.useState(withBlock);
+    return <><RecipeStagesEditor recipe={current} types={types} busy={false} onChange={setCurrent} onAdd={jest.fn()} />
+      <output data-testid="block-recipe">{recipeContent(current)}</output></>;
+  }
+  render(<Harness />);
+  const name = screen.getByLabelText("threads.recipeComponentName");
+  fireEvent.change(name, { target: { value: "evidence_rules" } });
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeRenameComponent" }));
+  const content = screen.getByTestId("block-recipe").textContent ?? "";
+  expect(content).toContain("evidence_rules: Evidence rules");
+  expect(content).toContain("{{block.block_1}} {block.evidence_rules}");
+  expect(content).not.toContain("block_1: Evidence rules");
+});
+
+test("the shared marker palette inserts examples at a text component caret", () => {
+  const initial: RecipeSet = { ...recipe, blocks: { evidence_rules: "Before after" } };
+  function Harness() {
+    const [current, setCurrent] = React.useState(initial);
+    return <><RecipeStagesEditor recipe={current} types={types} busy={false} onChange={setCurrent} onAdd={jest.fn()} />
+      <output data-testid="block-body">{current.blocks?.evidence_rules}</output></>;
+  }
+  render(<Harness />);
+  const section = screen.getByRole("region", { name: "threads.recipeTextComponents" });
+  const textarea = within(section).getByLabelText("evidence_rules") as HTMLTextAreaElement;
+  act(() => textarea.focus());
+  textarea.setSelectionRange(7, 7); fireEvent.select(textarea);
+  fireEvent.change(within(section).getByRole("combobox", { name: "threads.recipeInsertComponentMarker" }),
+    { target: { value: "examples" } });
+  fireEvent.change(within(section).getByLabelText("threads.recipeExampleCount"), { target: { value: "2" } });
+  fireEvent.click(within(section).getByRole("button", { name: "threads.recipeInsert" }));
+  expect(screen.getByTestId("block-body").textContent).toBe("Before {examples:2}after");
+});
+
+test("a material used through a reusable component cannot be removed", () => {
+  const withMaterial: RecipeSet = { ...recipe,
+    blocks: { evidence: "{material.material_1}" },
+    materials: { material_1: { project_id: "p", corpus_id: "c", document_id: "source-a",
+      revision: "a".repeat(64), text_sha256: "b".repeat(64) } },
+    stages: recipe.stages.map(stage => stage.id === "plan" ?
+      { ...stage, messages: [{ role: "user", template: "{block.evidence}" }] } : stage) };
+  render(<RecipeStagesEditor recipe={withMaterial} types={types} busy={false} onChange={jest.fn()} onAdd={jest.fn()} />);
+  expect((screen.getByRole("button", { name: "threads.recipeRemoveMaterial" }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+test("switching stages closes an unfinished source revision choice", () => {
+  const onChange = jest.fn();
+  const withAt: RecipeSet = { ...recipe, stages: recipe.stages.map(stage =>
+    stage.id === "plan" || stage.id === "model" ? { ...stage,
+      messages: [{ role: "user", template: "Use @tri" }] } : stage) };
+  render(<RecipeStagesEditor recipe={withAt} types={types} busy={false} onChange={onChange} onAdd={jest.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "plan" }));
+  const textarea = screen.getByLabelText("threads.recipePromptSection") as HTMLTextAreaElement;
+  act(() => textarea.focus());
+  textarea.setSelectionRange(8, 8); fireEvent.select(textarea);
+  fireEvent.click(screen.getByRole("button", { name: "pick-source" }));
+  expect(screen.getByRole("button", { name: "choose-old" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "model" }));
+  expect(screen.queryByRole("button", { name: "choose-old" })).toBeNull();
+  expect((screen.getByLabelText("threads.recipePromptSection") as HTMLTextAreaElement).value).toBe("Use @tri");
+  expect(onChange).not.toHaveBeenCalled();
 });

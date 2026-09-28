@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Literal
+from typing import Annotated, Literal
+
+from pydantic import Field
 
 from ..rdf import ContentInput as ContentInput  # noqa: PLC0414 - public compatibility
 from ..rdf import RdfInput as RdfInput  # noqa: PLC0414 - public compatibility
@@ -105,6 +107,21 @@ class ValidationInput:
     candidate_owned_paths: tuple[str, ...] = ()
     candidate_source_hashes: Mapping[str, str] = field(default_factory=dict)
     candidate_shape_modules: tuple[RdfInput, ...] = ()
+    # A review of the current candidate ABox is separate from catalogue and
+    # accepted-example expectations. None retains the older checker contract.
+    current_sample_expectations: Annotated[
+        Mapping[str, ExpectedAnswer] | None,
+        Field(exclude_if=lambda value: value is None),
+    ] = None
+
+
+def is_applicable_cq(cq: CompetencyQuestion, scope: Scope) -> bool:
+    return cq.scope == scope and cq.not_applicable_reason is None
+
+
+def applicable_cqs(value: ValidationInput) -> tuple[CompetencyQuestion, ...]:
+    """Questions whose reviewed answers must be checked on this sample."""
+    return tuple(cq for cq in value.cqs if is_applicable_cq(cq, value.policy.scope))
 
 
 @dataclass(frozen=True)

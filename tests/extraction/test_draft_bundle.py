@@ -137,6 +137,9 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
         thread_id="model-1", draft_item_id="draft-1", draft_revision=1,
         owner_id="owner-1", project_id="rg",
         reviewed_cqs={"q1": ExpectedAnswer("cq:1", ask=True)},
+        reviewed_current_cqs=({} if empty_core else {
+            "known": ExpectedAnswer("current:1", ask=True),
+        }),
         shapes_review_revision="shape:1",
         reviewed_fixtures=({} if empty_core else {
             "accepted-1": {"q1": ExpectedAnswer("fixture:1", ask=True)},
@@ -145,6 +148,10 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
     proposed_id = next(cq.cq_id for cq in candidate.contract.cqs if cq.cq_id.startswith("proposal:"))
     assert proposed_id == next(cq.cq_id for cq in reviewed.validation.cqs
                                if cq.cq_id.startswith("proposal:"))
+    if not empty_core:
+        assert reviewed.validation.current_sample_expectations["known"] == ExpectedAnswer(
+            "current:1", ask=True,
+        )
     assert proposed_id in {item["cq_id"] for item in checked_model.candidate.contract_report["cqs"]}
     if empty_core:
         assert set(candidate.contract.cq_catalogues) == {"own"}

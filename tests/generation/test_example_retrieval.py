@@ -12,6 +12,7 @@ from src.datamodel_workflow.generation.examples import (
     load_document_index,
     select_examples,
 )
+from src.datamodel_workflow.generation.engine import validate_annotation_example
 from src.datamodel_workflow.text_references import document_reference
 from src.datamodel_workflow.threads.acceptance import AcceptanceService
 from tests.support.threads import accepted_scope, command, create_reviewable
@@ -69,16 +70,25 @@ class Accepted:
         return [self.records.get(scope.document.document_id) for scope in scopes]
 
 
-def record(label: str, snapshot: str = SNAPSHOT):
+def record(label: str, snapshot: str = SNAPSHOT, text: str = "accepted"):
     return {
-        "content": {"labels": [label]},
-        "provenance": {"snapshot": {"closure_sha256": snapshot}},
+        "revision": 1,
+        "content": {
+            "section_spans": [[0, len(text)]],
+            "draft": {"header": [{"type": label, "value": text,
+                                  "start": 0, "end": len(text)}], "subentries": []},
+            "report": {"valid": True, "issues": []},
+        },
+        "provenance": {
+            "snapshot": {"closure_sha256": snapshot},
+            "thread_id": "thread", "attempt_id": "attempt", "draft_item_id": "draft",
+            "draft_revision": 1, "operation_id": "accept",
+        },
     }
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("task", ["annotation", "modelling"])
-async def test_one_rank_and_one_bounded_batch_after_exact_authorized_intersection(task):
+async def test_one_rank_and_one_bounded_batch_after_exact_authorized_intersection():
     query, accepted, superseded, unrelated = (
         doc("q", "query"),
         doc("a", "accepted"),
@@ -104,7 +114,7 @@ async def test_one_rank_and_one_bounded_batch_after_exact_authorized_intersectio
         query_text="query",
         current_documents=(query, accepted),
         branch="main",
-        task=task,
+        task="annotation",
         snapshot_sha256=SNAPSHOT,
         max_examples=1,
     )
@@ -113,7 +123,7 @@ async def test_one_rank_and_one_bounded_batch_after_exact_authorized_intersectio
     assert len(store.batch_calls[0]) == 1
     assert result.reason is None
     assert result.examples[0].source_text == "accepted"
-    assert result.examples[0].accepted_output == {"labels": ["Person"]}
+    assert result.examples[0].accepted_output == record("Person")["content"]
     assert result.examples[0].document == accepted
 
 
@@ -132,7 +142,7 @@ async def test_clean_start_missing_index_and_missing_query_vector_are_visible():
         query_text="query",
         current_documents=(query,),
         branch="main",
-        task="modelling",
+        task="annotation",
         snapshot_sha256=SNAPSHOT,
     )
     assert empty.examples == () and empty.reason == "no_accepted_examples"
@@ -144,7 +154,7 @@ async def test_clean_start_missing_index_and_missing_query_vector_are_visible():
         query_text="query",
         current_documents=(query, accepted),
         branch="main",
-        task="modelling",
+        task="annotation",
         snapshot_sha256=SNAPSHOT,
     )
     assert missing.reason == "missing_index"
@@ -157,7 +167,7 @@ async def test_clean_start_missing_index_and_missing_query_vector_are_visible():
         query_text="query",
         current_documents=(query, accepted),
         branch="main",
-        task="modelling",
+        task="annotation",
         snapshot_sha256=SNAPSHOT,
     )
     assert no_vector.reason == "missing_query_vector"
@@ -184,6 +194,26 @@ async def test_late_accepted_or_source_revision_change_is_omitted():
     )
     assert result.examples == () and result.reason == "selected_examples_unavailable"
     assert "source text revision changed" in result.warnings[0]
+
+
+@pytest.mark.asyncio
+async def test_new_selection_requires_accepted_slot_and_producer_revision():
+    query, candidate = doc("q", "query"), doc("a", "accepted")
+    incomplete = record("Person")
+    incomplete.pop("revision")
+
+    async def text_loader(document):
+        return "accepted"
+
+    selected = await select_examples(
+        accepted=Accepted([candidate], {"a": incomplete}),
+        ranker=Ranker((Hit(document_vector_id(candidate), 0.8),)),
+        query=query, query_text="query", current_documents=(query, candidate),
+        text_loader=text_loader, branch="main", task="annotation", snapshot_sha256=SNAPSHOT,
+    )
+    assert selected.examples == ()
+    assert selected.reason == "selected_examples_unavailable"
+    assert "accepted example incompatible: a" in selected.warnings[0]
 
 
 @pytest.mark.asyncio
@@ -242,7 +272,10 @@ async def test_real_index_filters_stale_vectors_before_deterministic_selection(
         },
     )
     ranker = load_document_index(tmp_path / "vectors.json", revision)
-    store = Accepted([second, stale, first], {"a": record("A"), "b": record("B")})
+    store = Accepted([second, stale, first], {
+        "a": record("A", text="accepted a"),
+        "b": record("B", text="accepted b"),
+    })
     texts = {first: "accepted a", second: "accepted b", stale: "new text"}
 
     async def current_loader(references):
@@ -267,6 +300,52 @@ async def test_real_index_filters_stale_vectors_before_deterministic_selection(
     assert len(store.batch_calls) == 1
 
 
+@pytest.mark.asyncio
+async def test_selected_acceptance_revision_and_incompatible_output_are_frozen():
+    query, first, second = doc("q", "query"), doc("a", "Alice"), doc("b", "Bob")
+    ranker = Ranker((
+        Hit(document_vector_id(first), 0.9), Hit(document_vector_id(second), 0.8),
+    ))
+
+    def accepted_record(value: str, label: str, revision: int):
+        return {
+            "revision": revision,
+            "content": {
+                "section_spans": [[0, len(value)]],
+                "draft": {"header": [{
+                    "type": label, "value": value, "start": 0, "end": len(value),
+                }], "subentries": []},
+                "report": {"valid": True, "issues": []},
+            },
+            "provenance": {
+                "snapshot": {"closure_sha256": SNAPSHOT},
+                "thread_id": "thread", "attempt_id": "attempt", "draft_item_id": "draft",
+                "draft_revision": 3, "operation_id": "accept",
+            },
+        }
+
+    async def current_loader(references):
+        return {first: "Alice", second: "Bob"}
+
+    selected = await select_examples(
+        accepted=Accepted([first, second], {
+            "a": accepted_record("Alice", "Person", 2),
+            "b": accepted_record("Bob", "Place", 1),
+        }),
+        ranker=ranker, current_loader=current_loader,
+        query=query, query_text="query", branch="main", task="annotation",
+        snapshot_sha256=SNAPSHOT, max_examples=2,
+        validate_example=lambda example: validate_annotation_example(example, ("Person",)),
+    )
+    assert selected.requested_count == 2
+    assert len(selected.examples) == 1
+    assert selected.examples[0].document == first
+    assert selected.examples[0].accepted is not None
+    assert selected.examples[0].accepted.revision == 2
+    assert selected.examples[0].accepted.operation_id == "accept"
+    assert "accepted example incompatible: b" in selected.warnings[0]
+
+
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_accepted_many_preserves_order_missing_and_acceptance_visibility(
@@ -282,6 +361,6 @@ async def test_accepted_many_preserves_order_missing_and_acceptance_visibility(
     assert (
         records[1] == records[2] == await service.accepted_only(accepted_scope(first))
     )
-    assert records[1]["content"] == {"labels": ["Person"]}
+    assert records[1]["content"] == {}
     with pytest.raises(ValueError, match="batch"):
         await service.accepted_many([accepted_scope(first)] * 101)

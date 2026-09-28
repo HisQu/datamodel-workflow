@@ -74,7 +74,12 @@ def _files() -> dict[str, bytes]:
         ).encode(),
         "shapes.ttl": b"@prefix sh: <http://www.w3.org/ns/shacl#> .\n",
         "cqs.json": b'{"schema_version":1,"module_id":"core","cqs":[]}',
-        "guidelines.md": b"Keep unresolved identity explicit.\n",
+        "guidelines.md": (
+            b"### Kategorie: People\n"
+            b"#### Label: Person\n"
+            b"Use Person only for an exact named person in the fictional source.\n"
+            b"Keep unresolved identity explicit.\n"
+        ),
         "modelling.yaml": bundled_modelling_prompt().encode(),
         "annotation.yaml": bundled_annotation_prompt().encode(),
         "extract.yaml": (ROOT / "scripts" / "testdata" / "extraction-preview" / "prompt.yaml").read_bytes(),
@@ -200,6 +205,72 @@ def source_fixture(phase: str) -> None:
     finally:
         client.close()
     print(f"Fictional installed-source collection {MONGO_DB}.{IMPORT_COLLECTION}: {phase}.")
+
+
+def example_index() -> None:
+    """Pin deterministic fixture vectors for real current source revisions."""
+    from embedding.document_index import write_index
+
+    from src.datamodel_workflow.application_settings import ApplicationSettings
+    from src.datamodel_workflow.generation.examples import document_vector_id
+    from src.datamodel_workflow.text_references import (
+        DocumentRef, require_document_text,
+    )
+
+    config_path = RUNTIME / "project.yaml"
+    require(config_path.is_file(), "Run setup first.")
+    require(local_wp2._port_is_open(8013), "Start the trial before building the example index.")
+    settings = ApplicationSettings.model_validate(yaml.safe_load(config_path.read_text(encoding="utf-8")))
+    require(settings.project.project_id == "rg" and settings.project.corpus_id == "rg",
+            "Example index requires the named trial project and corpus.")
+    modelling = settings.workflow.modelling
+    if modelling is None:
+        raise RuntimeError("Example index requires the configured trial modelling workflow.")
+    account = json.loads((RUNTIME / "accounts.json").read_text(encoding="utf-8"))[ACCOUNTS[0]]
+    expected = {SOURCE_IDS[0]: SOURCES[0]["header"],
+                SOURCE_IDS[1]: SOURCES[1]["header"],
+                IMPORT_ROWS[0]["id"]: IMPORT_ROWS[0]["text"]}
+    with requests.Session() as session:
+        login = session.post(API + "/auth/login", json={
+            "login": ACCOUNTS[0], "password": account["password"],
+        }, timeout=30)
+        require(login.status_code == 200, "Trial owner login failed; run accounts first.")
+        session.headers["Authorization"] = "Bearer " + login.json()["access_token"]
+        documents: dict[str, DocumentRef] = {}
+        for identifier, text in expected.items():
+            response = session.get(API + "/api/corpus/source",
+                                   params={"document_id": identifier}, timeout=30)
+            require(response.status_code == 200,
+                    f"Current fictional source {identifier} is unavailable.")
+            view = response.json()
+            document = DocumentRef.model_validate(view["current"])
+            require(document == DocumentRef.model_validate(view["revision"]["document"])
+                    and document.document_id == identifier
+                    and "\n".join(view["revision"]["sections"]) == text,
+                    f"Fictional source {identifier} differs from the named fixture.")
+            require_document_text(document, text)
+            documents[identifier] = document
+    index_path = RUNTIME / "example-index.json"
+    vectors = {SOURCE_IDS[0]: (1.0, 0.0), SOURCE_IDS[1]: (0.9, 0.1),
+               IMPORT_ROWS[0]["id"]: (0.8, 0.6)}
+    revision = write_index(
+        index_path, model_id="research-trial-offline", model_version="1",
+        preprocessing_version="exact-fixture", dimension=2,
+        text_hashes={document_vector_id(documents[key]): documents[key].text_sha256
+                     for key in expected},
+        vectors={document_vector_id(documents[key]): vectors[key] for key in expected},
+    )
+    workflow = settings.workflow.model_copy(update={
+        "index_path": str(index_path.resolve()), "index_revision": revision,
+        "modelling": modelling.model_copy(update={"example_task": "annotation"}),
+    })
+    updated = ApplicationSettings.model_validate(
+        settings.model_copy(update={"workflow": workflow}).model_dump(mode="json")
+    )
+    temporary = config_path.with_suffix(".tmp")
+    temporary.write_text(yaml.safe_dump(updated.model_dump(mode="json")), encoding="utf-8")
+    temporary.replace(config_path)
+    print("Exact fictional-source example index ready; restart only trial services before use.")
 
 
 def _environment() -> dict[str, str]:
@@ -345,28 +416,27 @@ def register_accounts() -> None:
                 "login": name, "password": account["password"],
             }, timeout=30)
             require(login.status_code == 200, f"Login for {name} failed.")
-            if name == ACCOUNTS[0]:
-                token = login.json()["access_token"]
-                session.headers["Authorization"] = "Bearer " + token
-                listed = session.get(API + "/api/connections", timeout=30)
-                require(listed.status_code == 200, "Connection listing failed.")
-                if not any(item["label"] == "Research trial fixture" and
-                           item["provider"] == "kisski" and item["status"] == "active"
-                           for item in listed.json()["items"]):
-                    created = session.post(API + "/api/connections", json={
-                        "provider": "kisski", "label": "Research trial fixture",
-                        "api_key": _private_text(RUNTIME / "provider-key.txt"),
-                    }, timeout=30)
-                    require(created.status_code == 201, "Fixture connection creation failed.")
+            token = login.json()["access_token"]
+            session.headers["Authorization"] = "Bearer " + token
+            listed = session.get(API + "/api/connections", timeout=30)
+            require(listed.status_code == 200, "Connection listing failed.")
+            if not any(item["label"] == "Research trial fixture" and
+                       item["provider"] == "kisski" and item["status"] == "active"
+                       for item in listed.json()["items"]):
+                created = session.post(API + "/api/connections", json={
+                    "provider": "kisski", "label": "Research trial fixture",
+                    "api_key": _private_text(RUNTIME / "provider-key.txt"),
+                }, timeout=30)
+                require(created.status_code == 201, "Fixture connection creation failed.")
     client.close()
-    print("Two private trial accounts and the owner fixture connection are ready.")
+    print("Two private trial accounts and fixture connections are ready.")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=(
         "setup", "start", "accounts", "status", "stop", "reset-replies",
-        "source-fixture",
+        "source-fixture", "example-index",
     ))
     parser.add_argument("--scenario", choices=tuple(SCENARIOS),
                         help="Reply sequence selected by reset-replies (default: research-loop).")
@@ -386,6 +456,8 @@ def main() -> None:
             reset_replies(args.scenario or "research-loop")
         elif command == "source-fixture":
             source_fixture(args.phase)
+        elif command == "example-index":
+            example_index()
         else:
             {"setup": setup, "start": start, "accounts": register_accounts,
              "status": status, "stop": stop}[command]()

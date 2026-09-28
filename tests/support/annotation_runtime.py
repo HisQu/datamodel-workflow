@@ -73,14 +73,22 @@ class Accepted:
         assert len(scopes) == 1 and scopes[0].document == self.candidate
         return [
             {
+                "revision": 2,
                 "content": {
                     "section_spans": [[0, 7]],
                     "draft": {
-                        "header": [{"type": "Person", "value": "Abardus"}],
+                        "header": [{"type": "Person", "value": "Abardus",
+                                    "start": 0, "end": 7}],
                         "subentries": [],
                     },
+                    "report": {"valid": True, "issues": []},
                 },
-                "provenance": {"snapshot": {"closure_sha256": self.closure}},
+                "provenance": {
+                    "snapshot": {"closure_sha256": self.closure},
+                    "thread_id": "accepted-thread", "attempt_id": "accepted-attempt",
+                    "draft_item_id": "accepted-draft", "draft_revision": 3,
+                    "operation_id": "accepted-operation",
+                },
             }
         ]
 

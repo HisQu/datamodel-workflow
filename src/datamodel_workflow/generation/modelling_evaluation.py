@@ -8,7 +8,9 @@ from typing import Literal, cast
 from .artifact_checks import check_artifact
 from .context import AnnotationDraft, AnnotationIssue, ValidationReport
 from .modelling_checks import CandidateCheck, check_candidate
-from .modelling_inputs import AnnotationSourceInput, ModellingInput, StageProposal
+from .modelling_inputs import (
+    AnnotationSourceInput, ModellingInput, StageProposal, evidence_sources,
+)
 from .prompts import PromptStage
 from .stages.annotate import parse_annotation, validate_annotation
 from .stages.artifacts import (
@@ -129,7 +131,7 @@ async def _evaluate_partial(
     if proposal is None or issues:
         return proposal, ValidationReport(valid=False, issues=issues)
     report = await asyncio.to_thread(
-        check_artifact, proposal, base=inputs.base, sources=inputs.sources,
+        check_artifact, proposal, base=inputs.base, sources=evidence_sources(inputs),
         target_module_path=inputs.target_module_path,
         owned_namespaces=inputs.owned_namespaces,
         shape_modules=inputs.shape_modules,
@@ -163,7 +165,7 @@ async def _evaluate_model(
     if not isinstance(bound_plan, PlanProposal):
         raise RuntimeError("model stage cannot run without a parsed plan")
     candidate = await asyncio.to_thread(
-        check_candidate, bound_plan, model, base=inputs.base, sources=inputs.sources,
+        check_candidate, bound_plan, model, base=inputs.base, sources=evidence_sources(inputs),
         target_module_path=inputs.target_module_path, target_module_id=inputs.target_module_id,
         owned_namespaces=inputs.owned_namespaces, shape_modules=inputs.shape_modules,
         target_shapes_path=inputs.target_shapes_path,

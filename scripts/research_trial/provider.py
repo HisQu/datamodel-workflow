@@ -14,6 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
 
+from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.generation.stages.artifacts import ABoxProposal
 
 
@@ -65,12 +66,21 @@ HUMAN_GATE_STEPS = (
     ("model", "D2 human-gate continuation trial:", MODEL_FIXTURE),
     ("plan", "D2 human-gate changes trial:", "plan_initial.json"),
 )
+TEMPLATE_MATERIAL_STEPS = (
+    ("annotation", "Ada petitioned in the fictional archive.", ""),
+    ("plan", "D2 template material example trial:", "plan_initial.json"),
+    ("tbox", "D2 template material example trial:", MODEL_FIXTURE),
+    ("abox", "D2 template material example trial:", MODEL_FIXTURE),
+    ("shacl", "D2 template material example trial:", MODEL_FIXTURE),
+    ("model", "D2 template material example trial:", MODEL_FIXTURE),
+)
 SCENARIOS = {
     "research-loop": RESEARCH_LOOP_STEPS,
     "cq-only": CQ_ONLY_STEPS,
     "artifact-parts": ARTIFACT_STEPS,
     "verification-assessment": VALIDATION_STEPS,
     "human-gate": HUMAN_GATE_STEPS,
+    "template-material-example": TEMPLATE_MATERIAL_STEPS,
 }
 AUTHOR_QUESTION = "Which petitioner is named in each selected record?"
 CQ_REVISION = "Who petitioned in each record?"
@@ -162,11 +172,58 @@ def validate_human_gate_prompt(content: str, index: int, kind: str) -> None:
     validate_part_prompt(content, kind, upstream)
 
 
+def validate_template_material_prompt(
+    messages: list[dict], content: str, index: int, kind: str,
+) -> None:
+    if kind == "annotation":
+        if ("Ada petitioned in the fictional archive." not in content
+                or "Person" not in content or "Alice petitioned." in content):
+            raise ValueError("Annotation fixture omitted the exact fictional Ada source or label")
+        return
+    upstream = {
+        2: ("plan",), 3: ("plan", "tbox"),
+        4: ("plan", "tbox", "abox"),
+        5: ("plan", "tbox", "abox", "shacl"),
+    }.get(index, ())
+    validate_part_prompt(content, kind, upstream)
+    if kind not in {"plan", "model"}:
+        return
+    roles = [item.get("role") for item in messages]
+    marker = "Trial shared text component:"
+    shared = [(position, item["content"]) for position, item in enumerate(messages)
+              if marker in str(item.get("content", ""))]
+    if (len(shared) != 1 or roles[shared[0][0]] != "developer"
+            or "system" not in roles[:shared[0][0]]
+            or "user" not in roles[shared[0][0] + 1:]):
+        raise ValueError("Ordered role messages omitted the shared developer component")
+    before, separator, after = shared[0][1].partition("Historical Bea reference:\n")
+    if not separator or marker not in before:
+        raise ValueError("Shared component omitted the historical material marker")
+    material, _ = json.JSONDecoder().raw_decode(after.lstrip())
+    document = material.get("document", {}) if isinstance(material, dict) else {}
+    segments = material.get("segments", []) if isinstance(material, dict) else []
+    bea_text = "Bea recorded a separate fictional petition."
+    if (document.get("project_id") != "rg" or document.get("corpus_id") != "rg"
+            or document.get("document_id") != "trial-import-b"
+            or document.get("text_sha256") != utf8_sha256(bea_text)
+            or material.get("text") != bea_text
+            or len(segments) != 1 or segments[0].get("document") != document
+            or segments[0].get("segment_id") != "header"
+            or segments[0].get("start") != 0 or segments[0].get("end") != len(bea_text)
+            or not str(document.get("revision", "")).startswith("import-")):
+        raise ValueError("Shared component omitted the exact fictional Bea material")
+    if kind == "plan" and ("--- ANNOTATION EXAMPLE 1 ---" not in content
+                           or 'Header: "Ada petitioned in the fictional archive."' not in content
+                           or 'Entities: [Person: "Ada"]' not in content):
+        raise ValueError("Plan omitted the accepted Ada annotation example")
+
+
 def _alice_source_id(prompt: str, kind: str, scenario: str) -> str:
     marker = (
         "Exact source and offsets:" if kind == "extract"
         else "Sources:" if (kind == "cq" or scenario in {
             "artifact-parts", "verification-assessment", "human-gate",
+            "template-material-example",
         } and kind != "plan")
         else "Exact selected source revisions and segment offsets:"
     )
@@ -245,10 +302,13 @@ def assessment_reply(prompt: str, source_id: str) -> str:
 
 def fixture_reply(scenario: str, kind: str, filename: str, source_id: str,
                   prompt: str = "") -> str:
+    if scenario == "template-material-example" and kind == "annotation":
+        return 'Header:\nEntities: [Person: "Ada"]\nSubentries:\n'
     if kind == "ai_review" and scenario == "verification-assessment":
         return assessment_reply(prompt, source_id)
     reply = (FIXTURES / filename).read_text(encoding="utf-8")
-    if scenario in {"artifact-parts", "verification-assessment", "human-gate"} and kind != "plan":
+    if scenario in {"artifact-parts", "verification-assessment", "human-gate",
+                    "template-material-example"} and kind != "plan":
         fixture = json.loads(reply)
         fields = {
             "tbox": ("summary", "tbox", "tbox_removals_nt"),
@@ -343,7 +403,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 if index >= len(self.server.steps):
                     raise ValueError("Fixture replies exhausted")
                 kind, marker, filename = self.server.steps[index]
-                if marker not in content or "Alice petitioned" not in content:
+                if marker not in content or (kind != "annotation" and "Alice petitioned" not in content):
                     raise ValueError(f"Unexpected prompt for fixture step {index + 1}")
                 if self.server.scenario == "artifact-parts":
                     validate_artifact_prompt(content, index, kind)
@@ -351,13 +411,16 @@ class FixtureHandler(BaseHTTPRequestHandler):
                     validate_validation_prompt(content, index, kind)
                 elif self.server.scenario == "human-gate":
                     validate_human_gate_prompt(content, index, kind)
+                elif self.server.scenario == "template-material-example":
+                    validate_template_material_prompt(messages, content, index, kind)
                 elif self.server.scenario == "cq-only":
                     validate_cq_prompt(content, index)
                 else:
                     validate_research_prompt(content, index, kind)
                 if kind == "extract" and "Bob petitioned" in content:
                     raise ValueError("Extraction must use the selected Alice record only")
-                source_id = _alice_source_id(content, kind, self.server.scenario)
+                source_id = ("" if kind == "annotation" else
+                             _alice_source_id(content, kind, self.server.scenario))
                 reply = fixture_reply(self.server.scenario, kind, filename, source_id,
                                       content)
                 self.server.advance()

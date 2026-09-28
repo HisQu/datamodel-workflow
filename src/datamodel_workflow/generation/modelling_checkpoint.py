@@ -15,7 +15,7 @@ from .execution import RunBudget, reserved_request_tokens
 from .modelling_evaluation import StageArtifacts
 from .modelling_inputs import PreparedModellingRun
 from .modelling_output import (
-    _MAX_OUTPUT_BYTES, DurableStage, durable_stage, restore_durable_stage,
+    MAX_DURABLE_OUTPUT_BYTES, DurableStage, durable_stage, restore_durable_stage,
 )
 from .modelling_render import (
     _initial_artifacts, _values, modelling_execution_units, remember_modelling_result,
@@ -46,7 +46,7 @@ class ModellingCheckpoint(FrozenModel):
 
     @model_validator(mode="after")
     def exact_content_hash(self) -> Self:
-        if len(self.model_dump_json().encode("utf-8")) > _MAX_OUTPUT_BYTES:
+        if len(self.model_dump_json().encode("utf-8")) > MAX_DURABLE_OUTPUT_BYTES:
             raise ValueError("checkpoint exceeds the durable output size limit")
         if self.checkpoint_sha256 != json_sha256(self.model_dump(
             mode="json", exclude={"checkpoint_sha256"},

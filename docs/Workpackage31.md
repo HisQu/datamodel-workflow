@@ -14,6 +14,10 @@ The evidence shown for each input includes its exact wording, scope, query if pr
 The selected saved intent or CQ artifact supplied to generation must say which resulting revision is active. Consolidation made mid-run cannot alter the inputs already frozen for that run. At a subsequent stage boundary, use an explicit new attempt with the selected CQ revision and rerun the dependent stages through WP29's existing recipe/worker; do not splice new meaning into an executing attempt. A post-extraction exception can link back to the exact released CQ and propose a revision in Mode A. It does not retroactively alter accepted output.
 
 Changing a question's meaning or applicability removes its inherited query/answer authority: carry the old query and reviewed expectation only as historical evidence, and set the new result to **unassessed** until query, applicable fixture, expected answer and not-applicable judgment are reviewed against that revision. A wording-only correction may retain them only after an explicit same-meaning judgment. Missing expectations are neither empty expected results nor passing checks. Reuse WP10's CQ codec/comparator and WP12's publication gate; no consolidation decision alone publishes an ontology contract or approves extraction. An authored annotation-label list remains the sole extraction label policy: neither a merged CQ nor a proposed ontology class automatically enters that list.
+At publication, a reviewed catalogue or base-example expectation belongs to
+that example. The current proposed ABox needs its own explicit reviewed answer
+for each applicable CQ ID; accepted regression fixtures keep their separate
+reviewed answers. A consolidation decision cannot supply any of these reviews.
 
 ## Implementation slices
 

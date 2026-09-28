@@ -4,30 +4,100 @@ from __future__ import annotations
 
 import asyncio
 import os
-from collections.abc import Sequence
-from dataclasses import replace
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from typing import Any
 
 from fastapi import HTTPException
 
 from ..content_hash import utf8_sha256
 from ..generation.stages.modelling import SourceDocument
-from ..application_settings import ApplicationSettings
+from ..application_settings import ApplicationSettings, load_application_settings
+from ..corpus.models import CorpusReadAccessDenied, CorpusScope
+from ..corpus.config import CorpusPolicy
+from ..corpus.service import CorpusService
 from ..generation.examples import (
     Example, ExampleSelection, load_document_index, select_examples,
 )
 from ..projects.corpus_sources import (
-    CorpusSource, accepted_current_texts, installed_corpus_source,
+    accepted_current_texts, installed_corpus_source,
     load_current_documents, normalize_source_document_id,
 )
+from ..projects.config import ProjectConfig
 from ..text_references import DocumentRef, require_document_text, segment_reference
 from ..threads.acceptance import AcceptanceService
 from ..threads.models import AcceptedScope, ThreadScope
 
 
+@dataclass(frozen=True)
+class CurrentCorpusAccess:
+    """Re-read only the current grant from the approved pre-bootstrap settings source."""
+
+    installed: ProjectConfig
+    environ: Mapping[str, str]
+    database: Any | None = None
+
+    def current_policy(self) -> CorpusPolicy:
+        try:
+            current = load_application_settings(environ=self.environ).project
+        except Exception as error:  # noqa: BLE001 - invalid current policy fails closed
+            raise CorpusReadAccessDenied("current corpus read policy is unavailable") from error
+        if ((current.project_id, current.corpus_id, current.corpus_adapter)
+                != (self.installed.project_id, self.installed.corpus_id,
+                    self.installed.corpus_adapter)):
+            raise CorpusReadAccessDenied("corpus read access denied")
+        return current.corpus_policy
+
+    def require_read(self, owner_id: str, project_id: str, corpus_id: str) -> None:
+        if ((project_id, corpus_id) != (
+                self.installed.project_id, self.installed.corpus_id)
+                or not self.current_policy().allows_read(owner_id)):
+            raise CorpusReadAccessDenied("corpus read access denied")
+
+    def allows_read(self, owner_id: str) -> bool:
+        try:
+            self.require_read(owner_id, self.installed.project_id, self.installed.corpus_id)
+        except CorpusReadAccessDenied:
+            return False
+        return True
+
+    async def require_frozen_sources(
+        self, owner_id: str, references: Sequence[DocumentRef],
+    ) -> None:
+        self.require_read(owner_id, self.installed.project_id, self.installed.corpus_id)
+        from ..corpus.repository import CorpusRepository
+
+        if self.database is None:
+            raise RuntimeError("current corpus access has no source repository")
+        scope = CorpusScope(self.installed.project_id, self.installed.corpus_id)
+        repository = CorpusRepository(self.database)
+        sources = tuple(dict.fromkeys(references))
+        current = await repository.current_many(scope, tuple(dict.fromkeys(
+            reference.document_id for reference in sources
+        )))
+        for reference in sources:
+            if (reference.project_id, reference.corpus_id) != (
+                scope.project_id, scope.corpus_id
+            ):
+                raise CorpusReadAccessDenied("frozen source is outside the corpus")
+            visible = current.get(reference.document_id)
+            if visible is None:
+                raise CorpusReadAccessDenied("frozen source is no longer visible")
+            if visible.document == reference:
+                continue
+            try:
+                selected, _current, _original, activated = await repository.source_view(
+                    scope, reference.document_id, reference.revision,
+                )
+            except LookupError as error:
+                raise CorpusReadAccessDenied("frozen source revision is no longer visible") from error
+            if not activated or selected.document != reference:
+                raise CorpusReadAccessDenied("frozen source differs from its visible revision")
+
+
 def _runtime_corpus_source(
     settings: ApplicationSettings, database: Any,
-) -> CorpusSource:
+) -> CorpusService:
     try:
         return installed_corpus_source(settings.project, database)
     except ValueError as error:
@@ -79,6 +149,49 @@ async def load_thread_references(
     return tuple(document for document, _ in found)
 
 
+async def load_reference_materials(
+    references: Mapping[str, DocumentRef], primary: Sequence[SourceDocument],
+    scope: ThreadScope, settings: ApplicationSettings,
+) -> tuple[SourceDocument, ...]:
+    """Freeze only extra published exact revisions named by the pinned recipe."""
+    if not references:
+        return ()
+    if (scope.project_id != settings.project.project_id
+            or not settings.project.corpus_policy.allows_read(scope.owner_id)):
+        raise HTTPException(403, "Corpus read access denied")
+    from MongoDBAPI.database_connector import get_db
+
+    database = await get_db(os.environ.get("MONGO_DB", "UserData"))
+    repository = _runtime_corpus_source(settings, database).repository
+    corpus_scope = CorpusScope(scope.project_id, settings.project.corpus_id)
+    selected = {item.document for item in primary}
+    visible = await repository.current_many(
+        corpus_scope, tuple(dict.fromkeys(ref.document_id for ref in references.values())),
+    )
+    extras: list[SourceDocument] = []
+    for reference in dict.fromkeys(references.values()):
+        if (reference.project_id, reference.corpus_id) != (
+            corpus_scope.project_id, corpus_scope.corpus_id
+        ):
+            raise ValueError("prompt material is outside the selected corpus")
+        if reference in selected:
+            continue
+        if reference.document_id not in visible:
+            raise ValueError("prompt material is no longer visible")
+        try:
+            revision, _current, _original, activated = await repository.source_view(
+                corpus_scope, reference.document_id, reference.revision,
+            )
+        except LookupError as error:
+            raise ValueError("prompt material is not a visible source revision") from error
+        if (not activated or revision.document != reference
+                or len(revision.text) > settings.workflow.max_source_characters):
+            raise ValueError("prompt material differs from its published exact revision")
+        extras.append(source_document(reference, revision.sections))
+        selected.add(reference)
+    return tuple(extras)
+
+
 async def load_workflow_examples(
     *,
     queries: tuple[tuple[DocumentRef, str], ...],
@@ -88,6 +201,7 @@ async def load_workflow_examples(
     scope: ThreadScope,
     settings: ApplicationSettings,
     max_examples: int | None = None,
+    validate_example: Callable[[Example], None] | None = None,
 ) -> ExampleSelection:
     """Select a bounded accepted set for one or more exact source revisions."""
     if not 1 <= len(queries) <= 20:
@@ -161,6 +275,7 @@ async def load_workflow_examples(
             snapshot_sha256=snapshot_sha256,
             max_examples=selected_limit,
             candidate_limit=settings.workflow.example_candidate_limit,
+            validate_example=validate_example,
         )
         if configured_index_missing and selected.reason == "missing_index":
             selected = replace(selected, reason="configured_index_missing")
@@ -179,7 +294,10 @@ async def load_workflow_examples(
     )[:selected_limit])
     reasons = tuple(dict.fromkeys(item.reason for item in selections if item.reason))
     warnings = tuple(warning for item in selections for warning in item.warnings)
-    return ExampleSelection(chosen, None if chosen else "; ".join(reasons) or "no_accepted_examples", warnings)
+    return ExampleSelection(
+        chosen, None if chosen else "; ".join(reasons) or "no_accepted_examples",
+        warnings, selected_limit,
+    )
 
 
 def source_document(

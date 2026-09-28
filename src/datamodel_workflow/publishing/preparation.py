@@ -31,6 +31,8 @@ from ..validation.models import (
     ExpectedAnswer,
     RdfInput,
     ValidationInput,
+    applicable_cqs,
+    is_applicable_cq,
 )
 from .core import PublicationCandidate
 
@@ -50,6 +52,7 @@ def build_publication_candidate(
     thread_id: str, draft_item_id: str, draft_revision: int, owner_id: str,
     project_id: str,
     reviewed_cqs: Mapping[str, ExpectedAnswer], shapes_review_revision: str,
+    reviewed_current_cqs: Mapping[str, ExpectedAnswer] | None = None,
     reviewed_fixtures: Mapping[str, Mapping[str, ExpectedAnswer]] | None = None,
 ) -> PublicationCandidate:
     """No catalogue expectation is taken from a generated proposal."""
@@ -78,13 +81,27 @@ def build_publication_candidate(
         query=queries[question.id], expected=reviewed_cqs[question.id],
         reviewed_revision=reviewed_cqs[question.id].reviewed_revision,
     ) for question in plan.questions)
+    base = inputs.base
+    applicable_existing = {cq.cq_id for cq in applicable_cqs(base)}
+    current_reviews = reviewed_current_cqs or {}
+    if set(current_reviews) != applicable_existing:
+        missing = sorted(applicable_existing - set(current_reviews))
+        extra = sorted(set(current_reviews) - applicable_existing)
+        raise ValueError(f"current-sample CQ reviews differ from applicable existing IDs: "
+                         f"missing={missing}, extra={extra}")
+    current_sample_expectations = {
+        **current_reviews,
+        **{cq.cq_id: reviewed_cqs[question.id]
+           for cq, question in zip(new_cqs, plan.questions)
+           if is_applicable_cq(cq, base.policy.scope)},
+    }
     fixture_decisions = reviewed_fixtures or {}
     fixtures = []
     known_fixtures = {item.fixture_id for item in inputs.base.accepted_examples}
     if not set(fixture_decisions) <= known_fixtures:
         raise ValueError("reviewed fixture decision references an unknown accepted example")
-    required = {question.id for question in plan.questions
-                if question.scope == inputs.base.policy.scope}
+    required = {question.id for cq, question in zip(new_cqs, plan.questions)
+                if is_applicable_cq(cq, base.policy.scope)}
     for fixture in inputs.base.accepted_examples:
         decisions = fixture_decisions.get(fixture.fixture_id, {})
         if set(decisions) != required:
@@ -97,7 +114,6 @@ def build_publication_candidate(
     shape_modules = tuple(_rdf(item) for item in durable.shape_modules)
     if not modules or not shape_modules:
         raise ValueError("draft lacks exact TBox or shape candidate files")
-    base = inputs.base
     target_module = str(inputs.target_module_path)
     target_shape = str(inputs.target_shapes_path) if inputs.target_shapes_path else None
     if target_module not in {item.path for item in modules}:
@@ -161,6 +177,7 @@ def build_publication_candidate(
         shapes_origin="reviewed-modelling-draft",
         shapes_review_revision=shapes_review_revision,
         accepted_examples=tuple(fixtures),
+        current_sample_expectations=current_sample_expectations,
         candidate_tree_sha256=source_hash, candidate_owned_paths=owned,
         candidate_source_hashes=source_hashes,
         candidate_shape_modules=shape_modules,
@@ -184,6 +201,7 @@ async def reviewed_thread_candidate(
     expected_revision: int, draft_item_id: str, draft_revision: int,
     expected_head: str, repository: str,
     reviewed_cqs: Mapping[str, ExpectedAnswer], shapes_review_revision: str,
+    reviewed_current_cqs: Mapping[str, ExpectedAnswer] | None = None,
     reviewed_fixtures: Mapping[str, Mapping[str, ExpectedAnswer]] | None = None,
 ) -> PublicationCandidate:
     repo = service.repository
@@ -224,6 +242,7 @@ async def reviewed_thread_candidate(
         "draft_item_id": draft_item_id, "draft_revision": draft_revision,
         "owner_id": scope.owner_id, "project_id": scope.project_id,
         "reviewed_cqs": reviewed_cqs,
+        "reviewed_current_cqs": reviewed_current_cqs,
         "shapes_review_revision": shapes_review_revision,
         "reviewed_fixtures": reviewed_fixtures,
     })

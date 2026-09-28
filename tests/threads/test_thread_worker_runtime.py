@@ -10,6 +10,7 @@ from gta.completion.errors import RateLimitedError
 
 from src.datamodel_workflow.connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
 from src.datamodel_workflow.connections.usage import UsageLimitExceeded
+from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from src.datamodel_workflow.runners.dispatch import RemoteOutcomeUnknown, RunnerNotReady
 from src.datamodel_workflow.threads.config import WorkerPolicy
 from src.datamodel_workflow.threads.worker import ExecutionContext, ThreadWorker
@@ -79,6 +80,21 @@ async def test_unavailable_owner_connection_needs_input_without_retry() -> None:
     await worker._execute(_claim("datamodel"))
     assert owners == ["operator"]
     assert queue.outcomes == ["needs_input:connection_unavailable"]
+
+
+@pytest.mark.asyncio
+async def test_revoked_corpus_access_needs_input_without_retry() -> None:
+    queue = Queue()
+    calls = 0
+
+    async def execute(_payload: dict[str, Any], _context: ExecutionContext) -> tuple[dict[str, Any], bool]:
+        nonlocal calls
+        calls += 1
+        raise CorpusReadAccessDenied("corpus read access denied")
+
+    await ThreadWorker(queue, execute, policy=WorkerPolicy())._execute(_claim("datamodel"))
+    assert calls == 1
+    assert queue.outcomes == ["needs_input:corpus_read_access_denied"]
 
 
 @pytest.mark.asyncio

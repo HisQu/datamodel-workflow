@@ -83,6 +83,9 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
         thread_id="selected-plan", draft_item_id="draft-1", draft_revision=1,
         owner_id="alice", project_id="rg",
         reviewed_cqs={"q1": ExpectedAnswer(reviewed_revision="cq:1", ask=True)},
+        reviewed_current_cqs={"known": ExpectedAnswer(
+            reviewed_revision="current:1", ask=True,
+        )},
         shapes_review_revision="shape:1",
         reviewed_fixtures={"accepted-1": {"q1": ExpectedAnswer(
             reviewed_revision="fixture:1", ask=True,
@@ -90,6 +93,7 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
     )
     proposed_release = [cq for cq in publication.validation.cqs if cq.cq_id.startswith("proposal:")]
     assert len(proposed_release) == 1 and proposed_release[0].question == "Who petitioned?"
+    assert publication.validation.current_sample_expectations["known"].reviewed_revision == "current:1"
     earlier_candidate = next(stage.candidate for stage in output.stages if stage.stage_id == "model_a")
     assert earlier_candidate is not None
     with pytest.raises(ValueError, match="candidate differs from the bound terminal model"):
@@ -99,6 +103,9 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
             thread_id="selected-plan", draft_item_id="draft-1", draft_revision=1,
             owner_id="alice", project_id="rg",
             reviewed_cqs={"q1": ExpectedAnswer(reviewed_revision="cq:1", ask=True)},
+            reviewed_current_cqs={"known": ExpectedAnswer(
+                reviewed_revision="current:1", ask=True,
+            )},
             shapes_review_revision="shape:1",
         )
     old_output = output.model_copy(update={

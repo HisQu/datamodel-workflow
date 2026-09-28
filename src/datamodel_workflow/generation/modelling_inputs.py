@@ -90,11 +90,20 @@ class ModellingInput(FrozenModel):
     branch: str = Field(min_length=1)
     intent: str = Field(min_length=1, max_length=16_000)
     sources: tuple[SourceDocument, ...] = Field(min_length=1, max_length=20)
+    reference_materials: tuple[SourceDocument, ...] = Field(
+        default=(), max_length=20, exclude_if=lambda value: not value,
+    )
     annotation_sources: tuple[AnnotationSourceInput, ...] = ()
     examples: tuple[Example, ...] = Field(default=(), max_length=20)
+    example_requested_count: int | None = Field(
+        default=None, ge=1, le=20, strict=True, exclude_if=lambda value: value is None,
+    )
     example_task: Literal["annotation"] | None = None
     knowledge_config: KnowledgeConfig | None = None
     example_selection_reason: str = Field(default="not_requested", min_length=1, max_length=500)
+    example_selection_warnings: tuple[str, ...] | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
     context_choice: WorkflowContextChoice | None = Field(
         default=None, exclude_if=lambda value: value is None,
     )
@@ -133,13 +142,17 @@ class ModellingInput(FrozenModel):
     def scoped_inputs(self) -> Self:
         if not self.intent.strip() or not self.branch.strip():
             raise ValueError("modelling needs explicit intent and branch")
-        if len({item.source_id for item in self.sources}) != len(self.sources):
+        cited_sources = evidence_sources(self)
+        if len({item.source_id for item in cited_sources}) != len(cited_sources):
             raise ValueError("prepared source IDs must be unique")
-        if any(item.document.project_id != self.project_id for item in self.sources):
+        if any(item.document.project_id != self.project_id for item in cited_sources):
             raise ValueError("all selected sources must belong to the authorized project")
-        if len({item.document for item in self.sources}) != len(self.sources):
+        if len({item.document for item in cited_sources}) != len(cited_sources):
             raise ValueError("the same source revision cannot be selected twice")
-        if sum(len(item.text) for item in self.sources) > 500_000:
+        if any(item.document.corpus_id != self.sources[0].document.corpus_id
+               for item in cited_sources):
+            raise ValueError("reference materials must belong to the selected corpus")
+        if sum(len(item.text) for item in cited_sources) > 500_000:
             raise ValueError("selected source text exceeds 500000 characters")
         for example in self.examples:
             if (example.document.project_id != self.project_id
@@ -220,6 +233,11 @@ class ModellingInput(FrozenModel):
         if cq_path == self.target_shapes_path:
             raise ValueError("target CQ and shape paths must differ")
         return self
+
+
+def evidence_sources(inputs: ModellingInput) -> tuple[SourceDocument, ...]:
+    """Offer exact primary and reference text to citation checks, never target selection."""
+    return (*inputs.sources, *inputs.reference_materials)
 
 
 class PreparedModellingRun(FrozenModel):

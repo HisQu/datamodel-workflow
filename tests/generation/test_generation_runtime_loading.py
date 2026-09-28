@@ -23,6 +23,11 @@ async def test_runtime_prepares_real_index_example_and_pinned_context(
     assert result.context_identity_sha256 is not None
     assert result.example_selection_reason is None
     assert len(result.example_documents) == 1
+    assert result.example_requested_count == 5
+    assert result.example_sources is not None
+    assert result.example_sources[0].accepted is not None
+    assert result.example_sources[0].accepted.revision == 2
+    assert result.example_sources[0].accepted.draft_revision == 3
     assert "Abardus" in result.messages[1].content
     assert "Person <https://example.test/model#Person>" in result.messages[1].content
     assert accepted.eligibility_calls == accepted.batch_calls == 1

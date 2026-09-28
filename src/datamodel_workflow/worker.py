@@ -9,9 +9,10 @@ from pathlib import Path
 
 
 async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
-    from .env import load_application_runtime
+    from .env import capture_application_environment, load_application_runtime
 
-    settings = load_application_runtime()
+    application_environment = capture_application_environment()
+    settings = load_application_runtime(environ=application_environment)
     from .runtime_bootstrap import install_global_log_redaction
 
     install_global_log_redaction()
@@ -31,6 +32,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     from .corpus.imports.scan import ScanService
     from .corpus.imports.worker import ScanWorker
     from .projects.corpus_sources import installed_corpus_source
+    from .runtime.inputs import CurrentCorpusAccess
 
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
@@ -55,6 +57,9 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
                 service.queue,
                 WorkflowExecutor(
                     settings.workflow.worker.concurrency,
+                    corpus_access=CurrentCorpusAccess(settings.project,
+                                                       application_environment,
+                                                       service.repository.threads.database),
                     connections=ConnectionService(
                         service.repository.threads.database[CONNECTIONS_COLLECTION],
                         provider_base_urls=configured_provider_base_urls(),

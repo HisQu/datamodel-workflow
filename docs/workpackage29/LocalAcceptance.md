@@ -88,7 +88,7 @@ acceptance is implied.
 
 ## Durable stage review trial, 2026-09-28
 
-The maintained fictional browser trial saved a recipe with a plan and terminal
+The [maintained fictional browser trial](../RefactorLocalAcceptance.md#paused-workflow-review-and-installed-source-absence-decisions) saved a recipe with a plan and terminal
 review gate, paused on the first completed checkpoint, restarted the worker and
 continued the same attempt without replaying that provider call. The terminal
 gate then continued without a provider call and produced a separate reviewable

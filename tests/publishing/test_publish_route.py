@@ -104,13 +104,37 @@ async def test_http_prepare_and_publish_rechecks_real_candidate(linked: bool) ->
         ready = await client.get("/api/threads/thread/publication/readiness")
         assert ready.status_code == 200, ready.text
         assert ready.json()["questions"][0]["query_kind"] == "ASK"
+        assert [item["question_id"] for item in ready.json()["existing_questions"]] == ["known"]
         review = {"expected_revision": 3, "draft_item_id": "draft", "draft_revision": 1,
                   "expected_head_sha": "a" * 40, "shapes_review_revision": "shape:1",
                   "reviewed_cqs": [{"question_id": "q1", "reviewed_revision": "cq:1",
                                     "ask": True}],
+                  "current_sample_cqs": [{"question_id": "known",
+                                           "reviewed_revision": "current:1", "ask": True}],
                   "reviewed_fixture_cqs": [{"fixture_id": "accepted-1",
                                              "question_id": "q1",
                                              "reviewed_revision": "fixture:1", "ask": True}]}
+        missing_current = await client.post(
+            "/api/threads/thread/publication/prepare",
+            json={**review, "current_sample_cqs": []},
+        )
+        assert missing_current.status_code == 422
+        assert "known" in missing_current.text
+        unknown_current = await client.post(
+            "/api/threads/thread/publication/prepare",
+            json={**review, "current_sample_cqs": [
+                *review["current_sample_cqs"],
+                {"question_id": "unknown", "reviewed_revision": "current:1", "ask": False},
+            ]},
+        )
+        assert unknown_current.status_code == 422
+        assert "unknown" in unknown_current.text
+        duplicate_current = await client.post(
+            "/api/threads/thread/publication/prepare",
+            json={**review, "current_sample_cqs": review["current_sample_cqs"] * 2},
+        )
+        assert duplicate_current.status_code == 422
+        assert "duplicate" in duplicate_current.text
         prepared_response = await client.post("/api/threads/thread/publication/prepare", json=review)
         assert prepared_response.status_code == 200, prepared_response.text
         payload = {"expected_revision": 3, "draft_item_id": "draft", "draft_revision": 1,
@@ -132,10 +156,15 @@ async def test_http_prepare_and_publish_rechecks_real_candidate(linked: bool) ->
         assert "imported.ttl" not in git.last_files
         assert "import-shapes.ttl" not in git.last_files
         assert "imported-cqs.json" not in git.last_files
+        receipt = json.loads(git.last_files["publication/receipt.json"])
+        assert receipt["current_sample_expectations"]["known"] == {
+            "reviewed_revision": "current:1", "ask": True, "rows": None,
+        }
+        assert any(key.startswith("proposal:") for key in
+                   receipt["current_sample_expectations"])
         if linked:
             linked_url = "https://linked.test/ontology"
             assert linked_url not in git.last_files
-            receipt = json.loads(git.last_files["publication/receipt.json"])
             assert receipt["linked_dependency_hashes"][linked_url] == digest(
                 inputs.base.modules[-1].content)
             assert linked_url not in receipt["file_hashes"]

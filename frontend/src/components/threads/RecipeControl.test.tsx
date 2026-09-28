@@ -6,6 +6,8 @@ import RecipeControl from "./RecipeControl";
 import { clearThreadWorkspaceMemory, getThreadRecipeSelection, setThreadRecipeSelection } from "../../threads/workspaceMemory";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock("../source/SourceSuggestions", () => ({ __esModule: true, default: ({ children }: any) =>
+  children({ comboboxProps: {}, handleKeyDown: () => {} }) }));
 jest.mock("./WorkflowOverview", () => ({ __esModule: true, default: ({ recipe, onSelect }: any) => {
   const React = require("react");
   return React.createElement("nav", {}, recipe.stages.map((stage: any) =>

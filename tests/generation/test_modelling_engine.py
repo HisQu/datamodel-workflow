@@ -246,6 +246,10 @@ def test_accepted_examples_are_exact_frozen_prepared_inputs() -> None:
         _inputs(examples=(example,), example_selection_reason="accepted_similarity"),
         prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
     )
+    assert "accepted" not in prepared.inputs.model_dump(mode="json")["examples"][0]
+    assert utf8_sha256(prepared.inputs.model_dump_json()) == (
+        "5dd7bb2ab07cbeb24630e540eabbfd30d2cc508b6336aa73664e5700346de978"
+    )
     restored = type(prepared).model_validate_json(prepared.model_dump_json())
     assert restored.inputs.examples == (example,)
     with pytest.raises(ValueError, match="outside prepared project or snapshot"):
@@ -579,12 +583,15 @@ def test_composed_annotation_renders_frozen_accepted_examples() -> None:
         document=example_source.document, source_text=example_source.text,
         accepted_output={
             "section_spans": [[0, len(example_source.text)]],
-            "draft": {"header": [{"type": "Person", "value": "Alice"}], "subentries": []},
+                "draft": {"header": [{"type": "Person", "value": "Alice",
+                                     "start": 0, "end": 5}], "subentries": []},
+                "report": {"valid": True, "issues": []},
         },
         snapshot_sha256=_base().closure_sha256, score=0.9,
     )
     prepared = prepare_modelling(
-        _inputs(annotation_sources=sections, examples=(example,), example_task="annotation"),
+        _inputs(annotation_sources=sections, examples=(example,), example_task="annotation",
+                guidelines="#### Label: Person"),
         prompt_yaml=yaml.safe_dump(prompt), source=SOURCE,
     )
     messages = renderable_modelling_stage_messages(prepared)[0][2]

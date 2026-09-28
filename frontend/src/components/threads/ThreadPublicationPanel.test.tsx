@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ThreadPublicationPanel from "./ThreadPublicationPanel";
 import { PublicationReadiness, Thread } from "../../threads/types";
 
@@ -14,7 +14,28 @@ const thread: Thread = { _id: "t1", task: "datamodel", branch: "main", documents
 const readiness: PublicationReadiness = { expected_head_sha: "a".repeat(40), expected_revision: 7,
   draft_item_id: "draft1", draft_revision: 1, questions: [{ question_id: "q1", question: "Is X?",
     query: "ASK { ?s ?p ?o }", query_kind: "ASK" }], accepted_fixture_ids: [],
+  existing_questions: [],
   required_fixture_question_ids: [], shape_review_status: "requires_explicit_review", blockers: [] };
+
+test("an older thread's readiness cannot appear after switching to a thread with the same revision and draft ID", async () => {
+  let resolveOld!: (value: PublicationReadiness) => void;
+  const oldRequest = new Promise<PublicationReadiness>(resolve => { resolveOld = resolve; });
+  const onReadiness = jest.fn().mockReturnValueOnce(oldRequest).mockResolvedValue({ ...readiness,
+    questions: [{ ...readiness.questions[0], question: "New thread question" }] });
+  const props = { shapeReviewText: "shape source", onReadiness, onPrepare: jest.fn(), onPublish: jest.fn() };
+  const view = render(<ThreadPublicationPanel thread={thread} {...props} />);
+  fireEvent.click(screen.getByText("threads.publicationTitle"));
+  fireEvent.click(screen.getByRole("button", { name: "threads.publicationCheck" }));
+  expect(onReadiness).toHaveBeenCalledTimes(1);
+
+  view.rerender(<ThreadPublicationPanel thread={{ ...thread, _id: "t2" }} {...props} />);
+  fireEvent.click(screen.getByRole("button", { name: "threads.publicationCheck" }));
+  expect(await screen.findByText("New thread question")).toBeTruthy();
+  await act(async () => resolveOld({ ...readiness,
+    questions: [{ ...readiness.questions[0], question: "Old thread question" }] }));
+  expect(screen.queryByText("Old thread question")).toBeNull();
+  expect(screen.getByText("New thread question")).toBeTruthy();
+});
 
 test("changing a reviewed answer invalidates the prepared publication acknowledgement", async () => {
   const onReadiness = jest.fn().mockResolvedValue(readiness);
@@ -72,4 +93,39 @@ test("reviewer can explicitly approve zero SELECT rows, including on an accepted
     reviewed_revision: expect.stringMatching(/^review_/), rows: [] });
   expect(onPrepare.mock.calls[0][0].reviewed_fixture_cqs[0]).toEqual({ fixture_id: "fixture1", question_id: "q1",
     reviewed_revision: expect.stringMatching(/^review_/), rows: [] });
+});
+
+test("existing catalogue questions require separate current-sample reviews", async () => {
+  const onPrepare = jest.fn().mockResolvedValue({ candidate_sha256: "c".repeat(64),
+    acknowledgement_sha256: "d".repeat(64), expected_head_sha: readiness.expected_head_sha,
+    source_and_output_hashes: {}, owned_source_review: {}, report: {} });
+  render(<ThreadPublicationPanel thread={thread} shapeReviewText="shape source" onReadiness={async () => ({
+    ...readiness, existing_questions: [
+      { question_id: "known-ask", question: "Earlier ASK?", query: "ASK { ?s ?p ?o }", query_kind: "ASK" },
+      { question_id: "known-select", question: "Earlier rows?", query: "SELECT ?s WHERE { ?s ?p ?o }",
+        query_kind: "SELECT", variables: ["s"] },
+    ],
+  })} onPrepare={onPrepare} onPublish={jest.fn()} />);
+  fireEvent.click(screen.getByText("threads.publicationTitle"));
+  fireEvent.click(screen.getByRole("button", { name: "threads.publicationCheck" }));
+  await screen.findByText("Earlier ASK?");
+  fireEvent.change(screen.getAllByLabelText("threads.reviewedAnswer")[0], { target: { value: "true" } });
+  fireEvent.click(screen.getAllByRole("button", { name: "threads.confirmReviewedAnswer" })[0]);
+  fireEvent.click(screen.getByText("threads.currentSampleReview"));
+  fireEvent.change(screen.getAllByLabelText("threads.reviewedAnswer")[1], { target: { value: "false" } });
+  fireEvent.click(screen.getAllByRole("button", { name: "threads.confirmReviewedAnswer" })[0]);
+  fireEvent.change(screen.getByLabelText("threads.selectOutcome"), { target: { value: "empty" } });
+  fireEvent.click(screen.getByRole("button", { name: "threads.confirmReviewedAnswer" }));
+  fireEvent.click(screen.getByText("threads.proposedShapes"));
+  fireEvent.click(screen.getByLabelText("threads.confirmShapeReview"));
+  fireEvent.click(screen.getByRole("button", { name: "threads.preparePublication" }));
+  await waitFor(() => expect(onPrepare).toHaveBeenCalledTimes(1));
+  expect(onPrepare.mock.calls[0][0].reviewed_cqs[0].question_id).toBe("q1");
+  expect(onPrepare.mock.calls[0][0].current_sample_cqs).toEqual([
+    { question_id: "known-ask", reviewed_revision: expect.stringMatching(/^review_/), ask: false },
+    { question_id: "known-select", reviewed_revision: expect.stringMatching(/^review_/), rows: [] },
+  ]);
+  await screen.findByText("threads.publicationChecks");
+  fireEvent.change(screen.getAllByLabelText("threads.reviewedAnswer")[1], { target: { value: "true" } });
+  expect(screen.queryByText("threads.publicationChecks")).toBeNull();
 });

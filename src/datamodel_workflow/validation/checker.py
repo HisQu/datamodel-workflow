@@ -13,7 +13,7 @@ from .cq import evaluate_cq
 from .derive import derive_shape_suggestions
 from .graph_policy import named_subclass_links
 from .identity import report_identity, tool_versions
-from .models import RegressionResult, SectionResult, ValidationInput, ValidationReport
+from .models import RegressionResult, SectionResult, ValidationInput, ValidationReport, applicable_cqs
 from .rdf import (
     check_shape_union,
     coverage_result,
@@ -67,6 +67,16 @@ def _catalogue(
     ):
         issues.append("released shapes need origin and review revision")
     cq_ids = {cq.cq_id for cq in value.cqs}
+    if value.current_sample_expectations is not None:
+        required = {cq.cq_id for cq in applicable_cqs(value)}
+        supplied = set(value.current_sample_expectations)
+        for cq_id in sorted(required - supplied):
+            issues.append(f"{cq_id}: missing reviewed current-sample outcome")
+        for cq_id in sorted(supplied - required):
+            issues.append(f"{cq_id}: current-sample outcome is not applicable")
+        for cq_id, expected in value.current_sample_expectations.items():
+            if not expected.reviewed_revision.strip():
+                issues.append(f"{cq_id}: current-sample outcome lacks review revision")
     for fixture in value.accepted_examples:
         if not fixture.fixture_id.strip() or not fixture.reviewed_revision.strip():
             issues.append("accepted example lacks identity or review revision")
@@ -79,12 +89,8 @@ def _catalogue(
                     f"{fixture.fixture_id}: invalid reviewed CQ expectation {cq_id}"
                 )
         if value.policy.require_reviewed:
-            for cq in value.cqs:
-                if (
-                    cq.scope == value.policy.scope
-                    and cq.not_applicable_reason is None
-                    and cq.cq_id not in fixture.expected_by_cq
-                ):
+            for cq in applicable_cqs(value):
+                if cq.cq_id not in fixture.expected_by_cq:
                     issues.append(
                         f"{fixture.fixture_id}: missing applicable reviewed outcome for {cq.cq_id}"
                     )
@@ -195,7 +201,10 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
     cq_results = []
     references: set[str] = set()
     for cq in value.cqs:
-        result, cq_refs = evaluate_cq(cq, data, policy)
+        current_expected = value.current_sample_expectations
+        checked_cq = (replace(cq, expected=current_expected.get(cq.cq_id))
+                      if current_expected is not None else cq)
+        result, cq_refs = evaluate_cq(checked_cq, data, policy)
         cq_results.append(result)
         references.update(cq_refs)
     regressions: list[RegressionResult] = []

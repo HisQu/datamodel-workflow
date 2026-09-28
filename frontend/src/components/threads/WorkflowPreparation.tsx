@@ -7,6 +7,7 @@ import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_SELECT_CLASS } from "../ui/formStyles";
 import GenerationModelPicker from "./GenerationModelPicker";
 import SelectedCQEvidence from "./SelectedCQEvidence";
+import { briefDocumentRevision } from "../../types/documentRef";
 
 const exampleReasonKeys: Record<string, string> = {
   no_accepted_examples_requested: "workflowExampleNotRequested",
@@ -28,12 +29,13 @@ interface Props {
   disabled: boolean;
   requestKey: string;
   contextOptions?: ThreadCapabilities["context_options"];
+  explicitExampleMax?: number | null;
   onPreview: (selection: ModelSelection, choice?: WorkflowContextChoice) => Promise<WorkflowPreview>;
   onRun: (selection: ModelSelection, choice: WorkflowContextChoice | undefined, preparedSha: string) => Promise<void>;
 }
 
 export default function WorkflowPreparation({ api, ownerId, useCase, selectId, buttonLabel, busy, disabled,
-  requestKey, contextOptions, onPreview, onRun }: Props) {
+  requestKey, contextOptions, explicitExampleMax, onPreview, onRun }: Props) {
   const { t } = useTranslation();
   const [choice, setChoice] = useState<WorkflowContextChoice | undefined>(() => contextOptions ? {
     knowledge_mode: contextOptions.default_knowledge_mode,
@@ -55,7 +57,8 @@ export default function WorkflowPreparation({ api, ownerId, useCase, selectId, b
   const [error, setError] = useState<string | null>(null);
   const serial = useRef(0);
   const currentKey = useRef("");
-  currentKey.current = JSON.stringify([requestKey, choice]);
+  const effectiveChoice = explicitExampleMax && choice ? { ...choice, example_count: null } : choice;
+  currentKey.current = JSON.stringify([requestKey, effectiveChoice]);
   const invalidate = () => { serial.current += 1; setPrepared(null); setError(null); setLoading(false); };
   useEffect(() => { invalidate(); return () => { serial.current += 1; }; }, [requestKey]);
   const changeChoice = (next: WorkflowContextChoice) => { invalidate(); setChoice(next); };
@@ -65,7 +68,7 @@ export default function WorkflowPreparation({ api, ownerId, useCase, selectId, b
     const attempt = ++serial.current;
     setLoading(true); setError(null); setPrepared(null);
     try {
-      const result = await onPreview(selection, choice);
+      const result = await onPreview(selection, effectiveChoice);
       if (serial.current === attempt && key === keyFor(selection)) setPrepared({ key, requestKey: currentKey.current, preview: result });
     } catch (cause) {
       if (serial.current === attempt) setError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
@@ -74,12 +77,14 @@ export default function WorkflowPreparation({ api, ownerId, useCase, selectId, b
   const run = async (selection: ModelSelection) => {
     const current = prepared?.key === keyFor(selection) ? prepared.preview : null;
     if (!current) return;
-    await onRun(selection, choice, current.prepared_input_sha256);
+    await onRun(selection, effectiveChoice, current.prepared_input_sha256);
   };
   const exampleReason = prepared?.preview.example_selection_reason;
   const exampleNote = exampleReason && !["selected", "accepted_similarity", "disabled_by_context_choice"].includes(exampleReason) ?
     Array.from(new Set(exampleReason.split(";").map(reason => reason.trim())))
       .map(reason => t(`threads.${exampleReasonKeys[reason] ?? "workflowExampleUnavailable"}`)).join(" · ") : null;
+  const view = prepared?.preview;
+  const promptSource = view?.prompt.source;
   return <div className="threads-generation">
     {contextOptions && <details className="threads-model-detail">
       <summary>{t("threads.workflowContext")}</summary>
@@ -88,13 +93,14 @@ export default function WorkflowPreparation({ api, ownerId, useCase, selectId, b
         disabled={busy || loading} onChange={event => changeChoice({ ...choice!, knowledge_mode: event.target.value as "full" | "ranked" })}>
         {contextOptions.knowledge_modes.map(mode => <option key={mode} value={mode}>{t(`threads.workflowKnowledge.${mode}`)}</option>)}
       </select>
+      {explicitExampleMax ? <p className="threads-hint">{t("threads.workflowExamplesInRecipe", { count: explicitExampleMax })}</p> : <>
       <label htmlFor={`${selectId}-examples`}>{t("threads.workflowExamples")}</label>
       <input id={`${selectId}-examples`} className={FORM_CONTROL_CLASS} type="number" min={0}
         max={contextOptions.max_example_count} value={choice?.example_count ?? ""}
         placeholder={t("threads.workflowExamplesAutomatic")}
         disabled={busy || loading} onChange={event => changeChoice({ ...choice!,
           example_count: event.target.value === "" ? null : Math.max(0,
-            Math.min(contextOptions.max_example_count, Number(event.target.value))) })} />
+            Math.min(contextOptions.max_example_count, Number(event.target.value))) })} /></>}
       {useCase === "ontology" && contextOptions.interpretation_allowed && <label><input type="checkbox" checked={Boolean(choice?.interpretation_allowed)}
         disabled={busy || loading} onChange={event => changeChoice({ ...choice!, interpretation_allowed: event.target.checked })} />
         {t("threads.workflowInterpretation")}</label>}
@@ -115,9 +121,36 @@ export default function WorkflowPreparation({ api, ownerId, useCase, selectId, b
       <p>{t("threads.workflowPromptPin", { id: prepared.preview.prompt.set_id,
         revision: String(prepared.preview.prompt.source.commit_sha ?? "").slice(0, 8) })}</p>
       <p>{t("threads.workflowSources")}: {prepared.preview.sources.map(source => source.document_id).join(", ")}</p>
-      <p>{t("threads.workflowExamplesSelected")}: {prepared.preview.examples.map(source => source.document_id).join(", ") || "0"}</p>
+      {!!prepared.preview.materials?.length && <p>{t("threads.workflowPinnedMaterials")}: {prepared.preview.materials.map(item =>
+        `${item.alias} · ${item.document.document_id} ${briefDocumentRevision(item.document.revision)}`).join(", ")}</p>}
+      <p>{t("threads.workflowExamplesSummary", { actual: prepared.preview.example_actual_count ?? prepared.preview.examples.length,
+        requested: prepared.preview.example_requested_count ?? "–" })}</p>
       {prepared.preview.selected_cqs && <SelectedCQEvidence selection={prepared.preview.selected_cqs} />}
       {exampleNote && <p className="threads-hint">{exampleNote}</p>}
+      {!!prepared.preview.example_selection_warnings?.length && <ul className="threads-hint">
+        {prepared.preview.example_selection_warnings.map((warning, index) => <li key={index}>{warning}</li>)}
+      </ul>}
+      <details><summary>{t("threads.workflowExactProvenance")}</summary>
+        <p>{t("threads.workflowExactPromptSource")}: <code className="break-all">
+          {String(promptSource?.repository ?? "")} / {String(promptSource?.path ?? "")} @ {String(promptSource?.commit_sha ?? "")}</code></p>
+        <p>{t("threads.workflowExactPromptHash")}: <code className="break-all">{view?.prompt.sha256}</code></p>
+        {!!prepared.preview.materials?.length && <div><strong>{t("threads.workflowPinnedMaterials")}</strong>
+          <ul>{prepared.preview.materials.map(item => <li key={item.alias}>
+            {item.alias} · {item.document.document_id} · {t(`threads.workflowMaterialRole.${item.role}`)}
+            <details><summary>{t("threads.workflowExactReference")}</summary>
+              <code className="break-all">{JSON.stringify(item.document)}</code>
+              <code className="block break-all">{item.source_id}</code>
+            </details>
+          </li>)}</ul></div>}
+        {!!prepared.preview.example_sources?.length && <div><strong>{t("threads.workflowAcceptedProvenance")}</strong>
+          <ul>{prepared.preview.example_sources.map((item, index) => <li key={`${item.document.document_id}:${index}`}>
+            {item.document.document_id} · {briefDocumentRevision(item.document.revision)}
+            {item.accepted && ` · ${t("threads.workflowAcceptedRevision", { revision: item.accepted.revision })}`}
+            <details><summary>{t("threads.workflowExactReference")}</summary>
+              <code className="break-all">{JSON.stringify(item)}</code>
+            </details>
+          </li>)}</ul></div>}
+      </details>
       {prepared.preview.stages.map(stage => <details className="threads-model-detail" key={`${stage.stage_id}:${stage.source_id ?? ""}`}>
         <summary>{stage.stage_id}{stage.source_id ? ` · ${stage.source_id}` : ""} · {stage.status === "ready" ?
           t("threads.workflowReadyStage") : t("threads.workflowPendingStage")}</summary>

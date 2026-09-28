@@ -9,6 +9,7 @@ from src.datamodel_workflow.generation.prompts import (
     parse_prompt_set,
 )
 from src.datamodel_workflow.generation.starters import build_starters
+from tests.support.modelling import source_document
 
 
 def _source(commit: str, path: str) -> PromptSource:
@@ -83,3 +84,34 @@ def test_missing_annotation_still_supplies_modern_starter() -> None:
 def test_older_prompt_serialization_omits_descriptive_based_on() -> None:
     original = parse_prompt_set(bundled_modelling_prompt())
     assert "based_on" not in original.model_dump(mode="json")
+
+
+def test_v2_installed_blocks_expand_and_exact_material_survives_starter_copy() -> None:
+    reference = source_document("archive", "Old reference.").document
+    modelling = yaml.safe_load(bundled_modelling_prompt())
+    modelling["schema_version"] = 2
+    modelling["blocks"] = {"shared_context": "{intent}\n{sources}"}
+    modelling["materials"] = {"archive": reference.model_dump(mode="json")}
+    plan_user = modelling["stages"][0]["messages"][1]
+    plan_user["template"] += "\n{block.shared_context}\n{material.archive}"
+    model_stage = modelling["stages"][1]
+    model_stage.pop("depends_on")
+    model_stage["inputs"] = {"plan": "plan"}
+    model_stage["messages"][1]["template"] = model_stage["messages"][1]["template"].replace(
+        "{stage.plan.output}", "{input.plan}",
+    )
+    ner = yaml.safe_load(bundled_annotation_prompt())
+    ner["schema_version"] = 2
+    ner["blocks"] = {"ner_intent": "{intent}"}
+    ner["stages"][0]["messages"][1]["template"] += "\n{block.ner_intent}"
+
+    combined, modern, *_ = build_starters(
+        _source("b", "opa.yaml"), yaml.safe_dump(modelling),
+        (_source("a", "ner.yaml"), yaml.safe_dump(ner)),
+    )
+    for starter in (combined, modern):
+        assert starter.prompt_set.materials == {"archive": reference}
+        assert starter.prompt_set.blocks == {}
+        assert all("{block." not in message.template
+                   for stage in starter.prompt_set.stages for message in stage.messages)
+    assert "{intent}\n{sources}" in combined.prompt_set.stages[1].messages[1].template

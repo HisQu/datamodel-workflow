@@ -395,7 +395,15 @@ export interface WorkflowPreview {
   prompt: { source: Record<string, unknown>; sha256: string; set_id: string };
   selection: Record<string, unknown>;
   sources: DocumentRef[];
+  reference_materials?: DocumentRef[];
+  materials?: Array<{ alias: string; document: DocumentRef; source_id: string; role: "primary" | "reference" }>;
   examples: DocumentRef[];
+  example_requested_count?: number | null;
+  example_actual_count?: number;
+  example_sources?: Array<{ document: DocumentRef; accepted: {
+    revision: number; thread_id: string; attempt_id: string; draft_item_id: string;
+    draft_revision: number; operation_id: string } | null; accepted_output_sha256: string }>;
+  example_selection_warnings?: string[];
   example_selection_reason: string | null;
   context: { identity_sha256: string | null; knowledge_mode: "full" | "ranked"; interpretation_allowed: boolean | null };
   selected_cqs?: SelectedCQPreview;
@@ -448,6 +456,7 @@ export interface PublicationReadiness {
   questions: Array<{ question_id: string; question: string; query: string; query_kind: "ASK" | "SELECT" | "unsupported";
     scope?: string;
     variables?: string[]; observed_rows?: Array<Record<string, RdfTerm>> }>;
+  existing_questions: PublicationReadiness["questions"];
   accepted_fixture_ids: string[];
   required_fixture_question_ids: string[];
   shape_review_status: string;
@@ -477,6 +486,7 @@ export interface PreparePublicationRequest {
   expected_head_sha: string;
   shapes_review_revision: string;
   reviewed_cqs: Array<ReviewedAsk | ReviewedSelect>;
+  current_sample_cqs: Array<ReviewedAsk | ReviewedSelect>;
   reviewed_fixture_cqs: ReviewedFixtureCQ[];
 }
 

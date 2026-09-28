@@ -22,7 +22,7 @@ interface Props {
   savedThread?: Thread | null;
   busy: boolean;
   generationReady: boolean;
-  workflow?: { recipe: PersonalRecipeChoice | null; pending: boolean };
+  workflow?: { recipe: PersonalRecipeChoice | null; pending: boolean; explicitExampleMax?: number | null };
   contextOptions?: ThreadCapabilities["context_options"];
 }
 
@@ -81,9 +81,9 @@ export default function ThreadComposer({ api, ownerId = null, documentId, onSave
       {!generationReady && <p className="threads-notice">{t("threads.generationUnavailable")}</p>}
       {generationReady && workflow && <WorkflowPreparation api={api} useCase="ner" ownerId={ownerId} selectId="threads-model"
         buttonLabel={t("threads.generateNow")} busy={busy} disabled={workflow.pending}
-        contextOptions={contextOptions}
+        contextOptions={contextOptions} explicitExampleMax={workflow.explicitExampleMax}
         requestKey={JSON.stringify([savedThread._id, savedThread.revision, targetDocumentId,
-          workflow.recipe, workflow.pending])}
+          workflow.recipe, workflow.pending, workflow.explicitExampleMax])}
         onPreview={(selection, choice) => createThreadApi(api).annotationPreview(savedThread._id, {
           expected_revision: savedThread.revision, target_document_id: targetDocumentId, selection,
           ...(workflow.recipe ? { personal_prompt: workflow.recipe } : {}),

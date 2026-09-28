@@ -93,9 +93,9 @@ The latest clean full offline run had **1,107 passed**, with 242 integration tes
 deselected. Full integration had **242 passed**, including Fuseki. Full frontend
 had **305 passed**, followed by 45 focused presentation tests; TypeScript, lint
 and the production build passed. The earlier [report and source browser trial](RefactorLocalAcceptance.md#offline-verification-cited-assessment-and-reviewed-source-segments)
-used 9/9 scripted replies and no paid calls. The later human-gate trial used
-6/6 scripted replies and no paid calls; a separate fictional installed scan
-proved reasoned keep/exclude decisions and a stale-preview rejection. Historian
+used 9/9 scripted replies and no paid calls. The later [human-gate and absence browser trial](RefactorLocalAcceptance.md#paused-workflow-review-and-installed-source-absence-decisions) used
+6/6 scripted replies and no paid calls; its fictional installed scan proved
+reasoned keep/exclude decisions and a stale-preview rejection. Historian
 quality and release remain separate.
 
 The earlier live local import trial captured seven fictional records in three pages through HTTP and the background worker. All stayed invisible until explicit activation; replay preserved the receipt, source pins and corpus version. The [WP27 local guide](workpackage27/LocalAcceptance.md) separates that capture from the newer missing-row browser decision trial, a full original-Mongo scan and production credentials. Real-provider design work remains in the [WP11 execution note](workpackage11/RealCoreReview.md).

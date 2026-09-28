@@ -17,7 +17,11 @@ from datamodel_workflow.publishing import core as publishing
 from datamodel_workflow.validation import run_check
 from datamodel_workflow.validation.identity import digest, report_identity
 from datamodel_workflow.validation.models import (
+    CQResult,
+    CompetencyQuestion,
+    ExpectedAnswer,
     RdfInput,
+    RegressionFixture,
     SectionResult,
     ValidationInput,
     ValidationPolicy,
@@ -52,6 +56,33 @@ def good_report() -> ValidationReport:
     skipped = SectionResult("skipped", "optional")
     return ValidationReport("b" * 64, {}, passed, passed, passed, passed,
                             passed, (), skipped)
+
+
+def test_publication_gate_requires_only_applicable_current_sample_checks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    value = candidate()
+    applicable = CompetencyQuestion("current", "Current?", "human", "review:1",
+                                    "own", "document", "ASK { ?s ?p ?o }")
+    inapplicable = replace(applicable, cq_id="retired", query=None,
+                           not_applicable_reason="category retired",
+                           applicability_review_revision="scope:1")
+    outside = replace(applicable, cq_id="corpus", scope="corpus")
+    value = replace(value, validation=replace(
+        value.validation, cqs=(applicable, inapplicable, outside)))
+    passed = SectionResult("passed", "checked")
+    skipped = SectionResult("skipped", "reviewed outside current sample")
+    report = replace(good_report(), cqs=(
+        CQResult("current", passed, passed),
+        CQResult("retired", skipped, skipped),
+        CQResult("corpus", skipped, skipped),
+    ))
+    monkeypatch.setattr(publishing, "run_check", lambda _: report)
+    assert check_candidate(value).report.cqs == report.cqs
+    monkeypatch.setattr(publishing, "run_check", lambda _: replace(
+        report, cqs=(CQResult("current", passed, skipped), *report.cqs[1:])))
+    with pytest.raises(ValueError, match="explicit review"):
+        check_candidate(value)
 
 
 
@@ -266,3 +297,39 @@ def test_real_checker_accepts_exact_owned_candidate_and_preserved_imports(
         check_candidate(replace(proposed, validation=replace(
             proposed.validation,
             policy=replace(proposed.validation.policy, max_seconds=0.001))))
+
+
+def test_current_sample_false_answer_can_release_without_changing_base_catalogue(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.undo()
+    proposed, _ = real_release_bundle()
+    validation = proposed.validation
+    empty = b""
+    fixture_abox = validation.abox
+    reviews = {cq.cq_id: ExpectedAnswer("current:1", ask=False)
+               for cq in validation.cqs}
+    fixture = RegressionFixture(
+        "accepted-person", RdfInput("accepted.ttl", fixture_abox.content,
+                                     fixture_abox.sha256), "fixture:1",
+        {cq.cq_id: ExpectedAnswer("fixture:1", ask=True) for cq in validation.cqs},
+    )
+    revised = replace(validation,
+                      abox=RdfInput("abox.ttl", empty, digest(empty)),
+                      current_sample_expectations=reviews,
+                      accepted_examples=(fixture,))
+    evidence = check_candidate(replace(proposed, validation=revised))
+    assert evidence.report.catalogue.status == "passed"
+    assert all(cq.comparison.status == "passed" for cq in evidence.report.cqs)
+    assert all(cq.comparison.status == "passed"
+               for cq in evidence.report.regressions[0].cqs)
+    assert json.loads(evidence.receipt)["current_sample_expectations"]["known"] == {
+        "reviewed_revision": "current:1", "ask": False, "rows": None,
+    }
+    catalogue = json.loads(proposed.source_files["own-cqs.json"])
+    assert catalogue["cqs"][0]["expected"]["ask"] is True
+    with pytest.raises(ValueError, match="cq:known"):
+        check_candidate(replace(proposed, validation=replace(
+            revised, current_sample_expectations={
+                **reviews, "known": ExpectedAnswer("current:2", ask=True),
+            })))

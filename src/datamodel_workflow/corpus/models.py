@@ -66,3 +66,7 @@ class SourceConflict(RuntimeError):
         super().__init__(message)
         self.current = current
         self.candidate = candidate
+
+
+class CorpusReadAccessDenied(RuntimeError):
+    """The current installation no longer permits this owner to read run sources."""

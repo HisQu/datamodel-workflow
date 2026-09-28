@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import Protocol
 
 from pydantic import TypeAdapter
@@ -15,7 +15,7 @@ from ..datamodel_snapshots.models import SnapshotManifest
 from ..projects.context import SourcePath
 from ..validation import ValidationInput, run_check
 from ..validation.identity import candidate_tree_identity, digest
-from ..validation.models import ValidationReport
+from ..validation.models import ValidationReport, applicable_cqs
 
 identity = json_sha256
 
@@ -121,8 +121,9 @@ def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
         failures += [f"regression:{item.fixture_id}" for item in report.regressions
                      if item.shacl.status in {"failed", "unavailable"}]
         raise ValueError("publication checks failed: " + ", ".join(failures))
+    applicable_ids = {cq.cq_id for cq in applicable_cqs(candidate.validation)}
     if any(cq.execution.status != "passed" or cq.comparison.status != "passed"
-           for cq in report.cqs):
+           for cq in report.cqs if cq.cq_id in applicable_ids):
         raise ValueError("all published CQ expected answers need explicit review")
     if any(item.shacl.status != "passed" or any(
         cq.execution.status != "passed" or cq.comparison.status != "passed"
@@ -141,6 +142,10 @@ def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
     receipt = json.dumps({"schema_version": 1, "source_sha256": source_hash,
                           "candidate_sha256": candidate_hash,
                           "report_sha256": report.report_sha256,
+                          **({"current_sample_expectations": {
+                              cq_id: asdict(answer) for cq_id, answer in sorted(
+                                  candidate.validation.current_sample_expectations.items())
+                          }} if candidate.validation.current_sample_expectations is not None else {}),
                           "input_hashes": report.input_hashes,
                           "linked_dependency_hashes": linked_hashes,
                           "tool_versions": report.tool_versions,

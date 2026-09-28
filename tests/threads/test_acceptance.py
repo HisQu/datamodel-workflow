@@ -83,7 +83,9 @@ async def test_accepted_result_retains_example_and_context_provenance(disposable
     })
     await service.accept(command("t1", first, operation_id="with-context"))
     accepted = await service.accepted_only(accepted_scope(first))
-    assert accepted["content"] == {"labels": ["Person"]}
+    assert accepted["content"] == {}
+    raw_slot = await service.slots.find_one({"scope.document.document_id": first.document_id})
+    assert raw_slot["current"]["content"] == {"labels": ["Person"]}
     assert accepted["provenance"]["context_identity_sha256"] == "d" * 64
     assert accepted["provenance"]["example_documents"] == [example.model_dump(mode="json")]
     assert accepted["provenance"]["snapshot"]["closure_sha256"] == "b" * 64

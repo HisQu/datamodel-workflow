@@ -21,7 +21,8 @@ from ..threads.repository import MongoDocument, ThreadConflict
 
 
 def thread_scope_dependency(
-    *, project_id: str, corpus_policy: CorpusPolicy | None = None,
+    *, project_id: str,
+    corpus_policy: CorpusPolicy | Callable[[str], bool] | None = None,
 ) -> Callable[..., ThreadScope]:
     """Authorize the whole thread HTTP boundary before any route source I/O."""
 
@@ -29,7 +30,10 @@ def thread_scope_dependency(
         if not user.get("_id"):
             raise HTTPException(401, "Authentication required")
         owner_id = str(user["_id"])
-        if corpus_policy is not None and not corpus_policy.allows_read(owner_id):
+        if (corpus_policy is not None and not (
+            corpus_policy(owner_id) if callable(corpus_policy)
+            else corpus_policy.allows_read(owner_id)
+        )):
             raise HTTPException(403, "Corpus read access denied")
         return ThreadScope(project_id=project_id, owner_id=owner_id)
 

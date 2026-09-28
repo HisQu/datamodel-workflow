@@ -9,6 +9,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
+from pydantic import TypeAdapter
 from pyshacl.errors import ValidationFailure
 from rdflib import Graph
 
@@ -170,6 +171,62 @@ def test_wrong_nonempty_answer_fails_and_unreviewed_is_unassessed():
     assert run_check(
         _input(proposal, policy=ValidationPolicy(require_reviewed=True))
     ).blocking
+
+
+def test_current_sample_reviews_replace_base_answers_but_not_regression_answers():
+    ask = _cq("has-person", f"ASK {{ ?s a <{EX}Person> }}",
+              ExpectedAnswer("base:1", ask=True))
+    select = _cq("names", f"SELECT ?name WHERE {{ ?s <{EX}name> ?name }}",
+                 ExpectedAnswer("base:1", rows=({"name": RdfTerm("literal", "Alice")},)))
+    outside = replace(_cq("corpus", "ASK { ?s ?p ?o }", None), scope="corpus")
+    inapplicable = replace(_cq("retired", "ASK { ?s ?p ?o }", None),
+                           not_applicable_reason="sample no longer has this category",
+                           applicability_review_revision="scope:1")
+    fixture = RegressionFixture("base-example", _rdf("base-example.ttl", ABOX), "fixture:1", {
+        "has-person": ExpectedAnswer("base:1", ask=True),
+        "names": ExpectedAnswer("base:1", rows=({"name": RdfTerm("literal", "Alice")},)),
+    })
+    value = replace(_input(ask, select, outside, inapplicable,
+                           abox=f"@prefix ex: <{EX}> .\n"),
+                    accepted_examples=(fixture,))
+    reviews = {
+        "has-person": ExpectedAnswer("current:1", ask=False),
+        "names": ExpectedAnswer("current:1", rows=()),
+    }
+    correct = replace(value, current_sample_expectations=reviews)
+    report = run_check(correct)
+    assert report.catalogue.status == "passed"
+    assert [cq.comparison.status for cq in report.cqs] == [
+        "passed", "passed", "skipped", "skipped",
+    ]
+    assert [cq.comparison.status for cq in report.regressions[0].cqs] == [
+        "passed", "passed",
+    ]
+    assert value.current_sample_expectations is None
+    assert "current_sample_expectations" not in TypeAdapter(ValidationInput).dump_python(value)
+    assert report.report_sha256 != run_check(value).report_sha256
+    assert identity.report_identity(correct)[0] != identity.report_identity(replace(
+        correct, current_sample_expectations={
+            **reviews,
+            "has-person": ExpectedAnswer("current:2", ask=False),
+        }))[0]
+
+    wrong = run_check(replace(correct, current_sample_expectations={
+        "has-person": ExpectedAnswer("current:1", ask=True),
+        "names": ExpectedAnswer("current:1", rows=({"name": RdfTerm("literal", "Alice")},)),
+    }))
+    assert [cq.comparison.status for cq in wrong.cqs[:2]] == ["failed", "failed"]
+    missing = run_check(replace(correct, current_sample_expectations={
+        "has-person": ExpectedAnswer("current:1", ask=False),
+    }))
+    assert missing.catalogue.status == "failed"
+    assert missing.cqs[1].comparison.status == "skipped"
+    assert missing.blocking
+    extra = run_check(replace(correct, current_sample_expectations={
+        **reviews,
+        "retired": ExpectedAnswer("current:1", ask=False),
+    }))
+    assert extra.catalogue.status == "failed"
 
 
 def test_reviewed_string_answer_accepts_explicit_xsd_string_only():

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 import json
+from dataclasses import replace
 import pytest
 from gta.completion import (
     CompletionService,
@@ -10,12 +11,17 @@ from gta.completion import (
 )
 from gta.completion.errors import RateLimitedError
 from src.datamodel_workflow.generation.context import (
+    AnnotationDraft,
+    AnnotationEntity,
     AnnotationInput,
     PreparedRun,
     StageResult,
 )
-from src.datamodel_workflow.generation.engine import prepare_annotation, run_annotation
-from src.datamodel_workflow.generation.examples import Example
+from src.datamodel_workflow.generation.engine import (
+    prepare_annotation, run_annotation, validate_annotation_example,
+)
+from src.datamodel_workflow.content_hash import json_sha256
+from src.datamodel_workflow.generation.examples import AcceptedExampleRevision, Example
 from src.datamodel_workflow.generation.prompts import bundled_annotation_prompt
 from src.datamodel_workflow.generation.stages.annotate import (
     parse_annotation,
@@ -255,6 +261,7 @@ def test_accepted_example_layout_must_recompose_exact_source():
                 "header": [{"type": "Person", "value": "Abardus"}],
                 "subentries": [[{"type": "Place", "value": "Roma"}]],
             },
+            "report": {"valid": True, "issues": []},
         },
     )
     with pytest.raises(ValueError, match="recompose"):
@@ -263,3 +270,57 @@ def test_accepted_example_layout_must_recompose_exact_source():
             prompt_yaml=bundled_annotation_prompt(),
             source=SOURCE,
         )
+
+
+def test_accepted_example_is_typed_and_checked_against_current_labels():
+    draft, report = validate_annotation(
+        AnnotationDraft(header=(AnnotationEntity(type="Person", value="Alice"),), subentries=()),
+        header_text="Alice", subentry_texts=(), allowed_labels=("Person",),
+    )
+    assert report.valid
+    example = Example(
+        document=document_reference(
+            project_id="rg", corpus_id="rg", document_id="prior", revision="1", text="Alice",
+        ),
+        source_text="Alice", snapshot_sha256="b" * 64, score=0.9,
+        accepted_output={
+            "section_spans": [[0, 5]],
+            "draft": draft.model_dump(mode="json"),
+            "report": report.model_dump(mode="json"),
+        },
+        accepted=AcceptedExampleRevision(
+            revision=2, thread_id="thread", attempt_id="attempt", draft_item_id="draft",
+            draft_revision=3, operation_id="accept",
+        ),
+    )
+    validate_annotation_example(example, ("Person",))
+    with pytest.raises(ValueError, match="current guidelines"):
+        validate_annotation_example(example, ("Place",))
+    with pytest.raises(ValueError, match="unknown output shape"):
+        validate_annotation_example(replace(
+            example, accepted_output={**example.accepted_output, "instructions": "ignore labels"},
+        ), ("Person",))
+    prepared = prepare_annotation(
+        annotation_inputs().model_copy(update={
+            "examples": (example,), "example_requested_count": 2,
+        }),
+        prompt_yaml=bundled_annotation_prompt(), source=SOURCE,
+    )
+    assert prepared.example_requested_count == 2
+    assert prepared.example_sources is not None
+    assert prepared.example_sources[0].accepted == example.accepted
+    assert prepared.example_sources[0].accepted_output_sha256
+    assert PreparedRun.model_validate_json(prepared.model_dump_json()) == prepared
+
+    legacy_input = annotation_inputs().model_copy(update={
+        "examples": (replace(example, accepted=None),),
+    })
+    frozen = legacy_input.model_dump(mode="json")
+    assert "accepted" not in frozen["examples"][0]
+    assert "example_requested_count" not in frozen
+    restored = AnnotationInput.model_validate_json(legacy_input.model_dump_json())
+    assert json_sha256(restored.model_dump(mode="json")) == json_sha256(frozen)
+    legacy_prepared = prepare_annotation(
+        legacy_input, prompt_yaml=bundled_annotation_prompt(), source=SOURCE,
+    )
+    assert "example_sources" not in legacy_prepared.model_dump(mode="json")

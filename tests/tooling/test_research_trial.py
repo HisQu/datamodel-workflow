@@ -9,10 +9,12 @@ from pathlib import Path
 from threading import Thread
 
 import pytest
+import yaml
 
 from scripts.research_trial import __main__ as research_trial
 from scripts.research_trial import provider as research_trial_provider
 from src.datamodel_workflow.content_hash import utf8_sha256
+from src.datamodel_workflow.generation.examples import document_vector_id, load_document_index
 from src.datamodel_workflow.runtime.inputs import source_document
 from src.datamodel_workflow.text_references import document_reference
 
@@ -36,11 +38,13 @@ def running_provider(cursor: Path):
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
 
-    def call(content: str):
+    def call(content: str | list[dict[str, str]]):
+        messages = ([{"role": "user", "content": content}]
+                    if isinstance(content, str) else content)
         connection = HTTPConnection("127.0.0.1", server.server_port, timeout=2)
         connection.request("POST", "/v1/chat/completions", body=json.dumps({
             "model": research_trial_provider.MODEL,
-            "messages": [{"role": "user", "content": content}],
+            "messages": messages,
         }), headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
         response = connection.getresponse()
         result = response.status, json.loads(response.read())
@@ -77,6 +81,81 @@ def test_trial_environments_are_isolated_and_frontend_has_no_secret(monkeypatch,
         "dmw_research_trial", "research_trial_import_source", "research-trial-installed",
     )
     assert connection.uri_env == "CORPUS_SOURCE_TRIAL_URI"
+    assert b"#### Label: Person" in research_trial._files()["guidelines.md"]
+
+
+def test_example_index_uses_exact_current_trial_refs_and_rejects_changed_text(
+    monkeypatch, tmp_path,
+):
+    monkeypatch.setattr(research_trial, "RUNTIME", tmp_path)
+    monkeypatch.setattr(research_trial.local_wp2, "_port_is_open", lambda port: port == 8013)
+    config = tmp_path / "project.yaml"
+    config.write_text(yaml.safe_dump(research_trial._settings("a" * 40).model_dump(mode="json")),
+                      encoding="utf-8")
+    (tmp_path / "accounts.json").write_text(json.dumps({
+        research_trial.ACCOUNTS[0]: {"password": "only-a-test-password"},
+    }), encoding="utf-8")
+    expected = {research_trial.SOURCE_IDS[0]: "Alice petitioned.",
+                research_trial.SOURCE_IDS[1]: "Bob petitioned.",
+                "trial-import-a": "Ada petitioned in the fictional archive."}
+    references = {identifier: document_reference(
+        project_id="rg", corpus_id="rg", document_id=identifier,
+        revision="import-example" if identifier == "trial-import-a" else utf8_sha256(text),
+        text=text,
+    ) for identifier, text in expected.items()}
+    changed = {"text": False}
+
+    class Response:
+        status_code = 200
+
+        def __init__(self, body):
+            self.body = body
+
+        def json(self):
+            return self.body
+
+    class Session:
+        headers: dict[str, str]
+
+        def __init__(self):
+            self.headers = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            pass
+
+        def post(self, url, *, json, timeout):
+            assert url.endswith("/auth/login") and timeout == 30
+            assert json["login"] == research_trial.ACCOUNTS[0]
+            return Response({"access_token": "test-token"})
+
+        def get(self, url, *, params, timeout):
+            assert url.endswith("/api/corpus/source") and timeout == 30
+            assert self.headers["Authorization"] == "Bearer test-token"
+            identifier = params["document_id"]
+            text = expected[identifier] + (" changed" if changed["text"] and
+                                            identifier == "trial-import-a" else "")
+            return Response({"current": references[identifier].model_dump(mode="json"),
+                             "revision": {"document": references[identifier].model_dump(mode="json"),
+                                          "sections": [text]}})
+
+    monkeypatch.setattr(research_trial.requests, "Session", Session)
+    research_trial.example_index()
+    installed = yaml.safe_load(config.read_text(encoding="utf-8"))["workflow"]
+    assert installed["modelling"]["example_task"] == "annotation"
+    index = load_document_index(installed["index_path"], installed["index_revision"])
+    query = references[research_trial.SOURCE_IDS[0]]
+    candidate = references["trial-import-a"]
+    result = index.similar(document_vector_id(query), query.text_sha256,
+                           {document_vector_id(candidate): candidate.text_sha256}, 1)
+    assert [hit.document_id for hit in result.hits] == [document_vector_id(candidate)]
+    previous = config.read_bytes()
+    changed["text"] = True
+    with pytest.raises(RuntimeError, match="differs from the named fixture"):
+        research_trial.example_index()
+    assert config.read_bytes() == previous
 
 
 def test_fictional_source_fixture_changes_only_named_collection(monkeypatch, tmp_path):
@@ -388,3 +467,68 @@ def test_human_gate_sequence_resumes_without_replaying_provider_prefix(tmp_path)
             assert server.step == index + 1
         assert call(prompt(5))[0] == 409
     assert research_trial_provider.load_cursor(cursor) == ("human-gate", 6)
+
+
+@pytest.mark.integration
+def test_template_material_example_sequence_requires_roles_exact_material_and_accepted_example(
+    tmp_path,
+):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "template-material-example", "step": 0}),
+                      encoding="utf-8")
+    sources = fixture_sources()
+    bea_text = "Bea recorded a separate fictional petition."
+    bea = document_reference(project_id="rg", corpus_id="rg", document_id="trial-import-b",
+                             revision="import-fictional-prior", text=bea_text)
+    material = source_document(bea, (bea_text,)).model_dump(mode="json")
+    shared = ("Trial shared text component: Treat Bea as historical context.\n"
+              "Historical Bea reference:\n" + json.dumps(material))
+    contracts = {
+        "plan": ("Research intent:", "PlanProposal"),
+        "tbox": ("Propose only TBox declarations", "TBoxProposal"),
+        "abox": ("Propose only source-grounded ABox assertions", "ABoxProposal"),
+        "shacl": ("Propose only owned SHACL shapes", "SHACLProposal"),
+        "model": ("Complete the bound ontology proposal", "ModelCompletionProposal"),
+    }
+    upstream = {2: ("plan",), 3: ("plan", "tbox"),
+                4: ("plan", "tbox", "abox"),
+                5: ("plan", "tbox", "abox", "shacl")}
+    example = ('--- ANNOTATION EXAMPLE 1 ---\n[INPUT TEXT]\n'
+               'Header: "Ada petitioned in the fictional archive."\n'
+               '[REQUIRED OUTPUT FOR THIS EXAMPLE]\nEntities: [Person: "Ada"]')
+
+    def messages(index: int, *, role="developer", body=shared, include_example=True):
+        kind, marker, _ = research_trial_provider.TEMPLATE_MATERIAL_STEPS[index]
+        if kind == "annotation":
+            return [{"role": "user", "content": marker + "\nAllowed label: Person"}]
+        content = "\n".join((
+            marker, "Exact selected source revisions and segment offsets:\n" + json.dumps(sources)
+            if kind == "plan" else "Sources: " + json.dumps(sources),
+            *(f"Bound {port} proposal:" for port in upstream.get(index, ())),
+            example if kind == "plan" and include_example else "",
+        ))
+        if kind in {"plan", "model"}:
+            return [
+                {"role": "system", "content": "\n".join(contracts[kind])},
+                {"role": role, "content": body},
+                {"role": "user", "content": content},
+            ]
+        return [{"role": "user", "content": "\n".join((*contracts[kind], content))}]
+
+    with running_provider(cursor) as (server, call):
+        assert call(messages(0, include_example=False))[0] == 200
+        assert server.step == 1
+        assert call(messages(1, role="user"))[0] == 409
+        assert call(messages(1, body=shared.replace(bea_text, "Wrong Bea text")))[0] == 409
+        assert call(messages(1, include_example=False))[0] == 409
+        assert server.step == 1
+        for index in range(1, 6):
+            response = call(messages(index))
+            assert response[0] == 200
+            if index == 5:
+                assert set(json.loads(response[1]["choices"][0]["message"]["content"])) == {
+                    "summary", "queries",
+                }
+            assert server.step == index + 1
+        assert call(messages(5))[0] == 409
+    assert research_trial_provider.load_cursor(cursor) == ("template-material-example", 6)

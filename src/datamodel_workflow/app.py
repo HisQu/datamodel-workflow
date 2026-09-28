@@ -12,11 +12,12 @@ from .runtime_bootstrap import ensure_stdlib_uuid_preload, install_global_log_re
 ensure_stdlib_uuid_preload()
 
 from .upstream_compat import install_all_upstream_compat_patches
-from .env import load_application_runtime
+from .env import capture_application_environment, load_application_runtime
 
 install_global_log_redaction()
 # Capture application settings before compatibility bootstrap mutates process values.
-application_settings = load_application_runtime()
+application_environment = capture_application_environment()
+application_settings = load_application_runtime(environ=application_environment)
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -59,7 +60,10 @@ from functools import partial
 from .routes.prompts import create_prompt_router
 from .routes.validation import create_validation_router
 from .runtime.generation import check_branch, prepare_request, thread_capabilities, thread_service
-from .runtime.inputs import load_thread_references
+from .runtime.inputs import CurrentCorpusAccess, load_thread_references
+
+current_corpus_access = CurrentCorpusAccess(application_settings.project,
+                                            application_environment)
 from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
 from .routes.corpus import create_corpus_router
@@ -156,6 +160,7 @@ async def _corpus_service() -> CorpusService:
 
 app.include_router(create_corpus_router(
     service_factory=_corpus_service, policy=application_settings.project.corpus_policy,
+    policy_reader=current_corpus_access.current_policy,
     imports=application_settings.project.corpus_imports,
 ))
 configured_prompt = application_settings.workflow.prompt_source
@@ -170,7 +175,7 @@ app.include_router(create_prompt_router(
 ))
 app.include_router(create_thread_router(
     project_id=application_settings.project.project_id,
-    corpus_policy=application_settings.project.corpus_policy,
+    corpus_policy=current_corpus_access.allows_read,
     service_factory=lambda: thread_service(application_settings),
     prepare=lambda body, scope: prepare_request(
         body, scope, application_settings, context_choice=body.context_choice,
@@ -192,7 +197,7 @@ app.include_router(create_thread_router(
 ))
 app.include_router(create_batch_router(
     project_id=application_settings.project.project_id,
-    corpus_policy=application_settings.project.corpus_policy,
+    corpus_policy=current_corpus_access.allows_read,
     service_factory=lambda: thread_service(application_settings),
     prepare=lambda body, scope: prepare_request(
         body, scope, application_settings, context_choice=body.context_choice,

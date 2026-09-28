@@ -416,7 +416,7 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
             }}
             onStatus={async action => { await mutate(() => threadApi.changeStatus(selected._id, action, selected.revision)); }}
             onGenerateSaved={() => setGeneratingSaved(true)}
-            generationPanel={(recipe, recipePending) => generatingSaved && (selected.task === "extraction" ? selected.status === "needs_input" :
+            generationPanel={(recipe, recipePending, explicitExampleMax) => generatingSaved && (selected.task === "extraction" ? selected.status === "needs_input" :
               ["needs_input", "needs_review", "failed"].includes(selected.status)) &&
               (selected.task === "extraction" ?
               <ExtractionRunPanel key={`${selected._id}:extraction`} api={api} ownerId={userId} thread={selected} items={selectedItems}
@@ -425,10 +425,10 @@ export default function ThreadsInbox({ selectedDocumentId, onOpenDocument }: Pro
                 busy={busy} onRun={extract} /> : selected.task === "datamodel" ?
               <ModelGenerationPanel key={`${selected._id}:datamodel`} api={api} ownerId={userId} thread={selected} items={selectedItems}
                 ready={Boolean(capabilities?.datamodel_generation_ready)} reasons={capabilities?.datamodel_reasons ?? []}
-                busy={busy} workflow={{ recipe, pending: recipePending }} contextOptions={capabilities?.context_options}
+                busy={busy} workflow={{ recipe, pending: recipePending, explicitExampleMax }} contextOptions={capabilities?.context_options}
                 onRun={generateModel} /> :
               <ThreadComposer key={`${selected._id}:annotation`} api={api} ownerId={userId} documentId={null} savedThread={selected} onSave={saveIntent}
-                onGenerate={generate} busy={busy} workflow={{ recipe, pending: recipePending }}
+                onGenerate={generate} busy={busy} workflow={{ recipe, pending: recipePending, explicitExampleMax }}
                 generationReady={Boolean(capabilities?.annotation_ready)} contextOptions={capabilities?.context_options} />)} />
         </>}
         {!composing && !selected && <div className="threads-welcome"><p>{t("threads.chooseThread")}</p>

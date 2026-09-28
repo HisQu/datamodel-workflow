@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
+from collections.abc import Mapping
 
 from ..content_hash import utf8_sha256
+from ..text_references import DocumentRef
 from .pipelines import input_port_for_output, resolve_installed_pipeline, stage_output_kind
 from .prompts import (
     PromptBasedOn, PromptBasedOnComponent, PromptMessage, PromptSet, PromptSource,
-    PromptStage, bundled_cq_prompt, bundled_artifact_stages_prompt, parse_prompt_set,
+    PromptStage, bundled_cq_prompt, bundled_artifact_stages_prompt,
+    expanded_stage_messages, parse_prompt_set, placeholders, replace_markers,
 )
-
-_LEGACY_OUTPUT = re.compile(r"\{stage\.([a-z][a-z0-9_-]*)\.output\}")
 
 
 @dataclass(frozen=True)
@@ -27,14 +27,23 @@ class Starter:
 def _typed_stages(prompt_set: PromptSet) -> tuple[PromptStage, ...]:
     """Translate old output references once, using the installed type contracts."""
     if prompt_set.schema_version == 2:
-        return prompt_set.stages
+        return tuple(stage.model_copy(update={
+            "messages": expanded_stage_messages(prompt_set, stage.id),
+        }) for stage in prompt_set.stages)
     seen: dict[str, PromptStage] = {}
     converted: list[PromptStage] = []
     for stage in prompt_set.stages:
         inputs: dict[str, str] = {}
 
-        def bind(match: re.Match[str]) -> str:
-            producer_id = match.group(1)
+        def bind(source: str, count: int | None, original: str) -> str:
+            if not source.startswith("stage."):
+                return original
+            if count is not None:
+                raise ValueError("stage output references cannot take a count")
+            parts = source.split(".")
+            if len(parts) != 3 or parts[2] != "output":
+                raise ValueError(f"stage {stage.id} has an invalid legacy output")
+            producer_id = parts[1]
             producer = seen.get(producer_id)
             if producer is None or producer_id not in stage.depends_on:
                 raise ValueError(f"stage {stage.id} has an unbound legacy output")
@@ -45,7 +54,7 @@ def _typed_stages(prompt_set: PromptSet) -> tuple[PromptStage, ...]:
             return f"{{input.{port}}}"
 
         messages = tuple(PromptMessage(
-            role=message.role, template=_LEGACY_OUTPUT.sub(bind, message.template),
+            role=message.role, template=replace_markers(message.template, bind),
         ) for message in stage.messages)
         if set(stage.depends_on) != set(inputs.values()):
             raise ValueError(f"stage {stage.id} has a dependency without an output binding")
@@ -59,6 +68,7 @@ def _typed_stages(prompt_set: PromptSet) -> tuple[PromptStage, ...]:
 def _starter(
     *, starter_id: str, display_name: str, description: str,
     stages: tuple[PromptStage, ...], components: tuple[PromptBasedOnComponent, ...],
+    materials: Mapping[str, DocumentRef] | None = None,
 ) -> Starter:
     payload = {
         "schema_version": 2, "id": starter_id,
@@ -68,9 +78,33 @@ def _starter(
         payload["based_on"] = PromptBasedOn(
             display_name=display_name, components=components,
         ).model_dump(mode="json")
+    used_materials = {
+        source.partition(".")[2]
+        for stage in stages for message in stage.messages
+        for source, _ in placeholders(message.template)
+        if source.startswith("material.")
+    }
+    if used_materials:
+        supplied = materials or {}
+        if not used_materials <= supplied.keys():
+            raise ValueError("starter material marker has no exact source reference")
+        payload["materials"] = {
+            alias: supplied[alias].model_dump(mode="json") for alias in sorted(used_materials)
+        }
     prompt_set = PromptSet.model_validate(payload)
     resolve_installed_pipeline(prompt_set, "datamodel")
     return Starter(starter_id, display_name, description, prompt_set, components)
+
+
+def _merged_materials(*prompt_sets: PromptSet) -> dict[str, DocumentRef]:
+    """Retain exact aliases across installed components without silently rebinding one."""
+    combined: dict[str, DocumentRef] = {}
+    for prompt_set in prompt_sets:
+        for alias, reference in prompt_set.materials.items():
+            if alias in combined and combined[alias] != reference:
+                raise ValueError(f"installed prompts disagree on material alias {alias}")
+            combined[alias] = reference
+    return combined
 
 
 def _bind(stage: PromptStage, **inputs: str) -> PromptStage:
@@ -130,7 +164,10 @@ def build_starters(
     resolve_installed_pipeline(modelling, "datamodel")
     cq_prompt = parse_prompt_set(bundled_cq_prompt())
     resolve_installed_pipeline(cq_prompt, "datamodel")
-    artifact_components = parse_prompt_set(bundled_artifact_stages_prompt()).stages
+    artifact_prompt = parse_prompt_set(bundled_artifact_stages_prompt())
+    artifact_components = tuple(stage.model_copy(update={
+        "messages": expanded_stage_messages(artifact_prompt, stage.id),
+    }) for stage in artifact_prompt.stages)
     artifact_starters = _artifact_starters(artifact_components)
     cqs = Starter(
         id="cq_only_v1", display_name="Propose questions",
@@ -146,12 +183,14 @@ def build_starters(
         starter_id="rg_cq_shacl_v1", display_name="CQ & SHACL",
         description="Develop proposed questions, ontology changes, SHACL requirements and queries for human review.",
         stages=composed_stages, components=(modelling_component,),
+        materials=modelling.materials,
     )
     verification_stages = _verification_stages(composed_stages, artifact_components)
     verification = _starter(
         starter_id="rg_cq_shacl_verification_v1", display_name="Verify proposed data",
         description="Check the proposed TBox, ABox and SHACL against the pinned snapshot for review.",
         stages=verification_stages, components=(modelling_component,),
+        materials=modelling.materials,
     )
     assessment = _starter(
         starter_id="rg_cq_shacl_assessment_v1", display_name="Assess proposed data",
@@ -160,6 +199,7 @@ def build_starters(
             artifact_components[5], abox=verification_stages[2].id,
             verification=verification_stages[4].id,
         )), components=(modelling_component,),
+        materials=modelling.materials,
     )
     if annotation is None:
         return (modern, cqs, *artifact_starters, verification, assessment)
@@ -201,5 +241,6 @@ def build_starters(
         description="Adapt the installed NER and ontology prompts into annotation, JSON planning and model proposal stages with checks and human review.",
         stages=(annotation_stage, *modelling_stages),
         components=(ner_component, modelling_component),
+        materials=_merged_materials(ner, modelling),
     )
     return (composed, modern, cqs, *artifact_starters, verification, assessment)

@@ -1,9 +1,13 @@
-import React, { useState } from "react";
+import React, { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RecipeSet, RecipeStage, RecipeStageType } from "../../threads/recipes";
+import { recipeMessagesUseBlockMarker, recipeMessagesUseMarker, recipeTemplateUsesMarker, removeRecipeMarker,
+  rewriteRecipeMarker, RecipeSet, RecipeStage, RecipeStageType } from "../../threads/recipes";
+import { briefDocumentRevision, DocumentRef, sameDocumentRef } from "../../types/documentRef";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../ui/formStyles";
 import WorkflowOverview from "./WorkflowOverview";
+import RecipeMessagesEditor from "./RecipeMessagesEditor";
+import RecipeMarkerPalette from "./RecipeMarkerPalette";
 
 interface Props { recipe: RecipeSet; types: RecipeStageType[]; busy: boolean;
   onChange: (recipe: RecipeSet) => void; onAdd: (type: RecipeStage["parser"]) => void }
@@ -23,8 +27,12 @@ export function validOrder(stages: RecipeStage[], types: RecipeStageType[] = [])
 
 export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAdd }: Props) {
   const { t } = useTranslation();
+  const fieldPrefix = useId();
   const [selectedId, setSelectedId] = useState(recipe.stages[0]?.id ?? "");
   const [palette, setPalette] = useState("");
+  const [blockNames, setBlockNames] = useState<Record<string, string>>({});
+  const blockTextareas = useRef<Record<string, HTMLTextAreaElement | null>>({});
+  const blockCaret = useRef({ id: "", start: 0, end: 0 });
   const index = Math.max(0, recipe.stages.findIndex(stage => stage.id === selectedId));
   const stage = recipe.stages[index];
   const definition = types.find(item => item.type === stage?.parser);
@@ -52,15 +60,66 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
   };
   const bind = (port: string, producer: string) => {
     const marker = `{input.${port}}`;
+    if (!producer && recipeMessagesUseBlockMarker(stage.messages, recipe.blocks, marker)) return;
     const inputs = { ...(stage.inputs ?? {}) };
     if (producer) inputs[port] = producer;
     else delete inputs[port];
     const messages = definition?.execution_mode === "deterministic" ? stage.messages :
-      producer ? stage.messages.some(message => message.template.includes(marker)) ? stage.messages :
+      producer ? recipeMessagesUseMarker(stage.messages, recipe.blocks, marker) ? stage.messages :
       [...stage.messages, { role: "user" as const, template: marker }] :
-      stage.messages.map(message => ({ ...message, template: message.template.replaceAll(marker, "") }))
+      stage.messages.map(message => ({ ...message, template: removeRecipeMarker(message.template, marker) }))
         .filter(message => message.template.trim());
     changeStage({ ...stage, inputs, messages });
+  };
+  const addBlock = () => {
+    let number = 1;
+    while (recipe.blocks?.[`block_${number}`] !== undefined) number += 1;
+    onChange({ ...recipe, blocks: { ...recipe.blocks, [`block_${number}`]: "" } });
+  };
+  const insertIntoBlock = (marker: string) => {
+    const id = recipe.blocks?.[blockCaret.current.id] !== undefined ? blockCaret.current.id :
+      Object.keys(recipe.blocks ?? {})[0];
+    if (!id) return;
+    const body = recipe.blocks?.[id] ?? "";
+    const start = Math.min(blockCaret.current.start, body.length);
+    const end = Math.min(blockCaret.current.end, body.length);
+    onChange({ ...recipe, blocks: { ...recipe.blocks,
+      [id]: body.slice(0, start) + marker + body.slice(end) } });
+    const position = start + marker.length;
+    blockCaret.current = { id, start: position, end: position };
+    queueMicrotask(() => { blockTextareas.current[id]?.focus(); blockTextareas.current[id]?.setSelectionRange(position, position); });
+  };
+  const renameBlock = (oldId: string, nextId: string) => {
+    if (!/^[a-z][a-z0-9_]{0,39}$/.test(nextId) ||
+      (nextId !== oldId && Object.hasOwn(recipe.blocks ?? {}, nextId))) return;
+    const blocks = { ...recipe.blocks };
+    const body = blocks[oldId];
+    delete blocks[oldId];
+    blocks[nextId] = body;
+    if (blockCaret.current.id === oldId) blockCaret.current.id = nextId;
+    const before = `{block.${oldId}}`;
+    const after = `{block.${nextId}}`;
+    onChange({ ...recipe, blocks, stages: recipe.stages.map(item => ({ ...item,
+      messages: item.messages.map(message => ({ ...message,
+        template: rewriteRecipeMarker(message.template, before, after) })) })) });
+    setBlockNames(previous => { const names = { ...previous }; delete names[oldId]; return names; });
+  };
+  const addMaterial = (ref: DocumentRef, messageIndex: number, from: number, to: number,
+    expected: string, expectedTemplate: string) => {
+    const message = stage.messages[messageIndex];
+    if (!message || message.template !== expectedTemplate || message.template.slice(from, to) !== expected) return;
+    const existing = Object.entries(recipe.materials ?? {}).find(([, item]) => sameDocumentRef(item, ref));
+    let alias = existing?.[0];
+    if (!alias) {
+      let number = 1;
+      while (recipe.materials?.[`material_${number}`]) number += 1;
+      alias = `material_${number}`;
+    }
+    const marker = `{material.${alias}}`;
+    const messages = stage.messages.map((item, position) => position === messageIndex ? { ...item,
+      template: item.template.slice(0, from) + marker + item.template.slice(to) } : item);
+    onChange({ ...recipe, materials: { ...recipe.materials, [alias]: ref },
+      stages: recipe.stages.map((item, position) => position === index ? { ...item, messages } : item) });
   };
   const addFromPalette = () => {
     if (palette.startsWith("stage:")) onAdd(palette.slice(6) as RecipeStage["parser"]);
@@ -109,18 +168,20 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
         const producers = recipe.stages.slice(0, index).filter(item =>
           types.find(candidate => candidate.type === item.parser)?.output === port.accepts);
         const bound = stage.inputs?.[port.name] ?? "";
+        const blockUsesPort = recipeMessagesUseBlockMarker(stage.messages, recipe.blocks, `{input.${port.name}}`);
         if (!port.required && !producers.length && !port.external_sources?.length && !bound) return null;
         return <div key={port.name}>
           <label className={FORM_LABEL_CLASS} htmlFor={`threads-stage-${port.name}`}>
             {t("threads.recipeInput", { name: t(`threads.recipePort.${port.name}`) })}{port.required ? " *" : ""}</label>
           <select id={`threads-stage-${port.name}`} className={FORM_SELECT_CLASS}
             value={bound} disabled={busy} onChange={event => bind(port.name, event.target.value)}>
-            <option value="">{t("threads.recipeNoProducer")}</option>
+            <option value="" disabled={blockUsesPort}>{t("threads.recipeNoProducer")}</option>
             {bound && !producers.some(item => item.id === bound) &&
               !port.external_sources?.some(source => source.id === bound) && <option value={bound}>{bound}</option>}
             {producers.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}
             {port.external_sources?.map(source => <option key={source.id} value={source.id}>{source.label}</option>)}
           </select>
+          {blockUsesPort && <p className="threads-hint">{t("threads.recipePortInComponent")}</p>}
         </div>;
       })}
       {definition?.execution_mode !== "deterministic" && (stage.tools ?? []).length > 0 &&
@@ -128,14 +189,52 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
         <AppButton key={tool} size="xs" disabled={busy} onClick={() => changeStage({ ...stage,
           tools: (stage.tools ?? []).filter(item => item !== tool) })}>
           {t(`threads.recipeTool.${tool}`, { defaultValue: tool })} ×</AppButton>)}</div>}
-      {definition?.execution_mode !== "deterministic" && stage.messages.map((message, messageIndex) => <div key={messageIndex} className="threads-recipe-message">
-        <label className={FORM_LABEL_CLASS} htmlFor={`threads-recipe-${messageIndex}`}>
-          {t("threads.recipePromptSection", { role: message.role })}</label>
-        <textarea id={`threads-recipe-${messageIndex}`} className={FORM_CONTROL_CLASS} rows={5}
-          value={message.template} disabled={busy}
-          onChange={event => changeStage({ ...stage, messages: stage.messages.map((part, position) =>
-            position === messageIndex ? { ...part, template: event.target.value } : part) })} />
+      {definition?.execution_mode !== "deterministic" && <RecipeMessagesEditor key={stage.id} messages={stage.messages}
+        ports={definition?.inputs.map(port => port.name)}
+        blocks={Object.keys(recipe.blocks ?? {})} materials={Object.keys(recipe.materials ?? {})}
+        busy={busy} onChange={messages => changeStage({ ...stage, messages })} onMaterialSelect={addMaterial} />}
+    </section>
+    <section aria-label={t("threads.recipeTextComponents")}>
+      <div className="threads-actions"><strong>{t("threads.recipeTextComponents")}</strong>
+        <AppButton size="xs" disabled={busy} onClick={addBlock}>{t("threads.recipeAddComponent")}</AppButton></div>
+      <RecipeMarkerPalette ports={Array.from(new Set(types.flatMap(type => type.inputs.map(port => port.name))))}
+        materials={Object.keys(recipe.materials ?? {})} label={t("threads.recipeInsertComponentMarker")}
+        disabled={busy || !Object.keys(recipe.blocks ?? {}).length}
+        onInsert={insertIntoBlock} />
+      {Object.entries(recipe.blocks ?? {}).map(([id, template]) => <div key={id} className="app-card space-y-2 p-3">
+        <div className="threads-actions"><label className={FORM_LABEL_CLASS} htmlFor={`${fieldPrefix}-block-name-${id}`}>
+          {t("threads.recipeComponentName")}</label>
+          <input id={`${fieldPrefix}-block-name-${id}`} className={FORM_CONTROL_CLASS}
+            value={blockNames[id] ?? id} disabled={busy}
+            onChange={event => setBlockNames(previous => ({ ...previous, [id]: event.target.value }))} />
+          <AppButton size="xs" disabled={busy || !blockNames[id] || blockNames[id] === id ||
+            !/^[a-z][a-z0-9_]{0,39}$/.test(blockNames[id]) || Object.hasOwn(recipe.blocks ?? {}, blockNames[id])}
+            onClick={() => renameBlock(id, blockNames[id])}>{t("threads.recipeRenameComponent")}</AppButton>
+          <label className={FORM_LABEL_CLASS} htmlFor={`${fieldPrefix}-block-${id}`}>{id}</label>
+          <AppButton size="xs" disabled={busy || recipe.stages.some(item => item.messages.some(message =>
+            recipeTemplateUsesMarker(message.template, `{block.${id}}`)))} onClick={() => {
+              const blocks = { ...recipe.blocks }; delete blocks[id];
+              onChange({ ...recipe, blocks: Object.keys(blocks).length ? blocks : undefined });
+            }}>{t("threads.recipeRemoveComponent")}</AppButton></div>
+        <textarea id={`${fieldPrefix}-block-${id}`} ref={element => { blockTextareas.current[id] = element; }}
+          className={FORM_CONTROL_CLASS} rows={3} value={template} disabled={busy}
+          onFocus={event => { blockCaret.current = { id, start: event.currentTarget.selectionStart,
+            end: event.currentTarget.selectionEnd }; }}
+          onSelect={event => { blockCaret.current = { id, start: event.currentTarget.selectionStart,
+            end: event.currentTarget.selectionEnd }; }}
+          onChange={event => onChange({ ...recipe, blocks: { ...recipe.blocks, [id]: event.target.value } })} />
       </div>)}
     </section>
+    {!!Object.keys(recipe.materials ?? {}).length && <section aria-label={t("threads.recipeMaterials")}>
+      <strong>{t("threads.recipeMaterials")}</strong>
+      <div className="threads-actions">{Object.entries(recipe.materials ?? {}).map(([alias, ref]) =>
+        <span key={alias} className="threads-hint" title={ref.revision}>{alias}: {ref.document_id} · {briefDocumentRevision(ref.revision)}
+          <AppButton size="xs" disabled={busy || recipe.stages.some(item =>
+            recipeMessagesUseMarker(item.messages, recipe.blocks, `{material.${alias}}`))} onClick={() => {
+              const materials = { ...recipe.materials }; delete materials[alias];
+              onChange({ ...recipe, materials: Object.keys(materials).length ? materials : undefined });
+            }}>{t("threads.recipeRemoveMaterial")}</AppButton></span>)}</div>
+      <details><summary>{t("threads.recipeExactMaterials")}</summary><pre>{JSON.stringify(recipe.materials, null, 2)}</pre></details>
+    </section>}
   </div>;
 }

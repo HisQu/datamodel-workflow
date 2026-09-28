@@ -60,7 +60,7 @@ def create_batch_router(
     *, project_id: str, service_factory: Callable[[], Awaitable[ThreadService]],
     prepare: Callable[[StartAnnotation, ThreadScope], Awaitable[PreparedRun]],
     check_branch: Callable[[str], Awaitable[None]],
-    corpus_policy: CorpusPolicy | None = None,
+    corpus_policy: CorpusPolicy | Callable[[str], bool] | None = None,
     saved_candidate: SavedCandidateFactory | None = None,
     prepare_extraction: PrepareExtraction | None = None,
 ) -> APIRouter:

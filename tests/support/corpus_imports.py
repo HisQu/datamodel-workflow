@@ -3,15 +3,60 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 
+from src.datamodel_workflow.corpus.imports.config import CorpusImportConfig, MongoConnection
 from src.datamodel_workflow.corpus.imports.inputs import (
     ImportLimits,
     ImportRecipe,
     ParsedImport,
     parse_import_bytes,
 )
+from src.datamodel_workflow.corpus.imports.mongo_source import MongoReadResult, MongoSourceDescriptor
+from src.datamodel_workflow.corpus.imports.scan import ScanService
 from src.datamodel_workflow.corpus.imports.service import ImportService
 from src.datamodel_workflow.corpus.models import CorpusScope
+from src.datamodel_workflow.projects.config import ProjectConfig
+from src.datamodel_workflow.projects.corpus_sources import installed_corpus_source
+
+
+async def installed_scan_fixture(database):
+    """Seal controlled installed-source scans for reviewed absence tests."""
+    limits = ImportLimits(max_bytes=100_000, max_records=200)
+    recipe = ImportRecipe(version=1, format="json", id_field="id", text_fields=("text",))
+    connection = MongoConnection(
+        source_id="installed", label="Installed source", uri_env="CORPUS_SOURCE_TEST_URI",
+        database="source", collection="records", recipe=recipe, limits=limits,
+        max_time_ms=1000,
+    )
+    config = ProjectConfig(
+        project_id="archive", corpus_id="sources", corpus_adapter="versioned",
+        corpus_imports=CorpusImportConfig(connections=(connection,), limits=limits),
+    )
+    corpus = installed_corpus_source(config, database)
+    imports = ImportService(corpus.repository, limits)
+    rows = []
+
+    async def read(_connection, after):
+        assert after is None
+        raw = json.dumps(rows).encode()
+        return MongoReadResult(
+            raw, parse_import_bytes(raw, recipe, limits).records, None,
+            MongoSourceDescriptor("installed", "source", "records"),
+        )
+
+    scans = ScanService(imports, connections=(connection,), reader=read)
+    await scans.ensure_indexes()
+
+    async def seal(operation, source_rows):
+        rows[:] = source_rows
+        started = await scans.start(corpus.scope, "alice", operation, "installed")
+        claim = await scans.claim_next(corpus.scope, now=datetime.now(UTC), lease_seconds=180)
+        assert claim is not None and claim["_id"] == started["scan_id"]
+        assert (await scans.step(corpus, claim))["status"] == "terminal"
+        return await scans.seal(corpus.scope, "alice", started["scan_id"])
+
+    return corpus, imports, config, seal
 
 
 def _input(rows: list[dict[str, str]]) -> tuple[bytes, ImportRecipe, ParsedImport]:

@@ -6,7 +6,7 @@ from typing import Literal
 
 from .prompts import (
     PREPARED_CQS, PromptMessage, PromptSet, PromptStage, bundled_artifact_stages_prompt,
-    bundled_cq_prompt, parse_prompt_set, placeholders,
+    bundled_cq_prompt, expanded_stage_messages, parse_prompt_set, stage_placeholders,
 )
 
 
@@ -61,9 +61,10 @@ def stage_type_catalogue() -> list[dict[str, object]]:
     """Expose the same allowed ports and producer types used by validation."""
     from .request_tools import available_tool_names
     cq_messages = parse_prompt_set(bundled_cq_prompt()).stages[0].messages
+    artifact_prompt = parse_prompt_set(bundled_artifact_stages_prompt())
     artifact_messages: dict[str, tuple[PromptMessage, ...]] = {
-        stage.parser: stage.messages
-        for stage in parse_prompt_set(bundled_artifact_stages_prompt()).stages
+        stage.parser: expanded_stage_messages(artifact_prompt, stage.id)
+        for stage in artifact_prompt.stages
     }
     starter_messages = {"cq": cq_messages, **artifact_messages}
 
@@ -152,14 +153,14 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
         if kind == "ai_review" and "verification" in stage.inputs:
             _require_matching_verification(stage, resolved)
         tool_definitions(tuple(stage.tools))
-        markers = _markers(stage)
+        markers = _markers(prompt_set, stage)
         if kind == "verify_abox":
             if stage.tools or stage.messages:
                 raise ValueError("deterministic ABox verification has no messages or tools")
         elif kind == "annotation":
             if stage.tools:
                 raise ValueError("annotation stage cannot use request tools")
-            _require_annotation_sources(stage)
+            _require_annotation_sources(prompt_set, stage)
         elif not {"intent", "sources", "guidelines", "datamodel.relevant",
                   "interpretation_policy", "proposal_schema"} <= markers:
             raise ValueError(
@@ -211,16 +212,13 @@ def _require_terminal_ancestry(stages: list[PromptStage]) -> None:
         )
 
 
-def _markers(stage: PromptStage) -> set[str]:
-    return {
-        source for message in stage.messages
-        for source, _ in placeholders(message.template)
-    }
+def _markers(prompt_set: PromptSet, stage: PromptStage) -> set[str]:
+    return {source for source, _ in stage_placeholders(prompt_set, stage.id)}
 
 
-def _require_annotation_sources(stage: PromptStage) -> None:
+def _require_annotation_sources(prompt_set: PromptSet, stage: PromptStage) -> None:
     if not {"intent", "allowed_labels", "guidelines", "document.header",
-            "document.subentries"} <= _markers(stage):
+            "document.subentries"} <= _markers(prompt_set, stage):
         raise ValueError("annotation prompt lacks source sections or allowed labels")
 
 
@@ -229,6 +227,16 @@ def resolve_installed_pipeline(
 ) -> tuple[PromptStage, ...]:
     """Validate executable bindings and return the prompt's original stage order."""
     if prompt_set.schema_version == 2:
+        if task == "annotation":
+            stages = prompt_set.stages
+            if (len(stages) != 1 or stages[0].id != "annotate"
+                    or stages[0].parser != "annotation" or stages[0].tools
+                    or stages[0].inputs or stages[0].depends_on):
+                raise ValueError(
+                    "annotation engine supports one annotate stage without tools or dependencies"
+                )
+            _require_annotation_sources(prompt_set, stages[0])
+            return stages
         return _resolve_composed(prompt_set, task)
     stages = prompt_set.stages
     if task == "extraction":
@@ -239,7 +247,7 @@ def resolve_installed_pipeline(
         ):
             raise ValueError("extraction needs one extract stage without tools or dependencies")
         if not {"intent", "sources", "datamodel.relevant", "frozen_constraints",
-                "proposal_schema"} <= _markers(stages[0]):
+                "proposal_schema"} <= _markers(prompt_set, stages[0]):
             raise ValueError("extraction prompt lacks source, frozen contract or output schema")
         return stages
     if task == "annotation":
@@ -251,7 +259,7 @@ def resolve_installed_pipeline(
             raise ValueError(
                 "annotation engine supports one annotate stage without tools or dependencies"
             )
-        _require_annotation_sources(stages[0])
+        _require_annotation_sources(prompt_set, stages[0])
         return stages
 
     if task != "datamodel":
@@ -268,18 +276,18 @@ def resolve_installed_pipeline(
     if annotation:
         if annotation.depends_on or annotation.tools:
             raise ValueError("annotation stage cannot use dependencies or request tools")
-        if f"stage.{annotation.id}.output" not in _markers(first):
+        if f"stage.{annotation.id}.output" not in _markers(prompt_set, first):
             raise ValueError("plan stage must consume configured source annotations")
     for stage in models:
         if stage.parser != "model" or first.id not in stage.depends_on:
             raise ValueError("every model stage must depend on the proposed plan")
-        if f"stage.{first.id}.output" not in _markers(stage):
+        if f"stage.{first.id}.output" not in _markers(prompt_set, stage):
             raise ValueError("model stages must consume their proposed questions")
     for stage in stages:
         tool_definitions(tuple(stage.tools))
-        markers = _markers(stage)
+        markers = _markers(prompt_set, stage)
         if stage.parser == "annotation":
-            _require_annotation_sources(stage)
+            _require_annotation_sources(prompt_set, stage)
         elif not {"intent", "sources", "guidelines", "datamodel.relevant",
                   "interpretation_policy", "proposal_schema"} <= markers:
             raise ValueError(

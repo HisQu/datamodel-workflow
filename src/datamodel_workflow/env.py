@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+from collections.abc import Mapping
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -40,8 +42,19 @@ def load_runtime_env() -> None:
     load_legacy_runtime_env()
 
 
-def load_application_runtime() -> ApplicationSettings:
+def capture_application_environment() -> dict[str, str]:
+    """Keep the approved DMW settings source stable across legacy bootstrap."""
+    captured = {key: value for key, value in os.environ.items()
+                if key.lower().startswith("dmw_")
+                and key.lower() != "dmw_connection_keyring"}
+    for key, value in captured.items():
+        if key.lower() == "dmw_project_config" and value:
+            captured[key] = str(Path(value).resolve())
+    return captured
+
+
+def load_application_runtime(*, environ: Mapping[str, str] | None = None) -> ApplicationSettings:
     """Capture explicit settings before compatibility bootstrap changes the environment."""
-    settings = load_application_settings()
+    settings = load_application_settings(environ=environ)
     load_legacy_runtime_env()
     return settings

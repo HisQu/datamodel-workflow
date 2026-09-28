@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from collections.abc import Mapping
 from typing import Any
 
@@ -20,6 +21,7 @@ from .context import (
     PreparedRun,
     StageResult,
     ValidationReport,
+    prepared_example_sources,
 )
 from .prompts import PromptSource
 from .examples import Example
@@ -92,6 +94,37 @@ def _example_sections(example: Example) -> tuple[str, ...]:
     return tuple(sections)
 
 
+def validate_annotation_example(
+    example: Example, allowed_labels: tuple[str, ...]
+) -> None:
+    """Accept only an exact reviewed annotation under the current label set."""
+    fields = set(example.accepted_output)
+    if fields not in (
+        {"draft", "report", "section_spans"},
+        {"draft", "report", "section_spans", "status", "turns"},
+    ):
+        raise ValueError("accepted annotation example has an unknown output shape")
+    sections = _example_sections(example)
+    draft = AnnotationDraft.model_validate_json(
+        json.dumps(example.accepted_output.get("draft"), ensure_ascii=False)
+    )
+    if len(draft.subentries) != len(sections) - 1:
+        raise ValueError("accepted annotation example section count differs from draft")
+    checked, report = validate_annotation(
+        draft,
+        header_text=sections[0],
+        subentry_texts=sections[1:],
+        allowed_labels=allowed_labels,
+    )
+    if not report.valid or checked != draft:
+        raise ValueError("accepted annotation example is invalid for current guidelines or source")
+    accepted_report = ValidationReport.model_validate_json(
+        json.dumps(example.accepted_output.get("report"), ensure_ascii=False)
+    )
+    if not accepted_report.valid or accepted_report.issues:
+        raise ValueError("accepted annotation example has no valid reviewed report")
+
+
 def format_annotation_example(index: int, example: Example) -> str:
     """Render one reviewed annotation draft with the pinned NER example format."""
     sections = _example_sections(example)
@@ -147,6 +180,8 @@ def prepare_annotation(
     prompt_set = prepare_prompt(prompt_yaml, source)
     resolve_installed_pipeline(prompt_set, "annotation")
     allowed, categories = parse_annotation_guidelines(inputs.guidelines)
+    for example in inputs.examples:
+        validate_annotation_example(example, allowed)
     target_subentries = (
         "\n".join(
             f'Subentry {index}: "{section.text}"'
@@ -208,6 +243,13 @@ def prepare_annotation(
         context_identity_sha256=inputs.context_identity_sha256,
         example_documents=tuple(example.document for example in inputs.examples),
         example_selection_reason=inputs.example_selection_reason,
+        example_requested_count=inputs.example_requested_count,
+        example_selection_warnings=inputs.example_selection_warnings,
+        example_sources=(
+            prepared_example_sources(inputs.examples)
+            if inputs.examples and all(example.accepted is not None for example in inputs.examples)
+            else None
+        ),
         context_choice=inputs.context_choice,
         feedback_limit=inputs.feedback_limit,
         max_output_tokens=inputs.max_output_tokens,

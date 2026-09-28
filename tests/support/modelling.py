@@ -274,12 +274,22 @@ def artifact_response(kind: str) -> str:
 
 def artifact_recipe(kind: str) -> str:
     """One independent stage from the installed, server-owned artifact prompts."""
-    from src.datamodel_workflow.generation.prompts import bundled_artifact_stages_prompt
-
-    recipe = yaml.safe_load(bundled_artifact_stages_prompt())
-    recipe["id"] = f"{kind}_only_test"
-    recipe["stages"] = [stage for stage in recipe["stages"] if stage["id"] == kind]
+    recipe = {"schema_version": 2, "id": f"{kind}_only_test",
+              "stages": [artifact_stage(kind)]}
     return yaml.safe_dump(recipe, sort_keys=False, allow_unicode=True)
+
+
+def artifact_stage(kind: str) -> dict[str, object]:
+    """Copy one bundled stage with its shared text resolved by the prompt owner."""
+    from src.datamodel_workflow.generation.prompts import (
+        bundled_artifact_stages_prompt, expanded_stage_messages, parse_prompt_set,
+    )
+
+    prompt = parse_prompt_set(bundled_artifact_stages_prompt())
+    stage = next(item for item in prompt.stages if item.id == kind)
+    return stage.model_copy(update={
+        "messages": expanded_stage_messages(prompt, stage.id),
+    }).model_dump(mode="json")
 
 
 def verification_recipe() -> str:

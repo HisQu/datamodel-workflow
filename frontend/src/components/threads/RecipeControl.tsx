@@ -1,18 +1,20 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiClient } from "../../api/client";
-import { copyRecipe, insertRecipeStage, PersonalRecipeChoice, recipeApi, recipeContent, RecipeDocument, RecipePreview, RecipeSet, RecipeSource, RecipeStage, RecipeStageType, RecipeStarter, RecipeStarterOmission, RecipeTask, upgradeModellingRecipe } from "../../threads/recipes";
+import { copyRecipe, insertRecipeStage, PersonalRecipeChoice, recipeApi, recipeContent, recipeExplicitExampleMax, RecipeDocument, RecipePreview, RecipeSet, RecipeSource, RecipeStage, RecipeStageType, RecipeStarter, RecipeStarterOmission, RecipeTask, upgradeModellingRecipe } from "../../threads/recipes";
 import { getThreadRecipeSelection, SavedThreadRecipe, setThreadRecipeSelection, ThreadRecipeScope } from "../../threads/workspaceMemory";
 import AppButton from "../ui/AppButton";
 import ExpandableSection from "../ui/ExpandableSection";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
 import RecipeStagesEditor from "./RecipeStagesEditor";
+import RecipeMessagesEditor from "./RecipeMessagesEditor";
 
 interface Props {
   api: ApiClient; task: RecipeTask; ownerId: string | null; busy: boolean;
   threadId?: string; projectId?: string; branch?: string;
   onChoiceChange: (choice: PersonalRecipeChoice | null) => void;
   onPendingChange: (pending: boolean) => void;
+  onExampleCountChange?: (count: number | null) => void;
 }
 
 const setIdPattern = /^[a-z][a-z0-9_-]{0,79}$/;
@@ -32,12 +34,13 @@ function savedIdentity(scope: ThreadRecipeScope, setId: string, source: RecipeSo
 }
 
 export default function RecipeControl({ api, task, ownerId, threadId, projectId = "", branch, busy,
-  onChoiceChange, onPendingChange }: Props) {
+  onChoiceChange, onPendingChange, onExampleCountChange }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [defaultAttempted, setDefaultAttempted] = useState(false);
   const [defaultDocument, setDefaultDocument] = useState<RecipeDocument | null>(null);
   const [draft, setDraft] = useState<RecipeSet | null>(null);
+  const [editorEpoch, setEditorEpoch] = useState(0);
   const [loaded, setLoaded] = useState<{ id: string; blob: string | null } | null>(null);
   const [lookupId, setLookupId] = useState("");
   const [savedRecipes, setSavedRecipes] = useState<Array<{ set_id: string; commit_sha: string }>>([]);
@@ -52,6 +55,7 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
   const [starterError, setStarterError] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ content: string; result: RecipePreview } | null>(null);
   const [choice, setChoice] = useState<PersonalRecipeChoice | null>(null);
+  const [selectedSource, setSelectedSource] = useState<RecipeSource | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [error, setError] = useState<string | null>(null);
   const generation = useRef(0);
@@ -68,16 +72,19 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
   [ownerId, projectId, branch, threadId, task]);
 
   const clearStoredChoice = () => { if (scope) setThreadRecipeSelection(scope, null); };
-  const selectPersonal = useCallback((setId: string, source: Partial<RecipeSource> | null): boolean => {
+  const selectPersonal = useCallback((setId: string, source: Partial<RecipeSource> | null,
+    promptSet: RecipeSet): boolean => {
     if (!ownerId || !source?.commit_sha) return false;
     if (scope) {
       if (!exactPersonalSource(source, ownerId)) return false;
       setThreadRecipeSelection(scope, savedIdentity(scope, setId, source));
     }
     const next = { owner_id: ownerId, set_id: setId, commit_sha: source.commit_sha };
-    setChoice(next); onChoiceChange(next); onPendingChange(false);
+    setChoice(next); setSelectedSource(exactPersonalSource(source, ownerId) ? source : null);
+    onExampleCountChange?.(recipeExplicitExampleMax(promptSet));
+    onChoiceChange(next); onPendingChange(false);
     return true;
-  }, [ownerId, scope, onChoiceChange, onPendingChange]);
+  }, [ownerId, scope, onChoiceChange, onPendingChange, onExampleCountChange]);
 
   const invalidate = useCallback(() => {
     generation.current += 1;
@@ -85,17 +92,21 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
     if (scope) setThreadRecipeSelection(scope, null);
     setPreview(null);
     setChoice(null);
+    setSelectedSource(null);
+    onExampleCountChange?.(null);
     onChoiceChange(null);
     onPendingChange(true);
     setError(null);
     setPhase("idle");
-  }, [onChoiceChange, onPendingChange, scope]);
+  }, [onChoiceChange, onPendingChange, onExampleCountChange, scope]);
 
   useLayoutEffect(() => {
     generation.current += 1;
     const restore = ++restoreSerial.current;
     setDefaultDocument(null); setDraft(null); setLoaded(null);
-    setLookupId(""); setPreview(null); setChoice(null); setError(null); setDefaultAttempted(false);
+    setLookupId(""); setPreview(null); setChoice(null); setSelectedSource(null);
+    onExampleCountChange?.(null);
+    setError(null); setDefaultAttempted(false);
     setSavedRecipes([]); setCatalogCursor(null); setCatalogLoading(false); setCatalogError(null); catalogSerial.current += 1;
     setStageTypes([]); setStageTypesError(null);
     setStarters([]); setStarterOmissions([]); setStarterId(""); setStarterError(null);
@@ -117,9 +128,10 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
             found.source.commit_sha !== selected.commit_sha || found.prompt_set.id !== selected.set_id) {
           throw new Error("recipeSelectionChanged");
         }
+        setEditorEpoch(value => value + 1);
         setDraft(found.prompt_set); setLoaded({ id: selected.set_id, blob: found.blob_sha ?? null });
         setLookupId(selected.set_id);
-        selectPersonal(selected.set_id, found.source);
+        selectPersonal(selected.set_id, found.source, found.prompt_set);
         setPhase("idle");
       }).catch(cause => {
         if (restore !== restoreSerial.current) return;
@@ -130,7 +142,7 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
       });
     }
     return () => { generation.current += 1; restoreSerial.current += 1; catalogSerial.current += 1; };
-  }, [task, ownerId, scope, api, onChoiceChange, onPendingChange, selectPersonal]);
+  }, [task, ownerId, scope, api, onChoiceChange, onPendingChange, onExampleCountChange, selectPersonal]);
 
   useEffect(() => {
     if (!open || defaultAttempted) return;
@@ -189,12 +201,15 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
     if (!draft) return;
     update({ ...draft, stages: draft.stages.map((stage, index) => index === stageIndex ? transform(stage) : stage) });
   };
-  const useDefault = () => { invalidate(); setDraft(null); setLoaded(null); onPendingChange(false); };
+  const useDefault = () => { invalidate(); setDraft(null); setLoaded(null);
+    onExampleCountChange?.(defaultDocument ? recipeExplicitExampleMax(defaultDocument.prompt_set) : null);
+    onPendingChange(false); };
   const customize = () => {
     const source = choice && draft ? draft : defaultDocument?.prompt_set;
     if (!source) return;
     try {
       const copied = copyRecipe(source);
+      setEditorEpoch(value => value + 1);
       update(task === "datamodel" ? upgradeModellingRecipe(copied, stageTypes) : copied);
     } catch (cause) {
       setError(t(`threads.${cause instanceof Error ? cause.message : "recipeCompositionUnsupported"}`));
@@ -205,7 +220,8 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
   const useStarter = () => {
     const starter = starters.find(item => item.id === starterId);
     if (!starter) return;
-    invalidate(); setDraft(copyRecipe(starter.prompt_set)); setLoaded(null);
+    invalidate(); setEditorEpoch(value => value + 1);
+    setDraft(copyRecipe(starter.prompt_set)); setLoaded(null);
   };
   const loadPersonal = async () => {
     if (!ownerId || !setIdPattern.test(lookupId)) { setError(t("threads.recipeInvalidId")); return; }
@@ -213,15 +229,16 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
     clearStoredChoice();
     const serial = ++generation.current;
     setPhase("loading"); setError(null);
-    setChoice(null); onChoiceChange(null);
+    setChoice(null); setSelectedSource(null); onChoiceChange(null);
     onPendingChange(true);
     try {
       const found = await apiMethods.personal(task, ownerId, lookupId);
       if (serial !== generation.current) return;
       if (!found.source) throw new Error(t("threads.recipeMissingRevision"));
+      setEditorEpoch(value => value + 1);
       setDraft(found.prompt_set); setLoaded({ id: found.prompt_set.id, blob: found.blob_sha ?? null });
       setPreview(null);
-      if (!selectPersonal(found.prompt_set.id, found.source)) throw new Error("recipeMissingRevision");
+      if (!selectPersonal(found.prompt_set.id, found.source, found.prompt_set)) throw new Error("recipeMissingRevision");
     } catch (cause) { if (serial === generation.current) { setError(errorText(cause)); onPendingChange(true); } }
     finally { if (serial === generation.current) setPhase("idle"); }
   };
@@ -249,7 +266,7 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
       setLoaded({ id: draft.id, blob: result.blob_sha });
       setSavedRecipes(previous => [...previous.filter(item => item.set_id !== draft.id),
         { set_id: draft.id, commit_sha: result.source.commit_sha }].sort((a, b) => a.set_id.localeCompare(b.set_id)));
-      if (!selectPersonal(draft.id, result.source)) throw new Error("recipeMissingRevision");
+      if (!selectPersonal(draft.id, result.source, draft)) throw new Error("recipeMissingRevision");
     } catch (cause) { if (serial === generation.current) { setError(errorText(cause)); onPendingChange(!choice); } }
     finally { if (serial === generation.current) setPhase("idle"); }
   };
@@ -260,12 +277,12 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
     const serial = ++generation.current;
     setPhase("loading"); setError(null); onPendingChange(true);
     try {
-      const cached = draft.stages.find(stage => stage.parser === type) ??
-        starters.flatMap(starter => starter.prompt_set.stages).find(stage => stage.parser === type);
+      const cached = draft.stages.find(stage => stage.parser === type);
+      const catalogued = (definition.execution_mode === "deterministic" || definition.starter_messages?.length) ?
+        { id: type, parser: type, validator: type, inputs: {}, tools: [], messages: definition.starter_messages ?? [] } : undefined;
       const source = cached ?? (type === "annotation" ?
-        (await apiMethods.default("annotation")).prompt_set.stages[0] :
-        (definition.execution_mode === "deterministic" || definition.starter_messages?.length) ? { id: type, parser: type, validator: type,
-          inputs: {}, tools: [], messages: definition.starter_messages ?? [] } : undefined);
+        (await apiMethods.default("annotation")).prompt_set.stages[0] : catalogued ??
+        starters.flatMap(starter => starter.prompt_set.stages).find(stage => stage.parser === type));
       if (serial !== generation.current) return;
       if (!source) throw new Error("recipeCompositionUnsupported");
       update(insertRecipeStage(draft, source, definition, stageTypes));
@@ -340,17 +357,11 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
             onChange={event => update({ ...draft, id: event.target.value })} />
           {!setIdPattern.test(draft.id) && <p role="alert" className="threads-error">{t("threads.recipeInvalidId")}</p>}</>}
         {visible.schema_version === 2 && draft && stageTypes.length ?
-          <RecipeStagesEditor recipe={draft} types={stageTypes} busy={!canEdit} onChange={update}
+          <RecipeStagesEditor key={editorEpoch} recipe={draft} types={stageTypes} busy={!canEdit} onChange={update}
             onAdd={type => void addStage(type)} /> : visible.stages.map((stage, stageIndex) => <details key={`${stage.id}:${stageIndex}`} className="threads-model-detail">
           <summary>{stageIndex + 1}. {stage.id}{stage.id === stage.parser ? "" : ` (${stage.parser})`}</summary>
-          {stage.messages.map((message, messageIndex) => <div key={messageIndex} className="threads-recipe-message">
-            <label className={FORM_LABEL_CLASS} htmlFor={`threads-recipe-${stageIndex}-${messageIndex}`}>
-              {t("threads.recipePromptSection", { role: message.role })}</label>
-            <textarea id={`threads-recipe-${stageIndex}-${messageIndex}`} className={FORM_CONTROL_CLASS} rows={5}
-              value={message.template} readOnly={!draft} disabled={Boolean(draft) && !canEdit}
-              onChange={event => editStage(stageIndex, current => ({ ...current, messages: current.messages.map((part, index) =>
-                index === messageIndex ? { ...part, template: event.target.value } : part) }))} />
-          </div>)}
+          <RecipeMessagesEditor messages={stage.messages} busy={!draft || !canEdit}
+            onChange={messages => editStage(stageIndex, current => ({ ...current, messages }))} />
         </details>)}
       </div>}
       {draft && <><div className="threads-actions">
@@ -361,9 +372,14 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
         {defaultDocument?.can_write === false && <p className="threads-hint">{t("threads.recipeWriteUnavailable")}</p>}
         {preview && validPreview && <div className="threads-notice" role="status">
           <strong>{t("threads.recipeValid")}</strong>
+          <details><summary>{t("threads.recipeExactPreview")}</summary>
+            <code className="break-all">{preview.result.prompt_sha256}</code></details>
         </div>}
       </>}
       {choice && <p className="threads-notice" role="status">{t("threads.recipeSelected", { id: choice.set_id, revision: choice.commit_sha.slice(0, 8) })}</p>}
+      {selectedSource && <details><summary>{t("threads.recipeExactGitVersion")}</summary>
+        <code className="break-all">{selectedSource.repository} / {selectedSource.path} @ {selectedSource.commit_sha}</code>
+      </details>}
     </ExpandableSection>
   </div>;
 }

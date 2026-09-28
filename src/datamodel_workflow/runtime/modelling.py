@@ -11,7 +11,7 @@ from ..application_settings import ApplicationSettings
 from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
 from ..generation.context import CompletionSelection, SourceSection, WorkflowContextChoice
-from ..generation.engine import parse_annotation_guidelines
+from ..generation.engine import parse_annotation_guidelines, validate_annotation_example
 from ..generation.examples import Example
 from ..generation.modelling import (
     AnnotationSourceInput,
@@ -20,11 +20,12 @@ from ..generation.modelling import (
     SelectedCQs,
     prepare_modelling,
 )
+from ..generation.modelling_inputs import evidence_sources
 from ..generation.prompts import (
     PersonalPromptChoice,
-    placeholders,
     prepare_prompt,
     selected_prompt_source,
+    stage_placeholders,
 )
 from ..generation.request_tools import RequestToolContext
 from ..knowledge.loading import knowledge_from_frozen_inputs
@@ -33,7 +34,10 @@ from .snapshots import get_snapshot_source, load_snapshot_artifacts
 from ..threads.models import ThreadScope
 from ..threads.prepared import prepared_payload
 from ..validation import ValidationPolicy
-from .inputs import load_thread_documents, load_workflow_examples, source_document
+from .inputs import (
+    load_reference_materials, load_thread_documents, load_workflow_examples,
+    source_document,
+)
 
 def _annotation_source(
     source_id: str, texts: tuple[str, ...],
@@ -141,6 +145,9 @@ async def prepare_modelling_request(
     )
     prompt_yaml = prompt_bytes.content.decode("utf-8")
     prompt_set = prepare_prompt(prompt_yaml, source)
+    reference_materials = await load_reference_materials(
+        prompt_set.materials, sources, scope, settings,
+    )
     annotation_sources: tuple[AnnotationSourceInput, ...] = ()
     if any(stage.parser == "annotation" for stage in prompt_set.stages):
         labels, categories = parse_annotation_guidelines(artifacts.guidelines)
@@ -150,34 +157,62 @@ async def prepare_modelling_request(
         )
     examples: tuple[Example, ...] = ()
     example_reason = "no_accepted_examples_requested"
-    uses_examples = any(
-        "similar_examples" in stage.tools
-        or any(source == "examples" for message in stage.messages
-               for source, _ in placeholders(message.template))
-        for stage in prompt_set.stages
-    )
+    example_requested_count: int | None = None
+    example_warnings: tuple[str, ...] | None = None
+    markers = tuple(marker for stage in prompt_set.stages
+                    for marker in stage_placeholders(prompt_set, stage.id))
+    uses_examples = (any(source == "examples" for source, _ in markers)
+                     or any("similar_examples" in stage.tools
+                            for stage in prompt_set.stages))
+    recipe_counts = tuple(count for source, count in markers
+                          if source == "examples" and count is not None)
+    recipe_count = (max(recipe_counts) if prompt_set.schema_version == 2
+                    and recipe_counts else None)
+    has_bare_marker = any(source == "examples" and count is None
+                          for source, count in markers)
+    if recipe_count is not None and not has_bare_marker:
+        if context_choice is not None and context_choice.example_count is not None:
+            raise ValueError("recipe controls the accepted example count")
+    bare_count = (context_choice.example_count if context_choice is not None
+                  and context_choice.example_count is not None
+                  else settings.workflow.max_examples)
+    effective_count = (max(recipe_count or 0, bare_count) if has_bare_marker
+                       else recipe_count if recipe_count is not None
+                       else bare_count)
+    if effective_count > settings.workflow.max_examples:
+        raise ValueError("recipe example count exceeds installed workflow limit")
+    if uses_examples and effective_count > 0:
+        example_requested_count = effective_count
     if context_choice is not None and (context_choice.example_count or 0) > 0:
         if not uses_examples:
             raise ValueError("selected modelling recipe does not request accepted examples")
         if config.example_task is None:
             raise ValueError("accepted example task is not configured")
-    if context_choice is not None and context_choice.example_count == 0:
+    if effective_count == 0 and context_choice is not None and context_choice.example_count == 0:
         example_reason = "disabled_by_context_choice"
     elif uses_examples:
         if config.example_task is None:
             example_reason = "accepted_example_task_unconfigured"
+        elif config.example_task != "annotation":
+            raise ValueError("modelling recipes require accepted annotation examples")
         else:
+            allowed_labels, _ = parse_annotation_guidelines(artifacts.guidelines)
             selected = await load_workflow_examples(
                 queries=tuple((item.document, item.text) for item in sources),
                 branch=branch, task=config.example_task,
                 snapshot_sha256=build.closure_sha256,
                 scope=scope, settings=settings,
-                max_examples=context_choice.example_count if context_choice else None,
+                max_examples=effective_count,
+                validate_example=lambda example: validate_annotation_example(
+                    example, allowed_labels,
+                ),
             )
             examples, example_reason = selected.examples, selected.reason or "selected"
+            example_warnings = selected.warnings or None
     inputs = ModellingInput(
         project_id=scope.project_id, branch=branch, intent=intent,
         sources=sources,
+        reference_materials=reference_materials,
         annotation_sources=annotation_sources,
         snapshot=DatamodelSnapshotRef(
             commit_sha=target.tbox.commit_sha,
@@ -197,6 +232,8 @@ async def prepare_modelling_request(
         index_identity_sha256=knowledge.index.identity_sha256,
         knowledge_config=knowledge_config,
         examples=examples,
+        example_requested_count=example_requested_count,
+        example_selection_warnings=example_warnings,
         example_task=config.example_task,
         example_selection_reason=example_reason,
         context_choice=context_choice,
@@ -241,6 +278,15 @@ def rebuild_modelling_tool_context(
     )
     if knowledge.index.identity_sha256 != inputs.index_identity_sha256:
         raise ValueError("frozen request tool index differs from prepared identity")
+    cited_sources = evidence_sources(inputs)
+    source_ids_by_document: dict[str, list[str]] = {}
+    for item in cited_sources:
+        source_ids_by_document.setdefault(item.document.document_id, []).append(item.source_id)
+    aliases = {document_id: ids[0] for document_id, ids in source_ids_by_document.items()
+               if len(ids) == 1}
+    source_ids_by_ref = {item.document: item.source_id for item in cited_sources}
+    aliases.update({f"material.{alias}": source_ids_by_ref[reference]
+                    for alias, reference in prompt.materials.items()})
     cqs_by_term = {
         iri: tuple(cq for cq in inputs.base.cqs if cq.query and f"<{iri}>" in cq.query)
         for iri in knowledge.index.terms
@@ -258,13 +304,11 @@ def rebuild_modelling_tool_context(
         project_id=inputs.project_id, branch=inputs.branch,
         snapshot_sha256=inputs.snapshot.closure_sha256,
         index=knowledge.index,
-        enabled_tools=(), sources=inputs.sources,
+        enabled_tools=(), sources=cited_sources,
         examples=inputs.examples,
         example_task=inputs.example_task,
         example_selection_reason=inputs.example_selection_reason,
-        resolved_references={
-            item.document.document_id: item.source_id for item in inputs.sources
-        },
+        resolved_references=aliases,
         cqs_by_term={iri: values for iri, values in cqs_by_term.items() if values},
         shapes_by_term={iri: tuple(sorted(set(lines))) for iri, lines in shape_lines.items() if lines},
     )

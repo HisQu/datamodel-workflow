@@ -1,4 +1,5 @@
-import { insertRecipeStage, RecipeSet, RecipeStageType, upgradeModellingRecipe } from "./recipes";
+import { insertRecipeStage, recipeExplicitExampleMax, recipeMessagesUseMarker, removeRecipeMarker,
+  rewriteRecipeMarker, RecipeSet, RecipeStageType, upgradeModellingRecipe } from "./recipes";
 
 const types: RecipeStageType[] = [
   { type: "annotation", output: "annotations", inputs: [], tools: [] },
@@ -58,4 +59,30 @@ test("adding a CQ step before the plan binds its exact output for the next plan"
   expect(second.stages.map(stage => stage.id)).toEqual(["cq_2", "cq_3", "plan", "model"]);
   expect(second.stages[2].inputs).toEqual({ cqs: "cq_2" });
   expect(second.stages[2].messages.filter(message => message.template.includes("{input.cqs}"))).toHaveLength(1);
+});
+
+test("one token walk distinguishes escaped markers from active triple-brace markers", () => {
+  const messages = [{ role: "user" as const,
+    template: "{{input.plan}} and {{{input.plan}}} and {{block.evidence}} {block.evidence}" }];
+  const blocks = { evidence: "Use {input.plan} and {{input.abox}}" };
+  expect(recipeMessagesUseMarker(messages, blocks, "{input.plan}")).toBe(true);
+  expect(recipeMessagesUseMarker(messages, blocks, "{input.abox}")).toBe(false);
+  expect(removeRecipeMarker(messages[0].template, "{input.plan}"))
+    .toBe("{{input.plan}} and {{}} and {{block.evidence}} {block.evidence}");
+  expect(rewriteRecipeMarker(messages[0].template, "{block.evidence}", "{block.rules}"))
+    .toBe("{{input.plan}} and {{{input.plan}}} and {{block.evidence}} {block.rules}");
+});
+
+test("explicit example count follows expanded blocks but bare markers keep attempt choice", () => {
+  const base: RecipeSet = { schema_version: 2, id: "examples", blocks: { guide: "{examples:3}" },
+    stages: [{ id: "plan", parser: "plan", validator: "plan", messages: [
+      { role: "user", template: "{{examples:10}} {block.guide} {examples:2}" },
+    ] }] };
+  expect(recipeExplicitExampleMax(base)).toBe(3);
+  expect(recipeExplicitExampleMax({ ...base, stages: [{ ...base.stages[0], messages: [
+    { role: "user", template: "{{block.guide}} {examples:2}" },
+  ] }] })).toBe(2);
+  expect(recipeExplicitExampleMax({ ...base, stages: [{ ...base.stages[0], messages: [
+    { role: "user", template: "{block.guide} {examples}" },
+  ] }] })).toBeNull();
 });

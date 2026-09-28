@@ -7,11 +7,14 @@ import json
 from pathlib import Path
 
 from src.datamodel_workflow.generation.prompts import (
+    PromptSet,
     PromptSource,
     bundled_annotation_prompt,
+    expanded_stage_messages,
     parse_prompt_set,
     placeholders,
     render_messages,
+    stage_placeholders,
     personal_prompt_path,
 )
 from src.datamodel_workflow.generation.prompt_repository import (
@@ -112,6 +115,59 @@ def test_placeholder_parser_preserves_repeated_safe_values():
         ("examples", 2),
         ("intent", None),
     )
+
+
+def test_named_block_expands_before_typed_binding_and_existing_render():
+    prompt = PromptSet.model_validate({
+        "schema_version": 2, "id": "blocks", "blocks": {
+            "context": "Intent: {intent}; decision: {input.cqs}"
+        },
+        "stages": [{
+            "id": "cq", "parser": "cq", "validator": "cq",
+            "inputs": {"cqs": "prepared.cqs"},
+            "messages": [
+                {"role": "system", "template": "{block.context}"},
+                {"role": "user", "template": 'JSON {{"ok": true}} {examples:2}'},
+            ],
+        }],
+    })
+    assert stage_placeholders(prompt, "cq") == (
+        ("intent", None), ("input.cqs", None), ("examples", 2),
+    )
+    assert expanded_stage_messages(prompt, "cq")[0].template == (
+        "Intent: {intent}; decision: {input.cqs}"
+    )
+    assert render_messages(
+        prompt, "cq", {"intent": "People", "input.cqs": "Q1"},
+        examples=("first", "second", "third"),
+    ) == (("system", "Intent: People; decision: Q1"),
+          ("user", 'JSON {"ok": true} first\n\nsecond'))
+
+
+@pytest.mark.parametrize("blocks,message", [
+    ({"context": "{intent}"}, "{block.context:2}"),
+    ({"context": "{unknown}"}, "{intent}"),
+    ({"context": "{block.other}"}, "{intent}"),
+    ({"context": "{examples:21}"}, "{intent}"),
+    ({"context": "{unsafe.call()}"}, "{intent}"),
+])
+def test_reject_counted_block_and_invalid_unused_block(blocks, message):
+    with pytest.raises(ValueError):
+        PromptSet.model_validate({
+            "schema_version": 2, "id": "blocks", "blocks": blocks,
+            "stages": [{"id": "cq", "parser": "cq", "validator": "cq",
+                        "messages": [{"role": "user", "template": message}]}],
+        })
+
+
+def test_repeated_block_expansion_is_bounded_before_rendering():
+    with pytest.raises(ValueError, match="expanded prompt stage exceeds"):
+        PromptSet.model_validate({
+            "schema_version": 2, "id": "blocks",
+            "blocks": {"context": "A" * 100},
+            "stages": [{"id": "cq", "parser": "cq", "validator": "cq",
+                        "messages": [{"role": "user", "template": "{block.context}" * 1500}]}],
+        })
 
 
 def test_pinned_git_prompt_uses_exact_commit_and_verified_bytes(monkeypatch):

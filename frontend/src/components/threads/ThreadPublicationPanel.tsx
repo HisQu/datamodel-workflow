@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PreparePublicationRequest, PublicationPreparation, PublicationReadiness, ReviewedFixtureCQ, Thread } from "../../threads/types";
+import { PreparePublicationRequest, PublicationPreparation, PublicationReadiness, ReviewedAsk, ReviewedFixtureCQ, ReviewedSelect, Thread } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
 import { SelectDecision, validSelectDecision } from "./ReviewedSelectTable";
@@ -19,12 +19,37 @@ function emptySelect(variables: string[]): SelectDecision {
   return { mode: "unset", revision: "", variables, rows: [] };
 }
 
+type ReviewQuestion = PublicationReadiness["questions"][number];
+type AskAnswers = Record<string, AskDecision>;
+type SelectAnswers = Record<string, SelectDecision>;
+
+function reviewedAnswerReady(question: ReviewQuestion, key: string, asks: AskAnswers, selects: SelectAnswers): boolean {
+  if (question.query_kind === "ASK") return Boolean(asks[key]?.answer && asks[key]?.revision.trim());
+  if (question.query_kind === "SELECT")
+    return validSelectDecision(selects[key] ?? emptySelect(question.variables ?? []), question.variables ?? []);
+  return false;
+}
+
+function reviewedAnswer(question: ReviewQuestion, key: string, asks: AskAnswers,
+  selects: SelectAnswers): ReviewedAsk | ReviewedSelect {
+  if (question.query_kind === "ASK") return {
+    question_id: question.question_id, reviewed_revision: asks[key].revision.trim(),
+    ask: asks[key].answer === "true",
+  };
+  if (question.query_kind === "SELECT") return {
+    question_id: question.question_id, reviewed_revision: selects[key].revision.trim(),
+    rows: selects[key].mode === "empty" ? [] : selects[key].rows,
+  };
+  throw new Error("unsupported reviewed question");
+}
+
 export function publicationIdentity(readiness: PublicationReadiness, answers: Record<string, AskDecision>,
   selectAnswers: Record<string, SelectDecision>, fixtureAsk: Record<string, AskDecision>,
-  fixtureSelect: Record<string, SelectDecision>, shapeRevision: string): string {
+  fixtureSelect: Record<string, SelectDecision>, shapeRevision: string,
+  currentAsk: Record<string, AskDecision>, currentSelect: Record<string, SelectDecision>): string {
   return JSON.stringify([readiness.expected_head_sha, readiness.expected_revision,
-    readiness.draft_item_id, readiness.draft_revision, readiness.questions, answers, selectAnswers,
-    fixtureAsk, fixtureSelect, shapeRevision]);
+    readiness.draft_item_id, readiness.draft_revision, readiness.questions, readiness.existing_questions,
+    answers, selectAnswers, currentAsk, currentSelect, fixtureAsk, fixtureSelect, shapeRevision]);
 }
 
 export default function ThreadPublicationPanel({ thread, shapeReviewText, onReadiness, onPrepare, onPublish }: Props) {
@@ -35,6 +60,8 @@ export default function ThreadPublicationPanel({ thread, shapeReviewText, onRead
   const [selectAnswers, setSelectAnswers] = useState<Record<string, SelectDecision>>({});
   const [fixtureAsk, setFixtureAsk] = useState<Record<string, AskDecision>>({});
   const [fixtureSelect, setFixtureSelect] = useState<Record<string, SelectDecision>>({});
+  const [currentAsk, setCurrentAsk] = useState<Record<string, AskDecision>>({});
+  const [currentSelect, setCurrentSelect] = useState<Record<string, SelectDecision>>({});
   const [shapeRevision, setShapeRevision] = useState("");
   const [shapeOpened, setShapeOpened] = useState(false);
   const [ownedSourceOpened, setOwnedSourceOpened] = useState(false);
@@ -45,66 +72,80 @@ export default function ThreadPublicationPanel({ thread, shapeReviewText, onRead
   const [error, setError] = useState<string | null>(null);
   const [published, setPublished] = useState<string | null>(null);
   const operation = useRef<{ identity: string; version: string; id: string } | null>(null);
+  const viewIdentity = JSON.stringify([thread._id, thread.revision, thread.current_draft?.item_id]);
+  const currentView = useRef(viewIdentity);
+  currentView.current = viewIdentity;
+  const requestEpoch = useRef(0);
+  const requestToken = () => ({ view: viewIdentity, epoch: requestEpoch.current });
+  const isCurrent = (token: ReturnType<typeof requestToken>) =>
+    currentView.current === token.view && requestEpoch.current === token.epoch;
   const identity = useMemo(() => readiness ? publicationIdentity(readiness, answers, selectAnswers,
-    fixtureAsk, fixtureSelect, shapeRevision) : "",
-    [readiness, answers, selectAnswers, fixtureAsk, fixtureSelect, shapeRevision]);
+    fixtureAsk, fixtureSelect, shapeRevision, currentAsk, currentSelect) : "",
+    [readiness, answers, selectAnswers, fixtureAsk, fixtureSelect, shapeRevision, currentAsk, currentSelect]);
   const exactPreparation = prepared?.identity === identity ? prepared.result : null;
-  useEffect(() => { setReadiness(null); setPrepared(null); setAcknowledged(false); setPublished(null); },
-    [thread._id, thread.revision, thread.current_draft?.item_id]);
+  useEffect(() => {
+    requestEpoch.current += 1;
+    setReadiness(null); setPrepared(null); setAcknowledged(false); setPublished(null);
+    setBusy(false); setError(null); operation.current = null;
+    setAnswers({}); setSelectAnswers({}); setCurrentAsk({}); setCurrentSelect({});
+    setFixtureAsk({}); setFixtureSelect({}); setShapeRevision(""); setShapeOpened(false);
+    setOwnedSourceOpened(false); setVersion("");
+    return () => { requestEpoch.current += 1; };
+  }, [viewIdentity]);
   const load = async () => {
+    const token = requestToken();
     setBusy(true); setError(null); setPrepared(null); setAcknowledged(false); setOwnedSourceOpened(false);
+    setAnswers({}); setSelectAnswers({}); setCurrentAsk({}); setCurrentSelect({});
+    setFixtureAsk({}); setFixtureSelect({}); setShapeRevision(""); setShapeOpened(false);
     try {
       const current = await onReadiness();
+      if (!isCurrent(token)) return;
       if (current.expected_revision !== thread.revision || current.draft_item_id !== thread.current_draft?.item_id)
         throw new Error(t("threads.publicationStale"));
       setReadiness(current);
     }
-    catch (cause) { setError(cause instanceof Error ? cause.message : t("threads.actionFailed")); }
-    finally { setBusy(false); }
+    catch (cause) { if (isCurrent(token)) setError(cause instanceof Error ? cause.message : t("threads.actionFailed")); }
+    finally { if (isCurrent(token)) setBusy(false); }
   };
-  const unsupported = readiness?.questions.some(question => !["ASK", "SELECT"].includes(question.query_kind)) ?? false;
+  const unsupported = [...(readiness?.questions ?? []), ...(readiness?.existing_questions ?? [])]
+    .some(question => !["ASK", "SELECT"].includes(question.query_kind));
+  const currentReady = (readiness?.existing_questions ?? []).every(question =>
+    reviewedAnswerReady(question, question.question_id, currentAsk, currentSelect));
   const fixtureQuestionIds = readiness?.required_fixture_question_ids ?? [];
   const fixtures = readiness?.accepted_fixture_ids ?? [];
   const fixtureReady = fixtures.every(fixture => fixtureQuestionIds.every(questionId => {
     const question = readiness?.questions.find(item => item.question_id === questionId);
     const key = JSON.stringify([fixture, questionId]);
-    return question?.query_kind === "ASK" ? Boolean(fixtureAsk[key]?.answer && fixtureAsk[key]?.revision.trim()) :
-      question?.query_kind === "SELECT" ? validSelectDecision(fixtureSelect[key] ?? emptySelect(question.variables ?? []),
-        question.variables ?? []) : false;
+    return Boolean(question && reviewedAnswerReady(question, key, fixtureAsk, fixtureSelect));
   }));
   const readyToPrepare = Boolean(readiness && readiness.draft_item_id && readiness.draft_revision &&
-    !readiness.blockers.length && !unsupported && fixtureReady && shapeRevision.trim() && shapeReviewText.trim() && readiness.questions.length &&
-    readiness.questions.every(question => question.query_kind === "ASK" ? Boolean(
-      answers[question.question_id]?.answer && answers[question.question_id]?.revision.trim()) :
-      validSelectDecision(selectAnswers[question.question_id] ?? emptySelect(question.variables ?? []),
-        question.variables ?? [])));
+    !readiness.blockers.length && !unsupported && currentReady && fixtureReady && shapeRevision.trim() && shapeReviewText.trim() && readiness.questions.length &&
+    readiness.questions.every(question => reviewedAnswerReady(question, question.question_id, answers, selectAnswers)));
   const prepare = async () => {
     if (!readiness?.draft_item_id || !readiness.draft_revision || !readyToPrepare) return;
+    const token = requestToken();
     setBusy(true); setError(null); setPrepared(null); setAcknowledged(false); setOwnedSourceOpened(false);
     try {
       const result = await onPrepare({ expected_revision: readiness.expected_revision,
         draft_item_id: readiness.draft_item_id, draft_revision: readiness.draft_revision,
         expected_head_sha: readiness.expected_head_sha, shapes_review_revision: shapeRevision.trim(),
-        reviewed_cqs: readiness.questions.map(question => question.query_kind === "ASK" ?
-          { question_id: question.question_id, reviewed_revision: answers[question.question_id].revision.trim(),
-            ask: answers[question.question_id].answer === "true" } :
-          { question_id: question.question_id, reviewed_revision: selectAnswers[question.question_id].revision.trim(),
-            rows: selectAnswers[question.question_id].mode === "empty" ? [] : selectAnswers[question.question_id].rows }),
+        reviewed_cqs: readiness.questions.map(question =>
+          reviewedAnswer(question, question.question_id, answers, selectAnswers)),
+        current_sample_cqs: readiness.existing_questions.map(question =>
+          reviewedAnswer(question, question.question_id, currentAsk, currentSelect)),
         reviewed_fixture_cqs: fixtures.flatMap(fixture => fixtureQuestionIds.map(questionId => {
           const question = readiness.questions.find(item => item.question_id === questionId)!;
           const key = JSON.stringify([fixture, questionId]);
-          return question.query_kind === "ASK" ? { fixture_id: fixture, question_id: questionId,
-            reviewed_revision: fixtureAsk[key].revision.trim(), ask: fixtureAsk[key].answer === "true" } :
-            { fixture_id: fixture, question_id: questionId, reviewed_revision: fixtureSelect[key].revision.trim(),
-              rows: fixtureSelect[key].mode === "empty" ? [] : fixtureSelect[key].rows };
+          return { ...reviewedAnswer(question, key, fixtureAsk, fixtureSelect), fixture_id: fixture };
         })) as ReviewedFixtureCQ[] });
-      setPrepared({ identity, result });
-    } catch (cause) { setError(cause instanceof Error ? cause.message : t("threads.actionFailed")); }
-    finally { setBusy(false); }
+      if (isCurrent(token)) setPrepared({ identity, result });
+    } catch (cause) { if (isCurrent(token)) setError(cause instanceof Error ? cause.message : t("threads.actionFailed")); }
+    finally { if (isCurrent(token)) setBusy(false); }
   };
   const publish = async () => {
     if (!readiness?.draft_item_id || !readiness.draft_revision || !exactPreparation || !acknowledged ||
       !/^\d+\.\d+\.\d+$/.test(version)) return;
+    const token = requestToken();
     if (operation.current?.identity !== identity || operation.current.version !== version)
       operation.current = { identity, version, id: `publish_${crypto.randomUUID().replace(/-/g, "")}` };
     setBusy(true); setError(null);
@@ -114,11 +155,15 @@ export default function ThreadPublicationPanel({ thread, shapeReviewText, onRead
         expected_head_sha: exactPreparation.expected_head_sha,
         acknowledgement_sha256: exactPreparation.acknowledgement_sha256,
         operation_id: operation.current.id, version });
-      setPublished(`${result.tag} · ${result.commit_sha}`);
-      operation.current = null;
-    } catch (cause) { setError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
-      setAcknowledged(false); setPrepared(null); }
-    finally { setBusy(false); }
+      if (isCurrent(token)) {
+        setPublished(`${result.tag} · ${result.commit_sha}`);
+        operation.current = null;
+      }
+    } catch (cause) { if (isCurrent(token)) {
+      setError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
+      setAcknowledged(false); setPrepared(null);
+    } }
+    finally { if (isCurrent(token)) setBusy(false); }
   };
   return <details className="threads-model-detail threads-publication" open={open}
     onToggle={event => setOpen(event.currentTarget.open)} aria-label={t("threads.publicationTitle")}>
@@ -142,6 +187,22 @@ export default function ThreadPublicationPanel({ thread, shapeReviewText, onRead
           onSelect={value => { setSelectAnswers(previous => ({ ...previous, [question.question_id]: value }));
             setAcknowledged(false); }} />
       </section>)}
+      {readiness.existing_questions.length > 0 && <details className="threads-model-detail">
+        <summary>{t("threads.currentSampleReview", { count: readiness.existing_questions.length })}</summary>
+        <p className="threads-hint">{t("threads.currentSampleReviewNotice")}</p>
+        {readiness.existing_questions.map(question => <section key={question.question_id} className="threads-review">
+          <h4>{question.question}</h4><p className="threads-hint">{question.query_kind} · {question.question_id}</p>
+          <details><summary>{t("threads.proposedQuery")}</summary><pre>{question.query}</pre></details>
+          <ReviewedQuestionInput inputId={`current-${question.question_id}`} kind={question.query_kind}
+            variables={question.variables ?? []}
+            ask={currentAsk[question.question_id] ?? { answer: "", revision: "" }}
+            select={currentSelect[question.question_id] ?? emptySelect(question.variables ?? [])}
+            onAsk={value => { setCurrentAsk(previous => ({ ...previous, [question.question_id]: value }));
+              setAcknowledged(false); }}
+            onSelect={value => { setCurrentSelect(previous => ({ ...previous, [question.question_id]: value }));
+              setAcknowledged(false); }} />
+        </section>)}
+      </details>}
       {fixtures.length > 0 && <details className="threads-model-detail"><summary>{t("threads.acceptedFixtureReview", { count: fixtures.length })}</summary>
         <p className="threads-hint">{t("threads.fixtureReviewNotice")}</p>
         {fixtures.map(fixture => <section key={fixture} className="threads-review"><h4>{fixture}</h4>

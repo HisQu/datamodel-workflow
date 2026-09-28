@@ -137,3 +137,46 @@ test("preview shows the exact selected decision and its questions", async () => 
   expect(screen.getByText(/decision-1/)).toBeTruthy();
   expect(screen.getByText(/Identity remains open/)).toBeTruthy();
 });
+
+test("an explicit-only recipe owns its example count and sends no attempt override", async () => {
+  const onPreview = jest.fn(async () => result);
+  const onRun = jest.fn(async () => {});
+  render(<WorkflowPreparation api={{} as ApiClient} ownerId="owner" useCase="ontology" selectId="picker"
+    buttonLabel="Run" busy={false} disabled={false} requestKey="recipe:examples-3" contextOptions={options}
+    explicitExampleMax={3} onPreview={onPreview} onRun={onRun} />);
+  expect(screen.queryByLabelText("threads.workflowExamples")).toBeNull();
+  expect(screen.getByText("threads.workflowExamplesInRecipe")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "preview" }));
+  await waitFor(() => expect((screen.getByRole("button", { name: "run" }) as HTMLButtonElement).disabled).toBe(false));
+  expect(onPreview).toHaveBeenCalledWith(selection, expect.objectContaining({ example_count: null }));
+  fireEvent.click(screen.getByRole("button", { name: "run" }));
+  expect(onRun).toHaveBeenCalledWith(selection, expect.objectContaining({ example_count: null }),
+    result.prepared_input_sha256);
+});
+
+test("preview shows pinned material and accepted-example provenance with full identity in disclosure", async () => {
+  const material = { project_id: "p", corpus_id: "c", document_id: "trial-import-b",
+    revision: "a".repeat(64), text_sha256: "b".repeat(64) };
+  const onPreview = jest.fn(async () => ({ ...result,
+    prompt: { ...result.prompt, source: { repository: "org/prompts", path: "prompts/personal/historian/rules.yaml",
+      commit_sha: "e".repeat(40) } },
+    reference_materials: [material], materials: [{ alias: "bea", document: material,
+      source_id: "source-frozen", role: "reference" as const }],
+    examples: [material], example_requested_count: 2, example_actual_count: 1,
+    example_selection_warnings: ["accepted record unavailable: other"],
+    example_sources: [{ document: material, accepted: { revision: 4, thread_id: "thread-1",
+      attempt_id: "attempt-1", draft_item_id: "draft-1", draft_revision: 2, operation_id: "op-1" },
+      accepted_output_sha256: "f".repeat(64) }],
+  }));
+  const view = render(<WorkflowPreparation api={{} as ApiClient} ownerId="owner" useCase="ontology" selectId="picker"
+    buttonLabel="Run" busy={false} disabled={false} requestKey="recipe:material" contextOptions={options}
+    onPreview={onPreview} onRun={jest.fn(async () => {})} />);
+  fireEvent.click(screen.getByRole("button", { name: "preview" }));
+  await waitFor(() => expect(view.container.textContent).toContain("bea · trial-import-b"));
+  expect(view.container.textContent).toContain("accepted record unavailable: other");
+  fireEvent.click(screen.getByText("threads.workflowExactProvenance"));
+  expect(view.container.textContent).toContain("org/prompts / prompts/personal/historian/rules.yaml");
+  expect(view.container.textContent).toContain(material.revision);
+  expect(view.container.textContent).toContain("thread-1");
+  expect(view.container.textContent).toContain("c".repeat(64));
+});

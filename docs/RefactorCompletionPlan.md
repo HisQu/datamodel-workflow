@@ -1,6 +1,6 @@
 # Refactor completion plan
 
-Updated 2026-09-28 after D2 human-stage review and D3 missing-row decision browser trials on `refactor/datamodel-workflow`.
+Updated 2026-09-28 after the D2 prompt/material/example and bounded D4a checker slices on `refactor/datamodel-workflow`.
 This is the **single current delivery order and remaining-work ledger**. The
 [overall plan](refactor_plan.md) defines product intent; existing Workpackage1–31
 and Workpackage9a retain their detailed contracts and acceptance criteria.
@@ -44,7 +44,7 @@ Do not restart the architecture or keep every workpackage active at once.
 | Scoped source revisions, corrections, uploads and resumable Mongo capture | [WP26–29 handoff](Workpackage26-29-Continuation.md); complete source preparation, reconciliation and semantic mapping remain open. |
 | Core/import snapshots, examples, ontology context and shared checks | [Architecture contracts](ArchitectureAlignment.md#module-contracts-and-independent-use); ranked quality, example production and official release acceptance have remaining gates. |
 | Private conversations, frozen attempts, one worker, draft review and recovery | [Thread repository](../src/datamodel_workflow/threads/repository.py), [queue](../src/datamodel_workflow/threads/queue.py); maintain one durable run history. |
-| Saved annotation/CQ/plan/model recipes, palette, preview and graph overview | [WP29](Workpackage29.md); CQ-only, independent ontology artifacts, verification, assessment and durable in-pipeline human stage review are saved and reviewable. Full NER/OPA replacement remains open. |
+| Saved annotation/CQ/plan/model recipes, palette, preview and graph overview | [WP29](Workpackage29.md); CQ-only, independent ontology artifacts, verification, assessment, durable in-pipeline human stage review, named prompt blocks, exact material references and accepted annotation examples are saved and reviewable. Dynamic scoped search and full NER/OPA replacement remain open. |
 | Manual CQ decisions and explicit use in the next attempt | [CQ walkthrough](RefactorLocalAcceptance.md#question-only-workflow): saved initial intent, same-thread drafts and decisions; question-only generation/review uses the same runner. Questions remain unassessed. |
 | Draft extraction, correction, pilot membership and return to modelling | [WP20/21 evidence](workpackage20/Implementation.md); real release, provenance RDF and accepted export remain open. |
 | Personal encrypted API connections, usage guards and local Claude transport | [WP17](Workpackage17.md), [WP18](Workpackage18.md); do not rebuild existing counters/reservations. Other local adapters, guided setup and deployment acceptance remain open. |
@@ -63,19 +63,22 @@ package records are supporting evidence rather than additional scheduling author
 | Delivery | User outcome | Current state | Prerequisite |
 | --- | --- | --- | --- |
 | D1 | Complete the existing research loop in the current frontend | **Software verified**: complete deterministic browser journey, reviewed corrections and private-user isolation; historian/live-release acceptance remains separate | Existing foundation |
-| D2 | Compose and revise the full research workflow | **Active**: CQ-only, independent TBox/ABox/SHACL, composed model, deterministic verification, cited AI assessment and durable human stage review are browser verified. Scoped material requests and full NER/OPA replacement remain open | D1 complete; extend the same artifact/continuation contract |
+| D2 | Compose and revise the full research workflow | **Active**: CQ-only, independent TBox/ABox/SHACL, composed model, deterministic verification, cited AI assessment, durable human stage review and exact prompt material/accepted annotation example composition are browser verified. Dynamic scoped search, other accepted-example producers, same-recipe cohort execution and full NER/OPA replacement remain open | D1 complete; extend the same artifact/continuation contract |
 | D3 | Prepare and integrate a corpus through that workflow | Partial: revisions/imports, reviewed named line segmentation and reasoned missing-row decisions are browser verified; linguistic lemma scope, full-source acceptance and semantic mapping remain | D1 source contract; D2 for integrated mapping stages |
-| D4 | Release, batch-extract and export checked results | Partial drafts/publication; extraction release/export remain | D4a model publication can follow D1 immediately; D4b extraction release uses its model receipt and reviewed pilot; D4c export uses the extraction release. D2/D3 required only for newly composed/mapped paths. |
+| D4 | Release, batch-extract and export checked results | Partial drafts/publication; reviewed current-sample CQ expectations now remain separate from catalogue and accepted-fixture answers in thread publication. The developer-PR checker job, real model review, extraction release and export remain open | D4a model publication can follow D1 immediately; D4b extraction release uses its model receipt and reviewed pilot; D4c export uses the extraction release. D2/D3 required only for newly composed/mapped paths. |
 | D5 | Connect personal models without developer assistance | Partial API/Claude paths | Existing GTA/DMW boundary; can run alongside D1–D4 |
 | D6 | Finish generic project support and retire replaced code | Partial adapter boundary; final migration/cutover open | Migrate continuously in D1–D5; finish after retained callers have replacements |
 | D7 | Use a visual, searchable pipeline research notebook | Compact thread overview only | Proven recipe/artifact/cohort APIs from D2/D4; full canvas remains the final interface slice. Unrelated provider/ResearchSpace acceptance does not block it. |
 
-Latest local checks: one clean full offline backend run had **1,107 passed**
-with 242 integration tests deselected; the full disposable-Mongo/Fuseki
-integration run had **242 passed**. The full frontend run had **305 passed**,
-followed by 45 focused presentation tests after a source-label display change.
-TypeScript, lint and the production build passed. These are software checks,
-separate from historian and production acceptance.
+Latest completed full offline backend run for this slice had
+**1,141 passed**, with 246 integration tests deselected. After the final
+boundary and CLI edits, **35 focused backend tests passed**. The full
+disposable-Mongo/Fuseki integration run passed **246 tests**, with no skips;
+the full frontend run passed **324 tests across 65 files**. TypeScript 5.9,
+the production frontend build, strict typing for affected Python owners and
+changed-file lint passed. Nine local HTTP checker cases passed without
+publication. These are software checks, separate from historian and
+production acceptance.
 
 D3 source/import work and D5 providers can proceed independently of D2 execution
 changes. D4 exporter development can use exact fixture releases before a real
@@ -93,9 +96,9 @@ an exact fixture release for software proof while real model review is pending.
 
 ### Next implementation batches
 
-These are bounded changes within the deliveries, not new workpackages. Rows 1–4
-are software verified, including the separate verification/assessment browser run.
-Durable human stage continuation has since passed a separate browser trial. D2 as a whole remains open.
+These are bounded changes within the deliveries, not new workpackages. Rows
+1–6 have software and maintained-browser evidence for their stated slices.
+D2 as a whole remains open.
 
 | Order | Named change and owner | Completion evidence |
 | --- | --- | --- |
@@ -104,7 +107,7 @@ Durable human stage continuation has since passed a separate browser trial. D2 a
 | 3 | D2 generation + thread owners: enable CQ-only terminal execution and initial-intent decisions, consuming the existing CQ artifact/parser and decision service | **Passed:** author from saved intent, select a versioned recipe, generate/review/revise questions, preserve drafts and verify private access. Browser, regression and boundary checks passed; [evidence](RefactorLocalAcceptance.md#question-only-workflow) |
 | 4 | D2 generation + checker owners: separate TBox/ABox/SHACL outputs, then add typed verification and AI assessment | **Passed:** independent artifacts and composed model retained exact identities and scoped review; deterministic ABox verification and cited AI assessment saved separate reviewed reports. The later trial used 9/9 scripted replies and no paid calls; [artifact evidence](RefactorLocalAcceptance.md#independent-model-parts-and-composed-workflow), [report evidence](RefactorLocalAcceptance.md#offline-verification-cited-assessment-and-reviewed-source-segments) |
 | 5 | D2 thread owner: add durable human review continuation over those artifacts | **Passed for the current saved recipe:** the browser paused on a plan checkpoint, resumed the same attempt after a worker restart without replaying completed provider work, and required a separate terminal-draft review. Changes requested and a second account were exercised separately. Checkpoint and stale-review/cancel regressions preserve the distinction from model approval; no paid calls. [Trial evidence](RefactorLocalAcceptance.md#paused-workflow-review-and-installed-source-absence-decisions) |
-| 6 | D2 prompt/tool owners: reusable prompt components, compatible examples and scoped material references/search | Saved text composes the same prepared messages; revocation/access tests and exact citations; inspect preview in the current editor |
+| 6 | D2 prompt/tool owners: reusable prompt components, compatible accepted annotation examples and exact material references | **Passed for the current slice:** the maintained UI saved an ordered-role recipe with a reusable block, exact historical material and accepted Ada annotation example; six scripted provider replies checked the rendered plan/model without paid calls. A second owner received only public accepted output, could not read the producer thread, and exclusion blocked a new preview while the old frozen run stayed readable. Focused tests cover old JSON identity, example validation, changed grants and source exclusion before later provider/tool work. [Repeatable trial](RefactorLocalAcceptance.md#ordered-prompts-historical-material-and-accepted-examples). Dynamic scoped search, other accepted-example producers and full NER/OPA replacement remain open. |
 
 D3 and D5 tasks may run beside these when they do not edit the same contract.
 Before starting a later delivery, split its steps to this same size, with a named
@@ -213,6 +216,19 @@ extraction. A second thread exercised changes requested and private access.
 The scripted trial used 6/6 responses and no paid calls. Exact prefix, budget,
 stale gate and cancellation behaviour also passed focused regressions.
 
+**Prompt, material and example composition browser verified:** the maintained UI
+saved ordered role messages and a reusable text block in an exact Git recipe
+revision. A model thread used Alice and Bob as primary sources, pinned Bea's
+earlier source revision as historical material, and included Ada's accepted
+annotation output. Its preview matched the frozen run; all six scripted replies
+were consumed without paid calls. Excluding Bea from current corpus membership
+blocked a new preview before provider work while the completed attempt remained
+readable; a reviewed fictional capture restored membership. A second owner could
+preview Ada's public accepted output without access to her private producer
+thread or turns. The [local trial](RefactorLocalAcceptance.md#ordered-prompts-historical-material-and-accepted-examples)
+records exact identities and the restored fixture. This establishes scoped
+software behavior, not historical quality or release authority.
+
 Version 2 currently has one selected terminal output. Every executed stage must
 feed that output, so a disconnected step cannot quietly spend tokens on unused
 work. Use a separate question-only recipe to explore alternatives; any future
@@ -232,10 +248,12 @@ multi-output execution needs explicit selected outputs and review semantics.
    cancellation cannot approve changed content. A partial checkpoint grants no
    model publication or extraction authority, and AI assessment has no human
    approval authority.
-3. Supply composable starter prompts, reusable text components, versioned compatible
-   examples and `@` material references using the existing prompt repository and
-   shared source picker. Scoped search/retrieval tools cite exact material; grant
-   checks belong to runtime/tool access, never prompt text or a browser flag.
+3. Extend the delivered named prompt blocks, ordered messages, exact `@` source
+   references and accepted annotation examples through the existing prompt
+   repository and shared source picker. Next add bounded dynamic scoped search
+   with query/result provenance and citations; other example types need a real
+   accepted-output producer. Grant checks belong to runtime/tool access, never
+   prompt text or a browser flag.
 4. Complete CQ authoring from saved intent, decisions across explicitly authorized
    thread/catalogue sources, and deliberately shared decision/discussion evidence.
    Preserve private threads. Released catalogue changes use Git review; initial
@@ -268,10 +286,11 @@ corrected/prepared and produce checked mapping proposals for a chosen datamodel
 without RG assumptions in the algorithms. D3 does not activate accepted semantic
 integration or grant export authority.
 
-1. Complete named lemma/segmentation derivatives with recipe/version/parent
-   references beside the existing source revision owner. Original text, corrected
-   text and derived material remain distinguishable; earlier spans stay exact.
-   Named exact-line segmentation now has a reviewed store and maintained Sources
+1. Define the remaining linguistic lemma scope beside the delivered named
+   exact-line segmentation, retaining recipe/version/parent references at the
+   source revision owner. Original text, corrected text and derived material
+   remain distinguishable; earlier spans stay exact. The segmentation path
+   has a reviewed store and maintained Sources
    panel. The browser trial saved/reloaded a derivative, corrected its source,
    showed the older derivative as stale and readable, and rejected a stale save;
    the original remained unchanged. RG's existing “lemma” names a record
@@ -323,14 +342,17 @@ applied to a cohort, and exported with an auditable link back to sources and rev
    owned-module consumption and legacy upload/merge bypass inventory before real
    release. The atomic publisher, its UI and authenticated synthetic staging replay
    already exist; extend their coverage rather than implement publication again.
-   Resolve CQ answer scope at the existing [publication preparation](../src/datamodel_workflow/publishing/preparation.py)
-   and [release check](../src/datamodel_workflow/publishing/core.py): they currently compare
-   pinned base-example CQ expectations against a newly proposed ABox. Bind explicit
-   historian-reviewed current-sample expectations for existing CQ IDs, or adopt an
-   agreed regression-only rule; preserve reviewed fixture expectations and never infer
-   approval from draft checks. Add a changed/empty-answer case to the
-   [publication tests](../tests/publishing/test_publish_atomicity.py) so valid new data
-   cannot inherit the base example's expected answer.
+   The reviewed [thread publication preparation](../src/datamodel_workflow/publishing/preparation.py)
+   now supplies separate current-sample answers for applicable CQ IDs to the
+   [release check](../src/datamodel_workflow/publishing/core.py), preserving pinned
+   catalogue and accepted-fixture answers. A changed or empty current answer
+   cannot inherit the base example's expectation; missing or failed current
+   reviews block that thread release, while out-of-scope CQs do not require a
+   sample answer. Focused [publication tests](../tests/publishing/test_publish_atomicity.py)
+   cover the boundary. The separate developer-PR checker job still needs a
+   trusted strict policy and current-sample answer input from the pinned review
+   source. This software fix does not provide Johannes's real reviewed answers
+   or authorize a real publication.
 3. **D4b — Extraction release.** Complete provenance RDF mapping and the explicit immutable extraction release,
    reusing [candidate preparation](../src/datamodel_workflow/extraction/candidate.py),
    [publication](../src/datamodel_workflow/publishing) and existing pilot membership.

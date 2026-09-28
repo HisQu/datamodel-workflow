@@ -22,7 +22,7 @@ from ..publishing.preparation import reviewed_thread_candidate
 from ..threads.models import ThreadScope
 from ..threads.prepared import prepared_run
 from ..threads.service import ThreadService
-from ..validation.models import ExpectedAnswer, RdfTerm
+from ..validation.models import ExpectedAnswer, RdfTerm, applicable_cqs
 from .thread_contracts import RequestModel, RevisionRequest, thread_errors
 
 
@@ -49,6 +49,7 @@ class PreparePublication(RevisionRequest):
     expected_head_sha: str = Field(pattern=r"^[0-9a-f]{40}$")
     shapes_review_revision: str = Field(min_length=1, max_length=120)
     reviewed_cqs: list[ReviewedCQ]
+    current_sample_cqs: list[ReviewedCQ] = Field(default_factory=list)
     reviewed_fixture_cqs: list[ReviewedFixtureCQ] = Field(default_factory=list)
 
 
@@ -115,6 +116,7 @@ def create_publishing_router(
             current = thread.get("current_draft")
             blockers: list[str] = []
             questions: list[dict[str, Any]] = []
+            existing_questions: list[dict[str, Any]] = []
             fixtures: list[str] = []
             required_fixture_question_ids: list[str] = []
             work = prepared_run(thread["work"]["prepared"]) if thread.get("work") else None
@@ -153,6 +155,17 @@ def create_publishing_router(
                     if not output.report.valid:
                         blockers.append("draft technical checks failed")
             if isinstance(work, PreparedModellingRun):
+                base = work.inputs.base
+                for cq in applicable_cqs(base):
+                    kind, variables = _query_details(cq.query or "")
+                    existing_questions.append({
+                        "question_id": cq.cq_id, "question": cq.question,
+                        "scope": cq.scope, "query": cq.query or "",
+                        "query_kind": kind, "variables": variables,
+                    })
+                if any(question["query_kind"] == "unsupported"
+                       for question in existing_questions):
+                    blockers.append("some existing questions lack supported ASK/SELECT queries")
                 fixtures = [item.fixture_id for item in work.inputs.base.accepted_examples]
                 required_fixture_question_ids = [question["question_id"]
                     for question in questions
@@ -162,6 +175,7 @@ def create_publishing_router(
                     "draft_revision": current["revision"] if current else None,
                     "expected_revision": thread["revision"],
                     "questions": questions,
+                    "existing_questions": existing_questions,
                     "accepted_fixture_ids": fixtures,
                     "required_fixture_question_ids": required_fixture_question_ids,
                     "shape_review_status": "requires_explicit_review",
@@ -176,6 +190,7 @@ def create_publishing_router(
             draft_item_id=body.draft_item_id, draft_revision=body.draft_revision,
             expected_head=body.expected_head_sha, repository=repository,
             reviewed_cqs=_answers(body.reviewed_cqs),
+            reviewed_current_cqs=_answers(body.current_sample_cqs),
             reviewed_fixtures=_fixture_answers(body.reviewed_fixture_cqs),
             shapes_review_revision=body.shapes_review_revision)
 

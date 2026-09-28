@@ -58,7 +58,7 @@ def create_thread_router(
     saved_extraction_candidate: SavedCandidateFactory | None = None,
     prepare_extraction: PrepareExtraction | None = None,
     publication_repository: str | None = None,
-    corpus_policy: CorpusPolicy | None = None,
+    corpus_policy: CorpusPolicy | Callable[[str], bool] | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/threads", tags=["reviewed annotation workflow"])
     scope = thread_scope_dependency(project_id=project_id, corpus_policy=corpus_policy)

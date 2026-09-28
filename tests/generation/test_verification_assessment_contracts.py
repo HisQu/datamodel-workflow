@@ -12,7 +12,7 @@ from src.datamodel_workflow.generation.pipelines import (
 )
 from src.datamodel_workflow.generation.modelling_checks import check_candidate
 from src.datamodel_workflow.generation.prompts import (
-    bundled_artifact_stages_prompt, parse_prompt_set,
+    parse_prompt_set,
 )
 from src.datamodel_workflow.generation.stages.artifacts import (
     ABoxProposal, SHACLProposal, TBoxProposal,
@@ -23,7 +23,7 @@ from src.datamodel_workflow.generation.stages.assessments import (
 from src.datamodel_workflow.generation.stages.modelling import ModelProposal, PlanProposal
 from src.datamodel_workflow.generation.verification import VerificationArtifact, verify_abox
 from tests.support.modelling import (
-    EX, model_response, modelling_base, plan_response, source_document,
+    EX, artifact_stage, model_response, modelling_base, plan_response, source_document,
 )
 
 
@@ -37,9 +37,9 @@ def _bind(stage: dict, **inputs: str) -> dict:
 
 
 def _recipe() -> dict:
-    stages = {stage["id"]: stage for stage in yaml.safe_load(
-        bundled_artifact_stages_prompt(),
-    )["stages"]}
+    stages = {kind: artifact_stage(kind) for kind in (
+        "tbox", "abox", "shacl", "verify_abox", "ai_review",
+    )}
     return {"schema_version": 2, "id": "verify_assess", "stages": [
         stages["tbox"],
         _bind(stages["abox"], tbox="tbox"),

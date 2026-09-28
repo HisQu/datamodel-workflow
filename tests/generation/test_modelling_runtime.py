@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
+import yaml
 from fastapi import HTTPException
 
 import src.datamodel_workflow.runtime.modelling as runtime
@@ -26,6 +27,63 @@ from tests.support.modelling_runtime import (
 from tests.support.modelling_runtime import (
     modelling_runtime_fixture as _fixture,
 )
+from tests.support.modelling import typed_modelling_recipe
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("version", "markers", "chosen_count", "requested", "error"),
+    [
+        (2, ("{examples:2}",), None, 2, None),
+        (2, ("{examples}",), 0, None, None),
+        (2, ("{examples:2}", "{examples}"), 0, 2, None),
+        (2, ("{examples:2}", "{examples}"), 3, 3, None),
+        (2, ("{examples:2}",), 0, None, "recipe controls"),
+        (2, ("{examples:6}",), None, None, "installed workflow limit"),
+        (1, ("{examples:2}",), 3, 3, None),
+        (1, ("{examples:2}",), 0, None, None),
+    ],
+)
+async def test_recipe_example_pool_respects_v2_markers_and_v1_legacy_count(
+    monkeypatch: pytest.MonkeyPatch, version: int, markers: tuple[str, ...],
+    chosen_count: int | None, requested: int | None, error: str | None,
+) -> None:
+    recipe = yaml.safe_load(
+        typed_modelling_recipe() if version == 2 else bundled_modelling_prompt()
+    )
+    recipe["stages"][0]["messages"][-1]["template"] += "\n" + "\n".join(markers)
+    settings, _ = _fixture(
+        monkeypatch, similar_examples=True,
+        personal_prompt=yaml.safe_dump(recipe, sort_keys=False),
+    )
+    selected_counts: list[int] = []
+
+    async def select(**kwargs):
+        selected_counts.append(kwargs["max_examples"])
+        return ExampleSelection((), reason="no_accepted_examples",
+                                requested_count=kwargs["max_examples"])
+
+    monkeypatch.setattr(runtime, "load_workflow_examples", select)
+    options = dict(
+        document_ids=("first",), intent="Model the people.", branch="main",
+        selection=CompletionSelection(provider="test", model="test"),
+        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
+        personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        ),
+        context_choice=(WorkflowContextChoice(example_count=chosen_count)
+                        if chosen_count is not None else None),
+    )
+    if error is not None:
+        with pytest.raises(ValueError, match=error):
+            await runtime.prepare_modelling_request(**options)
+        assert not selected_counts
+        return
+    prepared = await runtime.prepare_modelling_request(**options)
+    assert selected_counts == ([requested] if requested is not None else [])
+    assert prepared.inputs.example_requested_count == requested
+    if chosen_count == 0 and requested is None:
+        assert prepared.inputs.example_selection_reason == "disabled_by_context_choice"
 
 
 @pytest.mark.asyncio
@@ -296,12 +354,17 @@ async def test_similar_examples_are_selected_once_then_replayed_from_frozen_inpu
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     settings, build = _fixture(monkeypatch, similar_examples=True)
-    accepted_text = "Reviewed annotation"
+    accepted_text = "Alice"
     accepted_document = document_reference(
         project_id="rg", corpus_id="rg", document_id="accepted",
         revision=utf8_sha256(accepted_text), text=accepted_text,
     )
-    accepted_output = {"type": "Person"}
+    accepted_output = {
+        "section_spans": [[0, len(accepted_text)]],
+        "draft": {"header": [{"type": "Person", "value": "Alice",
+                             "start": 0, "end": 5}], "subentries": []},
+        "report": {"valid": True, "issues": []},
+    }
     calls = []
 
     async def select(**kwargs):
@@ -324,9 +387,9 @@ async def test_similar_examples_are_selected_once_then_replayed_from_frozen_inpu
         selection=CompletionSelection(provider="test", model="test"),
         scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
     )
-    accepted_output["type"] = "Changed later"
+    accepted_output["draft"]["header"][0]["value"] = "Changed later"
     assert len(calls) == 1
-    assert prepared.inputs.examples[0].accepted_output == {"type": "Person"}
+    assert prepared.inputs.examples[0].accepted_output["draft"]["header"][0]["value"] == "Alice"
     context = runtime.rebuild_modelling_tool_context(prepared)
     assert context is not None and context.examples == prepared.inputs.examples
     assert context.example_task == prepared.inputs.example_task == "annotation"
@@ -337,4 +400,4 @@ async def test_similar_examples_are_selected_once_then_replayed_from_frozen_inpu
         "similar_examples", {}, replace(context, enabled_tools=("similar_examples",)),
     )
     assert visible["task"] == "annotation"
-    assert visible["examples"][0]["accepted_output"]["text"] == '{"type": "Person"}'
+    assert '"value": "Alice"' in visible["examples"][0]["accepted_output"]["text"]

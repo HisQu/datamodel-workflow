@@ -6,11 +6,15 @@ import json
 from pathlib import Path
 from typing import Any
 
+from pydantic import TypeAdapter
+
 from .models import (
-    CompetencyQuestion, ContentInput, ExpectedAnswer, RdfInput, RdfTerm,
+    CompetencyQuestion, ContentInput, ExpectedAnswer, RdfInput,
     RegressionFixture, ValidationInput, ValidationPolicy,
 )
 from .identity import digest
+
+_EXPECTED_ANSWER = TypeAdapter(ExpectedAnswer)
 
 
 def read_local_bytes(base: Path, name: str) -> bytes:
@@ -34,17 +38,23 @@ def _rdf(base: Path, raw: dict[str, Any]) -> RdfInput:
     )
 
 
-def _expected(raw: dict[str, Any] | None) -> ExpectedAnswer | None:
+def _expected(raw: object) -> ExpectedAnswer | None:
+    """Decode every reviewed answer with the same strict JSON contract."""
     if raw is None:
         return None
-    rows = raw.get("rows")
-    return ExpectedAnswer(
-        reviewed_revision=str(raw["reviewed_revision"]),
-        ask=raw.get("ask"),
-        rows=tuple({key: RdfTerm(**term) for key, term in row.items()} for row in rows)
-        if rows is not None
-        else None,
-    )
+    try:
+        expected = _EXPECTED_ANSWER.validate_json(
+            json.dumps(raw), strict=True, extra="forbid",
+        )
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"invalid reviewed answer: {exc}") from exc
+    if not expected.reviewed_revision.strip():
+        raise ValueError("reviewed answer needs a nonempty text revision")
+    if (expected.ask is None) == (expected.rows is None):
+        raise ValueError("reviewed answer needs one boolean ASK or SELECT row list")
+    if any(not key.strip() for row in expected.rows or () for key in row):
+        raise ValueError("reviewed SELECT row needs nonempty variable names")
+    return expected
 
 
 def _question(raw: dict[str, Any]) -> CompetencyQuestion:
@@ -65,10 +75,25 @@ def _question(raw: dict[str, Any]) -> CompetencyQuestion:
     )
 
 
-def _required_expected(raw: dict[str, Any]) -> ExpectedAnswer:
+def _required_expected(raw: object) -> ExpectedAnswer:
     expected = _expected(raw)
-    assert expected is not None
+    if expected is None:
+        raise ValueError("reviewed answer is missing")
     return expected
+
+
+def _current_sample_answers(raw: object) -> dict[str, ExpectedAnswer]:
+    if not isinstance(raw, dict):
+        raise TypeError("current_sample_expectations must be an object keyed by CQ ID")
+    result: dict[str, ExpectedAnswer] = {}
+    for cq_id, answer in raw.items():
+        if not isinstance(cq_id, str) or not cq_id.strip():
+            raise ValueError("current-sample CQ ID must be nonempty")
+        try:
+            result[cq_id] = _required_expected(answer)
+        except ValueError as exc:
+            raise ValueError(f"{cq_id}: invalid current-sample answer: {exc}") from exc
+    return result
 
 
 def _candidate_hashes(base: Path, raw: object, modules: list[dict[str, Any]]) -> dict[str, str]:
@@ -102,6 +127,10 @@ def validation_from_job(job: dict[str, Any], base: Path) -> ValidationInput:
         abox=_rdf(base, job["abox"]),
         shapes=_rdf(base, job["shapes"]) if job.get("shapes") else None,
         cqs=tuple(_question(item) for item in job.get("cqs", [])),
+        current_sample_expectations=(
+            _current_sample_answers(job["current_sample_expectations"])
+            if "current_sample_expectations" in job else None
+        ),
         policy=ValidationPolicy(**job.get("policy", {})),
         owned_terms=tuple(job.get("owned_terms", [])),
         unconstrained_terms=job.get("unconstrained_terms", {}),

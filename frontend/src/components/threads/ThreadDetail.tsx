@@ -55,7 +55,8 @@ interface Props {
   onOpenThread?: (threadId: string) => void;
   onTryExtraction?: (documentIds: string[], intent: string) => void;
   onOpenExtractionBatch?: () => void;
-  generationPanel?: (recipe: PersonalRecipeChoice | null, recipePending: boolean) => React.ReactNode;
+  generationPanel?: (recipe: PersonalRecipeChoice | null, recipePending: boolean,
+    explicitExampleMax: number | null) => React.ReactNode;
 }
 
 function cloneDraft(draft: AnnotationDraft): AnnotationDraft {
@@ -107,6 +108,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const [dirty, setDirty] = useState(false);
   const [recipe, setRecipe] = useState<PersonalRecipeChoice | null>(null);
   const [recipePending, setRecipePending] = useState(false);
+  const [explicitExampleMax, setExplicitExampleMax] = useState<number | null>(null);
   useEffect(() => { if (!dirty) setEdit(savedDraft ? cloneDraft(savedDraft) : null); }, [savedDraft, dirty]);
   const labels = useMemo(() => prepared?.allowed_labels ?? [], [prepared]);
   const canEditDraft = !pendingGate && (thread.status === "needs_input" || thread.status === "needs_review") && Boolean(thread.current_draft) && !busy;
@@ -126,6 +128,8 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
     {thread.status === "failed" && <p className="threads-error">{t("threads.failed")}{thread.last_error ? `: ${thread.last_error}` : ""}</p>}
     {thread.status === "needs_input" && thread.last_error === "connection_unavailable" &&
       <p className="threads-notice">{t("threads.connectionUnavailable")}</p>}
+    {thread.status === "needs_input" && thread.last_error === "corpus_read_access_denied" &&
+      <p className="threads-notice">{t("threads.corpusReadAccessDenied")}</p>}
     {loading && !items.length && <p role="status">{t("threads.loadingHistory")}</p>}
     {error && <div role="alert" className="threads-error">{error} <AppButton size="xs" onClick={onRetryLoad}>{t("threads.retry")}</AppButton></div>}
     {conflict && <p role="alert" className="threads-error">{t("threads.conflictPreserved")}</p>}
@@ -164,8 +168,9 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
     {!pendingGate && (thread.task === "annotation" || thread.task === "datamodel") && api &&
       <RecipeControl api={api} task={thread.task} ownerId={ownerId} threadId={thread._id}
         projectId={thread.project_id ?? thread.documents[0]?.project_id ?? ""} branch={thread.branch} busy={busy}
-        onChoiceChange={setRecipe} onPendingChange={setRecipePending} />}
-    {!pendingGate && generationPanel?.(recipe, recipePending)}
+        onChoiceChange={setRecipe} onPendingChange={setRecipePending}
+        onExampleCountChange={setExplicitExampleMax} />}
+    {!pendingGate && generationPanel?.(recipe, recipePending, explicitExampleMax)}
     {thread.task === "extraction" && api && <ExtractionPilotPanel key={`${ownerId}:${thread._id}:${JSON.stringify(thread.model_draft)}`} api={api} thread={thread} busy={busy} />}
     {!pendingGate && thread.task !== "extraction" && onPreviewContinuation && onCompact && onContinueNew && !["queued", "running"].includes(thread.status) &&
       <ThreadContinuationPanel thread={thread} busy={busy} onPreview={onPreviewContinuation}

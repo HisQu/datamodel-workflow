@@ -214,6 +214,11 @@ def report_identity(
             for fixture in value.accepted_examples
         ],
     }
+    if value.current_sample_expectations is not None:
+        contract["current_sample_expectations"] = {
+            key: asdict(expected)
+            for key, expected in sorted(value.current_sample_expectations.items())
+        }
     config_sha256 = digest(
         json.dumps(
             contract, sort_keys=True, ensure_ascii=False, separators=(",", ":")

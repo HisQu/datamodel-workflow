@@ -1,5 +1,6 @@
 import yaml from "js-yaml";
 import { ApiClient } from "../api/client";
+import { DocumentRef } from "../types/documentRef";
 
 export type RecipeTask = "annotation" | "datamodel";
 export interface PersonalRecipeChoice { owner_id: string; set_id: string; commit_sha: string }
@@ -12,7 +13,8 @@ export interface RecipeStage {
 }
 export interface RecipeBasedOn { display_name: string; components: Array<{
   role: "annotation" | "modelling"; source: RecipeSource; prompt_sha256: string }> }
-export interface RecipeSet { schema_version: 1 | 2; id: string; stages: RecipeStage[]; based_on?: RecipeBasedOn }
+export interface RecipeSet { schema_version: 1 | 2; id: string; stages: RecipeStage[]; based_on?: RecipeBasedOn;
+  blocks?: Record<string, string>; materials?: Record<string, DocumentRef> }
 export interface RecipeStageType { type: RecipeStage["parser"]; output: string;
   execution_mode?: "provider" | "deterministic";
   inputs: Array<{ name: string; accepts: string; required: boolean;
@@ -60,11 +62,85 @@ export interface RecipePreview {
 
 export function recipeContent(recipe: RecipeSet): string { return yaml.dump(recipe, { lineWidth: -1, noRefs: true }); }
 export function copyRecipe(recipe: RecipeSet, rename = true): RecipeSet {
-  return { ...recipe, id: rename ? `${recipe.id}_custom`.slice(0, 80) : recipe.id, stages: recipe.stages.map(stage => ({
+  return { ...recipe, id: rename ? `${recipe.id}_custom`.slice(0, 80) : recipe.id,
+    blocks: recipe.blocks ? { ...recipe.blocks } : undefined,
+    materials: recipe.materials ? Object.fromEntries(Object.entries(recipe.materials).map(([alias, ref]) =>
+      [alias, { ...ref }])) : undefined,
+    stages: recipe.stages.map(stage => ({
     ...stage, ...(recipe.schema_version === 1 ? { depends_on: [...(stage.depends_on ?? [])] } : { depends_on: undefined }),
     tools: [...(stage.tools ?? [])], inputs: stage.inputs ? { ...stage.inputs } : undefined,
     messages: stage.messages.map(message => ({ ...message })),
   })) };
+}
+
+interface PromptToken { start: number; end: number; source: string; count: number | null; raw: string }
+
+/** Mirrors the server's token order: escaped braces consume first, then active markers. */
+function promptTokens(template: string): PromptToken[] {
+  const part = /\{\{|\}\}|\{([a-z][a-z0-9_.]*)(?::(\d+))?\}/g;
+  const tokens: PromptToken[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = part.exec(template))) if (match[1]) tokens.push({
+    start: match.index, end: part.lastIndex, source: match[1],
+    count: match[2] ? Number(match[2]) : null, raw: match[0],
+  });
+  return tokens;
+}
+
+function expandRecipeBlocks(template: string, blocks: RecipeSet["blocks"]): string {
+  let expanded = "";
+  let previous = 0;
+  for (const token of promptTokens(template)) {
+    expanded += template.slice(previous, token.start);
+    expanded += token.source.startsWith("block.") ?
+      blocks?.[token.source.slice(6)] ?? token.raw : token.raw;
+    previous = token.end;
+  }
+  return expanded + template.slice(previous);
+}
+
+export function rewriteRecipeMarker(template: string, marker: string, replacement: string): string {
+  let result = "";
+  let previous = 0;
+  for (const token of promptTokens(template)) {
+    result += template.slice(previous, token.start);
+    result += token.raw === marker ? replacement : token.raw;
+    previous = token.end;
+  }
+  return result + template.slice(previous);
+}
+
+export function recipeTemplateUsesMarker(template: string, marker: string): boolean {
+  return promptTokens(template).some(token => token.raw === marker);
+}
+
+export function removeRecipeMarker(template: string, marker: string): string {
+  return rewriteRecipeMarker(template, marker, "");
+}
+
+/** One-level block expansion for editor affordances only; preview validates the recipe. */
+export function recipeMessagesUseMarker(messages: RecipeMessage[], blocks: RecipeSet["blocks"], marker: string): boolean {
+  return messages.some(message => promptTokens(expandRecipeBlocks(message.template, blocks))
+    .some(token => token.raw === marker));
+}
+
+export function recipeMessagesUseBlockMarker(messages: RecipeMessage[], blocks: RecipeSet["blocks"], marker: string): boolean {
+  return messages.some(message => promptTokens(message.template).some(token => token.source.startsWith("block.") &&
+    promptTokens(blocks?.[token.source.slice(6)] ?? "").some(part => part.raw === marker)));
+}
+
+/** Display-only count; the server validates markers and selects the frozen pool. */
+export function recipeExplicitExampleMax(recipe: RecipeSet): number | null {
+  const counts: number[] = [];
+  let hasBare = false;
+  for (const stage of recipe.stages) for (const message of stage.messages) {
+    for (const token of promptTokens(expandRecipeBlocks(message.template, recipe.blocks)))
+      if (token.source === "examples") {
+        if (token.count === null) hasBare = true;
+        else counts.push(token.count);
+      }
+  }
+  return hasBare || !counts.length ? null : Math.max(...counts);
 }
 export function insertRecipeStage(recipe: RecipeSet, source: RecipeStage, definition: RecipeStageType,
   types: RecipeStageType[]): RecipeSet {
@@ -80,7 +156,7 @@ export function insertRecipeStage(recipe: RecipeSet, source: RecipeStage, defini
   for (const port of definition.inputs) {
     const producer = [...prior].reverse().find(stage =>
       types.find(type => type.type === stage.parser)?.output === port.accepts);
-    const used = source.messages.some(message => message.template.includes(`{input.${port.name}}`));
+    const used = recipeMessagesUseMarker(source.messages, recipe.blocks, `{input.${port.name}}`);
     if (producer && (port.required || used)) inputs[port.name] = producer.id;
     else if (port.required || used) throw new Error("recipeCompositionUnsupported");
   }
@@ -88,8 +164,8 @@ export function insertRecipeStage(recipe: RecipeSet, source: RecipeStage, defini
   const stage: RecipeStage = { ...sourceDefaults, id: `${definition.type}_${number}`, parser: definition.type,
     validator: definition.type, depends_on: undefined, inputs, tools: [...(source.tools ?? [])],
     messages: source.messages.map(message => ({ ...message })) };
-  for (const port of definition.inputs) if (definition.execution_mode !== "deterministic" && inputs[port.name] && !stage.messages.some(message =>
-    message.template.includes(`{input.${port.name}}`)))
+  for (const port of definition.inputs) if (definition.execution_mode !== "deterministic" && inputs[port.name] &&
+    !recipeMessagesUseMarker(stage.messages, recipe.blocks, `{input.${port.name}}`))
     stage.messages.push({ role: "user", template: `{input.${port.name}}` });
   const following = recipe.stages.slice(insertion).map((next, index) => {
     if (definition.type !== "cq" || index !== 0 || next.parser !== "plan" || next.inputs?.cqs) return next;
@@ -118,7 +194,7 @@ export const recipeApi = (api: ApiClient) => ({
   },
   preview: (task: RecipeTask, content: string) => api.post<RecipePreview>("/api/prompt-sets/preview", { task, content }),
   save: (task: RecipeTask, setId: string, content: string, expectedBlobSha: string | null) =>
-    api.put<{ source: { commit_sha: string }; blob_sha: string }>(
+    api.put<{ source: RecipeSource; blob_sha: string }>(
       `/api/prompt-sets/personal/${encodeURIComponent(setId)}?task=${task}`,
       { content, expected_blob_sha: expectedBlobSha }),
 });

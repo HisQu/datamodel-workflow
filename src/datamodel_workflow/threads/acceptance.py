@@ -15,7 +15,7 @@ from pymongo.errors import DuplicateKeyError
 
 from ..content_hash import json_sha256
 from ..text_references import DocumentRef, TextSha256
-from .models import AcceptCommand, AcceptedScope, ThreadScope
+from .models import AcceptCommand, AcceptedScope, ThreadScope, accepted_annotation_projection
 from .repository import MongoDocument, ThreadConflict, ThreadRepository
 
 AfterStep = Callable[[str], None]
@@ -73,7 +73,7 @@ class AcceptanceService:
 
     async def accepted_only(self, scope: AcceptedScope) -> MongoDocument | None:
         slot = await self.slots.find_one({"_id": _slot_key(scope.model_dump(mode="json"))})
-        return _visible(slot)
+        return accepted_annotation_projection(_visible(slot))
 
     async def accepted_many(
         self, scopes: Sequence[AcceptedScope],
@@ -89,7 +89,7 @@ class AcceptanceService:
             {"current": 1, "previous": 1, "pending_operation_id": 1, "published": 1},
         ).limit(len(set(keys))).to_list(len(set(keys)))
         visible = {row["_id"]: _visible(row) for row in rows}
-        return [visible.get(key) for key in keys]
+        return [accepted_annotation_projection(visible.get(key)) for key in keys]
 
     async def eligible_document_refs(
         self, *, project_id: str, branch: str, task: str,

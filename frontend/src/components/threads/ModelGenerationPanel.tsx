@@ -20,7 +20,7 @@ interface Props {
   onRun: (selection: ModelSelection, documentIds: string[], intentItemId: string,
     priorDraftItemId?: string, recipe?: PersonalRecipeChoice | null,
     contextChoice?: WorkflowContextChoice, preparedSha?: string, cqDecisionItemId?: string) => Promise<void>;
-  workflow: { recipe: PersonalRecipeChoice | null; pending: boolean };
+  workflow: { recipe: PersonalRecipeChoice | null; pending: boolean; explicitExampleMax?: number | null };
   contextOptions?: ThreadCapabilities["context_options"];
 }
 
@@ -76,9 +76,9 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
       <WorkflowPreparation api={api} useCase="ontology" ownerId={ownerId} selectId="threads-model-design" busy={busy}
         buttonLabel={runLabel}
         disabled={workflow.pending || needsCorrection || !latestMessage || !selectedIds.length}
-        contextOptions={contextOptions}
+        contextOptions={contextOptions} explicitExampleMax={workflow.explicitExampleMax}
         requestKey={JSON.stringify([thread._id, thread.revision, priorDraftId, latestMessage?.item_id, selectedIds, cqDecisionId,
-          workflow.recipe, workflow.pending])}
+          workflow.recipe, workflow.pending, workflow.explicitExampleMax])}
         onPreview={(selection, choice) => createThreadApi(api).modelPreview(thread._id, {
           expected_revision: thread.revision, selection, document_ids: selectedIds, intent_item_id: latestMessage!.item_id,
           ...(priorDraftId ? { prior_draft_item_id: priorDraftId } : {}),
