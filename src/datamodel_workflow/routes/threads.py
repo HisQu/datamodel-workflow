@@ -17,6 +17,7 @@ from ..threads.models import (
     AcceptCommand, AcceptedScope, Status, ThreadCreate, ThreadScope,
     may_reselect_after_connection_failure,
 )
+from ..threads.cq.catalogue import CatalogueReader
 from ..threads.modelling_drafts import reviewed_model_output
 from ..threads.modelling_drafts import load_saved_modelling_draft
 from ..threads.prepared import CheckFrozenSources, prepared_run
@@ -63,6 +64,7 @@ def create_thread_router(
     publication_repository: str | None = None,
     corpus_policy: CorpusPolicy | Callable[[str], bool] | None = None,
     check_frozen_sources: CheckFrozenSources | None = None,
+    catalogue_reader: CatalogueReader | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/threads", tags=["reviewed annotation workflow"])
     scope = thread_scope_dependency(project_id=project_id, corpus_policy=corpus_policy)
@@ -78,6 +80,7 @@ def create_thread_router(
         scope=scope, service_factory=service_factory,
         check_branch=check_branch, prepare=prepare_model,
         check_frozen_sources=check_frozen_sources,
+        catalogue_reader=catalogue_reader,
     ))
     router.include_router(create_continuation_router(
         scope=scope, service_factory=service_factory, check_branch=check_branch,

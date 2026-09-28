@@ -6,10 +6,11 @@ shares one bounded Mongo pool per process; API and workers use the same database
 
 from __future__ import annotations
 
+import asyncio
 import os
 import hashlib
 from dataclasses import dataclass
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from threading import Lock
 from typing import Any
 
@@ -17,12 +18,14 @@ import requests
 from pymongo import MongoClient
 
 from ..datamodel_snapshots.builder import SnapshotBuild
+from ..datamodel_snapshots.config import SnapshotCatalog
 from ..datamodel_snapshots.resolver import SnapshotResolver
 from ..validation import CompetencyQuestion, ContentInput, RdfInput, ValidationInput, ValidationPolicy
 from ..validation.catalogue import parse_cq_catalogue
 from ..validation.identity import report_identity
 from ..datamodel_snapshots.content_cache import MongoSnapshotCache
 from ..datamodel_snapshots.source import SnapshotSource
+from ..threads.cq.catalogue import CatalogueCQModule, PinnedCQCatalogue
 
 _lock = Lock()
 _client: MongoClient[dict[str, Any]] | None = None
@@ -120,3 +123,52 @@ def load_snapshot_artifacts(
     )
     report_identity(base)
     return SnapshotArtifacts(base, tuple(shapes), "\n\n".join(guidelines))
+
+
+async def load_cq_catalogue(
+    closure_sha256: str | None, module_ids: tuple[str, ...] | None,
+    *, catalog: SnapshotCatalog | None, source_factory: Callable[[], SnapshotSource],
+) -> PinnedCQCatalogue:
+    """Read only authorized CQ blobs from one installed or cached exact closure."""
+    if catalog is None:
+        raise ValueError("snapshot catalog is not configured")
+    if module_ids is not None and (not module_ids or len(set(module_ids)) != len(module_ids)):
+        raise ValueError("select distinct CQ catalogue modules")
+
+    def read() -> PinnedCQCatalogue:
+        resolver = SnapshotResolver(source_factory())
+        if closure_sha256 is None:
+            manifest = resolver.resolve(
+                root_module_ids=catalog.root_module_ids, modules=catalog.modules,
+                import_map=catalog.import_map, linked_data_policy=catalog.linked_data,
+            ).build.manifest
+        else:
+            cached = resolver.cache.get_manifest(closure_sha256)
+            if cached is None or cached.closure_sha256 != closure_sha256:
+                raise LookupError("snapshot not found for project")
+            manifest = cached
+        if not catalog.allows_manifest(manifest):
+            raise LookupError("snapshot not found for project")
+        available = {module.module_id: module for module in manifest.modules}
+        if module_ids is not None and any(module_id not in available for module_id in module_ids):
+            raise LookupError("CQ catalogue module is not in the selected snapshot")
+        selected = (tuple(available[module_id] for module_id in module_ids)
+                    if module_ids is not None else manifest.modules)
+        modules: list[CatalogueCQModule] = []
+        for module in selected:
+            artifacts = tuple(artifact.source for artifact in module.artifacts
+                              if artifact.role == "cqs")
+            if len(artifacts) > 1:
+                raise ValueError(f"multiple CQ catalogues for {module.module_id}")
+            if not artifacts:
+                if module_ids is not None:
+                    raise LookupError(f"CQ catalogue is unavailable for {module.module_id}")
+                continue
+            source, = artifacts
+            questions = parse_cq_catalogue(
+                resolver.read_manifest_source(source), module.module_id,
+            )
+            modules.append(CatalogueCQModule(module.module_id, source, questions))
+        return PinnedCQCatalogue(manifest.closure_sha256, tuple(modules))
+
+    return await asyncio.to_thread(read)

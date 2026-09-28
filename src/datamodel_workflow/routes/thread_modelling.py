@@ -5,14 +5,20 @@ from __future__ import annotations
 from collections.abc import Awaitable, Callable
 from typing import Literal, Protocol
 
+import requests
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field, field_validator
+from pymongo.errors import PyMongoError
 
+from ..datamodel_snapshots.builder import SnapshotBuildError
+from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
+from ..datamodel_snapshots.source import SnapshotSourceError
 from ..generation.context import CompletionSelection, WorkflowContextChoice
 from ..generation.modelling import PreparedModellingRun, SelectedCQs
 from ..generation.prompts import PersonalPromptChoice
 from ..text_references import ReferenceId
 from ..threads.cq import CQDecisionRequest, save_cq_decision
+from ..threads.cq.catalogue import CatalogueReader, PinnedCQCatalogue, catalogue_menu
 from ..threads.models import ThreadScope
 from ..threads.modelling import (
     bind_modelling_turn, continue_modelling, enqueue_modelling, modelling_context,
@@ -79,8 +85,24 @@ def create_modelling_router(
     service_factory: Callable[[], Awaitable[ThreadService]],
     check_branch: Callable[[str], Awaitable[None]], prepare: PrepareModel | None,
     check_frozen_sources: CheckFrozenSources | None = None,
+    catalogue_reader: CatalogueReader | None = None,
 ) -> APIRouter:
     router = APIRouter()
+
+    async def read_catalogue(
+        closure_sha256: str | None, module_ids: tuple[str, ...] | None,
+    ) -> PinnedCQCatalogue:
+        if catalogue_reader is None:
+            raise HTTPException(503, "CQ catalogue is not configured")
+        try:
+            return await catalogue_reader(closure_sha256, module_ids)
+        except SnapshotBuildError as error:
+            raise HTTPException(409, "CQ catalogue snapshot cannot be resolved") from error
+        except (SnapshotIntegrityError, SnapshotSourceError,
+                requests.RequestException) as error:
+            raise HTTPException(502, "CQ catalogue source could not be verified") from error
+        except (PyMongoError, RuntimeError) as error:
+            raise HTTPException(503, "CQ catalogue source is unavailable") from error
 
     async def prepared_turn(
         thread_id: str, body: RunModel, owner: ThreadScope,
@@ -91,6 +113,7 @@ def create_modelling_router(
             intent_item_id=body.intent_item_id, prior_draft_item_id=body.prior_draft_item_id,
             cq_decision_item_id=body.cq_decision_item_id,
             check_frozen_sources=check_frozen_sources,
+            catalogue_reader=read_catalogue if catalogue_reader else None,
         )
         thread = turn.thread
         await check_branch(thread["branch"])
@@ -134,18 +157,30 @@ def create_modelling_router(
                 expected_revision=body.expected_revision, intent_item_id=body.intent_item_id,
             ))
 
-    async def authorized_service(thread_id: str, owner: ThreadScope) -> ThreadService:
+    async def authorized_service(
+        thread_id: str, owner: ThreadScope,
+    ) -> tuple[ThreadService, MongoDocument]:
         service = await service_factory()
         thread = await service.repository.get(thread_id, owner)
         await check_branch(thread["branch"])
-        return service
+        return service, thread
+
+    @router.get("/{thread_id}/cq-catalogue")
+    async def cq_catalogue(
+        thread_id: str, owner: ThreadScope = Depends(scope),
+    ) -> dict[str, object]:
+        with thread_errors():
+            _service, thread = await authorized_service(thread_id, owner)
+            if thread["task"] != "datamodel":
+                raise ValueError("thread is not a modelling thread")
+            return catalogue_menu(await read_catalogue(None, None))
 
     @router.post("/{thread_id}/continue")
     async def continue_thread(
         thread_id: str, body: RevisionRequest, owner: ThreadScope = Depends(scope),
     ) -> MongoDocument | None:
         with thread_errors():
-            service = await authorized_service(thread_id, owner)
+            service, _ = await authorized_service(thread_id, owner)
             return public_thread(await continue_modelling(
                 service, thread_id, owner, body.expected_revision,
             ))
@@ -155,7 +190,7 @@ def create_modelling_router(
         thread_id: str, body: ReviewModel, owner: ThreadScope = Depends(scope),
     ) -> MongoDocument | None:
         with thread_errors():
-            service = await authorized_service(thread_id, owner)
+            service, _ = await authorized_service(thread_id, owner)
             return public_thread(await review_modelling(
                 service, thread_id, owner, **body.model_dump(),
             ))
@@ -165,7 +200,7 @@ def create_modelling_router(
         thread_id: str, owner: ThreadScope = Depends(scope),
     ) -> dict[str, object]:
         with thread_errors():
-            service = await authorized_service(thread_id, owner)
+            service, _ = await authorized_service(thread_id, owner)
             _thread, context = await stage_review_context(service, thread_id, owner)
             return context
 
@@ -174,7 +209,7 @@ def create_modelling_router(
         thread_id: str, body: ReviewStage, owner: ThreadScope = Depends(scope),
     ) -> MongoDocument | None:
         with thread_errors():
-            service = await authorized_service(thread_id, owner)
+            service, _ = await authorized_service(thread_id, owner)
             return public_thread(await decide_stage_review(
                 service, thread_id, owner, **body.model_dump(),
             ))
@@ -184,11 +219,12 @@ def create_modelling_router(
         thread_id: str, body: SaveCQDecision, owner: ThreadScope = Depends(scope),
     ) -> MongoDocument | None:
         with thread_errors():
-            service = await authorized_service(thread_id, owner)
+            service, _ = await authorized_service(thread_id, owner)
             await save_cq_decision(
                 service, thread_id, owner,
                 expected_revision=body.expected_revision,
                 check_frozen_sources=check_frozen_sources,
+                catalogue_reader=read_catalogue if catalogue_reader else None,
                 request=CQDecisionRequest.model_validate_json(
                     body.model_dump_json(exclude={"expected_revision"})
                 ),

@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 
 from ...generation.context import FrozenModel
 from ...generation.stages.modelling import MAX_PROPOSED_QUESTIONS, ProposedQuestion
+from ...text_references import TextSha256
 
 
 class DraftCQSource(FrozenModel):
@@ -28,7 +29,14 @@ class IntentCQSource(FrozenModel):
     item_id: str = Field(min_length=1, max_length=120)
 
 
-CQSource = DraftCQSource | DecisionCQSource | IntentCQSource
+class CatalogueCQSource(FrozenModel):
+    kind: Literal["catalogue"]
+    closure_sha256: TextSha256
+    module_id: str = Field(min_length=1, max_length=120)
+    cq_id: str = Field(min_length=1, max_length=120)
+
+
+CQSource = DraftCQSource | DecisionCQSource | IntentCQSource | CatalogueCQSource
 
 
 class CQSourceSelection(FrozenModel):

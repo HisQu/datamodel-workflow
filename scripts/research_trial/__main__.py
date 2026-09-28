@@ -18,6 +18,9 @@ from pymongo import MongoClient
 import requests
 
 from .. import local_wp2
+from .catalogue_fixture import (
+    CATALOGUE_ID, CATALOGUE_ORIGINAL_QUESTION, CATALOGUE_SOURCE,
+)
 from .git import BRANCH, REPOSITORY as GIT_NAME, seed_repository
 from .provider import SCENARIOS, load_cursor
 
@@ -67,6 +70,8 @@ def _files() -> dict[str, bytes]:
     from src.datamodel_workflow.generation.prompts import (
         bundled_annotation_prompt, bundled_modelling_prompt,
     )
+    from src.datamodel_workflow.validation.catalogue import encode_cq_catalogue
+    from src.datamodel_workflow.validation.models import CompetencyQuestion
 
     iri = "https://example.test/model#"
     return {
@@ -76,7 +81,14 @@ def _files() -> dict[str, bytes]:
             "m: a owl:Ontology . m:Petition a owl:Class .\n"
         ).encode(),
         "shapes.ttl": b"@prefix sh: <http://www.w3.org/ns/shacl#> .\n",
-        "cqs.json": b'{"schema_version":1,"module_id":"core","cqs":[]}',
+        "cqs.json": encode_cq_catalogue("core", (
+            CompetencyQuestion(
+                cq_id=CATALOGUE_ID,
+                question=CATALOGUE_ORIGINAL_QUESTION,
+                origin="fictional HYP-001 adaptation of documented 3.08",
+                revision="trial-1", module_id="core", scope="document",
+            ),
+        ), "cqs.json").content,
         "guidelines.md": (
             b"### Kategorie: People\n"
             b"#### Label: Person\n"
@@ -166,7 +178,7 @@ def setup() -> None:
         expected_config = yaml.safe_dump(_settings(commit).model_dump(mode="json"))
         if not config.exists() or config.read_text(encoding="utf-8") != expected_config:
             config.write_text(expected_config, encoding="utf-8")
-        for row in SOURCES:
+        for row in (*SOURCES, CATALOGUE_SOURCE):
             previous = database.RG_raw.find_one({"id": row["id"]}, {"_id": 0})
             if previous is None:
                 database.RG_raw.insert_one(dict(row))
@@ -222,7 +234,8 @@ def source_fixture(phase: str) -> None:
     print(f"Fictional installed-source collection {MONGO_DB}.{IMPORT_COLLECTION}: {phase}.")
 
 
-def example_index(*, include_model_source: bool = False) -> None:
+def example_index(*, include_model_source: bool = False,
+                  include_catalogue_source: bool = False) -> None:
     """Pin deterministic fixture vectors for real current source revisions."""
     from embedding.document_index import write_index
 
@@ -247,6 +260,8 @@ def example_index(*, include_model_source: bool = False) -> None:
                 IMPORT_ROWS[0]["id"]: IMPORT_ROWS[0]["text"]}
     if include_model_source:
         expected[MODEL_EXAMPLE_ROW["id"]] = MODEL_EXAMPLE_ROW["text"]
+    if include_catalogue_source:
+        expected[CATALOGUE_SOURCE["id"]] = CATALOGUE_SOURCE["header"]
     with requests.Session() as session:
         login = session.post(API + "/auth/login", json={
             "login": ACCOUNTS[0], "password": account["password"],
@@ -270,7 +285,8 @@ def example_index(*, include_model_source: bool = False) -> None:
     index_path = RUNTIME / "example-index.json"
     vectors = {SOURCE_IDS[0]: (1.0, 0.0), SOURCE_IDS[1]: (0.9, 0.1),
                IMPORT_ROWS[0]["id"]: (0.8, 0.6),
-               MODEL_EXAMPLE_ROW["id"]: (0.95, 0.05)}
+               MODEL_EXAMPLE_ROW["id"]: (0.95, 0.05),
+               CATALOGUE_SOURCE["id"]: (0.65, 0.45)}
     revision = write_index(
         index_path, model_id="research-trial-offline", model_version="1",
         preprocessing_version="exact-fixture", dimension=2,
@@ -462,6 +478,8 @@ def main() -> None:
                         help="Fictional installed-source collection state for source-fixture.")
     parser.add_argument("--model-source", action="store_true",
                         help="Include the separately activated model-example source in example-index.")
+    parser.add_argument("--catalogue-source", action="store_true",
+                        help="Include the fictional pinned-CQ regest in example-index.")
     args = parser.parse_args()
     command = args.command
     if command != "reset-replies" and args.scenario is not None:
@@ -472,6 +490,8 @@ def main() -> None:
         parser.error("source-fixture requires --phase full, missing, model-full or model-missing")
     if command != "example-index" and args.model_source:
         parser.error("--model-source applies only to example-index")
+    if command != "example-index" and args.catalogue_source:
+        parser.error("--catalogue-source applies only to example-index")
     RUNTIME.mkdir(parents=True, exist_ok=True)
     with local_wp2.command_lock(RUNTIME):
         if command == "reset-replies":
@@ -479,7 +499,8 @@ def main() -> None:
         elif command == "source-fixture":
             source_fixture(args.phase)
         elif command == "example-index":
-            example_index(include_model_source=args.model_source)
+            example_index(include_model_source=args.model_source,
+                          include_catalogue_source=args.catalogue_source)
         else:
             {"setup": setup, "start": start, "accounts": register_accounts,
              "status": status, "stop": stop}[command]()

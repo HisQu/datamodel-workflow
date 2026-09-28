@@ -2,7 +2,7 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: in progress. Manual decisions record exact saved intent, CQ/plan sources and proposed results in the existing private thread history. A researcher can author the first questions, reword, keep, merge, split, defer or retire questions, inspect the decision after reloading, and explicitly bind its result to a new prepared attempt. Same-thread merge can now select questions from multiple exact proposals with source-qualified lineage. A question-only recipe uses the same runner and saves its own reviewable result. Saving during a run leaves that run's inputs unchanged. Cross-thread/catalogue sources, collaborative decisions and optional CQ-Manager capture remain open. This package continues [WP10's contract checks](Workpackage10.md), [WP29's single recipe and run path](Workpackage29.md), and [WP30's versioned CQ workspace](Workpackage30.md). See the [local walkthrough](workpackage31/LocalAcceptance.md); software evidence is separate from historian acceptance.
+Status: in progress. Manual decisions record exact saved intent, CQ/plan sources and proposed results in the existing private thread history. A researcher can author the first questions, reword, keep, merge, split, defer or retire questions, inspect the decision after reloading, and explicitly bind its result to a new prepared attempt. Same-thread merge can now select questions from multiple exact proposals with source-qualified lineage. A bounded pinned-catalogue source has software proof for adapting one exact question before first generation. A question-only recipe uses the same runner and saves its own reviewable result. Saving during a run leaves that run's inputs unchanged. Cross-thread sources, full HYP-001 comparison, collaborative decisions and optional CQ-Manager capture remain open. This package continues [WP10's contract checks](Workpackage10.md), [WP29's single recipe and run path](Workpackage29.md), and [WP30's versioned CQ workspace](Workpackage30.md). See the [local walkthrough](workpackage31/LocalAcceptance.md); software evidence is separate from historian acceptance.
 Owner: DMW owns saved CQ decisions, revision and publication integration; historians own question meaning and expectations; Patrick owns integrated presentation. CQ-Manager remains separately owned. DMW's pinned module catalogue is the executable release source.
 
 ## Research behavior and timing
@@ -48,6 +48,22 @@ links, then explicitly used the merged result in a new reviewed model draft;
 4/4 scripted replies and second-owner denial passed. This does not extend
 access to another owner's thread or a shared catalogue. [Local proof](workpackage31/LocalAcceptance.md#same-thread-multi-source-merge)
 does not establish historian approval.
+
+The bounded pinned-catalogue slice has software proof for one question. The [CQ catalogue
+adapter](../src/datamodel_workflow/threads/cq/catalogue.py) reads a verified
+closure and turns exactly one module question into a local proposal with a
+derived ID; the original query, expectation and origin remain in the
+frozen source row as evidence. [Source resolution](../src/datamodel_workflow/threads/cq/sources.py)
+and the existing [decision command](../src/datamodel_workflow/threads/cq/decisions.py)
+reuse the same ordered transform, owner-scoped history, CAS and lineage. The
+[thread route](../src/datamodel_workflow/routes/thread_modelling.py) exposes the
+menu; [CQDecisionEditor](../frontend/src/components/threads/CQDecisionEditor.tsx)
+selects it without making the original catalogue answer authoritative for the
+derived question. The [fictional browser adaptation](RefactorLocalAcceptance.md#one-pinned-catalogue-cq-adapted-before-generation)
+saved and reopened the decision, selected it in a new pinned attempt and
+reviewed the resulting draft with two scripted replies; a second owner was
+denied. This is a local unassessed decision, not cross-thread sharing, a
+catalogue edit or historian acceptance of the full HYP-001 question set.
 
 The shared worker now retries an outcome reservation when an unrelated audit
 append advances the thread revision while the same claim remains live. It retains

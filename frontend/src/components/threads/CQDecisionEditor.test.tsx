@@ -2,7 +2,8 @@ import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import CQDecisionEditor from "./CQDecisionEditor";
 import CQDecisionHistory from "./CQDecisionHistory";
-import { CQDecisionRequest, Thread, ThreadItem } from "../../threads/types";
+import { ApiClient } from "../../api/client";
+import { CQCatalogueMenu, CQCatalogueQuestion, CQDecisionRequest, Thread, ThreadItem } from "../../threads/types";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) }));
 let nextId = 0;
@@ -16,6 +17,131 @@ const draft: ThreadItem = { item_id: "draft-1", sequence: 2, type: "draft", crea
       proposal: { questions: [question], unresolved: [] } },
   ] } } };
 const thread = { _id: "thread-1", task: "datamodel", status: "needs_review", revision: 4 } as Thread;
+const catalogueSource = { kind: "catalogue" as const, closure_sha256: "a".repeat(64),
+  module_id: "abbey", cq_id: "CQ-17" };
+const catalogueQuestion = { id: "cq-local-hash", question: "Who petitioned the abbey?",
+  rationale: "Pinned catalogue question for local assessment.", scope: "document" };
+const originalCatalogueQuestion: CQCatalogueQuestion = { cq_id: "CQ-17", module_id: "abbey",
+  question: "Who petitioned the abbey?", scope: "document", query: "ASK WHERE { ?s ?p ?o }",
+  expected: { reviewed_revision: "review-2", ask: true, rows: null }, origin: "historian", revision: "7",
+  ordered: false, source_commit_sha: "b".repeat(40), not_applicable_reason: null,
+  applicability_review_revision: null, reviewed_revision: "review-2" };
+const catalogueMenu: CQCatalogueMenu = { closure_sha256: catalogueSource.closure_sha256, modules: [{
+  module_id: "abbey", source: { repository: "core/catalogue", commit_sha: "b".repeat(40),
+    path: "cqs/abbey.json", sha256: "c".repeat(64), blob_sha: "d".repeat(40) },
+  questions: [{ source: catalogueSource, proposal: catalogueQuestion,
+    catalogue_question: originalCatalogueQuestion },
+    { source: { ...catalogueSource, cq_id: "CQ-18" },
+      proposal: { ...catalogueQuestion, id: "cq-second-hash", question: "Who answered?" },
+      catalogue_question: { ...originalCatalogueQuestion, cq_id: "CQ-18", question: "Who answered?" } }],
+}] };
+
+test("one pinned catalogue question is a local unassessed collection with its original ID", async () => {
+  const get = jest.fn(async () => catalogueMenu);
+  const api = { get } as unknown as ApiClient;
+  const save = jest.fn(async (_request: CQDecisionRequest) => true);
+  render(<CQDecisionEditor api={api} thread={thread} items={[]} busy={false} onSave={save} />);
+  fireEvent.click(screen.getByText("threads.cqConsolidation"));
+  const source = await screen.findByLabelText("threads.cqBaseSource") as HTMLSelectElement;
+  expect(source.textContent).toContain("abbey / CQ-17 · Who petitioned the abbey?");
+  expect(source.textContent).toContain("abbey / CQ-18 · Who answered?");
+  fireEvent.change(source, { target: { value: `catalogue:${catalogueSource.closure_sha256}:abbey:CQ-17` } });
+  expect(screen.getByText(/ASK WHERE/).closest("details")?.open).toBe(false);
+  fireEvent.click(screen.getByText("threads.cqCatalogueOriginal"));
+  expect(await screen.findByText(/ASK WHERE/)).toBeTruthy();
+  expect(screen.getByText(/threads.cqCatalogueReviewed/)).toBeTruthy();
+  fireEvent.click(screen.getByText("threads.cqCatalogueExactEvidence"));
+  expect(await screen.findByText(/review-2/)).toBeTruthy();
+  const collection = document.querySelector("fieldset.threads-source-selection") as HTMLElement;
+  expect(within(collection).getAllByRole("checkbox")).toHaveLength(1);
+  fireEvent.click(within(collection).getByLabelText(/CQ-17 Who petitioned the abbey/));
+  fireEvent.change(screen.getByLabelText("threads.cqAction"), { target: { value: "keep" } });
+  fireEvent.change(screen.getByLabelText("threads.cqReason"), { target: { value: "Assess this pinned CQ locally." } });
+  fireEvent.click(screen.getByRole("button", { name: "threads.cqSaveDecision" }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  expect(get).toHaveBeenCalledWith("/api/threads/thread-1/cq-catalogue");
+  expect(save.mock.calls[0][0]).toMatchObject({ source_selections: [{ source: catalogueSource,
+    source_question_ids: ["cq-local-hash"] }], action: "keep", results: [catalogueQuestion] });
+  expect(screen.getByText("threads.cqUnassessedNotice")).toBeTruthy();
+});
+
+test("two pinned catalogue questions expose each original row and merge by local IDs", async () => {
+  const menu: CQCatalogueMenu = { ...catalogueMenu, modules: catalogueMenu.modules.map(module => ({
+    ...module, questions: module.questions.map((entry, index) => index === 1 ? {
+      ...entry, catalogue_question: { ...entry.catalogue_question, query: "SELECT ?answer WHERE { ?answer ?p ?o }" },
+    } : entry),
+  })) };
+  const api = { get: jest.fn(async () => menu) } as unknown as ApiClient;
+  const save = jest.fn(async (_request: CQDecisionRequest) => false);
+  render(<CQDecisionEditor api={api} thread={thread} items={[]} busy={false} onSave={save} />);
+  fireEvent.click(screen.getByText("threads.cqConsolidation"));
+  await screen.findByLabelText("threads.cqBaseSource");
+  fireEvent.change(screen.getByLabelText("threads.cqBaseSource"), {
+    target: { value: `catalogue:${catalogueSource.closure_sha256}:abbey:CQ-17` },
+  });
+  fireEvent.change(screen.getByLabelText("threads.cqAction"), { target: { value: "merge" } });
+  fireEvent.change(screen.getByLabelText("threads.cqCompareWith"), {
+    target: { value: `catalogue:${catalogueSource.closure_sha256}:abbey:CQ-18` },
+  });
+  const groups = document.querySelectorAll("fieldset.threads-source-selection");
+  expect(groups).toHaveLength(2);
+  fireEvent.click(within(groups[0] as HTMLElement).getByText("threads.cqCatalogueOriginal"));
+  fireEvent.click(within(groups[1] as HTMLElement).getByText("threads.cqCatalogueOriginal"));
+  expect(within(groups[0] as HTMLElement).getByText(/ASK WHERE/)).toBeTruthy();
+  expect(within(groups[1] as HTMLElement).getByText(/SELECT \?answer WHERE/)).toBeTruthy();
+  fireEvent.click(within(groups[0] as HTMLElement).getByLabelText(/CQ-17 Who petitioned/));
+  fireEvent.click(within(groups[1] as HTMLElement).getByLabelText(/CQ-18 Who answered/));
+  fireEvent.change(screen.getByLabelText("threads.cqResult"), { target: { value: "Who exchanged petitions?" } });
+  fireEvent.change(screen.getByLabelText("threads.cqRationale"), { target: { value: "Both questions concern the exchange." } });
+  fireEvent.change(screen.getByLabelText("threads.cqReason"), { target: { value: "Consolidate the pinned questions." } });
+  fireEvent.click(screen.getByRole("button", { name: "threads.cqSaveDecision" }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  expect(save.mock.calls[0][0].source_selections).toEqual([
+    { source: catalogueSource, source_question_ids: ["cq-local-hash"] },
+    { source: { ...catalogueSource, cq_id: "CQ-18" }, source_question_ids: ["cq-second-hash"] },
+  ]);
+  expect(save.mock.calls[0][0].results[0].id).not.toMatch(/cq-local-hash|cq-second-hash/);
+});
+
+test("unavailable catalogue keeps private questions usable and permits an explicit retry", async () => {
+  const get = jest.fn().mockRejectedValueOnce(new Error("not configured")).mockResolvedValue(catalogueMenu);
+  const api = { get } as unknown as ApiClient;
+  const save = jest.fn(async (_request: CQDecisionRequest) => true);
+  render(<CQDecisionEditor api={api} thread={thread} items={[draft]} busy={false} onSave={save} />);
+  fireEvent.click(screen.getByText("threads.cqConsolidation"));
+  expect(await screen.findByText("threads.cqCatalogueUnavailable")).toBeTruthy();
+  expect(screen.getByLabelText("threads.cqBaseSource")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "threads.retry" }));
+  await waitFor(() => expect((screen.getByLabelText("threads.cqBaseSource") as HTMLSelectElement)
+    .textContent).toContain("CQ-17"));
+  expect(get).toHaveBeenCalledTimes(2);
+});
+
+test("late catalogue results cannot populate a different open thread", async () => {
+  let resolveOld!: (menu: CQCatalogueMenu) => void;
+  const old = new Promise<CQCatalogueMenu>(resolve => { resolveOld = resolve; });
+  const nextMenu: CQCatalogueMenu = { ...catalogueMenu,
+    modules: catalogueMenu.modules.map(module => ({ ...module, questions: [
+      { source: { ...catalogueSource, cq_id: "CQ-new" },
+        proposal: { ...catalogueQuestion, id: "cq-new", question: "What changed?" },
+        catalogue_question: { ...originalCatalogueQuestion, cq_id: "CQ-new", question: "What changed?" } },
+    ] })) };
+  const get = jest.fn((path: string) => path.includes("thread-1") ? old : Promise.resolve(nextMenu));
+  const api = { get } as unknown as ApiClient;
+  const save = jest.fn(async (_request: CQDecisionRequest) => true);
+  const view = render(<CQDecisionEditor api={api} thread={thread} items={[draft]} busy={false} onSave={save} />);
+  fireEvent.click(screen.getByText("threads.cqConsolidation"));
+  await waitFor(() => expect(get).toHaveBeenCalledWith("/api/threads/thread-1/cq-catalogue"));
+  fireEvent.change(screen.getByLabelText("threads.cqBaseSource"), { target: { value: "draft:draft-1:1:cq-1" } });
+  view.rerender(<CQDecisionEditor api={api} thread={{ ...thread, _id: "thread-2" }}
+    items={[draft]} busy={false} onSave={save} />);
+  await waitFor(() => expect((screen.getByLabelText("threads.cqBaseSource") as HTMLSelectElement)
+    .textContent).toContain("CQ-new"));
+  expect((screen.getByLabelText("threads.cqBaseSource") as HTMLSelectElement).value).toBe("");
+  resolveOld(catalogueMenu);
+  await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+  expect((screen.getByLabelText("threads.cqBaseSource") as HTMLSelectElement).textContent).not.toContain("CQ-17");
+});
 
 test("saves an explicit exact-source keep decision", async () => {
   const save = jest.fn(async (_request: CQDecisionRequest) => true);
@@ -247,4 +373,31 @@ test("new saved merge reopens grouped frozen sources, retained base question, an
   expect(provenance.contains(screen.getByText(/threads.cqBaseCollection q1/))).toBe(true);
   expect(screen.getByText("Who petitioned?").closest("li")?.textContent).not.toContain("q1");
   expect(screen.getByText("Who petitioned and answered?").closest("li")?.textContent).not.toContain("cq_merged");
+});
+
+test("catalogue decision history keeps the original pinned question and review evidence collapsed", async () => {
+  const item: ThreadItem = { item_id: "catalogue-decision", sequence: 5, type: "cq_decision",
+    created_at: "2026-09-28T11:00:00Z", body: {
+      request: { operation_id: "catalogue-decision", source_selections: [
+        { source: catalogueSource, source_question_ids: [catalogueQuestion.id] },
+      ], action: "keep", results: [catalogueQuestion], reason: "Assess this pinned question." },
+      sources: [{ ...catalogueSource, catalogue_source: catalogueMenu.modules[0].source,
+        catalogue_question: originalCatalogueQuestion, source_sha256: "source-sha",
+        collection: { questions: [catalogueQuestion], unresolved: [] } }],
+      result: { questions: [catalogueQuestion], unresolved: [] }, result_sha256: "result-sha",
+      links: [{ source_selection_index: 0, source_question_id: catalogueQuestion.id,
+        result_question_id: catalogueQuestion.id }], actor_id: "owner",
+    } };
+  render(<ol><CQDecisionHistory item={item} /></ol>);
+  fireEvent.click(screen.getByText("threads.cqDecisionHistory"));
+  expect(screen.getAllByText(/abbey \/ CQ-17/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/Who petitioned the abbey/).length).toBeGreaterThan(0);
+  expect(screen.getByText(/threads.cqUnassessed/)).toBeTruthy();
+  expect(screen.getByText(/ASK WHERE/).closest("details")?.open).toBe(false);
+  const provenance = screen.getByText("threads.cqProvenance").closest("details")!;
+  expect(provenance.open).toBe(false);
+  fireEvent.click(screen.getByText("threads.cqCatalogueOriginal"));
+  expect(await screen.findByText(/ASK WHERE/)).toBeTruthy();
+  expect(provenance.textContent).toContain("cqs/abbey.json");
+  expect(provenance.textContent).toContain(catalogueSource.closure_sha256);
 });

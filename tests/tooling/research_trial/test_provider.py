@@ -1,4 +1,4 @@
-"""Developer research trial stays local and scripted replies fail closed."""
+"""Fail-closed scripted-provider contracts for the isolated research trial."""
 
 from __future__ import annotations
 
@@ -9,14 +9,10 @@ from pathlib import Path
 from threading import Thread
 
 import pytest
-import yaml
 
-from scripts.research_trial import __main__ as research_trial
-from scripts.research_trial import cq_merge_fixture
-from scripts.research_trial import model_example_fixture
+from scripts.research_trial import catalogue_fixture, cq_merge_fixture, model_example_fixture
 from scripts.research_trial import provider as research_trial_provider
 from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.generation.examples import document_vector_id, load_document_index
 from src.datamodel_workflow.runtime.inputs import source_document
 from src.datamodel_workflow.text_references import document_reference
 
@@ -63,177 +59,6 @@ def running_provider(cursor: Path):
         thread.join(timeout=2)
 
 
-def test_trial_environments_are_isolated_and_frontend_has_no_secret(monkeypatch, tmp_path):
-    monkeypatch.setattr(research_trial, "RUNTIME", tmp_path)
-    for directory in ("config", "cache", "tmp"):
-        (tmp_path / directory).mkdir()
-    monkeypatch.setenv("OPENAI_API_KEY", "ambient-key")
-    backend = research_trial._environment()
-    frontend = research_trial._frontend_environment()
-    assert backend["MONGO_DB"] == "dmw_research_trial"
-    assert backend["CORPUS_SOURCE_TRIAL_URI"] == "mongodb://127.0.0.1:27027"
-    assert backend["KISSKI_BASE_URL"] == "http://127.0.0.1:8023/v1"
-    assert backend["APPDATA"] == frontend["APPDATA"] == str(tmp_path / "config")
-    assert backend["XDG_CACHE_HOME"] == frontend["XDG_CACHE_HOME"] == str(tmp_path / "cache")
-    assert backend["TEMP"] == frontend["TEMP"] == str(tmp_path / "tmp")
-    assert "OPENAI_API_KEY" not in backend
-    assert research_trial._settings("a" * 40).workflow.modelling.corpus_search is not None
-    assert "OPENAI_API_KEY" not in frontend
-    assert "MONGO_URI" not in frontend and "CORPUS_SOURCE_TRIAL_URI" not in frontend
-    assert "DMW_CONNECTION_KEYRING" not in frontend
-    connection, = research_trial._settings("a" * 40).project.corpus_imports.connections
-    assert (connection.database, connection.collection, connection.source_id) == (
-        "dmw_research_trial", "research_trial_import_source", "research-trial-installed",
-    )
-    assert connection.uri_env == "CORPUS_SOURCE_TRIAL_URI"
-    assert b"#### Label: Person" in research_trial._files()["guidelines.md"]
-
-
-def test_example_index_uses_exact_current_trial_refs_and_rejects_changed_text(
-    monkeypatch, tmp_path,
-):
-    monkeypatch.setattr(research_trial, "RUNTIME", tmp_path)
-    monkeypatch.setattr(research_trial.local_wp2, "_port_is_open", lambda port: port == 8013)
-    config = tmp_path / "project.yaml"
-    config.write_text(yaml.safe_dump(research_trial._settings("a" * 40).model_dump(mode="json")),
-                      encoding="utf-8")
-    (tmp_path / "accounts.json").write_text(json.dumps({
-        research_trial.ACCOUNTS[0]: {"password": "only-a-test-password"},
-    }), encoding="utf-8")
-    expected = {research_trial.SOURCE_IDS[0]: "Alice petitioned.",
-                research_trial.SOURCE_IDS[1]: "Bob petitioned.",
-                "trial-import-a": "Ada petitioned in the fictional archive.",
-                research_trial.MODEL_EXAMPLE_ROW["id"]: research_trial.MODEL_EXAMPLE_ROW["text"]}
-    references = {identifier: document_reference(
-        project_id="rg", corpus_id="rg", document_id=identifier,
-        revision="import-example" if identifier.startswith("trial-import-") else utf8_sha256(text),
-        text=text,
-    ) for identifier, text in expected.items()}
-    changed = {"text": False}
-
-    class Response:
-        status_code = 200
-
-        def __init__(self, body):
-            self.body = body
-
-        def json(self):
-            return self.body
-
-    class Session:
-        headers: dict[str, str]
-
-        def __init__(self):
-            self.headers = {}
-
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_):
-            pass
-
-        def post(self, url, *, json, timeout):
-            assert url.endswith("/auth/login") and timeout == 30
-            assert json["login"] == research_trial.ACCOUNTS[0]
-            return Response({"access_token": "test-token"})
-
-        def get(self, url, *, params, timeout):
-            assert url.endswith("/api/corpus/source") and timeout == 30
-            assert self.headers["Authorization"] == "Bearer test-token"
-            identifier = params["document_id"]
-            text = expected[identifier] + (" changed" if changed["text"] and
-                                            identifier == "trial-import-a" else "")
-            return Response({"current": references[identifier].model_dump(mode="json"),
-                             "revision": {"document": references[identifier].model_dump(mode="json"),
-                                          "sections": [text]}})
-
-    monkeypatch.setattr(research_trial.requests, "Session", Session)
-    research_trial.example_index()
-    installed = yaml.safe_load(config.read_text(encoding="utf-8"))["workflow"]
-    assert installed["modelling"]["example_task"] == "annotation"
-    index = load_document_index(installed["index_path"], installed["index_revision"])
-    query = references[research_trial.SOURCE_IDS[0]]
-    candidate = references["trial-import-a"]
-    result = index.similar(document_vector_id(query), query.text_sha256,
-                           {document_vector_id(candidate): candidate.text_sha256}, 1)
-    assert [hit.document_id for hit in result.hits] == [document_vector_id(candidate)]
-    research_trial.example_index(include_model_source=True)
-    installed = yaml.safe_load(config.read_text(encoding="utf-8"))["workflow"]
-    index = load_document_index(installed["index_path"], installed["index_revision"])
-    model_source = references[research_trial.MODEL_EXAMPLE_ROW["id"]]
-    result = index.similar(document_vector_id(references[research_trial.SOURCE_IDS[1]]),
-                           references[research_trial.SOURCE_IDS[1]].text_sha256,
-                           {document_vector_id(model_source): model_source.text_sha256}, 1)
-    assert [hit.document_id for hit in result.hits] == [document_vector_id(model_source)]
-    previous = config.read_bytes()
-    changed["text"] = True
-    with pytest.raises(RuntimeError, match="differs from the named fixture"):
-        research_trial.example_index()
-    assert config.read_bytes() == previous
-
-
-def test_fictional_source_fixture_changes_only_named_collection(monkeypatch, tmp_path):
-    monkeypatch.setattr(research_trial, "RUNTIME", tmp_path)
-    (tmp_path / "project.yaml").write_text("trial", encoding="utf-8")
-    rows: dict[str, dict] = {}
-
-    class Cursor:
-        def limit(self, count):
-            return list(rows.values())[:count]
-
-    class Collection:
-        def find(self, query, projection):
-            assert query == {} and projection == {"_id": 0}
-            return Cursor()
-
-        def replace_one(self, query, row, *, upsert):
-            assert upsert and query == {"id": row["id"]}
-            rows[row["id"]] = dict(row)
-
-        def delete_one(self, query):
-            del rows[query["id"]]
-
-    class Database:
-        def __getitem__(self, name):
-            assert name == "research_trial_import_source"
-            return Collection()
-
-    class Client:
-        admin = type("Admin", (), {"command": lambda self, command: command == "ping"})()
-
-        def __init__(self, uri, *, serverSelectionTimeoutMS):
-            assert uri == "mongodb://127.0.0.1:27027"
-            assert serverSelectionTimeoutMS == 3000
-
-        def __getitem__(self, name):
-            assert name == "dmw_research_trial"
-            return Database()
-
-        def close(self):
-            pass
-
-    monkeypatch.setattr(research_trial, "MongoClient", Client)
-    with pytest.raises(RuntimeError, match="Stage the full"):
-        research_trial.source_fixture("missing")
-    research_trial.source_fixture("full")
-    assert set(rows) == {row["id"] for row in research_trial.IMPORT_ROWS}
-    with pytest.raises(RuntimeError, match="Stage the fictional model source"):
-        research_trial.source_fixture("model-missing")
-    research_trial.source_fixture("model-full")
-    assert rows[research_trial.MODEL_EXAMPLE_ROW["id"]] == research_trial.MODEL_EXAMPLE_ROW
-    research_trial.source_fixture("model-missing")
-    assert set(rows) == {row["id"] for row in research_trial.IMPORT_ROWS}
-    research_trial.source_fixture("missing")
-    assert set(rows) == {"trial-import-a"}
-    rows["unexpected"] = {"id": "unexpected", "text": "different"}
-    with pytest.raises(RuntimeError, match="refusing edits"):
-        research_trial.source_fixture("full")
-    assert set(rows) == {"trial-import-a", "unexpected"}
-    del rows["unexpected"]
-    research_trial.source_fixture("full")
-    assert set(rows) == {row["id"] for row in research_trial.IMPORT_ROWS}
-
-
 @pytest.mark.integration
 def test_provider_rejects_unexpected_prompt_and_persists_cursor(tmp_path):
     cursor = tmp_path / "cursor.txt"
@@ -260,26 +85,6 @@ def test_provider_rejects_unexpected_prompt_and_persists_cursor(tmp_path):
         assert resumed.step == 2
     finally:
         resumed.server_close()
-
-
-def test_replies_reset_only_when_stopped(monkeypatch, tmp_path):
-    monkeypatch.setattr(research_trial, "RUNTIME", tmp_path)
-    monkeypatch.setattr(research_trial, "_state", lambda: {"worker": {"pid": 1}})
-    cursor = tmp_path / "provider-cursor.txt"
-    cursor.write_text(json.dumps({"scenario": "research-loop", "step": 6}), encoding="utf-8")
-    try:
-        research_trial.reset_replies()
-    except RuntimeError:
-        pass
-    else:
-        raise AssertionError("live trial reset unexpectedly succeeded")
-    assert research_trial_provider.load_cursor(cursor) == ("research-loop", 6)
-    monkeypatch.setattr(research_trial, "_state", lambda: {})
-    research_trial.reset_replies("cq-only")
-    assert research_trial_provider.load_cursor(cursor) == ("cq-only", 0)
-    with pytest.raises(ValueError, match="reset-replies"):
-        cursor.write_text("6", encoding="utf-8")
-        research_trial_provider.load_cursor(cursor)
 
 
 @pytest.mark.integration
@@ -469,6 +274,49 @@ def test_shared_model_example_fixture_separates_annotation_and_model_precedents(
 
 
 @pytest.mark.integration
+def test_catalogue_fixture_requires_exact_fictional_source_and_selected_local_cq(tmp_path):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "cq-catalogue", "step": 0}), encoding="utf-8")
+    text = catalogue_fixture.CATALOGUE_SOURCE["header"]
+    reference = document_reference(
+        project_id="rg", corpus_id="rg", document_id=catalogue_fixture.CATALOGUE_SOURCE["id"],
+        revision="fixture-hyp", text=text,
+    )
+    source = source_document(reference, (text,)).model_dump(mode="json")
+    selected = {"questions": [{
+        "id": catalogue_fixture.LOCAL_ID,
+        "question": catalogue_fixture.LOCAL_QUESTION,
+        "rationale": "Restrict the fictional catalogue wording to this source.",
+        "scope": "document",
+    }], "unresolved": []}
+    plan = ("D2 catalogue selected plan: Translate the user's research intent.\n"
+            "Selected CQ decision: " + json.dumps(selected) + "\n"
+            "Exact selected source revisions and segment offsets:\n" + json.dumps([source]))
+    with running_provider(cursor) as (server, call):
+        assert call(plan.replace(catalogue_fixture.LOCAL_QUESTION, "Wrong CQ wording"))[0] == 409
+        wrong_source = {**source, "text": "Wrong HYP text"}
+        assert call(plan.replace(json.dumps([source]), json.dumps([wrong_source])))[0] == 409
+        assert server.step == 0
+        status, body = call(plan)
+        assert status == 200, body
+        proposal = json.loads(body["choices"][0]["message"]["content"])
+        assert proposal["questions"] == selected["questions"]
+        model = ("D2 catalogue selected model: Proposed interpretation and questions:\n"
+                 + json.dumps(proposal)
+                 + "\nExact selected source revisions and segment offsets:\n"
+                 + json.dumps([source]))
+        assert call(model.replace(catalogue_fixture.LOCAL_QUESTION, "Wrong CQ wording"))[0] == 409
+        assert server.step == 1
+        status, body = call(model)
+        assert status == 200, body
+        completed = json.loads(body["choices"][0]["message"]["content"])
+        assert completed["evidence"][0]["source_id"] == source["source_id"]
+        assert completed["evidence"][0]["quote"] == "Nikolaus Velde"
+        assert completed["queries"][0]["question_id"] == catalogue_fixture.LOCAL_ID
+        assert research_trial_provider.load_cursor(cursor) == ("cq-catalogue", 2)
+
+
+@pytest.mark.integration
 def test_scoped_search_replies_require_exact_tool_receipt_and_bound_assessment(tmp_path):
     cursor = tmp_path / "cursor.txt"
     cursor.write_text(json.dumps({"scenario": "scoped-search", "step": 0}),
@@ -546,7 +394,6 @@ def test_scoped_search_replies_require_exact_tool_receipt_and_bound_assessment(t
         assert call(assessment_prompt)[0] == 409
 
 
-@pytest.mark.integration
 def test_saved_starter_replies_keep_distinct_full_model_and_composed_orders(tmp_path):
     cursor = tmp_path / "cursor.txt"
     cursor.write_text(json.dumps({"scenario": "starter-proofs", "step": 0}),

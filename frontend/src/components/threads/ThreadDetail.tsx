@@ -238,7 +238,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
     <ThreadConversation thread={thread} items={items} ownerId={ownerId} busy={busy} onAddMessage={onAddMessage}
       onOpenDocument={onOpenDocument}>
     {!pendingGate && thread.task === "datamodel" && onSaveCQ &&
-      <CQDecisionEditor thread={thread} items={items} busy={busy} onSave={onSaveCQ} />}
+      <CQDecisionEditor api={api} thread={thread} items={items} busy={busy} onSave={onSaveCQ} />}
     {modelDraft && <><ModelDraftReview content={modelDraft} revision={thread.current_draft?.revision}
       reviewDecision={draftReviewDecision(modelReview)}
       sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} />

@@ -1,4 +1,4 @@
-import { CQDecisionAction, CQDecisionBody, CQDecisionLink, CQDecisionSource, CQProposal,
+import { CQCatalogueMenu, CQCatalogueQuestion, CQDecisionAction, CQDecisionBody, CQDecisionLink, CQDecisionSource, CQProposal,
   CQResolvedSource, CQSourceSelection, ThreadItem } from "./types";
 
 export interface CQSourceChoice {
@@ -7,6 +7,8 @@ export interface CQSourceChoice {
   source: CQDecisionSource;
   proposal: CQProposal;
   intentText?: string;
+  catalogueEvidence?: { source: CQCatalogueMenu["modules"][number]["source"];
+    question: CQCatalogueQuestion };
 }
 
 export interface ReadCQDecision {
@@ -19,7 +21,9 @@ export interface ReadCQDecision {
 }
 
 export function cqSourceKey(source: CQDecisionSource): string {
-  return source.kind === "draft" ?
+  return source.kind === "catalogue" ?
+    `catalogue:${source.closure_sha256}:${source.module_id}:${source.cq_id}` :
+    source.kind === "draft" ?
     `draft:${source.item_id}:${source.revision}:${source.stage_id}` :
     `${source.kind}:${source.item_id}`;
 }
@@ -39,8 +43,9 @@ export function readCQDecision(value: unknown): ReadCQDecision | null {
     links: body.links.map(link => ({ ...link, source_selection_index: link.source_selection_index ?? 0 })) };
 }
 
-export function cqSourceChoices(items: readonly ThreadItem[], threadId: string): CQSourceChoice[] {
-  return [...items].sort((a, b) => b.sequence - a.sequence).flatMap<CQSourceChoice>(item => {
+export function cqSourceChoices(items: readonly ThreadItem[], threadId: string,
+  catalogue?: CQCatalogueMenu | null): CQSourceChoice[] {
+  const threadChoices = [...items].sort((a, b) => b.sequence - a.sequence).flatMap<CQSourceChoice>(item => {
     if (item.type === "user_message" && item.item_id === `${threadId}:initial` && item.body.text?.trim()) {
       const source: CQDecisionSource = { kind: "intent", item_id: item.item_id };
       return [{ key: cqSourceKey(source), createdAt: item.created_at, source,
@@ -66,4 +71,10 @@ export function cqSourceChoices(items: readonly ThreadItem[], threadId: string):
           proposal: { questions: stage.proposal!.questions!, unresolved: stage.proposal?.unresolved ?? [] } };
       });
   });
+  const catalogueChoices = catalogue?.modules.flatMap(module => module.questions.map(question => ({
+    key: cqSourceKey(question.source), createdAt: "", source: question.source,
+    proposal: { questions: [question.proposal], unresolved: [] },
+    catalogueEvidence: { source: module.source, question: question.catalogue_question },
+  }))) ?? [];
+  return [...threadChoices, ...catalogueChoices];
 }

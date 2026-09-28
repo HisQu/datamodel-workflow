@@ -19,6 +19,7 @@ from ..text_references import DocumentRef
 from .carry_forward import carry_forward
 from .context_items import context_items
 from .cq import load_cq_decision_item, selected_cqs_from_item
+from .cq.catalogue import CatalogueReader
 from .extraction_handoff import render_exception_diagnostic
 from .models import ModellingDraftRef, ThreadScope, may_reselect_after_connection_failure
 from .modelling_drafts import draft_evidence_documents, load_saved_modelling_draft
@@ -85,6 +86,7 @@ async def modelling_context(
     prior_draft_item_id: str | None,
     cq_decision_item_id: str | None = None,
     check_frozen_sources: CheckFrozenSources | None = None,
+    catalogue_reader: CatalogueReader | None = None,
 ) -> ModellingTurn:
     """Resolve only explicitly selected owner-scoped messages/artifacts, never all history."""
     repository = service.repository
@@ -103,6 +105,7 @@ async def modelling_context(
     decision = await load_cq_decision_item(
         service, thread_id, scope, cq_decision_item_id, branch=thread["branch"],
         check_frozen_sources=check_frozen_sources,
+        catalogue_reader=catalogue_reader,
     ) if cq_decision_item_id is not None else None
     selected_cqs = selected_cqs_from_item(
         decision.item, evidence_documents=decision.evidence_documents,

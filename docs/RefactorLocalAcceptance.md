@@ -254,6 +254,37 @@ display-only history refinement; afterward, 11 focused UI/locale checks and
 TypeScript passed. This is software evidence, not historical CQ agreement or
 approval of expected answers, ontology publication or extraction release.
 
+## One pinned catalogue CQ adapted before generation
+
+The maintained browser started a fictional HYP-001 thread before its first
+generation, opened the pinned module CQ menu and reworded **one** question
+about the petitioner and reported previous holder. Decision
+`cq_dc0ccf9d2100495a81c99e627e528db7` has result hash
+`b66c25afc8a53eec5e6673c6354c5175e81ae863bc11a788bb4c57ed6c97be04`.
+The saved source retained the complete original row and exact catalogue
+closure/module Git source; its query, expectation and reviewed-revision fields
+were null in this fixture. The derived local question had its own ID and stayed
+**Unassessed**. After reload, the owner saw both wordings and the revision
+evidence, saved an exact plan/model recipe, explicitly selected this decision,
+and previewed its hash before running. The new attempt froze the same decision
+ID/hash; its model draft was reviewed. A second owner could not read the
+private thread.
+
+The completed `.local/research-trial/browser-cq-catalogue-receipt.json` records
+2/2 scripted provider replies, no paid calls and no browser errors. Two harness
+interruptions before generation (native option visibility and a transient
+frontend rename overlay) retained the same saved decision and provider cursor;
+there was no duplicate call. To repeat, choose one pinned question in the
+thread's CQ decision editor, save a reasoned local reword, reload its history,
+then select the decision in a saved recipe's new-attempt preview before running
+the scripted model and reviewing the draft. The final focused checks passed
+24 CQ/runtime offline tests, 12 Mongo tests, 18 tooling tests and 24 boundary
+checks. The frontend passed 353 tests in 67 files, TypeScript and a production
+build; after a narrow TypeScript 4.9 fix, 13 focused UI tests and TypeScript
+passed. Eight affected source files passed strict mypy and changed Python files
+passed Ruff. This proves one local fictional adaptation, not the five-question
+HYP-001 comparison, historical agreement, catalogue promotion or release.
+
 ## Independent model parts and composed workflow
 
 The same isolated trial now scripts eight replies: one each for independent

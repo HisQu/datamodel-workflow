@@ -32,7 +32,7 @@ from . import branch_storage
 from .progress_sessions import ensure_progress_indexes, update_progress
 from .workflow_events import ensure_workflow_event_indexes
 from .github_io import is_github_auth_configured
-from .runtime.snapshots import close_snapshot_source, get_snapshot_source
+from .runtime.snapshots import close_snapshot_source, get_snapshot_source, load_cq_catalogue
 from .i18n import tr as _tr
 from .ontology_helpers import OPA_FULL_ONTOLOGY_MAX_CHARS
 from .request_logging import (
@@ -207,6 +207,10 @@ app.include_router(create_thread_router(
     capabilities=lambda: thread_capabilities(application_settings),
     publication_repository=application_settings.workflow.publication_repository,
     check_frozen_sources=_check_thread_sources,
+    catalogue_reader=partial(
+        load_cq_catalogue, catalog=application_settings.snapshot_catalog,
+        source_factory=get_snapshot_source,
+    ) if application_settings.snapshot_catalog is not None else None,
 ))
 
 

@@ -140,7 +140,31 @@ export type CQDecisionAction = "author" | "keep" | "reword" | "merge" | "split" 
 export type CQDecisionSource =
   | { kind: "intent"; item_id: string }
   | { kind: "draft"; item_id: string; revision: number; stage_id: string }
-  | { kind: "decision"; item_id: string };
+  | { kind: "decision"; item_id: string }
+  | { kind: "catalogue"; closure_sha256: string; module_id: string; cq_id: string };
+export interface CQCatalogueQuestion {
+  cq_id: string;
+  module_id: string;
+  question: string;
+  origin: string;
+  revision: string;
+  scope: "document" | "segment" | "corpus";
+  query: string | null;
+  ordered: boolean;
+  expected: { reviewed_revision: string; ask: boolean | null;
+    rows: Array<Record<string, RdfTerm>> | null } | null;
+  not_applicable_reason: string | null;
+  applicability_review_revision: string | null;
+  source_commit_sha: string | null;
+  reviewed_revision: string | null;
+}
+export interface CQCatalogueMenu {
+  closure_sha256: string;
+  modules: Array<{ module_id: string;
+    source: { repository: string; commit_sha: string; path: string; sha256: string; blob_sha: string };
+    questions: Array<{ source: Extract<CQDecisionSource, { kind: "catalogue" }>;
+      proposal: CQQuestion; catalogue_question: CQCatalogueQuestion }> }>;
+}
 export interface CQSourceSelection { source: CQDecisionSource; source_question_ids: string[] }
 export interface CQDecisionRequest {
   operation_id: string;
@@ -154,6 +178,8 @@ export type SavedCQDecisionRequest = Omit<CQDecisionRequest, "expected_revision"
   { operation_id: string; source: CQDecisionSource; source_question_ids: string[];
     action: CQDecisionAction; results: CQQuestion[]; reason: string };
 export type CQResolvedSource = CQDecisionSource & { collection: CQProposal; source_sha256: string;
+  catalogue_source?: CQCatalogueMenu["modules"][number]["source"];
+  catalogue_question?: CQCatalogueQuestion;
   [key: string]: unknown };
 export interface CQDecisionLink { source_selection_index?: number; source_question_id: string;
   result_question_id: string }

@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 
 from src.datamodel_workflow.content_hash import utf8_sha256
+
+from .fixture_source import exact_primary_source
 
 
 MODEL_EXAMPLE_STEPS = (
@@ -22,26 +23,6 @@ CONSUMER_ID = "99993102"
 CONSUMER_TEXT = "Bob petitioned."
 PRODUCER_SUMMARY = "Dora petitioned in the fictional trial ledger; her record stands alone."
 PRIVATE_SENTINEL = "PRIVATE_PRODUCER_TURN_DO_NOT_SHARE"
-
-
-def _source(content: str, document_id: str, text: str) -> str:
-    marker = "Exact selected source revisions and segment offsets:"
-    if marker not in content:
-        marker = "Sources:"
-    _, found, after = content.partition(marker)
-    if not found:
-        raise ValueError("Model-example fixture omitted exact primary source")
-    sources, _ = json.JSONDecoder().raw_decode(after.lstrip())
-    if not isinstance(sources, list) or len(sources) != 1:
-        raise ValueError("Model-example fixture requires exactly one primary source")
-    source = sources[0]
-    document = source.get("document", {}) if isinstance(source, dict) else {}
-    if (not isinstance(document, dict) or document.get("project_id") != "rg"
-            or document.get("corpus_id") != "rg" or document.get("document_id") != document_id
-            or source.get("text") != text or document.get("text_sha256") != utf8_sha256(text)
-            or not re.fullmatch(r"source-[0-9a-f]{32}", str(source.get("source_id", "")))):
-        raise ValueError("Model-example exact source revision changed")
-    return source["source_id"]
 
 
 def _model(fixtures: Path, source_id: str, name: str) -> dict:
@@ -91,7 +72,7 @@ def model_example_reply(request: dict, index: int, fixtures: Path) -> tuple[dict
     if marker not in content:
         raise ValueError("Model-example stage marker or order changed")
     if index < 2:
-        source_id = _source(content, PRODUCER_ID, PRODUCER_TEXT)
+        source_id = exact_primary_source(content, PRODUCER_ID, PRODUCER_TEXT)
         if "--- MODEL EXAMPLE" in content or "--- ANNOTATION EXAMPLE" in content:
             raise ValueError("Producer must not consume a shared example")
         if kind == "plan":
@@ -116,7 +97,7 @@ def model_example_reply(request: dict, index: int, fixtures: Path) -> tuple[dict
             raise ValueError("Consumer NER needs Bob and only the accepted Ada annotation example")
         reply = 'Header:\nEntities: [Person: "Bob"]\nSubentries:\n'
     else:
-        source_id = _source(content, CONSUMER_ID, CONSUMER_TEXT)
+        source_id = exact_primary_source(content, CONSUMER_ID, CONSUMER_TEXT)
         if PRIVATE_SENTINEL in content:
             raise ValueError("Private producer discussion leaked into consumer prompt")
         if kind == "plan":

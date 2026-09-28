@@ -147,6 +147,14 @@ test("model generation binds the saved correction, selected sources and previous
     draft_item_id: "draft-2", draft_revision: 1, decision: "reviewed" });
 });
 
+test("CQ catalogue is read from the current owner-scoped thread", async () => {
+  const menu = { closure_sha256: "a".repeat(64), modules: [] };
+  const get = jest.fn().mockResolvedValue(menu);
+  const api = createThreadApi({ get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient);
+  expect(await api.cqCatalogue("thread/1")).toBe(menu);
+  expect(get).toHaveBeenCalledWith("/api/threads/thread%2F1/cq-catalogue");
+});
+
 test("stage review fetches its frozen gate and posts exact checkpoint identity", async () => {
   const get = jest.fn().mockResolvedValue({ stage_leaves: [] });
   const post = jest.fn().mockResolvedValue({ _id: "thread-1" });

@@ -15,8 +15,10 @@ from ..models import ModellingDraftRef, ThreadScope
 from ..prepared import CheckFrozenSources
 from ..repository import MongoDocument, ThreadConflict
 from ..service import ThreadService
+from .catalogue import CatalogueReader, PinnedCQCatalogue, catalogue_snapshot
 from .contracts import (
-    CQDecisionRequest, CQSource, CQSourceSelection, DecisionCQSource, DraftCQSource, IntentCQSource,
+    CQDecisionRequest, CQSource, CQSourceSelection, CatalogueCQSource,
+    DecisionCQSource, DraftCQSource, IntentCQSource,
     decision_sources,
 )
 
@@ -31,17 +33,20 @@ class _SourceResolver:
     def __init__(
         self, service: ThreadService, thread_id: str, scope: ThreadScope, branch: str,
         check_frozen_sources: CheckFrozenSources | None,
+        catalogue_reader: CatalogueReader | None,
     ) -> None:
         self.service = service
         self.thread_id = thread_id
         self.scope = scope
         self.branch = branch
         self.check_frozen_sources = check_frozen_sources
+        self.catalogue_reader = catalogue_reader
         self.items: dict[str, MongoDocument] = {}
         self.leaves: dict[
-            DraftCQSource | IntentCQSource,
+            DraftCQSource | IntentCQSource | CatalogueCQSource,
             tuple[dict[str, Any], tuple[DocumentRef, ...]],
         ] = {}
+        self.catalogues: dict[tuple[str, str], PinnedCQCatalogue] = {}
         self.verified: set[str] = set()
         self.references: dict[DocumentRef, None] = {}
 
@@ -132,6 +137,24 @@ class _SourceResolver:
         self.leaves[source] = result
         return result
 
+    async def catalogue(
+        self, source: CatalogueCQSource,
+    ) -> tuple[dict[str, Any], tuple[DocumentRef, ...]]:
+        if source in self.leaves:
+            return self.leaves[source]
+        if self.catalogue_reader is None:
+            raise ValueError("pinned CQ catalogue reader is unavailable")
+        key = (source.closure_sha256, source.module_id)
+        if key not in self.catalogues:
+            self.catalogues[key] = await self.catalogue_reader(
+                source.closure_sha256, (source.module_id,),
+            )
+        result: tuple[dict[str, Any], tuple[DocumentRef, ...]] = (
+            catalogue_snapshot(self.catalogues[key], source), (),
+        )
+        self.leaves[source] = result
+        return result
+
     async def selected(
         self, source: CQSource,
     ) -> dict[str, Any]:
@@ -141,6 +164,9 @@ class _SourceResolver:
             return snapshot
         if isinstance(source, IntentCQSource):
             snapshot, _ = await self.intent(source)
+            return snapshot
+        if isinstance(source, CatalogueCQSource):
+            snapshot, _ = await self.catalogue(source)
             return snapshot
         item = await self.decision(source.item_id)
         await self.lineage(item)
@@ -183,6 +209,12 @@ class _SourceResolver:
             ))
             expected, _ = await self.intent(intent_source)
             parent = None
+        elif kind == "catalogue":
+            catalogue_source = CatalogueCQSource.model_validate(_selector_fields(
+                snapshot, "kind", "closure_sha256", "module_id", "cq_id",
+            ))
+            expected, _ = await self.catalogue(catalogue_source)
+            parent = None
         else:
             raise ValueError("saved CQ decision source has an unknown kind")
         if snapshot != expected:
@@ -223,9 +255,12 @@ async def resolve_cq_sources(
     service: ThreadService, thread_id: str, scope: ThreadScope, branch: str,
     selections: tuple[CQSourceSelection, ...],
     check_frozen_sources: CheckFrozenSources | None,
+    catalogue_reader: CatalogueReader | None = None,
 ) -> tuple[dict[str, Any], ...]:
     """Resolve ordered new-decision sources and recheck their shared ancestry."""
-    resolver = _SourceResolver(service, thread_id, scope, branch, check_frozen_sources)
+    resolver = _SourceResolver(
+        service, thread_id, scope, branch, check_frozen_sources, catalogue_reader,
+    )
     await resolver.authorized_thread()
     snapshots: list[dict[str, Any]] = []
     for selection in selections:
@@ -236,9 +271,12 @@ async def resolve_cq_sources(
 async def require_cq_decision_lineage(
     service: ThreadService, thread_id: str, scope: ThreadScope, branch: str,
     item: MongoDocument, check_frozen_sources: CheckFrozenSources | None,
+    catalogue_reader: CatalogueReader | None = None,
 ) -> tuple[DocumentRef, ...]:
     """Recheck each exact source reachable from a saved decision before reuse."""
-    resolver = _SourceResolver(service, thread_id, scope, branch, check_frozen_sources)
+    resolver = _SourceResolver(
+        service, thread_id, scope, branch, check_frozen_sources, catalogue_reader,
+    )
     await resolver.authorized_thread()
     if item.get("thread_id") != thread_id or item.get("type") != "cq_decision":
         raise ValueError("saved CQ decision is outside the selected thread")

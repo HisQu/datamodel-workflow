@@ -14,6 +14,7 @@ from ..models import ThreadScope
 from ..prepared import CheckFrozenSources
 from ..repository import MongoDocument, ThreadConflict
 from ..service import ThreadService
+from .catalogue import CatalogueReader
 from .contracts import CQDecisionRequest
 from .sources import require_cq_decision_lineage, resolve_cq_sources
 from .transform import transform_questions
@@ -37,6 +38,7 @@ async def save_cq_decision(
     service: ThreadService, thread_id: str, scope: ThreadScope,
     *, expected_revision: int, request: CQDecisionRequest,
     check_frozen_sources: CheckFrozenSources | None = None,
+    catalogue_reader: CatalogueReader | None = None,
 ) -> MongoDocument:
     """Replay an existing operation or append one complete decision with revision CAS."""
     repository = service.repository
@@ -55,7 +57,7 @@ async def save_cq_decision(
         raise ThreadConflict("thread is not a modelling thread", thread)
     sources = await resolve_cq_sources(
         service, thread_id, scope, thread["branch"], request.source_selections,
-        check_frozen_sources,
+        check_frozen_sources, catalogue_reader,
     )
     result, links = transform_questions([source["collection"] for source in sources], request)
     body = {
@@ -96,6 +98,7 @@ async def load_cq_decision_item(
     service: ThreadService, thread_id: str, scope: ThreadScope, item_id: str,
     *, branch: str, expected_revision: int | None = None,
     check_frozen_sources: CheckFrozenSources | None = None,
+    catalogue_reader: CatalogueReader | None = None,
 ) -> LoadedCQDecision:
     """Read an exact private decision and check the evidence behind its source history."""
     repository = service.repository
@@ -112,5 +115,6 @@ async def load_cq_decision_item(
         raise LookupError("selected CQ decision not found in this thread")
     references = await require_cq_decision_lineage(
         service, thread_id, scope, branch, item, check_frozen_sources,
+        catalogue_reader,
     )
     return LoadedCQDecision(cast(MongoDocument, item), references)
