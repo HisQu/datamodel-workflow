@@ -18,8 +18,6 @@ class OntologyFileManifestEntry:
     filename: str
     raw_path: str
     processed_path: str
-    editable: bool = True
-    merge_target: bool = False
     generation_context: bool = False
 
     def model_dump(self) -> dict[str, Any]:
@@ -29,8 +27,6 @@ class OntologyFileManifestEntry:
             "filename": self.filename,
             "raw_path": self.raw_path,
             "processed_path": self.processed_path,
-            "editable": self.editable,
-            "merge_target": self.merge_target,
             "generation_context": self.generation_context,
         }
 
@@ -52,8 +48,6 @@ def ontology_file_manifest() -> tuple[OntologyFileManifestEntry, ...]:
             filename=str(item["filename"]),
             raw_path=str(item["raw_path"]),
             processed_path=str(item["processed_path"]),
-            editable=bool(item.get("editable", True)),
-            merge_target=bool(item.get("merge_target", False)),
             generation_context=bool(item.get("generation_context", False)),
         )
         for item in raw_entries
@@ -114,11 +108,6 @@ def _validate_manifest(entries: tuple[OntologyFileManifestEntry, ...]) -> None:
     _require_unique("filename", [entry.filename for entry in entries])
     _require_unique("raw_path", [entry.raw_path for entry in entries])
     _require_unique("processed_path", [entry.processed_path for entry in entries])
-    merge_targets = [entry for entry in entries if entry.merge_target]
-    if len(merge_targets) != 1:
-        raise OntologyManifestError(
-            "Ontology file manifest must define exactly one default merge target."
-        )
     generation_contexts = [entry for entry in entries if entry.generation_context]
     if len(generation_contexts) != 1:
         raise OntologyManifestError(

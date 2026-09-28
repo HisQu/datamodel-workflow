@@ -6,8 +6,6 @@
       "filename": "rgo_core.ttl",
       "raw_path": "files/raw/rgo_core.ttl",
       "processed_path": "files/processed/rgo_core.ttl",
-      "editable": true,
-      "merge_target": true,
       "generation_context": true
     },
     {
@@ -16,8 +14,6 @@
       "filename": "rgo_geo.ttl",
       "raw_path": "files/raw/rgo_geo.ttl",
       "processed_path": "files/processed/rgo_geo.ttl",
-      "editable": true,
-      "merge_target": false,
       "generation_context": false
     },
     {
@@ -26,8 +22,6 @@
       "filename": "rgo_events.ttl",
       "raw_path": "files/raw/rgo_events.ttl",
       "processed_path": "files/processed/rgo_events.ttl",
-      "editable": true,
-      "merge_target": false,
       "generation_context": false
     },
     {
@@ -36,8 +30,6 @@
       "filename": "rgo_bibliography.ttl",
       "raw_path": "files/raw/rgo_bibliography.ttl",
       "processed_path": "files/processed/rgo_bibliography.ttl",
-      "editable": true,
-      "merge_target": false,
       "generation_context": false
     },
     {
@@ -46,8 +38,6 @@
       "filename": "fco.ttl",
       "raw_path": "files/raw/fco.ttl",
       "processed_path": "files/processed/fco.ttl",
-      "editable": true,
-      "merge_target": false,
       "generation_context": false
     },
     {
@@ -56,8 +46,6 @@
       "filename": "fco_extraction.ttl",
       "raw_path": "files/raw/fco_extraction.ttl",
       "processed_path": "files/processed/fco_extraction.ttl",
-      "editable": true,
-      "merge_target": false,
       "generation_context": false
     }
   ]

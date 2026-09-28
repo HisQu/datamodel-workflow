@@ -39,7 +39,7 @@ multi-file APIs:
 
 Add a backend-owned manifest that defines the stable ontology file set. The
 manifest should be the single source of truth for upload validation, GitHub
-paths, viewer labels, editability, and merge target selection.
+paths, viewer labels, and temporary generation context selection.
 
 Initial manifest:
 
@@ -51,8 +51,7 @@ ONTOLOGY_FILE_MANIFEST = [
         "filename": "rgo_core.ttl",
         "raw_path": "files/raw/rgo_core.ttl",
         "processed_path": "files/processed/rgo_core.ttl",
-        "editable": True,
-        "merge_target": True,
+        "generation_context": True,
     },
     {
         "id": "rgo_geo",
@@ -60,8 +59,7 @@ ONTOLOGY_FILE_MANIFEST = [
         "filename": "rgo_geo.ttl",
         "raw_path": "files/raw/rgo_geo.ttl",
         "processed_path": "files/processed/rgo_geo.ttl",
-        "editable": True,
-        "merge_target": False,
+        "generation_context": False,
     },
     {
         "id": "rgo_events",
@@ -69,8 +67,7 @@ ONTOLOGY_FILE_MANIFEST = [
         "filename": "rgo_events.ttl",
         "raw_path": "files/raw/rgo_events.ttl",
         "processed_path": "files/processed/rgo_events.ttl",
-        "editable": True,
-        "merge_target": False,
+        "generation_context": False,
     },
     {
         "id": "rgo_bibliography",
@@ -78,8 +75,7 @@ ONTOLOGY_FILE_MANIFEST = [
         "filename": "rgo_bibliography.ttl",
         "raw_path": "files/raw/rgo_bibliography.ttl",
         "processed_path": "files/processed/rgo_bibliography.ttl",
-        "editable": True,
-        "merge_target": False,
+        "generation_context": False,
     },
     {
         "id": "fco",
@@ -87,8 +83,7 @@ ONTOLOGY_FILE_MANIFEST = [
         "filename": "fco.ttl",
         "raw_path": "files/raw/fco.ttl",
         "processed_path": "files/processed/fco.ttl",
-        "editable": True,
-        "merge_target": False,
+        "generation_context": False,
     },
     {
         "id": "fco_extraction",
@@ -96,8 +91,7 @@ ONTOLOGY_FILE_MANIFEST = [
         "filename": "fco_extraction.ttl",
         "raw_path": "files/raw/fco_extraction.ttl",
         "processed_path": "files/processed/fco_extraction.ttl",
-        "editable": True,
-        "merge_target": False,
+        "generation_context": False,
     },
 ]
 ```
@@ -108,9 +102,10 @@ ontology repository. Existing ontology branches will be manually migrated to
 contain the full file set; new branch creation must use this manifest-aware
 flow.
 
-`rgo_core` remains the default generation context file until OPA can accept a
-multi-file ontology context. `merge_target` marks the default target when the UI
-needs an initial selection, not the only editable file.
+`rgo_core` remains the temporary generation context file until OPA can accept a
+multi-file ontology context. Merge/edit authority should come from the
+`ontology_merging` module and `OperationScope`, not from file-level manifest
+flags.
 
 Filenames and file count are expected to remain stable across GitHub branches
 and ontology versions. For the first implementation, a user upload must include
@@ -200,8 +195,6 @@ interface OntologyViewerFile {
   label: string;
   raw_path: string;
   processed_path: string;
-  editable: boolean;
-  merge_target: boolean;
   raw_ttl: string;
   model: OntologyViewerModel;
 }
@@ -247,7 +240,7 @@ set.
 ## Merge Review And Publish
 
 The merge path should use the complete manifest file set. Users may make manual
-edits in any editable file and may choose the target ontology file for add
+edits in any ontology file and may choose the target ontology file for add
 decisions, so generated entity `x` can be added to file `y`.
 
 Use `OntologyDocument` as the integration boundary. Document IDs should be the
@@ -327,7 +320,7 @@ Required backend changes:
    and document the temporary OPA limitation in code/tests.
 8. Update merge review loading to use `OntologyDocument` for the complete
    processed manifest file set.
-9. Update merge decisions/manual edits so add operations can target any editable
+9. Update merge decisions/manual edits so add operations can target any
    manifest file.
 10. Update merge publish to replace raw and processed content through the same
    multi-file processing path used by uploads.

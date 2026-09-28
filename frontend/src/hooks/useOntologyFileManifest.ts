@@ -7,8 +7,6 @@ export interface OntologyManifestFile {
   filename: string;
   raw_path: string;
   processed_path: string;
-  editable: boolean;
-  merge_target: boolean;
   generation_context: boolean;
 }
 
