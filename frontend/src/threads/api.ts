@@ -2,7 +2,7 @@ import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
 import { PersonalRecipeChoice } from "./recipes";
 import { ModelSelection } from "../types/modelCatalog";
-import { AcceptanceReceipt, AnnotationDraft, CQCatalogueMenu, CQDecisionRequest, ContinuationPreview, DatamodelBatchPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, StageReviewDetail, StageReviewRequest, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask, WorkflowContextChoice, WorkflowPreview } from "./types";
+import { AcceptanceReceipt, AnnotationDraft, CQCatalogueMenu, CQDecisionRequest, ContinuationPreview, DatamodelBatchPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, StageReviewDetail, StageReviewRequest, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadItem, ThreadTask, WorkflowContextChoice, WorkflowPreview } from "./types";
 
 export interface AnnotationRunRequest { expected_revision: number; target_document_id: string; selection: ModelSelection;
   personal_prompt?: PersonalRecipeChoice; context_choice?: WorkflowContextChoice; expected_prepared_sha256?: string }
@@ -15,9 +15,10 @@ const segment = (id: string) => encodeURIComponent(id);
 
 export function createThreadApi(api: ApiClient) {
   return {
-    list: (options: { branch?: string; documentId?: string; query?: string; after?: string; limit?: number }) => {
+    list: (options: { branch?: string; task?: ThreadTask; documentId?: string; query?: string; after?: string; limit?: number }) => {
       const params = new URLSearchParams();
       if (options.branch) params.set("branch", options.branch);
+      if (options.task) params.set("task", options.task);
       if (options.documentId) params.set("document_id", options.documentId);
       if (options.query) params.set("q", options.query);
       if (options.after) params.set("after", options.after);
@@ -78,6 +79,10 @@ export function createThreadApi(api: ApiClient) {
     saveCQDecision: (id: string, body: CQDecisionRequest) =>
       api.post<Thread>(`${base}/${segment(id)}/cq-decisions`, body),
     cqCatalogue: (id: string) => api.get<CQCatalogueMenu>(`${base}/${segment(id)}/cq-catalogue`),
+    cqDecisionItems: (id: string, afterSequence = 0, limit = 50) => {
+      const params = new URLSearchParams({ type: "cq_decision", after_sequence: String(afterSequence), limit: String(limit) });
+      return api.get<ThreadItem[]>(`${base}/${segment(id)}/items?${params}`);
+    },
     continueModel: (id: string, expected_revision: number) =>
       api.post<Thread>(`${base}/${segment(id)}/continue`, { expected_revision }),
     continuationPreview: (id: string) => api.get<ContinuationPreview>(`${base}/${segment(id)}/continuation-preview`),

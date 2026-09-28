@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createThreadApi } from "./api";
-import { Thread } from "./types";
+import { Thread, ThreadTask } from "./types";
 
 function newestFirst(left: Thread, right: Thread): number {
   const timeDifference = new Date(right.updated_at).getTime() - new Date(left.updated_at).getTime();
@@ -18,12 +18,14 @@ function mergeThreads(previous: Thread[], incoming: Thread[]): Thread[] {
   return Array.from(byId.values()).sort(newestFirst);
 }
 
-export function useThreadList(threadApi: ReturnType<typeof createThreadApi>, documentId?: string, branch?: string) {
+export function useThreadList(threadApi: ReturnType<typeof createThreadApi>, documentId?: string, branch?: string,
+  task?: ThreadTask) {
   const [queryInput, setQueryInput] = useState("");
   const [query, setQuery] = useState("");
-  const scopeKey = JSON.stringify([documentId ?? "", branch ?? "", query]);
+  const scopeKey = JSON.stringify([documentId ?? "", branch ?? "", task ?? "", query]);
   const [threads, setThreads] = useState<Thread[]>([]);
   const [loadedScope, setLoadedScope] = useState("");
+  const [loadedClient, setLoadedClient] = useState<ReturnType<typeof createThreadApi> | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,11 +33,12 @@ export function useThreadList(threadApi: ReturnType<typeof createThreadApi>, doc
   const [nextAfter, setNextAfter] = useState("");
   const request = useRef(0);
   const lastReloadAt = useRef(0);
-  const currentScope = useRef({ documentId, branch, query });
-  currentScope.current = { documentId, branch, query };
+  const currentScope = useRef({ documentId, branch, task, query, threadApi });
+  currentScope.current = { documentId, branch, task, query, threadApi };
   const scopeIsCurrent = useCallback(() => JSON.stringify([
-    currentScope.current.documentId ?? "", currentScope.current.branch ?? "", currentScope.current.query,
-  ]) === scopeKey, [scopeKey]);
+    currentScope.current.documentId ?? "", currentScope.current.branch ?? "", currentScope.current.task ?? "",
+    currentScope.current.query,
+  ]) === scopeKey && currentScope.current.threadApi === threadApi, [scopeKey, threadApi]);
 
   useEffect(() => {
     const next = queryInput.trim();
@@ -51,10 +54,12 @@ export function useThreadList(threadApi: ReturnType<typeof createThreadApi>, doc
     setLoading(true);
     setError(null);
     try {
-      const rows = await threadApi.list({ documentId, branch, ...(query ? { query } : {}), limit: 50 });
+      const rows = await threadApi.list({ documentId, branch, ...(task ? { task } : {}),
+        ...(query ? { query } : {}), limit: 50 });
       if (request.current === token && scopeIsCurrent()) {
         setThreads(mergeThreads([], rows));
         setLoadedScope(scopeKey);
+        setLoadedClient(threadApi);
         setHasMore(rows.length === 50);
         setNextAfter(rows.length ? rows[rows.length - 1]._id : "");
       }
@@ -62,6 +67,7 @@ export function useThreadList(threadApi: ReturnType<typeof createThreadApi>, doc
       if (request.current === token && scopeIsCurrent()) {
         setThreads([]);
         setLoadedScope(scopeKey);
+        setLoadedClient(threadApi);
         setHasMore(false);
         setNextAfter("");
         setError(cause instanceof Error ? cause.message : "Could not load threads.");
@@ -69,14 +75,16 @@ export function useThreadList(threadApi: ReturnType<typeof createThreadApi>, doc
     } finally {
       if (request.current === token && scopeIsCurrent()) setLoading(false);
     }
-  }, [documentId, branch, query, scopeKey, scopeIsCurrent, threadApi]);
+  }, [documentId, branch, task, query, scopeKey, scopeIsCurrent, threadApi]);
 
   const loadMore = useCallback(async () => {
-    if (!scopeIsCurrent() || loadedScope !== scopeKey || loadingMore || !hasMore || !nextAfter) return;
+    if (!scopeIsCurrent() || loadedScope !== scopeKey || loadedClient !== threadApi ||
+        loadingMore || !hasMore || !nextAfter) return;
     const token = ++request.current;
     setLoadingMore(true);
     try {
-      const rows = await threadApi.list({ documentId, branch, ...(query ? { query } : {}), after: nextAfter, limit: 50 });
+      const rows = await threadApi.list({ documentId, branch, ...(task ? { task } : {}),
+        ...(query ? { query } : {}), after: nextAfter, limit: 50 });
       if (request.current === token && scopeIsCurrent()) {
         setThreads(previous => mergeThreads(previous, rows));
         setHasMore(rows.length === 50);
@@ -87,7 +95,8 @@ export function useThreadList(threadApi: ReturnType<typeof createThreadApi>, doc
     } finally {
       if (request.current === token && scopeIsCurrent()) setLoadingMore(false);
     }
-  }, [documentId, branch, query, hasMore, loadedScope, loadingMore, nextAfter, scopeKey, scopeIsCurrent, threadApi]);
+  }, [documentId, branch, task, query, hasMore, loadedScope, loadedClient,
+    loadingMore, nextAfter, scopeKey, scopeIsCurrent, threadApi]);
 
   useEffect(() => {
     setLoadingMore(false);
@@ -114,12 +123,13 @@ export function useThreadList(threadApi: ReturnType<typeof createThreadApi>, doc
     // Only the server can decide whether a thread still matches all saved messages.
     if (currentScope.current.query) return previous;
     const without = previous.filter(item => item._id !== thread._id);
-    const { branch: currentBranch, documentId: currentDocumentId } = currentScope.current;
+    const { branch: currentBranch, documentId: currentDocumentId, task: currentTask } = currentScope.current;
     if ((currentBranch && thread.branch !== currentBranch) ||
+      (currentTask && thread.task !== currentTask) ||
       (currentDocumentId && !thread.documents.some(document => document.document_id === currentDocumentId))) return without;
     return mergeThreads(previous, [thread]);
   }), []);
-  const ready = loadedScope === scopeKey && queryInput.trim() === query;
+  const ready = loadedScope === scopeKey && loadedClient === threadApi && queryInput.trim() === query;
   return { threads: ready ? threads : [], loading: loading || !ready,
     loadingMore: ready && loadingMore, error: ready ? error : null,
     hasMore: ready && hasMore, reload, loadMore, upsert, queryInput, setQueryInput };

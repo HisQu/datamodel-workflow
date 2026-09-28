@@ -2,7 +2,7 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: in progress. Manual decisions record exact saved intent, CQ/plan sources and proposed results in the existing private thread history. A researcher can author the first questions, reword, keep, merge, split, defer or retire questions, inspect the decision after reloading, and explicitly bind its result to a new prepared attempt. Same-thread merge can now select questions from multiple exact proposals with source-qualified lineage. A bounded pinned-catalogue source has software proof for adapting one exact question before first generation. A question-only recipe uses the same runner and saves its own reviewable result. Saving during a run leaves that run's inputs unchanged. Cross-thread sources, full HYP-001 comparison, collaborative decisions and optional CQ-Manager capture remain open. This package continues [WP10's contract checks](Workpackage10.md), [WP29's single recipe and run path](Workpackage29.md), and [WP30's versioned CQ workspace](Workpackage30.md). See the [local walkthrough](workpackage31/LocalAcceptance.md); software evidence is separate from historian acceptance.
+Status: in progress. Manual decisions record exact saved intent, CQ/plan sources and proposed results in the existing private thread history. A researcher can author the first questions, reword, keep, merge, split, defer or retire questions, inspect the decision after reloading, and explicitly bind its result to a new prepared attempt. Same-thread merge can select questions from multiple exact proposals with source-qualified lineage. Bounded pinned-catalogue adaptation and same-owner cross-thread decision reuse have software proof for one question each; the latter is preview-only. A question-only recipe uses the same runner and saves its own reviewable result. Saving during a run leaves that run's inputs unchanged. Cross-owner/collaborative sharing, full HYP-001 comparison and optional CQ-Manager capture remain open. This package continues [WP10's contract checks](Workpackage10.md), [WP29's single recipe and run path](Workpackage29.md), and [WP30's versioned CQ workspace](Workpackage30.md). See the [local walkthrough](workpackage31/LocalAcceptance.md); software evidence is separate from historian acceptance.
 Owner: DMW owns saved CQ decisions, revision and publication integration; historians own question meaning and expectations; Patrick owns integrated presentation. CQ-Manager remains separately owned. DMW's pinned module catalogue is the executable release source.
 
 ## Research behavior and timing
@@ -64,6 +64,19 @@ saved and reopened the decision, selected it in a new pinned attempt and
 reviewed the resulting draft with two scripted replies; a second owner was
 denied. This is a local unassessed decision, not cross-thread sharing, a
 catalogue edit or historian acceptance of the full HYP-001 question set.
+
+The same-owner cross-thread slice reads an exact saved decision through
+[`thread_decision(thread_id,item_id)`](../src/datamodel_workflow/threads/cq/contracts.py)
+and [source resolution](../src/datamodel_workflow/threads/cq/sources.py). It
+rechecks the donor's relative ancestry and current evidence grants, then uses
+the existing pure transform and owner-scoped decision store to save a new local
+unassessed result. The UI reuses paginated owner-thread listing and filtered
+items for explicit selection; it does not fetch full histories or create a
+shared CQ authority. In the [maintained-browser preview trial](RefactorLocalAcceptance.md#same-owner-cq-decision-from-another-thread),
+the recipient reworded one donor question, reopened its exact lineage and
+selected it for a pinned recipe preview with **no generation attempt**; a
+second owner could not read or reuse the donor. Collaborative review and the
+full HYP-001 question set remain open.
 
 The shared worker now retries an outcome reservation when an unrelated audit
 append advances the thread revision while the same claim remains live. It retains

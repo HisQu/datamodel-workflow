@@ -17,6 +17,57 @@ test("switching branches hides the previous branch's rows before the new request
   await waitFor(() => expect(view.result.current.threads.map(thread => thread._id)).toEqual(["review-thread"]));
 });
 
+test("a task-filtered list hides old-task rows and excludes wrong-task live updates", async () => {
+  let resolveAnnotation!: (rows: Thread[]) => void;
+  const annotation = new Promise<Thread[]>(resolve => { resolveAnnotation = resolve; });
+  const model: Thread = { _id: "model", task: "datamodel", branch: "main", documents: [],
+    status: "needs_review", revision: 1, current_draft: null,
+    created_at: "2026-09-28T10:00:00Z", updated_at: "2026-09-28T10:00:00Z" };
+  const annotated = { ...model, _id: "annotation", task: "annotation" as const };
+  const list = jest.fn(({ task }: { task?: string }) => task === "datamodel" ? Promise.resolve([model]) : annotation);
+  const api = { list } as unknown as ReturnType<typeof createThreadApi>;
+  const view = renderHook(({ task }) => useThreadList(api, undefined, "main", task), {
+    initialProps: { task: "datamodel" as "datamodel" | "annotation" },
+  });
+  await waitFor(() => expect(view.result.current.threads.map(thread => thread._id)).toEqual(["model"]));
+  view.rerender({ task: "annotation" });
+  expect(view.result.current.threads).toEqual([]);
+  await act(async () => resolveAnnotation([annotated]));
+  await waitFor(() => expect(view.result.current.threads.map(thread => thread._id)).toEqual(["annotation"]));
+  act(() => view.result.current.upsert({ ...model, _id: "wrong-task" }));
+  expect(view.result.current.threads.map(thread => thread._id)).toEqual(["annotation"]);
+  expect(list).toHaveBeenCalledWith(expect.objectContaining({ task: "datamodel" }));
+  expect(list).toHaveBeenCalledWith(expect.objectContaining({ task: "annotation" }));
+});
+
+test("changing API clients hides private rows immediately and ignores the old client's late page", async () => {
+  let resolveOld!: (rows: Thread[]) => void;
+  let resolveNew!: (rows: Thread[]) => void;
+  const oldPage = new Promise<Thread[]>(resolve => { resolveOld = resolve; });
+  const newPage = new Promise<Thread[]>(resolve => { resolveNew = resolve; });
+  const oldRow: Thread = { _id: "old-private", branch: "main", task: "datamodel",
+    documents: [], status: "needs_review", revision: 1, current_draft: null,
+    created_at: "2026-09-28T10:00:00Z", updated_at: "2026-09-28T10:00:00Z" };
+  const newRow = { ...oldRow, _id: "new-private" };
+  const oldClient = { list: jest.fn().mockResolvedValueOnce([oldRow]).mockReturnValueOnce(oldPage) } as
+    unknown as ReturnType<typeof createThreadApi>;
+  const newClient = { list: jest.fn().mockReturnValue(newPage) } as
+    unknown as ReturnType<typeof createThreadApi>;
+  const view = renderHook(({ api }) => useThreadList(api, undefined, "main", "datamodel"), {
+    initialProps: { api: oldClient },
+  });
+  await waitFor(() => expect(view.result.current.threads.map(thread => thread._id)).toEqual(["old-private"]));
+  act(() => { void view.result.current.reload(); });
+  await waitFor(() => expect(oldClient.list).toHaveBeenCalledTimes(2));
+  view.rerender({ api: newClient });
+  expect(view.result.current.threads).toEqual([]);
+  expect(view.result.current.loading).toBe(true);
+  await act(async () => resolveOld([oldRow]));
+  expect(view.result.current.threads).toEqual([]);
+  await act(async () => resolveNew([newRow]));
+  await waitFor(() => expect(view.result.current.threads.map(thread => thread._id)).toEqual(["new-private"]));
+});
+
 test("pagination keeps the server cursor when a live update reorders the last row", async () => {
   const firstPage = Array.from({ length: 50 }, (_, index) => ({
     _id: `thread-${index}`, branch: "main",

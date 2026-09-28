@@ -24,6 +24,12 @@ class DecisionCQSource(FrozenModel):
     item_id: str = Field(min_length=1, max_length=120)
 
 
+class ThreadDecisionCQSource(FrozenModel):
+    kind: Literal["thread_decision"]
+    thread_id: str = Field(min_length=1, max_length=120)
+    item_id: str = Field(min_length=1, max_length=120)
+
+
 class IntentCQSource(FrozenModel):
     kind: Literal["intent"]
     item_id: str = Field(min_length=1, max_length=120)
@@ -36,7 +42,10 @@ class CatalogueCQSource(FrozenModel):
     cq_id: str = Field(min_length=1, max_length=120)
 
 
-CQSource = DraftCQSource | DecisionCQSource | IntentCQSource | CatalogueCQSource
+CQSource = (
+    DraftCQSource | DecisionCQSource | ThreadDecisionCQSource
+    | IntentCQSource | CatalogueCQSource
+)
 
 
 class CQSourceSelection(FrozenModel):

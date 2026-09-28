@@ -1,5 +1,5 @@
 import { CQCatalogueMenu, CQCatalogueQuestion, CQDecisionAction, CQDecisionBody, CQDecisionLink, CQDecisionSource, CQProposal,
-  CQResolvedSource, CQSourceSelection, ThreadItem } from "./types";
+  CQResolvedSource, CQSourceSelection, Thread, ThreadItem } from "./types";
 
 export interface CQSourceChoice {
   key: string;
@@ -9,6 +9,7 @@ export interface CQSourceChoice {
   intentText?: string;
   catalogueEvidence?: { source: CQCatalogueMenu["modules"][number]["source"];
     question: CQCatalogueQuestion };
+  otherThread?: { title: string };
 }
 
 export interface ReadCQDecision {
@@ -23,9 +24,21 @@ export interface ReadCQDecision {
 export function cqSourceKey(source: CQDecisionSource): string {
   return source.kind === "catalogue" ?
     `catalogue:${source.closure_sha256}:${source.module_id}:${source.cq_id}` :
+    source.kind === "thread_decision" ?
+    JSON.stringify(["thread_decision", source.thread_id, source.item_id]) :
     source.kind === "draft" ?
     `draft:${source.item_id}:${source.revision}:${source.stage_id}` :
     `${source.kind}:${source.item_id}`;
+}
+
+export function cqThreadDecisionChoice(thread: Thread, item: ThreadItem): CQSourceChoice | null {
+  if (thread.task !== "datamodel" || item.type !== "cq_decision") return null;
+  const decision = readCQDecision(item.body);
+  if (!decision?.body.result.questions.length) return null;
+  const source: CQDecisionSource = { kind: "thread_decision", thread_id: thread._id, item_id: item.item_id };
+  return { key: cqSourceKey(source), source, createdAt: item.created_at,
+    proposal: decision.body.result,
+    otherThread: { title: thread.intent_preview || thread.message_preview || "" } };
 }
 
 /** Historical singular decisions are projected as one-source decisions without rewriting them. */

@@ -103,6 +103,55 @@ test("two pinned catalogue questions expose each original row and merge by local
   expect(save.mock.calls[0][0].results[0].id).not.toMatch(/cq-local-hash|cq-second-hash/);
 });
 
+test("merges a saved decision from another owned thread into the current collection", async () => {
+  const foreignThread = { ...thread, _id: "foreign", branch: "main", intent_preview: "Abbey study",
+    updated_at: "2026-09-28T10:00:00Z" };
+  const foreignQuestion = { ...question, question: "Who answered the petition?" };
+  const foreignItem: ThreadItem = { item_id: "foreign-decision", type: "cq_decision", sequence: 5,
+    created_at: "2026-09-28T11:00:00Z", body: {
+      request: { operation_id: "foreign-decision", source_selections: [{ source: { kind: "intent", item_id: "initial" },
+        source_question_ids: [] }], action: "author", results: [foreignQuestion], reason: "Record question" },
+      sources: [{ kind: "intent", item_id: "initial", source_sha256: "source",
+        collection: { questions: [], unresolved: [] } }],
+      result: { questions: [foreignQuestion], unresolved: [] }, result_sha256: "foreign-sha",
+      links: [], actor_id: "owner",
+    } };
+  const get = jest.fn(async (path: string) => path.endsWith("/cq-catalogue") ?
+    { closure_sha256: "", modules: [] } : path.startsWith("/api/threads?") ?
+      [foreignThread] : [foreignItem]);
+  const save = jest.fn(async (_request: CQDecisionRequest) => false);
+  render(<CQDecisionEditor api={{ get } as unknown as ApiClient} thread={{ ...thread, branch: "main" }}
+    items={[draft]} busy={false} onSave={save} />);
+  fireEvent.click(screen.getByText("threads.cqConsolidation"));
+  fireEvent.change(screen.getByLabelText("threads.cqBaseSource"), { target: { value: "draft:draft-1:1:cq-1" } });
+  fireEvent.click(screen.getByLabelText(/q1 Who petitioned/));
+  fireEvent.change(screen.getByLabelText("threads.cqAction"), { target: { value: "merge" } });
+  fireEvent.click(screen.getByText("threads.cqFromAnotherThread"));
+  fireEvent.click(await screen.findByRole("button", { name: /Abbey study/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /Who answered the petition/ }));
+  const groups = document.querySelectorAll("fieldset.threads-source-selection");
+  expect(groups).toHaveLength(2);
+  fireEvent.click(within(groups[1] as HTMLElement).getByLabelText(/Who answered the petition/));
+  fireEvent.change(screen.getByLabelText("threads.cqResult"), {
+    target: { value: "Who petitioned and answered?" },
+  });
+  fireEvent.change(screen.getByLabelText("threads.cqRationale"), {
+    target: { value: "Both questions describe an exchange." },
+  });
+  fireEvent.change(screen.getByLabelText("threads.cqReason"), {
+    target: { value: "Combine the related decisions." },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "threads.cqSaveDecision" }));
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+  expect(save.mock.calls[0][0].source_selections).toEqual([
+    { source: { kind: "draft", item_id: "draft-1", revision: 1, stage_id: "cq-1" },
+      source_question_ids: ["q1"] },
+    { source: { kind: "thread_decision", thread_id: "foreign", item_id: "foreign-decision" },
+      source_question_ids: ["q1"] },
+  ]);
+  expect(save.mock.calls[0][0].results[0].id).not.toBe("q1");
+});
+
 test("unavailable catalogue keeps private questions usable and permits an explicit retry", async () => {
   const get = jest.fn().mockRejectedValueOnce(new Error("not configured")).mockResolvedValue(catalogueMenu);
   const api = { get } as unknown as ApiClient;
@@ -141,6 +190,24 @@ test("late catalogue results cannot populate a different open thread", async () 
   resolveOld(catalogueMenu);
   await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
   expect((screen.getByLabelText("threads.cqBaseSource") as HTMLSelectElement).textContent).not.toContain("CQ-17");
+});
+
+test("refreshing the API transport preserves an unsaved selection in the same thread", async () => {
+  const firstApi = { get: jest.fn(async () => ({ closure_sha256: "", modules: [] })) } as unknown as ApiClient;
+  const secondApi = { get: jest.fn(async () => ({ closure_sha256: "", modules: [] })) } as unknown as ApiClient;
+  const save = jest.fn(async (_request: CQDecisionRequest) => false);
+  const view = render(<CQDecisionEditor api={firstApi} thread={thread} items={[draft]}
+    busy={false} onSave={save} />);
+  fireEvent.click(screen.getByText("threads.cqConsolidation"));
+  fireEvent.change(screen.getByLabelText("threads.cqBaseSource"), { target: { value: "draft:draft-1:1:cq-1" } });
+  fireEvent.click(screen.getByLabelText(/q1 Who petitioned/));
+  fireEvent.change(screen.getByLabelText("threads.cqReason"), { target: { value: "Keep this question." } });
+  view.rerender(<CQDecisionEditor api={secondApi} thread={thread} items={[draft]}
+    busy={false} onSave={save} />);
+  await waitFor(() => expect(screen.queryByText("threads.cqCatalogueLoading")).toBeNull());
+  expect((screen.getByLabelText("threads.cqBaseSource") as HTMLSelectElement).value).toBe("draft:draft-1:1:cq-1");
+  expect((screen.getByLabelText(/q1 Who petitioned/) as HTMLInputElement).checked).toBe(true);
+  expect((screen.getByLabelText("threads.cqReason") as HTMLTextAreaElement).value).toBe("Keep this question.");
 });
 
 test("saves an explicit exact-source keep decision", async () => {
@@ -400,4 +467,33 @@ test("catalogue decision history keeps the original pinned question and review e
   expect(await screen.findByText(/ASK WHERE/)).toBeTruthy();
   expect(provenance.textContent).toContain("cqs/abbey.json");
   expect(provenance.textContent).toContain(catalogueSource.closure_sha256);
+});
+
+test("cross-thread decision history shows frozen question wording and source-qualified revision evidence", () => {
+  const crossSource = { kind: "thread_decision" as const, thread_id: "foreign", item_id: "decision-1" };
+  const item: ThreadItem = { item_id: "local-merge", sequence: 7, type: "cq_decision",
+    created_at: "2026-09-28T11:00:00Z", body: {
+      request: { operation_id: "local-merge", source_selections: [
+        { source: crossSource, source_question_ids: ["q1"] },
+      ], action: "reword", results: [{ ...question, question: "Who answered the petition?" }],
+      reason: "Clarify the answerer." },
+      sources: [{ ...crossSource, source_sha256: "source-sha", source_decision_sha256: "decision-sha",
+        collection: { questions: [question], unresolved: [] } }],
+      result: { questions: [{ ...question, question: "Who answered the petition?" }], unresolved: [] },
+      result_sha256: "result-sha", links: [{ source_selection_index: 0, source_question_id: "q1",
+        result_question_id: "q1" }], actor_id: "owner",
+    } };
+  const onOpenThread = jest.fn();
+  render(<ol><CQDecisionHistory item={item} onOpenThread={onOpenThread} /></ol>);
+  fireEvent.click(screen.getByText("threads.cqDecisionHistory"));
+  expect(screen.getAllByText(/Who petitioned/).length).toBeGreaterThan(0);
+  expect(screen.getByText(/Who answered the petition/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "threads.cqOpenSourceThread" }));
+  expect(onOpenThread).toHaveBeenCalledWith("foreign");
+  const provenance = screen.getByText("threads.cqProvenance").closest("details")!;
+  expect(provenance.open).toBe(false);
+  fireEvent.click(screen.getByText("threads.cqProvenance"));
+  expect(provenance.textContent).toContain("foreign");
+  expect(provenance.textContent).toContain("decision-1");
+  expect(provenance.textContent).toContain("decision-sha");
 });

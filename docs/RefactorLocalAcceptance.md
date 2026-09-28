@@ -285,6 +285,37 @@ passed. Eight affected source files passed strict mypy and changed Python files
 passed Ruff. This proves one local fictional adaptation, not the five-question
 HYP-001 comparison, historical agreement, catalogue promotion or release.
 
+## Same-owner CQ decision from another thread
+
+The maintained browser reused the fictional HYP donor decision from a separate
+Bob datamodel thread owned by the same person. Donor result hash
+`b66c25afc8a53eec5e6673c6354c5175e81ae863bc11a788bb4c57ed6c97be04`
+remained unchanged. The recipient reworded one selected question, saved local
+decision `cq_b738cf737bf542fb8d0cf8b4c0656845` with **decision result** hash
+`d1870d91ad14ac5148405e02d89749b0e501e08e62a49b90a5f3b8811e203c39`,
+then reopened both wordings and the source-qualified lineage. The owner chose
+the result in the same pinned plan/model recipe; its **preview** hash was
+`6a426385502e1edca2b473194c64fa976b75f968dbc1ee8bc7aa0d147ce1c842`.
+No attempt was started and no provider reply was used. Another account could
+neither read the donor thread nor reuse its decision, and the previous NER
+fixture cursor stayed at 1/1.
+
+The complete `.local/research-trial/browser-cq-other-thread-receipt.json` has
+`privateDonor=true`, `donorUnchanged=true`, zero provider calls and no browser
+errors or harness interruption. To repeat, open a fresh owner datamodel thread,
+choose **another thread** as a CQ source, select one exact saved donor decision,
+reword and save locally, reload its history, then explicitly select that local
+decision in a pinned recipe preview. Check both hashes and denied second-owner
+read/reuse; stop before Run. Focused checks passed 46 Mongo tests (including the
+late grant case), 22 offline tests, 372 frontend tests in 71 suites, TypeScript
+and production build; after a UI transport refinement, another 30 focused
+checks and TypeScript passed. Four affected source files passed scoped strict
+mypy and changed Python passed Ruff. A plain mypy run following imports still
+reports 13 pre-existing issues in unchanged `branch_storage.py`, `auth.py` and
+`github_io.py`; this slice makes no repo-wide typing claim. This is owner-only
+preview evidence, not cross-owner collaboration, a generated model, historian
+agreement or the full five-question HYP-001 comparison.
+
 ## Independent model parts and composed workflow
 
 The same isolated trial now scripts eight replies: one each for independent

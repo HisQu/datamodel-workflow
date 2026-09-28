@@ -175,6 +175,70 @@ async def test_source_free_intent_uses_real_runtime_loader(disposable_mongo):
 
 @pytest.mark.integration
 @pytest.mark.asyncio
+async def test_scoped_cq_discovery_filters_before_page_limits(http_workflow):
+    client, service, database, _ = http_workflow
+    alice = ThreadScope(project_id="rg", owner_id="alice")
+    bob = ThreadScope(project_id="rg", owner_id="bob")
+    source = document_reference(
+        project_id="rg", corpus_id="rg", document_id="source-1",
+        revision="source-v1", text="source text",
+    )
+    for thread_id, owner, task, branch in (
+        ("model-old", alice, "datamodel", "main"),
+        ("annotation", alice, "annotation", "main"),
+        ("model-new", alice, "datamodel", "main"),
+        ("annotation-new", alice, "annotation", "main"),
+        ("model-review", alice, "datamodel", "review"),
+        ("model-bob", bob, "datamodel", "main"),
+    ):
+        await service.repository.create(ThreadCreate(
+            **owner.model_dump(), thread_id=thread_id, task=task, branch=branch,
+            documents=() if task == "datamodel" else (source,),
+            initial_message=f"Question for {thread_id}", initial_status="needs_input",
+        ))
+
+    params = {"branch": "main", "task": "datamodel", "limit": 1}
+    first = await client.get("/api/threads", params=params)
+    assert first.status_code == 200
+    assert [row["_id"] for row in first.json()] == ["model-new"]
+    next_page = await client.get("/api/threads", params={
+        **params, "after": first.json()[-1]["_id"],
+    })
+    assert [row["_id"] for row in next_page.json()] == ["model-old"]
+    assert (await client.get("/api/threads", params={
+        **params, "after": "annotation-new",
+    })).status_code == 404
+    assert [row["_id"] for row in (await client.get("/api/threads", params={
+        "branch": "main", "limit": 2,
+    })).json()] == ["annotation-new", "model-new"]
+    assert [row["_id"] for row in (await client.get("/api/threads", params={
+        "task": "datamodel", "branch": "main",
+    }, headers={"x-test-owner": "bob"})).json()] == ["model-bob"]
+
+    records = [service.repository.item_document(
+        "model-old", f"cq-{sequence}", sequence, kind, {}, datetime.now(UTC),
+    ) for sequence, kind in ((2, "cq_decision"), (3, "user_message"),
+                             (4, "cq_decision"))]
+    await database.thread_items.insert_many(records)
+    path = "/api/threads/model-old/items"
+    filtered = await client.get(path, params={"type": "cq_decision", "limit": 1})
+    assert filtered.status_code == 200
+    assert [item["sequence"] for item in filtered.json()] == [2]
+    next_items = await client.get(path, params={
+        "type": "cq_decision", "after_sequence": 2, "limit": 1,
+    })
+    assert [item["sequence"] for item in next_items.json()] == [4]
+    assert [item["sequence"] for item in (await client.get(path, params={
+        "limit": 2,
+    })).json()] == [1, 2]
+    assert (await client.get(path, params={"type": "draft"})).status_code == 422
+    assert (await client.get(path, params={"type": "cq_decision"}, headers={
+        "x-test-owner": "bob",
+    })).status_code == 404
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
 async def test_search_all_messages_beyond_first_page_with_literal_scope_and_cursor(
     http_workflow,
 ):

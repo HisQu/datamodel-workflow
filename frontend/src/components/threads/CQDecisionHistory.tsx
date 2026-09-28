@@ -4,10 +4,11 @@ import { readCQDecision } from "../../threads/cqDecisions";
 import { CQDecisionSource, ThreadItem } from "../../threads/types";
 import { ReportDetails } from "./DraftReviewDetails";
 import CQCatalogueEvidence from "./CQCatalogueEvidence";
+import AppButton from "../ui/AppButton";
 
-interface Props { item: ThreadItem }
+interface Props { item: ThreadItem; onOpenThread?: (threadId: string) => void }
 
-export default function CQDecisionHistory({ item }: Props) {
+export default function CQDecisionHistory({ item, onOpenThread }: Props) {
   const { t, i18n } = useTranslation();
   const decision = readCQDecision(item.body);
   if (!decision) return null;
@@ -19,6 +20,7 @@ export default function CQDecisionHistory({ item }: Props) {
     `${t("threads.cqDraftSource")} ${source.stage_id} · ${t("threads.revision", {
       revision: source.revision })}` : source.kind === "catalogue" ?
       `${t("threads.cqCatalogueSource")} ${source.module_id} / ${source.cq_id}` :
+      source.kind === "thread_decision" ? t("threads.cqOtherThreadDecision") :
       t("threads.cqDecisionSource");
   const time = new Date(item.created_at);
   return <li className="threads-artifact" key={item.item_id}>
@@ -30,11 +32,14 @@ export default function CQDecisionHistory({ item }: Props) {
         <p><strong>{t("threads.cqReason")}</strong>: {reason}</p>
         {selections.map((selection, index) => {
           const frozen = sources[index];
+          const sourceSelection = selection.source;
           const selected = frozen.collection.questions.filter(question =>
             selection.source_question_ids.includes(question.id));
           return <div key={index}>
-            <p><strong>{collectionLabel(index)}</strong> · {sourceLabel(selection.source)}</p>
-            {selection.source.kind === "intent" ?
+            <p><strong>{collectionLabel(index)}</strong> · {sourceLabel(sourceSelection)}</p>
+            {sourceSelection.kind === "thread_decision" && onOpenThread && <AppButton size="xs"
+              onClick={() => onOpenThread(sourceSelection.thread_id)}>{t("threads.cqOpenSourceThread")}</AppButton>}
+            {sourceSelection.kind === "intent" ?
               <p>{String(frozen.intent_text ?? "")}</p> : <>
                 <p><strong>{t("threads.cqSelectedQuestions")}</strong></p>
                 <ul>{selected.map(question => <li key={question.id}><strong>{question.question}</strong>
@@ -65,6 +70,11 @@ export default function CQDecisionHistory({ item }: Props) {
               </code></p>}
               {source.catalogue_question && <CQCatalogueEvidence source={source.catalogue_source}
                 question={source.catalogue_question} />}
+            </> : selectedSource.kind === "thread_decision" ? <>
+              <p>{t("threads.cqOtherThread")}: <code className="break-all">{selectedSource.thread_id}</code></p>
+              <p>{t("threads.cqSourceItem")}: <code className="break-all">{selectedSource.item_id}</code></p>
+              {source.source_decision_sha256 && <p>{t("threads.cqOtherDecisionSnapshot")}:
+                <code className="break-all"> {source.source_decision_sha256}</code></p>}
             </> : <p>{t("threads.cqSourceItem")}: {selectedSource.item_id}</p>}
             {selections[index].source_question_ids.length > 0 && <p>
               {t("threads.cqSelectedQuestionIds")}: {selections[index].source_question_ids.join(", ")}</p>}

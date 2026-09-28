@@ -23,6 +23,7 @@ interface Props {
   busy: boolean;
   onAddMessage: (text: string) => Promise<boolean>;
   onOpenDocument?: (documentId: string) => void;
+  onOpenThread?: (threadId: string) => void;
   children?: React.ReactNode;
 }
 
@@ -31,7 +32,8 @@ function itemTime(value: string, locale: string): string {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
 }
 
-export default function ThreadConversation({ thread, items, ownerId, busy, onAddMessage, onOpenDocument, children }: Props) {
+export default function ThreadConversation({ thread, items, ownerId, busy, onAddMessage, onOpenDocument,
+  onOpenThread, children }: Props) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState(() => getThreadWorkspace(ownerId, thread.branch, thread._id).draft);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -83,7 +85,8 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
           <div className="threads-message-meta"><strong>{t("threads.you")}</strong><time dateTime={item.created_at}>{time}</time></div>
           <p>{item.body.text}</p>
         </li>;
-        if (item.type === "cq_decision") return <CQDecisionHistory key={item.item_id} item={item} />;
+        if (item.type === "cq_decision") return <CQDecisionHistory key={item.item_id} item={item}
+          onOpenThread={onOpenThread} />;
         if (item.type === "attempt" && item.body.prepared?.inputs?.selected_cqs) return <li className="threads-activity" key={item.item_id}>
           <details><summary>{t("threads.item.attempt")}<time dateTime={item.created_at}>{time}</time></summary>
             <SelectedCQEvidence selection={item.body.prepared.inputs.selected_cqs} />

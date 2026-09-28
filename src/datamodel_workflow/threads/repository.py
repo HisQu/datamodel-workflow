@@ -12,7 +12,7 @@ from bson import BSON
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from ..text_references import DocumentRef
+from ..text_references import DocumentRef, ReferenceId
 from .models import (
     Attempt, Draft, ModellingDraftRef, Status, ThreadCreate, ThreadScope, transition_status,
 )
@@ -219,6 +219,7 @@ class ThreadRepository:
     async def list_for(
         self, scope: ThreadScope, *, corpus_id: str, after: str = "",
         limit: int = 50, branch: str | None = None,
+        task: ReferenceId | None = None,
         document_id: str | None = None, status: Status | None = None,
         q: str | None = None,
     ) -> list[MongoDocument]:
@@ -228,6 +229,8 @@ class ThreadRepository:
         query: MongoDocument = scope.model_dump()
         if branch is not None:
             query["branch"] = branch
+        if task is not None:
+            query["task"] = task
         if document_id is not None:
             query["documents"] = {"$elemMatch": {
                 "project_id": scope.project_id,
@@ -529,13 +532,17 @@ class ThreadRepository:
     async def items_for(
         self, thread_id: str, scope: ThreadScope, *,
         after_sequence: int = 0, limit: int = 200,
+        item_type: Literal["cq_decision"] | None = None,
     ) -> list[MongoDocument]:
         await self.recover_item(thread_id, scope)
         if after_sequence < 0 or not 1 <= limit <= 1000:
             raise ValueError("invalid item page")
-        return cast(list[MongoDocument], await self.items.find(
-            {"thread_id": thread_id, "sequence": {"$gt": after_sequence}}
-        ).sort("sequence", 1).limit(limit).to_list(limit))
+        query: MongoDocument = {"thread_id": thread_id,
+                                "sequence": {"$gt": after_sequence}}
+        if item_type is not None:
+            query["type"] = item_type
+        return cast(list[MongoDocument], await self.items.find(query)
+                    .sort("sequence", 1).limit(limit).to_list(limit))
 
     async def select_legacy_draft(
         self, scope: ThreadScope, document: DocumentRef, *, task: str, branch: str,

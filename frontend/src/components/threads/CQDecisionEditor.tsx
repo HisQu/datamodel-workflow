@@ -6,6 +6,7 @@ import { CQCatalogueMenu, CQDecisionAction, CQDecisionRequest, CQQuestion, Threa
 import { cqSourceChoices, CQSourceChoice } from "../../threads/cqDecisions";
 import AppButton from "../ui/AppButton";
 import CQCatalogueEvidence from "./CQCatalogueEvidence";
+import CQThreadDecisionPicker from "./CQThreadDecisionPicker";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../ui/formStyles";
 
 interface Props {
@@ -59,6 +60,7 @@ export default function CQDecisionEditor({ api, thread, items, busy, onSave }: P
   const [catalogueAttempted, setCatalogueAttempted] = useState(false);
   const [catalogueLoading, setCatalogueLoading] = useState(false);
   const [catalogueError, setCatalogueError] = useState(false);
+  const [otherChoices, setOtherChoices] = useState<CQSourceChoice[]>([]);
   const catalogueRequest = useRef(0);
   const editorDetails = useRef<HTMLDetailsElement>(null);
   const loadCatalogue = useCallback(() => {
@@ -77,14 +79,15 @@ export default function CQDecisionEditor({ api, thread, items, busy, onSave }: P
     if (editorDetails.current?.open) loadCatalogue();
     return () => { catalogueRequest.current += 1; };
   }, [api, thread._id, thread.branch, loadCatalogue]);
-  const choices = useMemo(() => cqSourceChoices(items, thread._id, catalogue), [items, thread._id, catalogue]);
+  const choices = useMemo(() => [...cqSourceChoices(items, thread._id, catalogue), ...otherChoices],
+    [items, thread._id, catalogue, otherChoices]);
   const [collections, setCollections] = useState<SelectedCollection[]>([]);
   const [action, setAction] = useState<CQDecisionAction>("reword");
   const [results, setResults] = useState<CQQuestion[]>([]);
   const [reason, setReason] = useState("");
   const pending = useRef<{ fingerprint: string; operationId: string } | null>(null);
   useEffect(() => {
-    setCollections([]); setAction("reword"); setResults([]); setReason(""); pending.current = null;
+    setOtherChoices([]); setCollections([]); setAction("reword"); setResults([]); setReason(""); pending.current = null;
   }, [thread._id, thread.branch]);
   const source = choices.find(choice => choice.key === collections[0]?.key);
   const selected = selectedQuestions(collections, choices);
@@ -99,6 +102,8 @@ export default function CQDecisionEditor({ api, thread, items, busy, onSave }: P
       revision: choice.source.revision })}${sourceDate(choice)}` :
     choice.source.kind === "catalogue" ?
       `${t("threads.cqCatalogueSource")} ${choice.source.module_id} / ${choice.source.cq_id} · ${choice.proposal.questions[0]?.question ?? ""}` :
+    choice.source.kind === "thread_decision" ?
+      `${t("threads.cqOtherThreadDecision")} · ${choice.otherThread?.title || t("threads.untitled")}${sourceDate(choice)}` :
       `${t("threads.cqDecisionSource")}${sourceDate(choice)}`;
   const resetResults = (next: SelectedCollection[], nextAction: CQDecisionAction) => {
     setResults(initialResults(nextAction, selectedQuestions(next, choices), allInputIds(next, choices)));
@@ -122,6 +127,18 @@ export default function CQDecisionEditor({ api, thread, items, busy, onSave }: P
     if (!key || collections.some(collection => collection.key === key)) return;
     const next = [...collections, { key, selectedIds: [] }];
     setCollections(next); resetResults(next, action);
+  };
+  const chooseOtherDecision = (choice: CQSourceChoice) => {
+    if (busy || collections.some(collection => collection.key === choice.key)) return;
+    setOtherChoices(previous => previous.some(item => item.key === choice.key) ? previous : [...previous, choice]);
+    const compare = action === "merge" && collections.length > 0;
+    const nextAction = compare ? "merge" : "reword";
+    const next = compare ? [...collections, { key: choice.key, selectedIds: [] }] :
+      [{ key: choice.key, selectedIds: [] }];
+    const nextChoices = [...choices, choice];
+    setCollections(next); setAction(nextAction);
+    setResults(initialResults(nextAction, selectedQuestions(next, nextChoices), allInputIds(next, nextChoices)));
+    pending.current = null;
   };
   const removeCollection = (index: number) => {
     const next = collections.filter((_, position) => position !== index);
@@ -171,6 +188,8 @@ export default function CQDecisionEditor({ api, thread, items, busy, onSave }: P
     {catalogueLoading && <p role="status" className="threads-hint">{t("threads.cqCatalogueLoading")}</p>}
     {catalogueError && <p className="threads-hint">{t("threads.cqCatalogueUnavailable")}
       <AppButton size="xs" onClick={loadCatalogue} disabled={catalogueLoading}>{t("threads.retry")}</AppButton></p>}
+    {api && <CQThreadDecisionPicker api={api} branch={thread.branch} currentThreadId={thread._id} disabled={busy}
+      onChoose={chooseOtherDecision} />}
     {!choices.length && !catalogueLoading && !catalogueError &&
       <p className="threads-hint">{t("threads.cqNoSources")}</p>}
     {choices.length > 0 && <>
@@ -194,7 +213,8 @@ export default function CQDecisionEditor({ api, thread, items, busy, onSave }: P
             <input type="checkbox" checked={collection.selectedIds.includes(question.id)} disabled={busy}
               onChange={event => chooseQuestions(index, event.target.checked ?
                 [...collection.selectedIds, question.id] : collection.selectedIds.filter(id => id !== question.id))} />
-            <strong>{choice.source.kind === "catalogue" ? choice.source.cq_id : question.id}</strong> {question.question}
+            {choice.source.kind !== "thread_decision" &&
+              <strong>{choice.source.kind === "catalogue" ? choice.source.cq_id : question.id}</strong>} {question.question}
             {question.scope && <span className="threads-hint"> · {question.scope}</span>}
             {question.rationale && <small className="threads-hint"> · {question.rationale}</small>}
           </label>)}

@@ -11,6 +11,17 @@ test("stale candidate and source conflicts expose the server reason and current 
   expect(currentThreadFromConflict(error)).toEqual(current);
 });
 
+test("cross-thread CQ discovery filters owned datamodel threads and only decision items", async () => {
+  const get = jest.fn().mockResolvedValue([]);
+  const api = createThreadApi({ get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient);
+  await api.list({ branch: "scholarly", task: "datamodel", after: "thread-1", limit: 50 });
+  await api.cqDecisionItems("thread/2", 7, 50);
+  expect(get).toHaveBeenNthCalledWith(1,
+    "/api/threads?branch=scholarly&task=datamodel&after=thread-1&limit=50");
+  expect(get).toHaveBeenNthCalledWith(2,
+    "/api/threads/thread%2F2/items?type=cq_decision&after_sequence=7&limit=50");
+});
+
 test("extraction binds the pinned candidate and review to exact thread revisions", async () => {
   const get = jest.fn().mockResolvedValue({ ready: true, authority: "draft" });
   const post = jest.fn().mockResolvedValue({ thread: { _id: "t1" }, authority: "draft", release_authorized: false });

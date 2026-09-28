@@ -12,7 +12,7 @@ from ..corpus.config import CorpusPolicy
 from ..corpus.models import CorpusReadAccessDenied
 from ..generation.context import PreparedRun
 from ..generation.modelling_inputs import PreparedModellingRun
-from ..text_references import DocumentRef
+from ..text_references import DocumentRef, ReferenceId
 from ..threads.models import (
     AcceptCommand, AcceptedScope, Status, ThreadCreate, ThreadScope,
     may_reselect_after_connection_failure,
@@ -187,6 +187,7 @@ def create_thread_router(
         after: str = "",
         limit: int = Query(default=50, ge=1, le=200),
         branch: str | None = None,
+        task: ReferenceId | None = None,
         document_id: str | None = None,
         status: Status | None = None,
         q: str | None = Query(default=None, max_length=120),
@@ -196,7 +197,7 @@ def create_thread_router(
             service = await service_factory()
             rows = await service.repository.list_for(
                 owner, corpus_id=corpus_id, after=after, limit=limit,
-                branch=branch, document_id=document_id, status=status, q=q,
+                branch=branch, task=task, document_id=document_id, status=status, q=q,
             )
             return [public_thread(row) for row in rows]
 
@@ -321,12 +322,14 @@ def create_thread_router(
         thread_id: str,
         after_sequence: int = Query(default=0, ge=0),
         limit: int = Query(default=100, ge=1, le=200),
+        item_type: Literal["cq_decision"] | None = Query(default=None, alias="type"),
         owner: ThreadScope = Depends(scope),
     ) -> list[MongoDocument]:
         with thread_errors():
             service = await service_factory()
             return await service.repository.items_for(
-                thread_id, owner, after_sequence=after_sequence, limit=limit
+                thread_id, owner, after_sequence=after_sequence, limit=limit,
+                item_type=item_type,
             )
 
     @router.get("/{thread_id}/events")

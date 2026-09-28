@@ -141,6 +141,7 @@ export type CQDecisionSource =
   | { kind: "intent"; item_id: string }
   | { kind: "draft"; item_id: string; revision: number; stage_id: string }
   | { kind: "decision"; item_id: string }
+  | { kind: "thread_decision"; thread_id: string; item_id: string }
   | { kind: "catalogue"; closure_sha256: string; module_id: string; cq_id: string };
 export interface CQCatalogueQuestion {
   cq_id: string;
@@ -178,6 +179,7 @@ export type SavedCQDecisionRequest = Omit<CQDecisionRequest, "expected_revision"
   { operation_id: string; source: CQDecisionSource; source_question_ids: string[];
     action: CQDecisionAction; results: CQQuestion[]; reason: string };
 export type CQResolvedSource = CQDecisionSource & { collection: CQProposal; source_sha256: string;
+  source_decision_sha256?: string;
   catalogue_source?: CQCatalogueMenu["modules"][number]["source"];
   catalogue_question?: CQCatalogueQuestion;
   [key: string]: unknown };

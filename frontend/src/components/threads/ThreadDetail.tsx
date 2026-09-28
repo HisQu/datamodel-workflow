@@ -236,6 +236,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
       {shareError && <span role="alert" className="threads-error">{shareError}</span>}
     </div>}
     <ThreadConversation thread={thread} items={items} ownerId={ownerId} busy={busy} onAddMessage={onAddMessage}
+      onOpenThread={onOpenThread}
       onOpenDocument={onOpenDocument}>
     {!pendingGate && thread.task === "datamodel" && onSaveCQ &&
       <CQDecisionEditor api={api} thread={thread} items={items} busy={busy} onSave={onSaveCQ} />}
