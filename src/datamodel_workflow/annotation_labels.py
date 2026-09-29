@@ -113,17 +113,18 @@ def parse_relevant_annotation_labels(content: str) -> list[str]:
     return labels
 
 
-def get_relevant_annotation_labels_from_github() -> dict:
-    """Fetch current annotation labels from GitHub.
+def get_relevant_annotation_labels_from_github(
+    branch: str = ANNOTATION_LABELS_BRANCH,
+) -> dict:
+    """Fetch current annotation labels from a GitHub branch.
 
-    TODO: Replace this main-branch lookup with branch/ontology-version lookup
-    when the versioned labellist workflow is integrated.
+    Historical tag lookup is handled by the corresponding route.
     """
 
     content, blob_sha = _get_file_from_branch(
         ONTOLOGY_REPO_NAME,
         ANNOTATION_RELEVANT_LABELS_PATH,
-        ANNOTATION_LABELS_BRANCH,
+        branch,
     )
     labels = parse_relevant_annotation_labels(content)
     if not labels:
@@ -134,7 +135,7 @@ def get_relevant_annotation_labels_from_github() -> dict:
         "source": {
             "repo": f"{REPO_OWNER}/{ONTOLOGY_REPO_NAME}",
             "path": ANNOTATION_RELEVANT_LABELS_PATH,
-            "ref": ANNOTATION_LABELS_BRANCH,
+            "ref": branch,
             "sha": blob_sha,
         },
     }

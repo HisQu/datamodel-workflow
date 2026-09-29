@@ -20,6 +20,12 @@ logger = logging.getLogger(__name__)
 
 GITHUB_API_URL = "https://api.github.com"
 
+
+class GitHubFileNotFoundError(requests.RequestException):
+    """Raised when a requested file does not exist at a GitHub tag."""
+
+
+
 REPO_OWNER = "HisQu"
 VERSION_FILE = "VERSION"
 CHANGELOG_FILE = "CHANGELOG.md"
@@ -296,7 +302,10 @@ def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, s
 
     if file_response.status_code == 404:
         logger.error("File not found at %s in tag %s", file_path, tag)
-        raise requests.RequestException(f"File {file_path} not found in tag {tag}")
+        raise GitHubFileNotFoundError(
+            f"File {file_path} not found in tag {tag}",
+            response=file_response,
+        )
 
     file_response.raise_for_status()
     file_content = file_response.json()

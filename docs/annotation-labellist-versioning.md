@@ -1,7 +1,7 @@
 # Annotation Labellist Versioning Contract
 
-This documents the target contract. The current labels endpoint still reads
-from `main` until the follow-on versioned release and viewer work is integrated.
+This documents the target contract. The current labels endpoint defaults to
+`main`; callers can specify a branch or ontology version to fetch its list.
 
 ## Release identity
 
@@ -42,12 +42,25 @@ language tags such as `en-GB`) or, if none exists, the identifier itself. `iri`
 identifies the class for UI disambiguation and future callers. Options are
 returned in deterministic display-label order.
 
+`POST /api/github_ontology/annotation-label-options` accepts a branch and the
+complete proposed `ontology_files` set. It returns `options` and
+`selected_labels`, where the selection is the current branch labellist filtered
+to identifiers still available in the proposed ontology.
+
 ## Editor behavior
 
 The editor receives the extracted options and the previous labellist. It
 preselects previous identifiers that still appear in the options. Identifiers
 that are no longer available are omitted. The submitted `annotation_labels`
 must be a subset of the extracted option IDs.
+
+`GET /api/github_annotation/labels?branch=...` reads the current list from that
+branch. Supplying `ontology_version=...` reads the corresponding branch-scoped
+tag instead and returns `available: false` when the list is absent. Release
+requests for ontology upload, branch creation, and merge publish accept
+`annotation_labels`. Until their frontend editors are wired, an omitted value
+preserves the current branch list after filtering it against the new ontology;
+the release is rejected if no labels remain.
 
 Merge, ontology upload, and ontology branch creation all use this contract.
 Each flow prepares its resulting ontology contents first, then asks the user to

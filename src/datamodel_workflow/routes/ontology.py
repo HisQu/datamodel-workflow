@@ -13,6 +13,10 @@ from MongoDBAPI.ontologies import OntologyCreate
 from rdflib import Graph
 
 from .. import branch_storage
+from ..annotation_labels import (
+    extract_annotation_label_options,
+    parse_relevant_annotation_labels,
+)
 from ..annotation_guidelines import generate_annotation_guidelines
 from ..api_models import (
     OntologyMergeAboxUpdateRequest,
@@ -25,6 +29,7 @@ from ..api_models import (
     OntologyMergePrepareRequest,
     OntologyMergePublishRequest,
     OntologyMergeReviewRequest,
+    OntologyLabelOptionsRequest,
     OntologyMergeTboxUpdateRequest,
     OntologyRejectRequest,
     OntologyReviewRequest,
@@ -195,16 +200,80 @@ def _process_ontology_file_set(raw_contents: dict[str, str]) -> dict[str, str]:
 
 def _generate_guidelines_for_processed_files(
     processed_contents: dict[str, str],
+    annotation_labels_content: str,
 ) -> str:
-    relevant_labels_content, _ = _get_file_from_branch(
-        ONTOLOGY_REPO_NAME,
-        ANNOTATION_RELEVANT_LABELS_PATH,
-        "main",
-    )
     return generate_annotation_guidelines(
         processed_contents,
-        relevant_labels_content,
+        annotation_labels_content,
     )
+
+
+def _resolve_release_annotation_labels(
+    *,
+    processed_contents: dict[str, str],
+    annotation_labels: list[str] | None,
+    branch: str,
+) -> tuple[list[str], str]:
+    """Validate a submitted labellist or preserve matching branch labels."""
+
+    options = extract_annotation_label_options(processed_contents)
+    available_ids = {option["id"] for option in options}
+
+    # Read the current branch labellist and keep entries still present in the
+    # proposed ontology. This supports branch-based edit and release flows.
+    if annotation_labels is None:
+        try:
+            current_content, _ = _get_file_from_branch(
+                ONTOLOGY_REPO_NAME,
+                ANNOTATION_RELEVANT_LABELS_PATH,
+                branch,
+            )
+        except requests.HTTPError as exc:
+            if exc.response is None or exc.response.status_code != 404:
+                raise
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    "An annotation labellist is required for this ontology release. "
+                    "The current branch has no labellist to carry forward."
+                ),
+            ) from exc
+        selected = [
+            label
+            for label in parse_relevant_annotation_labels(current_content)
+            if label in available_ids
+        ]
+    # If the editor submits a list, validate its identifiers against the
+    # proposed ontology and preserve the user's order.
+    else:
+        selected = []
+        seen: set[str] = set()
+        for raw_label in annotation_labels:
+            label = str(raw_label or "").strip()
+            if not label or any(character.isspace() for character in label):
+                raise HTTPException(
+                    status_code=400,
+                    detail="Annotation labellist entries must be non-empty identifiers.",
+                )
+            if label not in seen:
+                seen.add(label)
+                selected.append(label)
+        unknown = sorted(set(selected) - available_ids)
+        if unknown:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "Annotation labellist contains identifiers that are not "
+                    "available in this ontology: " + ", ".join(unknown)
+                ),
+            )
+
+    if not selected:
+        raise HTTPException(
+            status_code=400,
+            detail="At least one available annotation label must be selected.",
+        )
+    return selected, "\n".join(selected) + "\n"
 
 
 def _get_ontology_worker_timeout_seconds() -> int:
@@ -681,6 +750,7 @@ async def _upload_ontology_files_to_github(
     return await _write_ontology_file_release_to_github(
         version_identity=version_identity,
         raw_contents=raw_contents,
+        annotation_labels=getattr(payload, "annotation_labels", None),
         changelog_entry=payload.changelog_entry,
         commit_prefix=payload.commit_prefix,
         http_request=http_request,
@@ -693,6 +763,7 @@ async def _write_ontology_file_release_to_github(
     *,
     version_identity: OntologyVersionIdentity,
     raw_contents: dict[str, str],
+    annotation_labels: list[str] | None,
     changelog_entry: str,
     commit_prefix: str | None,
     http_request: Request,
@@ -710,10 +781,17 @@ async def _write_ontology_file_release_to_github(
     logger.info("Processing ontology file set...")
     processed_contents = _process_ontology_file_set(raw_contents)
 
+    selected_labels, annotation_labels_content = _resolve_release_annotation_labels(
+        processed_contents=processed_contents,
+        annotation_labels=annotation_labels,
+        branch=branch_context.github_branch,
+    )
+
     logger.info("Generating annotation guidelines from ontology file set...")
     try:
         guidelines_content = _generate_guidelines_for_processed_files(
-            processed_contents
+            processed_contents,
+            annotation_labels_content,
         )
     except Exception as e:
         logger.error(f"Failed to generate guidelines: {e}")
@@ -757,6 +835,20 @@ async def _write_ontology_file_release_to_github(
                 branch_context.github_branch,
             ),
         )
+
+    logger.info("Uploading annotation labellist...")
+    _put_github_file(
+        ONTOLOGY_REPO_NAME,
+        ANNOTATION_RELEVANT_LABELS_PATH,
+        annotation_labels_content,
+        f"{prefix} update annotation labellist for {ver}",
+        branch=branch_context.github_branch,
+        sha=_get_file_sha(
+            ONTOLOGY_REPO_NAME,
+            ANNOTATION_RELEVANT_LABELS_PATH,
+            branch_context.github_branch,
+        ),
+    )
 
     logger.info("Uploading annotation guidelines...")
     _put_github_file(
@@ -835,6 +927,7 @@ async def _write_ontology_file_release_to_github(
         ontology_cache_paths()
         + [
             ANNOTATION_GUIDELINES_PATH,
+            ANNOTATION_RELEVANT_LABELS_PATH,
             VERSION_FILE,
             CHANGELOG_FILE,
         ],
@@ -848,6 +941,7 @@ async def _write_ontology_file_release_to_github(
             "version": ver,
             "tag": tag_name,
             "commit": commit_sha,
+            "annotation_labels": selected_labels,
             "files": {
                 entry.id: {
                     "raw": entry.raw_path,
@@ -857,6 +951,7 @@ async def _write_ontology_file_release_to_github(
             }
             | {
                 "guidelines": ANNOTATION_GUIDELINES_PATH,
+                "annotation_labels": ANNOTATION_RELEVANT_LABELS_PATH,
             },
             "message": _tr(http_request, "ontology.upload_success", version=ver),
         },
@@ -876,6 +971,55 @@ def create_ontology_router(
     async def get_ontology_file_manifest(current_user=Depends(get_current_user)):
         """Return the configured ontology file set used for versioning."""
         return {"success": True, **ontology_manifest_payload()}
+
+    @router.post("/api/github_ontology/annotation-label-options")
+    async def get_annotation_label_options(
+        payload: OntologyLabelOptionsRequest,
+        http_request: Request,
+        current_user=Depends(get_current_user),
+    ):
+        """Extract options and carry-forward selections for a proposed release."""
+        try:
+            branch_context = await branch_storage.resolve_branch_context(payload.branch)
+            raw_contents = _raw_ontology_contents_from_uploads(payload.ontology_files)
+            processed_contents = _process_ontology_file_set(raw_contents)
+            options = extract_annotation_label_options(processed_contents)
+            available_ids = {option["id"] for option in options}
+
+            try:
+                current_content, _ = _get_file_from_branch(
+                    ONTOLOGY_REPO_NAME,
+                    ANNOTATION_RELEVANT_LABELS_PATH,
+                    branch_context.github_branch,
+                )
+                selected_labels = [
+                    label
+                    for label in parse_relevant_annotation_labels(current_content)
+                    if label in available_ids
+                ]
+            except requests.HTTPError as exc:
+                if exc.response is None or exc.response.status_code != 404:
+                    raise
+                selected_labels = []
+
+            return {
+                "success": True,
+                "branch": branch_context.branch_slug,
+                "options": options,
+                "selected_labels": selected_labels,
+            }
+        except HTTPException:
+            raise
+        except branch_storage.BranchValidationError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except branch_storage.BranchNotFoundError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except Exception as exc:
+            logger.exception("Error extracting annotation label options: %s", exc)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "common.internal_server_error"),
+            ) from exc
 
     @router.get("/api/github_ontology/branches")
     async def get_ontology_branches(
@@ -932,6 +1076,7 @@ def create_ontology_router(
             upload_response, _ = await _write_ontology_file_release_to_github(
                 version_identity=version_identity,
                 raw_contents=raw_contents,
+                annotation_labels=payload.annotation_labels,
                 changelog_entry=payload.changelog_entry,
                 commit_prefix="[BRANCH] ",
                 http_request=http_request,
@@ -955,6 +1100,7 @@ def create_ontology_router(
                 "version": version,
                 "tag": tag_name,
                 "commit": commit_sha,
+                "annotation_labels": upload_response.get("annotation_labels", []),
             }
         except HTTPException:
             raise

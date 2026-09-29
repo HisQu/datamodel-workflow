@@ -153,6 +153,7 @@ class OntologyFileUpload(BaseModel):
 class OntologyUploadRequest(BaseModel):
     ontology_identity: OntologyVersionIdentity
     ontology_files: list[OntologyFileUpload]
+    annotation_labels: Optional[list[str]] = None
     version: str
     changelog_entry: str
     branch: str = "main"
@@ -174,6 +175,7 @@ class OntologyBranchCreateRequest(BaseModel):
     branch_name: Optional[str] = None
     version: str = "0.1.0"
     ontology_files: list[OntologyFileUpload]
+    annotation_labels: Optional[list[str]] = None
     changelog_entry: str
 
     @model_validator(mode="before")
@@ -222,6 +224,11 @@ class OntologyBranchImportRequest(BaseModel):
         if not self.import_all and not self.regest_ids:
             raise ValueError("Provide regest_ids or set import_all to true.")
         return self
+
+
+class OntologyLabelOptionsRequest(BaseModel):
+    branch: str = "main"
+    ontology_files: list[OntologyFileUpload]
 
 
 class OntologyGenerateRequest(OntologyContextIdentityRequest):
@@ -401,6 +408,7 @@ class OntologyMergePublishRequest(BaseModel):
     branch: str = "main"
     ontology_identity: OntologyVersionIdentity
     ontology_files: list[OntologyFileUpload] = Field(default_factory=list)
+    annotation_labels: Optional[list[str]] = None
     ttl_content: Optional[str] = None
     changelog_entry: str
     commit_prefix: Optional[str] = None
