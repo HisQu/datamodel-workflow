@@ -68,7 +68,7 @@ def extract_annotation_label_options(
                 for label in graph.objects(class_iri, RDFS.label)
                 if isinstance(label, Literal)
                 and label.language
-                and label.language.lower().startswith("de") # if we later want to change language to german, do it here
+                and label.language.lower().startswith("en")
                 and str(label).strip()
             },
             key=str.casefold,

@@ -853,6 +853,21 @@
     "emptySelection": "Select at least one label to continue.",
     "continue": "Continue"
   },
+  "annotationLabelViewer": {
+    "button": "Labellist",
+    "title": "Annotation labellist",
+    "subtitle": "View the labels saved with an ontology version.",
+    "selectVersion": "Ontology version",
+    "chooseVersion": "Choose an ontology version...",
+    "loadingVersions": "Loading ontology versions...",
+    "loadingLabels": "Loading labellist...",
+    "versionLabel": "v{{version}}",
+    "loadError": "Could not load the labellist",
+    "loadFailed": "Failed to load the versioned labellist.",
+    "unavailable": "No labellist is available for this ontology version.",
+    "empty": "This version has no labels.",
+    "noVersions": "No ontology versions are available."
+  },
   "versionBump": {
     "title": "Create new version",
     "currentVersion": "Current version:",

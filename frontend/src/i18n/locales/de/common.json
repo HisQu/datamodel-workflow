@@ -848,6 +848,21 @@
     "emptySelection": "Wählen Sie mindestens ein Label aus, um fortzufahren.",
     "continue": "Weiter"
   },
+  "annotationLabelViewer": {
+    "button": "Label-Liste",
+    "title": "Annotations-Label-Liste",
+    "subtitle": "Gespeicherte Labels einer Ontologieversion anzeigen.",
+    "selectVersion": "Ontologieversion",
+    "chooseVersion": "Ontologieversion auswählen...",
+    "loadingVersions": "Ontologieversionen werden geladen...",
+    "loadingLabels": "Label-Liste wird geladen...",
+    "versionLabel": "v{{version}}",
+    "loadError": "Label-Liste konnte nicht geladen werden",
+    "loadFailed": "Versionierte Label-Liste konnte nicht geladen werden.",
+    "unavailable": "Für diese Ontologieversion ist keine Label-Liste verfügbar.",
+    "empty": "Diese Version enthält keine Labels.",
+    "noVersions": "Keine Ontologieversionen verfügbar."
+  },
   "versionBump": {
     "title": "Neue Version erstellen",
     "currentVersion": "Aktuelle Version:",
