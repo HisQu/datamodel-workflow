@@ -660,6 +660,8 @@
     "messageOnly": "Messages are saved here; no automated reply yet.",
     "draftActivity": "Draft {{revision}}",
     "draftSaved": "Draft saved",
+    "downloadProvenance": "Download provenance (.nt)",
+    "provenanceUnavailable": "Provenance could not be downloaded. Try again.",
     "generateAction": "Prepare generation",
     "generateNow": "Start annotation generation",
     "generationNotice": "Generation uses one selected record and the current source revision. It may call a paid model. Other links remain context only.",

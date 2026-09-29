@@ -89,7 +89,7 @@ def _messages_hash(messages: tuple[Message, ...]) -> str:
     return json_sha256([message.model_dump(mode="json") for message in messages])
 
 
-def _expected_proposal_kind(stage: PromptStage) -> str:
+def expected_proposal_kind(stage: PromptStage) -> str:
     return {"verify_abox": "verification", "ai_review": "assessment"}.get(
         stage.parser, stage.parser,
     )
@@ -131,7 +131,7 @@ def make_checkpoint(
     if result.transcript[:len(rendered_messages)] != rendered_messages:
         raise ValueError("checkpoint transcript differs from rendered request")
     saved = durable_stage(result)
-    if saved.proposal_kind != _expected_proposal_kind(stage):
+    if saved.proposal_kind != expected_proposal_kind(stage):
         raise ValueError("checkpoint proposal kind differs from its recipe stage")
     if previous is not None and (
         run_budget.calls_used < previous.calls_used
@@ -192,7 +192,7 @@ def restore_checkpoint_prefix(
                 or (leaf.stage.stage_id, leaf.stage.source_id) != (stage.id, source_id)):
             raise ValueError("checkpoint differs from the frozen attempt or stage order")
         if (not leaf.stage.report.valid or leaf.stage.proposal is None
-                or leaf.stage.proposal_kind != _expected_proposal_kind(stage)):
+                or leaf.stage.proposal_kind != expected_proposal_kind(stage)):
             raise ValueError("checkpoint contains an incomplete stage")
         if leaf.bound_inputs_sha256 != _bound_inputs_hash(stage, artifacts):
             raise ValueError("checkpoint typed inputs differ from prior saved artifacts")

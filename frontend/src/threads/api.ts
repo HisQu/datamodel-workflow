@@ -102,6 +102,9 @@ export function createThreadApi(api: ApiClient) {
     saveModelDraft: (id: string, body: { expected_revision: number; draft_item_id: string;
       draft_revision: number } & ModelRdfCorrection) =>
       api.put<Thread>(`${base}/${segment(id)}/model-draft`, body),
+    draftProvenance: (id: string, draftItemId: string, revision: number) =>
+      api.get<{ format: "nt"; sha256: string; content: string }>(
+        `${base}/${segment(id)}/drafts/${segment(draftItemId)}/provenance?revision=${encodeURIComponent(String(revision))}`),
     stageReview: (id: string) => api.get<StageReviewDetail>(`${base}/${segment(id)}/stage-review`),
     decideStageReview: (id: string, body: StageReviewRequest) =>
       api.post<Thread>(`${base}/${segment(id)}/stage-review`, body),

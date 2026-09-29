@@ -239,7 +239,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
           {t(shareState.accepted_revision ? "threads.replaceModelExample" : "threads.shareModelExample")}</AppButton>)}
       {shareError && <span role="alert" className="threads-error">{shareError}</span>}
     </div>}
-    <ThreadConversation thread={thread} items={items} ownerId={ownerId} busy={busy} onAddMessage={onAddMessage}
+    <ThreadConversation api={api} thread={thread} items={items} ownerId={ownerId} busy={busy} onAddMessage={onAddMessage}
       onOpenThread={onOpenThread}
       onOpenDocument={onOpenDocument}>
     {!pendingGate && thread.task === "datamodel" && onSaveCQ &&

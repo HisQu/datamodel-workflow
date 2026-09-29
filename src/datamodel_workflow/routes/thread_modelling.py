@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Literal, Protocol
 
@@ -20,12 +21,14 @@ from ..text_references import ReferenceId
 from ..threads.cq import CQDecisionRequest, save_cq_decision
 from ..threads.cq.catalogue import CatalogueReader, PinnedCQCatalogue, catalogue_menu
 from ..threads.models import ThreadScope
+from ..threads.models import ModellingDraftRef
 from ..threads.model_revision import revise_terminal_model
 from ..threads.modelling import (
     bind_modelling_turn, continue_modelling, enqueue_modelling, modelling_context,
     review_modelling,
 )
 from ..threads.repository import MongoDocument, ThreadConflict
+from ..threads.provenance import draft_provenance_input, load_draft_provenance
 from ..threads.stage_review import decide_stage_review, stage_review_context
 from ..threads.prepared import CheckFrozenSources, prepared_documents
 from ..threads.run_preview import prepared_input_sha256, prepared_preview
@@ -173,6 +176,23 @@ def create_modelling_router(
         thread = await service.repository.get(thread_id, owner)
         await check_branch(thread["branch"])
         return service, thread
+
+    @router.get("/{thread_id}/drafts/{draft_item_id}/provenance")
+    async def draft_provenance(
+        thread_id: str, draft_item_id: str, revision: int,
+        owner: ThreadScope = Depends(scope),
+    ) -> dict[str, str]:
+        with thread_errors():
+            service, _ = await authorized_service(thread_id, owner)
+            history = await load_draft_provenance(
+                service.repository, owner, ModellingDraftRef(
+                    model_thread_id=thread_id, draft_item_id=draft_item_id,
+                    draft_revision=revision,
+                ),
+            )
+            result = await asyncio.to_thread(draft_provenance_input, history)
+            return {"format": "nt", "sha256": result.sha256,
+                    "content": result.content.decode("utf-8")}
 
     @router.get("/{thread_id}/cq-catalogue")
     async def cq_catalogue(

@@ -15,9 +15,12 @@ import CQDecisionHistory from "./CQDecisionHistory";
 import SelectedCQEvidence from "./SelectedCQEvidence";
 import SelectedAnnotationEvidence from "./SelectedAnnotationEvidence";
 import SearchReceiptList from "./SearchReceiptList";
+import ThreadDraftProvenance from "./ThreadDraftProvenance";
 import { checkpointSourceDocumentsByRun } from "../../threads/search";
+import { ApiClient } from "../../api/client";
 
 interface Props {
+  api?: ApiClient;
   thread: Thread;
   items: ThreadItem[];
   ownerId: string;
@@ -33,7 +36,7 @@ function itemTime(value: string, locale: string): string {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
 }
 
-export default function ThreadConversation({ thread, items, ownerId, busy, onAddMessage, onOpenDocument,
+export default function ThreadConversation({ api, thread, items, ownerId, busy, onAddMessage, onOpenDocument,
   onOpenThread, children }: Props) {
   const { t, i18n } = useTranslation();
   const [draft, setDraft] = useState(() => getThreadWorkspace(ownerId, thread.branch, thread._id).draft);
@@ -179,6 +182,10 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
             <details><summary>{heading}</summary><ul>{report.issues.map((issue, index) =>
               <li key={index}>{issue.location}: {issue.message}</li>)}</ul></details> :
             <div className="threads-activity-line">{heading}</div>}
+            {api && thread.task === "datamodel" && revision !== null &&
+              (modelling || cqs || artifact || assessed) &&
+              <ThreadDraftProvenance api={api} ownerId={ownerId} threadId={thread._id}
+                draftItemId={item.item_id} revision={revision} />}
             {searchStages.map(stage => <SearchReceiptList key={stage.stage_id}
               transcript={stage.transcript} onOpenDocument={onOpenDocument} />)}
           </li>;

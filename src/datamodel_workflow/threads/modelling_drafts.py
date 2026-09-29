@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import dataclass
 from typing import Any
@@ -9,10 +10,14 @@ from typing import Any
 from ..content_hash import json_sha256
 from ..corpus.models import CorpusReadAccessDenied
 from ..generation.modelling import PreparedModellingRun
+from ..generation.modelling_checkpoint import expected_proposal_kind
 from ..generation.modelling_inputs import require_prepared_identity
 from ..generation.modelling_output import (
     ModellingOutput, SelectedProposals, discovered_documents, selected_proposals,
 )
+from ..generation.modelling_render import modelling_execution_units
+from ..generation.pipelines import resolve_installed_pipeline
+from ..generation.prompts import parse_prompt_set
 from ..text_references import DocumentRef
 from .models import ModellingDraftRef, ThreadScope
 from .prepared import CheckFrozenSources, prepared_evidence_documents, prepared_run
@@ -28,12 +33,38 @@ class SavedModellingDraft:
     output: ModellingOutput
 
 
-async def load_saved_modelling_draft(
+def verified_saved_output(
+    attempt: MongoDocument, draft: MongoDocument, *, project_id: str, branch: str,
+) -> tuple[PreparedModellingRun, ModellingOutput]:
+    """Decode one frozen attempt/result pair independently of current source access."""
+    if draft["body"]["attempt_id"] != attempt["item_id"]:
+        raise ValueError("selected modelling draft differs from its frozen attempt")
+    prepared = prepared_run(attempt["body"]["prepared"])
+    if not isinstance(prepared, PreparedModellingRun) or (
+        prepared.inputs.project_id != project_id or prepared.inputs.branch != branch
+    ):
+        raise ValueError("selected modelling attempt belongs to another project or branch")
+    require_prepared_identity(prepared)
+    output = ModellingOutput.model_validate_json(json.dumps(draft["body"]["content"]))
+    if output.input_sha256 != prepared.input_sha256 or output.prompt_sha256 != prepared.prompt_sha256:
+        raise ValueError("selected modelling draft differs from its frozen attempt")
+    stages = resolve_installed_pipeline(parse_prompt_set(prepared.prompt_yaml), "datamodel")
+    units = modelling_execution_units(prepared, stages)
+    if len(output.stages) > len(units) or any(
+        (result.stage_id, result.source_id) != (stage.id, source_id)
+        or result.proposal_kind is not None
+        and result.proposal_kind != expected_proposal_kind(stage)
+        for result, (stage, source_id) in zip(output.stages, units, strict=False)
+    ):
+        raise ValueError("selected modelling draft stages differ from the frozen recipe")
+    return prepared, output
+
+
+async def load_saved_modelling_audit(
     repository: ThreadRepository, scope: ThreadScope, draft: ModellingDraftRef,
     branch: str | None,
-    *, check_frozen_sources: CheckFrozenSources | None = None,
 ) -> SavedModellingDraft:
-    """Verify persisted source, owner, project, branch and draft/attempt identity."""
+    """Verify one owner's immutable saved output for historical inspection."""
     thread = await repository.get(draft.model_thread_id, scope)
     if (thread["task"] != "datamodel"
             or (branch is not None and thread["branch"] != branch)):
@@ -52,19 +83,23 @@ async def load_saved_modelling_draft(
     })
     if attempt is None:
         raise ValueError("selected modelling draft has no frozen attempt")
-    prepared = prepared_run(attempt["body"]["prepared"])
-    if not isinstance(prepared, PreparedModellingRun) or (
-        prepared.inputs.project_id != scope.project_id
-        or prepared.inputs.branch != selected_branch
-    ):
-        raise ValueError("selected modelling attempt belongs to another project or branch")
-    require_prepared_identity(prepared)
-    output = ModellingOutput.model_validate_json(json.dumps(item["body"]["content"]))
-    if output.input_sha256 != prepared.input_sha256 or output.prompt_sha256 != prepared.prompt_sha256:
-        raise ValueError("selected modelling draft differs from its frozen attempt")
-    await require_draft_sources(repository, scope, prepared, output,
-                                check_frozen_sources)
+    prepared, output = await asyncio.to_thread(
+        verified_saved_output, attempt, item,
+        project_id=scope.project_id, branch=selected_branch,
+    )
     return SavedModellingDraft(thread, item, attempt, prepared, output)
+
+
+async def load_saved_modelling_draft(
+    repository: ThreadRepository, scope: ThreadScope, draft: ModellingDraftRef,
+    branch: str | None,
+    *, check_frozen_sources: CheckFrozenSources | None = None,
+) -> SavedModellingDraft:
+    """Recheck current source access before new processing or promotion."""
+    saved = await load_saved_modelling_audit(repository, scope, draft, branch)
+    await require_draft_sources(repository, scope, saved.prepared, saved.output,
+                                check_frozen_sources)
+    return saved
 
 
 async def require_draft_sources(

@@ -8,7 +8,7 @@ const MIME_BY_FORMAT: Record<DownloadFormat, string> = {
 
 const DEFAULT_BASENAME = "export";
 
-function sanitizeBaseName(value: string): string {
+export function sanitizeDownloadBaseName(value: string): string {
   return value
     .trim()
     .replace(/[^a-zA-Z0-9-_.]+/g, "-")
@@ -25,7 +25,7 @@ export function formatDownloadFilename(
   format: DownloadFormat,
   options?: { includeTimestamp?: boolean; timestamp?: Date }
 ): string {
-  const safeBase = sanitizeBaseName(baseName || DEFAULT_BASENAME);
+  const safeBase = sanitizeDownloadBaseName(baseName || DEFAULT_BASENAME);
   const includeTimestamp = options?.includeTimestamp ?? true;
   const timestamp = includeTimestamp ? `_${formatTimestamp(options?.timestamp || new Date())}` : "";
   return `${safeBase}${timestamp}.${format}`;

@@ -2,6 +2,7 @@ import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import ThreadConversation from "./ThreadConversation";
 import { DatamodelDraft, Thread, ThreadItem } from "../../threads/types";
+import { ApiClient } from "../../api/client";
 import { clearThreadWorkspaceMemory, getThreadWorkspace, updateThreadWorkspace } from "../../threads/workspaceMemory";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({
@@ -16,6 +17,29 @@ beforeEach(() => {
   clearThreadWorkspaceMemory();
   Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => 500 });
   Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 200 });
+});
+
+test.each(["datamodel", "cqs", "tbox", "abox", "shacl", "verification", "assessment"] as const)(
+  "saved %s draft exposes exact provenance download", kind => {
+    const draft: ThreadItem = { item_id: "draft-7", sequence: 2, type: "draft",
+      created_at: "2026-09-24T11:00:00Z", body: { revision: 7,
+        content: { kind, schema_version: 1, report: { valid: false, issues: [] } } } };
+    const current = { ...thread, current_draft: { item_id: draft.item_id, revision: 7 } };
+    render(<ThreadConversation api={{} as ApiClient} thread={current} items={[...items, draft]}
+      ownerId="owner" busy={false} onAddMessage={jest.fn(async () => true)} />);
+    expect(screen.getByRole("button", { name: "threads.downloadProvenance" })).toBeTruthy();
+  });
+
+test("unsaved and annotation drafts do not offer model provenance", () => {
+  const draft: ThreadItem = { item_id: "draft-7", sequence: 2, type: "draft",
+    created_at: "2026-09-24T11:00:00Z", body: { content: { kind: "datamodel", schema_version: 1 } } };
+  const props = { api: {} as ApiClient, thread, items: [...items, draft], ownerId: "owner",
+    busy: false, onAddMessage: jest.fn(async () => true) };
+  const view = render(<ThreadConversation {...props} />);
+  expect(screen.queryByRole("button", { name: "threads.downloadProvenance" })).toBeNull();
+  view.rerender(<ThreadConversation {...props} thread={{ ...thread, task: "annotation" }}
+    items={[...items, { ...draft, body: { ...draft.body, revision: 7 } }]} />);
+  expect(screen.queryByRole("button", { name: "threads.downloadProvenance" })).toBeNull();
 });
 
 test("async history replay restores the saved position when the user was reading older messages", () => {

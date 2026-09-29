@@ -660,6 +660,8 @@
     "messageOnly": "Nachrichten werden hier gespeichert; es gibt noch keine automatische Antwort.",
     "draftActivity": "Entwurf {{revision}}",
     "draftSaved": "Entwurf gespeichert",
+    "downloadProvenance": "Provenienz herunterladen (.nt)",
+    "provenanceUnavailable": "Die Provenienz konnte nicht heruntergeladen werden. Bitte erneut versuchen.",
     "generateAction": "Generierung vorbereiten",
     "generateNow": "Annotationsgenerierung starten",
     "generationNotice": "Die Generierung verwendet ein ausgewähltes Regest und dessen aktuelle Textrevision. Dabei kann ein kostenpflichtiges Modell aufgerufen werden. Weitere Verknüpfungen dienen nur als Kontext.",
