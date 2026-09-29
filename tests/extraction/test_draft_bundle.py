@@ -52,7 +52,7 @@ async def test_saved_draft_rejects_changed_prepared_identity(changed: str) -> No
         async def find_one(self, query):
             if query.get("type") == "draft":
                 return {"body": {"attempt_id": "attempt-1", "content": output.model_dump(mode="json")}}
-            return {"body": {"prepared": stored_prepared}}
+            return {"item_id": "attempt-1", "body": {"prepared": stored_prepared}}
 
     class SavedRepository:
         items = SavedItems()
@@ -102,7 +102,9 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
                 return {"body": {"revision": 1, "attempt_id": "attempt-1",
                                  "content": output.model_dump(mode="json")}}
             assert query["item_id"] == "attempt-1"
-            return {"body": {"prepared": prepared.model_dump(mode="json")}}
+            return {"item_id": "attempt-1", "body": {
+                "prepared": prepared.model_dump(mode="json"),
+            }}
 
     class SavedRepository:
         items = SavedItems()

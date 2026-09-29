@@ -5,6 +5,8 @@ from __future__ import annotations
 import pytest
 import yaml
 from gta.completion import CompletionService, MockAdapter
+from rdflib import Graph
+from rdflib.namespace import DCTERMS, PROV, RDF
 
 from src.datamodel_workflow.generation.context import CompletionSelection
 from src.datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
@@ -156,6 +158,24 @@ async def test_gate_resumes_exact_prefix_after_restart_without_provider_replay(m
     assert stages[0] == stage
     assert len(state["calls"]) == 2
     assert [len(requests) for requests in state["calls"]] == [1, 1]
+    provenance = await client.get(
+        f"/api/threads/{thread_id}/drafts/{finished['current_draft']['item_id']}"
+        "/provenance?revision=1"
+    )
+    assert provenance.status_code == 200, provenance.text
+    graph = Graph().parse(data=provenance.json()["content"], format="nt")
+    checkpoint_entity = next(entity for entity in graph.subjects(RDF.type, PROV.Entity)
+                             if any(gate["checkpoint_sha256"] in str(label)
+                                    for label in graph.objects(entity, DCTERMS.identifier)))
+    assert (checkpoint_entity, PROV.wasDerivedFrom, None) in graph
+    review_entity = next(entity for entity in graph.subjects(RDF.type, PROV.Entity)
+                         if any(str(label) == receipt["item_id"]
+                                for label in graph.objects(entity, DCTERMS.identifier)))
+    review_activity = next(graph.objects(review_entity, PROV.wasGeneratedBy))
+    assert (review_activity, PROV.used, checkpoint_entity) in graph
+    assert any((actor, RDF.type, PROV.Person) in graph
+               for actor in graph.objects(review_activity, PROV.wasAssociatedWith))
+    assert len(state["calls"]) == 2
 
 
 async def test_terminal_gate_requires_a_separate_final_draft_review(model_http) -> None:
