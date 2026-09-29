@@ -138,7 +138,7 @@ export default function OntologyReviewPanel({
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-4 py-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
         {reviewLoadError ? (
           <StatusMessage tone="error" title={t("ontologyReview.loadErrorTitle")}>
             {reviewLoadError}
@@ -177,8 +177,8 @@ export default function OntologyReviewPanel({
               </StatusMessage>
             ) : null}
 
-            <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto xl:grid-cols-[minmax(0,1.05fr)_minmax(30rem,0.95fr)] xl:overflow-hidden">
-              <div className="min-h-0 space-y-4 xl:overflow-y-auto xl:pr-2">
+            <div className="flex flex-col gap-4">
+              <div className="min-h-[18rem] max-h-[52vh] space-y-4 overflow-y-auto pr-2">
                 {data.prompts.system || data.prompts.user ? (
                   <ExpandableSection
                     title={t("ontologyReview.debugPrompts")}
@@ -313,7 +313,7 @@ export default function OntologyReviewPanel({
                 </ExpandableSection>
               </div>
 
-              <section className="flex min-h-[28rem] flex-col space-y-3 xl:min-h-0 xl:overflow-hidden">
+              <section className="flex min-h-[18rem] max-h-[52vh] flex-col space-y-3 overflow-hidden">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h2 className="app-title text-base font-semibold">
@@ -353,7 +353,7 @@ export default function OntologyReviewPanel({
                   </div>
                 </div>
 
-                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-2">
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-2">
                   {conflicts.length ? (
                     <section className="app-card app-warning-highlight space-y-3 p-4">
                       <div>
