@@ -4,7 +4,8 @@ Delivery order and completion tracking: [Refactor completion plan](RefactorCompl
 
 Status: immutable draft candidate, server-authorized preparation, durable execution
 and inbox correction/review implemented 2026-09-25. Draft pilots now pin selected
-source membership and show persisted results/reviews. Provenance RDF mapping, reviewed
+source membership and show persisted results/reviews. Private saved-model-draft
+PROV-O has bounded proof; extraction/accepted-export provenance mapping, reviewed
 real pilot and release approval remain open. See the [implementation and local preview](workpackage20/Implementation.md).
 Owner: DMW contracts/export owner and ontology team.
 Original plan mapping: **release/provenance portion of WP14**. Workpackage numbers intentionally differ from the draft's WP numbers.
@@ -42,7 +43,9 @@ Relevant findings: **R1, R11, R12** in the [implementation review](Implementatio
 Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
 
 - [ontology_refs.py](../src/datamodel_workflow/ontology_refs.py) — Existing version identity.
-- [generation_dependencies.py](../src/datamodel_workflow/generation_dependencies.py) — Legacy provenance metadata.
+- [Frozen thread inputs](../src/datamodel_workflow/threads/prepared.py) and
+  [deterministic draft provenance](../src/datamodel_workflow/threads/provenance.py)
+  — Current exact input/audit owners; the former metadata-only generation shim is retired.
 - [annotation_spans.py](../src/datamodel_workflow/annotation_spans.py) — Evidence offsets.
 - [ontology.py](../src/datamodel_workflow/routes/ontology.py) — Current publish endpoint.
 - [Pinned fco_extraction.ttl](https://github.com/HisQu/Ontology-Development/blob/ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4/src/ontology/fco_extraction.ttl) — Selected candidate extraction vocabulary; mapping and closure still need review.
@@ -68,11 +71,12 @@ data is required to check a prospective integration dataset. A passing sample or
 published ontology is not approval of every later mapped dataset; WP21/28 check each
 candidate, and WP22 writes only the exact checked version. Source ingestion is separate.
 
-Preserve Lotta's existing interpretation policy in the pinned OPA dependency.
-[OPA #71](https://github.com/HisQu/OPA/issues/71) is the source-passage provenance
+Preserve Lotta's interpretation policy through the configured DMW extraction
+contract, not the retired OPA executor. Historical
+[OPA #71](https://github.com/HisQu/OPA/issues/71) records the source-passage provenance
 requirement; [OPA #68](https://github.com/HisQu/OPA/issues/68) separates extraction
 from interpretation. The [baseline review](workpackage2/BaselineReview-2026-09-23.md#source-provenance-clarification)
-records which work is already present and which validation remains unimplemented.
+records which earlier checks existed and which validation remained unimplemented.
 Use WP2's exact-text references; dependency-version metadata is not a substitute
 for evidence that a factoid's quoted passage and offsets match its source revision.
 

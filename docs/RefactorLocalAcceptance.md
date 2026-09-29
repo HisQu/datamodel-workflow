@@ -967,6 +967,20 @@ returned 401. No paid model call was made. This verifies the modular DMW
 execution/dependency cutover, not remaining historical-data adoption, generic
 project support, accepted/public provenance export, real release or production rollout.
 
+The subsequent bounded no-caller cleanup at `cadb03d` removes
+retired generation metadata helpers, a shadowed singular random route, orphan
+UI sections and obsolete setup/E2E fixtures while retaining used historical
+review/merge/copy/read paths, active cohorts and source/provenance/retry/owner
+checks. The [deletion inventory](workpackage1/DeletionInventory.md) records
+the exact disposition. Its full offline run passed **1,110 tests** with 292
+integration tests deselected ([local log](../.local/legacy-pruning-offline.log)).
+A fresh Python 3.12.10 offline install had 104 packages, no Socket.IO, NER,
+OPA or HAIU packages, and passed 58 focused checks. The frontend passed 404
+tests across 77 suites, TypeScript 5.9 and the production build; changed-file
+Ruff and repository-wide F821 passed. This verifies bounded removal without
+claiming a full disposable-service integration rerun or a completed PR-wide
+redundancy audit.
+
 ## Pinned Core module viewer
 
 The read-only [Core preview](http://127.0.0.1:3012/app?view=ontology&ontology_source=core)
@@ -1276,14 +1290,11 @@ the existing local App credentials; Actions reserves names starting with `GITHUB
 The shared install action requests Contents read access only for repositories in
 `tests/requirements.txt`. The App installation must include all those repositories.
 No separate `DEPENDENCY_READ_TOKEN` is needed. Local credentials are not copied to
-GitHub automatically. The GitHub App setup was verified by the earlier
-[four-job CI run](https://github.com/HisQu/datamodel-workflow/actions/runs/36013429362)
-at `48103e2`; [run 36468178245](https://github.com/HisQu/datamodel-workflow/actions/runs/36468178245)
-also passed all jobs at `c7836ec`. The later pushed `098e2f8` run did not pass
-its Windows test job; the `702522f` run then passed all four jobs. The
-[four-job run 36541384238](https://github.com/HisQu/datamodel-workflow/actions/runs/36541384238)
-passed at pushed baseline `798eca9`. The verified NER/OPA cutover is local
-checkpoint `f185d5a`; the bounded provenance code is at local `b20b99d`.
-Pushed-head CI for this later code remains pending. See the
-[cleanup audit](CleanupAudit-2026-09-24.md)
-for the earlier setup evidence.
+GitHub automatically. The [four-job run 36541384238](https://github.com/HisQu/datamodel-workflow/actions/runs/36541384238)
+passed at baseline `798eca9`; the [cleanup audit](CleanupAudit-2026-09-24.md)
+retains earlier setup evidence. At `c948700`, [run 36551623530](https://github.com/HisQu/datamodel-workflow/actions/runs/36551623530)
+passed Mongo and frontend jobs, while both offline jobs each had one stale CQ
+fixture failure (1,112 passed, 1 failed). The current cleanup corrects that
+fixture without weakening the production guard. The local offline,
+fresh-install and frontend checks above passed at `cadb03d`; a new pushed-head
+CI run remains pending.

@@ -11,8 +11,13 @@ create another set of workpackages or claim that existing slices close a package
 **Session handoff (2026-09-29):** the shared checkout is
 `C:\Users\Johannes\Documents\MEPHISTO\datamodel-workflow-refactor` on
 `refactor/datamodel-workflow`. Verified code checkpoint `b20b99d` follows
-NER/OPA cutover `f185d5a` and draft-PROV-O commit `0763032`; subsequent
-documentation commits record this handoff and [local acceptance](RefactorLocalAcceptance.md).
+NER/OPA cutover `f185d5a` and draft-PROV-O commit `0763032`; documentation
+checkpoint `c948700` records that handoff and [local acceptance](RefactorLocalAcceptance.md).
+Bounded no-caller cleanup `cadb03d` has offline/fresh-install/frontend proof;
+the [deletion inventory](workpackage1/DeletionInventory.md) names its retained
+owners. The accompanying documentation records the verified cleanup and
+remaining work. A full local disposable-service integration rerun was not
+performed; check the current pushed-head CI on PR #183 before continuing.
 The owned main UI is at `http://127.0.0.1:3012/app`, with the isolated scripted
 trial at `http://127.0.0.1:3013/app`. The [cutover](RefactorLocalAcceptance.md#ner-and-opa-execution-cutover-checks)
 and [provenance](RefactorLocalAcceptance.md#saved-model-draft-provenance-rdf)
@@ -101,12 +106,13 @@ package records are supporting evidence rather than additional scheduling author
 | D6 | Finish generic project support and retire replaced code | NER/OPA/haiu execution and dependency cutover software verified at `f185d5a`; second-project generalization, historical migration/rollback and production acceptance remain open | Migrate continuously in D1–D5; finish after retained callers have replacements |
 | D7 | Use a visual, searchable pipeline research notebook | Compact thread overview only | Proven recipe/artifact/cohort APIs from D2/D4; full canvas remains the final interface slice. Unrelated provider/ResearchSpace acceptance does not block it. |
 
-Latest verified code: `f185d5a` passed 1,109 offline and 291 disposable
-Mongo/Fuseki tests; `b20b99d` passed 43 affected offline and 41 affected
-integration tests. The provenance UI passed 404 tests across 77 suites,
-TypeScript 5.9 and production build. [Local acceptance](RefactorLocalAcceptance.md)
-retains each browser receipt and historical slice detail. These checks prove
-software behavior, not historian or production acceptance.
+Latest bounded cleanup `cadb03d` passed 1,110 offline tests (292 integration
+deselected), 58 focused checks in a fresh installation without the removed
+dependency families, and 404 frontend tests across 77 suites plus TypeScript
+and production build. No full integration rerun is claimed for that cleanup.
+[Local acceptance](RefactorLocalAcceptance.md) retains earlier cutover/provenance
+receipts and exact limits. These checks do not establish historian or production
+acceptance.
 
 D3 source/import work and D5 providers can proceed independently of D2 execution
 changes. D4 exporter development can use exact fixture releases before a real
@@ -556,6 +562,12 @@ the [offline, disposable-service and frontend checks](RefactorLocalAcceptance.md
 passed against the exact code, and the refreshed main app passed a read-only
 deep-link/auth smoke. This is the execution/dependency cutover, not D6's
 second-project, migration/rollback or production exit.
+The current [bounded deletion audit](workpackage1/DeletionInventory.md)
+removes confirmed no-caller helpers, duplicate setup and obsolete fixtures
+while retaining historical review, active batches and source/provenance/retry
+coverage. The [verified bounded results](RefactorLocalAcceptance.md#ner-and-opa-execution-cutover-checks)
+do not include a full integration rerun. The whole-PR redundancy
+audit remains separate and D6 stays open.
 
 **Exit proof:** clean install and all retained frontend/CLI paths run without
 OPA/NER/haiu runtime imports or executors; no caller needs retired progress/session routes;
