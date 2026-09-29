@@ -22,7 +22,6 @@ def client() -> TestClient:
 @pytest.mark.parametrize("method,path", [
     ("post", "/api/ner/generate"),
     ("get", "/api/ner/progress/session-a"),
-    ("post", "/api/workflow/e2e/run"),
     ("post", "/api/ontology/generate"),
     ("post", "/api/ontology/generate_test"),
     ("post", "/api/ontology/prompt-preview"),
@@ -34,9 +33,8 @@ def test_retired_generation_routes_are_absent(client, method: str, path: str) ->
     assert response.status_code == 404
 
 
-def test_historical_ontology_review_remains_registered_after_e2e_retirement(client) -> None:
+def test_historical_ontology_review_remains_registered_after_generation_retirement(client) -> None:
     paths = client.app.openapi()["paths"]
     assert "/api/ontology/review" in paths
     assert "/api/ontology/merge-review" in paths
-    assert "/api/workflow/e2e/run" not in paths
     assert "/api/ontology/workspace-diagnostics" not in paths

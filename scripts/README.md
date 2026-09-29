@@ -14,7 +14,7 @@ modules rather than maintaining separate implementations of their rules.
 | Check model inputs or replay supplied extraction output | `check_datamodel.py`, `preview_extraction.py` |
 | Evaluate context and reference examples | `benchmark_context.py`, `inspect_core_context.py`, `evaluation_baseline.py`, `evaluate_generation.py` |
 | Reproduce CI setup and offline tests | `test_dependencies.py`, `run_tests.py` |
-| Maintain existing data or run existing batches | `backfill_annotation_spans.py`, `run_e2e_batch.py`, the two sample shell commands |
+| Maintain existing data or run existing batches | `backfill_annotation_spans.py`, `run_e2e_batch.py` |
 
 The local setup commands retain their existing names and private state locations
 so existing installations and credentials keep working. The suffix is not an

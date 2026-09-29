@@ -45,10 +45,6 @@ beautifulsoup4==4.15.0
     # via
     #   -c .local/test-constraints.txt
     #   rg-ontology-processor
-bidict==0.23.1
-    # via
-    #   -c .local/test-constraints.txt
-    #   python-socketio
 black==26.5.1
     # via
     #   -c .local/test-constraints.txt
@@ -139,7 +135,6 @@ h11==0.16.0
     #   -c .local/test-constraints.txt
     #   httpcore
     #   uvicorn
-    #   wsproto
 html5rdf==1.2.1
     # via
     #   -c .local/test-constraints.txt
@@ -338,20 +333,12 @@ python-dotenv==1.2.2
     #   gta
     #   mongodbapi
     #   pydantic-settings
-python-engineio==4.13.3
-    # via
-    #   -c .local/test-constraints.txt
-    #   python-socketio
 python-jose==3.5.0
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in
     #   mongodbapi
 python-multipart==0.0.32
-    # via
-    #   -c .local/test-constraints.txt
-    #   -r .local/test-requirements.in
-python-socketio==5.16.3
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in
@@ -416,10 +403,6 @@ shellingham==1.5.4
     # via
     #   -c .local/test-constraints.txt
     #   typer
-simple-websocket==1.1.0
-    # via
-    #   -c .local/test-constraints.txt
-    #   python-engineio
 six==1.17.0
     # via
     #   -c .local/test-constraints.txt
@@ -503,7 +486,3 @@ werkzeug==3.1.8
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in
     #   mongodbapi
-wsproto==1.3.2
-    # via
-    #   -c .local/test-constraints.txt
-    #   simple-websocket

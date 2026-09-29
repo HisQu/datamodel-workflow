@@ -3,23 +3,6 @@ from __future__ import annotations
 from typing import Optional
 
 
-def transform_pipeline_result_to_entities(
-    generated_entry: dict,
-) -> tuple[list[dict], list[dict]]:
-    header_entities = generated_entry.get("header", {}).get("entities", [])
-
-    subentry_entities = []
-    for subentry_key, subentry_data in generated_entry.get("subentries", {}).items():
-        subentry_index = int(subentry_key.split("_")[-1])
-        entities = subentry_data.get("entities", [])
-        for entity in entities:
-            entity_with_index = entity.copy()
-            entity_with_index["subentry_index"] = subentry_index
-            subentry_entities.append(entity_with_index)
-
-    return header_entities, subentry_entities
-
-
 def coerce_subentry_index(value) -> Optional[int]:
     try:
         if value is None:

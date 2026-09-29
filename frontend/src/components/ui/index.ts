@@ -3,7 +3,6 @@ export { default as AuthPageSwitcher } from "./AuthPageSwitcher";
 export { default as AppButton } from "./AppButton";
 export { default as DialogFooter } from "./DialogFooter";
 export { default as DialogHeader } from "./DialogHeader";
-export { default as DialogSection } from "./DialogSection";
 export { default as DefinitionListItem } from "./DefinitionListItem";
 export { default as DropdownChevron } from "./DropdownChevron";
 export { default as DropdownPopover } from "./DropdownPopover";

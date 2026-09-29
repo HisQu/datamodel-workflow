@@ -350,7 +350,6 @@ def create_regests_router(
             )
 
     @router.get("/api/regests/random")
-    @router.get("/api/regest/random")
     async def get_random_regest(
         http_request: Request,
         seed: Optional[int] = None,

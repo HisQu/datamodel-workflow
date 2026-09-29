@@ -29,7 +29,6 @@ dependencies = [
     "cryptography>=42",
     "argon2-cffi",
     "resend",
-    "python-socketio>=5.0",
     "rdflib>=7.0,<8.0",
     "pyshacl==0.40.1",
     "uv",

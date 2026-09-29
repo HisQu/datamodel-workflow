@@ -35,9 +35,13 @@ async def test_search_backed_cq_draft_requires_current_discovered_source() -> No
     class Items:
         async def find_one(self, query):
             if query.get("type") == "draft":
-                return {"body": {"attempt_id": "attempt", "content": output.model_dump(mode="json")}}
+                return {"item_id": "draft", "body": {
+                    "attempt_id": "attempt", "content": output.model_dump(mode="json"),
+                }}
             if query.get("type") == "attempt":
-                return {"body": {"prepared": prepared.model_dump(mode="json")}}
+                return {"item_id": "attempt", "body": {
+                    "prepared": prepared.model_dump(mode="json"),
+                }}
             return None
 
     class Repository:

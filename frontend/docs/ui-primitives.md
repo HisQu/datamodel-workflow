@@ -19,7 +19,7 @@ For a grouped "which component is used for which feature" overview, see:
 5. `StatusMessage`: standardized success/error/warning/info blocks.
 6. `LoadingIndicator`: standardized inline loading indicator with optional text.
 7. `VersionSelector`: labeled version dropdown with loading/error/hint text.
-8. `EntityTable`: reusable entity table with optional inline edit actions.
+8. `EntityTable`: read-only entity table; `src/components/ner/AnnotationTextEditor.tsx` owns span editing.
 9. `ExpandableSection`: collapsible section wrapper.
 10. `ActionBar`: inline action grouping.
 11. `formStyles`: shared Tailwind class tokens for labels/inputs/selects/help/error text.

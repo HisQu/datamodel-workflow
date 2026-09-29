@@ -203,58 +203,6 @@ async def _reject_ontology_impl(
     }
 
 
-async def _persist_ontology_tbox(
-    *,
-    branch_context: branch_storage.BranchContext,
-    regest_id: str,
-    version: str,
-    tbox: str,
-    updates: dict[str, Any],
-) -> Any | None:
-    """Persist and verify ontology TBox content before reporting success."""
-    return await _persist_ontology_updates(
-        branch_context=branch_context,
-        regest_id=regest_id,
-        lookup_version=version,
-        updates={**updates, "tbox": tbox},
-    )
-
-
-async def _persist_ontology_abox(
-    *,
-    branch_context: branch_storage.BranchContext,
-    regest_id: str,
-    version: str,
-    abox: str,
-    updates: dict[str, Any],
-) -> Any | None:
-    """Persist and verify ontology ABox content before reporting success."""
-    return await _persist_ontology_updates(
-        branch_context=branch_context,
-        regest_id=regest_id,
-        lookup_version=version,
-        updates={**updates, "abox": abox},
-    )
-
-
-async def _persist_ontology_merge_graphs(
-    *,
-    branch_context: branch_storage.BranchContext,
-    regest_id: str,
-    version: str,
-    tbox: str,
-    abox: str,
-    updates: dict[str, Any],
-) -> Any | None:
-    """Persist and verify ontology TBox and ABox content before reporting success."""
-    return await _persist_ontology_updates(
-        branch_context=branch_context,
-        regest_id=regest_id,
-        lookup_version=version,
-        updates={**updates, "tbox": tbox, "abox": abox},
-    )
-
-
 async def _persist_ontology_updates(
     *,
     branch_context: branch_storage.BranchContext,
@@ -263,7 +211,7 @@ async def _persist_ontology_updates(
     updates: dict[str, Any],
     result_version: str | None = None,
 ) -> Any | None:
-    """Persist ontology updates and verify the expected field values."""
+    """Write ontology fields and load the resulting version for the caller."""
     persisted_updates = dict(updates)
     updated = await branch_storage.update_ontology(
         branch_context,
@@ -1122,12 +1070,11 @@ def create_ontology_router(
                 )
 
             await asyncio.to_thread(validate_generated_tbox, request.tbox)
-            persisted = await _persist_ontology_tbox(
+            persisted = await _persist_ontology_updates(
                 branch_context=branch_context,
                 regest_id=request.regest_id,
-                version=request.version,
-                tbox=request.tbox,
-                updates={},
+                lookup_version=request.version,
+                updates={"tbox": request.tbox},
             )
             if not persisted:
                 raise HTTPException(
@@ -1178,12 +1125,11 @@ def create_ontology_router(
                 )
 
             await asyncio.to_thread(validate_generated_abox, request.abox)
-            persisted = await _persist_ontology_abox(
+            persisted = await _persist_ontology_updates(
                 branch_context=branch_context,
                 regest_id=request.regest_id,
-                version=request.version,
-                abox=request.abox,
-                updates={},
+                lookup_version=request.version,
+                updates={"abox": request.abox},
             )
             if not persisted:
                 raise HTTPException(
