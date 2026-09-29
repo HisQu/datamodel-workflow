@@ -1,15 +1,9 @@
-import pytest
-from fastapi import HTTPException
 
 from src.datamodel_workflow.api_models import OntologyReviewResponse
-from src.datamodel_workflow.api_models import OntologyGenerateRequest
 from src.datamodel_workflow.api_models import OntologyBranchCreateRequest
 from src.datamodel_workflow.api_models import OntologyUploadRequest
 from src.datamodel_workflow.api_models import E2EOntologyConfig
 from src.datamodel_workflow.ontology_contracts import (
-    OntologyGenerateStartResponse,
-    OntologyGenerationTerminalResult,
-    OntologyProgressResponse,
     build_ontology_generation_request_data,
     normalize_ontology_generation_payload,
 )
@@ -20,75 +14,6 @@ from src.datamodel_workflow.routes.ontology import (
     _load_prompts_from_debug_output,
 )
 import src.datamodel_workflow.routes.ontology as ontology_routes
-
-
-def test_ontology_generate_request_defaults_use_only_existing_to_false():
-    request = OntologyGenerateRequest(
-        regest_id="10100011",
-        version="1.5.8",
-        annotation_version="1.5.8",
-        ontology_version="1.5.8",
-        user_input="Modelliere das Regest.",
-    )
-
-    assert request.use_only_existing_ontology_terms is False
-    assert request.allow_text_interpretation is False
-    assert request.include_annotations is True
-    assert request.model_name == DEFAULT_ONTOLOGY_MODEL_NAME
-    assert request.ontology_identity.branch == "main"
-    assert request.ontology_identity.version == "1.5.8"
-    assert request.ontology_identity.tag_name == "main_v1.5.8"
-
-
-def test_ontology_generate_request_accepts_identity_without_loose_fields():
-    request = OntologyGenerateRequest(
-        regest_id="10100011",
-        version="1.5.8",
-        annotation_version="1.5.8",
-        ontology_identity={"branch": "feature_foo", "version": "1.2.3"},
-        user_input="Modelliere das Regest.",
-    )
-
-    assert request.branch == "feature_foo"
-    assert request.ontology_version == "1.2.3"
-    assert request.ontology_identity.tag_name == "feature_foo_v1.2.3"
-
-
-def test_ontology_start_response_exposes_worker_timeout_to_clients():
-    response = OntologyGenerateStartResponse(
-        success=True,
-        message="started",
-        session_id="session-1",
-        ontology_id="ontology-1",
-        worker_timeout_seconds=10800,
-        ontology_identity={"branch": "feature_foo", "version": "1.2.3"},
-        include_annotations=True,
-        use_only_existing_ontology_terms=True,
-        allow_text_interpretation=False,
-        context_mode_requested="rag",
-        context_mode_effective="rag",
-        context_mode_threshold_tokens=250000,
-        context_mode_estimated_ontology_tokens=1000,
-        context_mode_context_window_tokens=262144,
-        context_mode_context_window_source="catalog",
-        context_mode_token_count_source="estimate",
-        context_mode_context_exceeded=False,
-        context_mode_show_overflow_warning=False,
-    )
-
-    assert response.worker_timeout_seconds == 10800
-
-
-def test_ontology_generate_request_rejects_conflicting_loose_identity():
-    with pytest.raises(ValueError, match="conflicts"):
-        OntologyGenerateRequest(
-            regest_id="10100011",
-            version="1.5.8",
-            branch="main",
-            ontology_version="1.2.3",
-            ontology_identity={"branch": "feature_foo", "version": "1.2.3"},
-            user_input="Modelliere das Regest.",
-        )
 
 
 def test_ontology_upload_request_uses_identity_as_write_target():
@@ -307,31 +232,6 @@ def test_normalize_payload_returns_error_for_unexpected_shape():
     assert generated_data is None
     assert error is not None
     assert "unexpected response format" in error.lower()
-
-
-def test_progress_contract_keeps_terminal_payload_shape():
-    response = OntologyProgressResponse(
-        success=True,
-        step="Complete",
-        percent=1.0,
-        result=OntologyGenerationTerminalResult(
-            success=True,
-            message="done",
-            data={
-                "explanation": "exp",
-                "tbox": "tbox",
-                "abox": "abox",
-                "prompts": {"system": "sys", "user": "usr"},
-                "ontologyContext": {"workspace": "canonical"},
-            },
-            ontology_id="oid-1",
-        ),
-    )
-
-    payload = response.model_dump()
-    assert payload["result"]["ontology_id"] == "oid-1"
-    assert payload["result"]["data"]["prompts"]["system"] == "sys"
-    assert payload["result"]["data"]["ontology_context"]["workspace"] == "canonical"
 
 
 def test_review_contract_defaults_prompts_when_missing():

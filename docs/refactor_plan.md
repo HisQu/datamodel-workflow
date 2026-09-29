@@ -1352,6 +1352,8 @@ request; nothing is polled or stored in the background (C13).
 
 ## 11. What gets deleted
 
+The table below is the original planning estimate, not a current file inventory; some listed transports and browser callers have since been retired. Use the [completion ledger](RefactorCompletionPlan.md) and [caller inventory](workpackage15/Implementation.md) for current disposition.
+
 Removed at cut-over (WP10), once the frontend no longer needs the adapters:
 
 | Part | Lines |

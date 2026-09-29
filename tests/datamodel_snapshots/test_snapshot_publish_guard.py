@@ -58,9 +58,7 @@ def test_thread_publication_configuration_closes_legacy_bypasses(monkeypatch, pa
     from src.datamodel_workflow.application_settings import ApplicationSettings
     settings = ApplicationSettings(workflow={"publication_repository": "HisQu/fixture"})
     app = FastAPI()
-    app.include_router(ontology.create_ontology_router(
-        schedule_progress_update=lambda *args: None, settings=settings,
-    ))
+    app.include_router(ontology.create_ontology_router(settings=settings))
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "reviewer"}
     write = Mock(side_effect=AssertionError("legacy publication bypassed release review"))
     monkeypatch.setattr(ontology, "_put_github_file", write)

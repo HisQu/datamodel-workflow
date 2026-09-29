@@ -10,7 +10,8 @@ from threading import Thread
 
 import pytest
 
-from scripts.research_trial import catalogue_fixture, cq_merge_fixture, model_example_fixture
+from scripts.research_trial import (catalogue_fixture, cq_merge_fixture,
+                                    model_example_fixture, ontology_record_fixture)
 from scripts.research_trial import provider as research_trial_provider
 from src.datamodel_workflow.content_hash import utf8_sha256
 from src.datamodel_workflow.runtime.inputs import source_document
@@ -410,6 +411,38 @@ def test_record_annotation_reuses_one_exact_scripted_starter_reply(tmp_path):
         assert server.step == 1
         assert call(marker + " Alice petitioned. Person")[0] == 409
     assert research_trial_provider.load_cursor(cursor) == ("ner-record", 1)
+
+
+@pytest.mark.integration
+def test_ontology_record_replies_bind_one_primary_and_its_plan(tmp_path):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "ontology-record", "step": 0}), encoding="utf-8")
+    source = fixture_sources()[0]
+    exact = "Exact selected source revisions and segment offsets:\n" + json.dumps([source])
+    plan_prompt = ("Ontology record plan trial: Translate the user's research intent.\n"
+                   + exact)
+    with running_provider(cursor) as (server, call):
+        assert call(plan_prompt.replace("Alice petitioned.", "Changed source text"))[0] == 409
+        assert call(plan_prompt.replace(json.dumps([source]), json.dumps(fixture_sources())))[0] == 409
+        assert call(plan_prompt, tools=[{"name": "unexpected"}])[0] == 409
+        assert server.step == 0
+        status, body = call(plan_prompt)
+        assert status == 200, body
+        plan = json.loads(body["choices"][0]["message"]["content"])
+        assert plan == ontology_record_fixture.PLAN
+        assert server.step == 1
+        model_prompt = ("Ontology record model trial: Propose a source-grounded ontology "
+                        "design, SHACL data requirements.\n"
+                        "Proposed interpretation and questions:\n" + json.dumps(plan) + "\n" + exact)
+        assert call(model_prompt.replace(plan["summary"], "Unbound plan"))[0] == 409
+        assert server.step == 1
+        status, body = call(model_prompt)
+        assert status == 200, body
+        model = json.loads(body["choices"][0]["message"]["content"])
+        assert model["evidence"][0]["source_id"] == source["source_id"]
+        assert model["evidence"][0]["quote"] == "Alice"
+        assert research_trial_provider.load_cursor(cursor) == ("ontology-record", 2)
+        assert call(model_prompt)[0] == 409
 
 
 @pytest.mark.integration

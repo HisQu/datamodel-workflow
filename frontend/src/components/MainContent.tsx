@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { IRegestaEntry, RegestType } from "../types/regestTypes";
 import { WorkflowDialogState } from "../types/workflowTypes";
+import { ThreadTask } from "../threads/types";
 import TextField from "./TextField";
 import AnnotationField from "./ner/AnnotationField";
 import OntologyField from "./ontology/OntologyField";
@@ -26,7 +27,7 @@ interface MainContentProps {
     payload?: { nerVersion?: string; ontologyVersion?: string }
   ) => void;
   useShortRegestIds?: boolean;
-  onOpenThreads: (documentId: string, create?: boolean) => void;
+  onOpenThreads: (documentId: string, create?: boolean, task?: ThreadTask) => void;
 }
 
 const MainContent: React.FC<MainContentProps> = ({
@@ -117,6 +118,7 @@ const MainContent: React.FC<MainContentProps> = ({
           ontology={"ontology" in regesta && regesta.ontology ? regesta.ontology : undefined}
           generationPlaceholder={Boolean(regesta.ontology?.generation_placeholder)}
           regestId={originalRegestId}
+          onCreateModelThread={() => onOpenThreads(originalRegestId, true, "datamodel")}
           annotationVersion={regesta.annotation_guideline_delta?.version}
           onDataUpdate={onDataUpdate}
           dialogState={dialogState}

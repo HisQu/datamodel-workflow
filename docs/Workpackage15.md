@@ -3,6 +3,12 @@
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
 Status: browser batch caller migration implemented 2026-09-25; its obsolete scheduler, three endpoints and tests are removed. Individual annotation Generate now uses the existing thread composer with bounded browser proof; the direct NER generation/progress UI and endpoint pair are retired. Historical copy/review, the synchronous ontology/annotation E2E CLI and OPA generation remain. Full engine deletion/cutover is pending their migration. See [implementation and caller inventory](workpackage15/Implementation.md).
+Individual ontology record Generate also enters the source-prefilled datamodel
+composer; its direct popup, poller, generation routes and old workflow SSE/ACK
+transport are removed. [Bounded browser and bookmark proof](RefactorLocalAcceptance.md#individual-record-ontology-generate-in-threads)
+covered a reviewed plan/model draft, record reload and Back/Forward behavior.
+Historical ontology review/edit/merge and CLI diagnostics stay; full engine
+retirement and integrated release acceptance remain open.
 Owner: DMW maintainers for backend cleanup/deployment; Patrick independently owns frontend migration; Johannes and the historians approve the delivered result.
 Original plan mapping: **WP10; section 11 cleanup**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -33,7 +39,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [thread_logging_resilience.py](../src/datamodel_workflow/thread_logging_resilience.py) — Old upstream logging repair.
 - [ontology_contracts.py](../src/datamodel_workflow/ontology_contracts.py) — Mix of legacy OPA and live API contracts.
 - [ontology_preview.py](../src/datamodel_workflow/services/ontology_preview.py) — Legacy preview path.
-- [ontology_support.py](../src/datamodel_workflow/routes/ontology_support.py) — Shared legacy helpers.
+- The former `routes/ontology_support.py` helper is retired with direct generation; [ontology.py](../src/datamodel_workflow/routes/ontology.py) retains historical review and merge adapters.
 - [run_e2e_batch.py](../scripts/run_e2e_batch.py) — CLI consumer to replace before deleting.
 - [justfile](../justfile) — Old integration recipes.
 - [.env.example](../.env.example) — Public configuration documentation.

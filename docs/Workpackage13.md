@@ -14,6 +14,13 @@ the [bounded browser trial](RefactorLocalAcceptance.md#individual-record-annotat
 accepted one draft and rediscovered it from the record after reload. The direct
 NER generation/progress UI and endpoint pair are retired; historical annotation
 copy/review remains available. This does not close integrated staging acceptance.
+The individual ontology record's Generate action now enters the source-prefilled
+datamodel thread composer instead of its direct popup. A maintained-browser
+plan/model draft was reviewed and rediscovered from the record with two scripted
+replies. A final zero-provider bookmark/Back/Forward probe passed; [the evidence
+and fixture limits](RefactorLocalAcceptance.md#individual-record-ontology-generate-in-threads)
+are recorded separately. Full OPA parity remains open; historical ontology
+review/edit/merge stays available as a transitional interaction.
 The final [WP30 Pipelines tab](Workpackage30.md) will supersede the browser Batch
 entry and panel, reusing this scheduling and per-attempt review infrastructure.
 Its flow viewer/editor is deferred until the immediate workpackages are complete.
@@ -56,7 +63,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [ThreadBatchPanel.tsx](../frontend/src/components/threads/ThreadBatchPanel.tsx) — Browser annotation batches in the shared inbox.
 - [thread_batches.py](../src/datamodel_workflow/routes/thread_batches.py) — Durable batch start, status and retry routes.
 - [CQ.tsx](../frontend/src/components/CQ.tsx) — Read-only saved record questions; modelling intent belongs to the thread composer.
-- [workflowEvents.ts](../frontend/src/utils/workflowEvents.ts) — Event transport.
+- [useThreadEvents.ts](../frontend/src/threads/useThreadEvents.ts) — Current thread event/status transport; the old workflow SSE client is retired.
 
 ## Implementation steps
 
@@ -73,8 +80,8 @@ Links identify existing files; proposed modules named below do not exist yet. Si
    previews and scope-correct search; expand technical activity on demand. Reuse
    existing source, annotation and ontology editors for artifact work. Messages
    reference draft/check revisions instead of copying them into a second state.
-5. Choose the retained status stream and define the consumer migration contract. Keep read-only polling adapters only as required by the agreed transition. Patrick owns changes to useWorkflowRunner and duplicate client polling; record their delivery and retirement boundary.
-6. Decide whether deprecated context_mode fields need a temporary adapter or an explicit breaking change, and report effective context behavior without claiming haiu was used. Supply a mock-provider capability and coordinate retirement of generate_test with its active consumer.
+5. Retain durable thread status and replayable events for new work. The old dual polling/SSE browser runner and its direct-generation caller are retired; historical record review and synchronous CLI diagnostics have separate contracts.
+6. Record the direct-generation context-mode and test-model retirement as a changed interface, without claiming equivalent old dialog behavior. Current recipe preparation and test provider have their own pinned input and review semantics.
 7. Deliver concrete capability descriptions with exact payloads, empty/error states, migration behavior for unfinished work and acceptance scenarios. Track frontend delivery separately in the implementation record. A backend handoff can complete before that delivery; filing an issue alone does not satisfy integrated rollout acceptance.
 
 ## Acceptance and verification

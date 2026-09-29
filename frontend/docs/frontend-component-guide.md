@@ -28,15 +28,15 @@ Quick lookup for "which component should I use?" and where theme customization l
 ### Annotation Flow
 
 - `AnnotationField`: main annotation panel for selected regest.
-- `NerDialog`: generation orchestration (request + progress + review open).
+- `NerDialog`: historical annotation copy and review entry.
 - `AnnotationReviewDialog`: review/accept/reject generated annotations.
 - `annotation/AnnotationEntityEditorSection`: reusable entity editing section.
 
 ### Ontology Flow
 
-- `OntologyField`: main ontology panel for selected regest.
-- `OntologyGenerationDialog`: generation orchestration (request + progress + review open).
-- `OntologyReviewDialog`: review/accept/reject ontology result.
+- `OntologyField`: historical ontology display and entry to a record-prefilled datamodel thread.
+- `threads/ThreadComposer`, `threads/ModelGenerationPanel`: inline request, preview, and run controls for new models.
+- `OntologyReviewDialog`: historical ontology merge/reject review.
 - `ontology/review/OntologyReviewPanel`: presentational review UI.
 - `ontology/OntologyImportDialog`, `ontology/OntologyVersionsDialog`: import/version utilities.
 
@@ -53,7 +53,7 @@ Source: `src/components/ui/index.ts`
 
 - Buttons/actions: `AppButton`, `IconButton`, `TopbarControl`, `ActionBar`
 - Dialog shell: `ModalShell`, `DialogHeader`, `DialogFooter`, `DialogSection`
-- Feedback/progress: `StatusMessage`, `LoadingIndicator`, `ProgressBar`, `SpinnerIcon`
+- Feedback/progress: `StatusMessage`, `LoadingIndicator`, `SpinnerIcon`
 - Structured editors: `ExpandableSection`, `EntityTable`, `VersionSelector`
 - Dropdown/overlay: `DropdownChevron`, `DropdownPopover`, `HoverTooltip`
 - Text/markdown: `MarkdownRenderer`, `DefinitionListItem`

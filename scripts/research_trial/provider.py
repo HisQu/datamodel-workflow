@@ -20,6 +20,7 @@ from src.datamodel_workflow.generation.stages.artifacts import ABoxProposal
 from .cq_merge_fixture import CQ_MERGE_STEPS, cq_merge_reply
 from .catalogue_fixture import CATALOGUE_STEPS, catalogue_reply
 from .model_example_fixture import MODEL_EXAMPLE_STEPS, model_example_reply
+from .ontology_record_fixture import ONTOLOGY_RECORD_STEPS, ontology_record_reply
 from .search_fixture import scoped_search_reply
 from .starter_fixture import STARTER_STEPS, starter_reply
 
@@ -99,6 +100,7 @@ SCENARIOS = {
     "scoped-search": SCOPED_SEARCH_STEPS,
     "starter-proofs": STARTER_STEPS,
     "ner-record": STARTER_STEPS[:1],
+    "ontology-record": ONTOLOGY_RECORD_STEPS,
     "artifact-parts": ARTIFACT_STEPS,
     "verification-assessment": VALIDATION_STEPS,
     "human-gate": HUMAN_GATE_STEPS,
@@ -409,6 +411,8 @@ def scripted_reply(scenario: str, index: int, step: tuple[str, str, str],
         return catalogue_reply(request, index, FIXTURES)
     if scenario == "model-example":
         return model_example_reply(request, index, FIXTURES)
+    if scenario == "ontology-record":
+        return ontology_record_reply(request, index, FIXTURES)
     if scenario in {"starter-proofs", "ner-record"}:
         return starter_reply(request, index, FIXTURES)
     kind, marker, filename = step

@@ -41,15 +41,13 @@ them to the thread API. They never start both engines for one action.
 - [background_workers.py](../src/datamodel_workflow/background_workers.py) — Process-pool generation to replace.
 - [ner.py](../src/datamodel_workflow/routes/ner.py) — Generate/progress/review/copy/accept/reject adapters.
 - [progress_sessions.py](../src/datamodel_workflow/progress_sessions.py) — Existing progress format.
-- [workflow_events.py](../src/datamodel_workflow/workflow_events.py) — Existing completion events.
-- [events.py](../src/datamodel_workflow/routes/events.py) — Events and acknowledgements.
+- [threads.py](../src/datamodel_workflow/routes/threads.py) — Durable thread status and replayable events; the former workflow SSE/ACK transport is retired.
 - [app.py](../src/datamodel_workflow/app.py) — Worker startup must leave API lifecycle.
 - [cli.py](../src/datamodel_workflow/cli.py) — Add worker entry point.
 - [docker-compose.yml](../docker-compose.yml) — Add one separately deployed worker service.
-- [useWorkflowRunner.ts](../frontend/src/hooks/useWorkflowRunner.ts) — Current consumers use both progress transports.
+- [useThreadEvents.ts](../frontend/src/threads/useThreadEvents.ts) — Current thread event/status consumer; the former dual progress runner is retired.
 - [NerDialog.tsx](../frontend/src/components/ner/NerDialog.tsx) — Existing UI acceptance path.
-- [test_worker_timeout_contract.py](../tests/tooling/test_worker_timeout_contract.py) — Timeout behavior.
-- [test_workflow_events_contract.py](../tests/application/test_workflow_events_contract.py) — Current event repository contracts.
+- [useThreadEvents.test.tsx](../frontend/src/threads/useThreadEvents.test.tsx) — Current thread event consumer coverage; former worker-timeout and workflow-event tests were retired with the old transport.
 
 ## Implementation steps
 

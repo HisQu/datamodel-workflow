@@ -120,7 +120,6 @@ just run          # update + test + build, then start backend and frontend
 | `ALLOWED_ORIGINS` | `*` | CORS origin allow-list | `src/datamodel_workflow/app.py` |
 | `UVICORN_WORKERS` | `1` | API worker count | `src/datamodel_workflow/app.py` |
 | `BACKGROUND_WORKER_PROCESSES` | adaptive (`2..8`) | Process pool for long jobs | `src/datamodel_workflow/background_workers.py` |
-| `ONTOLOGY_WORKER_TIMEOUT_SECONDS` | `1200` | Ontology worker timeout | `src/datamodel_workflow/routes/ontology.py` |
 
 ### Auth + session knobs
 | Knob | Default | Effect | Owner file |
@@ -141,8 +140,6 @@ just run          # update + test + build, then start backend and frontend
 | `DEFAULT_ONTOLOGY_MODEL_NAME` | `gpt-oss-120b` | Default ontology generation model selection | `src/datamodel_workflow/settings.py` |
 | `WORKFLOW_PROGRESS_COLLECTION` | `workflow_progress` | Progress storage collection | `src/datamodel_workflow/progress_sessions.py` |
 | `WORKFLOW_PROGRESS_TTL_SECONDS` | `21600` | Progress TTL | `src/datamodel_workflow/progress_sessions.py` |
-| `WORKFLOW_EVENTS_COLLECTION` | `workflow_events` | SSE outbox collection | `src/datamodel_workflow/workflow_events.py` |
-| `WORKFLOW_EVENTS_TTL_SECONDS` | `604800` | SSE outbox TTL | `src/datamodel_workflow/workflow_events.py` |
 
 ### Integration knobs
 | Knob | Effect | Owner file |
@@ -183,8 +180,8 @@ Deprecated local path variables that should not be used for the current flow:
   - domain helpers (`RG_raw`, `annotated`, `ontologies`) in route modules,
   - low-level collection access via `MongoDBAPI.database_connector.get_collection(...)` for pipelines/custom queries.
 - Cross-worker state:
-  - progress: `src/datamodel_workflow/progress_sessions.py`
-  - SSE outbox/replay/ack: `src/datamodel_workflow/workflow_events.py`
+  - historical progress: `src/datamodel_workflow/progress_sessions.py`
+  - durable thread status and replayable events: `src/datamodel_workflow/routes/threads.py`
 
 **Where to change what**
 - New read/export/filter behavior for regests: `src/datamodel_workflow/routes/regests.py`
@@ -232,16 +229,16 @@ Deprecated local path variables that should not be used for the current flow:
 - Durable annotation batches: `src/datamodel_workflow/threads/batches.py`, `routes/thread_batches.py`
 - Synchronous ontology/annotation CLI diagnostics: `src/datamodel_workflow/routes/e2e.py`
 - Regest list/get/export endpoints: `src/datamodel_workflow/routes/regests.py`
-- Workflow event stream + ACK: `src/datamodel_workflow/routes/events.py`
+- Durable thread status and replayable events: `src/datamodel_workflow/routes/threads.py`
 - Shared API models/contracts: `src/datamodel_workflow/api_models.py`, `ontology_contracts.py`
-- Progress/event persistence: `src/datamodel_workflow/progress_sessions.py`, `workflow_events.py`
+- Historical progress persistence: `src/datamodel_workflow/progress_sessions.py`
 - Upstream compatibility shims: `src/datamodel_workflow/upstream_compat.py`, `thread_logging_resilience.py`, `generation_retry.py`
 
 ### Frontend map
 - Routing and URL-driven app state: `frontend/src/App.tsx`
 - Main workspace shell: `frontend/src/components/Drawer.tsx`, `MainContent.tsx`
-- NER UI flow: `frontend/src/components/AnnotationField.tsx`, `NerDialog.tsx`, `AnnotationReviewDialog.tsx`
-- Ontology UI flow: `frontend/src/components/OntologyField.tsx`, `OntologyGenerationDialog.tsx`, `OntologyReviewDialog.tsx`
+- Annotation UI flow: `frontend/src/components/ner/AnnotationField.tsx`, `frontend/src/components/threads/ThreadComposer.tsx`, `frontend/src/components/ner/AnnotationReviewDialog.tsx`
+- Ontology UI flow: `frontend/src/components/ontology/OntologyField.tsx`, `frontend/src/components/threads/ThreadComposer.tsx`, `frontend/src/components/ontology/OntologyReviewDialog.tsx`
 - Annotation batch + export UI: `frontend/src/components/threads/ThreadBatchPanel.tsx`, `RegestExportDialog.tsx`
 - API adapter layer: `frontend/src/config/api.ts`, `frontend/src/api/client.ts`
 - Shared hooks: `frontend/src/hooks/*`
@@ -270,10 +267,9 @@ git pull --ff-only origin dev
 docker compose up -d --build
 ```
 
-### Long-running generation requirements
+### Long-running synchronous diagnostic requirements
 - Prefer backend worker count `>=2` in production.
 - Set reverse-proxy `read/send` timeouts to at least `900s`.
-- Disable proxy buffering for `/api/workflow/events/stream`.
 
 ### Full maintenance cookbook
 - See `SERVER_MAINTAINANCE.md` for restart/log/cleanup/deep-rebuild command sets.

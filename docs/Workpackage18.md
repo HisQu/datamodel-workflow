@@ -76,8 +76,7 @@ Sibling-repository links refer to the local workspace layout and must be checked
 - [completion contract](../../GTA-refactor/docs/completion.md) and [Claude local adapter](../../GTA-refactor/src/gta/completion/local/claude.py) — GTA's provider boundary.
 - [local capability probe](../../GTA-refactor/src/gta/completion/local/probe.py) — Read-only auth and tool-free initialization.
 - [auth.py](../src/datamodel_workflow/auth.py) — Pairing identity.
-- [events.py](../src/datamodel_workflow/routes/events.py) — Existing realtime conventions.
-- [workflow_events.py](../src/datamodel_workflow/workflow_events.py) — User-facing completion projection.
+- [threads.py](../src/datamodel_workflow/routes/threads.py) and [thread repository](../src/datamodel_workflow/threads/repository.py) — Current durable thread status and replayable history; local-provider progress still needs its own explicit transport decision.
 - [Profile.tsx](../frontend/src/components/auth/Profile.tsx) — Pairing/status entry point.
 - [docker-compose.yml](../docker-compose.yml) — Gateway/worker deployment boundary.
 

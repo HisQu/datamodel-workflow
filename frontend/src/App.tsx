@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { IRegestaEntry, RegestType } from "./types/regestTypes";
 import { WorkflowDialogState } from "./types/workflowTypes";
+import { ThreadTask } from "./threads/types";
 import MainContent from "./components/MainContent";
 import RecordWorkspace from "./components/RecordWorkspace";
 import CorpusWorkspace from "./components/source/CorpusWorkspace";
 import ThreadsInbox from "./components/threads/ThreadsInbox";
-import { AppView, parseAppView, appViewUpdates, annotationBatchViewUpdates, legacyNerGenerateViewUpdates, linkedDocumentViewUpdates, sourceThreadViewUpdates, threadViewUpdates } from "./navigation/appViews";
+import { AppView, parseAppView, appViewUpdates, annotationBatchViewUpdates, legacyGenerationViewUpdates, linkedDocumentViewUpdates, sourceThreadViewUpdates, threadViewUpdates } from "./navigation/appViews";
 import NavigationDrawer from "./components/Drawer";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import LoginForm from "./components/auth/LoginForm";
@@ -86,7 +87,6 @@ const isSortBy = (value: string | null): value is SortBy =>
 const parseDialogState = (value: string | null): WorkflowDialogState => {
   if (
     value === "ner-review" ||
-    value === "ontology-generate" ||
     value === "ontology-review"
   ) {
     return value;
@@ -110,7 +110,7 @@ interface AppSplitViewProps {
   selectedEntityIriFromUrl: string | null;
   onViewerParamsChange: (updates: Record<string, string | null | undefined>) => void;
   splitStorageKey: string;
-  onOpenThreads: (documentId: string, create?: boolean) => void;
+  onOpenThreads: (documentId: string, create?: boolean, task?: ThreadTask) => void;
   useShortRegestIds?: boolean;
 }
 
@@ -172,6 +172,14 @@ const AppInner: React.FC = () => {
   const { activeBranch } = useOntologyBranch();
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
+  const searchParamsRef = useRef(searchParams);
+  const observedSearchRef = useRef(searchParams.toString());
+  if (observedSearchRef.current !== searchParams.toString()) {
+    observedSearchRef.current = searchParams.toString();
+    searchParamsRef.current = searchParams;
+  }
+  const setSearchParamsRef = useRef(setSearchParams);
+  setSearchParamsRef.current = setSearchParams;
   const location = useLocation();
 
   const [regests, setRegests] = useState<IRegestaEntry[]>([]);
@@ -215,22 +223,16 @@ const AppInner: React.FC = () => {
 
   const updateUrlParams = useCallback(
     (updates: Record<string, string | null | undefined>) => {
-      setSearchParams(
-        (prev) => {
-          const next = new URLSearchParams(prev);
-          Object.entries(updates).forEach(([key, value]) => {
-            if (!value) {
-              next.delete(key);
-            } else {
-              next.set(key, value);
-            }
-          });
-          return next;
-        },
-        { replace: true }
-      );
+      const next = new URLSearchParams(searchParamsRef.current);
+      Object.entries(updates).forEach(([key, value]) => {
+        if (!value) next.delete(key);
+        else next.set(key, value);
+      });
+      if (next.toString() === searchParamsRef.current.toString()) return;
+      searchParamsRef.current = next;
+      setSearchParamsRef.current(next, { replace: true });
     },
-    [setSearchParams]
+    []
   );
 
   const dialogStateFromUrl = parseDialogState(searchParams.get("dialog"));
@@ -959,12 +961,12 @@ const AppInner: React.FC = () => {
     [appView, searchParams, updateUrlParams]
   );
 
-  const handleOpenThread = (documentId: string, threadId: string | null, create = false) =>
-    updateUrlParams(threadViewUpdates(documentId, threadId, create));
+  const handleOpenThread = (documentId: string, threadId: string | null, create = false, task?: ThreadTask) =>
+    updateUrlParams(threadViewUpdates(documentId, threadId, create, task));
   const handleOpenSourceThread = (documentId: string, threadId: string | null, create = false) =>
     updateUrlParams(sourceThreadViewUpdates(documentId, threadId, create));
   useEffect(() => {
-    const redirect = legacyNerGenerateViewUpdates(searchParams.get("dialog"),
+    const redirect = legacyGenerationViewUpdates(searchParams.get("dialog"),
       searchParams.get("rid") || selectedRegesta?.id.split("_")[0] || null);
     if (redirect) updateUrlParams(redirect);
   }, [searchParams, selectedRegesta, updateUrlParams]);
@@ -1037,7 +1039,7 @@ const AppInner: React.FC = () => {
           selectedEntityIriFromUrl={ontologyViewerEntityIriFromUrl}
           onViewerParamsChange={updateUrlParams}
           splitStorageKey={`appSplit:${activeBranch}`}
-          onOpenThreads={(documentId, create) => handleOpenThread(documentId, null, create)}
+          onOpenThreads={(documentId, create, task) => handleOpenThread(documentId, null, create, task)}
         />
       ) : appView === "ontology" ? (
         <OntologyViewerPage

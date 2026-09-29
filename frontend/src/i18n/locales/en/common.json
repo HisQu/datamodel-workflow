@@ -628,6 +628,7 @@
     "find": "Search threads",
     "findPlaceholder": "Message or record ID",
     "loadingList": "Loading threads…",
+    "accountUnavailable": "Could not load your account for private threads. Refresh to retry.",
     "emptyList": "No threads yet.",
     "noMatches": "No matching threads.",
     "loadMore": "Load more",
@@ -862,7 +863,7 @@
     "latestText": "Latest text",
     "loadLatest": "Load latest (discard draft)",
     "compareOriginal": "Compare original",
-    "correctionNotice": "Existing generation uses the original source. New threads use the current revision.",
+    "correctionNotice": "New threads use the current source revision.",
     "existingResults": "Original source and existing results",
     "loadFailed": "Could not load the source.",
     "loading": "Loading source…",
@@ -1297,87 +1298,7 @@
     }
   },
   "ontologyGen": {
-    "title": "Ontology Generation",
-    "explanation": "Generate an ontology based on regest data and your requirements. Describe which aspects should be covered.",
-    "regestId": "Regest ID",
-    "model": "Model",
-    "loadingModels": "Loading models...",
-    "fullContextToggle": "Use full ontology as context (without RAG)",
-    "fullContextHint": "Default is RAG. Full context can be enabled explicitly (at your own context-window risk).",
-    "loadingContextCapabilities": "Checking context capacity...",
-    "contextEstimate": "Ontology file estimate: ~{{estimated}} tokens. Threshold: {{threshold}} tokens ({{window}}).",
-    "contextEstimateUnknown": "Ontology file estimate: ~{{estimated}} tokens. This model's context limit is unknown.",
-    "promptContextEstimateLoading": "Calculating assembled OPA prompt estimate...",
-    "promptContextEstimate": "Requested full OPA prompt estimate: ~{{estimated}} tokens.",
-    "effectivePromptContextEstimate": "Effective OPA prompt after fallback/compaction: ~{{estimated}} tokens.",
-    "promptContextEstimateFailed": "Assembled OPA prompt estimate failed: {{reason}}",
-    "promptEstimateKind": {
-      "base_only": "RAG cache is cold; this estimate only covers the base prompt. Generation will warm/sync the ontology cache first.",
-      "cached_rag": "Estimate includes cached RAG ontology context.",
-      "full_ontology": "Estimate includes the full ontology context.",
-      "unavailable": "Prompt estimate source is unavailable."
-    },
-    "fallbackThreshold": "fallback threshold",
-    "includeAnnotations": "Include annotations",
-    "includeAnnotationsHint": "Enabled: annotations are included in prompt. Disabled: ontology generation without annotations.",
-    "onlyExistingTerms": "Use existing classes/properties only",
-    "onlyExistingTermsHint": "Enabled: OPA should not propose new classes/properties or generate extension sections for new terms.",
-    "allowTextInterpretation": "Allow text interpretation",
-    "allowTextInterpretationHint": "Enabled: OPA may resolve abbreviations, coreferences, and strongly supported implicit information. Disabled: use only explicit text, annotations, and ontology context.",
-    "contextFallback": {
-      "detailsSummary": "Show OPA compaction details",
-      "message": "OPA compacted the prompt before generation.",
-      "applied": "Applied: {{actions}}",
-      "dropped": "Dropped: {{items}}",
-      "tokens": "Reference ontology: {{refBefore}} -> {{refAfter}} tokens. Few-shot examples: {{examplesBefore}} -> {{examplesAfter}} tokens. Compacted context: {{contextAfter}} / {{limit}} tokens."
-    },
-    "warningContextSize": "Warning: estimated ontology size is above the recommended 50% context-window threshold.",
-    "ontologyVersionLatest": "Ontology version (latest)",
-    "ontologyVersion": "Ontology version",
-    "noVersion": "No version available",
-    "latestVersionHint": "The latest version is always used.",
-    "ontologyVersionHint": "Default is the latest version. You can select older versions if needed.",
-    "minExampleVersion": "Min example version",
-    "minExamplePlaceholder": "1.0.0",
-    "minExampleHint": "Use examples >= version.",
-    "userPrompt": "Your requirements",
-    "userPromptPlaceholder": "Describe what aspects should be modeled by the ontology...",
-    "userPromptHint": "Provide details about entities, relations, or concepts to model.",
-    "generating": "Generating...",
-    "generate": "Generate ontology",
-    "result": {
-      "success": "Success!",
-      "error": "Error!"
-    },
-    "validation": {
-      "noAnnotationTitle": "No annotation available",
-      "noAnnotationBody": "This regest must be annotated before ontology generation can run.",
-      "disabledHint": "Cannot start yet: {{reason}}",
-      "modelsLoading": "Models are still loading.",
-      "versionsLoading": "Ontology versions are still loading.",
-      "promptRequired": "Please provide ontology requirements first."
-    },
-    "progress": {
-      "starting": "Starting...",
-      "processing": "Processing...",
-      "waitLive": "Waiting for live completion..."
-    },
-    "success": {
-      "openReview": "Ontology completed. Opening review.",
-      "created": "Ontology generated successfully!"
-    },
-    "errors": {
-      "noModels": "No matching models available.",
-      "modelsLoadFailed": "Could not load models.",
-      "contextCapabilitiesFailed": "Could not determine context capacity.",
-      "modelRequired": "Please select a model first.",
-      "annotationRequired": "No annotation version available. Please create annotation first.",
-      "noOntologyVersion": "Could not determine ontology version.",
-      "pipelineFailed": "Ontology generation failed.",
-      "startFailed": "Failed to start ontology generation.",
-      "startTimeout": "Starting ontology generation took too long (timeout at /api/ontology/generate).",
-      "unknown": "An error occurred."
-    }
+    "progress": { "starting": "Starting..." }
   },
   "ontologyReview": {
     "title": "Review generated ontology",
@@ -1504,7 +1425,8 @@
   },
   "ontologyField": {
     "title": "Ontology",
-    "generate": "Generate",
+    "generate": "Generate in thread",
+    "threadResultsHint": "Model results appear in linked threads.",
     "tboxSchema": "TBOX (Schema)",
     "showLess": "Show less",
     "showMore": "Show more",

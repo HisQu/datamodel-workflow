@@ -1,9 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { IOntology } from "../../types/regestTypes";
 import { WorkflowDialogState } from "../../types/workflowTypes";
-import OntologyGenerationDialog from "./OntologyGenerationDialog";
 import OntologyReviewDialog from "./OntologyReviewDialog";
-import { OntologyGeneratedData } from "../../types/ontologyContracts";
 import { useTranslation } from "react-i18next";
 import ActionBar from "../ui/ActionBar";
 import AppButton from "../ui/AppButton";
@@ -15,6 +13,7 @@ interface OntologyFieldProps {
   generationPlaceholder?: boolean;
   regestId?: string;
   annotationVersion?: string;
+  onCreateModelThread: () => void;
   onDataUpdate?: () => Promise<void>;
   dialogState?: WorkflowDialogState;
   ontologyReviewVersionFromUrl?: string;
@@ -29,6 +28,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   generationPlaceholder = false,
   regestId,
   annotationVersion,
+  onCreateModelThread,
   onDataUpdate,
   dialogState = "none",
   ontologyReviewVersionFromUrl = "",
@@ -36,53 +36,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
 }) => {
   const { t, i18n } = useTranslation();
 
-  const [generationDialogOpen, setGenerationDialogOpen] = useState(false);
-  const [reviewDialogOpen, setReviewDialogOpen] = useState(false);
-  const [generatedOntologyData, setGeneratedOntologyData] = useState<OntologyGeneratedData | null>(null);
-  const [generatedVersion, setGeneratedVersion] = useState("");
-
-  useEffect(() => {
-    setGenerationDialogOpen(false);
-    setReviewDialogOpen(false);
-    setGeneratedOntologyData(null);
-    setGeneratedVersion("");
-  }, [regestId]);
-
-  useEffect(() => {
-    if (dialogState === "ontology-generate") {
-      setGenerationDialogOpen(true);
-      setReviewDialogOpen(false);
-      return;
-    }
-    if (dialogState === "ontology-review") {
-      const versionForReview = ontologyReviewVersionFromUrl || generatedVersion;
-      if (versionForReview) {
-        setGeneratedVersion(versionForReview);
-        setReviewDialogOpen(true);
-      } else {
-        setReviewDialogOpen(false);
-      }
-      setGenerationDialogOpen(false);
-      return;
-    }
-    setGenerationDialogOpen(false);
-    setReviewDialogOpen(false);
-  }, [dialogState, generatedVersion, ontologyReviewVersionFromUrl]);
-
-  const handleGenerationSuccess = (data: OntologyGeneratedData, version: string) => {
-    setGeneratedOntologyData(data);
-    setGeneratedVersion(version);
-    setGenerationDialogOpen(false);
-    setReviewDialogOpen(true);
-    onDialogStateChange?.("ontology-review", { ontologyVersion: version });
-  };
-
-  const handleRetryGeneration = () => {
-    setReviewDialogOpen(false);
-    setGeneratedVersion("");
-    setGenerationDialogOpen(true);
-    onDialogStateChange?.("ontology-generate");
-  };
+  const reviewDialogOpen = dialogState === "ontology-review" && Boolean(ontologyReviewVersionFromUrl);
 
   return (
     <div>
@@ -108,13 +62,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
           {regestId ? (
             <AppButton
               type="button"
-              onClick={() => {
-                setGeneratedOntologyData(null);
-                setGeneratedVersion("");
-                setReviewDialogOpen(false);
-                setGenerationDialogOpen(true);
-                onDialogStateChange?.("ontology-generate");
-              }}
+              onClick={onCreateModelThread}
               variant="primary"
               size="sm"
             >
@@ -123,6 +71,8 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
           ) : null}
         </ActionBar>
       </div>
+
+      {regestId && <p className="app-help-text px-4 sm:px-0">{t("ontologyField.threadResultsHint")}</p>}
 
       {generationPlaceholder ? (
         <StatusMessage tone="warning" className="mt-4">
@@ -134,31 +84,14 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
         <OntologyContentView ontology={ontology} t={t} />
       ) : null}
 
-      <OntologyGenerationDialog
-        isOpen={generationDialogOpen}
-        onClose={() => {
-          setGenerationDialogOpen(false);
-          onDialogStateChange?.("none");
-        }}
-        regestId={regestId || ""}
-        currentAnnotationVersion={annotationVersion}
-        onGenerationSuccess={handleGenerationSuccess}
-      />
-
       <OntologyReviewDialog
         isOpen={reviewDialogOpen}
-        onClose={() => {
-          setReviewDialogOpen(false);
-          setGeneratedOntologyData(null);
-          setGeneratedVersion("");
-          onDialogStateChange?.("none");
-        }}
+        onClose={() => onDialogStateChange?.("none")}
         regestId={regestId || ""}
-        version={generatedVersion}
-        targetOntologyVersion={generatedVersion}
+        version={ontologyReviewVersionFromUrl}
+        targetOntologyVersion={ontologyReviewVersionFromUrl}
         annotationVersion={annotationVersion || ""}
-        generatedData={generatedOntologyData}
-        onRetry={handleRetryGeneration}
+        onRetry={onCreateModelThread}
         onApplied={async () => {
           await onDataUpdate?.();
         }}

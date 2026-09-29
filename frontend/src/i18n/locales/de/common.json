@@ -628,6 +628,7 @@
     "find": "Threads durchsuchen",
     "findPlaceholder": "Nachricht oder Regest-ID",
     "loadingList": "Threads werden geladen…",
+    "accountUnavailable": "Ihr Konto für private Threads konnte nicht geladen werden. Laden Sie die Seite erneut.",
     "emptyList": "Noch keine Threads vorhanden.",
     "noMatches": "Keine passenden Threads.",
     "loadMore": "Mehr laden",
@@ -857,7 +858,7 @@
     "latestText": "Aktueller Text",
     "loadLatest": "Aktuelle Version laden (Entwurf verwerfen)",
     "compareOriginal": "Original vergleichen",
-    "correctionNotice": "Bestehende Ergebnisse verwenden die Originalquelle. Neue Threads verwenden die aktuelle Version.",
+    "correctionNotice": "Neue Threads verwenden die aktuelle Quellversion.",
     "existingResults": "Originalquelle und bestehende Ergebnisse",
     "loadFailed": "Die Quelle konnte nicht geladen werden.",
     "loading": "Quelle wird geladen…",
@@ -1292,87 +1293,7 @@
     }
   },
   "ontologyGen": {
-    "title": "Ontologie Generierung",
-    "explanation": "Generieren Sie eine Ontologie basierend auf den Regest-Daten und Ihren Anforderungen. Beschreiben Sie, welche Aspekte die Ontologie abdecken soll.",
-    "regestId": "Regest ID",
-    "model": "Modell",
-    "loadingModels": "Lade Modelle...",
-    "fullContextToggle": "Ganze Ontologie als Kontext verwenden (ohne RAG)",
-    "fullContextHint": "Standard ist RAG. Vollkontext kann explizit aktiviert werden (auf eigenes Risiko bzgl. Modellkontext).",
-    "loadingContextCapabilities": "Prüfe Kontextkapazität...",
-    "contextEstimate": "Ontologie-Datei geschätzt: ~{{estimated}} Tokens. Grenze: {{threshold}} Tokens ({{window}}).",
-    "contextEstimateUnknown": "Ontologie-Datei geschätzt: ~{{estimated}} Tokens. Das Kontextlimit dieses Modells ist unbekannt.",
-    "promptContextEstimateLoading": "Zusammengesetzte OPA-Prompt-Schätzung wird berechnet...",
-    "promptContextEstimate": "Angeforderter vollständiger OPA-Prompt geschätzt: ~{{estimated}} Tokens.",
-    "effectivePromptContextEstimate": "Effektiver OPA-Prompt nach Fallback/Kompaktierung: ~{{estimated}} Tokens.",
-    "promptContextEstimateFailed": "Zusammengesetzte OPA-Prompt-Schätzung fehlgeschlagen: {{reason}}",
-    "promptEstimateKind": {
-      "base_only": "Der RAG-Cache ist kalt; diese Schätzung umfasst nur den Basis-Prompt. Die Generierung synchronisiert/wärmt zuerst den Ontologie-Cache.",
-      "cached_rag": "Die Schätzung enthält gecachten RAG-Ontologie-Kontext.",
-      "full_ontology": "Die Schätzung enthält den vollständigen Ontologie-Kontext.",
-      "unavailable": "Die Quelle der Prompt-Schätzung ist nicht verfügbar."
-    },
-    "fallbackThreshold": "Fallback-Grenze",
-    "includeAnnotations": "Annotationen einbeziehen",
-    "includeAnnotationsHint": "Aktiviert: Annotationen werden in den Prompt aufgenommen. Deaktiviert: Ontologie-Generierung ohne Annotationen.",
-    "onlyExistingTerms": "Nur vorhandene Klassen/Properties verwenden",
-    "onlyExistingTermsHint": "Aktiviert: OPA soll keine neuen Klassen/Properties vorschlagen und keine Defizit-/Erweiterungsabschnitte für neue Terme erzeugen.",
-    "allowTextInterpretation": "Textinterpretationen erlauben",
-    "allowTextInterpretationHint": "Aktiviert: OPA darf Abkuerzungen, Koreferenzen und stark gestuetzte implizite Informationen aufloesen. Deaktiviert: nur expliziten Text, Annotationen und Ontologie-Kontext nutzen.",
-    "contextFallback": {
-      "detailsSummary": "OPA-Compaction-Details anzeigen",
-      "message": "OPA hat den Prompt vor der Generierung kompaktiert.",
-      "applied": "Angewendet: {{actions}}",
-      "dropped": "Ausgelassen: {{items}}",
-      "tokens": "Referenzontologie: {{refBefore}} -> {{refAfter}} Tokens. Few-shot-Beispiele: {{examplesBefore}} -> {{examplesAfter}} Tokens. Kompaktierter Kontext: {{contextAfter}} / {{limit}} Tokens."
-    },
-    "warningContextSize": "Hinweis: Die geschätzte Ontologiegröße liegt über der empfohlenen 50%-Schwelle des Modell-Kontextfensters.",
-    "ontologyVersionLatest": "Ontologie Version (aktuellste)",
-    "ontologyVersion": "Ontologie Version",
-    "noVersion": "Keine Version verfügbar",
-    "latestVersionHint": "Es wird immer die aktuellste Version verwendet.",
-    "ontologyVersionHint": "Standard ist die aktuellste Version. Bei Bedarf kann eine ältere Version ausgewählt werden.",
-    "minExampleVersion": "Min. Beispiel-Version",
-    "minExamplePlaceholder": "1.0.0",
-    "minExampleHint": "Nur Beispiele ab Version.",
-    "userPrompt": "Ihre Anforderungen",
-    "userPromptPlaceholder": "Beschreiben Sie, welche Aspekte die Ontologie modellieren soll...",
-    "userPromptHint": "Geben Sie Details an, welche Entitäten, Beziehungen oder Konzepte modelliert werden sollen.",
-    "generating": "Generiere...",
-    "generate": "Ontologie generieren",
-    "result": {
-      "success": "Erfolg!",
-      "error": "Fehler!"
-    },
-    "validation": {
-      "noAnnotationTitle": "Keine Annotation verfügbar",
-      "noAnnotationBody": "Dieses Regest muss zuerst annotiert werden, bevor eine Ontologie generiert werden kann.",
-      "disabledHint": "Noch nicht startbar: {{reason}}",
-      "modelsLoading": "Modelle werden noch geladen.",
-      "versionsLoading": "Ontologie-Versionen werden noch geladen.",
-      "promptRequired": "Bitte zuerst Ontologie-Anforderungen angeben."
-    },
-    "progress": {
-      "starting": "Startet...",
-      "processing": "Verarbeitung...",
-      "waitLive": "Warte auf Live-Abschluss..."
-    },
-    "success": {
-      "openReview": "Ontologie wurde fertiggestellt. Öffne Überprüfung.",
-      "created": "Ontologie erfolgreich erstellt!"
-    },
-    "errors": {
-      "noModels": "Keine passenden Modelle verfügbar.",
-      "modelsLoadFailed": "Modelle konnten nicht geladen werden.",
-      "contextCapabilitiesFailed": "Kontextkapazität konnte nicht ermittelt werden.",
-      "modelRequired": "Bitte zuerst ein Modell auswählen.",
-      "annotationRequired": "Keine Annotation-Version verfügbar. Bitte zuerst eine Annotation erstellen.",
-      "noOntologyVersion": "Konnte keine Ontologie-Version ermitteln.",
-      "pipelineFailed": "Ontologie Pipeline fehlgeschlagen.",
-      "startFailed": "Fehler beim Starten der Ontologie-Generierung.",
-      "startTimeout": "Start der Ontologie-Generierung hat zu lange gedauert (Timeout bei /api/ontology/generate).",
-      "unknown": "Ein Fehler ist aufgetreten."
-    }
+    "progress": { "starting": "Startet..." }
   },
   "ontologyReview": {
     "title": "Überprüfe generierte Ontologie",
@@ -1499,7 +1420,8 @@
   },
   "ontologyField": {
     "title": "Ontologie",
-    "generate": "Erzeugen",
+    "generate": "Im Thread erzeugen",
+    "threadResultsHint": "Modellergebnisse erscheinen in verknüpften Threads.",
     "tboxSchema": "TBOX (Schema)",
     "showLess": "Weniger anzeigen",
     "showMore": "Mehr anzeigen",

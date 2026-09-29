@@ -3,6 +3,14 @@
 Updated 2026-09-25. Browser batch migration and boundary cleanup are implemented;
 full legacy deletion and production cutover are not complete.
 
+2026-09-29 ontology caller work: the record's Generate action enters a
+source-prefilled datamodel thread; the direct form/poller, exclusive generation
+routes and old workflow SSE/ACK transport are removed in the working tree.
+[Bounded browser and bookmark proof](../RefactorLocalAcceptance.md#individual-record-ontology-generate-in-threads)
+covers saved-recipe reload, pinned plan/model, reviewed draft, record
+rediscovery and Back/Forward with two scripted replies. Historical ontology
+review/edit/merge and synchronous E2E diagnostics remain.
+
 2026-09-29 individual-annotation caller update: the record's Generate action
 opens the existing annotation thread composer. The direct
 [NerDialog](../../frontend/src/components/ner/NerDialog.tsx) generation form,
@@ -65,9 +73,10 @@ and their backend worker paths remain separate, so this is not full cutover.
 |---|---|---|
 | `background_workers` generation and shutdown | `app.py`, routes `ontology`, `e2e`; the direct `ner` route caller is retired | Retained synchronous E2E/OPA consumers need replacement or explicit retirement before removing worker imports. |
 | Individual record annotation Generate in `NerDialog` | Retired direct form/progress caller; `RecordWorkspace` → `ThreadComposer` is the verified entry | The browser generated, reviewed and accepted in a thread, then rediscovered it after reload. Preserve historical copy/review: direct Review Retry enters a thread; copy-origin Retry returns to copy choices. Synchronous E2E remains separate. |
+| Individual record ontology Generate in the former dialog | `RecordWorkspace` → source-prefilled `ThreadComposer` is the verified bounded entry; the direct generation form/progress caller is retired | The browser reviewed a pinned plan/model draft, rediscovered it after reload and verified both legacy bookmarks/Back/Forward. Keep historical ontology review/edit/merge and CLI diagnostics separate. New draft review is not model publication. |
 | `upstream_compat.install_all_upstream_compat_patches` / `thread_logging_resilience` | App and old background worker / OPA logging | Remove together when OPA callers leave; deleting only the repair would degrade the active old route. |
-| `progress_sessions` and `workflow_events` | App indexes, remaining old ontology/E2E routes and frontend workflow runner; direct NER progress route retired | Retire remaining polling/SSE consumers once the thread event path serves their retained actions. |
-| `services/ontology_preview`, `ontology_support` | `api.py`, old ontology routes/CLI | Provide configured pipeline preview/diagnostics through the shared preparation service; do not freeze haiu workspace semantics. |
+| `progress_sessions` and former `workflow_events` | Historical progress and synchronous E2E diagnostics remain; the browser workflow SSE/ACK route and runner are removed in the ontology caller cutover | Verify durable thread status/replay and the retained CLI contract before declaring the browser transport disposition complete. |
+| `services/ontology_preview` and former `ontology_support` | The preview service remains for CLI diagnostics; the route helper is retired with direct browser generation | Keep configured pipeline preview/diagnostics through shared preparation and retained CLI paths; do not freeze haiu workspace semantics. |
 | `run_e2e_batch.py`, `e2e_batch_runner` | Two sample shell scripts and old E2E command | A thread API batch CLI must cover the agreed diagnostic/extraction capability first; annotation-only batches are not full Mode B. |
 | OPA/NER/haiu and transitive model stacks | The active legacy paths above | Remove runtime imports and dependency tree together after actual caller cutover. Current new engine itself does not call these pipelines. |
 | Duplicate RG source loaders | New runtime preparation and examples | Replaced by the shared corpus read boundary; `generation/source_texts.py` is removed. RG field handling belongs to its adapter. New consumers reuse versioned source storage; full onboarding and scoped search grants remain WP26-29 work. |
@@ -84,9 +93,9 @@ The final combined test totals are recorded in the parent execution summary.
 
 A clean install without OPA/NER/haiu is **not yet possible**, because the synchronous
 E2E/OPA paths and other retained legacy consumers still require them. The
-individual annotation browser caller is retired with bounded software proof. Core is
-available for exploratory modelling; historical acceptance and staging publication
-remain open. Do not label WP15 complete from mock flows or delete distinct working
+individual annotation and ontology browser callers are retired with bounded
+software proof. Core is available for exploratory modelling; historical acceptance
+and staging publication remain open. Do not label WP15 complete from mock flows or delete distinct working
 capabilities to meet a line-count target.
 
 Rollback must preserve new-format immutable thread items, corpus/source data and

@@ -15,6 +15,7 @@ interface Props {
   api: ApiClient;
   ownerId?: string | null;
   documentId: string | null;
+  initialTask?: ThreadTask;
   onSave: (documentIds: string[], intent: string, task: ThreadTask, modelDraft?: ModelDraftRef) => Promise<void>;
   initial?: { documentIds: string[]; intent: string; task: ThreadTask; modelDraft: ModelDraftRef };
   onGenerate: (thread: Thread, targetDocumentId: string, selection: ModelSelection, recipe: PersonalRecipeChoice | null,
@@ -26,12 +27,12 @@ interface Props {
   contextOptions?: ThreadCapabilities["context_options"];
 }
 
-export default function ThreadComposer({ api, ownerId = null, documentId, onSave, onGenerate, savedThread, initial, busy, generationReady, workflow, contextOptions }: Props) {
+export default function ThreadComposer({ api, ownerId = null, documentId, initialTask, onSave, onGenerate, savedThread, initial, busy, generationReady, workflow, contextOptions }: Props) {
   const { t } = useTranslation();
   const [documentIds, setDocumentIds] = useState<string[]>(initial?.documentIds ?? (documentId ? [documentId] : []));
   const [enteredDocumentId, setEnteredDocumentId] = useState("");
   const [intent, setIntent] = useState(initial?.intent ?? "");
-  const [task, setTask] = useState<ThreadTask>(initial?.task ?? (documentId ? "annotation" : "datamodel"));
+  const [task, setTask] = useState<ThreadTask>(initial?.task ?? initialTask ?? (documentId ? "annotation" : "datamodel"));
   const [targetDocumentId, setTargetDocumentId] = useState("");
   useEffect(() => { if (documentId && !initial) setDocumentIds(ids => ids.includes(documentId) ? ids : [...ids, documentId]); }, [documentId, initial]);
   const target = useMemo(() => enteredDocumentId.trim(), [enteredDocumentId]);

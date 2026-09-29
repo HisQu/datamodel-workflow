@@ -31,7 +31,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [chat_api.py](../../GTA/src/gta/ChatAPI/chat_api.py) — Session contract evolves upstream.
 - [assistant_api.py](../../GTA/src/gta/AssistantAPI/assistant_api.py) — Existing provider-side assistant behavior.
 - [run_result.py](../../GTA/src/gta/AssistantAPI/run_result.py) — Existing provider result model.
-- [workflow_events.py](../src/datamodel_workflow/workflow_events.py) — Current user-facing event boundary.
+- [threads.py](../src/datamodel_workflow/routes/threads.py) — Current durable thread status and replayable event boundary; the former workflow event outbox is retired.
 - [OntologyReviewDialog.tsx](../frontend/src/components/ontology/OntologyReviewDialog.tsx) — Follow-up/compaction controls.
 - [AnnotationReviewDialog.tsx](../frontend/src/components/ner/AnnotationReviewDialog.tsx) — Annotation follow-up controls.
 - [workflowTypes.ts](../frontend/src/types/workflowTypes.ts) — Workflow state projection.

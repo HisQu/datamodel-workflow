@@ -171,7 +171,7 @@ def build_mock_ontology_generated_data(
     regest_id: str,
     version: str,
 ) -> OntologyGeneratedData:
-    """Return tweakable ontology-generation fixture data for /generate_test."""
+    """Return tweakable ontology-generation fixture data for synchronous E2E."""
     return OntologyGeneratedData(
         explanation=MOCK_EXPLANATION_TEMPLATE.format(
             regest_id=regest_id,

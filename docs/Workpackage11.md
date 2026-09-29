@@ -46,7 +46,7 @@ Links identify existing files. Sibling-repository links refer to the local works
 - [ontology_payloads.py](../src/datamodel_workflow/ontology_payloads.py) — Artifact formatting.
 - [ontology_merge_review.py](../src/datamodel_workflow/ontology_merge_review.py) — Existing merge library integration.
 - [CQ.tsx](../frontend/src/components/CQ.tsx) — Intent source.
-- [OntologyGenerationForm.tsx](../frontend/src/components/ontology/OntologyGenerationForm.tsx) — Generation input.
+- [ThreadComposer.tsx](../frontend/src/components/threads/ThreadComposer.tsx), [WorkflowPreparation.tsx](../frontend/src/components/threads/WorkflowPreparation.tsx) — Current generation intent and preparation inputs; the former ontology generation form is retired.
 - [test_generation_request_contract.py](../tests/generation/test_generation_request_contract.py) — Contract to preserve.
 - [engine.py](../src/datamodel_workflow/generation/engine.py), [prompts.py](../src/datamodel_workflow/generation/prompts.py) — Extend the existing annotation-only implementation and validated prompt schema, not a second executor.
 - [project config](../src/datamodel_workflow/projects/config.py), [runtime](../src/datamodel_workflow/runtime/generation.py) — Existing configuration and explicit preparation boundary.

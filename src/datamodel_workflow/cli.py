@@ -61,7 +61,7 @@ def _add_ontology_parser(subparsers: argparse._SubParsersAction) -> None:
     preview.add_argument(
         "--user-id",
         default="cli",
-        help="User id used for prompt-preview cache ownership.",
+        help="User ID for scoped prompt preview.",
     )
     preview.add_argument(
         "--use-only-existing-ontology-terms",

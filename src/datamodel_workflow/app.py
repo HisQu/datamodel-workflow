@@ -1,9 +1,7 @@
 # ruff: noqa: E402
 import asyncio
-import concurrent.futures
 from contextlib import asynccontextmanager
 from dataclasses import replace
-from typing import Optional
 import os
 import sys
 import logging
@@ -29,8 +27,7 @@ import uvicorn
 from . import auth
 from . import branch_storage
 
-from .progress_sessions import ensure_progress_indexes, update_progress
-from .workflow_events import ensure_workflow_event_indexes
+from .progress_sessions import ensure_progress_indexes
 from .github_io import is_github_auth_configured
 from .runtime.snapshots import close_snapshot_source, get_snapshot_source, load_cq_catalogue
 from .i18n import tr as _tr
@@ -45,7 +42,6 @@ from MongoDBAPI.database_connector import close_mongo_client, get_db
 from .routes.ner import create_ner_router
 from .routes.ontology import create_ontology_router
 from .routes.core_preview import create_core_preview_router
-from .routes.events import create_workflow_events_router
 from .routes.e2e import create_e2e_router
 from .routes.github_annotation import create_github_annotation_router
 from .routes.github_webhook import create_github_webhook_router
@@ -103,7 +99,6 @@ async def _app_lifespan(_app: FastAPI):
     await auth.ensure_auth_indexes()
     await branch_storage.ensure_main_branch()
     await ensure_progress_indexes()
-    await ensure_workflow_event_indexes()
     await ImportService(
         (await _corpus_service()).repository,
         limits=application_settings.project.corpus_imports.limits,
@@ -297,85 +292,12 @@ os.environ["OPA_FULL_ONTOLOGY_MAX_CHARS"] = str(OPA_FULL_ONTOLOGY_MAX_CHARS)
 os.environ.setdefault("OPA_REQUIRE_ONTOLOGY_REF", "true")
 
 
-def _attach_progress_future_logging(
-    future: asyncio.Future | concurrent.futures.Future,
-    *,
-    session_id: str,
-) -> None:
-    """Log unobserved progress-update failures from fire-and-forget scheduling."""
-
-    def _on_done(done_future):
-        try:
-            done_future.result()
-        except Exception:
-            logger.exception(
-                "Progress update failed for session '%s'",
-                session_id,
-            )
-
-    future.add_done_callback(_on_done)
-
-
-def _schedule_progress_update(
-    *,
-    session_id: str,
-    owner_user_id: str,
-    step: str,
-    percent: float,
-    target_loop: Optional[asyncio.AbstractEventLoop] = None,
-) -> None:
-    """Fire-and-forget progress update from synchronous callbacks."""
-
-    def _dispatch_to_loop(loop: asyncio.AbstractEventLoop) -> None:
-        thread_future = asyncio.run_coroutine_threadsafe(
-            update_progress(
-                session_id=session_id,
-                owner_user_id=owner_user_id,
-                step=step,
-                percent=percent,
-            ),
-            loop,
-        )
-        _attach_progress_future_logging(thread_future, session_id=session_id)
-
-    try:
-        current_loop = asyncio.get_running_loop()
-
-        # If caller provided an explicit target loop and we're currently on a
-        # different loop/thread, dispatch there to avoid dropping updates on
-        # short-lived worker loops.
-        if target_loop and target_loop.is_running() and target_loop is not current_loop:
-            _dispatch_to_loop(target_loop)
-            return
-
-        task = current_loop.create_task(
-            update_progress(
-                session_id=session_id,
-                owner_user_id=owner_user_id,
-                step=step,
-                percent=percent,
-            )
-        )
-        _attach_progress_future_logging(task, session_id=session_id)
-    except RuntimeError:
-        if target_loop and target_loop.is_running():
-            _dispatch_to_loop(target_loop)
-            return
-        logger.warning(
-            "Skipping progress update for session '%s': no running event loop",
-            session_id,
-        )
-
-
 app.include_router(
     create_ner_router(),
     tags=["ner"],
 )
 app.include_router(
-    create_ontology_router(
-        schedule_progress_update=_schedule_progress_update,
-        settings=application_settings,
-    ),
+    create_ontology_router(settings=application_settings),
     tags=["ontology"],
 )
 app.include_router(
@@ -383,10 +305,6 @@ app.include_router(
         settings=application_settings, source_factory=get_snapshot_source,
     ),
     tags=["ontology"],
-)
-app.include_router(
-    create_workflow_events_router(),
-    tags=["workflow-events"],
 )
 app.include_router(
     create_e2e_router(settings=application_settings),

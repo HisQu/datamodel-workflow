@@ -45,7 +45,7 @@ Links identify existing files; proposed modules named below do not exist yet. Si
 - [client.ts](../frontend/src/api/client.ts) — Client boundary.
 - [NerDialog.tsx](../frontend/src/components/ner/NerDialog.tsx) — Annotation endpoint consumers.
 - [OntologyReviewDialog.tsx](../frontend/src/components/ontology/OntologyReviewDialog.tsx) — Merge edit/prepare/publish consumers.
-- [useWorkflowRunner.ts](../frontend/src/hooks/useWorkflowRunner.ts) — Events and polling are both active.
+- [threads.py](../src/datamodel_workflow/routes/threads.py) — Current durable thread status and replayable event boundary; the former dual browser runner is retired.
 - [CQ.tsx](../frontend/src/components/CQ.tsx) — User-authored intent data.
 - [kompetenzfragen_RG_gesamtkatalog_1.md](references/kompetenzfragen_RG_gesamtkatalog_1.md) — Available CQ review catalogue.
 

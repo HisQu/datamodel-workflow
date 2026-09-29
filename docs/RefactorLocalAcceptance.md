@@ -828,6 +828,58 @@ tests cover the retained dialog separately. This verifies the individual
 browser caller cutover, not historical annotation quality, synchronous E2E/OPA
 replacement or production rollout.
 
+## Individual record Ontology Generate in threads
+
+The maintained-browser fictional Alice ontology record's **Generate in thread** action
+opened the source-prefilled datamodel composer, including through the retired
+`ontology-generate` URL. The owner saved a personal recipe and confirmed it
+survived a same-tab reload, previewed one exact source and recipe, ran a pinned
+plan/model attempt with two scripted replies, reviewed the resulting draft,
+then reloaded and rediscovered its thread from the record. The completed
+`.local/research-trial/browser-ontology-record-receipt.json` records the source
+revision and text hash, recipe commit, preview hash, attempt and draft IDs,
+`sameTabRecipeReloadRestored=true`, `reviewed=true`,
+`recordRediscovered=true`, `providerCalls=2`, and no uncaught page errors. This is
+software evidence for the record caller and draft path, not a published model
+or historian judgement.
+
+The first cold-entry trial exposed a navigation bug: the filtered Threads view
+kept `new_thread=1` without opening the composer. The harness stopped before
+creating a thread or making a provider call; the entry behavior was corrected
+and the trial resumed. A later driver-only assertion interruption restarted
+the browser in a new context without session storage, so the saved recipe was
+explicitly loaded there; the same-tab reload check had already passed. These
+interruptions did not consume scripted replies. To repeat the workflow, open
+an authorized ontology record, choose **Generate in thread**, confirm the source in the
+inline composer, save and preview a datamodel recipe, run scripted plan/model
+replies, review the draft, and reload the record's thread list. Historical
+ontology review/edit/merge and synchronous CLI/E2E diagnostics are separate
+retained paths; this fixture had no legacy ontology version, so the browser did
+not exercise historical review/edit/merge. Focused tests cover retained Retry.
+This trial does not prove equivalence of every old dialog control, accepted
+historical annotation selection, full OPA parity or release.
+
+The final read-only
+`.local/research-trial/cold-generation-bookmarks-receipt.json` verifies cold
+`ner-generate` and `ontology-generate` bookmarks selected their respective
+tasks and source, consumed the one-shot URL flag and remained stable through
+Back/Forward. It added zero provider calls; the main `3012` page returned HTTP
+200 with no uncaught page errors. The ontology bookmark did log two metadata/
+detail fetch console errors. The isolated trial also logged a legacy tags-route
+500 because its allowlisted profile intentionally lacked GitHub App settings;
+this is a fixture limitation, not evidence of release readiness or a thread
+source failure. The historical-version selector was not browser-proven.
+
+Verification passed 1,157 offline backend tests (285 integration tests
+deselected), 12 affected disposable-Mongo tests (4 deselected), and 11 CLI
+checks. The full frontend run passed 379 tests across 72 suites; a final
+three-line history-only URL fix then passed 8 focused inbox tests, TypeScript
+5.9 and the production build. Changed-source lint and the global undefined-name
+check passed. An exploratory strict mypy run across five legacy files still
+fails on existing diagnostics; baseline comparison found no introduced
+normalized file/error diagnostics. This bounded evidence does not close
+repository-wide typing or production acceptance.
+
 ## Pinned Core module viewer
 
 The read-only [Core preview](http://127.0.0.1:3012/app?view=ontology&ontology_source=core)

@@ -15,7 +15,6 @@ export { default as LanguageThemeControls } from "./LanguageThemeControls";
 export { default as LoadingIndicator } from "./LoadingIndicator";
 export { default as MarkdownRenderer } from "./MarkdownRenderer";
 export { default as ModalShell } from "./ModalShell";
-export { default as ProgressBar } from "./ProgressBar";
 export { default as ResizableSplitPane } from "./ResizableSplitPane";
 export { default as SpinnerIcon } from "./SpinnerIcon";
 export { default as StatusMessage } from "./StatusMessage";

@@ -13,7 +13,7 @@ from src.datamodel_workflow.request_logging import (
 def test_should_omit_request_body_for_auth_routes():
     assert should_omit_request_body_logging("/auth/login") is True
     assert should_omit_request_body_logging("/api/connections") is True
-    assert should_omit_request_body_logging("/api/ontology/generate") is False
+    assert should_omit_request_body_logging("/api/ontology/review") is False
 
 
 def test_corpus_validation_never_logs_private_source_inputs():
@@ -60,7 +60,7 @@ def test_request_body_redacts_sensitive_json_fields():
     }
     sanitized = sanitize_request_body_for_logging(
         json.dumps(payload).encode("utf-8"),
-        path="/api/ontology/generate",
+        path="/api/ontology/review",
         content_type="application/json",
     )
 

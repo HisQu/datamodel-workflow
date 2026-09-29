@@ -97,9 +97,9 @@ Sibling repositories were inspected as supporting evidence, **not assumed to be 
 
 Use [pyproject.toml](../pyproject.toml) and [uv.lock](../uv.lock) to establish actual installed/released dependencies before implementing. For example, DMW pins a different GTA revision from the sibling HEAD. Sibling code links are relative to the local multi-repository layout; translate them to pinned upstream links when sharing outside that layout.
 
-### Observed workflow today
+### Workflow observed at the original review
 
-1. Frontend generation forms call NER, ontology or e2e routes. [useWorkflowRunner](../frontend/src/hooks/useWorkflowRunner.ts) starts polling and a terminal event wait together.
+1. Frontend generation forms called NER, ontology or e2e routes. The former browser workflow runner started polling and a terminal event wait together; individual record Generate actions now enter threads.
 2. Routes create branch-scoped placeholder domain records, start background work, and use [background_workers.py](../src/datamodel_workflow/background_workers.py) to invoke NER/OPA.
 3. Generation writes results into domain collections before final review in parts of the flow; placeholder behavior differs by route. There are existing review/accept/copy routines worth preserving, but no single thread/draft/accepted-result model.
 4. Review and acceptance generally identify work using document/branch/version. The MongoDBAPI branch stores enforce a unique document/version pair.
@@ -161,7 +161,7 @@ Use atomic claims and attempt fencing immediately, prohibit overlapping server w
 
 ### R8 — One canonical state can still need two temporary transports
 
-**High; observed at the original review.** [useWorkflowRunner.ts](../frontend/src/hooks/useWorkflowRunner.ts) still starts both event waiting and polling for legacy single-run dialogs. Browser Batch has since moved to [ThreadBatchPanel.tsx](../frontend/src/components/threads/ThreadBatchPanel.tsx) and durable thread-batch status; its client orchestration and three asynchronous e2e routes were retired. Deleting remaining progress endpoints or workers based only on the plan's file list would break current clients.
+**High; observed at the original review.** The former browser workflow runner started both event waiting and polling for legacy single-run dialogs. Browser Batch and individual record generation have since moved to durable threads; their direct browser event/progress transports were retired. The synchronous E2E diagnostic and historical review paths remain separate.
 
 Use one persisted thread outcome with read-only compatibility projections, then switch the frontend and remove unused transports. Specify final statuses, cancellation reasons and draft revisions centrally; do not let progress percentages become a second state machine. **Resolution:** Workpackages5, 9, 13, 14.
 

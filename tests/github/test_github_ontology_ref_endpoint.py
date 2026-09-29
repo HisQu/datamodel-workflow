@@ -1,8 +1,6 @@
 from types import ModuleType, SimpleNamespace
 import sys
-from unittest.mock import AsyncMock
 import asyncio
-from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from fastapi import FastAPI
@@ -14,7 +12,7 @@ from src.datamodel_workflow.github_errors import MovedReleaseTagError
 from src.datamodel_workflow.ontology_refs import ttl_sha256
 from src.datamodel_workflow.routes import ontology as ontology_routes
 from src.datamodel_workflow.routes.ontology import create_ontology_router
-from src.datamodel_workflow.services import ontology_identity, ontology_preview
+from src.datamodel_workflow.services import ontology_identity
 from src.datamodel_workflow.application_settings import ApplicationSettings
 from src.datamodel_workflow.projects.config import DatamodelSourceConfig, ProjectConfig
 
@@ -35,7 +33,7 @@ def isolated_opa_boundary(monkeypatch):
 
 def _build_test_client(settings: ApplicationSettings | None = None) -> TestClient:
     app = FastAPI()
-    app.include_router(create_ontology_router(schedule_progress_update=lambda *_: None, settings=settings))
+    app.include_router(create_ontology_router(settings=settings))
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "user-1"}
     app.dependency_overrides[get_current_user] = lambda: {
         "_id": "user-1",
@@ -235,95 +233,6 @@ def test_by_ref_route_fetches_files_off_event_loop(monkeypatch):
     assert response.json()["files"]["ttl_raw"]["content"] == "TTL"
 
 
-def test_prompt_preview_passes_scoped_ontology_ref(monkeypatch):
-    async def _fake_resolve_branch_context(branch):
-        assert branch == "feature_foo"
-        return SimpleNamespace(
-            branch_slug="feature_foo",
-            github_branch="feature/foo",
-        )
-
-    preview_mock = AsyncMock(
-        return_value={
-            "promptTokenReport": {
-                "stage1": {
-                    "requested_total_tokens": 42,
-                    "effective_total_tokens": 42,
-                }
-            },
-            "contextExamplesUsed": 0,
-            "referenceOntologyChars": 8,
-            "estimateKind": "cached_rag",
-            "ragCacheReady": True,
-            "liveOntologyRetrievalUsed": True,
-            "stage1PromptAssembly": {
-                "system_prompt": "SYS",
-                "instruction_prompt": "INSTR",
-                "reference_ontology_ttl": "RAG_TTL",
-                "estimate_kind": "cached_rag",
-            },
-        }
-    )
-
-    monkeypatch.setattr(
-        ontology_routes.branch_storage,
-        "resolve_branch_context",
-        _fake_resolve_branch_context,
-    )
-    monkeypatch.setattr(
-        ontology_identity,
-        "_get_file_from_ref",
-        lambda *args, **kwargs: ("RAG_TTL", "a" * 40, "b" * 40),
-    )
-    monkeypatch.setattr(
-        nlp_ont_pipeline,
-        "preview_ontology_stage1_prompt",
-        preview_mock,
-    )
-    ontology_preview.PROMPT_PREVIEW_CACHE.clear()
-
-    response = _build_test_client().post(
-        "/api/ontology/prompt-preview",
-        json={
-            "regest_id": "10300011",
-            "branch": "feature_foo",
-            "ontology_version": "1.2.3",
-            "user_input": "test input",
-            "model_name": "gpt-5-mini",
-            "provider": "openai",
-            "context_mode": "rag",
-        },
-    )
-
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["success"] is True
-    assert payload["estimated_prompt_tokens"] == 42
-    assert payload["estimate_kind"] == "cached_rag"
-    assert payload["rag_cache_ready"] is True
-    assert payload["live_ontology_retrieval_used"] is True
-    assert payload["provider"] == "openai"
-    assert preview_mock.await_args.kwargs["provider"] == "openai"
-    assert preview_mock.await_args.kwargs["ontology_ref"] == {
-        "repo": "HisQu/Ontology-Development",
-        "ref_type": "tag",
-        "ref_name": "feature_foo_v1.2.3",
-        "base_ref_name": "feature/foo",
-        "commit_sha": "a" * 40,
-        "file_path": ONTOLOGY_TTL_PROCESSED,
-        "ttl_sha256": ttl_sha256("RAG_TTL"),
-        "ontology_family_id": "HisQu/Ontology-Development",
-    }
-    assert list(ontology_preview.PROMPT_PREVIEW_CACHE.values()) == [
-        {
-            "system_prompt": "SYS",
-            "instruction_prompt": "INSTR",
-            "reference_ontology_ttl": "RAG_TTL",
-            "estimate_kind": "cached_rag",
-        }
-    ]
-
-
 def test_workspace_diagnostics_returns_branch_scoped_haiu_paths(monkeypatch):
     async def _fake_resolve_branch_context(branch):
         assert branch == "feature_foo"
@@ -381,254 +290,10 @@ def test_workspace_diagnostics_returns_branch_scoped_haiu_paths(monkeypatch):
     assert captured["ontology_ttl"] == "RAG_TTL"
 
 
-def test_generate_fails_when_ontology_identity_cannot_be_resolved(monkeypatch):
-    async def _fake_resolve_branch_context(branch):
-        assert branch == "feature_foo"
-        return SimpleNamespace(
-            branch_slug="feature_foo",
-            github_branch="feature/foo",
-        )
-
-    async def _noop(*args, **kwargs):
-        return None
-
-    async def _fake_ensure_absent(*args, **kwargs):
-        return None
-
-    async def _fail_identity(*args, **kwargs):
-        raise ValueError("no ontology")
-
-    monkeypatch.setattr(
-        ontology_routes.branch_storage,
-        "resolve_branch_context",
-        _fake_resolve_branch_context,
-    )
-    monkeypatch.setattr(
-        ontology_routes,
-        "validate_regest_and_optional_annotation",
-        _noop,
-    )
-    monkeypatch.setattr(ontology_routes, "ensure_ontology_absent", _fake_ensure_absent)
-    monkeypatch.setattr(
-        ontology_identity,
-        "resolve_tag_ontology_identity",
-        _fail_identity,
-    )
-
-    response = _build_test_client().post(
-        "/api/ontology/generate",
-        json={
-            "regest_id": "10300011",
-            "version": "1.0.0",
-            "branch": "feature_foo",
-            "ontology_version": "1.2.3",
-            "user_input": "Generate",
-            "model_name": "gpt-5-mini",
-            "provider": "openai",
-            "context_mode": "rag",
-        },
-    )
-
-    assert response.status_code == 502
-
-
-def test_prompt_preview_keeps_sequential_branch_identities_separate(monkeypatch):
-    async def _fake_resolve_branch_context(branch):
-        return SimpleNamespace(
-            branch_slug=branch,
-            github_branch=branch.replace("_", "/"),
-        )
-
-    calls: list[tuple[str, str]] = []
-
-    async def _fake_preview_ontology_stage1_prompt(**kwargs):
-        ontology_ref = kwargs["ontology_ref"]
-        calls.append((ontology_ref["ref_name"], kwargs["ontology_ttl_string"]))
-        return {
-            "promptTokenReport": {
-                "stage1": {
-                    "requested_total_tokens": len(calls),
-                    "effective_total_tokens": len(calls),
-                }
-            },
-            "stage1PromptAssembly": {
-                "instruction_prompt": ontology_ref["ref_name"],
-                "reference_ontology_ttl": kwargs["ontology_ttl_string"],
-                "estimate_kind": "cached_rag",
-            },
-        }
-
-    monkeypatch.setattr(
-        ontology_routes.branch_storage,
-        "resolve_branch_context",
-        _fake_resolve_branch_context,
-    )
-    monkeypatch.setattr(
-        ontology_identity,
-        "_get_file_from_ref",
-        lambda *args, ref_name, **kwargs: ("TTL::" + "::".join(ref_name.rsplit("_v", 1)), "a" * 40, "b" * 40),
-    )
-    monkeypatch.setattr(
-        nlp_ont_pipeline,
-        "preview_ontology_stage1_prompt",
-        _fake_preview_ontology_stage1_prompt,
-    )
-    ontology_preview.PROMPT_PREVIEW_CACHE.clear()
-    ontology_preview.PROMPT_PREVIEW_INFLIGHT.clear()
-    client = _build_test_client()
-
-    base_payload = {
-        "regest_id": "10300011",
-        "ontology_version": "1.2.3",
-        "user_input": "test input",
-        "model_name": "gpt-5-mini",
-        "provider": "openai",
-        "context_mode": "rag",
-    }
-    for branch in ("feature_a", "feature_b", "feature_a"):
-        response = client.post(
-            "/api/ontology/prompt-preview",
-            json={**base_payload, "branch": branch},
-        )
-        assert response.status_code == 200
-        assert response.json()["success"] is True
-
-    assert calls == [
-        ("feature_a_v1.2.3", "TTL::feature_a::1.2.3"),
-        ("feature_b_v1.2.3", "TTL::feature_b::1.2.3"),
-        ("feature_a_v1.2.3", "TTL::feature_a::1.2.3"),
-    ]
-
-
-def test_prompt_preview_handles_concurrent_branch_requests(monkeypatch):
-    async def _fake_resolve_branch_context(branch):
-        return SimpleNamespace(
-            branch_slug=branch,
-            github_branch=branch.replace("_", "/"),
-        )
-
-    calls: list[str] = []
-
-    async def _fake_preview_ontology_stage1_prompt(**kwargs):
-        await asyncio.sleep(0.01)
-        ref_name = kwargs["ontology_ref"]["ref_name"]
-        calls.append(ref_name)
-        token_total = 101 if ref_name.startswith("feature_a") else 202
-        return {
-            "promptTokenReport": {
-                "stage1": {
-                    "requested_total_tokens": token_total,
-                    "effective_total_tokens": token_total,
-                }
-            },
-            "stage1PromptAssembly": {
-                "instruction_prompt": ref_name,
-                "reference_ontology_ttl": kwargs["ontology_ttl_string"],
-                "estimate_kind": "cached_rag",
-            },
-        }
-
-    monkeypatch.setattr(
-        ontology_routes.branch_storage,
-        "resolve_branch_context",
-        _fake_resolve_branch_context,
-    )
-    monkeypatch.setattr(
-        ontology_identity,
-        "_get_file_from_ref",
-        lambda *args, ref_name, **kwargs: ("TTL::" + "::".join(ref_name.rsplit("_v", 1)), "a" * 40, "b" * 40),
-    )
-    monkeypatch.setattr(
-        nlp_ont_pipeline,
-        "preview_ontology_stage1_prompt",
-        _fake_preview_ontology_stage1_prompt,
-    )
-    ontology_preview.PROMPT_PREVIEW_CACHE.clear()
-    ontology_preview.PROMPT_PREVIEW_INFLIGHT.clear()
-
-    def _post(branch: str) -> dict:
-        client = _build_test_client()
-        response = client.post(
-            "/api/ontology/prompt-preview",
-            json={
-                "regest_id": "10300011",
-                "branch": branch,
-                "ontology_version": "1.2.3",
-                "user_input": "test input",
-                "model_name": "gpt-5-mini",
-                "provider": "openai",
-                "context_mode": "rag",
-            },
-        )
-        assert response.status_code == 200
-        return response.json()
-
-    with ThreadPoolExecutor(max_workers=2) as executor:
-        results = list(executor.map(_post, ["feature_a", "feature_b"]))
-
-    assert sorted(result["estimated_prompt_tokens"] for result in results) == [
-        101,
-        202,
-    ]
-    assert sorted(calls) == ["feature_a_v1.2.3", "feature_b_v1.2.3"]
-
-
-def test_await_prompt_preview_assembly_uses_cached_value():
-    ontology_preview.PROMPT_PREVIEW_CACHE.clear()
-    ontology_preview.PROMPT_PREVIEW_INFLIGHT.clear()
-    ontology_preview.store_prompt_preview_assembly(
-        "cache-key",
-        {
-            "instruction_prompt": "INSTR",
-            "reference_ontology_ttl": "RAG_TTL",
-            "estimate_kind": "cached_rag",
-        },
-    )
-
-    result = asyncio.run(
-        ontology_preview.await_prompt_preview_assembly("cache-key")
-    )
-
-    assert result == {
-        "instruction_prompt": "INSTR",
-        "reference_ontology_ttl": "RAG_TTL",
-        "estimate_kind": "cached_rag",
-    }
-    assert "cache-key" not in ontology_preview.PROMPT_PREVIEW_CACHE
-
-
-def test_await_prompt_preview_assembly_uses_inflight_value():
-    async def _run():
-        ontology_preview.PROMPT_PREVIEW_CACHE.clear()
-        ontology_preview.PROMPT_PREVIEW_INFLIGHT.clear()
-        task = asyncio.create_task(
-            asyncio.sleep(
-                0,
-                result={
-                    "stage1PromptAssembly": {
-                        "instruction_prompt": "INSTR",
-                        "reference_ontology_ttl": "RAG_TTL",
-                        "estimate_kind": "cached_rag",
-                    }
-                },
-            )
-        )
-        ontology_preview.PROMPT_PREVIEW_INFLIGHT["cache-key"] = task
-        return await ontology_preview.await_prompt_preview_assembly("cache-key")
-
-    assert asyncio.run(_run()) == {
-        "instruction_prompt": "INSTR",
-        "reference_ontology_ttl": "RAG_TTL",
-        "estimate_kind": "cached_rag",
-    }
-
-
 def _branch(**kwargs):
     data = {
-        "branch_slug": "main",
-        "branch_name": "Main",
-        "github_branch": "main",
-        "latest_version": "1.0.0",
+        "branch_slug": "main", "branch_name": "Main",
+        "github_branch": "main", "latest_version": "1.0.0",
     }
     data.update(kwargs)
     return SimpleNamespace(model_dump=lambda: data)

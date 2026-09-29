@@ -41,7 +41,7 @@ links refer to the pinned local workspace layout.
 - [annotation_guidelines.py](../src/datamodel_workflow/annotation_guidelines.py) — Guideline loading.
 - [ontology_preview.py](../src/datamodel_workflow/services/ontology_preview.py) — Preview assembly to replace.
 - [cli.py](../src/datamodel_workflow/cli.py) — Temporary stage/dry-run CLI.
-- [defaultPrompts.ts](../frontend/src/config/defaultPrompts.ts) — Existing frontend prompt defaults.
+- [prompt sets](../src/datamodel_workflow/generation/prompt_sets) — Installed versioned prompt inputs; the former frontend prompt defaults were retired with direct generation.
 - [test_annotation_spans.py](../tests/generation/test_annotation_spans.py) — Span behavior.
 - [annotationSpans.ts](../frontend/src/utils/annotationSpans.ts) — Browser offset boundary.
 

@@ -215,51 +215,6 @@ class OntologyBranchImportRequest(BaseModel):
         return self
 
 
-class OntologyGenerateRequest(OntologyContextIdentityRequest, GenerationModelRequest):
-    regest_id: str
-    version: str
-    annotation_version: Optional[str] = None
-    user_input: str
-    min_example_version: Optional[str] = "1.0.0"
-    model_name: str = DEFAULT_ONTOLOGY_MODEL_NAME
-    context_mode: Literal["rag", "full_ontology"] = "rag"
-    use_only_existing_ontology_terms: Optional[bool] = False
-    allow_text_interpretation: Optional[bool] = False
-    include_annotations: bool = True
-
-    @field_validator("annotation_version", mode="before")
-    @classmethod
-    def _normalize_annotation_version(cls, value):
-        if value is None:
-            return None
-        if isinstance(value, str):
-            normalized = value.strip()
-            return normalized or None
-        if isinstance(value, dict):
-            nested = value.get("version")
-            if nested is None:
-                return None
-            normalized = str(nested).strip()
-            return normalized or None
-        normalized = str(value).strip()
-        return normalized or None
-
-    @field_validator("include_annotations", mode="before")
-    @classmethod
-    def _normalize_include_annotations(cls, value):
-        if value is None:
-            return True
-        if isinstance(value, bool):
-            return value
-        if isinstance(value, str):
-            normalized = value.strip().lower()
-            if normalized in {"1", "true", "yes", "on"}:
-                return True
-            if normalized in {"0", "false", "no", "off", ""}:
-                return False
-        return bool(value)
-
-
 class OntologyPromptPreviewRequest(OntologyContextIdentityRequest, GenerationModelRequest):
     regest_id: str
     user_input: str

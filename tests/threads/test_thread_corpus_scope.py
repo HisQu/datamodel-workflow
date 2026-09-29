@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from fastapi import FastAPI, Header
@@ -69,12 +69,16 @@ async def test_revoked_reader_cannot_replay_thread_or_batch_before_service_io():
 @pytest.mark.asyncio
 async def test_granted_owner_reaches_thread_service_and_default_policy_preserves_access():
     seen: list[ThreadScope] = []
+    seen_types: list[Literal["cq_decision"] | None] = []
 
     class Repository:
         async def items_for(self, _thread_id: str, owner: ThreadScope, *,
-                            after_sequence: int, limit: int) -> list[dict[str, Any]]:
+                            after_sequence: int, limit: int,
+                            item_type: Literal["cq_decision"] | None = None
+                            ) -> list[dict[str, Any]]:
             assert after_sequence == 0 and limit == 100
             seen.append(owner)
+            seen_types.append(item_type)
             return []
 
     class Service:
@@ -102,7 +106,10 @@ async def test_granted_owner_reaches_thread_service_and_default_policy_preserves
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get("/api/threads/t/items")
         assert response.status_code == 200 and response.json() == []
-        assert seen == [ThreadScope(project_id="rg", owner_id="allowed")]
+        filtered = await client.get("/api/threads/t/items?type=cq_decision")
+        assert filtered.status_code == 200 and filtered.json() == []
+        assert seen == [ThreadScope(project_id="rg", owner_id="allowed")] * 2
+        assert seen_types == [None, "cq_decision"]
 
     app_without_policy = FastAPI()
     app_without_policy.dependency_overrides[get_authorized_user] = identity
@@ -115,3 +122,4 @@ async def test_granted_owner_reaches_thread_service_and_default_policy_preserves
         response = await client.get("/api/threads/t/items", headers={"x-owner": "other"})
         assert response.status_code == 200
         assert seen[-1] == ThreadScope(project_id="rg", owner_id="other")
+        assert seen_types[-1] is None

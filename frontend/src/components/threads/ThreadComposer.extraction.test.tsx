@@ -33,3 +33,15 @@ test("saved model draft handoff keeps source IDs and an editable extraction inte
   fireEvent.click(screen.getByRole("button", { name: "threads.saveIntent" }));
   expect(onSave).toHaveBeenCalledWith(["RG-1", "RG-2"], "Extract source facts", "extraction", modelDraft);
 });
+
+test("a record-prefilled modelling entry keeps the source and saves the datamodel task", () => {
+  const onSave = jest.fn(async () => {});
+  render(<ThreadComposer api={{} as ApiClient} documentId="RG-1" initialTask="datamodel" onSave={onSave}
+    onGenerate={jest.fn(async () => {})} busy={false} generationReady={false} />);
+  expect(screen.getByText("RG-1")).toBeTruthy();
+  expect((screen.getByRole("button", { name: "threads.datamodelDiscussion" }) as HTMLButtonElement)
+    .getAttribute("aria-pressed")).toBe("true");
+  fireEvent.change(screen.getByLabelText("threads.intent"), { target: { value: "Model the petition" } });
+  fireEvent.click(screen.getByRole("button", { name: "threads.saveIntent" }));
+  expect(onSave).toHaveBeenCalledWith(["RG-1"], "Model the petition", "datamodel");
+});

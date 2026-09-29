@@ -4,7 +4,7 @@ from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
-from .ontology_refs import OntologyRef, OntologyVersionIdentity
+from .ontology_refs import OntologyRef
 
 
 class OntologyPrompts(BaseModel):
@@ -27,42 +27,6 @@ class OntologyGeneratedData(BaseModel):
         default_factory=dict,
         alias="ontologyContext",
     )
-
-
-class OntologyGenerationTerminalResult(BaseModel):
-    success: bool
-    message: str
-    data: Optional[OntologyGeneratedData] = None
-    ontology_id: Optional[str] = None
-
-
-class OntologyGenerateStartResponse(BaseModel):
-    success: bool
-    message: str
-    session_id: str
-    ontology_id: str
-    worker_timeout_seconds: int
-    ontology_identity: OntologyVersionIdentity
-    include_annotations: bool
-    use_only_existing_ontology_terms: bool
-    allow_text_interpretation: bool
-    context_mode_requested: Literal["rag", "full_ontology"]
-    context_mode_effective: Literal["rag", "full_ontology"]
-    context_mode_threshold_tokens: int
-    context_mode_estimated_ontology_tokens: int
-    context_mode_context_window_tokens: Optional[int]
-    context_mode_context_window_source: str
-    context_mode_token_count_source: str
-    context_mode_context_exceeded: bool
-    context_mode_show_overflow_warning: bool
-
-
-class OntologyProgressResponse(BaseModel):
-    success: bool
-    step: Optional[str] = None
-    percent: Optional[float] = None
-    result: Optional[OntologyGenerationTerminalResult] = None
-    message: Optional[str] = None
 
 
 class OntologyOPARequestPayload(BaseModel):

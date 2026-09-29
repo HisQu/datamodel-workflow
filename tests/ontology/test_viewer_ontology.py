@@ -220,7 +220,7 @@ def test_build_viewer_model_from_graph_matches_ttl_builder():
 
 
 def test_ontology_router_registers_viewer_endpoint():
-    router = create_ontology_router(schedule_progress_update=lambda *_: None)
+    router = create_ontology_router()
 
     assert any(
         getattr(route, "path", None) == "/api/github_ontology/viewer/{tag}"

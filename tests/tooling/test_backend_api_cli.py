@@ -110,6 +110,23 @@ def test_cli_diagnostics_dispatches_to_api(monkeypatch, capsys):
     assert '"sync_skipped": true' in capsys.readouterr().out
 
 
+def test_cli_progress_still_uses_owner_scoped_session_reader(monkeypatch, capsys):
+    from src.datamodel_workflow import progress_sessions
+
+    async def progress(*, session_id: str, owner_user_id: str):
+        assert (session_id, owner_user_id) == ("e2e-session", "alice")
+        return {"step": "complete", "percent": 1.0, "result": {"success": True}}
+
+    monkeypatch.setattr(progress_sessions, "get_progress", progress)
+
+    exit_code = cli.main([
+        "ontology", "progress", "--session-id", "e2e-session", "--user-id", "alice",
+    ])
+
+    assert exit_code == 0
+    assert '"step": "complete"' in capsys.readouterr().out
+
+
 def test_cli_models_dispatches_to_api(monkeypatch, capsys):
     async def _fake_model_catalog(**kwargs):
         assert kwargs == {"use_case": "ontology", "prefer_live_capabilities": False}

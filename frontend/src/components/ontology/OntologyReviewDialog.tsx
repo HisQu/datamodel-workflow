@@ -3,10 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { apiUrl } from "../../config/api";
 import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
-import {
-  OntologyGeneratedData,
-  ontologyVersionIdentity,
-} from "../../types/ontologyContracts";
+import { ontologyVersionIdentity } from "../../types/ontologyContracts";
 import {
   OntologyMergeConflict,
   OntologyMergeDecisionState,
@@ -42,7 +39,6 @@ interface OntologyReviewDialogProps {
   version: string;
   targetOntologyVersion?: string;
   annotationVersion?: string;
-  generatedData?: OntologyGeneratedData | null;
   onRetry?: () => void;
   onApplied?: (result: OntologyMergePrepareResponse) => void | Promise<void>;
 }
@@ -58,7 +54,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   version,
   targetOntologyVersion,
   annotationVersion,
-  generatedData,
   onRetry,
   onApplied,
 }) => {
@@ -510,8 +505,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       if (!response.success) {
         throw new Error(response.error || t("ontologyReview.retry.deleteFailed"));
       }
-      onRetry?.();
-      onClose();
+      if (onRetry) onRetry();
+      else onClose();
     } catch (error) {
       setSubmitResult({
         success: false,
@@ -543,9 +538,9 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         ontology_version: version,
         target_ontology_version: effectiveTargetVersion,
         annotation_version: annotationVersion,
-        explanation: reviewData?.explanation || generatedData?.explanation || "",
-        tbox: reviewData?.tbox || generatedData?.tbox || "",
-        abox: reviewData?.abox || generatedData?.abox || "",
+        explanation: reviewData?.explanation || "",
+        tbox: reviewData?.tbox || "",
+        abox: reviewData?.abox || "",
       };
       if (format === "json") {
         return formatBodyForDownload(payload, format);
@@ -582,7 +577,6 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     [
       annotationVersion,
       effectiveTargetVersion,
-      generatedData,
       regestId,
       reviewData,
       version,

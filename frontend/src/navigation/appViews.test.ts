@@ -1,4 +1,4 @@
-import { APP_VIEWS, appViewUpdates, annotationBatchViewUpdates, legacyNerGenerateViewUpdates, linkedDocumentViewUpdates, parseAppView, sourceThreadViewUpdates, threadViewUpdates } from "./appViews";
+import { APP_VIEWS, appViewUpdates, annotationBatchViewUpdates, legacyGenerationViewUpdates, linkedDocumentViewUpdates, parseAppView, sourceThreadViewUpdates, threadViewUpdates } from "./appViews";
 
 test("recognizes every view and falls back to the Regest viewer for unknown links", () => {
   expect(APP_VIEWS.map(option => option.view)).toEqual(["regest", "split", "ontology", "threads", "sources"]);
@@ -23,21 +23,33 @@ test("switching views clears incompatible review dialogs without touching record
 
 test("record entry scopes the inbox and explicit thread selection is addressable", () => {
   expect(threadViewUpdates("RG-1", null, true)).toMatchObject({
-    view: "threads", thread_document: "RG-1", thread: null, new_thread: "1",
+    view: "threads", thread_document: "RG-1", thread: null, new_thread: "1", new_thread_task: null,
+  });
+  expect(threadViewUpdates("RG-1", null, true, "datamodel")).toMatchObject({
+    view: "threads", thread_document: "RG-1", thread: null, new_thread: "1", new_thread_task: "datamodel",
   });
   expect(threadViewUpdates(null, "thread-2")).toMatchObject({
-    view: "threads", thread_document: null, thread: "thread-2", new_thread: null,
+    view: "threads", thread_document: null, thread: "thread-2", new_thread: null, new_thread_task: null,
   });
   expect(appViewUpdates("threads")).not.toHaveProperty("thread_document");
 });
 
 test("an old NER Generate bookmark opens the same record annotation composer", () => {
-  expect(legacyNerGenerateViewUpdates("ner-generate", "RG-1")).toMatchObject({
+  expect(legacyGenerationViewUpdates("ner-generate", "RG-1")).toMatchObject({
     view: "threads", thread_document: "RG-1", thread: null, new_thread: "1",
-    dialog: null, ner_version: null,
+    new_thread_task: "annotation", dialog: null, ner_version: null,
   });
-  expect(legacyNerGenerateViewUpdates("ner-review", "RG-1")).toBeNull();
-  expect(legacyNerGenerateViewUpdates("ner-generate", null)).toBeNull();
+  expect(legacyGenerationViewUpdates("ner-review", "RG-1")).toBeNull();
+  expect(legacyGenerationViewUpdates("ner-generate", null)).toBeNull();
+});
+
+test("an old ontology Generate bookmark opens a datamodel composer for the exact record", () => {
+  expect(legacyGenerationViewUpdates("ontology-generate", "RG-1")).toMatchObject({
+    view: "threads", thread_document: "RG-1", thread: null, new_thread: "1",
+    new_thread_task: "datamodel", dialog: null, ontology_version: null,
+  });
+  expect(legacyGenerationViewUpdates("ontology-review", "RG-1")).toBeNull();
+  expect(legacyGenerationViewUpdates("ontology-generate", null)).toBeNull();
 });
 
 test("annotation batch entry opens only the batch controls in the threads view", () => {

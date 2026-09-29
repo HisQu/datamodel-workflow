@@ -25,35 +25,19 @@ def client() -> TestClient:
     app = FastAPI()
     app.include_router(ner.create_ner_router())
     app.include_router(e2e.create_e2e_router(settings=settings))
-    app.include_router(
-        ontology.create_ontology_router(
-            schedule_progress_update=lambda *_: None, settings=settings
-        )
-    )
+    app.include_router(ontology.create_ontology_router(settings=settings))
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "reader"}
     return TestClient(app)
 
 
-CASES = (
-    (
-        "/api/ontology/generate",
-        {
-            "regest_id": "10100003", "version": "1.0.0", "ontology_version": "1.0.0",
-            "user_input": "Extract", "model_name": "test",
-        },
-    ),
-    (
-        "/api/workflow/e2e/run",
-        {
-            "regest_id": "10100003",
-            "annotation": {"model": "test", "guideline_version": "1.0.0"},
-            "ontology": {
-                "version": "1.0.0", "ontology_version": "1.0.0",
-                "user_input": "Extract", "model_name": "test",
-            },
-        },
-    ),
-)
+E2E_REQUEST = {
+    "regest_id": "10100003",
+    "annotation": {"model": "test", "guideline_version": "1.0.0"},
+    "ontology": {
+        "version": "1.0.0", "ontology_version": "1.0.0",
+        "user_input": "Extract", "model_name": "test",
+    },
+}
 
 
 def test_individual_ner_generation_and_progress_are_retired(client):
@@ -61,31 +45,26 @@ def test_individual_ner_generation_and_progress_are_retired(client):
     assert client.get("/api/ner/progress/session-a").status_code == 404
 
 
-@pytest.mark.parametrize("path,base", CASES)
-def test_real_provider_rejected_before_branch_io(client, monkeypatch, path, base):
+def test_real_provider_rejected_before_branch_io(client, monkeypatch):
     branch = AsyncMock()
     monkeypatch.setattr(ontology.branch_storage, "resolve_branch_context", branch)
-    request = dict(base)
-    if path == "/api/ontology/generate":
-        request.update(provider="google", model_name="gemini-2.5-pro")
-    else:
-        request["ontology"] = {
-            **request["ontology"], "provider": "google", "model_name": "gemini-2.5-pro",
-        }
+    request = dict(E2E_REQUEST)
+    request["ontology"] = {
+        **request["ontology"], "provider": "google", "model_name": "gemini-2.5-pro",
+    }
 
-    response = client.post(path, json=request)
+    response = client.post("/api/workflow/e2e/run", json=request)
 
     assert response.status_code == 409
     assert "owned connection" in response.json()["detail"]
     branch.assert_not_awaited()
 
 
-@pytest.mark.parametrize("path,payload", CASES)
-def test_all_test_stages_pass_guard(client, monkeypatch, path, payload):
+def test_all_test_stages_pass_guard(client, monkeypatch):
     branch = AsyncMock(side_effect=HTTPException(418, "mock path reached"))
     monkeypatch.setattr(ontology.branch_storage, "resolve_branch_context", branch)
 
-    response = client.post(path, json=payload)
+    response = client.post("/api/workflow/e2e/run", json=E2E_REQUEST)
 
     assert response.status_code == 418
     branch.assert_awaited_once()
@@ -94,12 +73,12 @@ def test_all_test_stages_pass_guard(client, monkeypatch, path, payload):
 def test_real_annotation_stage_rejected_even_with_mock_ontology(client, monkeypatch):
     branch = AsyncMock()
     monkeypatch.setattr(ontology.branch_storage, "resolve_branch_context", branch)
-    request = dict(CASES[1][1])
+    request = dict(E2E_REQUEST)
     request["annotation"] = {
         "model": "gemini-2.5-pro", "provider": "google", "guideline_version": "1.0.0",
     }
 
-    response = client.post(CASES[1][0], json=request)
+    response = client.post("/api/workflow/e2e/run", json=request)
 
     assert response.status_code == 409
     branch.assert_not_awaited()
@@ -108,13 +87,13 @@ def test_real_annotation_stage_rejected_even_with_mock_ontology(client, monkeypa
 def test_skipped_annotation_stage_does_not_require_mock_provider(client, monkeypatch):
     branch = AsyncMock(side_effect=HTTPException(418, "mock path reached"))
     monkeypatch.setattr(ontology.branch_storage, "resolve_branch_context", branch)
-    request = dict(CASES[1][1])
+    request = dict(E2E_REQUEST)
     request["annotation"] = {
         "model": "gemini-2.5-pro", "provider": "google", "guideline_version": "1.0.0",
     }
     request["ontology"] = {**request["ontology"], "include_annotations": False}
 
-    response = client.post(CASES[1][0], json=request)
+    response = client.post("/api/workflow/e2e/run", json=request)
 
     assert response.status_code == 418
     branch.assert_awaited_once()
