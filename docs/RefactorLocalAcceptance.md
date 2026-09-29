@@ -923,7 +923,49 @@ This browser trial proves correction and revalidation of one model draft, not
 multi-version RDF merge or model publication. Saved annotation download,
 failed-run Retry and exact producing-attempt display have separate focused
 checks; they were not browser steps in this trial. Final broad test counts for
-this working tree are pending.
+the cutover are recorded below.
+
+## Saved model-draft provenance RDF
+
+The maintained browser opened the repaired model draft's owner-only provenance
+download twice. Both canonical N-Triples files had SHA-256
+`ba1a9da96b0e3bc3663b1e075500f59098e16fe7d9ff35d496340e30f8b713b6`;
+the 73 parsed triples connected the original model stage to its plan, human
+revisions 2 and 3 to separate edit activities and their parents, and the fresh
+review to revision 3. Raw source text, prompt text and model RDF were absent.
+The second owner received 404. The completed
+`.local/research-trial/browser-provenance-receipt.json` records both downloads,
+`browserErrors=[]` and unchanged 2/2 scripted provider calls. Two initial
+cookie/login harness mistakes were corrected without generation or database
+changes. Main app/API smoke returned HTTP 200 without an overlay or page error.
+
+To repeat, open an owned saved model draft at its exact revision and download
+provenance twice; parse and compare the `.nt` files, then request the same URL
+as a different owner. The endpoint projects verified persisted attempt, input,
+source, prompt, snapshot, stage, review and human-edit facts into PROV-O; it
+does not parse a model's RDF as provenance or invent an actor for an acceptance
+receipt that records none. Backend checks separately cover old owner audit
+remaining readable after source exclusion while a new edit/use rechecks access.
+This bounded private draft view is not general saved-artifact reuse, public
+accepted-result export or complete FAIR provenance. At `b20b99d`, 43 affected
+offline and 41 affected disposable-service integration tests passed, including
+paused/resumed provenance; changed production files passed Ruff and strict mypy
+(four files). The maintained frontend passed 404 tests across 77 suites,
+TypeScript 5.9 and the production build. These are slice checks, distinct from
+the earlier full NER/OPA cutover runs below.
+
+## NER and OPA execution cutover checks
+
+At local checkpoint `f185d5a`, the exact cutover code passed **1,109 offline
+tests**, **291 disposable Mongo/Fuseki tests with no skips**, and **393 frontend
+tests across 76 suites**, plus TypeScript 5.9, the production build, changed-file
+Ruff and strict mypy on 28 backend files. The clean environment had no NER,
+OPA or HAIU installation. The owned main services were refreshed without a
+Mongo restart; the app deep link returned HTTP 200 with no overlay or uncaught
+page error, the model-draft route was present and unauthenticated access
+returned 401. No paid model call was made. This verifies the modular DMW
+execution/dependency cutover, not remaining historical-data adoption, generic
+project support, accepted/public provenance export, real release or production rollout.
 
 ## Pinned Core module viewer
 
@@ -1122,28 +1164,33 @@ and 375 px without overflow or JavaScript errors. Historian review remains open.
   **Mark reviewed** action does not publish. The publication UI is available only
   when a project publication repository is configured. This local instance has not
   activated real Core publication.
-- WP13 adds durable, bounded annotation and draft-extraction batches on the same
-  queue with atomic child creation and exact frozen inputs. The same batch owner
-  now runs a CQ-only datamodel recipe over a frozen cohort, with separate child
-  review. The older scheduling retry path has been retired; interrupted jobs
-  retain their existing attempt audit.
+- WP13 runs durable annotation, draft-extraction and datamodel recipe cohorts
+  on the same queue with atomic child creation and exact frozen inputs. CQ-only
+  browser review and full NER & OPA starter composition checks have distinct
+  evidence; interrupted children retain their attempt audits.
 - WP14 adds context snapshots and new-thread continuation. Provider-native session
   reuse remains pending GTA adapter support; no token-saving claim is made.
-- WP15 removes the duplicate HTTP cache and blocks legacy release bypasses when the
-  new project contract is enabled. OPA/NER/haiu dependencies still serve active old
-  consumers, so full deletion and production cutover are not complete.
+- WP15 removed the duplicate HTTP cache and blocks legacy release bypasses when
+  the new project contract is enabled. The NER/OPA/haiu executor and dependency
+  cutover passed in a clean environment at `f185d5a`; historical read/review
+  compatibility remains distinct from execution. Production cutover and full
+  semantic capability parity are still open.
+- Saved model drafts now have a private, deterministic PROV-O download tied to
+  exact persisted attempts and human reviews. It does not yet cover every
+  intermediate artifact or publish accepted provenance RDF.
 - WP26 now persists exact source-section revisions, first-read RG baselines and
   correction history behind scoped read/edit policy. The Regest entry hosts a neutral
   correction panel; linked sources can be refreshed explicitly for the next attempt.
-  Legacy generation still uses original `RG_raw`, as the UI notes. Named exact-line
+  Historical Regest results still read original `RG_raw`; new thread generation
+  uses managed source revisions. Named exact-line
   segmentation now retains its parent source revision and recipe version; linguistic
   lemmatization scope remains open. WP27 now preserves upload bytes/provenance and
   supports reviewed bounded activation and reasoned missing-row decisions;
   full original-source capture and human review remain open. WP29 now edits and
   validates composed recipes in-app, including named text blocks, exact material
   references and accepted annotation examples. Scoped managed-corpus search has
-  a maintained-browser receipt and awaits its final offline rerun; additional
-  accepted-example producers, full NER/OPA replacement and broader corpus tool
+  maintained-browser and offline proof; additional accepted-example producers,
+  full semantic capability parity and broader corpus tool
   grants remain open. The read-only CQ display and profile/status/navigation
   refinements are delivered. Versioned
   CQ decisions and independent question proposals are available through
@@ -1235,7 +1282,8 @@ at `48103e2`; [run 36468178245](https://github.com/HisQu/datamodel-workflow/acti
 also passed all jobs at `c7836ec`. The later pushed `098e2f8` run did not pass
 its Windows test job; the `702522f` run then passed all four jobs. The
 [four-job run 36541384238](https://github.com/HisQu/datamodel-workflow/actions/runs/36541384238)
-passed at pushed baseline `798eca9`. The current NER/OPA cutover working tree
-still needs its own pushed-head CI. See the
+passed at pushed baseline `798eca9`. The verified NER/OPA cutover is local
+checkpoint `f185d5a`; the bounded provenance code is at local `b20b99d`.
+Pushed-head CI for this later code remains pending. See the
 [cleanup audit](CleanupAudit-2026-09-24.md)
 for the earlier setup evidence.

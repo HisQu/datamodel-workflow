@@ -8,6 +8,36 @@ and Workpackage9a retain their detailed contracts and acceptance criteria.
 This document groups their unfinished work into usable deliveries. It does not
 create another set of workpackages or claim that existing slices close a package.
 
+**Session handoff (2026-09-29):** the shared checkout is
+`C:\Users\Johannes\Documents\MEPHISTO\datamodel-workflow-refactor` on
+`refactor/datamodel-workflow`. Verified code checkpoint `b20b99d` follows
+NER/OPA cutover `f185d5a` and draft-PROV-O commit `0763032`; subsequent
+documentation commits record this handoff and [local acceptance](RefactorLocalAcceptance.md).
+The owned main UI is at `http://127.0.0.1:3012/app`, with the isolated scripted
+trial at `http://127.0.0.1:3013/app`. The [cutover](RefactorLocalAcceptance.md#ner-and-opa-execution-cutover-checks)
+and [provenance](RefactorLocalAcceptance.md#saved-model-draft-provenance-rdf)
+records give repeatable evidence; the latter made no new provider call (2/2
+scripted calls remained), and neither used paid calls. D2–D7 below remain open.
+The next bounded D2 input task is row 17: reuse existing
+[artifact references](../src/datamodel_workflow/generation/stages/assessments.py),
+[saved-draft verification](../src/datamodel_workflow/threads/modelling_drafts.py),
+CQ/acceptance source authorities and the current recipe resolver for typed
+external inputs; do not add a store or runner. Preserve original producer
+identities in verification/assessment artifact references: a new input alias
+must not rewrite their provenance. Resolve a selected model's plan through the
+same binding owner for execution, human edits, publishing and extraction.
+Check the live checks on [PR #183](https://github.com/HisQu/datamodel-workflow/pull/183)
+before continuing; no secret values belong in this handoff.
+
+The user requested a tidy checkpoint before changing sessions, with the larger
+architecture/sorting audit after functional completion. A read-only size audit
+at pushed checkpoint `798eca9` confirmed **+114,007/-12,136**: roughly 45,000
+production-code additions, 44,000 test additions and 15,000 documentation
+additions. No tracked local secrets, caches, build outputs or runtime logs were
+found in those paths. This is a size inventory, not a completed redundancy audit.
+The later local slice through `b20b99d` was **+3,866/-8,713**; it does not describe
+the whole PR. Keep reviewing ownership and removals during remaining work.
+
 ## Purpose and working rules
 
 DMW must let researchers develop a datamodel with their source material, revise
@@ -45,9 +75,9 @@ Do not restart the architecture or keep every workpackage active at once.
 | Scoped source revisions, corrections, uploads and resumable Mongo capture | [WP26–29 handoff](Workpackage26-29-Continuation.md); complete source preparation, reconciliation and semantic mapping remain open. |
 | Core/import snapshots, examples, ontology context and shared checks | [Architecture contracts](ArchitectureAlignment.md#module-contracts-and-independent-use); annotation and bounded model research-example sharing are software verified, while ranked quality, other example producers and official release acceptance have remaining gates. |
 | Private conversations, frozen attempts, one worker, draft review and recovery | [Thread repository](../src/datamodel_workflow/threads/repository.py), [queue](../src/datamodel_workflow/threads/queue.py); maintain one durable run history. |
-| Saved annotation/CQ/plan/model recipes, palette, preview and graph overview | [WP29](Workpackage29.md); CQ-only, independent ontology artifacts, verification, assessment, durable in-pipeline human stage review, named prompt blocks, exact material references, accepted annotation examples and bounded scoped search are saved and reviewable. Full NER/OPA replacement remains open. |
+| Saved annotation/CQ/plan/model recipes, palette, preview and graph overview | [WP29](Workpackage29.md); CQ-only, independent ontology artifacts, verification, assessment, durable in-pipeline human stage review, named prompt blocks, exact material references, accepted annotation examples and bounded scoped search are saved and reviewable. NER/OPA execution is cut over; full semantic capability parity remains open. |
 | Manual CQ decisions and explicit use in the next attempt | [CQ walkthrough](RefactorLocalAcceptance.md#question-only-workflow): saved initial intent, same-thread drafts and decisions; question-only generation/review uses the same runner. Questions remain unassessed. |
-| Draft extraction, correction, pilot membership and return to modelling | [WP20/21 evidence](workpackage20/Implementation.md); real release, provenance RDF and accepted export remain open. |
+| Draft extraction, correction, pilot membership and return to modelling | [WP20/21 evidence](workpackage20/Implementation.md); private saved-model-draft PROV-O projection has bounded proof, while extraction provenance, real release and accepted export remain open. |
 | Personal encrypted API connections, usage guards and local Claude transport | [WP17](Workpackage17.md), [WP18](Workpackage18.md); do not rebuild existing counters/reservations. Other local adapters, guided setup and deployment acceptance remain open. |
 
 At the starting code baseline `83b9fc5`, 1,026 offline backend, 206 Mongo integration
@@ -64,28 +94,19 @@ package records are supporting evidence rather than additional scheduling author
 | Delivery | User outcome | Current state | Prerequisite |
 | --- | --- | --- | --- |
 | D1 | Complete the existing research loop in the current frontend | **Software verified**: complete deterministic browser journey, reviewed corrections and private-user isolation; historian/live-release acceptance remains separate | Existing foundation |
-| D2 | Compose and revise the full research workflow | **Active**: CQ-only, independent TBox/ABox/SHACL, composed model, deterministic verification, cited AI assessment, durable human stage review, exact prompt material/accepted annotation example composition, same-recipe CQ cohort, scoped managed-corpus search, bounded NER & OPA/CQ & SHACL starter paths, same-thread multi-source CQ merge, one-question pinned-catalogue adaptation, same-owner cross-thread CQ preview, one-primary reviewed model research-example sharing/reuse, published accepted annotation input and the individual annotation and ontology record callers are software verified. General saved-artifact reuse, cross-owner/collaborative CQ sharing, full catalogue/question-set review, other example producers and full NER/OPA replacement remain open | D1 complete; extend the same artifact/continuation contract |
+| D2 | Compose and revise the full research workflow | **Active**: CQ-only, independent TBox/ABox/SHACL, composed model, deterministic verification, cited AI assessment, durable human stage review, exact prompt material/accepted annotation example composition, same-recipe CQ cohort, scoped managed-corpus search, bounded NER & OPA/CQ & SHACL starter paths, same-thread multi-source CQ merge, one-question pinned-catalogue adaptation, same-owner cross-thread CQ preview, one-primary reviewed model research-example sharing/reuse, published accepted annotation input, inline RDF correction and both record callers are software verified. NER/OPA execution and dependency cutover has clean-suite proof. General saved-artifact reuse, historical input adoption, RDF merge, cross-owner/collaborative CQ sharing, full catalogue/question-set review, other example producers and full semantic capability parity remain open | D1 complete; extend the same artifact/continuation contract |
 | D3 | Prepare and integrate a corpus through that workflow | Partial: revisions/imports, reviewed named line segmentation and reasoned missing-row decisions are browser verified; linguistic lemma scope, full-source acceptance and semantic mapping remain | D1 source contract; D2 for integrated mapping stages |
-| D4 | Release, batch-extract and export checked results | Partial drafts/publication; reviewed current-sample CQ expectations remain separate from catalogue and accepted-fixture answers in thread publication. The read-only Core viewer now uses the pinned closure and exact module bytes. The developer-PR checker job, real model review, extraction release and export remain open | D4a model publication can follow D1 immediately; D4b extraction release uses its model receipt and reviewed pilot; D4c export uses the extraction release. D2/D3 required only for newly composed/mapped paths. |
+| D4 | Release, batch-extract and export checked results | Partial drafts/publication; reviewed current-sample CQ expectations remain separate from catalogue and accepted-fixture answers in thread publication. The read-only Core viewer uses the pinned closure and exact module bytes. Owner-only deterministic PROV-O for saved model drafts has bounded browser/test proof. The developer-PR checker job, complete provenance, real model review, extraction release and accepted export remain open | D4a model publication can follow D1 immediately; D4b extraction release uses its model receipt and reviewed pilot; D4c export uses the extraction release. D2/D3 required only for newly composed/mapped paths. |
 | D5 | Connect personal models without developer assistance | Partial API/Claude paths | Existing GTA/DMW boundary; can run alongside D1–D4 |
-| D6 | Finish generic project support and retire replaced code | Partial adapter boundary; final migration/cutover open | Migrate continuously in D1–D5; finish after retained callers have replacements |
+| D6 | Finish generic project support and retire replaced code | NER/OPA/haiu execution and dependency cutover software verified at `f185d5a`; second-project generalization, historical migration/rollback and production acceptance remain open | Migrate continuously in D1–D5; finish after retained callers have replacements |
 | D7 | Use a visual, searchable pipeline research notebook | Compact thread overview only | Proven recipe/artifact/cohort APIs from D2/D4; full canvas remains the final interface slice. Unrelated provider/ResearchSpace acceptance does not block it. |
 
-The previous cohort/viewer slice's latest full offline backend run passed
-**1,134 tests**, with 253 integration tests deselected. Later cache-owner
-fixes passed **85 focused cache/viewer/settings/tooling tests**, strict typing and changed-file
-lint. Its latest full frontend run passed **332 tests
-across 65 files**, TypeScript 5.9 and the production frontend build; a later
-viewer type addition did not change behavior. The full disposable-Mongo/Fuseki
-integration run passed **253 tests with no skips**. Nine local HTTP checker
-cases passed without publication. The current search/access/starter slice then
-passed 259 disposable-Mongo/Fuseki integration tests, 41 late affected Mongo
-tests, 94 affected nonintegration tests, 337 frontend tests across 66 files,
-TypeScript 5.9, production build, changed-file Ruff and affected strict mypy.
-Its broad offline run passed 1,156 tests with one stale starter expectation;
-that assertion was corrected and 19 focused prompt-route tests passed. No
-all-pass full offline rerun is claimed. These are software checks, separate
-from historian and production acceptance.
+Latest verified code: `f185d5a` passed 1,109 offline and 291 disposable
+Mongo/Fuseki tests; `b20b99d` passed 43 affected offline and 41 affected
+integration tests. The provenance UI passed 404 tests across 77 suites,
+TypeScript 5.9 and production build. [Local acceptance](RefactorLocalAcceptance.md)
+retains each browser receipt and historical slice detail. These checks prove
+software behavior, not historian or production acceptance.
 
 D3 source/import work and D5 providers can proceed independently of D2 execution
 changes. D4 exporter development can use exact fixture releases before a real
@@ -104,7 +125,7 @@ an exact fixture release for software proof while real model review is pending.
 ### Next implementation batches
 
 These are bounded changes within the deliveries, not new workpackages. Rows
-1–14 have software evidence for their bounded slices. D2 as a whole
+1–16 have software evidence for their bounded slices. D2 as a whole
 remains open.
 
 | Order | Named change and owner | Completion evidence |
@@ -125,7 +146,7 @@ remains open.
 | 14 | D2 CQ/thread/UI owners: select an exact decision from another datamodel thread owned by the same person as a source for one local CQ decision | **Software verified for this bounded preview slice:** `thread_decision(thread_id,item_id)` resolves one immutable collection and source hash, checks relative ancestry and current grants, and stays within the same owner/project/branch. The explicit picker reuses paginated thread listing and filtered items; the existing transform/store/CAS/lineage save a local unassessed decision. In the maintained browser, one owner reworded the exact HYP donor decision in a separate Bob thread, reopened its provenance, selected it in a pinned recipe preview and left the donor unchanged. A second owner could neither read nor reuse it. The trial made **zero provider calls and no generation attempt**; source/permission tests and frontend checks passed. [Acceptance record](RefactorLocalAcceptance.md#same-owner-cq-decision-from-another-thread). This is not collaborative sharing, a new store, historian approval or the full HYP-001 comparison. |
 | 15 | D2/D6/WP13/WP15 owners: route individual record Ontology Generate into the existing datamodel thread composer | **Software verified for this bounded caller cutover.** The record action opened a source-prefilled datamodel thread, restored its saved recipe after same-tab reload, froze an exact plan/model preview, reviewed the draft and rediscovered it from the record after reload. The trial used 2/2 scripted replies; a cold-entry bug was fixed before any provider call. A final zero-provider probe verified both legacy bookmarks, one-shot URL consumption and Back/Forward behavior; main HTTP/page smoke passed. The direct form, session poller/progress UI, old workflow SSE/ACK and exclusive generation routes are removed; historical review/edit/merge and CLI preview/synchronous E2E remain. [Acceptance record](RefactorLocalAcceptance.md#individual-record-ontology-generate-in-threads). New drafts have no publication authority or legacy ontology-version identity. Full OPA parity, historian acceptance and production cutover remain open. |
 | 16 | D2 source/acceptance/runtime/UI owners: bind an exact accepted annotation for the selected source as a versioned datamodel pipeline input | **Bounded software proof passed:** the maintained browser selected a published annotation for the exact source/snapshot/accepted revision/content hash, restored the pinned recipe after reload, previewed and reviewed a datamodel attempt with 2 scripted provider replies and no annotation-generation call. A second authorized owner could reuse the published content while the producer's private thread remained denied. The normal `annotations` input port, current source access and frozen attempt identity remain the boundary; few-shot examples are separate. [Acceptance record](RefactorLocalAcceptance.md#accepted-source-annotation-in-a-datamodel-attempt). General saved-artifact reuse, historical annotation adoption, real historian acceptance and full NER/OPA cutover remain open. |
-| 17 | D2 generation/thread/source owners: start a compatible workflow from any selected saved intermediate artifact | **Pending, not implemented:** extend the existing recipe resolver with typed external input aliases and exact selected identities from existing checkpoints, drafts, decisions, accepted slots or reviews. Resolve and freeze revision/content hashes and source/access evidence; validate each stage port and restrict provisional/failed outputs to explicit correction or evidence use. Persist actual artifact, model and human event identities/times needed for deterministic lineage projection; do not ask a model to invent provenance. Prove same-owner and authorized cross-owner selection, changed/revoked source rejection, immutable earlier attempts and review/approval separation across materially different artifact kinds. Do not add a second artifact store or runner. |
+| 17 | D2 generation/thread/source owners: start a compatible workflow from any selected saved intermediate artifact | **Pending, not implemented:** extend the existing recipe resolver with typed external input aliases and exact selected identities from existing checkpoints, drafts, decisions, accepted slots or reviews. Resolve and freeze revision/content hashes and source/access evidence; validate each stage port and restrict provisional/failed outputs to explicit correction or evidence use. Preserve actual artifact, model and human event identities/times for deterministic lineage; the bounded private model-draft RDF view below does not implement this input selection. Prove same-owner and authorized cross-owner selection, changed/revoked source rejection, immutable earlier attempts and review/approval separation across materially different artifact kinds. Do not add a second artifact store or runner. |
 
 D3 and D5 tasks may run beside these when they do not edit the same contract.
 Before starting a later delivery, split its steps to this same size, with a named
@@ -326,7 +347,7 @@ multi-output execution needs explicit selected outputs and review semantics.
    frozen, with no new provider call. Focused checks cover failed datamodel
    Retry, saved annotation download and exact producing-attempt display; these
    were not steps in that browser trial. Multi-version model RDF merge and its
-   conflict semantics remain open; final broad checks are pending. Historical
+   conflict semantics remain open; the cutover's broad checks passed. Historical
    review/edit/merge dialogs are
    transitional consumers, not a modal layout to preserve. Verify each purpose
    through its current UI and backend owner before removing another old path;
@@ -452,6 +473,20 @@ applied to a cohort, and exported with an auditable link back to sources and rev
    artifacts, without automatic Core/domain ontology edits or unreviewed new
    `fco_extraction` terms. Authorized public export cannot expose private
    prompts, keys or transcripts.
+
+   **Bounded draft proof:** the owner-only
+   [`GET /api/threads/{thread}/drafts/{draft}/provenance`](../src/datamodel_workflow/routes/thread_modelling.py)
+   projects verified saved attempt/input/source/prompt/snapshot/stage/review and
+   human-revision facts into canonical N-Triples with an exact SHA-256. The
+   [browser trial](RefactorLocalAcceptance.md#saved-model-draft-provenance-rdf)
+   downloaded byte-identical revision-3 graphs, checked plan use, two human
+   derivations and fresh review, denied another owner and made no provider call.
+   Affected offline and integration checks passed. This covers saved
+   modelling/CQ/model-part/report drafts, not every annotation, extraction or
+   CQ-decision artifact. Missing acceptance actors/times are not invented.
+   Historical owner audit remains readable after source exclusion, while new
+   editing/reuse checks current grants. Accepted public RDF publishing, complete
+   FAIR provenance and the extraction release remain open.
 4. Complete released batch policy, correction, acceptance and quality reporting
    through the existing worker/cohort/attempt contracts. Verify the WP21 200-document
    target and controlled rate limits without allocating all work in the browser.
@@ -515,6 +550,12 @@ diagnostic purpose; annotation-only batches are not that replacement. Historical
 record compatibility may remain as read/review adapters, never as a reason to
 retain the old generators. Retire the old executor, imports and dependencies once
 their semantic capabilities have current-path proof, not merely a new entry route.
+
+At `f185d5a`, the cutover's clean environment had no NER/OPA/haiu installation;
+the [offline, disposable-service and frontend checks](RefactorLocalAcceptance.md#ner-and-opa-execution-cutover-checks)
+passed against the exact code, and the refreshed main app passed a read-only
+deep-link/auth smoke. This is the execution/dependency cutover, not D6's
+second-project, migration/rollback or production exit.
 
 **Exit proof:** clean install and all retained frontend/CLI paths run without
 OPA/NER/haiu runtime imports or executors; no caller needs retired progress/session routes;
