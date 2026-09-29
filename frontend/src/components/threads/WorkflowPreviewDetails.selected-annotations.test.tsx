@@ -1,0 +1,31 @@
+import React from "react";
+import { render, screen } from "@testing-library/react";
+import { WorkflowPreview } from "../../threads/types";
+import WorkflowPreviewDetails from "./WorkflowPreviewDetails";
+
+jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string, values?: { revision?: number }) =>
+  values?.revision === undefined ? key : `${key} ${values.revision}` }) }));
+
+test("a prepared model preview identifies its selected accepted annotation and exact provenance", () => {
+  const document = { project_id: "project", corpus_id: "corpus", document_id: "RG-1",
+    revision: "r7", text_sha256: "d".repeat(64) };
+  const preview: WorkflowPreview = {
+    task: "datamodel", prepared_input_sha256: "p".repeat(64),
+    prompt: { source: { commit_sha: "c".repeat(40) }, sha256: "q".repeat(64), set_id: "recipe" },
+    selection: {}, sources: [document], examples: [], example_selection_reason: null,
+    context: { identity_sha256: null, knowledge_mode: "full", interpretation_allowed: false },
+    selected_annotations: [{ source_id: "source-rg-1", document, snapshot_sha256: "s".repeat(64),
+      accepted_revision: 3, content_sha256: "a".repeat(64) }],
+    stages: [{ stage_id: "plan", parser: "plan", depends_on: [], status: "ready",
+      inputs: { annotations: "prepared.annotations" } }],
+  };
+  render(<WorkflowPreviewDetails preview={preview} onClose={jest.fn()} />);
+  expect(screen.getByText("threads.selectedAnnotations")).toBeTruthy();
+  expect(screen.getByText(/RG-1 · r7 · threads.workflowAcceptedRevision 3/)).toBeTruthy();
+  const exact = screen.getByText(/threads.selectedAnnotationContent/).closest("details");
+  expect(exact?.open).toBe(false);
+  expect(exact?.textContent).toContain("source-rg-1");
+  expect(exact?.textContent).toContain("s".repeat(64));
+  expect(exact?.textContent).toContain("a".repeat(64));
+  expect(screen.getByText(/annotations ← prepared.annotations/)).toBeTruthy();
+});

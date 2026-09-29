@@ -853,8 +853,8 @@ interruptions did not consume scripted replies. To repeat the workflow, open
 an authorized ontology record, choose **Generate in thread**, confirm the source in the
 inline composer, save and preview a datamodel recipe, run scripted plan/model
 replies, review the draft, and reload the record's thread list. Historical
-ontology review/edit/merge and synchronous CLI/E2E diagnostics are separate
-retained paths; this fixture had no legacy ontology version, so the browser did
+ontology review/edit/merge remained separate at this caller trial; this fixture
+had no legacy ontology version, so the browser did
 not exercise historical review/edit/merge. Focused tests cover retained Retry.
 This trial does not prove equivalence of every old dialog control, accepted
 historical annotation selection, full OPA parity or release.
@@ -879,6 +879,51 @@ check passed. An exploratory strict mypy run across five legacy files still
 fails on existing diagnostics; baseline comparison found no introduced
 normalized file/error diagnostics. This bounded evidence does not close
 repository-wide typing or production acceptance.
+
+## Accepted source annotation in a datamodel attempt
+
+In the maintained-browser fictional Alice trial, the owner selected an exact
+published annotation for the same managed source as a datamodel input. The
+preview froze its source revision, snapshot hash, accepted revision and content
+hash; the pinned recipe survived a same-tab reload. A plan/model attempt used
+two scripted replies, produced a reviewed draft and was rediscovered from the
+record. It made **no annotation-generation call**. The completed
+`.local/research-trial/browser-accepted-annotation-receipt.json` records the
+exact selection and `providerCalls=2`. A second authorized owner could preview
+the published annotation but was denied the private producer thread. No paid
+provider call or browser page error was recorded.
+
+To repeat, accept an annotation for a visible source, create a datamodel thread
+for that exact source, choose the published annotation as an input, preview the
+frozen recipe and source identity, run and review the model, then reload and
+reopen the thread. In a second authorized account, check public accepted reuse
+and private producer denial separately. This proves one typed accepted-input
+path, not arbitrary saved-artifact inputs, historical version adoption or
+publication authority.
+
+## Inline model RDF correction and review
+
+The maintained browser continued the same fictional model thread from its
+accepted draft into the inline RDF editor. Saving `not Turtle` produced a new
+revision with one real checker issue and `needs_input`; reload preserved the
+blocked review state. Repaired Turtle produced another revision with
+`needs_review`, then a fresh review accepted it. The original provider draft
+remained unchanged. Each human revision retained its exact parent, editor,
+hash and checker evidence; the attempt, transcript, usage and frozen
+input/prompt hashes did not change. The completed
+`.local/research-trial/browser-manual-model-edit-receipt.json` records the
+invalid and repaired output hashes, `providerCallsBefore=2`,
+`providerCallsAfter=2` and no browser page errors. Both replies were scripted;
+there were no paid calls.
+
+To repeat, review a generated model draft, continue into inline correction,
+save invalid Turtle and confirm review is blocked after reload. Repair the RDF,
+confirm it returns to `needs_review`, then make a fresh human review decision.
+This browser trial proves correction and revalidation of one model draft, not
+multi-version RDF merge or model publication. Saved annotation download,
+failed-run Retry and exact producing-attempt display have separate focused
+checks; they were not browser steps in this trial. Final broad test counts for
+this working tree are pending.
 
 ## Pinned Core module viewer
 
@@ -1188,8 +1233,9 @@ GitHub automatically. The GitHub App setup was verified by the earlier
 [four-job CI run](https://github.com/HisQu/datamodel-workflow/actions/runs/36013429362)
 at `48103e2`; [run 36468178245](https://github.com/HisQu/datamodel-workflow/actions/runs/36468178245)
 also passed all jobs at `c7836ec`. The later pushed `098e2f8` run did not pass
-its Windows test job; the `702522f` run then passed all four jobs. The current
-multi-source CQ working tree still needs
-its own pushed-head CI. See the
+its Windows test job; the `702522f` run then passed all four jobs. The
+[four-job run 36541384238](https://github.com/HisQu/datamodel-workflow/actions/runs/36541384238)
+passed at pushed baseline `798eca9`. The current NER/OPA cutover working tree
+still needs its own pushed-head CI. See the
 [cleanup audit](CleanupAudit-2026-09-24.md)
 for the earlier setup evidence.

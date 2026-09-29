@@ -1,15 +1,14 @@
-"""Prepare a local reviewer and smoke-check the retained localhost diagnostics.
+"""Read-only checks for the disposable local application and installed workflow.
 
-Setup writes only to its fixed local Mongo database. Verification checks the
-catalogue, Core, frontend and synchronous legacy E2E path on a copied regest.
-Current annotation-thread acceptance uses scripts.research_trial instead.
+The authenticated, generated-output journey lives in scripts.research_trial.
+This helper only checks the local services, model catalogue, installed stage
+catalogue, and Core preview; it never creates records or runs a provider.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import secrets
 import sys
 
 from pymongo import MongoClient
@@ -22,20 +21,15 @@ except ImportError:
     from local_wp2 import API, UI, LOCAL_MONGO_DB, LOCAL_MONGO_URI, ROOT
     from verify_wp2_local import request, require, verify_core_preview
 
-RUNTIME = ROOT / ".local" / "wp3"
-LOGIN = RUNTIME / "login.json"
-SOURCE_REGEST_ID = "10100002"
-TEST_REGEST_ID = "99990001"
-E2E_TEST_VERSION = "9.9.9002"
+LOGIN = ROOT / ".local" / "wp3" / "login.json"
 
 
 def local_database():
+    """Return only the fixed disposable database for the corpus check helper."""
     require(
-        API == "http://127.0.0.1:8012"
-        and UI == "http://127.0.0.1:3012"
-        and LOCAL_MONGO_URI == "mongodb://127.0.0.1:27027"
+        LOCAL_MONGO_URI == "mongodb://127.0.0.1:27027"
         and LOCAL_MONGO_DB == "dmw_refactor_wp2",
-        "WP3 setup requires the fixed WP2 localhost instance.",
+        "WP3 helper requires the fixed WP2 localhost database.",
     )
     client = MongoClient(LOCAL_MONGO_URI, serverSelectionTimeoutMS=3000)
     client.admin.command("ping")
@@ -54,61 +48,7 @@ def credentials() -> dict[str, str]:
     return value
 
 
-def setup(session: requests.Session) -> None:
-    """Idempotently create the isolated editor and one clearly copied local raw record."""
-    RUNTIME.mkdir(parents=True, exist_ok=True)
-    if not LOGIN.exists():
-        with LOGIN.open("x", encoding="utf-8") as stream:
-            json.dump({
-                "username": "wp3-reviewer", "email": "wp3-reviewer@example.com",
-                "password": secrets.token_urlsafe(24),
-            }, stream, indent=2)
-    account = credentials()
-    client, database = local_database()
-    try:
-        registration = session.post(
-            API + "/auth/register", json=account, timeout=30, allow_redirects=False,
-        )
-        require(registration.status_code in (200, 409),
-                f"Local reviewer registration returned HTTP {registration.status_code}.")
-        request(session, "POST", "/auth/login", json={
-            "login": account["username"], "password": account["password"],
-        })
-        user = database["users"].find_one({"username_lc": "wp3-reviewer"})
-        require(
-            bool(user) and user.get("email_lc") == "wp3-reviewer@example.com",
-            "The local reviewer name belongs to a different account.",
-        )
-        if user.get("permission_level") != 1:
-            database["users"].update_one(
-                {"_id": user["_id"], "username_lc": "wp3-reviewer"},
-                {"$set": {"permission_level": 1}},
-            )
-        raw = database["RG_raw"]
-        existing = raw.find_one({"id": TEST_REGEST_ID})
-        if existing is None:
-            source = raw.find_one({"id": SOURCE_REGEST_ID})
-            require(bool(source), "The local WP2 raw sample 10100002 is unavailable.")
-            copied = dict(source)
-            copied.pop("_id", None)
-            copied["id"] = TEST_REGEST_ID
-            copied["wp3_local_provenance"] = {
-                "source_regest_id": SOURCE_REGEST_ID,
-                "purpose": "WP3 local diagnostics on a copied record",
-            }
-            raw.insert_one(copied)
-        else:
-            require(
-                existing.get("wp3_local_provenance", {}).get("source_regest_id")
-                == SOURCE_REGEST_ID,
-                "Dedicated WP3 regest ID is occupied by a different local record.",
-            )
-    finally:
-        client.close()
-    print(f"Local WP3 reviewer and copied regest {TEST_REGEST_ID} are ready.")
-
-
-def login(session: requests.Session) -> dict:
+def login(session: requests.Session) -> None:
     account = credentials()
     token = request(session, "POST", "/auth/login", json={
         "login": account["username"], "password": account["password"],
@@ -117,7 +57,6 @@ def login(session: requests.Session) -> dict:
     user = request(session, "GET", "/auth/me")
     require(user.get("username") == "wp3-reviewer" and user.get("permission_level") == 1,
             "Expected the dedicated local editor account with permission level 1.")
-    return user
 
 
 def verify_catalogue(session: requests.Session) -> None:
@@ -128,59 +67,18 @@ def verify_catalogue(session: requests.Session) -> None:
         require(all(entry.get("provider") and entry.get("provider_model_id")
                     and entry.get("input_name") == entry.get("provider_model_id")
                     for entry in entries), f"The {use_case} catalogue lost explicit pairs.")
-        require(all(entry.get("display_name") == entry["provider_model_id"].removeprefix("models/")
-                    for entry in entries if entry["provider"] == "google"),
-                f"The {use_case} Google display labels still contain a resource prefix.")
         require(len({(entry["provider"], entry["provider_model_id"]) for entry in entries})
                 == len(entries), f"The {use_case} catalogue has duplicate provider/model pairs.")
-        require(any(entry["provider"] == "test" and entry["provider_model_id"] == "test"
-                    for entry in entries), f"The {use_case} test mode is unavailable.")
         require(catalog.get("default_provider"), f"The {use_case} default provider is absent.")
 
 
-def verify_e2e_test_mode(session: requests.Session) -> None:
-    client, database = local_database()
-    try:
-        existing = database["ontologies__main"].find_one({
-            "regest_id": TEST_REGEST_ID, "version": E2E_TEST_VERSION,
-        })
-    finally:
-        client.close()
-    if existing is None:
-        tags = request(session, "GET", "/api/github_ontology/tags", params={"branch": "main"})
-        available = tags.get("tags") or []
-        require(bool(available), "No local-app ontology tag is available for test mode.")
-        source_version = str(available[0]["name"]).removeprefix("v")
-        result = request(session, "POST", "/api/workflow/e2e/run", json={
-            "regest_id": TEST_REGEST_ID, "branch": "main",
-            "annotation": {
-                "model": "test", "provider": "test",
-                "guideline_version": E2E_TEST_VERSION,
-            },
-            "ontology": {
-                "version": E2E_TEST_VERSION,
-                "ontology_version": source_version,
-                "user_input": "Local test mode ontology review",
-                "model_name": "test", "provider": "test",
-                "include_annotations": True,
-            },
-            "persist_debug_output": False,
-            "existing_data_policy": "reuse",
-        })
-        require(result.get("success") is True, "E2E test mode did not complete.")
-    client, database = local_database()
-    try:
-        annotation = database["annotations__main"].find_one({
-            "regest_id": TEST_REGEST_ID, "version": E2E_TEST_VERSION,
-        })
-        ontology = database["ontologies__main"].find_one({
-            "regest_id": TEST_REGEST_ID, "version": E2E_TEST_VERSION,
-        })
-        require(bool(annotation and ontology), "E2E test mode did not persist both local results.")
-        require(bool(ontology.get("tbox") and ontology.get("abox")),
-                "E2E mock ontology is empty.")
-    finally:
-        client.close()
+def verify_stage_catalogue(session: requests.Session) -> None:
+    catalog = request(session, "GET", "/api/prompt-sets/stage-types",
+                      params={"task": "datamodel"})
+    items = catalog.get("items", [])
+    require(bool(items), "The installed datamodel stage catalogue is empty.")
+    require(any(item.get("type") == "model" for item in items),
+            "The installed datamodel stage catalogue has no model stage.")
 
 
 def verify_frontend_routes(session: requests.Session) -> None:
@@ -194,28 +92,25 @@ def verify_frontend_routes(session: requests.Session) -> None:
 
 
 def verify(session: requests.Session) -> None:
+    require(API == "http://127.0.0.1:8012" and UI == "http://127.0.0.1:3012",
+            "WP3 verification requires the fixed disposable local application.")
     verify_frontend_routes(session)
     login(session)
     verify_catalogue(session)
+    verify_stage_catalogue(session)
     verify_core_preview(session)
-    request(session, "GET", "/api/regest/10100002", params={
-        "branch": "main", "regest_type": "raw",
-    })
-    verify_e2e_test_mode(session)
-    print("WP3 local catalogue, Core, frontend and legacy E2E diagnostics passed.")
+    print("WP3 local catalogue, Core, stage, and frontend diagnostics passed.")
+    print("For a generated-output journey, use scripts.research_trial.")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("setup", "verify"))
-    args = parser.parse_args()
+    parser.add_argument("command", nargs="?", choices=("verify",), default="verify")
+    parser.parse_args()
     try:
         with requests.Session() as session:
             session.trust_env = False
-            if args.command == "setup":
-                setup(session)
-            else:
-                verify(session)
+            verify(session)
         return 0
     except (RuntimeError, OSError, ValueError, KeyError, requests.RequestException) as error:
         print(f"WP3 local check failed: {error}", file=sys.stderr)

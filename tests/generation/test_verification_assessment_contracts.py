@@ -128,8 +128,10 @@ def test_assessment_citations_need_exact_bound_string_and_no_approval_field() ->
     assert selected.producer_id == "prepared.cqs"
     with pytest.raises(ValueError, match="artifact producer"):
         artifact_ref("other.source", "cqs", artifact)
-    with pytest.raises(ValueError, match="selected CQ decisions"):
+    with pytest.raises(ValueError, match="can only produce cqs"):
         artifact_ref("prepared.cqs", "abox", artifact)
+    with pytest.raises(ValueError, match="can only produce annotations"):
+        artifact_ref("prepared.annotations", "cqs", artifact)
     rejected, errors = parse_assessment(json.dumps({
         "summary": "Approved", "findings": [], "approved": True,
     }))

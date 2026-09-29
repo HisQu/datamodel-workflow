@@ -1,7 +1,9 @@
-# DMW Refactor Plan (Draft v5, 2026-09-18)
+# DMW Refactor Plan (living intent, updated 2026-09-29)
 
-Status: draft for discussion. Comment by ID (`G3`, `C4`, `D7`, `WP5`).
-Supersedes `docs/dmw_backend_api_cli_plan.md` once agreed.
+Status: living product intent; open decisions remain for discussion by ID (`G3`,
+`C4`, `D7`, `WP5`). Current delivery evidence is in the
+[completion ledger](RefactorCompletionPlan.md); the
+[CLI guide](dmw_backend_api_cli_plan.md) documents the implemented commands.
 
 **Completion replanning (2026-09-28).** The
 [Refactor completion plan](RefactorCompletionPlan.md) is the single current order
@@ -575,6 +577,18 @@ structured data; deterministic cleaning/mapping does not need an LLM. Prompt edi
 pipeline editing and source editing have independent version identities with explicit
 derivation links. Do not build a second scheduler, DSL or provider-specific recipe engine.
 
+Any compatible saved intermediate result can be explicitly selected to start a later
+workflow, not just annotations or CQs. A recipe declares its external input aliases and
+typed output kinds; a run selects exact existing checkpoint, draft, decision, accepted
+slot or review revisions with content hashes. The server resolves the typed payload,
+checks source visibility and permission for the new use, and freezes the selected
+identities with the prepared attempt. Constructive stages require valid inputs;
+provisional or failed outputs may enter explicit correction/evidence ports only. Reuse
+never turns a prior review into acceptance, model publication or extraction release.
+This extends the existing stores and resolver, without an artifact store or execution
+engine. The first accepted-annotation binding is a bounded instance, not completion of
+this general contract.
+
 The installed stage catalogue must grow beyond the first annotation/plan/model subset:
 CQ generation/revision, annotation, planning/reasoning ahead, TBox and ABox proposals
 together or separately, SHACL proposals, human and AI review, and deterministic
@@ -702,6 +716,24 @@ Every accepted result must be traceable to:
 - prompt set version
 - provider and model, time, thread
 - review outcome: auto-accepted, sampled, or edited
+
+The lineage of reused intermediate results must also be queryable in RDF with stable
+revision entities and derivation links: exact input artifact, source and ontology
+snapshot, prompt revision, producing model activity, and human review or correction
+activity. Map the existing protected run history into `fco_extraction`/PROV-O
+relations such as `used`, `wasGeneratedBy`, `wasDerivedFrom` and `wasRevisionOf`;
+the RDF projection is not a second history store. Software must generate those
+triples symbolically and deterministically from persisted workflow facts: stable
+artifact/activity/agent IDs, exact versions, recorded times, actual model and
+human events, input use, derivation, revision and review. An LLM must never author
+or infer PROV-O claims; absent facts remain absent. Project this into a separate
+provenance RDF graph linked to the resulting artifacts, without automatically
+editing the Core or domain ontology; add `fco_extraction` terms only through
+ontology review. Derive links from persisted workflow events and tool receipts,
+never from unsupported claims in model text. Public release exposes only
+authorized provenance, never private prompts, provider keys or transcripts. This
+projection and its export checks remain delivery work, distinct from frozen internal
+run audit and from the authority to accept or publish a result.
 
 ### 4.3 Export to triple stores and ResearchSpace
 
@@ -1366,7 +1398,7 @@ Removed at cut-over (WP10), once the frontend no longer needs the adapters:
 | `generation_placeholders.py`, `generation_dependencies.py`, `ontology_contracts.py` | 304 |
 | `services/ontology_preview.py`, `services/ontology_diagnostics.py` | 265 |
 | `mock_ontology_generation.py` | 186 |
-| `e2e_batch_runner.py`, `scripts/run_e2e_*` | ~420 |
+| Old synchronous E2E execution in `e2e_batch_runner.py`, `scripts/run_e2e_*` | ~420 |
 | `ontology_helpers.py` context policy, `api_models.py` generation models, `env.py` haiu bootstrap, parts of `settings.py`/`model_catalog.py` | ~650 |
 | Caching in `github_io.py`, viewer and merge-review caches | ~150 |
 | `curls.txt` | 68 |
@@ -1384,12 +1416,16 @@ Removed at cut-over (WP10), once the frontend no longer needs the adapters:
 - **Tests:** ~2.4k lines of wrapper tests.
 - **Config:** in `env.shared`, the `OPA_*`, haiu, prompt-preview-cache and worker-timeout blocks;
   in `justfile`, `test-haiu-integration`.
-- **Docs:** `UPSTREAM_ISSUES.md`, `dmw_backend_api_cli_plan.md`, `haiu_merge_hardening_goal.md`,
-  `operations/haiu-cache-and-workspaces.md`.
+- **Docs:** obsolete OPA/haiu operational notes, including
+  `operations/haiu-cache-and-workspaces.md`; keep the current authenticated
+  DMW CLI guide.
 - **Data:** generated results aren't migrated (D3). The per-regest CQ texts are user-written, not
   generated, so they stay and serve as stated intents for new threads.
 
-**Frontend:** nothing is deleted. Simplifications go to Patrick as issues.
+**Frontend (original estimate):** the later record-generation cutover removed
+the direct NER/OPA generation dialogs and routes. Preserve their useful
+capabilities in the inline work area and inbox; the current caller and parity
+status is tracked in the completion ledger.
 
 **Taken along when touching the files:**
 - one pydantic-settings object replacing 63 `os.getenv` calls (D11)

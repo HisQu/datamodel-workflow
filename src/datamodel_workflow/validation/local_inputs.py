@@ -8,9 +8,10 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
+from .catalogue import decode_cq_rows
 from .models import (
     CompetencyQuestion, ContentInput, ExpectedAnswer, RdfInput,
-    RegressionFixture, ValidationInput, ValidationPolicy,
+    RegressionFixture, ValidationInput, validated_policy,
 )
 from .identity import digest
 
@@ -48,31 +49,29 @@ def _expected(raw: object) -> ExpectedAnswer | None:
         )
     except (TypeError, ValueError) as exc:
         raise ValueError(f"invalid reviewed answer: {exc}") from exc
+    _validate_expected(expected)
+    return expected
+
+
+def _validate_expected(expected: ExpectedAnswer) -> None:
     if not expected.reviewed_revision.strip():
         raise ValueError("reviewed answer needs a nonempty text revision")
     if (expected.ask is None) == (expected.rows is None):
         raise ValueError("reviewed answer needs one boolean ASK or SELECT row list")
     if any(not key.strip() for row in expected.rows or () for key in row):
         raise ValueError("reviewed SELECT row needs nonempty variable names")
-    return expected
 
 
 def _question(raw: dict[str, Any]) -> CompetencyQuestion:
-    return CompetencyQuestion(
-        cq_id=str(raw["cq_id"]),
-        question=str(raw["question"]),
-        origin=str(raw["origin"]),
-        revision=str(raw["revision"]),
-        module_id=str(raw["module_id"]),
-        scope=raw["scope"],
-        query=raw.get("query"),
-        ordered=raw.get("ordered", False),
-        expected=_expected(raw.get("expected")),
-        not_applicable_reason=raw.get("not_applicable_reason"),
-        applicability_review_revision=raw.get("applicability_review_revision"),
-        source_commit_sha=raw.get("source_commit_sha"),
-        reviewed_revision=raw.get("reviewed_revision"),
-    )
+    try:
+        question = decode_cq_rows((raw,))[0]
+    except (TypeError, ValueError) as exc:
+        if isinstance(raw, dict) and "expected" in raw:
+            _expected(raw["expected"])
+        raise ValueError(f"invalid CQ record: {exc}") from exc
+    if question.expected is not None:
+        _validate_expected(question.expected)
+    return question
 
 
 def _required_expected(raw: object) -> ExpectedAnswer:
@@ -131,7 +130,7 @@ def validation_from_job(job: dict[str, Any], base: Path) -> ValidationInput:
             _current_sample_answers(job["current_sample_expectations"])
             if "current_sample_expectations" in job else None
         ),
-        policy=ValidationPolicy(**job.get("policy", {})),
+        policy=validated_policy(job.get("policy", {})),
         owned_terms=tuple(job.get("owned_terms", [])),
         unconstrained_terms=job.get("unconstrained_terms", {}),
         manifest_json=read_local_bytes(base, job["manifest_path"])

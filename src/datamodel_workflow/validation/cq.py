@@ -63,11 +63,8 @@ def _path_terms(value: object) -> set[str]:
     return set()
 
 
-def _evaluate_query(
-    nt_data: str,
-    query: str,
-    max_results: int,
-) -> tuple[bool | None, list[dict[str, RdfTerm]] | None, list[str]]:
+def _readonly_query(query: str) -> tuple[str, CompValue]:
+    """Parse the same bounded, network-free SPARQL subset for preview and check."""
     if len(query) > 50_000:
         raise ValueError("query exceeds the 50,000-character limit")
     parsed = parseQuery(query)
@@ -78,8 +75,24 @@ def _evaluate_query(
     found = forbidden.intersection(node.name for node in _walk(parsed))
     if found:
         raise ValueError(f"forbidden query feature: {', '.join(sorted(found))}")
+    return operation, translateQuery(parsed).algebra
 
-    algebra = translateQuery(parsed).algebra
+
+def readonly_query_details(query: str) -> tuple[str, tuple[str, ...]]:
+    """Describe a CQ only when the checker will permit its query syntax."""
+    operation, algebra = _readonly_query(query)
+    if operation == "AskQuery":
+        return "ASK", ()
+    return "SELECT", tuple(str(variable) for variable in algebra.PV)
+
+
+def _evaluate_query(
+    nt_data: str,
+    query: str,
+    max_results: int,
+) -> tuple[bool | None, list[dict[str, RdfTerm]] | None, list[str]]:
+    operation, algebra = _readonly_query(query)
+
     references: set[str] = set()
     for node in _walk(algebra):
         if node.name != "BGP":

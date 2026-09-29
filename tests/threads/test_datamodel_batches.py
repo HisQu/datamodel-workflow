@@ -2,10 +2,20 @@
 
 from __future__ import annotations
 
-import pytest
+import json
 
+import pytest
+import yaml
+
+from src.datamodel_workflow.generation.prompts import (
+    PromptSource, bundled_annotation_prompt, bundled_modelling_prompt,
+)
+from src.datamodel_workflow.generation.starters import build_starters
 from src.datamodel_workflow.threads.config import WorkflowConfig
+from src.datamodel_workflow.threads.modelling import review_modelling
 from tests.support.batches import request, scope
+from tests.support.modelling import SOURCE as MODEL_SOURCE, model_response, plan_response
+from tests.support.modelling_actions import completion_response, run_model_worker
 
 pytest_plugins = ("tests.support.mongo", "tests.support.batches")
 
@@ -48,6 +58,111 @@ async def test_datamodel_cohort_preview_freezes_independent_children_and_replays
     assert replay.status_code == 202
     assert env.model_calls == ["source1", "source2", "source1", "source2"]
     assert env.frozen_calls == [("source1", "source2")]
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_saved_ner_opa_cohort_runs_two_independent_reviewable_models(batch_env):
+    env = batch_env
+    annotation_source = PromptSource(
+        repository="HisQu/Prompts", commit_sha="a" * 40,
+        path="prompts/rg_annotation_v1.yaml", scope="default",
+    )
+    starter = next(item for item in build_starters(
+        MODEL_SOURCE, bundled_modelling_prompt(),
+        (annotation_source, bundled_annotation_prompt()),
+    ) if item.id == "rg_ner_opa_v2")
+    saved_yaml = yaml.safe_dump(starter.prompt_set.model_dump(mode="json"),
+                                sort_keys=False, allow_unicode=True)
+    choice = {"owner_id": "alice", "set_id": starter.id, "commit_sha": "e" * 40}
+    env.saved_model_prompts[("alice", starter.id, "e" * 40)] = saved_yaml
+    body = {**request("ner_opa_cohort"), "task": "datamodel", "personal_prompt": choice}
+
+    preview = await env.client.post("/api/thread-batches/preview", json={
+        key: value for key, value in body.items() if key != "batch_id"
+    })
+    assert preview.status_code == 200, preview.text
+    view = preview.json()
+    assert len(view["items"]) == 2
+    assert all([stage["parser"] for stage in item["preview"]["stages"]] == [
+        "annotation", "plan", "model",
+    ] for item in view["items"])
+    started = await env.client.post("/api/thread-batches", json={
+        **body, "expected_prepared_sha256": view["prepared_input_sha256"],
+    })
+    assert started.status_code == 202, started.text
+    for position in range(2):
+        child = await env.repository.get(f"ner_opa_cohort_{position:03d}", scope())
+        assert child["work"]["prepared"]["prompt_yaml"] == saved_yaml
+        assert child["work"]["prepared"]["prompt_source"]["scope"] == "personal"
+
+    evidence = json.loads(model_response())["evidence"][0]
+    state = {"fixtures": [
+        [completion_response(f'Header:\nEntities: [Person: "Person {document_id}"]\nSubentries:\n'),
+         completion_response(plan_response()), completion_response(model_response(evidence=[{
+             **evidence, "source_id": document_id, "start": 0, "end": 6,
+             "quote": "Person",
+         }]))]
+        for document_id in body["document_ids"]
+    ], "calls": []}
+    await run_model_worker(env.service, state)
+    assert len(state["calls"]) == 2
+    calls_by_source = {
+        next(document_id for document_id in body["document_ids"]
+             if f"Person {document_id}" in str(calls[0].messages)): calls
+        for calls in state["calls"]
+    }
+    assert set(calls_by_source) == set(body["document_ids"])
+    for position, document_id in enumerate(body["document_ids"]):
+        calls = calls_by_source[document_id]
+        assert len(calls) == 3
+        assert f"Person {document_id}" in str(calls[0].messages)
+        assert f'"value": "Person {document_id}"' in str(calls[1].messages)
+        other_id = body["document_ids"][1 - position]
+        assert f'"value": "Person {other_id}"' not in str(calls[1].messages)
+        assert "Who petitioned?" in str(calls[2].messages)
+        assert "The documents name petitioners" in str(calls[2].messages)
+        child_id = f"ner_opa_cohort_{position:03d}"
+        child = await env.repository.get(child_id, scope())
+        draft = await env.db.thread_items.find_one({
+            "thread_id": child_id, "type": "draft",
+        })
+        assert child["status"] == "needs_review", draft["body"]["content"]["report"]
+        assert child["current_draft"] is not None
+        assert await env.db.thread_items.count_documents({
+            "thread_id": child_id, "type": "draft",
+        }) == 1
+
+    first = await env.repository.get("ner_opa_cohort_000", scope())
+    await review_modelling(
+        env.service, "ner_opa_cohort_000", scope(),
+        expected_revision=first["revision"],
+        draft_item_id=first["current_draft"]["item_id"],
+        draft_revision=first["current_draft"]["revision"], decision="reviewed",
+    )
+    assert await env.db.thread_items.count_documents({
+        "thread_id": "ner_opa_cohort_000", "type": "model_review",
+    }) == 1
+    assert await env.db.thread_items.count_documents({
+        "thread_id": "ner_opa_cohort_001", "type": "model_review",
+    }) == 0
+    second = await env.repository.get("ner_opa_cohort_001", scope())
+    await review_modelling(
+        env.service, "ner_opa_cohort_001", scope(),
+        expected_revision=second["revision"],
+        draft_item_id=second["current_draft"]["item_id"],
+        draft_revision=second["current_draft"]["revision"], decision="reviewed",
+    )
+    assert await env.db.thread_items.count_documents({
+        "thread_id": "ner_opa_cohort_001", "type": "model_review",
+    }) == 1
+    replay = await env.client.post("/api/thread-batches", json={
+        **body, "expected_prepared_sha256": view["prepared_input_sha256"],
+    })
+    assert replay.status_code == 202
+    assert replay.json()["finished"] == 2
+    assert len(state["calls"]) == 2
+    assert env.model_calls == ["source1", "source2"] * 2
 
 
 @pytest.mark.integration

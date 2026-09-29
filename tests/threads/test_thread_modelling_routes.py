@@ -5,13 +5,27 @@ from __future__ import annotations
 import json
 
 import pytest
+import yaml
 
+from MongoDBAPI import database_connector
+from src.datamodel_workflow.application_settings import ApplicationSettings
+from src.datamodel_workflow.corpus.models import CorpusScope
+from src.datamodel_workflow.corpus.repository import CorpusRepository
+from src.datamodel_workflow.generation.context import AnnotationDraft, AnnotationEntity, ValidationReport
+from src.datamodel_workflow.generation.stages.modelling import SourceDocument
+from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
+from src.datamodel_workflow.runtime import modelling as modelling_runtime
 from src.datamodel_workflow.generation.prompts import PersonalPromptChoice
 from src.datamodel_workflow.connections.models import ConnectionUnavailable
 from src.datamodel_workflow.threads.worker import ThreadWorker
-from src.datamodel_workflow.threads.models import ThreadCreate
-from src.datamodel_workflow.text_references import document_reference
-from tests.support.modelling import model_response, plan_response, source_document
+from src.datamodel_workflow.threads.models import (
+    AcceptCommand, ArtifactRevision, Attempt, Draft, ThreadCreate, ThreadScope,
+)
+from src.datamodel_workflow.text_references import document_reference, segment_reference
+from tests.support.modelling import (
+    model_response, modelling_inputs, plan_response, source_document,
+    typed_modelling_recipe,
+)
 from tests.support.modelling_actions import (
     completion_response,
     run_model_worker,
@@ -21,6 +35,156 @@ from tests.support.modelling_actions import (
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 SELECTION = {"provider": "test", "model": "test"}
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_selected_accepted_annotation_is_public_but_run_rechecks_slot_and_grant(
+    model_http, monkeypatch, tmp_path,
+) -> None:
+    client, service, database, state = model_http
+    corpus = CorpusRepository(database)
+    await corpus.ensure_indexes()
+    saved = await corpus.save(
+        CorpusScope("rg", "rg"), "s1", sections=("Alice petitioned.",),
+        expected_revision=None, operation_id="source-s1", author_id="alice",
+        reason="Research source",
+    )
+    document = saved.document
+    state["sources"] = {"s1": SourceDocument(
+        source_id="s1", document=document, text="Alice petitioned.",
+        segments=(segment_reference(document=document, segment_id="all",
+                                    text="Alice petitioned.", start=0, end=17),),
+    )}
+    snapshot = modelling_inputs().snapshot
+    policy_file = tmp_path / "current-project.yml"
+
+    def permit(*owners: str) -> None:
+        policy_file.write_text(yaml.safe_dump({
+            "project": {"corpus_policy": {"read_user_ids": list(owners)}},
+        }), encoding="utf-8")
+
+    permit("alice", "bob")
+    monkeypatch.setenv("DMW_PROJECT_CONFIG", str(policy_file))
+
+    async def get_db(_name: str):
+        return database
+
+    monkeypatch.setattr(database_connector, "get_db", get_db)
+    settings = ApplicationSettings()
+
+    async def select_annotations(sources, branch: str, owner: ThreadScope):
+        return await modelling_runtime._selected_source_annotations(
+            sources, branch=branch, snapshot_sha256=snapshot.closure_sha256,
+            scope=owner, settings=settings,
+        )
+
+    state["select_annotations"] = select_annotations
+    recipe = yaml.safe_load(typed_modelling_recipe())
+    recipe["stages"][0]["inputs"] = {"annotations": "prepared.annotations"}
+    recipe["stages"][0]["messages"][-1]["template"] += "\n{input.annotations}"
+    state["prompt_yaml"] = yaml.safe_dump(recipe)
+
+    async def publish(revision: int) -> None:
+        producer_id = f"private-annotation-{revision}"
+        owner = ThreadScope(project_id="rg", owner_id="alice")
+        await service.repository.create(ThreadCreate(
+            thread_id=producer_id, project_id="rg", owner_id="alice",
+            task="annotation", branch="proposal", documents=(document,),
+            initial_message=f"PRIVATE_PRODUCER_INTENT_{revision}",
+        ))
+        current = await service.repository.get(producer_id, owner)
+        await service.repository.add_attempt(
+            producer_id, owner, Attempt(
+                attempt_id=f"{producer_id}:attempt",
+                intent_item_ids=(f"{producer_id}:initial",), documents=(document,),
+                snapshot=DatamodelSnapshotRef(
+                    commit_sha=snapshot.commit_sha, closure_sha256=snapshot.closure_sha256,
+                ),
+                prompt=ArtifactRevision(artifact_id="prompt", revision="v1"),
+                connection_id="test", model_id="test",
+            ), current["revision"],
+        )
+        current = await service.repository.get(producer_id, owner)
+        await service.repository.transition(producer_id, owner, "running", current["revision"])
+        current = await service.repository.get(producer_id, owner)
+        draft = AnnotationDraft(header=(AnnotationEntity(
+            type="Person", value="Alice", start=0, end=5,
+        ),), subentries=())
+        await service.repository.add_draft(
+            producer_id, owner, Draft(
+                attempt_id=f"{producer_id}:attempt", revision=1,
+                content={"draft": draft.model_dump(mode="json"),
+                         "report": ValidationReport(valid=True).model_dump(mode="json"),
+                         "section_spans": [[0, len("Alice petitioned.")]]},
+            ), current["revision"], item_id=f"{producer_id}:draft",
+        )
+        current = await service.repository.get(producer_id, owner)
+        await service.repository.transition(
+            producer_id, owner, "needs_review", current["revision"],
+        )
+        await service.accept(AcceptCommand(
+            project_id="rg", owner_id="alice", thread_id=producer_id,
+            operation_id=f"accept-annotation-{revision}",
+            draft_item_id=f"{producer_id}:draft", draft_revision=1,
+            expected_accepted_revision=revision - 1, document=document,
+        ))
+
+    await publish(1)
+    created = await client.post("/api/threads/intents", headers={"x-test-owner": "bob"},
+                                json={"thread_id": "bob-model", "task": "datamodel",
+                                      "branch": "proposal", "document_ids": ["s1"],
+                                      "intent": "Model the person in this source."})
+    assert created.status_code == 201, created.text
+    assert (await client.get("/api/threads/private-annotation-1",
+                             headers={"x-test-owner": "bob"})).status_code == 404
+    body = {"expected_revision": created.json()["revision"], "selection": SELECTION,
+            "document_ids": ["s1"], "intent_item_id": "bob-model:initial"}
+    route = "/api/threads/bob-model"
+    preview = await client.post(f"{route}/model-preview", headers={"x-test-owner": "bob"},
+                                json=body)
+    assert preview.status_code == 200, preview.text
+    first = preview.json()
+    assert [item["accepted_revision"] for item in first["selected_annotations"]] == [1]
+    assert "private-annotation-1" not in preview.text
+    assert "PRIVATE_PRODUCER_INTENT" not in preview.text
+
+    await publish(2)
+    stale = await client.post(f"{route}/model", headers={"x-test-owner": "bob"}, json={
+        **body, "expected_prepared_sha256": first["prepared_input_sha256"],
+    })
+    assert stale.status_code == 409, stale.text
+    assert await database.thread_items.count_documents({
+        "thread_id": "bob-model", "type": "attempt",
+    }) == 0
+    fresh = await client.post(f"{route}/model-preview", headers={"x-test-owner": "bob"},
+                              json=body)
+    assert fresh.status_code == 200, fresh.text
+    assert [item["accepted_revision"] for item in fresh.json()["selected_annotations"]] == [2]
+    assert fresh.json()["prepared_input_sha256"] != first["prepared_input_sha256"]
+
+    permit("alice")
+    denied = await client.post(f"{route}/model", headers={"x-test-owner": "bob"}, json={
+        **body, "expected_prepared_sha256": fresh.json()["prepared_input_sha256"],
+    })
+    assert denied.status_code == 403, denied.text
+    permit("alice", "bob")
+    queued = await client.post(f"{route}/model", headers={"x-test-owner": "bob"}, json={
+        **body, "expected_prepared_sha256": fresh.json()["prepared_input_sha256"],
+    })
+    assert queued.status_code == 202, queued.text
+    frozen = (await database.threads.find_one({"_id": "bob-model"}))["work"]["prepared"]
+    assert [item["accepted_revision"] for item in frozen["inputs"]["selected_annotations"]] == [2]
+    state["fixtures"].append([completion_response("invalid plan")])
+    await run_model_worker(service, state)
+    failed = (await client.get(route, headers={"x-test-owner": "bob"})).json()
+    assert failed["status"] == "needs_input"
+    await publish(3)
+    retried = await client.post(f"{route}/retry", headers={"x-test-owner": "bob"}, json={
+        "expected_revision": failed["revision"],
+    })
+    assert retried.status_code == 202, retried.text
+    assert (await database.threads.find_one({"_id": "bob-model"}))["work"]["prepared"] == frozen
 
 
 @pytest.mark.integration

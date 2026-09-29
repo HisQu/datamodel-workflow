@@ -79,10 +79,7 @@ from ..ontology_merge_review import (
     validate_and_write_debug_decisions,
 )
 from ..i18n import tr as _tr
-from ..services import (
-    ontology_diagnostics,
-    ontology_viewer,
-)
+from ..services import ontology_viewer
 
 from rg_ontology_processor import process_ttl_content
 
@@ -983,30 +980,6 @@ def create_ontology_router(
                 status_code=500,
                 detail=_tr(http_request, "common.internal_server_error"),
             )
-
-    @router.get("/api/ontology/workspace-diagnostics")
-    async def get_ontology_workspace_diagnostics(
-        http_request: Request,
-        branch: str,
-        ontology_version: str,
-        current_user=Depends(get_current_user),
-    ):
-        """Return haiu workspace/cache diagnostics for one branch-scoped ontology."""
-        try:
-            return await ontology_diagnostics.get_ontology_workspace_diagnostics(
-                branch=branch,
-                ontology_version=ontology_version,
-            )
-        except Exception:
-            logger.exception(
-                "Failed to describe ontology workspace for branch=%s version=%s.",
-                branch,
-                ontology_version,
-            )
-            return {
-                "success": False,
-                "message": _tr(http_request, "ontology.failed_load_content"),
-            }
 
     @router.post("/api/ontology/review", response_model=OntologyReviewResponse)
     async def review_ontology(

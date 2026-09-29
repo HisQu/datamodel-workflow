@@ -1,96 +1,129 @@
-# DMW Backend API and CLI Plan
+# DMW backend API and CLI
 
-## Goal
+The `dmw` CLI uses the same authenticated thread, preview, worker and batch
+contracts as the app. It does not start OPA/NER or inspect haiu workspaces.
+Request files are JSON bodies for the existing API models, not a separate CLI
+recipe format. Run these commands from a synced checkout (`uv run dmw ...`) or
+an environment where `dmw` is installed.
 
-Expose the DMW workflows that are currently frontend-driven through a typed Python API
-and a CLI, so ontology generation, prompt preview, diagnostics, review, and merge flows
-can run without the frontend while reusing the same backend contracts.
+The CLI requires `--login`. It reads the password from `DMW_PASSWORD` or
+`DATAMODEL_PASSWORD`, or prompts without echoing it. Keep passwords, API keys
+and provider login files out of request JSON, shell history and chat. Create
+an owned connection in the app and copy its connection ID and an exact model ID
+from `uv run dmw --login YOUR_LOGIN models --use-case ontology --connection-id YOUR_OWNED_CONNECTION_ID --connection-mode api`.
 
-## Design Principles
+## One datamodel thread
 
-- Keep FastAPI routes as transport adapters, not the owner of workflow logic.
-- Move reusable workflow calls into a small service layer with typed request/response models.
-- Reuse existing Pydantic contracts from `api_models.py`, `ontology_contracts.py`, and
-  `ontology_refs.py`.
-- Keep branch-aware ontology identity first-class: branch slug, ontology version, TTL content,
-  and `OntologyRef` travel together.
-- Do not add a second persistence path. The CLI/API must use the same branch storage,
-  placeholder locking, prompt-preview reuse, and progress semantics as the backend.
-- Prefer narrow commands that map to real workflows over a broad generic RPC wrapper.
+Save `intent.json` with the source's real document ID:
 
-## Proposed Module Layout
+```json
+{
+  "thread_id": "research-hyp-001",
+  "task": "datamodel",
+  "branch": "main",
+  "document_ids": ["HYP-001"],
+  "intent": "Model the selected source and explain the proposed claims."
+}
+```
 
-- `src/datamodel_workflow/services/ontology_generation.py`
-  - Resolve branch and ontology identity.
-  - Validate regest/annotation availability.
-  - Build prompt-preview cache keys.
-  - Start generation and return progress/session metadata.
-  - Own prompt-preview reuse for generate-after-preview.
+```text
+uv run dmw --login YOUR_LOGIN thread create --request intent.json
+```
 
-- `src/datamodel_workflow/services/ontology_preview.py`
-  - Assemble prompt preview inputs.
-  - Call OPA preview.
-  - Store and await prompt assemblies.
-  - Return estimate metadata including `estimate_kind`.
+Save `run-model.json` using the `revision` and initial intent item ID returned
+by thread creation. Replace the illustrative connection, model, owner and
+40-character commit with values from **your** account and saved recipe. The
+`personal_prompt` commit pins the exact recipe; it must not be silently replaced
+by the current branch head.
 
-- `src/datamodel_workflow/services/ontology_diagnostics.py`
-  - Return OPA/haiu workspace diagnostics for branch+version.
+```json
+{
+  "expected_revision": 1,
+  "selection": {
+    "provider": "openai",
+    "model": "YOUR_CATALOG_MODEL_ID",
+    "connection_id": "YOUR_OWNED_CONNECTION_ID",
+    "connection_mode": "api"
+  },
+  "document_ids": ["HYP-001"],
+  "intent_item_id": "research-hyp-001:initial",
+  "personal_prompt": {
+    "owner_id": "YOUR_OWNER_ID",
+    "set_id": "rg_ner_opa_v2",
+    "commit_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "context_choice": {
+    "knowledge_mode": "full",
+    "example_count": 0,
+    "schema_term_mode": "existing_only"
+  }
+}
+```
 
-- `src/datamodel_workflow/api.py`
-  - Public Python facade for scripts and tests.
-  - Provides functions with docstrings and typed inputs.
+```text
+uv run dmw --login YOUR_LOGIN thread preview --thread-id research-hyp-001 --request run-model.json
+uv run dmw --login YOUR_LOGIN thread start --thread-id research-hyp-001 --request run-model.json
+uv run dmw --login YOUR_LOGIN thread status --thread-id research-hyp-001
+```
 
-- `src/datamodel_workflow/cli.py`
-  - Typer-based CLI using the public Python facade.
+For exact preview-to-start matching, add the preview's
+`prepared_input_sha256` as `expected_prepared_sha256` in `run-model.json`
+before `thread start`. The preview shows resolved prompt bindings, source and
+recipe revisions, tool scope and token estimates. Starting queues an attempt;
+it does not accept the draft or publish a datamodel. Review or stage decisions
+remain in the app's thread work area. A status command exits `2` when review
+is needed, `1` on a failed/unknown terminal state, and `0` for other valid
+states; the JSON output contains the authoritative status.
 
-## Initial CLI Commands
+## One exact datamodel cohort
 
-- `dmw ontology preview`
-  - Inputs: `--regest-id`, `--branch`, `--ontology-version`, `--message`,
-    `--model`, `--context-mode`, annotation flags.
-  - Output: JSON prompt token report and estimate kind.
+`batch-request.json` uses the same owned `selection`, exact `personal_prompt`
+and context choice as the thread request. For example:
 
-- `dmw ontology generate`
-  - Inputs: same as preview plus target ontology `--version`.
-  - Output: session id, ontology id, and progress polling hint.
+```json
+{
+  "task": "datamodel",
+  "branch": "main",
+  "document_ids": ["HYP-001", "HYP-002"],
+  "intent": "Apply this saved research recipe to each selected source.",
+  "selection": {
+    "provider": "openai",
+    "model": "YOUR_CATALOG_MODEL_ID",
+    "connection_id": "YOUR_OWNED_CONNECTION_ID",
+    "connection_mode": "api"
+  },
+  "personal_prompt": {
+    "owner_id": "YOUR_OWNER_ID",
+    "set_id": "rg_ner_opa_v2",
+    "commit_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "context_choice": { "knowledge_mode": "full", "example_count": 0 }
+}
+```
 
-- `dmw ontology progress`
-  - Inputs: `--session-id`.
-  - Output: current progress/result JSON.
+```text
+uv run dmw --login YOUR_LOGIN batch preview --request batch-request.json
+```
 
-- `dmw ontology diagnostics`
-  - Inputs: `--branch`, `--ontology-version`.
-  - Output: OPA/haiu workspace paths, manifest status, cache match status.
+To start with `dmw batch start`, save the same JSON with a new `batch_id` and
+the preview's `prepared_input_sha256` as `expected_prepared_sha256`, then run:
 
-- `dmw ontology refs`
-  - Inputs: optional branch and tag filters.
-  - Output: available branch/tag ontology refs.
+```text
+uv run dmw --login YOUR_LOGIN batch start --request batch-start.json
+uv run dmw --login YOUR_LOGIN batch status --batch-id YOUR_BATCH_ID
+```
 
-## Implementation Steps
+The existing `scripts/run_e2e_batch.py` is also a datamodel cohort helper, not
+the old synchronous OPA/NER executor. It reads one document ID per line from
+`ids.txt` (including nonnumeric IDs); use an explicit `range:123-125` line
+only for a numeric range. It checks the server batch limit, previews, starts
+with the exact returned hash, polls and writes a report:
 
-1. Extract prompt-preview logic from `routes/ontology.py` into `services/ontology_preview.py`.
-   Keep the existing route response shape unchanged.
-2. Extract workspace diagnostics into `services/ontology_diagnostics.py`.
-   Keep `/api/ontology/workspace-diagnostics` as a thin wrapper.
-3. Extract generation startup into `services/ontology_generation.py`.
-   Leave background worker execution unchanged in the first pass.
-4. Add `src/datamodel_workflow/api.py` facade functions with docstrings and typed kwargs.
-5. Add Typer CLI commands that call the facade.
-6. Add tests that call the service/facade directly and compare route behavior against it.
-7. Add documentation with examples for backend-only local runs.
+```text
+uv run python scripts/run_e2e_batch.py --login YOUR_LOGIN --ids-file ids.txt --request batch-request.json --batch-id YOUR_BATCH_ID --output-file batch-result.json
+```
 
-## Acceptance Criteria
-
-- Existing frontend routes keep their response payloads.
-- CLI preview and frontend preview call the same service code.
-- CLI generate and frontend generate share placeholder locking and prompt-preview reuse.
-- Branch A, branch B, and branch A again can run through the Python API without cache bleed.
-- Concurrent CLI/API preview requests for different branches resolve different `OntologyRef`
-  payloads and haiu workspaces.
-- No route contains more than transport-level orchestration after extraction.
-
-## Deferred
-
-- Long-running progress streaming over CLI.
-- Remote API client package for calling a deployed DMW instance.
-- Rich terminal UI.
+Each child is an ordinary private thread with its own review. The helper exits
+`2` when review is needed, `1` for failed, timed-out or other nonaccepted
+terminal outcomes, and `0` only when all children are accepted. Neither CLI
+path autoaccepts a model or grants publication or extraction authority.

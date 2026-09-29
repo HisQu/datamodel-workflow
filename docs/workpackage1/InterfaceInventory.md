@@ -2,7 +2,7 @@
 
 Inspected 2026-09-22 against the source checkout based on DMW `847dbd441a6069c07f92094bbb9c0ef95d6d9f77`; browser batch disposition updated 2026-09-25. This is a historical source inventory, not production traffic evidence. No provider, GitHub, email or production database calls were made for the original inventory. Test references below identify assertions in source; execution results belong in the workpackage baseline report.
 
-**Current caller disposition (2026-09-29):** individual record Ontology Generate is moving to the source-prefilled [thread composer](../../frontend/src/components/threads/ThreadComposer.tsx). The direct generation dialog, its form/poller, its generation/preview/capability/progress/test routes and the old workflow SSE/ACK routes are retired in this cutover; the rows below retain their original payload audit as historical evidence. [Ontology review](../../frontend/src/components/ontology/OntologyReviewDialog.tsx), edit and merge routes and the [synchronous E2E diagnostic](../../src/datamodel_workflow/routes/e2e.py) remain. The [completion ledger](../RefactorCompletionPlan.md) tracks integrated verification.
+**Current caller disposition (2026-09-29):** individual record Generate uses the source-prefilled [thread composer](../../frontend/src/components/threads/ThreadComposer.tsx). The direct generation dialogs, their exclusive generation/progress routes, the synchronous E2E executor and old workflow SSE/ACK routes are retired. Historical ontology review/edit/merge remains; the [authenticated CLI](../dmw_backend_api_cli_plan.md) uses the thread/cohort API. The rows below retain their original payload audit as historical evidence. The [completion ledger](../RefactorCompletionPlan.md) tracks integrated verification.
 
 ## Purpose and change policy
 
@@ -15,7 +15,7 @@ Classification applies to a capability and its current interface:
 - **I — intentional inbox change:** document/version-only draft identity, implicit acceptance, generation placeholders and destructive rejection must be reconsidered for separate threads, drafts, revisions and accepted artifacts. Record the changed expectation explicitly.
 - **U — unused in searched consumers:** no production frontend/CLI call site found in this repository. This is not proof that external clients do not exist and is not permission to delete.
 
-Rows may carry more than one classification. The [deletion inventory](DeletionInventory.md) records prerequisites. The original 62 explicit method/path registrations are listed: 9 auth, 8 regest, 3 annotation catalogue, 9 NER, 26 ontology, 4 e2e, 2 events, 1 issues. Three asynchronous e2e routes below have since been retired; browser annotation batches use [ThreadBatchPanel](../../frontend/src/components/threads/ThreadBatchPanel.tsx) and the [thread-batch routes](../../src/datamodel_workflow/routes/thread_batches.py). Registration is in [app.py](../../src/datamodel_workflow/app.py#L193), with auth mounted at `/auth` [here](../../src/datamodel_workflow/app.py#L82). Framework-generated `GET /openapi.json`, `/docs`, `/docs/oauth2-redirect` and `/redoc` are additional tooling surfaces created by the default FastAPI configuration; no frontend/CLI consumer was found for them.
+Rows may carry more than one classification. The [deletion inventory](DeletionInventory.md) records prerequisites. The original 62 explicit method/path registrations were: 9 auth, 8 regest, 3 annotation catalogue, 9 NER, 26 ontology, 4 e2e, 2 events, 1 issues. All four E2E and the old events routes below have since been retired; browser batches use [ThreadBatchPanel](../../frontend/src/components/threads/ThreadBatchPanel.tsx) and the [thread-batch routes](../../src/datamodel_workflow/routes/thread_batches.py). Current registration is in [app.py](../../src/datamodel_workflow/app.py), with auth mounted at `/auth`. Framework-generated `GET /openapi.json`, `/docs`, `/docs/oauth2-redirect` and `/redoc` are additional tooling surfaces created by the default FastAPI configuration; no frontend/CLI consumer was found for them at the original inventory date.
 
 ## Shared contracts and evidence legend
 
@@ -81,8 +81,8 @@ This table preserves the original interface audit. The `NerDialog` direct
 Generate and `/api/ner/progress` browser callers below are **historical**:
 their routes and direct UI were removed after the record-to-thread browser
 trial. Historical version copy/review
-and synchronous E2E/OPA remain separate retained paths; new thread results
-are not legacy annotation versions.
+remain a separate historical-data path; the synchronous E2E/OPA executor was
+later retired. New thread results are not legacy annotation versions.
 
 | Method and backend | Actual consumer | Payload/scope → response; errors | Coverage / class |
 |---|---|---|---|
@@ -139,27 +139,31 @@ The original direct-generation request fields were in [api_models.py](../../src/
 
 ## E2E, events and issue reporting — 7 in the original inventory
 
-The three asynchronous e2e rows are historical paths, retired with the browser
-batch orchestrator. Browser Batch now opens the [shared thread panel](../../frontend/src/components/threads/ThreadBatchPanel.tsx)
-and calls the [durable thread-batch routes](../../src/datamodel_workflow/routes/thread_batches.py)
-for annotation work. The synchronous e2e route remains for the diagnostics CLI;
-this replacement does not provide ontology or extraction batch parity.
+The asynchronous and synchronous E2E rows are historical paths, retired with
+the old browser/CLI executor. Browser Batch opens the [shared thread panel](../../frontend/src/components/threads/ThreadBatchPanel.tsx)
+and uses the [durable thread-batch routes](../../src/datamodel_workflow/routes/thread_batches.py).
+The current CLI uses those authenticated APIs; this does not establish Mode B
+extraction batch parity.
 
 | Method and backend | Actual consumer | Payload/scope → response; errors | Coverage / class |
 |---|---|---|---|
 | GET `/api/workflow/e2e/config` (retired) | Former browser batch dialog | Returned warning threshold and estimated minutes per regest. Replaced for annotation batches by the shared thread panel. | Historical; retired |
 | POST `/api/workflow/e2e/run/start` (retired) | Former browser batch scheduler | Started a combined annotation/ontology run and returned a progress session. Replaced for annotation batches by durable thread-batch start. | Historical; retired |
 | GET `/api/workflow/e2e/progress/{session_id}` (retired) | Former browser batch polling | Returned combined run progress and child session IDs. Replaced for annotation batches by persisted thread-batch status. | Historical; retired |
-| POST [/api/workflow/e2e/run](../../src/datamodel_workflow/routes/e2e.py) | [e2e_batch_runner.ApiClient](../../src/datamodel_workflow/e2e_batch_runner.py) through [run_e2e_batch.py](../../scripts/run_e2e_batch.py) | A; [E2ERunRequest](../../src/datamodel_workflow/api_models.py): document/branch, annotation config, ontology config, debug flag and `existing_data_policy=reuse\|recreate` → terminal document/version/config/reused-data fields, worker IDs, annotation and ontology review data, optional debug output/path; 400 input/guidelines, 404 document, 502 provider output, 500 persistence. CLI diagnostics still use this synchronous route. | WORKER-H annotation failure/rollback only; parser U; success lifecycle gap; T/I |
+| POST `/api/workflow/e2e/run` (retired) | Former E2E batch CLI | A; historical `E2ERunRequest`: document/branch, annotation config, ontology config, debug flag and `existing_data_policy=reuse\|recreate` → terminal document/version/config/reused-data fields, worker IDs, annotation and ontology review data, optional debug output/path; 400 input/guidelines, 404 document, 502 provider output, 500 persistence. | Historical WORKER-H annotation failure/rollback only; parser U; success lifecycle gap; T/I |
 | GET `/api/workflow/events/stream` (retired) | Former browser workflow runner | A; owner-scoped SSE completion events with replay cursor. Thread status/events now use [threads.py](../../src/datamodel_workflow/routes/threads.py). | Historical; EVENT-U; T/P |
 | POST `/api/workflow/events/ack` (retired) | Former browser workflow runner | A; owner-scoped event acknowledgement. | Historical; WP1-H / EVENT-U; T/P |
 | POST [/api/issues/report](../../src/datamodel_workflow/routes/issues.py#L33) | [Profile](../../frontend/src/components/auth/Profile.tsx#L114) | A; stripped nonblank title (max 120), body (max 10000) → success, issue URL/number/message; actor included; 503 missing GitHub config, 502 GitHub create failure. | ISSUE-H; P |
 
 ## Non-HTTP CLI and missing frontend capability
 
-The [dmw entrypoint](../../pyproject.toml) calls [cli.py](../../src/datamodel_workflow/cli.py#L124), which dispatches directly to [api.py](../../src/datamodel_workflow/api.py), not the HTTP routes. These are local trusted-process interfaces; a supplied `--user-id` is not bearer authentication.
+The table below records the former local trusted-process CLI at the original
+inventory date. Those commands and `--user-id` dispatch were retired. The
+[current `dmw` entrypoint](../../src/datamodel_workflow/cli.py) authenticates
+with the server and uses its thread/cohort HTTP API; follow the
+[CLI guide](../dmw_backend_api_cli_plan.md) for runnable commands.
 
-| CLI command / service | Input and observable output | Coverage / class |
+| Historical CLI command / service | Input and observable output at inventory date | Coverage / class |
 |---|---|---|
 | `dmw ontology preview` → `api.preview_ontology` | Document, branch/version, message, model/context/toggles and user ID → shared preview JSON. | [test_backend_api_cli.py](../../tests/tooling/test_backend_api_cli.py) typed request and CLI dispatch; P/T |
 | `dmw ontology diagnostics` → `api.ontology_workspace_diagnostics` | Required branch/version → haiu workspace JSON. | Same file dispatch; T |
@@ -170,6 +174,10 @@ The [dmw entrypoint](../../pyproject.toml) calls [cli.py](../../src/datamodel_wo
 [CQ.tsx](../../frontend/src/components/CQ.tsx#L71), rendered by [MainContent](../../frontend/src/components/MainContent.tsx#L117), calls `POST /api/regests/update/{id}` with `{competency_questions:[...]}`. **No such route is registered.** It also bypasses API base/auth/branch helpers. The declaration-only `RegestUpdate` model, removed in Workpackage1, was not an implementation of this route. Preserve the capability to state/revise modelling intent and CQs in the new backend design, supply its explicit scoped contract, and tell the frontend owner about the current mismatch. Do not encode a failing save path as expected compatibility or silently delete user-authored CQ data.
 
 ## Remaining verification and backend capability handoff
+
+The items below are the original 2026-09-22 audit handoff, not a current
+implementation checklist. Retired-file references describe what was inspected;
+the [completion ledger](../RefactorCompletionPlan.md) holds current exits.
 
 All 62 registered routes have consumer/disposition entries and explicit behavioral evidence or coverage gaps. The refined [Workpackage1 acceptance criteria](../Workpackage1.md#acceptance-and-verification) require behavioral regressions for changed boundaries and resolution of remaining gaps before the corresponding capability replacement or cutover. This inventory does not claim full HTTP coverage. Tests protect essential behavior and selected transition boundaries; they do not freeze incidental source strings or all legacy outcomes.
 

@@ -130,12 +130,24 @@ export interface DatamodelDraft {
   [key: string]: unknown;
 }
 
+export interface ModelRdfCorrection { tbox: string; abox: string; shapes: string }
+export interface HumanModelEdit {
+  parent_draft_item_id: string;
+  parent_draft_revision: number;
+  parent_output_sha256: string;
+  editor_id: string;
+  evidence_documents: DocumentRef[];
+  changed_fields: Array<keyof ModelRdfCorrection>;
+}
+
 export interface CQQuestion { id: string; question: string; rationale?: string; scope?: string }
 export interface CQProposal { questions: CQQuestion[]; unresolved: string[] }
 export interface SelectedCQBinding { thread_id: string; decision_item_id: string; result_sha256: string;
   proposal: CQProposal }
 export interface SelectedCQPreview { thread_id: string; decision_item_id: string; result_sha256: string;
   questions: CQQuestion[]; unresolved: string[] }
+export interface SelectedAnnotationRef { source_id: string; document: DocumentRef; snapshot_sha256: string;
+  accepted_revision: number; content_sha256: string }
 export type CQDecisionAction = "author" | "keep" | "reword" | "merge" | "split" | "defer" | "retire";
 export type CQDecisionSource =
   | { kind: "intent"; item_id: string }
@@ -331,6 +343,13 @@ export function selectedArtifactStage(content: DatamodelDraft) {
     item.stage_id === content.selected_artifact_stage_id && item.proposal_kind === content.kind) : undefined;
 }
 
+export function selectedModelStage(content: DatamodelDraft) {
+  return content.selected_model_stage_id
+    ? content.stages?.find(stage => stage.stage_id === content.selected_model_stage_id &&
+      stage.proposal_kind === "model")
+    : [...(content.stages ?? [])].reverse().find(stage => stage.proposal_kind === "model");
+}
+
 export function isReportDraft(content: ThreadDraftContent | undefined): content is DatamodelDraft & { kind: ReportKind } {
   return content?.kind === "verification" || content?.kind === "assessment";
 }
@@ -348,14 +367,16 @@ export interface ThreadItem {
   body: {
     text?: string;
     attempt_id?: string;
+    human_model_edit?: HumanModelEdit;
     content?: ThreadDraftContent;
     prepared?: {
       document?: DocumentRef;
       inputs?: { intent?: string; sources?: Array<{ source_id: string; document: DocumentRef }>;
-        selected_cqs?: SelectedCQBinding | null };
+        selected_cqs?: SelectedCQBinding | null; selected_annotations?: SelectedAnnotationRef[] };
       source?: { source_id: string; document: DocumentRef };
       header?: { text: string };
       subentries?: Array<{ text: string }>;
+      snapshot?: { commit_sha: string; closure_sha256: string };
       allowed_labels?: string[];
     };
     [key: string]: unknown;
@@ -463,6 +484,7 @@ export interface WorkflowPreview {
   example_selection_reason: string | null;
   context: { identity_sha256: string | null; knowledge_mode: "full" | "ranked"; interpretation_allowed: boolean | null };
   selected_cqs?: SelectedCQPreview;
+  selected_annotations?: SelectedAnnotationRef[];
   stages: Array<{ stage_id: string; parser: string; depends_on: string[]; inputs?: Record<string, string>;
     tools?: string[]; status: "ready" | "awaiting_output";
     messages?: Array<{ role: string; content: string }>; estimated_prompt_tokens?: number;

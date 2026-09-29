@@ -9,13 +9,16 @@ For the independently runnable local instance and exact manual checks, see
 from the original offline implementation evidence below.
 The [2026-09-23 review](BaselineReview-2026-09-23.md) records the newer dev/Patrick
 baseline, read-only Core preview, copied local corpus and Lotta provenance findings.
+The configuration/compatibility description below records that dated implementation;
+later NER/OPA cutover removed the HAIU and model-default fallback path. Follow
+the repository [README](../../README.md) for current runtime setup.
 
 ## Delivered slices and ownership
 
 | Slice | Delivered code | Evidence |
 |---|---|---|
 | W2.1 identities | [context.py](../../src/datamodel_workflow/projects/context.py), [ontology_versions.py](../../src/datamodel_workflow/ontology_versions.py), [ontology_refs.py](../../src/datamodel_workflow/ontology_refs.py) | [project contexts](../../tests/application/test_project_context.py), [normalization and import tests](../../tests/ontology/test_ontology_versions.py), retained [generation aliases](../../tests/generation/test_generation_request_contract.py) |
-| W2.2 configuration | [application_settings.py](../../src/datamodel_workflow/application_settings.py), [project config](../../src/datamodel_workflow/projects/config.py), [settings compatibility](../../src/datamodel_workflow/settings.py), [runtime composition](../../src/datamodel_workflow/env.py) | [settings tests](../../tests/application/test_application_settings.py), [startup ordering](../../tests/application/test_runtime_env.py), retained [default tests](../../tests/application/test_settings.py) |
+| W2.2 configuration | [application_settings.py](../../src/datamodel_workflow/application_settings.py), [project config](../../src/datamodel_workflow/projects/config.py), [runtime composition](../../src/datamodel_workflow/env.py) | [settings tests](../../tests/application/test_application_settings.py), [startup ordering](../../tests/application/test_runtime_env.py) |
 | W2.3 scoped source read | [ontology_files.py](../../src/datamodel_workflow/services/ontology_files.py), [HTTP adapter](../../src/datamodel_workflow/routes/ontology.py), [startup injection](../../src/datamodel_workflow/app.py) | [direct service checks](../../tests/application/test_project_context.py), [HTTP regressions](../../tests/github/test_github_ontology_ref_endpoint.py) |
 | W2.4 exact text | [text_references.py](../../src/datamodel_workflow/text_references.py), [shared hashing](../../src/datamodel_workflow/content_hash.py), [annotation span reuse](../../src/datamodel_workflow/annotation_spans.py) | [text/reference tests](../../tests/application/test_text_references.py), retained [annotation span tests](../../tests/generation/test_annotation_spans.py) |
 
@@ -71,12 +74,14 @@ is rejected in configuration. Invalid YAML, unknown fields/adapters and invalid 
 paths fail with field-oriented errors. The foundation has no provider-credential fields.
 Future task/prompt registries are not invented ahead of WP8/16.
 
-The new settings loader does not discover `.env`, `env.shared`, HAIU files or secret files.
-Retained consumers still use `load_legacy_runtime_env`: env.shared without override,
-then overriding .env, then HAIU. Legacy model defaults are lazily resolved on explicit use.
+The typed settings loader does not discover `.env`, `env.shared` or secret files.
+The server's `load_legacy_runtime_env` loads `env.shared` without override,
+then overriding `.env`; the later cutover removed HAIU loading and the unused
+legacy model-default fallback. The authenticated HTTP CLI does not load local
+environment files; it takes a process password or prompts and uses server settings.
 New source-read overrides use the new configuration above; a legacy
-`GITHUB_ONTOLOGY_REPO_NAME` override continues to affect only retained consumers such as
-tag/viewer/publish/CLI paths. Deployments with such an override must explicitly configure
+`GITHUB_ONTOLOGY_REPO_NAME` override continues to affect only retained server consumers such as
+tag/viewer/publish paths. Deployments with such an override must explicitly configure
 the migrated read path to the same repository during transition. This package does not
 silently reinterpret all existing environment settings.
 

@@ -39,12 +39,12 @@ def test_provider_profile_is_opt_in_allowlisted_and_backend_only(monkeypatch, tm
     frontend = local_wp2.frontend_environment()
     assert backend["OPENAI_API_KEY"] == "local-test-key"
     assert backend["GOOGLE_API_KEY"] == "local-google-key"
-    assert backend["DEFAULT_ONTOLOGY_PROVIDER"] == "google"
-    assert backend["DEFAULT_ONTOLOGY_MODEL_NAME"] == "shared-id"
+    assert "DEFAULT_ONTOLOGY_PROVIDER" not in backend
+    assert "DEFAULT_ONTOLOGY_MODEL_NAME" not in backend
     assert backend["MONGO_URI"] == local_wp2.LOCAL_MONGO_URI
     assert backend["JWT_SECRET"] == "isolated-jwt"
     assert "GITHUB_APP_PRIVATE_KEY" not in backend
-    assert backend["HAIU_STORAGE"] != "forbidden"
+    assert "HAIU_STORAGE" not in backend
     assert not local_wp2.PROVIDER_VARIABLES.intersection(frontend)
 
 
@@ -184,49 +184,6 @@ def test_provider_profile_rejects_non_absolute_or_extra_configuration(monkeypatc
         local_wp2.provider_profile_environment()
 
 
-def test_retrieval_profile_is_opt_in_backend_only_and_does_not_copy_index(
-    monkeypatch, tmp_path
-):
-    runtime = tmp_path / "wp2"
-    runtime.mkdir()
-    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
-    source = tmp_path / "existing.index"
-    source.write_bytes(b"fixture-index")
-    monkeypatch.setenv("FAISS_INDEX_PATH", str(tmp_path / "inherited.index"))
-
-    assert local_wp2.retrieval_profile_environment() == {}
-    assert "FAISS_INDEX_PATH" not in local_wp2.child_environment("local-secret")
-    (runtime / "retrieval-source.json").write_text(
-        json.dumps({"faiss_index_path": str(source.resolve())}), encoding="utf-8"
-    )
-
-    backend = local_wp2.child_environment("local-secret")
-    frontend = local_wp2.frontend_environment()
-    assert backend["FAISS_INDEX_PATH"] == str(source.resolve())
-    assert "FAISS_INDEX_PATH" not in frontend
-    assert source.read_bytes() == b"fixture-index"
-    assert not (runtime / "existing.index").exists()
-
-
-@pytest.mark.parametrize("profile", [
-    {"faiss_index_path": "relative.index"},
-    {"faiss_index_path": ""},
-    {"faiss_index_path": None},
-    {"faiss_index_path": 42},
-    {"faiss_index_path": "C:/missing.index"},
-    {"faiss_index_path": "C:/missing.index", "mongo_uri": "mongodb://remote"},
-])
-def test_retrieval_profile_rejects_invalid_or_extra_configuration(
-    monkeypatch, tmp_path, profile
-):
-    runtime = tmp_path / "wp2"
-    runtime.mkdir()
-    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
-    (runtime / "retrieval-source.json").write_text(json.dumps(profile), encoding="utf-8")
-    with pytest.raises(ValueError, match="Retrieval profile|FAISS index path"):
-        local_wp2.child_environment("local-secret")
-
-
 def test_corpus_source_profile_forwards_only_installed_backend_reference(
     monkeypatch, tmp_path
 ):
@@ -329,17 +286,12 @@ def test_backend_paths_stay_within_the_owned_runtime(monkeypatch, tmp_path):
     monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
     path_settings = (
         "DMW_PROJECT_CONFIG",
-        "HAIU_STORAGE",
-        "OPA_RAG_ONTO_STORAGE",
-        "RAGATHA_D_STORAGE",
         "APPDATA",
         "LOCALAPPDATA",
         "WIN_PD_OVERRIDE_APPDATA",
         "WIN_PD_OVERRIDE_LOCAL_APPDATA",
         "XDG_CONFIG_HOME",
         "XDG_CACHE_HOME",
-        "HF_HOME",
-        "TORCH_HOME",
         "TEMP",
         "TMP",
         "TMPDIR",

@@ -29,32 +29,6 @@ def test_credentials_refuse_a_different_local_account(monkeypatch, tmp_path):
         verify_wp3_local.credentials()
 
 
-def test_setup_preserves_existing_owned_raw_copy_even_if_text_was_edited(monkeypatch, tmp_path):
-    account = {"username": "wp3-reviewer", "email": "wp3-reviewer@example.com", "password": "pw"}
-    login = tmp_path / "login.json"
-    login.write_text(json.dumps(account), encoding="utf-8")
-    monkeypatch.setattr(verify_wp3_local, "RUNTIME", tmp_path)
-    monkeypatch.setattr(verify_wp3_local, "LOGIN", login)
-    existing = {
-        "id": verify_wp3_local.TEST_REGEST_ID, "header": "Deliberately edited copy",
-        "wp3_local_provenance": {"source_regest_id": verify_wp3_local.SOURCE_REGEST_ID},
-    }
-    raw = Mock(find_one=Mock(return_value=existing))
-    users = Mock(find_one=Mock(return_value={
-        "_id": "reviewer", "email_lc": account["email"], "permission_level": 1,
-    }))
-    database = {"users": users, "RG_raw": raw}
-    client = Mock()
-    monkeypatch.setattr(verify_wp3_local, "local_database", lambda: (client, database))
-    monkeypatch.setattr(verify_wp3_local, "request", lambda *a, **k: {"access_token": "local"})
-    session = Mock()
-    session.post.return_value.status_code = 409
-    verify_wp3_local.setup(session)
-    raw.update_one.assert_not_called()
-    raw.insert_one.assert_not_called()
-    users.update_one.assert_not_called()
-
-
 def test_catalogue_requires_explicit_unique_provider_model_pairs(monkeypatch):
     responses = iter([{
         "models": [{"provider": "test", "provider_model_id": "test", "input_name": "test"}],
@@ -68,6 +42,18 @@ def test_catalogue_requires_explicit_unique_provider_model_pairs(monkeypatch):
     })
     with pytest.raises(RuntimeError, match="duplicate provider/model"):
         verify_wp3_local.verify_catalogue(Mock())
+
+
+def test_stage_catalogue_requires_a_model_stage(monkeypatch):
+    monkeypatch.setattr(verify_wp3_local, "request", lambda *a, **k: {
+        "items": [{"type": "annotation"}, {"type": "model"}],
+    })
+    verify_wp3_local.verify_stage_catalogue(Mock())
+    monkeypatch.setattr(verify_wp3_local, "request", lambda *a, **k: {
+        "items": [{"type": "annotation"}],
+    })
+    with pytest.raises(RuntimeError, match="no model stage"):
+        verify_wp3_local.verify_stage_catalogue(Mock())
 
 
 def test_frontend_route_probe_requests_browser_html_and_requires_root_element():

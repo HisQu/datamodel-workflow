@@ -49,9 +49,6 @@ test-lock:
     {{uv_exec}} export --frozen --no-emit-project --no-dev --group test --no-hashes --output-file .local/test-constraints.txt --quiet
     {{uv_exec}} pip compile --python-version 3.12 --universal --constraint .local/test-constraints.txt .local/test-requirements.in -o tests/requirements.txt --custom-compile-command "just test-lock" --quiet
 
-test-haiu-integration:
-    {{uv_exec}} run --python 3.12 python -m pytest -q .local/upstreams/OPA-typed-settings/tests/test_ontology_context_service.py .local/upstreams/OPA-typed-settings/tests/test_ontology_ref_workspace_registry.py .local/upstreams/OPA-typed-settings/tests/test_haiu_contract.py
-
 build:
     cd frontend; npm run build
 

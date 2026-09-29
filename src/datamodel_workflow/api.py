@@ -1,77 +1,102 @@
 from __future__ import annotations
 
-from typing import Any, Literal, Optional
+from typing import Any
 
-from .api_models import OntologyPromptPreviewRequest
-from .model_catalog import build_model_catalog
+import requests
+
+class WorkflowHTTPError(RuntimeError):
+    def __init__(self, status_code: int, body: Any) -> None:
+        self.status_code = status_code
+        self.body = body
+        super().__init__(f"Workflow request failed ({status_code}): {body}")
 
 
-async def preview_ontology(
-    *,
-    regest_id: str,
-    ontology_version: str,
-    user_input: str,
-    user_id: str,
-    branch: str = "main",
-    min_example_version: Optional[str] = "1.0.0",
-    model_name: str,
-    provider: str | None = None,
-    context_mode: Literal["rag", "full_ontology"] = "rag",
-    use_only_existing_ontology_terms: bool = False,
-    allow_text_interpretation: bool = False,
-    include_annotations: bool = True,
-) -> dict[str, Any]:
-    """Assemble and estimate an ontology Stage-1 prompt without running generation."""
-    from .services.ontology_preview import preview_ontology_prompt
+class WorkflowHTTPClient:
+    """Authenticated transport for the existing thread and batch HTTP contracts."""
 
-    request = OntologyPromptPreviewRequest(
-        regest_id=regest_id,
-        branch=branch,
-        ontology_version=ontology_version,
-        user_input=user_input,
-        min_example_version=min_example_version,
-        model_name=model_name,
-        **({"provider": provider} if provider is not None else {}),
-        context_mode=context_mode,
-        use_only_existing_ontology_terms=use_only_existing_ontology_terms,
-        allow_text_interpretation=allow_text_interpretation,
-        include_annotations=include_annotations,
+    def __init__(self, *, base_url: str, login: str, password: str,
+                 timeout_seconds: float = 30.0) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.login = login
+        self.password = password
+        self.timeout_seconds = timeout_seconds
+        self._token: str | None = None
+
+    def _authenticate(self) -> str:
+        response = requests.post(
+            f"{self.base_url}/auth/login",
+            json={"login": self.login, "password": self.password},
+            timeout=self.timeout_seconds,
+            allow_redirects=False,
+        )
+        body = self._body(response)
+        if response.status_code != 200:
+            raise WorkflowHTTPError(response.status_code, body)
+        if not isinstance(body, dict) or not isinstance(body.get("access_token"), str):
+            raise WorkflowHTTPError(502, {"detail": "Authentication response lacks access_token"})
+        self._token = body["access_token"]
+        return self._token
+
+    @staticmethod
+    def _body(response: requests.Response) -> Any:
+        try:
+            return response.json()
+        except ValueError:
+            return {"detail": response.text}
+
+    def request(self, method: str, path: str, *, body: dict[str, Any] | None = None) -> Any:
+        for attempt in range(2):
+            token = self._token or self._authenticate()
+            response = requests.request(
+                method, f"{self.base_url}{path}", json=body,
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=self.timeout_seconds,
+                allow_redirects=False,
+            )
+            if response.status_code == 401 and attempt == 0:
+                self._token = None
+                continue
+            result = self._body(response)
+            if not 200 <= response.status_code < 300:
+                raise WorkflowHTTPError(response.status_code, result)
+            return result
+        raise AssertionError("unreachable authentication retry")
+
+
+def workflow_client_from_cli(*, base_url: str, login: str,
+                             timeout_seconds: float) -> WorkflowHTTPClient:
+    """Use only the current process credential or an interactive prompt."""
+    import getpass
+    import os
+
+    password = os.getenv("DMW_PASSWORD") or os.getenv("DATAMODEL_PASSWORD")
+    if password is None:
+        password = getpass.getpass("DMW password: ")
+    return WorkflowHTTPClient(
+        base_url=base_url, login=login, password=password,
+        timeout_seconds=timeout_seconds,
     )
-    return await preview_ontology_prompt(request=request, user_id=user_id)
 
 
-async def ontology_workspace_diagnostics(
-    *,
-    branch: str,
-    ontology_version: str,
-) -> dict[str, Any]:
-    """Return haiu workspace and cache diagnostics for one branch-scoped ontology."""
-    from .services.ontology_diagnostics import get_ontology_workspace_diagnostics
-
-    return await get_ontology_workspace_diagnostics(
-        branch=branch,
-        ontology_version=ontology_version,
-    )
-
-
-async def model_catalog(
-    *,
-    use_case: str = "general",
-    prefer_live_capabilities: bool = False,
-) -> dict[str, Any]:
-    """Return the DMW model catalog for a workflow use case."""
-    return await build_model_catalog(
-        use_case=use_case,
-        prefer_live_capabilities=prefer_live_capabilities,
-    )
-
-
-async def ontology_progress(
-    *,
-    session_id: str,
-    user_id: str,
-) -> dict[str, Any] | None:
-    """Return a persisted ontology progress session for a user."""
-    from .progress_sessions import get_progress
-
-    return await get_progress(session_id=session_id, owner_user_id=user_id)
+def workflow_outcome(result: Any) -> str:
+    """Interpret persisted thread/batch state without granting review authority."""
+    if not isinstance(result, dict):
+        return "unknown"
+    if "items" in result:
+        states = [workflow_outcome(item) for item in result["items"]]
+        if not states:
+            return "unknown"
+        for priority in ("failed", "review_needed", "running"):
+            if priority in states:
+                return priority
+        return states[0] if len(set(states)) == 1 else "mixed_terminal"
+    if result.get("pending_stage_review") is not None:
+        return "review_needed"
+    status = result.get("status")
+    if status in {"needs_review", "needs_input"}:
+        return "review_needed"
+    if status in {"queued", "running"}:
+        return "running"
+    if status in {"accepted", "discarded", "cancelled", "failed"}:
+        return str(status)
+    return "unknown"

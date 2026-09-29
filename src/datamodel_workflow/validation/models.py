@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+import json
 from typing import Annotated, Literal
 
-from pydantic import Field
+from pydantic import Field, TypeAdapter
 
 from ..rdf import ContentInput as ContentInput  # noqa: PLC0414 - public compatibility
 from ..rdf import RdfInput as RdfInput  # noqa: PLC0414 - public compatibility
@@ -83,6 +84,27 @@ class ValidationPolicy:
     require_shapes: bool = False
     require_robot: bool = False
     version: str = "wp10-asserted-v1"
+
+
+_POLICY = TypeAdapter(ValidationPolicy)
+
+
+def validated_policy(raw: object) -> ValidationPolicy:
+    """Check one policy contract without changing accepted numeric hash inputs."""
+    if isinstance(raw, ValidationPolicy):
+        values = asdict(raw)
+    elif isinstance(raw, dict):
+        values = raw
+    else:
+        raise ValueError("invalid validation policy: expected an object")
+    try:
+        _POLICY.validate_json(json.dumps(values, allow_nan=False),
+                              strict=True, extra="forbid")
+    except (TypeError, ValueError) as error:
+        raise ValueError(f"invalid validation policy: {error}") from error
+    # Pydantic turns an accepted integer timeout into a float. The original
+    # representation participates in the established report identity.
+    return raw if isinstance(raw, ValidationPolicy) else ValidationPolicy(**values)
 
 
 @dataclass(frozen=True)

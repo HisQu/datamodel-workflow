@@ -22,9 +22,7 @@ def test_redact_sensitive_text_masks_mongodb_connection_attempt():
 
 
 def test_load_runtime_env_installs_global_log_redaction(monkeypatch):
-    monkeypatch.setattr(
-        "src.datamodel_workflow.env.bootstrap_haiu_runtime", lambda: None
-    )
+    monkeypatch.setattr("src.datamodel_workflow.env.load_dotenv", lambda *args, **kwargs: False)
     load_runtime_env()
     factory = bootstrap_module.logging.getLogRecordFactory()
     record = factory(
@@ -34,25 +32,6 @@ def test_load_runtime_env_installs_global_log_redaction(monkeypatch):
         1,
         "Attempting to connect to MongoDB at "
         "mongodb://opa_user:SuperSecret123@94.16.31.179:27017/UserData...",
-        (),
-        None,
-    )
-
-    assert "SuperSecret123" not in record.msg
-    assert "mongodb://opa_user:***@" in record.msg
-
-
-def test_background_worker_import_installs_global_log_redaction():
-    import src.datamodel_workflow.background_workers  # noqa: F401
-
-    factory = bootstrap_module.logging.getLogRecordFactory()
-    record = factory(
-        "MongoDBAPI.database_connector",
-        bootstrap_module.logging.INFO,
-        __file__,
-        1,
-        "MONGO_URI loaded: "
-        "mongodb://opa_user:SuperSecret123@94.16.31.179:27017/UserData",
         (),
         None,
     )

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import os
 
 from fastapi import HTTPException
 from rdflib import Graph, URIRef
 
 from ..application_settings import ApplicationSettings
-from ..content_hash import utf8_sha256
+from ..content_hash import json_sha256, utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
 from ..generation.context import CompletionSelection, SourceSection, WorkflowContextChoice
 from ..generation.engine import parse_annotation_guidelines, validate_annotation_example
@@ -20,8 +22,11 @@ from ..generation.modelling import (
     SelectedCQs,
     prepare_modelling,
 )
-from ..generation.modelling_inputs import effective_example_groups, evidence_sources
+from ..generation.modelling_inputs import (
+    SelectedSourceAnnotation, effective_example_groups, evidence_sources,
+)
 from ..generation.prompts import (
+    PREPARED_ANNOTATIONS,
     PersonalPromptChoice,
     PromptSet,
     example_markers,
@@ -31,13 +36,15 @@ from ..generation.prompts import (
 from ..generation.request_tools import RequestToolContext
 from ..knowledge.loading import knowledge_from_frozen_inputs
 from ..projects.context import DatamodelSnapshotRef
+from ..generation.stages.modelling import SourceDocument
 from .snapshots import get_snapshot_source, load_snapshot_artifacts
-from ..threads.models import ThreadScope
+from ..threads.acceptance import AcceptanceService
+from ..threads.models import AcceptedScope, ThreadScope
 from ..threads.prepared import prepared_payload
 from ..validation import ValidationPolicy
 from .inputs import (
-    WorkflowExampleRequest, load_reference_materials, load_thread_documents, load_workflow_examples,
-    source_document,
+    CurrentCorpusAccess, WorkflowExampleRequest, load_reference_materials,
+    load_thread_documents, load_workflow_examples, source_document,
 )
 
 def _annotation_source(
@@ -54,6 +61,43 @@ def _annotation_source(
         subentries=tuple(sections[1:]),
         allowed_labels=labels, category_names=categories,
     )
+
+
+async def _selected_source_annotations(
+    sources: tuple[SourceDocument, ...], *, branch: str, snapshot_sha256: str,
+    scope: ThreadScope, settings: ApplicationSettings,
+) -> tuple[SelectedSourceAnnotation, ...]:
+    """Freeze only the public current accepted output of each selected source."""
+    from MongoDBAPI.database_connector import get_db  # type: ignore[import-untyped]
+
+    database = await get_db(os.environ.get("MONGO_DB", "UserData"))
+    access = CurrentCorpusAccess(settings.project, os.environ, database)
+    await access.require_frozen_sources(scope.owner_id, tuple(item.document for item in sources))
+    scopes = tuple(AcceptedScope(
+        project_id=scope.project_id, branch=branch, task="annotation",
+        snapshot_sha256=snapshot_sha256, document=item.document,
+    ) for item in sources)
+    records = await AcceptanceService(database).accepted_many(scopes)
+    selected: list[SelectedSourceAnnotation] = []
+    for source, record in zip(sources, records, strict=True):
+        if record is None:
+            raise ValueError(f"no accepted annotation for selected source {source.document.document_id}")
+        content = record.get("content")
+        if not isinstance(content, dict) or set(content) != {"draft", "report", "section_spans"}:
+            raise ValueError("accepted source annotation has no reviewed public content")
+        provenance = record.get("provenance")
+        snapshot = provenance.get("snapshot") if isinstance(provenance, dict) else None
+        if not isinstance(snapshot, dict) or snapshot.get("closure_sha256") != snapshot_sha256:
+            raise ValueError("accepted source annotation differs from pinned snapshot")
+        selected.append(SelectedSourceAnnotation.model_validate_json(json.dumps({
+            "source_id": source.source_id,
+            "document": source.document.model_dump(mode="json"),
+            "snapshot_sha256": snapshot_sha256,
+            "accepted_revision": record["revision"],
+            "content_sha256": json_sha256(content),
+            **content,
+        })))
+    return tuple(selected)
 
 
 def _example_counts(
@@ -190,6 +234,11 @@ async def prepare_modelling_request(
             _annotation_source(item.source_id, texts, labels, categories)
             for item, (_, texts) in zip(sources, loaded)
         )
+    selected_annotations = (await _selected_source_annotations(
+        sources, branch=branch, snapshot_sha256=build.closure_sha256,
+        scope=scope, settings=settings,
+    )) if any(stage.inputs.get("annotations") == PREPARED_ANNOTATIONS
+              for stage in prompt_set.stages) else ()
     counts, variable_annotation = _example_counts(
         prompt_set, context_choice, settings.workflow.max_examples,
         legacy_available=config.example_task == "annotation",
@@ -233,6 +282,7 @@ async def prepare_modelling_request(
         # GTA's text tool protocol works across configurable API and local models.
         tool_mode="emulated" if any(stage.tools for stage in prompt_set.stages) else "native",
         annotation_sources=annotation_sources,
+        selected_annotations=selected_annotations,
         snapshot=DatamodelSnapshotRef(
             commit_sha=target.tbox.commit_sha,
             closure_sha256=build.closure_sha256,

@@ -161,7 +161,7 @@ def _settings(commit: str) -> object:
 def setup() -> None:
     """Provision only the named local database before the browser walkthrough."""
     RUNTIME.mkdir(parents=True, exist_ok=True)
-    for folder in ("logs", "config", "cache", "tmp", "haiu", "opa", "rag"):
+    for folder in ("logs", "config", "cache", "tmp"):
         (RUNTIME / folder).mkdir(exist_ok=True)
     _private_text(RUNTIME / "jwt-secret.txt")
     local_wp2.local_connection_keyring(RUNTIME)
@@ -323,12 +323,7 @@ def _environment() -> dict[str, str]:
         "GITHUB_PUBLIC_READS": "false",
         "DMW_CONNECTION_KEYRING": local_wp2.local_connection_keyring(RUNTIME),
         "KISSKI_BASE_URL": PROVIDER + "/v1",
-        "HAIU_STORAGE": str(RUNTIME / "haiu"),
-        "OPA_RAG_ONTO_STORAGE": str(RUNTIME / "opa"),
-        "RAGATHA_D_STORAGE": str(RUNTIME / "rag"),
-        "HF_HOME": str(RUNTIME / "cache" / "huggingface"),
-        "TORCH_HOME": str(RUNTIME / "cache" / "torch"),
-        "BACKGROUND_WORKER_PROCESSES": "1", "UVICORN_WORKERS": "1",
+        "UVICORN_WORKERS": "1",
     })
     return env
 

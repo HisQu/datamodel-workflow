@@ -1,8 +1,13 @@
 # Ontology Branches
 
-Datamodel Workflow treats the selected ontology as explicit request provenance.
-Generation requests still send the processed TTL content to OPA, but now also
-include an `ontology_ref` object that identifies where that TTL came from.
+Historical OPA/haiu generation provenance below describes the retired executor.
+Current research runs pin the configured ontology snapshot closure, recipe and
+source revisions through the thread preview and attempt. The GitHub ref lookup
+routes remain useful for historical review and repository inspection.
+
+This document records the former direct OPA generation path. It treated the
+selected ontology as explicit request provenance and sent processed TTL content
+with an `ontology_ref` identifying its source.
 
 ## Ontology Ref
 
@@ -17,17 +22,17 @@ include an `ontology_ref` object that identifies where that TTL came from.
 - `ttl_sha256`: SHA-256 of the exact TTL payload sent to OPA.
 - `ontology_family_id`: stable family identity for cross-branch cache reuse.
 
-The current generation flow fetches versioned ontology TTL from the scoped tag
+The former generation flow fetched versioned ontology TTL from the scoped tag
 for the active DMW branch. This means two branches can both use version `1.2.3`
 without sharing the same OPA/haiu workspace identity.
 
 ## Ownership
 
-DMW owns branch selection, GitHub content fetching, TTL hashing, and passing
-`ontology_ref` to OPA. OPA owns mapping that ref to a haiu workspace and deciding
-whether retrieval state must be synced.
+In that flow, DMW owned branch selection, GitHub content fetching, TTL hashing
+and passing `ontology_ref` to OPA. OPA owned mapping that ref to a haiu workspace
+and deciding whether retrieval state needed sync.
 
-DMW does not manipulate LightRAG workspaces or embedding caches directly.
+Current DMW generation uses pinned snapshot closure and the thread worker.
 
 ## GitHub Ref Lookup
 
@@ -49,11 +54,11 @@ workflows.
 
 ## Generation Provenance
 
-Generated ontology payloads include the selected `ontology_ref` and OPA's
-`ontology_context` diagnostics. DMW also persists these fields with generated
+Former generated ontology payloads included the selected `ontology_ref` and OPA's
+`ontology_context` diagnostics. DMW also persisted these fields with generated
 ontology snippets when the backing collection accepts extra update fields, so
 review/debug views can show which ontology ref and haiu workspace produced a
 result.
 
-See `docs/operations/haiu-cache-and-workspaces.md` for cache/workspace reset and
-recovery notes.
+The retired OPA/haiu workspace reset procedure is no longer an operational DMW
+step. Use the current snapshot and thread diagnostics for new runs.

@@ -188,12 +188,12 @@ class NoRuntimeImports(importlib.abc.MetaPathFinder):
         if fullname.split('.')[0] in forbidden or legacy:
             raise AssertionError('Unexpected runtime import: ' + fullname)
 sys.meta_path.insert(0, NoRuntimeImports())
-from src.datamodel_workflow import settings, ontology_refs
+from src.datamodel_workflow import application_settings, ontology_refs
 from src.datamodel_workflow.projects import context
 from src.datamodel_workflow.services import ontology_files
 identity = ontology_refs.OntologyVersionIdentity(branch='MAIN', version='v1.2.3')
 assert identity.tag_name == 'main_v1.2.3'
-assert settings.ApplicationSettings().project.project_id == 'rg'
+assert application_settings.ApplicationSettings().project.project_id == 'rg'
 """
     result = subprocess.run(
         [sys.executable, "-c", script],

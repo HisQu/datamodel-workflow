@@ -1,52 +1,11 @@
 from __future__ import annotations
 
 import re
-from typing import ClassVar, Literal, Optional
+from typing import Literal, Optional
 
-from gta.model_filter import is_text_generation_candidate
 from pydantic import BaseModel, Field, field_validator, model_validator
 from .ontology_contracts import OntologyGeneratedData
 from .ontology_refs import OntologyVersionIdentity
-from .model_selection import GenerationProvider, resolve_generation_selection
-from .settings import (
-    DEFAULT_ANNOTATION_MODEL_NAME, DEFAULT_ONTOLOGY_MODEL_NAME, get_default_provider,
-)
-
-
-class GenerationModelRequest(BaseModel):
-    """One explicit provider/model policy for retained generation entry points."""
-
-    provider: GenerationProvider
-    model_field: ClassVar[str] = "model_name"
-    model_use_case: ClassVar[str] = "ontology"
-
-    @model_validator(mode="before")
-    @classmethod
-    def _resolve_provider(cls, value: object) -> object:
-        if not isinstance(value, dict):
-            return value
-        data = dict(value)
-        if data.get("connection_id", "installation") != "installation":
-            raise ValueError("personal connections require the thread workflow")
-        default = (
-            DEFAULT_ANNOTATION_MODEL_NAME if cls.model_use_case == "ner"
-            else DEFAULT_ONTOLOGY_MODEL_NAME
-        )
-        selection = resolve_generation_selection(
-            model=data.get(cls.model_field, default), provider=data.get("provider"),
-            default_model=default, default_provider=get_default_provider(cls.model_use_case),
-        )
-        if selection.provider != "test" and not is_text_generation_candidate(
-            selection.model, selection.provider,
-        ):
-            raise ValueError("Select a text-generation model; this model requires a different workflow.")
-        data["provider"] = selection.provider
-        return data
-
-
-class AnnotationModelRequest(GenerationModelRequest):
-    model_field: ClassVar[str] = "model"
-    model_use_case: ClassVar[str] = "ner"
 
 
 def _coalesce_ontology_identity(
@@ -91,21 +50,6 @@ def _coalesce_ontology_identity(
     data[branch_field] = identity.branch
     data[version_field] = identity.version
     return data
-
-
-class OntologyContextIdentityRequest(BaseModel):
-    ontology_identity: OntologyVersionIdentity
-    branch: str = "main"
-    ontology_version: str
-
-    @model_validator(mode="before")
-    @classmethod
-    def _resolve_ontology_identity(cls, value):
-        return _coalesce_ontology_identity(
-            value,
-            branch_field="branch",
-            version_field="ontology_version",
-        )
 
 
 class AnnotationReviewRequest(BaseModel):
@@ -213,46 +157,6 @@ class OntologyBranchImportRequest(BaseModel):
         if not self.import_all and not self.regest_ids:
             raise ValueError("Provide regest_ids or set import_all to true.")
         return self
-
-
-class OntologyPromptPreviewRequest(OntologyContextIdentityRequest, GenerationModelRequest):
-    regest_id: str
-    user_input: str
-    min_example_version: Optional[str] = "1.0.0"
-    model_name: str = DEFAULT_ONTOLOGY_MODEL_NAME
-    context_mode: Literal["rag", "full_ontology"] = "rag"
-    use_only_existing_ontology_terms: Optional[bool] = False
-    allow_text_interpretation: Optional[bool] = False
-    include_annotations: bool = True
-
-
-class E2EAnnotationConfig(AnnotationModelRequest):
-    model: str
-    guideline_version: str
-    min_version: Optional[str] = None
-    top_n: int = 5
-    example_limit: int = 10
-
-
-class E2EOntologyConfig(GenerationModelRequest):
-    version: str
-    ontology_version: str
-    user_input: str
-    min_example_version: Optional[str] = "1.0.0"
-    model_name: str = DEFAULT_ONTOLOGY_MODEL_NAME
-    context_mode: Literal["rag", "full_ontology"] = "rag"
-    use_only_existing_ontology_terms: Optional[bool] = False
-    allow_text_interpretation: Optional[bool] = False
-    include_annotations: bool = True
-
-
-class E2ERunRequest(BaseModel):
-    regest_id: str
-    branch: str = "main"
-    annotation: E2EAnnotationConfig
-    ontology: E2EOntologyConfig
-    persist_debug_output: bool = True
-    existing_data_policy: Literal["reuse", "recreate"] = "reuse"
 
 
 class OntologyReviewRequest(BaseModel):

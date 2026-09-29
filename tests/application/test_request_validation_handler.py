@@ -15,12 +15,7 @@ class ValidationContextProbe(BaseModel):
         raise ValueError("Invalid probe value")
 
 
-def test_validation_context_is_serialized_before_handler_runs(monkeypatch) -> None:
-    monkeypatch.setattr("src.datamodel_workflow.env.bootstrap_haiu_runtime", lambda: None)
-    monkeypatch.setattr(
-        "src.datamodel_workflow.upstream_compat.install_all_upstream_compat_patches",
-        lambda: None,
-    )
+def test_validation_context_is_serialized_before_handler_runs() -> None:
     from src.datamodel_workflow.app import app as workflow_app
 
     # Mount the exact handler from the real app without starting its database lifespan.

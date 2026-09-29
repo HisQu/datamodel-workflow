@@ -2,18 +2,19 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import asdict, replace
 
 from rdflib import Graph
 
 from ..datamodel_snapshots.models import SnapshotManifest
 from ..rdf import data_schema_references, parse_rdf
-from .catalogue import pinned_cq_catalogue_issue
+from .catalogue import decode_cq_rows, pinned_cq_catalogue_issue
 from .cq import evaluate_cq
 from .derive import derive_shape_suggestions
 from .graph_policy import named_subclass_links
 from .identity import report_identity, tool_versions
-from .models import RegressionResult, SectionResult, ValidationInput, ValidationReport, applicable_cqs
+from .models import (RegressionResult, SectionResult, ValidationInput, ValidationReport,
+                     applicable_cqs, validated_policy)
 from .rdf import (
     check_shape_union,
     coverage_result,
@@ -150,6 +151,8 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
     No graph imports, app startup, database, provider, network, or auto-approval.
     A caller supplies the resolved closure hash and every exact local artifact byte.
     """
+    validated_policy(value.policy)
+    decode_cq_rows(tuple(asdict(cq) for cq in value.cqs))
     versions = tool_versions()
     report_sha256, hashes = report_identity(value, versions)
     manifest = (SnapshotManifest.model_validate_json(value.manifest_json)

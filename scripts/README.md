@@ -32,7 +32,6 @@ its launcher, local Git adapter and scripted provider; application rules stay
 in their existing modules. Trial state and credentials remain in ignored
 `.local/research-trial`, with a separate local database.
 
-`verify_wp3_local.py` retains fixed-local setup, catalogue/Core/frontend probes
-and the synchronous legacy E2E diagnostic. It does not check the current
-annotation-thread generation, review or acceptance flow; use the research
-trial for that acceptance.
+`verify_wp3_local.py` performs read-only model and stage catalogue, Core, and
+frontend checks on the fixed local instance. It does not run generation. Use
+the research trial for the thread generation, review, and acceptance journey.

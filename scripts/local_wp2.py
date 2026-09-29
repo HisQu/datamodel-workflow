@@ -56,9 +56,7 @@ SYSTEM_VARIABLES = {
 PROVIDER_VARIABLES = frozenset({
     "OPENAI_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY",
     "KISSKI_API_KEY", "OPENAI_API_KEY_KISSKI", "KISSKI_BASE_URL",
-    "OPENAI_BASE_URL_KISSKI", "DEFAULT_MODEL_NAME", "DEFAULT_MODEL_PROVIDER",
-    "DEFAULT_ANNOTATION_MODEL_NAME", "DEFAULT_ANNOTATION_PROVIDER",
-    "DEFAULT_ONTOLOGY_MODEL_NAME", "DEFAULT_ONTOLOGY_PROVIDER",
+    "OPENAI_BASE_URL_KISSKI",
     "DMW_CONNECTION_KEYRING",
 })
 GITHUB_APP_VARIABLES = frozenset({
@@ -168,7 +166,7 @@ def compose(*arguments: str) -> subprocess.CompletedProcess:
 
 
 def prepare_runtime() -> str:
-    for directory in ("logs", "cache", "config", "haiu", "opa", "rag", "tmp"):
+    for directory in ("logs", "cache", "config", "tmp"):
         (RUNTIME / directory).mkdir(parents=True, exist_ok=True)
     (RUNTIME / "empty.env").write_text("", encoding="utf-8")
     secret_path = RUNTIME / "jwt-secret.txt"
@@ -296,23 +294,6 @@ def local_connection_keyring(runtime: Path | None = None) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def retrieval_profile_environment() -> dict[str, str]:
-    """Expose one existing, read-only FAISS source to the backend on request."""
-    profile_path = RUNTIME / "retrieval-source.json"
-    if not profile_path.exists():
-        return {}
-    profile = json.loads(profile_path.read_text(encoding="utf-8"))
-    if not isinstance(profile, dict) or set(profile) != {"faiss_index_path"}:
-        raise ValueError("Retrieval profile must contain only faiss_index_path.")
-    source_value = profile["faiss_index_path"]
-    if not isinstance(source_value, str) or not source_value.strip():
-        raise ValueError("FAISS index path must be an existing absolute file path.")
-    source = Path(source_value)
-    if not source.is_absolute() or not source.is_file():
-        raise ValueError("FAISS index path must be an existing absolute file path.")
-    return {"FAISS_INDEX_PATH": str(source)}
-
-
 def corpus_source_profile_environment() -> dict[str, str]:
     """Forward only installed source URI references from an opt-in env file."""
     profile_path = RUNTIME / "corpus-source.json"
@@ -406,12 +387,6 @@ def child_environment(secret: str) -> dict[str, str]:
             "FRONTEND_ORIGIN": UI,
             "ALLOWED_ORIGINS": UI,
             "GITHUB_PUBLIC_READS": "true",
-            "HAIU_STORAGE": str(RUNTIME / "haiu"),
-            "OPA_RAG_ONTO_STORAGE": str(RUNTIME / "opa"),
-            "RAGATHA_D_STORAGE": str(RUNTIME / "rag"),
-            "HF_HOME": str(RUNTIME / "cache" / "huggingface"),
-            "TORCH_HOME": str(RUNTIME / "cache" / "torch"),
-            "BACKGROUND_WORKER_PROCESSES": "1",
             "UVICORN_WORKERS": "1",
         }
     )
@@ -419,7 +394,6 @@ def child_environment(secret: str) -> dict[str, str]:
     env.update(github_app_profile_environment())
     if "DMW_CONNECTION_KEYRING" not in env:
         env["DMW_CONNECTION_KEYRING"] = local_connection_keyring()
-    env.update(retrieval_profile_environment())
     env.update(corpus_source_profile_environment())
     return env
 

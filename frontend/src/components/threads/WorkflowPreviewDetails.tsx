@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { WorkflowPreview } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import SelectedCQEvidence from "./SelectedCQEvidence";
+import SelectedAnnotationEvidence from "./SelectedAnnotationEvidence";
 import { briefDocumentRevision } from "../../types/documentRef";
 
 const exampleReasonKeys: Record<string, string> = {
@@ -50,6 +51,7 @@ export default function WorkflowPreviewDetails({ preview, onClose }: {
         </ul>}
       </>}
       {preview.selected_cqs && <SelectedCQEvidence selection={preview.selected_cqs} />}
+      {!!preview.selected_annotations?.length && <SelectedAnnotationEvidence annotations={preview.selected_annotations} />}
       <details><summary>{t("threads.workflowExactProvenance")}</summary>
         <p>{t("threads.workflowExactPromptSource")}: <code className="break-all">
           {String(promptSource?.repository ?? "")} / {String(promptSource?.path ?? "")} @ {String(promptSource?.commit_sha ?? "")}</code></p>

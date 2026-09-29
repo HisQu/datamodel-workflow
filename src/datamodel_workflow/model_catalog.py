@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 from gta.capabilities import (
-    ProviderType, get_model_capabilities, list_registered_model_capabilities,
+    ProviderType, list_registered_model_capabilities,
 )
 from gta.completion import Credentials
 from gta.completion.errors import GTAProviderError
@@ -14,27 +14,9 @@ from gta.completion.errors import GTAProviderError
 from .connections.models import ConnectionUnavailable
 from .connections.service import ConnectionService
 from .generation.credentials import KEY_VARIABLES
-from .model_selection import GENERATION_PROVIDERS
 from .runners.service import RunnerService
 
 logger = logging.getLogger(__name__)
-ONTOLOGY_TEST_MODEL_NAME = ANNOTATION_TEST_MODEL_NAME = "test"
-async def get_model_context_window(
-    model_name: str, *, provider: str, prefer_live: bool = True,
-) -> tuple[int | None, str]:
-    """Legacy metadata hint from known static facts; never use installation keys."""
-    if provider == "test":
-        return None, "unknown"
-    if provider not in KEY_VARIABLES:
-        raise ValueError("Unsupported provider.")
-    try:
-        caps = await get_model_capabilities(
-            model_name, provider=provider, prefer_live=False,
-        )
-        return caps.context_window_tokens, caps.source
-    except GTAProviderError as error:
-        logger.warning("Model metadata unavailable for %s (%s).", provider, type(error).__name__)
-        return None, "unknown"
 
 
 async def _provider_catalog(
@@ -75,7 +57,7 @@ async def build_model_catalog(
         use_case = "general"
     if connection_id != "installation" and (owner_id is None or personal_connections is None):
         raise ValueError("personal connections require an authorized thread catalogue")
-    supported = set(KEY_VARIABLES) if use_case == "general" else GENERATION_PROVIDERS
+    supported = set(KEY_VARIABLES)
     models: list[dict[str, Any]] = []
     status = {provider: {"status": "not_configured"} for provider in sorted(supported)}
     connection_status: dict[str, dict[str, str]] = {}

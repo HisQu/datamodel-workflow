@@ -17,7 +17,8 @@ from .modelling_inputs import (
 from .modelling_results import ModellingStageResult
 from .pipelines import resolve_installed_pipeline
 from .prompts import (
-    PREPARED_CQS, PromptSet, PromptStage, prepare_prompt, render_messages,
+    PREPARED_ANNOTATIONS, PREPARED_CQS, PromptSet, PromptStage, prepare_prompt,
+    render_messages,
     stage_placeholders,
 )
 from .stages.artifacts import ABoxProposal, ModelCompletionProposal, SHACLProposal, TBoxProposal
@@ -157,6 +158,12 @@ def _initial_artifacts(
     artifacts: dict[str, StageProposal | list[dict[str, object]]] = {}
     if inputs.selected_cqs is not None:
         artifacts[PREPARED_CQS] = inputs.selected_cqs.proposal
+    if inputs.selected_annotations:
+        artifacts[PREPARED_ANNOTATIONS] = [{
+            "source_id": item.source_id,
+            "document": item.document.model_dump(mode="json"),
+            "annotation": item.draft.model_dump(mode="json"),
+        } for item in inputs.selected_annotations]
     return artifacts
 
 

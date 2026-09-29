@@ -107,12 +107,22 @@ class Attempt(FrozenModel):
     example_selection_reason: str | None = None
 
 
+class HumanModelEdit(FrozenModel):
+    parent_draft_item_id: ReferenceId
+    parent_draft_revision: int = Field(strict=True, ge=1)
+    parent_output_sha256: TextSha256
+    editor_id: ReferenceId
+    evidence_documents: tuple[DocumentRef, ...]
+    changed_fields: tuple[Literal["tbox", "abox", "shapes"], ...]
+
+
 class Draft(FrozenModel):
     attempt_id: ReferenceId
     revision: int = Field(strict=True, ge=1)
     content: dict[str, Any]
     annotation_links: tuple[ReferenceId, ...] = ()
     ontology_links: tuple[ReferenceId, ...] = ()
+    human_model_edit: HumanModelEdit | None = None
 
 
 class AcceptedScope(FrozenModel):

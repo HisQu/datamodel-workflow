@@ -158,6 +158,15 @@ test("model generation binds the saved correction, selected sources and previous
     draft_item_id: "draft-2", draft_revision: 1, decision: "reviewed" });
 });
 
+test("manual model correction sends the exact current draft and full RDF strings", async () => {
+  const put = jest.fn().mockResolvedValue({ _id: "thread-1", revision: 12 });
+  const api = createThreadApi({ post: jest.fn(), get: jest.fn(), put } as unknown as ApiClient);
+  const body = { expected_revision: 11, draft_item_id: "draft-2", draft_revision: 2,
+    tbox: "@prefix ex: <https://example.test/> .", abox: "ex:a ex:p ex:b .", shapes: "" };
+  await api.saveModelDraft("thread/1", body);
+  expect(put).toHaveBeenCalledWith("/api/threads/thread%2F1/model-draft", body);
+});
+
 test("CQ catalogue is read from the current owner-scoped thread", async () => {
   const menu = { closure_sha256: "a".repeat(64), modules: [] };
   const get = jest.fn().mockResolvedValue(menu);

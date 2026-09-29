@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { DatamodelDraft, DraftReviewDecision } from "../../threads/types";
+import { DatamodelDraft, DraftReviewDecision, selectedModelStage } from "../../threads/types";
 import { CodeDetails, DraftCheckStatus, ReportDetails, SourceEvidenceList } from "./DraftReviewDetails";
 import CQProposalDetails from "./CQProposalDetails";
 
@@ -50,9 +50,7 @@ export default function ModelDraftReview({ content, revision, sourceDocuments = 
     ? content.stages?.find(stage => stage.stage_id === content.selected_plan_stage_id &&
       stage.proposal_kind === "plan" && stage.report?.valid !== false)
     : [...(content.stages ?? [])].reverse().find(stage => stage.proposal_kind === "plan"))?.proposal;
-  const modelStage = content.selected_model_stage_id
-    ? content.stages?.find(stage => stage.stage_id === content.selected_model_stage_id && stage.proposal_kind === "model")
-    : [...(content.stages ?? [])].reverse().find(stage => stage.proposal_kind === "model");
+  const modelStage = selectedModelStage(content);
   const cqStage = !plan ? [...(content.stages ?? [])].reverse().find(stage =>
     stage.proposal_kind === "cq" && stage.report?.valid && stage.proposal?.questions?.length) : null;
   const model = modelStage?.proposal;

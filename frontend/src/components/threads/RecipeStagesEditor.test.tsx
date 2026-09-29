@@ -127,6 +127,23 @@ test("catalogued external CQ source binds the plan and adds its prompt input", (
   expect(validOrder(revised.stages, catalog)).toBe(true);
 });
 
+test("selected accepted annotations use the same typed port as a generated annotation stage", () => {
+  const catalog = types.map(type => type.type === "plan" ? { ...type, inputs: type.inputs.map(port =>
+    port.name === "annotations" ? { ...port, external_sources: [
+      { id: "prepared.annotations", label: "Selected accepted annotations" }] } : port) } : type);
+  const onChange = jest.fn();
+  render(<RecipeStagesEditor recipe={recipe} types={catalog} busy={false} onChange={onChange} onAdd={jest.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "plan" }));
+  const annotations = screen.getAllByLabelText("threads.recipeInput")[0];
+  expect(screen.getByRole("option", { name: "annotate" })).toBeTruthy();
+  expect(screen.getByRole("option", { name: "Selected accepted annotations" })).toBeTruthy();
+  fireEvent.change(annotations, { target: { value: "prepared.annotations" } });
+  const revised = onChange.mock.calls[0][0] as RecipeSet;
+  expect(revised.stages[1].inputs?.annotations).toBe("prepared.annotations");
+  expect(revised.stages[1].messages.some(message => message.template.includes("{input.annotations}"))).toBe(true);
+  expect(validOrder(revised.stages, catalog)).toBe(true);
+});
+
 test("catalogued artifact stages can end a recipe and bind distinct model ports", () => {
   const artifactTypes: RecipeStageType[] = [
     ...types,

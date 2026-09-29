@@ -1,182 +1,103 @@
-# ruff: noqa: E402 -- load the CLI environment before importing API/settings.
+"""Authenticated CLI for the existing DMW thread and batch contracts."""
+
 from __future__ import annotations
 
 import argparse
-import asyncio
 import json
-from typing import Any
+from pathlib import Path
+from typing import Any, cast
+from urllib.parse import quote, urlencode
 
-from .env import load_runtime_env
-
-load_runtime_env()
+import requests
 
 from . import api
-from .settings import DEFAULT_ONTOLOGY_MODEL_NAME
+from .routes.thread_batches import BatchRequest, StartBatch
+from .routes.thread_contracts import StartIntent
+from .routes.thread_modelling import RunModel
 
 
-def _print_json(payload: Any) -> None:
-    print(json.dumps(payload, indent=2, sort_keys=True, default=str))
+def _request_file(path: str, contract: type[Any]) -> dict[str, Any]:
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    return cast(dict[str, Any], contract.model_validate(payload).model_dump(mode="json", exclude_none=True))
 
 
-def _add_ontology_parser(subparsers: argparse._SubParsersAction) -> None:
-    ontology = subparsers.add_parser("ontology", help="Ontology workflow commands.")
-    ontology_subcommands = ontology.add_subparsers(
-        dest="ontology_command",
-        required=True,
-    )
-
-    preview = ontology_subcommands.add_parser(
-        "preview",
-        help="Preview and estimate the ontology Stage-1 prompt.",
-    )
-    preview.add_argument("--regest-id", required=True, help="Regest identifier.")
-    preview.add_argument("--branch", default="main", help="Ontology branch slug.")
-    preview.add_argument(
-        "--ontology-version",
-        required=True,
-        help="Branch-scoped ontology version, for example 1.2.3.",
-    )
-    preview.add_argument("--message", required=True, help="Generation instruction.")
-    preview.add_argument(
-        "--min-example-version",
-        default="1.0.0",
-        help="Minimum example ontology version.",
-    )
-    preview.add_argument(
-        "--model",
-        default=DEFAULT_ONTOLOGY_MODEL_NAME,
-        help="Model name from the DMW model catalog.",
-    )
-    preview.add_argument(
-        "--provider",
-        choices=("openai", "google", "kisski", "test"),
-        help="Provider for the selected raw model ID (required for non-default models).",
-    )
-    preview.add_argument(
-        "--context-mode",
-        choices=("rag", "full_ontology"),
-        default="rag",
-        help="Ontology context strategy.",
-    )
-    preview.add_argument(
-        "--user-id",
-        default="cli",
-        help="User ID for scoped prompt preview.",
-    )
-    preview.add_argument(
-        "--use-only-existing-ontology-terms",
-        action="store_true",
-        help="Forbid new ontology terms in generated candidates.",
-    )
-    preview.add_argument(
-        "--allow-text-interpretation",
-        action="store_true",
-        help="Allow interpretation beyond explicit source text.",
-    )
-    preview.add_argument(
-        "--no-annotations",
-        action="store_true",
-        help="Exclude annotation context.",
-    )
-
-    diagnostics = ontology_subcommands.add_parser(
-        "diagnostics",
-        help="Show haiu workspace diagnostics for a branch-scoped ontology.",
-    )
-    diagnostics.add_argument("--branch", required=True, help="Ontology branch slug.")
-    diagnostics.add_argument(
-        "--ontology-version",
-        required=True,
-        help="Branch-scoped ontology version, for example 1.2.3.",
-    )
-
-    progress = ontology_subcommands.add_parser(
-        "progress",
-        help="Read an ontology progress session.",
-    )
-    progress.add_argument("--session-id", required=True, help="Progress session id.")
-    progress.add_argument("--user-id", required=True, help="Progress owner user id.")
-
-
-def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="dmw",
-        description="Backend-only Datamodel Workflow commands.",
-    )
-    subparsers = parser.add_subparsers(dest="command", required=True)
-    _add_ontology_parser(subparsers)
-
-    models = subparsers.add_parser("models", help="Model catalog commands.")
-    models.add_argument(
-        "--use-case",
-        default="general",
-        choices=("general", "ontology", "ner"),
-        help="Workflow use case.",
-    )
-    models.add_argument(
-        "--live",
-        action="store_true",
-        help="Prefer live provider capabilities when available.",
-    )
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="dmw", description="DMW workflow commands")
+    parser.add_argument("--base-url", default="http://localhost:8000")
+    parser.add_argument("--login", help="Account login for the existing API")
+    parser.add_argument("--timeout-seconds", type=float, default=30.0)
+    commands = parser.add_subparsers(dest="command", required=True)
+    thread = commands.add_parser("thread")
+    thread_commands = thread.add_subparsers(dest="action", required=True)
+    for action in ("create", "preview", "start", "status"):
+        command = thread_commands.add_parser(action)
+        if action != "create":
+            command.add_argument("--thread-id", required=True)
+        if action != "status":
+            command.add_argument("--request", required=True, help="Exact JSON API request body")
+    batch = commands.add_parser("batch")
+    batch_commands = batch.add_subparsers(dest="action", required=True)
+    for action in ("preview", "start", "status"):
+        command = batch_commands.add_parser(action)
+        if action == "status":
+            command.add_argument("--batch-id", required=True)
+        else:
+            command.add_argument("--request", required=True, help="Exact JSON API request body")
+    models = commands.add_parser("models")
+    models.add_argument("--use-case", default="general", choices=("general", "ontology", "ner"))
+    models.add_argument("--connection-id", default="installation")
+    models.add_argument("--connection-mode", choices=("api", "local"), default="api")
     return parser
 
 
-async def _run(args: argparse.Namespace) -> int:
-    if args.command == "ontology" and args.ontology_command == "preview":
-        _print_json(
-            await api.preview_ontology(
-                regest_id=args.regest_id,
-                branch=args.branch,
-                ontology_version=args.ontology_version,
-                user_input=args.message,
-                min_example_version=args.min_example_version,
-                model_name=args.model,
-                provider=args.provider,
-                context_mode=args.context_mode,
-                user_id=args.user_id,
-                use_only_existing_ontology_terms=(
-                    args.use_only_existing_ontology_terms
-                ),
-                allow_text_interpretation=args.allow_text_interpretation,
-                include_annotations=not args.no_annotations,
-            )
-        )
-        return 0
-
-    if args.command == "ontology" and args.ontology_command == "diagnostics":
-        _print_json(
-            await api.ontology_workspace_diagnostics(
-                branch=args.branch,
-                ontology_version=args.ontology_version,
-            )
-        )
-        return 0
-
-    if args.command == "ontology" and args.ontology_command == "progress":
-        _print_json(
-            await api.ontology_progress(
-                session_id=args.session_id,
-                user_id=args.user_id,
-            )
-        )
-        return 0
-
-    if args.command == "models":
-        _print_json(
-            await api.model_catalog(
-                use_case=args.use_case,
-                prefer_live_capabilities=args.live,
-            )
-        )
-        return 0
-
-    raise ValueError(f"Unsupported command: {args.command}")
-
-
 def main(argv: list[str] | None = None) -> int:
-    parser = _build_parser()
-    args = parser.parse_args(argv)
-    return asyncio.run(_run(args))
+    args = _parser().parse_args(argv)
+    if not args.login:
+        raise SystemExit("--login is required")
+    try:
+        client = api.workflow_client_from_cli(
+            base_url=args.base_url, login=args.login, timeout_seconds=args.timeout_seconds,
+        )
+        if args.command == "models":
+            query = urlencode({"use_case": args.use_case, "connection_id": args.connection_id,
+                               "connection_mode": args.connection_mode})
+            result = client.request("GET", f"/api/models/catalog?{query}")
+        else:
+            if args.command == "thread":
+                if args.action == "create":
+                    result = client.request("POST", "/api/threads/intents",
+                                            body=_request_file(args.request, StartIntent))
+                else:
+                    path = f"/api/threads/{quote(args.thread_id, safe='')}"
+                    if args.action == "status":
+                        result = client.request("GET", path)
+                    else:
+                        endpoint = "model-preview" if args.action == "preview" else "model"
+                        result = client.request("POST", f"{path}/{endpoint}",
+                                                body=_request_file(args.request, RunModel))
+            elif args.action == "status":
+                result = client.request("GET", f"/api/thread-batches/{quote(args.batch_id, safe='')}")
+            else:
+                contract = BatchRequest if args.action == "preview" else StartBatch
+                endpoint = "/preview" if args.action == "preview" else ""
+                result = client.request("POST", f"/api/thread-batches{endpoint}",
+                                        body=_request_file(args.request, contract))
+    except api.WorkflowHTTPError as error:
+        print(json.dumps({"http_status": error.status_code, "error": error.body},
+                         indent=2, sort_keys=True))
+        return 1
+    except (OSError, ValueError, KeyError, TypeError, requests.RequestException) as error:
+        print(json.dumps({"error": str(error)}, indent=2))
+        return 1
+    print(json.dumps(result, indent=2, sort_keys=True, default=str))
+    outcome = api.workflow_outcome(result)
+    if isinstance(result, dict) and result.get("success") is False:
+        return 1
+    if args.command != "models" and args.action == "status" and outcome == "unknown":
+        return 1
+    return 2 if outcome == "review_needed" else 1 if outcome in {
+        "failed", "cancelled", "discarded", "mixed_terminal",
+    } else 0
 
 
 if __name__ == "__main__":

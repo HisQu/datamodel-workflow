@@ -35,7 +35,26 @@ _SOURCES = frozenset(
 _OWNER = re.compile(r"[A-Za-z0-9_-]{1,120}\Z")
 _SET_ID = re.compile(r"[a-z][a-z0-9_-]{0,79}\Z")
 PREPARED_CQS = "prepared.cqs"
+PREPARED_ANNOTATIONS = "prepared.annotations"
+PREPARED_INPUTS = {
+    PREPARED_CQS: ("cqs", frozenset({"cq", "plan", "ai_review"}), "Selected CQ decision"),
+    PREPARED_ANNOTATIONS: (
+        "annotations", frozenset({"plan", "ai_review"}), "Selected accepted annotations",
+    ),
+}
 MAX_PROMPT_BYTES = 128_000
+
+
+def prepared_input_kind(parser: str, port: str, producer: str) -> str | None:
+    """Recognize the two frozen inputs that may precede a recipe stage."""
+    source = PREPARED_INPUTS.get(producer)
+    return source[0] if source and source[0] == port and parser in source[1] else None
+
+
+def prepared_input_options(parser: str, port: str) -> list[dict[str, str]]:
+    return [{"id": name, "label": label}
+            for name, (kind, consumers, label) in PREPARED_INPUTS.items()
+            if kind == port and parser in consumers]
 
 
 def _typed_example_marker(source: str) -> bool:
@@ -206,10 +225,8 @@ class PromptSet(BaseModel):
             if self.schema_version == 2 and stage.depends_on:
                 raise ValueError("version 2 derives dependencies from typed inputs")
             if self.schema_version == 2 and any(
-                producer not in previous and not (
-                    stage.parser in {"cq", "plan", "ai_review"}
-                    and port == "cqs" and producer == PREPARED_CQS
-                )
+                producer not in previous
+                and prepared_input_kind(stage.parser, port, producer) is None
                 for port, producer in stage.inputs.items()
             ):
                 raise ValueError(f"stage {stage.id} has a later or unknown input producer")

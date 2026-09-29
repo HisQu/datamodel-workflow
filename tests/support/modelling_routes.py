@@ -85,6 +85,11 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         sources = state["sources"]
         assert isinstance(sources, dict)
         selected_sources = tuple(sources[item] for item in document_ids)
+        select_annotations = state.get("select_annotations")
+        selected_annotations = (
+            await select_annotations(selected_sources, branch, scope)
+            if select_annotations is not None else ()
+        )
         labels = state.get("annotation_labels")
         annotation_sources = (
             tuple(AnnotationSourceInput(
@@ -98,6 +103,9 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
             intent=intent, branch=branch, selection=selection,
             sources=selected_sources, annotation_sources=annotation_sources,
             context_choice=context_choice, selected_cqs=selected_cqs,
+            selected_annotations=selected_annotations,
+            guidelines=("### Kategorie: Names\n#### Label: Person"
+                        if selected_annotations else ""),
         )
         source = SOURCE
         prompt_yaml = state.get("prompt_yaml") or bundled_modelling_prompt()

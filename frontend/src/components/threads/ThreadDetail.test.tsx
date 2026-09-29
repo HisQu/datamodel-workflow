@@ -54,6 +54,42 @@ const actions = {
   onAddMessage: jest.fn(async () => true),
 };
 
+test("a failed modelling run can retry its frozen inputs without opening a new attempt form", () => {
+  const onRetry = jest.fn(async () => {});
+  const onGenerateSaved = jest.fn();
+  const failed: Thread = { ...thread("model", "none"), task: "datamodel", status: "failed", current_draft: null };
+  const props = { ...actions, thread: failed, items: [], onRetry, onGenerateSaved };
+  const view = render(<ThreadDetail {...props} />);
+  fireEvent.click(screen.getByRole("button", { name: "threads.retryGeneration" }));
+  expect(onRetry).toHaveBeenCalledTimes(1);
+  expect(onGenerateSaved).not.toHaveBeenCalled();
+  view.rerender(<ThreadDetail {...props} busy />);
+  expect((screen.getByRole("button", { name: "threads.retryGeneration" }) as HTMLButtonElement).disabled).toBe(true);
+  view.rerender(<ThreadDetail {...props} thread={{ ...failed, pending_stage_review: {
+    attempt_id: "attempt", stage_id: "plan", checkpoint_item_id: "checkpoint", checkpoint_sha256: "a".repeat(64),
+  } }} />);
+  expect(screen.queryByRole("button", { name: "threads.retryGeneration" })).toBeNull();
+});
+
+test("annotation editing stays bound to the producing attempt when a later attempt exists", () => {
+  const draft = items("draft-A", "Alice")[0];
+  draft.body.attempt_id = "attempt-A";
+  const annotation = draft.body.content;
+  if (!annotation || annotation.kind !== undefined || !annotation.draft) throw new Error("expected annotation draft");
+  annotation.draft.header[0] = { type: "Person", value: "Alice", start: 0, end: 5 };
+  const attempt: ThreadItem = { item_id: "attempt-A", sequence: 1, type: "attempt", created_at: "",
+    body: { prepared: { header: { text: "Alice petitions." }, subentries: [], allowed_labels: ["Person"] } } };
+  const later: ThreadItem = { ...attempt, item_id: "attempt-B", sequence: 3,
+    body: { prepared: { header: { text: "Unrelated replacement text." }, subentries: [], allowed_labels: ["Place"] } } };
+  const view = render(<ThreadDetail {...actions} thread={thread("A", "draft-A")} items={[attempt, draft, later]} />);
+  expect(Array.from(view.container.querySelectorAll("[data-annotation-source]"))
+    .map(node => node.textContent).join("")).toBe("Alice petitions.");
+  expect(screen.queryByText("Unrelated replacement text.")).toBeNull();
+  fireEvent.click(screen.getByText("Alice"));
+  expect(screen.getByRole("option", { name: "Person" })).toBeTruthy();
+  expect(screen.queryByRole("option", { name: "Place" })).toBeNull();
+});
+
 test("a modelling question links back to the exact extraction draft", () => {
   const onOpenThread = jest.fn();
   const question = { ...thread("question", "none"), task: "datamodel" as const, current_draft: null,
@@ -65,6 +101,23 @@ test("a modelling question links back to the exact extraction draft", () => {
   render(<ThreadDetail {...actions} thread={question} items={history} onOpenThread={onOpenThread} />);
   fireEvent.click(screen.getByRole("button", { name: "threads.openSourceExtractionDraft" }));
   expect(onOpenThread).toHaveBeenCalledWith("extract-source");
+});
+
+test("requested changes and explicit continuation allow a human correction but closed models do not", () => {
+  const model: Thread = { ...thread("model", "draft"), task: "datamodel", status: "needs_input" };
+  const draft: ThreadItem = { item_id: "draft", sequence: 2, type: "draft", created_at: "",
+    body: { revision: 1, content: { kind: "datamodel", schema_version: 1,
+      selected_model_stage_id: "model", stages: [{ stage_id: "model", proposal_kind: "model",
+        report: { valid: true, issues: [] }, proposal: { tbox: "saved TBox", abox: "saved ABox", shapes: "" } }] } } };
+  const review: ThreadItem = { item_id: "review", sequence: 3, type: "model_review", created_at: "",
+    body: { draft_item_id: "draft", draft_revision: 1, decision: "changes_requested" } };
+  const props = { ...actions, thread: model, items: [draft, review], onEditModel: jest.fn(async () => true) };
+  const view = render(<ThreadDetail {...props} />);
+  expect(screen.getByRole("button", { name: "threads.editModelRdf" })).toBeTruthy();
+  view.rerender(<ThreadDetail {...props} thread={{ ...model, status: "accepted" }} />);
+  expect(screen.queryByRole("button", { name: "threads.editModelRdf" })).toBeNull();
+  view.rerender(<ThreadDetail {...props} items={[draft, { ...review, body: { ...review.body, decision: "reviewed" } }]} />);
+  expect(screen.getByRole("button", { name: "threads.editModelRdf" })).toBeTruthy();
 });
 
 test("saved-thread recipe selection remains when the run panel closes", () => {
@@ -225,6 +278,7 @@ test("the conversation keeps the original request and later messages in order", 
 test("an accepted annotation remains visible without draft editing actions", () => {
   const accepted = { ...thread("A", "draft-A"), status: "accepted" as const };
   const draft = items("draft-A", "Bob");
+  draft[0].body.attempt_id = "attempt-A";
   const content = draft[0].body.content;
   if (!content || content.kind !== undefined || !content.draft) throw new Error("expected annotation draft");
   content.draft.header[0] = { type: "Person", value: "Bob", start: 0, end: 3 };

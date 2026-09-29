@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, model_validator
 from ...content_hash import json_sha256
 from ...text_references import TextSha256
 from ..context import AnnotationIssue, FrozenModel
-from ..prompts import PREPARED_CQS
+from ..prompts import PREPARED_INPUTS
 from .modelling import parse_proposal
 
 ArtifactKind = Literal[
@@ -25,11 +25,12 @@ class ArtifactRef(FrozenModel):
 
     @model_validator(mode="after")
     def known_producer(self) -> Self:
-        if (self.producer_id != PREPARED_CQS
+        if (self.producer_id not in PREPARED_INPUTS
                 and re.fullmatch(r"[a-z][a-z0-9_-]*", self.producer_id) is None):
-            raise ValueError("artifact producer must be a stage ID or prepared.cqs")
-        if self.producer_id == PREPARED_CQS and self.kind != "cqs":
-            raise ValueError("prepared.cqs can only produce selected CQ decisions")
+            raise ValueError("artifact producer must be a stage ID or prepared input")
+        source = PREPARED_INPUTS.get(self.producer_id)
+        if source is not None and self.kind != source[0]:
+            raise ValueError(f"{self.producer_id} can only produce {source[0]}")
         return self
 
 

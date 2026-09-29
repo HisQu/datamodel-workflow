@@ -1,51 +1,38 @@
+"""The thread completion boundary freezes exact provider and model identities."""
+
 import pytest
 from pydantic import ValidationError
 
-from src.datamodel_workflow.api_models import E2EAnnotationConfig, OntologyPromptPreviewRequest
-from src.datamodel_workflow.model_selection import ModelSelection
+from src.datamodel_workflow.generation.context import CompletionSelection
 
 
-def test_provider_is_required_for_arbitrary_e2e_annotation_model():
-    with pytest.raises(ValidationError, match="Select a provider"):
-        E2EAnnotationConfig(model="same-id", guideline_version="1.0.0")
+@pytest.mark.parametrize("provider", ["google", "openai", "kisski", "anthropic"])
+def test_provider_pair_survives_prepared_selection_serialization(provider: str) -> None:
+    selected = CompletionSelection(provider=provider, model="same-id")
+    restored = CompletionSelection.model_validate_json(selected.model_dump_json())
+    assert (restored.provider, restored.model) == (provider, "same-id")
 
 
-@pytest.mark.parametrize("provider", ["google", "openai", "kisski"])
-def test_provider_pair_survives_request_serialization(provider):
-    request = OntologyPromptPreviewRequest(
-        regest_id="1", ontology_version="1.0.0", user_input="Compare places",
-        model_name="same-id", provider=provider,
-    )
-    restored = OntologyPromptPreviewRequest.model_validate_json(request.model_dump_json())
-    assert (restored.provider, restored.model_name) == (provider, "same-id")
+def test_thread_test_selection_uses_no_personal_connection() -> None:
+    selected = CompletionSelection(provider="test", model="test")
+    assert selected.connection_id == "installation"
+    with pytest.raises(ValidationError, match="test mode does not use a personal connection"):
+        CompletionSelection(provider="test", model="test", connection_id="private-key")
 
 
-def test_e2e_annotation_test_mode_requires_no_provider_credentials():
-    request = E2EAnnotationConfig(model="test", guideline_version="1.0.0")
-    assert request.provider == "test"
-
-
-@pytest.mark.parametrize("provider,model", [
+@pytest.mark.parametrize(("provider", "model"), [
     ("test", "gpt-5-mini"), ("openai", "test"), ("unknown", "x"),
-    ("anthropic", "claude"), ("openai", " bad "),
+    ("openai", " bad "),
 ])
-def test_unsupported_or_conflicting_modes_fail_explicitly(provider, model):
+def test_unsupported_or_conflicting_modes_fail_explicitly(provider: str, model: str) -> None:
     with pytest.raises(ValidationError):
-        ModelSelection(provider=provider, model=model)
+        CompletionSelection.model_validate({"provider": provider, "model": model})
 
 
-@pytest.mark.parametrize("model", ["text-embedding-3-large", "sora-2", "o4-mini-deep-research"])
-def test_stale_specialist_selection_is_rejected_before_e2e_annotation(model):
-    with pytest.raises(ValidationError, match="Select a text-generation model"):
-        E2EAnnotationConfig(model=model, provider="openai", guideline_version="1.0.0")
-
-
-@pytest.mark.parametrize("provider,model", [
+@pytest.mark.parametrize(("provider", "model"), [
     ("openai", "o4-mini"), ("openai", "future-model"),
     ("google", "models/gemini-future"), ("kisski", "qwen3-omni-30b-a3b-instruct"),
 ])
-def test_e2e_annotation_text_candidates_preserve_provider_and_raw_id(provider, model):
-    selected = E2EAnnotationConfig(
-        provider=provider, model=model, guideline_version="1.0.0",
-    )
+def test_thread_selection_preserves_provider_and_raw_id(provider: str, model: str) -> None:
+    selected = CompletionSelection.model_validate({"provider": provider, "model": model})
     assert (selected.provider, selected.model) == (provider, model)

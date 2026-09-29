@@ -11,8 +11,6 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import Field, model_validator
 from pyparsing import ParseException
-from rdflib.plugins.sparql.algebra import translateQuery
-from rdflib.plugins.sparql.parser import parseQuery
 
 from ..generation.modelling_inputs import PreparedModellingRun
 from ..generation.modelling_output import ModellingOutput, selected_proposals
@@ -23,6 +21,7 @@ from ..threads.modelling_drafts import require_draft_sources
 from ..threads.models import ThreadScope
 from ..threads.prepared import CheckFrozenSources, prepared_run
 from ..threads.service import ThreadService
+from ..validation.cq import readonly_query_details
 from ..validation.models import ExpectedAnswer, RdfTerm, applicable_cqs
 from .thread_contracts import RequestModel, RevisionRequest, thread_errors
 
@@ -77,14 +76,10 @@ def _query_details(query: str) -> tuple[str, list[str]]:
     if not query:
         return "unsupported", []
     try:
-        parsed = parseQuery(query)
-        operation = parsed[1].name
-        if operation == "SelectQuery":
-            variables = [str(item) for item in translateQuery(parsed).algebra.PV]
-            return "SELECT", variables
+        kind, variables = readonly_query_details(query)
     except (ParseException, ValueError, TypeError):
         return "unsupported", []
-    return ("ASK", []) if operation == "AskQuery" else ("unsupported", [])
+    return kind, list(variables)
 
 
 def _fixture_answers(items: list[ReviewedFixtureCQ]) -> dict[str, dict[str, ExpectedAnswer]]:

@@ -1,7 +1,6 @@
 """Select the HTTP/unit test environment from the project's dependency declarations.
 
-Generation integrations keep the full application environment. The offline tier
-never invokes OPA or NER, so their model/embedding stacks need not be installed.
+The test environment uses the application dependencies without its installer CLI.
 Regenerate tests/requirements.txt with the command printed in that file's header.
 """
 
@@ -13,7 +12,7 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GENERATION_ONLY = frozenset({"opa", "ner", "uv"})
+INSTALLER_PACKAGES = frozenset({"uv"})
 
 
 def test_requirements(project: dict[str, object]) -> list[str]:
@@ -25,7 +24,7 @@ def test_requirements(project: dict[str, object]) -> list[str]:
         requirement
         for requirement in requirements
         if re.split(r"[\s\[<>=!~;@]", requirement, maxsplit=1)[0].lower()
-        not in GENERATION_ONLY
+        not in INSTALLER_PACKAGES
     ]
 
 

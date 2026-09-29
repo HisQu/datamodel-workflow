@@ -90,6 +90,12 @@ def _input(
     )
 
 
+def test_direct_checker_rejects_malformed_cq_before_evaluation() -> None:
+    cq = _cq("known", f"ASK {{ ?s a <{EX}Person> }}", ExpectedAnswer("review:1", ask=True))
+    with pytest.raises(ValueError, match="valid boolean"):
+        run_check(_input(replace(cq, ordered="false")))
+
+
 def test_candidate_shape_union_is_checked_once_before_other_graphs() -> None:
     value = replace(
         _input(), candidate_shape_modules=(_rdf("source-shapes.ttl", SHAPES),)

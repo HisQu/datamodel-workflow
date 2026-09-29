@@ -2,7 +2,7 @@ import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
 import { PersonalRecipeChoice } from "./recipes";
 import { ModelSelection } from "../types/modelCatalog";
-import { AcceptanceReceipt, AnnotationDraft, CQCatalogueMenu, CQDecisionRequest, ContinuationPreview, DatamodelBatchPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, StageReviewDetail, StageReviewRequest, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadItem, ThreadTask, WorkflowContextChoice, WorkflowPreview } from "./types";
+import { AcceptanceReceipt, AnnotationDraft, CQCatalogueMenu, CQDecisionRequest, ContinuationPreview, DatamodelBatchPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, ModelRdfCorrection, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, StageReviewDetail, StageReviewRequest, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadItem, ThreadTask, WorkflowContextChoice, WorkflowPreview } from "./types";
 
 export interface AnnotationRunRequest { expected_revision: number; target_document_id: string; selection: ModelSelection;
   personal_prompt?: PersonalRecipeChoice; context_choice?: WorkflowContextChoice; expected_prepared_sha256?: string }
@@ -99,6 +99,9 @@ export function createThreadApi(api: ApiClient) {
       api.post<{ commit_sha: string; tag: string; candidate_sha256: string }>(`${base}/${segment(id)}/publish`, body),
     reviewModel: (id: string, body: { expected_revision: number; draft_item_id: string; draft_revision: number; decision: "reviewed" | "changes_requested" }) =>
       api.post<Thread>(`${base}/${segment(id)}/review`, body),
+    saveModelDraft: (id: string, body: { expected_revision: number; draft_item_id: string;
+      draft_revision: number } & ModelRdfCorrection) =>
+      api.put<Thread>(`${base}/${segment(id)}/model-draft`, body),
     stageReview: (id: string) => api.get<StageReviewDetail>(`${base}/${segment(id)}/stage-review`),
     decideStageReview: (id: string, body: StageReviewRequest) =>
       api.post<Thread>(`${base}/${segment(id)}/stage-review`, body),

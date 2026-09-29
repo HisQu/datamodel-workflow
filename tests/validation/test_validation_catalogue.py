@@ -39,6 +39,20 @@ def test_catalogue_rejects_invalid_envelope(content: bytes) -> None:
         parse_cq_catalogue(content, "core")
 
 
+@pytest.mark.parametrize(("field", "value"), [
+    ("ordered", "false"),
+    ("scope", "unsupported"),
+    ("cq_id", 17),
+    ("unknown", True),
+])
+def test_catalogue_rejects_malformed_question_rows(field: str, value: object) -> None:
+    question = CompetencyQuestion("q1", "Present?", "reviewer", "r1", "core", "document")
+    payload = json.loads(encode_cq_catalogue("core", (question,), "core-cqs.json").content)
+    payload["cqs"][0][field] = value
+    with pytest.raises(ValueError, match="invalid pinned CQ catalogue"):
+        parse_cq_catalogue(json.dumps(payload).encode("utf-8"), "core")
+
+
 @pytest.mark.parametrize("field,value", [
     ("schema_version", True),
     ("ask", 1),

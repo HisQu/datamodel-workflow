@@ -1,11 +1,11 @@
 # Datamodel Workflow
 
-Datamodel Workflow develops and reviews a datamodel alongside source material, with RG as its first corpus. The React workspace uses the FastAPI backend for source revisions, research threads, generation and checked review. Durable annotation batches share the thread worker. Individual legacy generation screens and synchronous ontology batch diagnostics remain during migration; see [module ownership and current limits](docs/ArchitectureAlignment.md).
+Datamodel Workflow develops and reviews a datamodel alongside source material, with RG as its first corpus. The React workspace uses the FastAPI backend for source revisions, research threads, configurable generation and checked review. Individual and cohort runs use the durable thread worker; see [module ownership and current limits](docs/ArchitectureAlignment.md).
 
 ## What This Repository Contains
 - A React + TypeScript frontend (`frontend/`) for reviewer workflows.
-- A FastAPI backend (`src/datamodel_workflow/`) with corpus, thread, validation and publication contracts plus retained legacy routes.
-- Process-isolated background execution for long-running generation.
+- A FastAPI backend (`src/datamodel_workflow/`) with corpus, thread, validation and publication contracts.
+- Durable queued execution for generation and reviewable drafts.
 - Shared EN/DE localization (frontend locale files are also used by backend i18n).
 - Centralized theme system (light, dark, retro, neon) and reusable UI primitives.
 
@@ -75,10 +75,13 @@ Open `.env` and fill in the required private values. At a minimum, you will need
   - GitHub App credentials for ontology repo access and DMW issue creation:
     `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, and either
     `GITHUB_APP_PRIVATE_KEY` or `GITHUB_APP_PRIVATE_KEY_PATH`.
-  - API keys for the services you intend to use (`KISSKI_API_KEY`, `HAIU_OPENAI_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_API_KEY`, etc.).
-  - `FAISS_INDEX_PATH`: Path to the local FAISS index used by OPA/NER few-shot example retrieval.
+  - Provider credentials for the connection mode you configure. Personal API keys are stored through the app's connection flow; do not put them in request JSON or chat.
 
-The backend and DMW CLI load `env.shared` first and `.env` second, so private `.env` values override shared defaults. `OPA_RAG_ONTO_STORAGE` and `RAGATHA_D_STORAGE` are legacy path knobs and are not needed for the current haiu-managed OPA RAG workflow. `FAISS_INDEX_PATH` is separate and still used by OPA and NER example retrieval.
+The local backend loads `env.shared` first and `.env` second, so private
+`.env` values override shared defaults. The HTTP CLI does not load either
+file: it uses `DMW_PASSWORD` or `DATAMODEL_PASSWORD` from its process environment,
+or prompts for a password, then uses the authenticated server API. Provider
+connections are selected and checked by that server.
 
 
 ### 3) Run app
@@ -108,6 +111,14 @@ just run-frontend # only frontend
 just run          # update + test + build, then start backend and frontend
 ```
 
+### Authenticated CLI
+
+The [DMW CLI guide](docs/dmw_backend_api_cli_plan.md) shows exact JSON request
+files for a source-linked thread, frozen recipe preview/run and datamodel cohort.
+It uses an owned provider connection and the same review-needed outcomes as the
+app. Keep credentials out of request JSON and chat; `dmw` prompts for a password
+or reads it from the process environment.
+
 ## Important Configuration Knobs (Source of Truth)
 
 ### Core runtime knobs
@@ -119,7 +130,6 @@ just run          # update + test + build, then start backend and frontend
 | `ONTOLOGIES_COLLECTION` | `ontologies` | Ontology collection name | `src/datamodel_workflow/app.py` |
 | `ALLOWED_ORIGINS` | `*` | CORS origin allow-list | `src/datamodel_workflow/app.py` |
 | `UVICORN_WORKERS` | `1` | API worker count | `src/datamodel_workflow/app.py` |
-| `BACKGROUND_WORKER_PROCESSES` | adaptive (`2..8`) | Process pool for long jobs | `src/datamodel_workflow/background_workers.py` |
 
 ### Auth + session knobs
 | Knob | Default | Effect | Owner file |
@@ -132,38 +142,12 @@ just run          # update + test + build, then start backend and frontend
 | `COOKIE_SAMESITE` | `lax` | SameSite policy | `src/datamodel_workflow/auth.py` |
 | `FRONTEND_ORIGIN` | `http://localhost:3000` | URL used in auth flows/emails | `src/datamodel_workflow/auth.py` |
 
-### Workflow + model knobs
-| Knob | Default | Effect | Owner file |
-|---|---|---|---|
-| `DEFAULT_MODEL_NAME` | `gpt-oss-120b` | Generic fallback model selection | `src/datamodel_workflow/settings.py` |
-| `DEFAULT_ANNOTATION_MODEL_NAME` | `gpt-oss-120b` | Default NER/annotation model selection | `src/datamodel_workflow/settings.py` |
-| `DEFAULT_ONTOLOGY_MODEL_NAME` | `gpt-oss-120b` | Default ontology generation model selection | `src/datamodel_workflow/settings.py` |
-| `WORKFLOW_PROGRESS_COLLECTION` | `workflow_progress` | Progress storage collection | `src/datamodel_workflow/progress_sessions.py` |
-| `WORKFLOW_PROGRESS_TTL_SECONDS` | `21600` | Progress TTL | `src/datamodel_workflow/progress_sessions.py` |
-
 ### Integration knobs
 | Knob | Effect | Owner file |
 |---|---|---|
 | `GITHUB_APP_ID`, `GITHUB_APP_INSTALLATION_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_PRIVATE_KEY_PATH`, `GITHUB_CACHE_PATH` | GitHub App integration for ontology reads/writes and tags | `src/datamodel_workflow/github_io.py` |
 | `GITHUB_ISSUE_REPO_OWNER`, `GITHUB_ISSUE_REPO_NAME` | Target repo for profile issue reports | `src/datamodel_workflow/routes/issues.py` |
 | Provider API keys resolved by GTA (`OPENAI`/`GOOGLE`) | Model availability/catalog and generation backends | `src/datamodel_workflow/model_catalog.py` + GTA |
-| `HAIU_STORAGE` | Optional root directory for haiu-managed RAG workdirs and caches | haiu + `opa.rag.runtime` |
-
-### OPA/haiu RAG storage
-
-DMW no longer points OPA at a manually managed ontology vectorstore path. Instead:
-
-1. DMW sends a branch/version `ontology_ref`.
-2. OPA derives a branch/ref-specific workdir base like `DMW/ontologies/<repo>/<ref>`.
-3. OPA passes that workdir base into haiu.
-4. haiu owns the final workspace layout, embedding-model suffix, manifests, and embedding cache.
-
-Deprecated local path variables that should not be used for the current flow:
-
-- `OPA_RAG_ONTO_STORAGE`
-- `RAGATHA_D_STORAGE`
-
-`FAISS_INDEX_PATH` is not part of OPA/haiu ontology RAG storage. It points OPA and NER generation at the local FAISS index used for few-shot example retrieval through the Embedding module.
 
 ## Core Systems (How They Work)
 
@@ -179,16 +163,14 @@ Deprecated local path variables that should not be used for the current flow:
 - Mongo access uses `MongoDBAPI`:
   - domain helpers (`RG_raw`, `annotated`, `ontologies`) in route modules,
   - low-level collection access via `MongoDBAPI.database_connector.get_collection(...)` for pipelines/custom queries.
-- Cross-worker state:
-  - historical progress: `src/datamodel_workflow/progress_sessions.py`
-  - durable thread status and replayable events: `src/datamodel_workflow/routes/threads.py`
+- Cross-worker state: durable thread status and replayable events in `src/datamodel_workflow/routes/threads.py`.
 
 **Where to change what**
 - New read/export/filter behavior for regests: `src/datamodel_workflow/routes/regests.py`
-- NER persistence/acceptance behavior: `src/datamodel_workflow/routes/ner.py`
-- Ontology persistence/acceptance behavior: `src/datamodel_workflow/routes/ontology.py`
-- Durable annotation batches: `src/datamodel_workflow/threads/batches.py`, `routes/thread_batches.py`
-- Retained synchronous ontology/annotation CLI diagnostics: `src/datamodel_workflow/routes/e2e.py`
+- Thread drafts and accepted results: `src/datamodel_workflow/threads/`, `src/datamodel_workflow/threads/acceptance/`
+- Historical annotation review/copy: `src/datamodel_workflow/routes/ner.py`
+- Historical ontology review/edit/merge: `src/datamodel_workflow/routes/ontology.py`
+- Individual and cohort runs: `src/datamodel_workflow/routes/threads.py`, `src/datamodel_workflow/threads/batches.py`, `src/datamodel_workflow/routes/thread_batches.py`
 
 ### 2) Theme system (switch, configure, add your own)
 
@@ -224,15 +206,13 @@ Deprecated local path variables that should not be used for the current flow:
 ### Backend map
 - App wiring + startup: `src/datamodel_workflow/app.py`
 - Auth routes/logic: `src/datamodel_workflow/auth.py`
-- NER domain: `src/datamodel_workflow/routes/ner.py`
-- Ontology domain: `src/datamodel_workflow/routes/ontology.py`
-- Durable annotation batches: `src/datamodel_workflow/threads/batches.py`, `routes/thread_batches.py`
-- Synchronous ontology/annotation CLI diagnostics: `src/datamodel_workflow/routes/e2e.py`
+- Thread generation, review and acceptance: `src/datamodel_workflow/threads/`, `src/datamodel_workflow/generation/`
+- Historical annotation review/copy: `src/datamodel_workflow/routes/ner.py`
+- Historical ontology review/edit/merge: `src/datamodel_workflow/routes/ontology.py`
+- Durable cohorts: `src/datamodel_workflow/threads/batches.py`, `src/datamodel_workflow/routes/thread_batches.py`
 - Regest list/get/export endpoints: `src/datamodel_workflow/routes/regests.py`
 - Durable thread status and replayable events: `src/datamodel_workflow/routes/threads.py`
-- Shared API models/contracts: `src/datamodel_workflow/api_models.py`, `ontology_contracts.py`
-- Historical progress persistence: `src/datamodel_workflow/progress_sessions.py`
-- Upstream compatibility shims: `src/datamodel_workflow/upstream_compat.py`, `thread_logging_resilience.py`, `generation_retry.py`
+- Configured pipeline and review contracts: `src/datamodel_workflow/generation/pipelines.py`, `src/datamodel_workflow/threads/models.py`
 
 ### Frontend map
 - Routing and URL-driven app state: `frontend/src/App.tsx`
@@ -267,10 +247,6 @@ git pull --ff-only origin dev
 docker compose up -d --build
 ```
 
-### Long-running synchronous diagnostic requirements
-- Prefer backend worker count `>=2` in production.
-- Set reverse-proxy `read/send` timeouts to at least `900s`.
-
 ### Full maintenance cookbook
 - See `SERVER_MAINTAINANCE.md` for restart/log/cleanup/deep-rebuild command sets.
 
@@ -287,7 +263,7 @@ just update
 ## Tech Stack
 - Frontend: React 19, TypeScript, CRA (`react-scripts`)
 - Styling: Tailwind utilities + centralized theme CSS
-- Backend: FastAPI, Pydantic, Uvicorn, asyncio/process workers
+- Backend: FastAPI, Pydantic, Uvicorn, durable thread worker
 - Storage: MongoDB
 - Auth/security: JWT + refresh rotation + Argon2
-- Integrations: HisQu VCS dependencies (`NER`, `OPA`, `GTA`, `Ontology-Development`, `MongoDBAPI`)
+- Integrations: GTA, Ontology-Development, MongoDBAPI and the configured corpus providers

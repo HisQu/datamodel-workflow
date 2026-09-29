@@ -26,7 +26,7 @@ from .pipelines import (
 )
 from .prompts import parse_prompt_set
 from .search import SearchSession, parse_corpus_search_transcript
-from .stages.modelling import CQProposal, ModelProposal, PlanProposal, ProposedQuestion
+from .stages.modelling import CQProposal, ModelProposal, PlanProposal, ProposedQuestion, SourceDocument
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from .stages.assessments import AssessedArtifact
 from .verification import VerificationArtifact
@@ -110,9 +110,9 @@ class ModellingOutput(FrozenModel):
     cq_changes: tuple[CQChange, ...] = ()
 
 
-def discovered_documents(
+def discovered_sources(
     prepared: PreparedModellingRun, stages: Iterable[DurableStage],
-) -> tuple[DocumentRef, ...]:
+) -> tuple[SourceDocument, ...]:
     """Recover exact extra evidence from the saved transcript, not another receipt."""
     policy = prepared.inputs.corpus_search_policy
     inputs = prepared.inputs
@@ -135,8 +135,14 @@ def discovered_documents(
     if session is None:
         return ()
     prepared_documents = {item.document for item in session.prepared_sources}
-    return tuple(source.document for source in session.discovered_sources
+    return tuple(source for source in session.discovered_sources
                  if source.document not in prepared_documents)
+
+
+def discovered_documents(
+    prepared: PreparedModellingRun, stages: Iterable[DurableStage],
+) -> tuple[DocumentRef, ...]:
+    return tuple(source.document for source in discovered_sources(prepared, stages))
 
 
 @dataclass(frozen=True)

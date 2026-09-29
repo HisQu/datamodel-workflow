@@ -16,7 +16,10 @@ from ..rdf import verify_file
 from ..text_references import DocumentRef, TextSha256, require_document_text
 from ..validation import RdfInput, ValidationInput
 from ..validation.identity import report_identity
-from .context import CompletionSelection, FrozenModel, SourceSection, WorkflowContextChoice
+from .context import (
+    AnnotationDraft, CompletionSelection, FrozenModel, SourceSection, ValidationReport,
+    WorkflowContextChoice,
+)
 from .examples import AcceptedExampleGroup, Example, MAX_ACCEPTED_EXAMPLES
 from .prompts import PromptSource
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
@@ -96,6 +99,31 @@ class SelectedCQs(FrozenModel):
         return self
 
 
+class SelectedSourceAnnotation(FrozenModel):
+    """One published accepted annotation of an exact modelling source."""
+
+    source_id: str = Field(pattern=r"^[a-zA-Z0-9_.-]{1,120}$")
+    document: DocumentRef
+    snapshot_sha256: TextSha256
+    accepted_revision: int = Field(strict=True, ge=1)
+    content_sha256: TextSha256
+    draft: AnnotationDraft
+    report: ValidationReport
+    section_spans: tuple[tuple[int, int], ...]
+
+    @model_validator(mode="after")
+    def exact_content(self) -> Self:
+        if not self.report.valid or self.report.issues:
+            raise ValueError("selected source annotation needs a valid accepted report")
+        if json_sha256({
+            "draft": self.draft.model_dump(mode="json"),
+            "report": self.report.model_dump(mode="json"),
+            "section_spans": [list(span) for span in self.section_spans],
+        }) != self.content_sha256:
+            raise ValueError("selected source annotation differs from accepted content hash")
+        return self
+
+
 class ModellingInput(FrozenModel):
     project_id: str = Field(min_length=1)
     branch: str = Field(min_length=1)
@@ -128,6 +156,9 @@ class ModellingInput(FrozenModel):
     prior_proposal: PriorModellingProposal | None = None
     selected_cqs: SelectedCQs | None = Field(
         default=None, exclude_if=lambda value: value is None,
+    )
+    selected_annotations: tuple[SelectedSourceAnnotation, ...] = Field(
+        default=(), exclude_if=lambda value: not value,
     )
     snapshot: DatamodelSnapshotRef
     selection: CompletionSelection
@@ -175,6 +206,13 @@ class ModellingInput(FrozenModel):
             for document in self.selected_cqs.evidence_documents
         ):
             raise ValueError("selected CQ evidence is outside the prepared corpus")
+        if self.selected_annotations:
+            if len(self.selected_annotations) != len(self.sources) or any(
+                (annotation.source_id, annotation.document, annotation.snapshot_sha256)
+                != (source.source_id, source.document, self.snapshot.closure_sha256)
+                for annotation, source in zip(self.selected_annotations, self.sources, strict=True)
+            ):
+                raise ValueError("selected annotations must match every exact primary source")
         if self.prior_proposal is not None and any(
             (document.project_id, document.corpus_id) !=
             (self.project_id, self.sources[0].document.corpus_id)

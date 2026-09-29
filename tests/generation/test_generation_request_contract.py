@@ -2,13 +2,7 @@
 from src.datamodel_workflow.api_models import OntologyReviewResponse
 from src.datamodel_workflow.api_models import OntologyBranchCreateRequest
 from src.datamodel_workflow.api_models import OntologyUploadRequest
-from src.datamodel_workflow.api_models import E2EOntologyConfig
-from src.datamodel_workflow.ontology_contracts import (
-    build_ontology_generation_request_data,
-    normalize_ontology_generation_payload,
-)
 from src.datamodel_workflow.ontology_refs import build_ontology_ref, ttl_sha256
-from src.datamodel_workflow.settings import DEFAULT_ONTOLOGY_MODEL_NAME
 from src.datamodel_workflow.routes.ontology import (
     _build_generated_data_from_ontology_entry,
     _load_prompts_from_debug_output,
@@ -39,34 +33,6 @@ def test_legacy_branch_create_request_keeps_canonical_default_version():
     assert request.ontology_identity.version == "0.1.0"
 
 
-def test_e2e_ontology_config_uses_shared_default_ontology_model_name():
-    config = E2EOntologyConfig(
-        version="1.5.8",
-        ontology_version="1.5.8",
-        user_input="Modelliere das Regest.",
-    )
-    assert config.model_name == DEFAULT_ONTOLOGY_MODEL_NAME
-
-
-def test_build_generation_request_data_includes_toggle_true():
-    payload = build_ontology_generation_request_data(
-        user_id="u1",
-        regest_id="10100011",
-        user_input="Modelliere das Regest.",
-        min_example_version="0.0.0",
-        ttl_content="ttl",
-        context_mode="rag",
-        use_only_existing_ontology_terms=True,
-        allow_text_interpretation=True,
-        include_annotations=True,
-    )
-
-    assert payload["use_only_existing_ontology_terms"] is True
-    assert payload["allow_text_interpretation"] is True
-    assert payload["include_annotations"] is True
-    assert payload["context_mode"] == "rag"
-
-
 def test_ttl_sha256_is_stable_for_exact_payload():
     assert ttl_sha256("@prefix : <x> .\n") == ttl_sha256("@prefix : <x> .\n")
     assert ttl_sha256("@prefix : <x> .\n") != ttl_sha256("@prefix : <y> .\n")
@@ -86,152 +52,6 @@ def test_build_ontology_ref_normalizes_repo_and_hashes_ttl():
     assert ref.ref_name == "feature_x_v1.2.3"
     assert ref.base_ref_name == "feature_x"
     assert ref.ttl_sha256 == ttl_sha256("ttl payload")
-
-
-def test_build_generation_request_data_includes_ontology_ref():
-    ontology_ref = build_ontology_ref(
-        ref_type="branch",
-        ref_name="feature/foo",
-        ttl_content="ttl",
-        base_ref_name="main",
-    )
-    payload = build_ontology_generation_request_data(
-        user_id="u1",
-        regest_id="10100011",
-        user_input="Modelliere das Regest.",
-        min_example_version="0.0.0",
-        ttl_content="ttl",
-        context_mode="rag",
-        use_only_existing_ontology_terms=True,
-        allow_text_interpretation=True,
-        include_annotations=True,
-        ontology_ref=ontology_ref,
-    )
-
-    assert payload["ontology_ref"]["ref_type"] == "branch"
-    assert payload["ontology_ref"]["ref_name"] == "feature/foo"
-    assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256("ttl")
-
-
-def test_build_generation_request_data_includes_stage1_prompt_assembly():
-    payload = build_ontology_generation_request_data(
-        user_id="u1",
-        regest_id="10100011",
-        user_input="Modelliere das Regest.",
-        min_example_version="0.0.0",
-        ttl_content="ttl",
-        context_mode="rag",
-        use_only_existing_ontology_terms=True,
-        allow_text_interpretation=True,
-        include_annotations=True,
-        stage1_prompt_assembly={
-            "system_prompt": "SYS",
-            "instruction_prompt": "INSTR",
-        },
-    )
-
-    assert payload["stage1_prompt_assembly"] == {
-        "system_prompt": "SYS",
-        "instruction_prompt": "INSTR",
-    }
-
-
-def test_build_generation_request_data_defaults_toggle_to_false_for_none():
-    payload = build_ontology_generation_request_data(
-        user_id="u1",
-        regest_id="10100011",
-        user_input="Modelliere das Regest.",
-        min_example_version="0.0.0",
-        ttl_content="ttl",
-        context_mode="rag",
-        use_only_existing_ontology_terms=None,
-        allow_text_interpretation=None,
-        include_annotations=None,
-    )
-
-    assert payload["use_only_existing_ontology_terms"] is False
-    assert payload["allow_text_interpretation"] is False
-    assert payload["include_annotations"] is True
-
-
-def test_build_generation_request_data_respects_include_annotations_false():
-    payload = build_ontology_generation_request_data(
-        user_id="u1",
-        regest_id="10100011",
-        user_input="Modelliere das Regest.",
-        min_example_version="0.0.0",
-        ttl_content="ttl",
-        context_mode="rag",
-        use_only_existing_ontology_terms=False,
-        allow_text_interpretation=False,
-        include_annotations=False,
-    )
-
-    assert payload["include_annotations"] is False
-
-
-def test_normalize_payload_keeps_nested_prompts_for_result_shape():
-    generated_data, error = normalize_ontology_generation_payload(
-        {
-            "result": {
-                "explanation": "exp",
-                "tbox": "tbox",
-                "abox": "abox",
-                "prompts": {
-                    "system": "nested sys",
-                    "user": "nested user",
-                },
-                "ontologyContext": {
-                    "workspace": "canonical",
-                    "synced": False,
-                    "ontology_ref": {"ref_name": "feature/foo"},
-                },
-                "ontologyRef": {
-                    "repo": "HisQu/Ontology-Development",
-                    "ref_type": "branch",
-                    "ref_name": "feature/foo",
-                    "file_path": "files/processed/rg_ontology.ttl",
-                    "ttl_sha256": ttl_sha256("ttl"),
-                    "ontology_family_id": "HisQu/Ontology-Development",
-                },
-            },
-        }
-    )
-
-    assert error is None
-    assert generated_data is not None
-    assert generated_data.prompts.system == "nested sys"
-    assert generated_data.prompts.user == "nested user"
-    assert generated_data.ontology_ref is not None
-    assert generated_data.ontology_ref.ref_name == "feature/foo"
-    assert generated_data.ontology_context["workspace"] == "canonical"
-    assert generated_data.ontology_context["ontology_ref"]["ref_name"] == "feature/foo"
-
-
-def test_normalize_payload_supports_legacy_flat_shape():
-    generated_data, error = normalize_ontology_generation_payload(
-        {
-            "explanation": "exp",
-            "tbox": "tbox",
-            "abox": "abox",
-            "prompts": {
-                "system": "legacy sys",
-                "user": "legacy user",
-            },
-        }
-    )
-
-    assert error is None
-    assert generated_data is not None
-    assert generated_data.explanation == "exp"
-    assert generated_data.prompts.system == "legacy sys"
-
-
-def test_normalize_payload_returns_error_for_unexpected_shape():
-    generated_data, error = normalize_ontology_generation_payload({"foo": "bar"})
-    assert generated_data is None
-    assert error is not None
-    assert "unexpected response format" in error.lower()
 
 
 def test_review_contract_defaults_prompts_when_missing():

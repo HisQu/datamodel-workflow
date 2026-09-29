@@ -73,15 +73,14 @@ approve the delivered interface after Patrick's coordinated staging pass.
 
 ## Migration and boundaries
 
-The browser Batch entry now opens the shared inbox panel, which uses the durable
-thread-batch API for annotation work. The former browser orchestration and its
-three asynchronous e2e routes are retired. The CLI batch runner still uses the
-synchronous `/api/workflow/e2e/run` path for ontology/annotation diagnostics;
-it has not moved to the annotation-only thread-batch API.
-Other legacy route consumers and duplicate polling are still in the WP13/WP15
-inventory. This prototype does not claim full Batch Mode B extraction or a
-released contract; [WP20](../Workpackage20.md) and [WP21](../Workpackage21.md)
-own those gates. Real Core activation and the WP12 staging GitHub test remain
-separate. User-owned corpora, source/OCR revisions and external connectors use
-the planned WP26–28 source services; their exact revisions must feed the same
-frozen thread preparation rather than a second provider engine.
+At this prototype's date, browser Batch had moved to the durable thread-batch
+API while the synchronous CLI E2E route remained. The later NER/OPA cutover
+retired that route and changed `scripts/run_e2e_batch.py` into a datamodel
+cohort client: it previews an exact pinned recipe, starts through the same
+authenticated thread-batch API and reports review-needed child outcomes. See
+the [current CLI guide](../dmw_backend_api_cli_plan.md). This does not claim
+full Batch Mode B extraction or a released contract; [WP20](../Workpackage20.md)
+and [WP21](../Workpackage21.md) own those gates. User-owned corpora, source/OCR
+revisions and external connectors use the WP26–28 source services; their exact
+revisions feed the same frozen thread preparation rather than a second provider
+engine.

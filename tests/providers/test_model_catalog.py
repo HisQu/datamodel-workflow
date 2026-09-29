@@ -74,7 +74,7 @@ async def test_installation_default_stays_synthetic_when_env_default_is_configur
 
 
 @pytest.mark.asyncio
-async def test_anthropic_discovery_does_not_enable_unsupported_legacy_generation(monkeypatch, catalogue):
+async def test_installation_anthropic_key_does_not_expose_models(monkeypatch, catalogue):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "anthropic-test-key")
     general = await model_catalog.build_model_catalog()
     assert general["models"] == []
@@ -83,16 +83,27 @@ async def test_anthropic_discovery_does_not_enable_unsupported_legacy_generation
 
 
 @pytest.mark.asyncio
-async def test_context_lookup_receives_explicit_provider_and_credential(monkeypatch):
-    monkeypatch.setenv("GOOGLE_API_KEY", "google-test-key")
+@pytest.mark.parametrize("use_case", ["ner", "ontology"])
+async def test_owned_anthropic_connection_is_discovered_for_workflows(catalogue, use_case):
+    class OwnerConnections:
+        async def metadata(self, owner_id, connection_id):
+            assert (owner_id, connection_id) == ("alice", "anthropic-one")
+            return SimpleNamespace(id=connection_id, provider="anthropic", label="Research key", status="active")
 
-    async def capabilities(model, *, provider, prefer_live):
-        assert (model, provider, prefer_live) == ("same-new-id", "google", False)
-        return ModelCapabilities(model, provider, 128, None, None, "static")
+        async def credentials(self, owner_id, connection_id, provider):
+            assert (owner_id, connection_id, provider) == ("alice", "anthropic-one", "anthropic")
+            return Credentials(api_key="owned-key")
 
-    monkeypatch.setattr(model_catalog, "get_model_capabilities", capabilities)
-    assert await model_catalog.get_model_context_window("same-new-id", provider="google") == (128, "static")
-    assert await model_catalog.get_model_context_window("test", provider="test") == (None, "unknown")
+    result = await model_catalog.build_model_catalog(
+        use_case=use_case, owner_id="alice", connection_id="anthropic-one",
+        personal_connections=OwnerConnections(),
+    )
+
+    assert [(entry["provider"], entry["provider_model_id"]) for entry in result["models"]] == [
+        ("anthropic", "same-new-id"),
+    ]
+    assert result["provider_status"]["anthropic"] == {"status": "available"}
+    assert catalogue == [("anthropic", "owned-key", False, True)]
 
 
 @pytest.mark.asyncio

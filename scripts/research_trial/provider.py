@@ -101,6 +101,7 @@ SCENARIOS = {
     "starter-proofs": STARTER_STEPS,
     "ner-record": STARTER_STEPS[:1],
     "ontology-record": ONTOLOGY_RECORD_STEPS,
+    "ontology-accepted-annotation": ONTOLOGY_RECORD_STEPS,
     "artifact-parts": ARTIFACT_STEPS,
     "verification-assessment": VALIDATION_STEPS,
     "human-gate": HUMAN_GATE_STEPS,
@@ -411,8 +412,11 @@ def scripted_reply(scenario: str, index: int, step: tuple[str, str, str],
         return catalogue_reply(request, index, FIXTURES)
     if scenario == "model-example":
         return model_example_reply(request, index, FIXTURES)
-    if scenario == "ontology-record":
-        return ontology_record_reply(request, index, FIXTURES)
+    if scenario in {"ontology-record", "ontology-accepted-annotation"}:
+        return ontology_record_reply(
+            request, index, FIXTURES,
+            require_saved_annotation=scenario == "ontology-accepted-annotation",
+        )
     if scenario in {"starter-proofs", "ner-record"}:
         return starter_reply(request, index, FIXTURES)
     kind, marker, filename = step

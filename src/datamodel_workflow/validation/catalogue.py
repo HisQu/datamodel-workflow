@@ -14,6 +14,11 @@ from .models import CompetencyQuestion, ContentInput, ValidationInput
 _QUESTIONS = TypeAdapter(tuple[CompetencyQuestion, ...])
 
 
+def decode_cq_rows(raw: object) -> tuple[CompetencyQuestion, ...]:
+    """Use the same strict CQ row contract for pinned files and local jobs."""
+    return _QUESTIONS.validate_json(json.dumps(raw), strict=True, extra="forbid")
+
+
 def _payload(module_id: str, questions: tuple[CompetencyQuestion, ...]) -> dict[str, object]:
     return {
         "schema_version": 1,
@@ -48,7 +53,7 @@ def parse_cq_catalogue(content: bytes, module_id: str) -> tuple[CompetencyQuesti
     """Decode a pinned catalogue with exact envelope and module ownership."""
     try:
         raw = _read(content, module_id)
-        questions = _QUESTIONS.validate_python(raw["cqs"])
+        questions = decode_cq_rows(raw["cqs"])
         if any(question.module_id != module_id for question in questions):
             raise ValueError("CQ catalogue contains another module's question")
         return questions

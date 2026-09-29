@@ -17,8 +17,11 @@ from src.datamodel_workflow.extraction.candidate import prepare_candidate
 from src.datamodel_workflow.extraction.prepared import prepare_extraction
 from src.datamodel_workflow.generation.context import AnnotationInput, SourceSection
 from src.datamodel_workflow.generation.engine import prepare_annotation
-from src.datamodel_workflow.generation.modelling import prepare_modelling
-from src.datamodel_workflow.generation.prompts import PromptSource, bundled_annotation_prompt
+from src.datamodel_workflow.generation.examples import AcceptedExampleGroup
+from src.datamodel_workflow.generation.modelling import AnnotationSourceInput, prepare_modelling
+from src.datamodel_workflow.generation.prompts import (
+    PromptSource, bundled_annotation_prompt, example_markers, parse_prompt_set,
+)
 from src.datamodel_workflow.generation.stages.modelling import SourceDocument
 from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
 from src.datamodel_workflow.routes.thread_batches import create_batch_router
@@ -69,6 +72,7 @@ async def batch_env(disposable_mongo):
     frozen_denied = [False]
     model_suffix = [""]
     model_material = [False]
+    saved_model_prompts: dict[tuple[str, str, str], str] = {}
     allowed_branches = {"review"}
 
     async def prepare(body, owner):
@@ -111,14 +115,31 @@ async def batch_env(disposable_mongo):
         primary = model_source_document(document_id, f"Person {document_id}{model_suffix[0]}")
         pinned_bob = model_source_document("source2", f"Person source2{model_suffix[0]}")
         recipe = cq_only_recipe()
+        if personal_prompt is not None:
+            recipe = saved_model_prompts[(
+                personal_prompt.owner_id, personal_prompt.set_id,
+                personal_prompt.commit_sha,
+            )]
         if model_material[0]:
             content = yaml.safe_load(recipe)
             content["materials"] = {"bob": pinned_bob.document.model_dump(mode="json")}
             content["stages"][0]["messages"][0]["template"] += "\nReference: {material.bob}"
             recipe = yaml.safe_dump(content)
+        prompt_set = parse_prompt_set(recipe)
+        markers = example_markers(prompt_set)
         inputs = modelling_inputs(
             sources=(primary,),
             reference_materials=(pinned_bob,) if model_material[0] and document_id != "source2" else (),
+            annotation_sources=(AnnotationSourceInput(
+                source_id=primary.source_id,
+                header=SourceSection(text=primary.text, start=0, end=len(primary.text)),
+                allowed_labels=("Person",),
+            ),) if any(stage.parser == "annotation" for stage in prompt_set.stages) else (),
+            example_groups=tuple(AcceptedExampleGroup(
+                task=task, examples=(),
+                requested_count=max(count for count in counts if count is not None),
+                selection_reason="no_accepted_examples",
+            ) for task, counts in markers.items()),
             branch=branch, intent=intent, selection=selection, context_choice=context_choice,
         )
         prompt_source = MODEL_SOURCE
@@ -126,6 +147,7 @@ async def batch_env(disposable_mongo):
             prompt_source = MODEL_SOURCE.model_copy(update={
                 "scope": "personal", "owner_id": personal_prompt.owner_id,
                 "commit_sha": personal_prompt.commit_sha,
+                "path": f"prompts/personal/{personal_prompt.owner_id}/{personal_prompt.set_id}.yaml",
             })
         return prepare_modelling(inputs, prompt_yaml=recipe, source=prompt_source)
 
@@ -170,4 +192,5 @@ async def batch_env(disposable_mongo):
                               candidate_calls=candidate_calls,
                               extraction_calls=extraction_calls, model_calls=model_calls,
                               frozen_calls=frozen_calls, frozen_denied=frozen_denied,
-                              model_suffix=model_suffix, model_material=model_material)
+                              model_suffix=model_suffix, model_material=model_material,
+                              saved_model_prompts=saved_model_prompts)

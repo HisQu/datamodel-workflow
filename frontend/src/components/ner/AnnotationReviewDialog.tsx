@@ -11,7 +11,8 @@ import LoadingIndicator from "../ui/LoadingIndicator";
 import ModalShell from "../ui/ModalShell";
 import StatusMessage from "../ui/StatusMessage";
 import DownloadMenu from "../ui/DownloadMenu";
-import { DownloadFormat, downloadFile, formatDownloadFilename, formatBodyForDownload } from "../../utils/download";
+import { DownloadFormat, downloadFile, formatDownloadFilename } from "../../utils/download";
+import { LegacyAnnotationDownloadPayload, formatAnnotationDownload, serializeAnnotationEntity } from "../../utils/annotationDownload";
 import { SpannedAnnotationEntity } from "../../utils/annotationSpans";
 
 interface Entity extends EditableAnnotationEntity {}
@@ -38,45 +39,6 @@ interface AnnotationReviewDialogProps {
 }
 
 function createTempEntityId(): string { return `temp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`; }
-
-interface AnnotationDownloadPayload {
-  regest_id: string;
-  annotation_version: string;
-  guideline_version: string | null;
-  guideline_version_unverified: boolean;
-  header_text?: string;
-  subentry_texts?: Record<string, string>;
-  header_entities: Array<{ type: string; value: string; start?: number; end?: number }>;
-  subentry_entities: Array<{
-    subentry_index: number;
-    type: string;
-    value: string;
-    start?: number;
-    end?: number;
-  }>;
-}
-
-function serializeEntityForApi(entity: Entity): { type: string; value: string; start?: number; end?: number } {
-  const serialized: { type: string; value: string; start?: number; end?: number } = {
-    type: entity.type,
-    value: entity.value,
-  };
-  if (typeof entity.start === "number" && typeof entity.end === "number") {
-    serialized.start = entity.start;
-    serialized.end = entity.end;
-  }
-  return serialized;
-}
-
-function formatEntitySpan(
-  entity: { start?: number; end?: number },
-  spanLabel: string
-): string {
-  if (typeof entity.start !== "number" || typeof entity.end !== "number") {
-    return "";
-  }
-  return ` [${spanLabel}: ${entity.start}-${entity.end}]`;
-}
 
 const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   isOpen,
@@ -123,7 +85,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     () =>
       subentryEntries.flatMap(([key, entities]) =>
         entities.map((entity) => ({
-          ...serializeEntityForApi(entity),
+          ...serializeAnnotationEntity(entity),
           subentry_index: Math.max(Number.parseInt(key, 10) - 1, 0),
         }))
       ),
@@ -283,8 +245,8 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
     setSelectedAnnotationId((previous) => (previous === entityId ? null : previous));
   };
 
-  const buildDownloadPayload = useCallback((): AnnotationDownloadPayload => {
-    const headerForExport = headerEntities.map(serializeEntityForApi);
+  const buildDownloadPayload = useCallback((): LegacyAnnotationDownloadPayload => {
+    const headerForExport = headerEntities.map(serializeAnnotationEntity);
     const subentryForExport = flattenedSubentryEntities;
 
     return {
@@ -303,69 +265,32 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
   const formatDownloadContent = useCallback(
     (format: DownloadFormat): string => {
       const payload = buildDownloadPayload();
-      if (format === "json") {
-        return formatBodyForDownload(payload, format);
-      }
-
-      const headerLines = payload.header_entities.map((entity, index) =>
-        `${index + 1}. ${entity.type}: ${entity.value}${formatEntitySpan(
-          entity,
-          t("annotationReview.export.span")
-        )}`
-      );
-      const subentryLines = payload.subentry_entities.map((entity, index) =>
-        `${index + 1}. ${entity.type}: ${entity.value}${formatEntitySpan(
-          entity,
-          t("annotationReview.export.span")
-        )}`
-      );
-      const versionLines = [
-        `${t("annotationReview.export.annotationVersion")}: ${payload.annotation_version}`,
-        `${t("annotationReview.export.guidelineVersion")}: ${payload.guideline_version || t("annotationReview.export.unknownGuidelineVersion")}`,
-      ];
+      const versionNotes: string[] = [];
       if (labelGuidelineSource === "annotation-version") {
-        versionLines.push(t("annotationReview.legacyGuidelineInferredFromVersion", {
+        versionNotes.push(t("annotationReview.legacyGuidelineInferredFromVersion", {
           version: labelGuidelineVersion,
         }));
       } else if (labelGuidelineSource === "document-current") {
-        versionLines.push(t("annotationReview.legacyGuidelineUncertain", {
+        versionNotes.push(t("annotationReview.legacyGuidelineUncertain", {
           version: labelGuidelineVersion,
         }));
       }
-
-      if (format === "md") {
-        return [
-          `# ${t("annotationReview.export.title")}`,
-          `- ${t("annotationReview.export.regestId")}: ${payload.regest_id}`,
-          ...versionLines.map((line) => `- ${line}`),
-          "",
-          `## ${t("annotationReview.export.headerEntities")}`,
-          ...(headerLines.length > 0
-            ? headerLines
-            : [`_${t("annotationReview.export.noHeaderEntities")}_`]),
-          "",
-          `## ${t("annotationReview.export.subentryEntities")}`,
-          ...(subentryLines.length > 0
-            ? subentryLines
-            : [`_${t("annotationReview.export.noSubentryEntities")}_`]),
-        ].join("\n");
-      }
-
-      return [
-        t("annotationReview.export.title"),
-        `${t("annotationReview.export.regestId")}: ${payload.regest_id}`,
-        ...versionLines,
-        "",
-        t("annotationReview.export.headerEntities"),
-        ...(headerLines.length > 0
-          ? headerLines
-          : [`- ${t("annotationReview.export.noHeaderEntities")}`]),
-        "",
-        t("annotationReview.export.subentryEntities"),
-        ...(subentryLines.length > 0
-          ? subentryLines
-          : [`- ${t("annotationReview.export.noSubentryEntities")}`]),
-      ].join("\n");
+      return formatAnnotationDownload(payload, {
+        title: t("annotationReview.export.title"),
+        sourceLine: `${t("annotationReview.export.regestId")}: ${payload.regest_id}`,
+        metadataLines: [
+          `${t("annotationReview.export.annotationVersion")}: ${payload.annotation_version}`,
+          `${t("annotationReview.export.guidelineVersion")}: ${payload.guideline_version || t("annotationReview.export.unknownGuidelineVersion")}`,
+          ...versionNotes,
+        ],
+        headerTitle: t("annotationReview.export.headerEntities"),
+        subentryTitle: t("annotationReview.export.subentryEntities"),
+        noHeaderEntities: t("annotationReview.export.noHeaderEntities"),
+        noSubentryEntities: t("annotationReview.export.noSubentryEntities"),
+        spanLabel: t("annotationReview.export.span"),
+        headerEntities: payload.header_entities,
+        subentryEntities: payload.subentry_entities,
+      }, format);
     },
     [buildDownloadPayload, labelGuidelineSource, labelGuidelineVersion, t]
   );
@@ -394,7 +319,7 @@ const AnnotationReviewDialog: React.FC<AnnotationReviewDialogProps> = ({
             regest_id: regestId,
             version: annotationVersion,
             branch,
-            header_entities: headerEntities.map(serializeEntityForApi),
+            header_entities: headerEntities.map(serializeAnnotationEntity),
             subentry_entities: flattenedSubentryEntities,
           }),
         }

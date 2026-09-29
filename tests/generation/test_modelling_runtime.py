@@ -11,7 +11,8 @@ from fastapi import HTTPException
 import src.datamodel_workflow.runtime.modelling as runtime
 from src.datamodel_workflow.runtime import generation as generation_runtime
 from src.datamodel_workflow.application_settings import ApplicationSettings
-from src.datamodel_workflow.content_hash import utf8_sha256
+from src.datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
 from src.datamodel_workflow.generation.context import CompletionSelection, WorkflowContextChoice
 from src.datamodel_workflow.generation.examples import (
@@ -40,6 +41,163 @@ from tests.support.modelling_runtime import (
     modelling_runtime_fixture as _fixture,
 )
 from tests.support.modelling import typed_modelling_recipe
+
+
+@pytest.mark.asyncio
+async def test_selected_annotation_reads_public_scope_after_fresh_source_grant(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from MongoDBAPI import database_connector
+
+    settings, build = _fixture(monkeypatch, annotate=True)
+    document = document_reference(
+        project_id="rg", corpus_id=settings.project.corpus_id,
+        document_id="first", revision="v1", text="Alice",
+    )
+    source = runtime.source_document(document, ("Alice",))
+    content = {
+        "draft": {"header": [{"type": "Person", "value": "Alice", "start": 0,
+                              "end": 5}], "subentries": []},
+        "report": {"valid": True, "issues": []},
+        "section_spans": [[0, 5]],
+    }
+    database = object()
+    calls: list[str] = []
+    available = True
+
+    async def get_db(_name: str) -> object:
+        return database
+
+    async def check(self, owner_id: str, refs) -> None:
+        assert refs == (document,)
+        calls.append(f"grant:{owner_id}")
+
+    class Accepted:
+        def __init__(self, provided: object) -> None:
+            assert provided is database
+
+        async def accepted_many(self, scopes):
+            assert len(scopes) == 1
+            assert scopes[0].document == document
+            assert scopes[0].task == "annotation"
+            assert scopes[0].snapshot_sha256 == build.closure_sha256
+            calls.append("accepted")
+            if not available:
+                return [None]
+            return [{"revision": 3, "content": content,
+                     "provenance": {"thread_id": "private-alice-thread",
+                                    "snapshot": {"closure_sha256": build.closure_sha256}}}]
+
+    monkeypatch.setattr(database_connector, "get_db", get_db)
+    monkeypatch.setattr(runtime.CurrentCorpusAccess, "require_frozen_sources", check)
+    monkeypatch.setattr(runtime, "AcceptanceService", Accepted)
+    selected = await runtime._selected_source_annotations(
+        (source,), branch="main", snapshot_sha256=build.closure_sha256,
+        scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings,
+    )
+    assert calls == ["grant:bob", "accepted"]
+    assert selected[0].accepted_revision == 3
+    assert selected[0].content_sha256 == json_sha256(content)
+    assert "private-alice-thread" not in selected[0].model_dump_json()
+
+    available = False
+    with pytest.raises(ValueError, match="no accepted annotation"):
+        await runtime._selected_source_annotations(
+            (source,), branch="main", snapshot_sha256=build.closure_sha256,
+            scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings,
+        )
+    available = True
+    content["report"]["valid"] = False
+    with pytest.raises(ValueError, match="valid accepted report"):
+        await runtime._selected_source_annotations(
+            (source,), branch="main", snapshot_sha256=build.closure_sha256,
+            scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings,
+        )
+    content["report"]["valid"] = True
+
+    async def denied(self, owner_id: str, refs) -> None:
+        raise CorpusReadAccessDenied("revoked")
+
+    monkeypatch.setattr(runtime.CurrentCorpusAccess, "require_frozen_sources", denied)
+    calls.clear()
+    with pytest.raises(CorpusReadAccessDenied):
+        await runtime._selected_source_annotations(
+            (source,), branch="main", snapshot_sha256=build.closure_sha256,
+            scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings,
+        )
+    assert calls == []
+
+
+@pytest.mark.asyncio
+async def test_prepared_model_consumes_current_accepted_annotations_without_regeneration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from MongoDBAPI import database_connector
+
+    recipe = yaml.safe_load(typed_modelling_recipe())
+    recipe["stages"][0]["inputs"] = {"annotations": "prepared.annotations"}
+    recipe["stages"][0]["messages"][-1]["template"] += (
+        "\nSelected source annotations: {input.annotations}"
+    )
+    settings, build = _fixture(
+        monkeypatch, annotate=True, personal_prompt=yaml.safe_dump(recipe),
+    )
+    revision = 1
+
+    async def get_db(_name: str) -> object:
+        return object()
+
+    async def check(self, owner_id: str, refs) -> None:
+        assert owner_id == "bob" and len(refs) == 2
+
+    class Accepted:
+        def __init__(self, _database: object) -> None:
+            pass
+
+        async def accepted_many(self, scopes):
+            assert len(scopes) == 2
+            assert all(item.task == "annotation" and item.branch == "main"
+                       and item.snapshot_sha256 == build.closure_sha256 for item in scopes)
+            return [{
+                "revision": revision,
+                "content": {
+                    "draft": {"header": [], "subentries": [[]]},
+                    "report": {"valid": True, "issues": []},
+                    "section_spans": [
+                        [0, len("Header " + item.document.document_id)],
+                        [len("Header " + item.document.document_id) + 1,
+                         len("Header " + item.document.document_id + "\nEntry "
+                             + item.document.document_id)],
+                    ],
+                },
+                "provenance": {"snapshot": {"closure_sha256": build.closure_sha256}},
+            } for item in scopes]
+
+    async def no_index(**_kwargs):
+        raise AssertionError("accepted source annotation must not load the example index")
+
+    monkeypatch.setattr(database_connector, "get_db", get_db)
+    monkeypatch.setattr(runtime.CurrentCorpusAccess, "require_frozen_sources", check)
+    monkeypatch.setattr(runtime, "AcceptanceService", Accepted)
+    monkeypatch.setattr(runtime, "load_workflow_examples", no_index)
+    options = dict(
+        document_ids=("first", "second"), intent="Model these people.", branch="main",
+        selection=CompletionSelection(provider="test", model="test"),
+        scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings,
+        personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        ),
+    )
+    first = await runtime.prepare_modelling_request(**options)
+    assert [item.accepted_revision for item in first.inputs.selected_annotations] == [1, 1]
+    assert [stage["stage_id"] for stage in prepared_preview(first)["stages"]] == [
+        "plan", "model_a", "replan", "model_b",
+    ]
+    assert "Header first" in prepared_preview(first)["stages"][0]["messages"][-1]["content"]
+    revision = 2
+    second = await runtime.prepare_modelling_request(**options)
+    assert second.input_sha256 != first.input_sha256
+    assert [item.accepted_revision for item in second.inputs.selected_annotations] == [2, 2]
 
 
 @pytest.mark.asyncio

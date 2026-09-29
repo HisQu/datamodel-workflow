@@ -26,7 +26,48 @@ PLAN = {
 }
 
 
-def ontology_record_reply(request: dict, index: int, fixtures: Path) -> tuple[dict, str]:
+def _saved_annotation(messages: list[dict], content: str, source_id: str) -> None:
+    """Fence the selected accepted proposal without assigning it fresh NER authority."""
+    selected = []
+    for message in messages:
+        body = message.get("content")
+        if not isinstance(body, str):
+            continue
+        if "Selected source annotations:" in body:
+            _, _, after = body.partition("Selected source annotations:")
+        elif body.lstrip().startswith("[") and '"annotation"' in body:
+            after = body
+        else:
+            continue
+        proposal, _ = json.JSONDecoder().raw_decode(after.lstrip())
+        if isinstance(proposal, list) and proposal and isinstance(proposal[0], dict) \
+                and "annotation" in proposal[0]:
+            if selected:
+                raise ValueError("Saved annotation plan repeated selected annotations")
+            selected = proposal
+    if not selected:
+        raise ValueError("Saved annotation plan omitted selected source annotations")
+    source_marker = ("Exact selected source revisions and segment offsets:"
+                     if "Exact selected source revisions and segment offsets:" in content
+                     else "Sources:")
+    _, _, source_text = content.partition(source_marker)
+    sources, _ = json.JSONDecoder().raw_decode(source_text.lstrip())
+    if (not isinstance(sources, list) or len(sources) != 1
+            or not isinstance(selected, list) or len(selected) != 1):
+        raise ValueError("Saved annotation plan must bind one selected source")
+    item = selected[0]
+    if (not isinstance(item, dict) or item.get("source_id") != source_id
+            or item.get("document") != sources[0]["document"]
+            or item.get("annotation") != {
+                "header": [{"type": "Person", "value": "Alice", "start": 0, "end": 5}],
+                "subentries": [],
+            }):
+        raise ValueError("Saved annotation plan changed Alice's exact accepted proposal")
+
+
+def ontology_record_reply(
+    request: dict, index: int, fixtures: Path, *, require_saved_annotation: bool = False,
+) -> tuple[dict, str]:
     """Validate one exact primary and the bound plan in the existing provider loop."""
     if request.get("tools"):
         raise ValueError("Ontology record fixture does not use provider tools")
@@ -38,6 +79,8 @@ def ontology_record_reply(request: dict, index: int, fixtures: Path) -> tuple[di
     if kind == "plan":
         if "Translate the user's research intent" not in content:
             raise ValueError("Ontology record plan omitted the pinned instruction")
+        if require_saved_annotation:
+            _saved_annotation(request["messages"], content, source_id)
         reply = PLAN
     else:
         if "Propose a source-grounded ontology design, SHACL data requirements" not in content:

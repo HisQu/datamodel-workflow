@@ -21,9 +21,12 @@ Relevant findings: **R2, R3, R6** in the [implementation review](ImplementationR
 
 ## Code and test entry points
 
-Links below identify the reviewed entry points. The [execution record](workpackage2/README.md) maps the delivered modules and tests; the implementation steps retain the agreed specification.
+The implementation steps below record the 2026-09-22 foundation scope; retired
+compatibility names are historical, not current setup instructions. These links
+identify the current owners and tests. The [execution record](workpackage2/README.md)
+retains the original delivery evidence.
 
-- [settings.py](../src/datamodel_workflow/settings.py) — Existing environment-based defaults.
+- [application_settings.py](../src/datamodel_workflow/application_settings.py) — Typed application settings.
 - [env.py](../src/datamodel_workflow/env.py) — Runtime environment boundary.
 - [app.py](../src/datamodel_workflow/app.py) — Composition and startup.
 - [branch_storage.py](../src/datamodel_workflow/branch_storage.py) — BranchContext and existing repositories.
@@ -34,9 +37,9 @@ Links below identify the reviewed entry points. The [execution record](workpacka
 - [auth.py](../src/datamodel_workflow/auth.py) — Existing authentication and authorization.
 - [annotation_spans.py](../src/datamodel_workflow/annotation_spans.py), [annotationSpans.ts](../frontend/src/utils/annotationSpans.ts) — Existing span routines to reuse at the boundary.
 - [evaluation_baseline.py](../scripts/evaluation_baseline.py) — Exact source-byte hashes and code-point segment offsets.
-- [ontology_preview.py](../src/datamodel_workflow/services/ontology_preview.py) — Existing preview-key consumer; no new cache subsystem in WP2.
+- [snapshot service](../src/datamodel_workflow/datamodel_snapshots) — Current pinned ontology preview owner; no new cache subsystem in WP2.
 - [ontology files-by-ref route](../src/datamodel_workflow/routes/ontology.py#L877), [test_github_ontology_ref_endpoint.py](../tests/github/test_github_ontology_ref_endpoint.py) — First scoped read boundary and current HTTP regressions.
-- [test_settings.py](../tests/application/test_settings.py) — Defaults regression tests.
+- [test_application_settings.py](../tests/application/test_application_settings.py) — Settings regression tests.
 - [test_generation_request_contract.py](../tests/generation/test_generation_request_contract.py) — Legacy identity compatibility.
 
 ## Implementation steps

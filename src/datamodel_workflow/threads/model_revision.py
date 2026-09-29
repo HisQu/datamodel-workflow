@@ -1,0 +1,118 @@
+"""Owner corrections to a saved terminal model without another provider call."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from dataclasses import replace
+from typing import Literal
+
+from ..content_hash import json_sha256
+from ..generation.modelling_checks import check_candidate
+from ..generation.modelling_evaluation import schema_term_mode
+from ..generation.modelling_inputs import evidence_sources
+from ..generation.modelling_output import (
+    MAX_DURABLE_OUTPUT_BYTES, discovered_sources, durable_stage, restore_durable_stage,
+)
+from ..generation.pipelines import terminal_model_stage_ids
+from ..generation.stages.modelling import ModelProposal, PlanProposal
+from .modelling_drafts import draft_evidence_documents, load_saved_modelling_draft
+from .models import Draft, HumanModelEdit, ModellingDraftRef, ThreadScope
+from .prepared import CheckFrozenSources
+from .repository import MongoDocument, ThreadConflict
+from .service import ThreadService
+
+
+async def revise_terminal_model(
+    service: ThreadService, thread_id: str, scope: ThreadScope, *,
+    expected_revision: int, draft_item_id: str, draft_revision: int,
+    tbox: str, abox: str, shapes: str,
+    check_frozen_sources: CheckFrozenSources | None,
+) -> MongoDocument:
+    """Recheck edited RDF against the exact saved attempt and append a new draft."""
+    repository = service.repository
+    await repository.recover_item(thread_id, scope)
+    thread = await repository.get(thread_id, scope)
+    current = {"item_id": draft_item_id, "revision": draft_revision}
+    if (thread["revision"] != expected_revision or thread["task"] != "datamodel"
+            or thread.get("current_draft") != current
+            or thread["status"] not in {"needs_input", "needs_review"}
+            or thread.get("pending_stage_review") is not None):
+        raise ThreadConflict("edit must select the current open modelling draft", thread)
+    loaded = await load_saved_modelling_draft(
+        repository, scope, ModellingDraftRef(
+            model_thread_id=thread_id, draft_item_id=draft_item_id,
+            draft_revision=draft_revision,
+        ), thread["branch"], check_frozen_sources=check_frozen_sources,
+    )
+    if loaded.draft["body"]["attempt_id"] != thread.get("current_attempt_id"):
+        raise ThreadConflict("draft belongs to another modelling attempt", thread)
+    prepared, output = loaded.prepared, loaded.output
+    if output.kind != "datamodel":
+        raise ThreadConflict("only a terminal full model can be edited here", thread)
+    plan_id, model_id = terminal_model_stage_ids(prepared.prompt_yaml)
+    if (output.selected_plan_stage_id != plan_id
+            or output.selected_model_stage_id != model_id or not output.stages
+            or output.stages[-1].stage_id != model_id):
+        raise ThreadConflict("draft has no frozen terminal full model", thread)
+    plan_stage = next((stage for stage in output.stages if stage.stage_id == plan_id), None)
+    model_stage = output.stages[-1]
+    if (plan_stage is None or not plan_stage.report.valid
+            or not isinstance(plan_stage.proposal, PlanProposal)
+            or not isinstance(model_stage.proposal, ModelProposal)):
+        raise ThreadConflict("draft has no editable plan and terminal model", thread)
+
+    original = model_stage.proposal
+    fields: tuple[tuple[Literal["tbox", "abox", "shapes"], str], ...] = (
+        ("tbox", tbox), ("abox", abox), ("shapes", shapes),
+    )
+    changed = tuple(field for field, value in fields if getattr(original, field) != value)
+    if not changed:
+        raise ValueError("model correction contains no RDF changes")
+    model = original.model_copy(update={"tbox": tbox, "abox": abox, "shapes": shapes})
+    # model_copy does not validate updates; enforce all ModelProposal bounds before checking.
+    model = ModelProposal.model_validate_json(model.model_dump_json())
+    inputs = prepared.inputs
+    discovered = discovered_sources(prepared, output.stages)
+    checked = await asyncio.to_thread(
+        check_candidate, plan_stage.proposal, model,
+        base=inputs.base, sources=evidence_sources(inputs, discovered),
+        target_module_path=inputs.target_module_path,
+        target_module_id=inputs.target_module_id,
+        owned_namespaces=inputs.owned_namespaces, shape_modules=inputs.shape_modules,
+        target_shapes_path=inputs.target_shapes_path,
+        target_cqs_path=inputs.target_cqs_path,
+        interpretation_allowed=inputs.interpretation_allowed,
+        required_assertions=inputs.required_assertions,
+        schema_term_mode=schema_term_mode(inputs),
+    )
+    prior_result = restore_durable_stage(model_stage, max_triples=inputs.base.policy.max_triples)
+    revised_stage = durable_stage(replace(
+        prior_result, proposal=model, report=checked.report, candidate=checked,
+    ))
+    revised_output = output.model_copy(update={
+        "status": "proposed" if checked.report.valid else "needs_review",
+        "report": checked.report,
+        "stages": (*output.stages[:-1], revised_stage),
+    })
+    content = revised_output.model_dump(mode="json")
+    if len(json.dumps(content, ensure_ascii=False).encode("utf-8")) > MAX_DURABLE_OUTPUT_BYTES:
+        raise ValueError("durable modelling output exceeds 8 MB")
+    await repository.add_draft(
+        thread_id, scope,
+        Draft(
+            attempt_id=loaded.draft["body"]["attempt_id"],
+            revision=draft_revision + 1, content=content,
+            human_model_edit=HumanModelEdit(
+                parent_draft_item_id=draft_item_id,
+                parent_draft_revision=draft_revision,
+                parent_output_sha256=json_sha256(loaded.draft["body"]["content"]),
+                editor_id=scope.owner_id,
+                evidence_documents=draft_evidence_documents(prepared, output),
+                changed_fields=changed,
+            ),
+        ),
+        expected_revision,
+        review_status="needs_review" if checked.report.valid else "needs_input",
+    )
+    return await repository.get(thread_id, scope)

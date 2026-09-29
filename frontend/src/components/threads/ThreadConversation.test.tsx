@@ -1,7 +1,7 @@
 import React from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import ThreadConversation from "./ThreadConversation";
-import { Thread, ThreadItem } from "../../threads/types";
+import { DatamodelDraft, Thread, ThreadItem } from "../../threads/types";
 import { clearThreadWorkspaceMemory, getThreadWorkspace, updateThreadWorkspace } from "../../threads/workspaceMemory";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({
@@ -75,6 +75,56 @@ test("assistant summaries are replayed from persisted draft items after remount"
   first.unmount();
   render(<ThreadConversation {...props} />);
   expect(screen.getByText("The source makes two claims.")).toBeTruthy();
+});
+
+test("a human model revision is labelled separately from the original provider trace", () => {
+  const earlier: ThreadItem = { item_id: "draft-1", sequence: 2, type: "draft",
+    created_at: "2026-09-24T11:00:00Z", body: { revision: 1, content: {
+      kind: "datamodel", schema_version: 1, selected_model_stage_id: "model",
+      assistant_messages: [{ stage_id: "model", text: "Provider summary", text_origin: "proposal_summary" }],
+      stages: [{ stage_id: "model", proposal_kind: "model", proposal: {
+        summary: "Original proposal", tbox: "old", abox: "old", shapes: "old",
+      } }], report: { valid: true, issues: [] },
+    } } };
+  const corrected: ThreadItem = { item_id: "draft-2", sequence: 3, type: "draft",
+    created_at: "2026-09-24T12:00:00Z", body: { revision: 2, human_model_edit: {
+      parent_draft_item_id: "draft-1", parent_draft_revision: 1,
+      parent_output_sha256: "a".repeat(64), editor_id: "private-owner-id",
+      evidence_documents: [{ project_id: "rg", corpus_id: "rg", document_id: "RG-1",
+        revision: "r1", text_sha256: "b".repeat(64) }], changed_fields: ["tbox"],
+    }, content: { ...(earlier.body.content as DatamodelDraft), stages: [{ stage_id: "model", proposal_kind: "model",
+      proposal: { summary: "Corrected proposal", tbox: "new", abox: "old", shapes: "old" },
+    }] } } };
+  render(<ThreadConversation thread={{ ...thread, current_draft: { item_id: "draft-2", revision: 2 } }}
+    items={[...items, earlier, corrected]} ownerId="owner" busy={false}
+    onAddMessage={jest.fn(async () => true)} />);
+  expect(screen.getAllByText("Provider summary")).toHaveLength(1);
+  fireEvent.click(screen.getByText(/threads.humanModelCorrection/));
+  expect(screen.getByText(/threads.humanModelChangedFields/).textContent)
+    .toContain("threads.modelRdfField.tbox");
+  expect(screen.getByText("Corrected proposal")).toBeTruthy();
+  fireEvent.click(screen.getByText("threads.workflowExactProvenance"));
+  expect(screen.getByText((_text, element) => element?.tagName === "P" &&
+    Boolean(element.textContent?.startsWith("threads.humanModelParent:"))).textContent).toContain("draft-1");
+  expect(screen.getByText(/threads.humanModelParentHash/).textContent).toContain("a".repeat(64));
+  expect(screen.getByRole("region", { name: "threads.conversation" }).textContent)
+    .not.toContain("private-owner-id");
+});
+
+test("an attempt replays the exact selected annotation source without a new source lookup", () => {
+  const document = { project_id: "p", corpus_id: "c", document_id: "RG-1", revision: "r2",
+    text_sha256: "d".repeat(64) };
+  const attempt: ThreadItem = { item_id: "attempt-annotation", sequence: 2, type: "attempt",
+    created_at: "2026-09-24T11:00:00Z", body: { prepared: { inputs: { selected_annotations: [{
+      source_id: "source-rg-1", document, snapshot_sha256: "s".repeat(64),
+      accepted_revision: 4, content_sha256: "a".repeat(64),
+    }] } } } };
+  render(<ThreadConversation thread={thread} items={[...items, attempt]} ownerId="owner" busy={false}
+    onAddMessage={jest.fn(async () => true)} />);
+  expect(screen.getByText("threads.selectedAnnotations")).toBeTruthy();
+  expect(screen.getByText(/RG-1 · r2/)).toBeTruthy();
+  expect(screen.getByText(/threads.selectedAnnotationContent/).closest("details")?.textContent)
+    .toContain("a".repeat(64));
 });
 
 test("saved draft history replays search receipts without loading current records", () => {

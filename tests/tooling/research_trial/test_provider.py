@@ -446,6 +446,44 @@ def test_ontology_record_replies_bind_one_primary_and_its_plan(tmp_path):
 
 
 @pytest.mark.integration
+def test_ontology_record_selected_accepted_annotation_is_required_and_source_bound(tmp_path):
+    cursor = tmp_path / "cursor.txt"
+    cursor.write_text(json.dumps({"scenario": "ontology-accepted-annotation", "step": 0}),
+                      encoding="utf-8")
+    source = fixture_sources()[0]
+    exact = "Exact selected source revisions and segment offsets:\n" + json.dumps([source])
+    annotation = [{
+        "source_id": source["source_id"],
+        "document": source["document"],
+        "annotation": {"header": [{"type": "Person", "value": "Alice",
+                                   "start": 0, "end": 5}], "subentries": []},
+    }]
+    plan_prompt = ("Ontology record plan trial: Translate the user's research intent.\n"
+                   + exact)
+    messages = [{"role": "user", "content": plan_prompt},
+                {"role": "user", "content": json.dumps(annotation)}]
+    wrong_source = [{**annotation[0], "source_id": "source-" + "0" * 32}]
+    with running_provider(cursor) as (server, call):
+        assert call(messages[:1])[0] == 409
+        assert call([messages[0], {"role": "user", "content": json.dumps(wrong_source)}])[0] == 409
+        assert call([messages[0], {"role": "user", "content":
+                     json.dumps(annotation).replace('"value": "Alice"', '"value": "Bob"')}])[0] == 409
+        assert server.step == 0
+        status, body = call(messages)
+        assert status == 200, body
+        plan = json.loads(body["choices"][0]["message"]["content"])
+        assert plan == ontology_record_fixture.PLAN
+        model_prompt = ("Ontology record model trial: Propose a source-grounded ontology "
+                        "design, SHACL data requirements.\n"
+                        "Proposed interpretation and questions:\n" + json.dumps(plan) + "\n" + exact)
+        status, body = call(model_prompt)
+        assert status == 200, body
+        model = json.loads(body["choices"][0]["message"]["content"])
+        assert model["evidence"][0]["source_id"] == source["source_id"]
+        assert research_trial_provider.load_cursor(cursor) == ("ontology-accepted-annotation", 2)
+
+
+@pytest.mark.integration
 def test_saved_starter_replies_keep_distinct_full_model_and_composed_orders(tmp_path):
     cursor = tmp_path / "cursor.txt"
     cursor.write_text(json.dumps({"scenario": "starter-proofs", "step": 0}),

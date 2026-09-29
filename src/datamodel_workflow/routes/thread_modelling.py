@@ -20,6 +20,7 @@ from ..text_references import ReferenceId
 from ..threads.cq import CQDecisionRequest, save_cq_decision
 from ..threads.cq.catalogue import CatalogueReader, PinnedCQCatalogue, catalogue_menu
 from ..threads.models import ThreadScope
+from ..threads.model_revision import revise_terminal_model
 from ..threads.modelling import (
     bind_modelling_turn, continue_modelling, enqueue_modelling, modelling_context,
     review_modelling,
@@ -64,6 +65,14 @@ class ReviewModel(RevisionRequest):
     draft_item_id: str = Field(min_length=1, max_length=120)
     draft_revision: int = Field(strict=True, ge=1)
     decision: Literal["reviewed", "changes_requested"]
+
+
+class ReviseTerminalModel(RevisionRequest):
+    draft_item_id: str = Field(min_length=1, max_length=120)
+    draft_revision: int = Field(strict=True, ge=1)
+    tbox: str = Field(min_length=1, max_length=200_000)
+    abox: str = Field(min_length=1, max_length=200_000)
+    shapes: str = Field(max_length=200_000)
 
 
 class ReviewStage(RevisionRequest):
@@ -193,6 +202,17 @@ def create_modelling_router(
             service, _ = await authorized_service(thread_id, owner)
             return public_thread(await review_modelling(
                 service, thread_id, owner, **body.model_dump(),
+            ))
+
+    @router.put("/{thread_id}/model-draft")
+    async def edit_model_draft(
+        thread_id: str, body: ReviseTerminalModel, owner: ThreadScope = Depends(scope),
+    ) -> MongoDocument | None:
+        with thread_errors():
+            service, _ = await authorized_service(thread_id, owner)
+            return public_thread(await revise_terminal_model(
+                service, thread_id, owner, **body.model_dump(),
+                check_frozen_sources=check_frozen_sources,
             ))
 
     @router.get("/{thread_id}/stage-review")

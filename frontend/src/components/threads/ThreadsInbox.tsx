@@ -435,6 +435,14 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
                 draft_revision: selected.current_draft!.revision, decision,
               }));
             }}
+            onEditModel={rdf => {
+              const draft = selected.current_draft;
+              if (!draft) return Promise.resolve(false);
+              return mutate(() => threadApi.saveModelDraft(selected._id, {
+                expected_revision: selected.revision, draft_item_id: draft.item_id,
+                draft_revision: draft.revision, ...rdf,
+              }));
+            }}
             onStageReview={async (decision, reason) => {
               const gate = selected.pending_stage_review;
               if (!gate) return false;

@@ -249,7 +249,7 @@ class BlockLegacy(importlib.abc.MetaPathFinder):
         if fullname.split('.')[0] in {'gta', 'haiu', 'MongoDBAPI', 'requests_cache'}:
             raise AssertionError('Foundation imported legacy runtime: ' + fullname)
 sys.meta_path.insert(0, BlockLegacy())
-from src.datamodel_workflow.settings import load_application_settings
+from src.datamodel_workflow.application_settings import load_application_settings
 settings = load_application_settings()
 assert settings.project.project_id == 'rg'
 assert 'private-keyring-material' not in settings.model_dump_json()

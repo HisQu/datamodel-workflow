@@ -299,6 +299,19 @@ def test_real_checker_accepts_exact_owned_candidate_and_preserved_imports(
             policy=replace(proposed.validation.policy, max_seconds=0.001))))
 
 
+def test_publication_rejects_invalid_policy_before_applicability(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.undo()
+    proposed, _ = real_release_bundle()
+    assert check_candidate(proposed).report.catalogue.status == "passed"
+    invalid = replace(proposed, validation=replace(
+        proposed.validation, policy=replace(proposed.validation.policy, scope="bogus"),
+    ))
+    with pytest.raises(ValueError, match="invalid validation policy"):
+        check_candidate(invalid)
+
+
 def test_current_sample_false_answer_can_release_without_changing_base_catalogue(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

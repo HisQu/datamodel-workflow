@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AssessedArtifact, isArtifactDraft, isReportDraft, isReviewArtifactKind, selectedArtifactStage, selectedReportStage,
-  sourceDocumentsForDraft, StageCheckpoint, Thread, ThreadItem, VerificationArtifact } from "../../threads/types";
+  selectedModelStage, sourceDocumentsForDraft, StageCheckpoint, Thread, ThreadItem, VerificationArtifact } from "../../threads/types";
 import { getThreadWorkspace, threadWorkspaceGeneration, updateThreadWorkspace } from "../../threads/workspaceMemory";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
@@ -13,6 +13,7 @@ import { StageOutput } from "./StageReviewPanel";
 import ExtractionDraftReview from "./ExtractionDraftReview";
 import CQDecisionHistory from "./CQDecisionHistory";
 import SelectedCQEvidence from "./SelectedCQEvidence";
+import SelectedAnnotationEvidence from "./SelectedAnnotationEvidence";
 import SearchReceiptList from "./SearchReceiptList";
 import { checkpointSourceDocumentsByRun } from "../../threads/search";
 
@@ -87,9 +88,13 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
         </li>;
         if (item.type === "cq_decision") return <CQDecisionHistory key={item.item_id} item={item}
           onOpenThread={onOpenThread} />;
-        if (item.type === "attempt" && item.body.prepared?.inputs?.selected_cqs) return <li className="threads-activity" key={item.item_id}>
+        if (item.type === "attempt" && (item.body.prepared?.inputs?.selected_cqs ||
+          item.body.prepared?.inputs?.selected_annotations?.length)) return <li className="threads-activity" key={item.item_id}>
           <details><summary>{t("threads.item.attempt")}<time dateTime={item.created_at}>{time}</time></summary>
-            <SelectedCQEvidence selection={item.body.prepared.inputs.selected_cqs} />
+            {item.body.prepared.inputs.selected_cqs &&
+              <SelectedCQEvidence selection={item.body.prepared.inputs.selected_cqs} />}
+            {!!item.body.prepared.inputs.selected_annotations?.length &&
+              <SelectedAnnotationEvidence annotations={item.body.prepared.inputs.selected_annotations} />}
         </details></li>;
         if (item.type === "stage_checkpoint") {
           const checkpoint = item.body as unknown as StageCheckpoint;
@@ -113,8 +118,10 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
           const sourceDocuments = modelling || cqs || artifact || extraction ? sourceDocumentsForDraft(item, attemptsById) : {};
           const searchStages = (modelling ?? cqs ?? artifact ?? assessed)?.stages ?? [];
           const report = item.body.content?.report;
+          const humanEdit = modelling ? item.body.human_model_edit : undefined;
           const revision = typeof item.body.revision === "number" ? item.body.revision : null;
-          const heading = <>{t("threads.draftActivity", { revision: revision ?? "?" })} ·
+          const heading = <>{t(humanEdit ? "threads.humanModelCorrection" : "threads.draftActivity",
+            { revision: revision ?? "?" })} ·
             {report ? (cqs ?
               (report.valid ? t("threads.cqChecksPassed") : t("threads.cqChecksNeedWork")) : modelling ?
               (report.valid ? t("threads.modelChecksPassed") : t("threads.modelChecksNeedWork")) : artifact ?
@@ -124,7 +131,7 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
               (report.valid ? t("threads.validDraft") : t("threads.invalidDraft"))) : t("threads.draftSaved")}
             <time dateTime={item.created_at}>{time}</time></>;
           return <li className="threads-artifact" key={item.item_id}>
-            {(modelling ?? cqs ?? artifact ?? assessed)?.assistant_messages?.filter(message => message.text.trim()).map((message, index) =>
+            {!humanEdit && (modelling ?? cqs ?? artifact ?? assessed)?.assistant_messages?.filter(message => message.text.trim()).map((message, index) =>
               <div className="threads-message threads-assistant-message" key={`${message.stage_id}-${index}`}>
                 <div className="threads-message-meta"><strong>{t("threads.assistant")}</strong>
                   <span>{message.stage_id}{message.source_id ? ` · ${message.source_id}` : ""}</span>
@@ -152,8 +159,20 @@ export default function ThreadConversation({ thread, items, ownerId, busy, onAdd
                 <ArtifactDraftReview content={artifact} revision={revision ?? undefined}
                   sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} />}
             </details> : modelling ? <details><summary>{heading}</summary>
+              {humanEdit && <>
+                <p>{t("threads.humanModelChangedFields")}: {humanEdit.changed_fields.map(field =>
+                  t(`threads.modelRdfField.${field}`)).join(", ")}</p>
+                <details><summary>{t("threads.workflowExactProvenance")}</summary>
+                  <p>{t("threads.humanModelParent")}: <code>{humanEdit.parent_draft_item_id}</code> ·
+                    {" "}{t("threads.revision", { revision: humanEdit.parent_draft_revision })}</p>
+                  <p>{t("threads.humanModelParentHash")}: <code className="break-all">{humanEdit.parent_output_sha256}</code></p>
+                  {humanEdit.evidence_documents.map((document, index) => <p key={`${document.document_id}:${index}`}>
+                    {t("threads.workflowExamplePrimary")}: <code className="break-all">{JSON.stringify(document)}</code>
+                  </p>)}
+                </details>
+              </>}
               {item.item_id === thread.current_draft?.item_id ?
-                <p>{modelling.stages?.find(stage => stage.proposal_kind === "model")?.proposal?.summary || t("threads.draftSaved")}</p> :
+                <p>{selectedModelStage(modelling)?.proposal?.summary || t("threads.draftSaved")}</p> :
                 <ModelDraftReview content={modelling} revision={revision ?? undefined}
                   sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} />}
             </details> : report?.issues?.length ?

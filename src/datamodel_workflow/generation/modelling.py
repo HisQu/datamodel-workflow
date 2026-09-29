@@ -20,9 +20,12 @@ from .context import (
     CompletionSelection,
     ValidationReport,
 )
-from .prompts import PREPARED_CQS, PromptSet, PromptSource, PromptStage
+from .prompts import PREPARED_ANNOTATIONS, PREPARED_CQS, PromptSet, PromptSource, PromptStage
 from .execution import RunBudget, StageExecution, ToolRuntime, run_stage
-from .engine import format_annotation_example, parse_annotation_guidelines, validate_annotation_example
+from .engine import (
+    format_annotation_example, parse_annotation_guidelines, validate_annotation_example,
+    validate_reviewed_annotation_content,
+)
 from .examples import format_model_example
 from .modelling_checks import CandidateCheck
 from .modelling_checkpoint import ModellingCheckpoint, make_checkpoint, restore_checkpoint_prefix
@@ -86,6 +89,7 @@ def prepare_modelling(
     if uses_search != (inputs.corpus_search_policy is not None):
         raise ValueError("corpus search policy must match the frozen recipe")
     _validate_selected_cqs(stages, inputs.selected_cqs)
+    _validate_selected_annotations(stages, inputs)
     if any(stage.tools for stage in prompt_set.stages) and inputs.knowledge_config is None:
         raise ValueError("configured request tools require frozen knowledge configuration")
     for alias in prompt_set.materials:
@@ -172,6 +176,23 @@ def _validate_selected_cqs(
         raise ValueError("terminal proposal ancestry must consume the selected CQ decision")
 
 
+def _validate_selected_annotations(
+    stages: tuple[PromptStage, ...], inputs: ModellingInput,
+) -> None:
+    bound = any(stage.inputs.get("annotations") == PREPARED_ANNOTATIONS
+                for stage in stages)
+    if bound != bool(inputs.selected_annotations):
+        raise ValueError("selected source annotations must match the frozen recipe")
+    if bound:
+        labels, _ = parse_annotation_guidelines(inputs.guidelines)
+        for source, item in zip(inputs.sources, inputs.selected_annotations, strict=True):
+            validate_reviewed_annotation_content(source.text, {
+                "draft": item.draft.model_dump(mode="json"),
+                "report": item.report.model_dump(mode="json"),
+                "section_spans": [list(span) for span in item.section_spans],
+            }, labels)
+
+
 @dataclass(frozen=True)
 class _StageCall:
     selection: CompletionSelection
@@ -208,6 +229,7 @@ def _resolved_recipe(
     for alias in prompt_set.materials:
         material_source(inputs, prompt_set, alias)
     _validate_selected_cqs(stages, inputs.selected_cqs)
+    _validate_selected_annotations(stages, inputs)
     if any(stage.parser == "annotation" for stage in stages) != bool(inputs.annotation_sources):
         raise ValueError("configured annotation differs from prepared source sections")
     return prompt_set, stages

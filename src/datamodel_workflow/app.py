@@ -1,5 +1,4 @@
 # ruff: noqa: E402
-import asyncio
 from contextlib import asynccontextmanager
 from dataclasses import replace
 import os
@@ -10,7 +9,6 @@ from .runtime_bootstrap import ensure_stdlib_uuid_preload, install_global_log_re
 
 ensure_stdlib_uuid_preload()
 
-from .upstream_compat import install_all_upstream_compat_patches
 from .env import capture_application_environment, load_application_runtime
 
 install_global_log_redaction()
@@ -27,22 +25,18 @@ import uvicorn
 from . import auth
 from . import branch_storage
 
-from .progress_sessions import ensure_progress_indexes
 from .github_io import is_github_auth_configured
 from .runtime.snapshots import close_snapshot_source, get_snapshot_source, load_cq_catalogue
 from .i18n import tr as _tr
-from .ontology_helpers import OPA_FULL_ONTOLOGY_MAX_CHARS
 from .request_logging import (
     sanitize_request_body_for_logging,
     should_omit_request_body_logging,
     sanitize_validation_errors,
 )
-from .background_workers import shutdown_background_workers
 from MongoDBAPI.database_connector import close_mongo_client, get_db
 from .routes.ner import create_ner_router
 from .routes.ontology import create_ontology_router
 from .routes.core_preview import create_core_preview_router
-from .routes.e2e import create_e2e_router
 from .routes.github_annotation import create_github_annotation_router
 from .routes.github_webhook import create_github_webhook_router
 from .routes.datamodel_snapshots import create_snapshot_router
@@ -91,14 +85,12 @@ logging.basicConfig(
     handlers=[logging.StreamHandler(sys.stdout)],
 )
 logger = logging.getLogger(__name__)
-install_all_upstream_compat_patches()
 
 
 @asynccontextmanager
 async def _app_lifespan(_app: FastAPI):
     await auth.ensure_auth_indexes()
     await branch_storage.ensure_main_branch()
-    await ensure_progress_indexes()
     await ImportService(
         (await _corpus_service()).repository,
         limits=application_settings.project.corpus_imports.limits,
@@ -109,11 +101,8 @@ async def _app_lifespan(_app: FastAPI):
     try:
         yield
     finally:
-        try:
-            await asyncio.to_thread(shutdown_background_workers)
-        finally:
-            close_snapshot_source()
-            await close_mongo_client()
+        close_snapshot_source()
+        await close_mongo_client()
 
 
 app = FastAPI(lifespan=_app_lifespan)
@@ -287,11 +276,6 @@ async def handle_request_validation_error(
 
 app.add_exception_handler(RequestValidationError, handle_request_validation_error)
 
-# Keep OPA's own runtime guardrail in sync with configured startup value.
-os.environ["OPA_FULL_ONTOLOGY_MAX_CHARS"] = str(OPA_FULL_ONTOLOGY_MAX_CHARS)
-os.environ.setdefault("OPA_REQUIRE_ONTOLOGY_REF", "true")
-
-
 app.include_router(
     create_ner_router(),
     tags=["ner"],
@@ -305,10 +289,6 @@ app.include_router(
         settings=application_settings, source_factory=get_snapshot_source,
     ),
     tags=["ontology"],
-)
-app.include_router(
-    create_e2e_router(settings=application_settings),
-    tags=["workflow-e2e"],
 )
 app.include_router(
     create_github_annotation_router(),

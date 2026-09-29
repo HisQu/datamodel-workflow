@@ -1,8 +1,16 @@
 """The installed pipeline resolver is consumed by both existing task paths."""
 
+import json
+
 import pytest
 import yaml
 
+from src.datamodel_workflow.content_hash import json_sha256
+from src.datamodel_workflow.generation.modelling import prepare_modelling
+from src.datamodel_workflow.generation.modelling_inputs import SelectedSourceAnnotation
+from src.datamodel_workflow.generation.modelling_render import (
+    _initial_artifacts, renderable_modelling_stage_messages,
+)
 from src.datamodel_workflow.generation.pipelines import (
     resolve_installed_pipeline, stage_type_catalogue,
 )
@@ -11,7 +19,10 @@ from src.datamodel_workflow.generation.prompts import (
     bundled_modelling_prompt,
     parse_prompt_set,
 )
-from tests.support.modelling import cq_first_recipe
+from src.datamodel_workflow.threads.run_preview import prepared_preview
+from tests.support.modelling import (
+    SOURCE, cq_first_recipe, modelling_inputs, typed_modelling_recipe,
+)
 
 
 def test_both_installed_recipes_keep_their_single_order_authority() -> None:
@@ -133,6 +144,74 @@ def test_selected_saved_cqs_are_a_typed_external_plan_source() -> None:
     recipe["stages"][1]["inputs"]["plan"] = "prepared.cqs"
     with pytest.raises(ValueError, match="later or unknown"):
         parse_prompt_set(yaml.safe_dump(recipe))
+
+
+def test_accepted_source_annotations_use_existing_typed_annotations_port() -> None:
+    recipe = yaml.safe_load(bundled_modelling_prompt())
+    recipe["schema_version"] = 2
+    plan, model = recipe["stages"]
+    plan["inputs"] = {"annotations": "prepared.annotations"}
+    plan["messages"][-1]["template"] += "\nSelected: {input.annotations}"
+    model.pop("depends_on")
+    model["inputs"] = {"plan": "plan"}
+    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
+        "{stage.plan.output}", "{input.plan}",
+    )
+    parsed = parse_prompt_set(yaml.safe_dump(recipe))
+    stages = resolve_installed_pipeline(parsed, "datamodel")
+    assert stages[0].depends_on == ()
+    plan_ports = {port["name"]: port for port in stage_type_catalogue()[1]["inputs"]}
+    assert plan_ports["annotations"]["external_sources"] == [{
+        "id": "prepared.annotations", "label": "Selected accepted annotations",
+    }]
+    plan["messages"][-1]["template"] = plan["messages"][-1]["template"].replace(
+        "{input.annotations}", "unbound",
+    )
+    with pytest.raises(ValueError, match="unused typed input"):
+        parse_prompt_set(yaml.safe_dump(recipe))
+
+
+def test_selected_source_annotation_is_frozen_and_rendered_without_annotation_stage() -> None:
+    inputs = modelling_inputs()
+    recipe = yaml.safe_load(typed_modelling_recipe())
+    recipe["stages"][0]["inputs"] = {"annotations": "prepared.annotations"}
+    recipe["stages"][0]["messages"][-1]["template"] += (
+        "\nSelected source annotations: {input.annotations}"
+    )
+    selected = []
+    for source in inputs.sources:
+        content = {
+            "draft": {"header": [], "subentries": []},
+            "report": {"valid": True, "issues": []},
+            "section_spans": [[0, len(source.text)]],
+        }
+        selected.append(SelectedSourceAnnotation.model_validate_json(json.dumps({
+            "source_id": source.source_id,
+            "document": source.document.model_dump(mode="json"),
+            "snapshot_sha256": inputs.snapshot.closure_sha256,
+            "accepted_revision": 2,
+            "content_sha256": json_sha256(content),
+            **content,
+        })))
+    frozen = inputs.model_copy(update={
+        "selected_annotations": tuple(selected),
+        "guidelines": "### Kategorie: Names\n#### Label: Person",
+    })
+    prepared = prepare_modelling(
+        frozen, prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
+    )
+    expected = [{
+        "source_id": item.source_id,
+        "document": item.document.model_dump(mode="json"),
+        "annotation": item.draft.model_dump(mode="json"),
+    } for item in selected]
+    assert _initial_artifacts(prepared.inputs)["prepared.annotations"] == expected
+    first = renderable_modelling_stage_messages(prepared)[0]
+    assert first[0] == "plan"
+    assert json.dumps(expected, ensure_ascii=False) in first[2][-1].content
+    preview = prepared_preview(prepared)
+    assert [item["accepted_revision"] for item in preview["selected_annotations"]] == [2, 2]
+    assert "selected_annotations" not in modelling_inputs().model_dump(mode="json")
 
 
 def test_typed_replanning_uses_exact_producers_and_derived_dependencies() -> None:

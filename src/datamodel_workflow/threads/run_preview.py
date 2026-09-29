@@ -150,6 +150,14 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
                           for question in inputs.selected_cqs.proposal.questions],
             "unresolved": list(inputs.selected_cqs.proposal.unresolved),
         }
+    if inputs.selected_annotations:
+        view["selected_annotations"] = [{
+            "source_id": item.source_id,
+            "document": item.document.model_dump(mode="json"),
+            "snapshot_sha256": item.snapshot_sha256,
+            "accepted_revision": item.accepted_revision,
+            "content_sha256": item.content_sha256,
+        } for item in inputs.selected_annotations]
     if inputs.corpus_search_policy is not None:
         view["corpus_search"] = {
             "query_mode": "terms_any", "ranking": "text_score_desc",

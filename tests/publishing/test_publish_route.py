@@ -15,7 +15,7 @@ from src.datamodel_workflow.generation.modelling_output import encode_modelling_
 from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
 from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from src.datamodel_workflow.validation.identity import digest
-from src.datamodel_workflow.routes.thread_publishing import create_publishing_router
+from src.datamodel_workflow.routes.thread_publishing import _query_details, create_publishing_router
 from src.datamodel_workflow.threads.models import ThreadScope
 from tests.support.modelling import (
     SOURCE, artifact_recipe, artifact_response, assessment_recipe, assessment_response,
@@ -23,6 +23,21 @@ from tests.support.modelling import (
     model_response as _model, plan_response as _plan, release_inputs, search_output,
 )
 from tests.support.publication import FakeGit, FakeOperations
+
+
+@pytest.mark.parametrize(("query", "expected"), [
+    ("SELECT ?s WHERE { ?s ?p ?o }", ("SELECT", ["s"])),
+    ("ASK { ?s ?p ?o }", ("ASK", [])),
+    ("SELECT ?s WHERE { SERVICE <https://example.test/sparql> { ?s ?p ?o } }",
+     ("unsupported", [])),
+    ("SELECT ?s FROM <https://example.test/graph> WHERE { ?s ?p ?o }",
+     ("unsupported", [])),
+    ("ASK {}" + " " * 50_000, ("unsupported", [])),
+], ids=["select", "ask", "service", "dataset", "overlimit"])
+def test_readiness_uses_checker_readonly_query_contract(
+    query: str, expected: tuple[str, list[str]],
+) -> None:
+    assert _query_details(query) == expected
 
 
 class Collection:

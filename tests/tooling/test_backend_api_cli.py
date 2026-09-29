@@ -1,140 +1,111 @@
 from __future__ import annotations
 
-import pytest
-from unittest.mock import patch
-
+import json
 from src.datamodel_workflow import api
-with patch("src.datamodel_workflow.env.load_runtime_env"):
-    from src.datamodel_workflow import cli
-from src.datamodel_workflow.services import ontology_preview
+from src.datamodel_workflow import cli
 
 
-@pytest.mark.asyncio
-async def test_api_preview_ontology_builds_typed_request(monkeypatch):
-    captured = {}
+class FakeResponse:
+    def __init__(self, status_code, body):
+        self.status_code = status_code
+        self.body = body
+        self.text = str(body)
 
-    async def _fake_preview_ontology_prompt(*, request, user_id):
-        captured["request"] = request
-        captured["user_id"] = user_id
-        return {"success": True, "estimated_prompt_tokens": 42}
-
-    monkeypatch.setattr(
-        ontology_preview,
-        "preview_ontology_prompt",
-        _fake_preview_ontology_prompt,
-    )
-
-    result = await api.preview_ontology(
-        regest_id="10300011",
-        branch="feature_foo",
-        ontology_version="1.2.3",
-        user_input="Generate",
-        min_example_version="1.0.0",
-        model_name="gpt5-mini",
-        provider="openai",
-        context_mode="rag",
-        user_id="user-1",
-        include_annotations=False,
-    )
-
-    assert result == {"success": True, "estimated_prompt_tokens": 42}
-    assert captured["user_id"] == "user-1"
-    assert captured["request"].branch == "feature_foo"
-    assert captured["request"].ontology_version == "1.2.3"
-    assert captured["request"].include_annotations is False
-    assert captured["request"].provider == "openai"
-    assert captured["request"].model_name == "gpt5-mini"
+    def json(self):
+        return self.body
 
 
-def test_cli_preview_dispatches_to_api(monkeypatch, capsys):
-    async def _fake_preview_ontology(**kwargs):
-        assert kwargs["branch"] == "feature_foo"
-        assert kwargs["ontology_version"] == "1.2.3"
-        assert kwargs["user_input"] == "Generate"
-        assert kwargs["include_annotations"] is False
-        assert kwargs["provider"] == "google"
-        assert kwargs["model_name"] == "gpt5-mini"
-        return {"success": True, "estimated_prompt_tokens": 42}
+def test_authenticated_client_refreshes_once_and_reports_http_body(monkeypatch):
+    logins = []
+    calls = []
 
-    monkeypatch.setattr(cli.api, "preview_ontology", _fake_preview_ontology)
+    def login(url, **kwargs):
+        assert kwargs["allow_redirects"] is False
+        logins.append(kwargs["json"])
+        return FakeResponse(200, {"access_token": f"token-{len(logins)}"})
 
-    exit_code = cli.main(
-        [
-            "ontology",
-            "preview",
-            "--regest-id",
-            "10300011",
-            "--branch",
-            "feature_foo",
-            "--ontology-version",
-            "1.2.3",
-            "--message",
-            "Generate",
-            "--model",
-            "gpt5-mini",
-            "--provider",
-            "google",
-            "--context-mode",
-            "rag",
-            "--no-annotations",
-        ]
-    )
+    def request(method, url, **kwargs):
+        assert kwargs["allow_redirects"] is False
+        calls.append((method, url, kwargs["headers"]["Authorization"]))
+        return FakeResponse(401, {"detail": "expired"}) if len(calls) == 1 else FakeResponse(
+            409, {"detail": "stale prepared hash"})
 
-    assert exit_code == 0
-    assert '"estimated_prompt_tokens": 42' in capsys.readouterr().out
+    monkeypatch.setattr(api.requests, "post", login)
+    monkeypatch.setattr(api.requests, "request", request)
+    client = api.WorkflowHTTPClient(base_url="http://localhost:8000", login="alice", password="secret")
+    try:
+        client.request("POST", "/api/thread-batches/preview", body={"task": "datamodel"})
+    except api.WorkflowHTTPError as error:
+        assert (error.status_code, error.body) == (409, {"detail": "stale prepared hash"})
+    else:
+        raise AssertionError("expected typed HTTP error")
+    assert len(logins) == 2
+    assert calls[0][2] == "Bearer token-1"
+    assert calls[1][2] == "Bearer token-2"
 
 
-def test_cli_diagnostics_dispatches_to_api(monkeypatch, capsys):
-    async def _fake_diagnostics(**kwargs):
-        assert kwargs == {"branch": "feature_foo", "ontology_version": "1.2.3"}
-        return {"success": True, "diagnostics": {"sync_skipped": True}}
+def test_cli_thread_preview_validates_exact_request_and_uses_dmw_route(monkeypatch, tmp_path, capsys):
+    request = {
+        "expected_revision": 1, "selection": {"provider": "test", "model": "test"},
+        "document_ids": ["10100003"], "intent_item_id": "item-1",
+    }
+    # Selection details belong to the existing route model; test only dispatch with a valid fixture.
+    from src.datamodel_workflow.generation.context import CompletionSelection
+    request["selection"] = CompletionSelection.model_validate({
+        "provider": "test", "model": "test",
+    }).model_dump(mode="json")
+    path = tmp_path / "request.json"
+    path.write_text(json.dumps(request), encoding="utf-8")
+    calls = []
 
-    monkeypatch.setattr(
-        cli.api,
-        "ontology_workspace_diagnostics",
-        _fake_diagnostics,
-    )
+    class Client:
+        def __init__(self, **kwargs):
+            assert kwargs["login"] == "alice"
 
-    exit_code = cli.main(
-        [
-            "ontology",
-            "diagnostics",
-            "--branch",
-            "feature_foo",
-            "--ontology-version",
-            "1.2.3",
-        ]
-    )
+        def request(self, method, url, *, body=None):
+            calls.append((method, url, body))
+            return {"task": "datamodel", "prepared_input_sha256": "a" * 64}
 
-    assert exit_code == 0
-    assert '"sync_skipped": true' in capsys.readouterr().out
-
-
-def test_cli_progress_still_uses_owner_scoped_session_reader(monkeypatch, capsys):
-    from src.datamodel_workflow import progress_sessions
-
-    async def progress(*, session_id: str, owner_user_id: str):
-        assert (session_id, owner_user_id) == ("e2e-session", "alice")
-        return {"step": "complete", "percent": 1.0, "result": {"success": True}}
-
-    monkeypatch.setattr(progress_sessions, "get_progress", progress)
-
-    exit_code = cli.main([
-        "ontology", "progress", "--session-id", "e2e-session", "--user-id", "alice",
-    ])
-
-    assert exit_code == 0
-    assert '"step": "complete"' in capsys.readouterr().out
+    monkeypatch.setattr(cli.api, "workflow_client_from_cli", Client)
+    monkeypatch.setenv("DMW_PASSWORD", "secret")
+    code = cli.main(["--login", "alice", "thread", "preview", "--thread-id", "thread-1",
+                     "--request", str(path)])
+    assert code == 0
+    assert calls[0][0:2] == ("POST", "/api/threads/thread-1/model-preview")
+    assert calls[0][2]["intent_item_id"] == "item-1"
+    assert '"prepared_input_sha256"' in capsys.readouterr().out
 
 
-def test_cli_models_dispatches_to_api(monkeypatch, capsys):
-    async def _fake_model_catalog(**kwargs):
-        assert kwargs == {"use_case": "ontology", "prefer_live_capabilities": False}
-        return {"use_case": "ontology", "models": []}
+def test_cli_status_returns_review_needed_without_automatic_decision(monkeypatch, capsys):
+    class Client:
+        def __init__(self, **kwargs):
+            pass
 
-    monkeypatch.setattr(cli.api, "model_catalog", _fake_model_catalog)
+        def request(self, method, url, *, body=None):
+            assert (method, url, body) == ("GET", "/api/thread-batches/cohort-1", None)
+            return {"items": [{"thread_id": "child", "status": "needs_review",
+                               "pending_stage_review": None}]}
 
-    exit_code = cli.main(["models", "--use-case", "ontology"])
+    monkeypatch.setattr(cli.api, "workflow_client_from_cli", Client)
+    monkeypatch.setenv("DMW_PASSWORD", "secret")
+    assert cli.main(["--login", "alice", "batch", "status", "--batch-id", "cohort-1"]) == 2
+    assert '"needs_review"' in capsys.readouterr().out
 
-    assert exit_code == 0
-    assert '"use_case": "ontology"' in capsys.readouterr().out
+
+def test_models_uses_authenticated_catalogue_for_selected_connection(monkeypatch):
+    calls = []
+
+    class Client:
+        def __init__(self, **kwargs):
+            pass
+
+        def request(self, method, url, *, body=None):
+            calls.append((method, url, body))
+            return {"success": True, "models": []}
+
+    monkeypatch.setattr(cli.api, "workflow_client_from_cli", Client)
+    assert cli.main([
+        "--login", "alice", "models", "--use-case", "ontology",
+        "--connection-id", "own-connection", "--connection-mode", "api",
+    ]) == 0
+    assert calls == [("GET", "/api/models/catalog?use_case=ontology&connection_id=own-connection&connection_mode=api", None)]

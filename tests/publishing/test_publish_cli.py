@@ -202,6 +202,29 @@ def test_cli_rejects_malformed_legacy_answers(
     assert "reviewed" in result.stderr
 
 
+@pytest.mark.parametrize(("location", "field", "value"), [
+    ("cq", "ordered", "false"),
+    ("cq", "scope", "unsupported"),
+    ("cq", "cq_id", 17),
+    ("cq", "unknown", True),
+    ("policy", "scope", "unsupported"),
+    ("policy", "require_reviewed", "false"),
+    ("policy", "unknown", True),
+])
+def test_cli_rejects_malformed_question_and_policy_before_check(
+    tmp_path: Path, location: str, field: str, value: object,
+) -> None:
+    candidate, _ = real_release_bundle()
+    job = _job(tmp_path, candidate.validation)
+    target = job["cqs"][0] if location == "cq" else job["policy"]
+    target[field] = value
+    (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
+    result = _run(tmp_path)
+    assert result.returncode == 2, (result.stdout, result.stderr)
+    assert f"invalid {'CQ record' if location == 'cq' else 'validation policy'}" in result.stderr
+    assert not result.stdout
+
+
 def test_cli_rejects_tampered_combined_shape_and_escape_path(tmp_path: Path) -> None:
     candidate, _ = real_release_bundle()
     job = _job(tmp_path, candidate.validation)

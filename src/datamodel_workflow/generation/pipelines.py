@@ -6,8 +6,9 @@ from typing import Literal
 
 from ..corpus.config import CorpusSearchPolicy
 from .prompts import (
-    PREPARED_CQS, PromptMessage, PromptSet, PromptStage, bundled_artifact_stages_prompt,
-    bundled_cq_prompt, expanded_stage_messages, parse_prompt_set, stage_placeholders,
+    PREPARED_INPUTS, PromptMessage, PromptSet, PromptStage, bundled_artifact_stages_prompt,
+    bundled_cq_prompt, expanded_stage_messages, parse_prompt_set, prepared_input_kind,
+    prepared_input_options, stage_placeholders,
 )
 
 
@@ -83,8 +84,8 @@ def stage_type_catalogue(
                if kind in starter_messages else {}),
             "inputs": [
                 {"name": name, "accepts": accepted, "required": name in _REQUIRED_INPUTS[kind],
-                 **({"external_sources": [{"id": PREPARED_CQS, "label": "Selected CQ decision"}]}
-                    if kind in {"cq", "plan", "ai_review"} and name == "cqs" else {})}
+                 **({"external_sources": options}
+                    if (options := prepared_input_options(kind, name)) else {})}
                 for name, accepted in _INPUT_KINDS[kind].items()
             ],
         }
@@ -146,8 +147,7 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
         if kind == "ai_review" and len(_ASSESSMENT_TARGET_PORTS & set(stage.inputs)) != 1:
             raise ValueError(f"stage {stage.id} must bind exactly one assessment target")
         for port, producer in stage.inputs.items():
-            actual = ("cqs" if kind in {"cq", "plan", "ai_review"}
-                      and port == "cqs" and producer == PREPARED_CQS else prior.get(producer))
+            actual = prepared_input_kind(kind, port, producer) or prior.get(producer)
             if actual is None:
                 raise ValueError(f"stage {stage.id} input {port} refers to a later or unknown stage")
             if actual != allowed[port]:
@@ -172,7 +172,8 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
             )
         prior[stage.id] = output
         resolved.append(stage.model_copy(update={"depends_on": tuple(dict.fromkeys(
-            producer for producer in stage.inputs.values() if producer != PREPARED_CQS
+            producer for producer in stage.inputs.values()
+            if producer not in PREPARED_INPUTS
         ))}))
     _require_terminal_ancestry(resolved)
     return tuple(resolved)

@@ -1,5 +1,4 @@
-from types import ModuleType, SimpleNamespace
-import sys
+from types import SimpleNamespace
 import asyncio
 
 import pytest
@@ -12,23 +11,8 @@ from src.datamodel_workflow.github_errors import MovedReleaseTagError
 from src.datamodel_workflow.ontology_refs import ttl_sha256
 from src.datamodel_workflow.routes import ontology as ontology_routes
 from src.datamodel_workflow.routes.ontology import create_ontology_router
-from src.datamodel_workflow.services import ontology_identity
 from src.datamodel_workflow.application_settings import ApplicationSettings
 from src.datamodel_workflow.projects.config import DatamodelSourceConfig, ProjectConfig
-
-
-# These tests characterize DMW's HTTP/preview adapter, not OPA's implementation.
-# Supply only the two upstream entry points that the tests explicitly replace.
-nlp_ont_pipeline = ModuleType("opa.nlp_ont_pipeline")
-nlp_ont_pipeline.preview_ontology_stage1_prompt = None
-opa_ontology_context = ModuleType("opa.rag.ontology_context")
-opa_ontology_context.describe_ontology_workspace = None
-
-
-@pytest.fixture(autouse=True)
-def isolated_opa_boundary(monkeypatch):
-    monkeypatch.setitem(sys.modules, "opa.nlp_ont_pipeline", nlp_ont_pipeline)
-    monkeypatch.setitem(sys.modules, "opa.rag.ontology_context", opa_ontology_context)
 
 
 def _build_test_client(settings: ApplicationSettings | None = None) -> TestClient:
@@ -231,63 +215,6 @@ def test_by_ref_route_fetches_files_off_event_loop(monkeypatch):
     )
     assert response.status_code == 200
     assert response.json()["files"]["ttl_raw"]["content"] == "TTL"
-
-
-def test_workspace_diagnostics_returns_branch_scoped_haiu_paths(monkeypatch):
-    async def _fake_resolve_branch_context(branch):
-        assert branch == "feature_foo"
-        return SimpleNamespace(
-            branch_slug="feature_foo",
-            github_branch="feature/foo",
-        )
-
-    captured: dict[str, object] = {}
-
-    def _fake_describe_ontology_workspace(*, ontology_ref, ontology_ttl):
-        captured["ontology_ref"] = ontology_ref
-        captured["ontology_ttl"] = ontology_ttl
-        return SimpleNamespace(
-            model_dump=lambda: {
-                "resolved_parent_workdir": "workdirs/feature_foo_v1.2.3",
-                "canonical_workspace": "canonical",
-                "embedding_cache_db": "cache/feature_foo_v1.2.3.sqlite",
-                "manifest_exists": True,
-                "manifest_matches_request": True,
-                "sync_skipped": True,
-            }
-        )
-
-    monkeypatch.setattr(
-        ontology_routes.branch_storage,
-        "resolve_branch_context",
-        _fake_resolve_branch_context,
-    )
-    monkeypatch.setattr(
-        ontology_identity,
-        "_get_file_from_ref",
-        lambda *args, **kwargs: ("RAG_TTL", "a" * 40, "b" * 40),
-    )
-    monkeypatch.setattr(
-        opa_ontology_context,
-        "describe_ontology_workspace",
-        _fake_describe_ontology_workspace,
-    )
-
-    response = _build_test_client().get(
-        "/api/ontology/workspace-diagnostics",
-        params={"branch": "feature_foo", "ontology_version": "1.2.3"},
-    )
-
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["success"] is True
-    assert payload["branch"] == "feature_foo"
-    assert payload["ontology_version"] == "1.2.3"
-    assert payload["ontology_ref"]["ref_name"] == "feature_foo_v1.2.3"
-    assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256("RAG_TTL")
-    assert payload["diagnostics"]["manifest_matches_request"] is True
-    assert captured["ontology_ref"]["ref_name"] == "feature_foo_v1.2.3"
-    assert captured["ontology_ttl"] == "RAG_TTL"
 
 
 def _branch(**kwargs):

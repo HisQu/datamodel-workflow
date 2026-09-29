@@ -64,11 +64,11 @@ def _entities_text(entities: Any) -> str:
     return ", ".join(parts)
 
 
-def _example_sections(example: Example) -> tuple[str, ...]:
+def _accepted_sections(source_text: str, accepted_output: Mapping[str, Any]) -> tuple[str, ...]:
     """Recover exact sections from accepted offset layout, never split text heuristically."""
-    raw_spans = example.accepted_output.get("section_spans")
+    raw_spans = accepted_output.get("section_spans")
     if not isinstance(raw_spans, (list, tuple)) or not raw_spans:
-        raise ValueError("accepted annotation example needs section spans")
+        raise ValueError("accepted annotation needs section spans")
     sections: list[str] = []
     end = -1
     for raw in raw_spans:
@@ -79,37 +79,37 @@ def _example_sections(example: Example) -> tuple[str, ...]:
         ):
             raise ValueError("accepted annotation section span is malformed")
         start, stop = raw
-        if not 0 <= start <= stop <= len(example.source_text):
+        if not 0 <= start <= stop <= len(source_text):
             raise ValueError("accepted annotation section span is out of bounds")
         if (end == -1 and start != 0) or (
-            end != -1 and example.source_text[end:start] != "\n"
+            end != -1 and source_text[end:start] != "\n"
         ):
             raise ValueError(
                 "accepted annotation sections do not recompose source text"
             )
-        sections.append(example.source_text[start:stop])
+        sections.append(source_text[start:stop])
         end = stop
-    if end != len(example.source_text):
+    if end != len(source_text):
         raise ValueError("accepted annotation sections leave source text unmatched")
     return tuple(sections)
 
 
-def validate_annotation_example(
-    example: Example, allowed_labels: tuple[str, ...]
+def validate_reviewed_annotation_content(
+    source_text: str, accepted_output: Mapping[str, Any], allowed_labels: tuple[str, ...],
 ) -> None:
-    """Accept only an exact reviewed annotation under the current label set."""
-    fields = set(example.accepted_output)
+    """Check reviewed annotation bytes against exact source sections and current labels."""
+    fields = set(accepted_output)
     if fields not in (
         {"draft", "report", "section_spans"},
         {"draft", "report", "section_spans", "status", "turns"},
     ):
-        raise ValueError("accepted annotation example has an unknown output shape")
-    sections = _example_sections(example)
+        raise ValueError("accepted annotation has an unknown output shape")
+    sections = _accepted_sections(source_text, accepted_output)
     draft = AnnotationDraft.model_validate_json(
-        json.dumps(example.accepted_output.get("draft"), ensure_ascii=False)
+        json.dumps(accepted_output.get("draft"), ensure_ascii=False)
     )
     if len(draft.subentries) != len(sections) - 1:
-        raise ValueError("accepted annotation example section count differs from draft")
+        raise ValueError("accepted annotation section count differs from draft")
     checked, report = validate_annotation(
         draft,
         header_text=sections[0],
@@ -117,17 +117,26 @@ def validate_annotation_example(
         allowed_labels=allowed_labels,
     )
     if not report.valid or checked != draft:
-        raise ValueError("accepted annotation example is invalid for current guidelines or source")
+        raise ValueError("accepted annotation is invalid for current guidelines or source")
     accepted_report = ValidationReport.model_validate_json(
-        json.dumps(example.accepted_output.get("report"), ensure_ascii=False)
+        json.dumps(accepted_output.get("report"), ensure_ascii=False)
     )
     if not accepted_report.valid or accepted_report.issues:
-        raise ValueError("accepted annotation example has no valid reviewed report")
+        raise ValueError("accepted annotation has no valid reviewed report")
+
+
+def validate_annotation_example(
+    example: Example, allowed_labels: tuple[str, ...]
+) -> None:
+    """Keep accepted few-shot examples on the same reviewed-content rule."""
+    validate_reviewed_annotation_content(
+        example.source_text, example.accepted_output, allowed_labels,
+    )
 
 
 def format_annotation_example(index: int, example: Example) -> str:
     """Render one reviewed annotation draft with the pinned NER example format."""
-    sections = _example_sections(example)
+    sections = _accepted_sections(example.source_text, example.accepted_output)
     draft = example.accepted_output.get("draft")
     if not isinstance(draft, Mapping):
         raise TypeError("accepted annotation example needs a draft")

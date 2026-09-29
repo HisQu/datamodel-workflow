@@ -1,4 +1,4 @@
-# WP3 local catalogue and legacy E2E diagnostics
+# WP3 local catalogue and workflow diagnostics
 
 The WP3 helper checks a narrow set of retained diagnostics on the isolated
 [WP2 local instance](../workpackage2/LocalTesting.md): frontend
@@ -25,17 +25,13 @@ localhost host, ports and database before connecting. It leaves the original
 checkout and historical source record untouched.
 
 `verify` checks frontend HTML routes, the reviewer login, explicit
-provider/model catalogue pairs, the read-only Core snapshot preview, and a
-raw-regest read. It also runs the retained synchronous
-`/api/workflow/e2e/run` **legacy diagnostic** on the copied regest using the
-test provider and version `9.9.9002`, or checks its existing local results on
-repeat runs. This smoke check can write annotation and ontology records for
-that copied ID in the fixed local database. It does not call the removed
-`/api/ner/generate` or `/api/ner/progress` flow and does not test the current
-annotation-thread UI, worker or provider behavior. A catalogue entry named
-`test` is only a listing fact, not proof that test mode works in the new engine.
-Do not use this diagnostic as acceptance evidence for a paid provider or for
-ontology release. A failed check exits nonzero; inspect `.local/wp2/logs/`.
+provider/model catalogue pairs, the installed datamodel stage catalogue,
+the read-only Core snapshot preview and a raw-regest read. It does not run a
+provider, create annotation or ontology records, or call the retired
+`/api/workflow/e2e/run` route. A catalogue entry named `test` is only a listing
+fact, not proof that test mode works in the new engine. For generation and
+review, use the separate scripted research trial. A failed check exits
+nonzero; inspect `.local/wp2/logs/`.
 
 For current annotation/generation/edit/accept acceptance, follow the
 [research trial guide](../RefactorLocalAcceptance.md#repeatable-research-loop-without-api-charges)
@@ -53,7 +49,7 @@ covers adding, testing, revoking and checking usage. An unavailable or revoked
 personal connection does not silently switch to an installation key; choose a
 new connection explicitly. Local runner subscription login is a separate path.
 
-For **installation-provided API models** and the retained legacy diagnostics,
+For **installation-provided API models** and local diagnostics,
 the WP2 launcher can read `.local/wp2/provider-source.json` containing only an
 absolute path to an existing provider env file, for example:
 
@@ -66,7 +62,7 @@ research trial is stopped, restart the **full local WP2 instance** with
 `scripts/local_wp2.py stop` and `start`; `stop` also stops the shared Mongo
 service used by the trial. Do not run this restart during concurrent testing.
 The launcher copies
-only allowlisted provider keys, base URLs and default names into those
+only allowlisted provider keys and base URLs into those
 processes; it does not send them to the frontend or copy them into personal
 connections. For example, the current
 [credential aliases](../../src/datamodel_workflow/generation/credentials.py)
