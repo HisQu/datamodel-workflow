@@ -20,22 +20,6 @@ interface AnnotationLabelsResponse {
   message?: string;
 }
 
-interface OntologyViewerResponse {
-  success?: boolean;
-  files?: Array<{ id: string; raw_ttl: string }>;
-  error?: string;
-  detail?: string;
-  message?: string;
-}
-
-interface LabelOptionsResponse {
-  success?: boolean;
-  options?: Array<{ id: string; label: string }>;
-  error?: string;
-  detail?: string;
-  message?: string;
-}
-
 interface AnnotationLabelViewerDialogProps {
   isOpen: boolean;
   defaultOntologyVersion?: string;
@@ -55,7 +39,6 @@ export default function AnnotationLabelViewerDialog({
     useGithubTags({ api, kind: "ontology", branch: activeBranch });
   const [selectedVersion, setSelectedVersion] = useState("");
   const [labels, setLabels] = useState<string[]>([]);
-  const [displayLabels, setDisplayLabels] = useState<Record<string, string>>({});
   const [loadingLabels, setLoadingLabels] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [labelsError, setLabelsError] = useState<string | null>(null);
@@ -77,7 +60,6 @@ export default function AnnotationLabelViewerDialog({
     } else {
       setSelectedVersion("");
       setLabels([]);
-      setDisplayLabels({});
       setUnavailable(false);
       setLabelsError(null);
     }
@@ -105,7 +87,6 @@ export default function AnnotationLabelViewerDialog({
     let active = true;
     setLoadingLabels(true);
     setLabels([]);
-    setDisplayLabels({});
     setUnavailable(false);
     setLabelsError(null);
 
@@ -132,48 +113,8 @@ export default function AnnotationLabelViewerDialog({
           return;
         }
 
-        const selectedLabels = labelResponse.labels || [];
-        const ontologyResponse = await api.get<OntologyViewerResponse>(
-          withBranchQuery(
-            `/api/github_ontology/viewer/${encodeURIComponent(selectedVersion)}`,
-            activeBranch
-          )
-        );
-        if (!ontologyResponse.success || !ontologyResponse.files?.length) {
-          throw new Error(
-            ontologyResponse.detail ||
-              ontologyResponse.error ||
-              ontologyResponse.message ||
-              t("annotationLabelViewer.loadFailed")
-          );
-        }
-
-        const optionsResponse = await api.post<LabelOptionsResponse>(
-          "/api/github_ontology/annotation-label-options",
-          {
-            branch: activeBranch,
-            ontology_files: ontologyResponse.files.map((file) => ({
-              id: file.id,
-              ttl_content: file.raw_ttl,
-            })),
-          }
-        );
-        if (!optionsResponse.success) {
-          throw new Error(
-            optionsResponse.detail ||
-              optionsResponse.error ||
-              optionsResponse.message ||
-              t("annotationLabelViewer.loadFailed")
-          );
-        }
-
         if (active) {
-          setLabels(selectedLabels);
-          setDisplayLabels(
-            Object.fromEntries(
-              (optionsResponse.options || []).map((option) => [option.id, option.label])
-            )
-          );
+          setLabels(labelResponse.labels || []);
         }
       } catch (error) {
         if (active) {
@@ -241,11 +182,8 @@ export default function AnnotationLabelViewerDialog({
       {!loadingLabels && !labelsError && !unavailable && labels.length > 0 ? (
         <ul className="divide-y divide-[var(--app-border)] rounded border border-[var(--app-border)]">
           {labels.map((id) => (
-            <li key={id} className="px-3 py-2">
-              <span className="app-text block text-sm font-medium">
-                {displayLabels[id] || id}
-              </span>
-              <span className="app-text-muted block break-all text-xs">{id}</span>
+            <li key={id} className="app-text break-all px-3 py-2 text-sm">
+              {id}
             </li>
           ))}
         </ul>

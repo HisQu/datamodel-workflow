@@ -856,7 +856,7 @@
   "annotationLabelViewer": {
     "button": "Labellist",
     "title": "Annotation labellist",
-    "subtitle": "View the labels saved with an ontology version.",
+    "subtitle": "View the class identifiers saved with an ontology version.",
     "selectVersion": "Ontology version",
     "chooseVersion": "Choose an ontology version...",
     "loadingVersions": "Loading ontology versions...",

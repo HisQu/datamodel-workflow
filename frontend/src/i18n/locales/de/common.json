@@ -851,7 +851,7 @@
   "annotationLabelViewer": {
     "button": "Label-Liste",
     "title": "Annotations-Label-Liste",
-    "subtitle": "Gespeicherte Labels einer Ontologieversion anzeigen.",
+    "subtitle": "Gespeicherte Klassen-IDs einer Ontologieversion anzeigen.",
     "selectVersion": "Ontologieversion",
     "chooseVersion": "Ontologieversion auswählen...",
     "loadingVersions": "Ontologieversionen werden geladen...",
