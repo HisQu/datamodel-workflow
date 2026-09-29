@@ -2,13 +2,14 @@ import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
 import { PersonalRecipeChoice } from "./recipes";
 import { ModelSelection } from "../types/modelCatalog";
-import { AcceptanceReceipt, AnnotationDraft, CQCatalogueMenu, CQDecisionRequest, ContinuationPreview, DatamodelBatchPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, ModelRdfCorrection, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, StageReviewDetail, StageReviewRequest, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadItem, ThreadTask, WorkflowContextChoice, WorkflowPreview } from "./types";
+import { AcceptanceReceipt, AnnotationDraft, CQCatalogueMenu, CQDecisionRequest, ContinuationPreview, DatamodelBatchPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, ModelRdfCorrection, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, SavedArtifactCandidate, SavedArtifactSelector, StageReviewDetail, StageReviewRequest, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadItem, ThreadTask, WorkflowContextChoice, WorkflowPreview } from "./types";
 
 export interface AnnotationRunRequest { expected_revision: number; target_document_id: string; selection: ModelSelection;
   personal_prompt?: PersonalRecipeChoice; context_choice?: WorkflowContextChoice; expected_prepared_sha256?: string }
 export interface ModelRunRequest { expected_revision: number; selection: ModelSelection; document_ids: string[];
   intent_item_id: string; prior_draft_item_id?: string; personal_prompt?: PersonalRecipeChoice;
-  context_choice?: WorkflowContextChoice; expected_prepared_sha256?: string; cq_decision_item_id?: string }
+  context_choice?: WorkflowContextChoice; expected_prepared_sha256?: string; cq_decision_item_id?: string;
+  artifact_inputs?: Record<string, SavedArtifactSelector> }
 
 const base = "/api/threads";
 const segment = (id: string) => encodeURIComponent(id);
@@ -26,6 +27,11 @@ export function createThreadApi(api: ApiClient) {
       return api.get<Thread[]>(`${base}?${params}`);
     },
     capabilities: () => api.get<ThreadCapabilities>(`${base}/capabilities`),
+    savedArtifacts: (threadId: string, kind: string, afterSequence = 0, limit = 50) => {
+      const params = new URLSearchParams({ kind, after_sequence: String(afterSequence), limit: String(limit) });
+      return api.get<{ items: SavedArtifactCandidate[]; next_after_sequence: number | null }>(
+        `${base}/${segment(threadId)}/saved-artifacts?${params}`);
+    },
     batches: (branch: string) => api.get<ThreadBatch[]>(`/api/thread-batches?branch=${encodeURIComponent(branch)}`),
     batch: (batchId: string) => api.get<ThreadBatch>(`/api/thread-batches/${segment(batchId)}`),
     previewBatch: (body: { branch: string; task: "datamodel"; document_ids: string[];

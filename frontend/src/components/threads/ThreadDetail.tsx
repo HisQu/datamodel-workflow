@@ -20,7 +20,7 @@ import ThreadPublicationPanel from "./ThreadPublicationPanel";
 import ThreadStatusBadge from "./ThreadStatusBadge";
 import RecipeControl from "./RecipeControl";
 import StageReviewPanel from "./StageReviewPanel";
-import { PersonalRecipeChoice } from "../../threads/recipes";
+import { PersonalRecipeChoice, RecipeSet } from "../../threads/recipes";
 import { checkpointSourceDocumentsByRun } from "../../threads/search";
 import { createThreadApi, threadErrorMessage } from "../../threads/api";
 
@@ -63,7 +63,7 @@ interface Props {
   onTryExtraction?: (documentIds: string[], intent: string) => void;
   onOpenExtractionBatch?: () => void;
   generationPanel?: (recipe: PersonalRecipeChoice | null, recipePending: boolean,
-    explicitExampleMax: number | null) => React.ReactNode;
+    explicitExampleMax: number | null, activeRecipe: RecipeSet | null) => React.ReactNode;
 }
 
 function cloneDraft(draft: AnnotationDraft): AnnotationDraft {
@@ -118,6 +118,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const [edit, setEdit] = useState<AnnotationDraft | null>(null);
   const [dirty, setDirty] = useState(false);
   const [recipe, setRecipe] = useState<PersonalRecipeChoice | null>(null);
+  const [activeRecipe, setActiveRecipe] = useState<RecipeSet | null>(null);
   const [recipePending, setRecipePending] = useState(false);
   const [explicitExampleMax, setExplicitExampleMax] = useState<number | null>(null);
   const [shareState, setShareState] = useState<{
@@ -219,8 +220,9 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
       <RecipeControl api={api} task={thread.task} ownerId={ownerId} threadId={thread._id}
         projectId={thread.project_id ?? thread.documents[0]?.project_id ?? ""} branch={thread.branch} busy={busy}
         onChoiceChange={setRecipe} onPendingChange={setRecipePending}
+        onActiveRecipeChange={setActiveRecipe}
         onExampleCountChange={setExplicitExampleMax} />}
-    {!pendingGate && generationPanel?.(recipe, recipePending, explicitExampleMax)}
+    {!pendingGate && generationPanel?.(recipe, recipePending, explicitExampleMax, activeRecipe)}
     {thread.task === "extraction" && api && <ExtractionPilotPanel key={`${ownerId}:${thread._id}:${JSON.stringify(thread.model_draft)}`} api={api} thread={thread} busy={busy} />}
     {!pendingGate && thread.task !== "extraction" && onPreviewContinuation && onCompact && onContinueNew && !["queued", "running"].includes(thread.status) &&
       <ThreadContinuationPanel thread={thread} busy={busy} onPreview={onPreviewContinuation}

@@ -182,7 +182,7 @@ mdurl==0.1.2
     # via
     #   -c .local/test-constraints.txt
     #   markdown-it-py
-mongodbapi @ git+https://github.com/HisQu/MongoDBAPI.git@9e5321a97360da0d0dc0888c88df1aadcbc8f863
+mongodbapi @ git+https://github.com/HisQu/MongoDBAPI.git@991f38ee3cfea14a8d908a64d53f6e4374374a0b
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in

@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
-from typing import Literal, Protocol
+from typing import Any, Literal, Protocol
 
 import requests
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import Field, field_validator
 from pymongo.errors import PyMongoError
 
@@ -32,6 +32,8 @@ from ..threads.provenance import draft_provenance_input, load_draft_provenance
 from ..threads.stage_review import decide_stage_review, stage_review_context
 from ..threads.prepared import CheckFrozenSources, prepared_documents
 from ..threads.run_preview import prepared_input_sha256, prepared_preview
+from ..generation.saved_artifacts import SavedArtifactKind
+from ..threads.saved_artifacts import SavedArtifactSelector, saved_artifact_candidates
 from ..threads.service import ThreadService
 from .thread_contracts import RevisionRequest, public_thread, thread_errors
 
@@ -43,6 +45,7 @@ class PrepareModel(Protocol):
         personal_prompt: PersonalPromptChoice | None,
         context_choice: WorkflowContextChoice | None = None,
         selected_cqs: SelectedCQs | None = None,
+        artifact_inputs: dict[str, SavedArtifactSelector] | None = None,
     ) -> PreparedModellingRun: ...
 
 
@@ -54,6 +57,7 @@ class RunModel(RevisionRequest):
     cq_decision_item_id: str | None = Field(default=None, min_length=1, max_length=120)
     personal_prompt: PersonalPromptChoice | None = None
     context_choice: WorkflowContextChoice | None = None
+    artifact_inputs: dict[str, SavedArtifactSelector] = Field(default_factory=dict)
     expected_prepared_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
 
     @field_validator("document_ids")
@@ -133,8 +137,10 @@ def create_modelling_router(
             raise ValueError("select only documents linked to this thread")
         if prepare is None:
             raise HTTPException(503, "Modelling snapshot and prompt are not configured")
-        options = ({"context_choice": body.context_choice}
+        options: dict[str, Any] = ({"context_choice": body.context_choice}
                    if body.context_choice is not None else {})
+        if body.artifact_inputs:
+            options["artifact_inputs"] = body.artifact_inputs
         base = await prepare(
             document_ids=tuple(body.document_ids), intent=turn.intent, branch=thread["branch"],
             selection=body.selection, scope=owner, personal_prompt=body.personal_prompt,
@@ -154,6 +160,22 @@ def create_modelling_router(
         with thread_errors():
             _, prepared = await prepared_turn(thread_id, body, owner)
             return prepared_preview(prepared)
+
+    @router.get("/{thread_id}/saved-artifacts")
+    async def saved_artifacts(
+        thread_id: str, kind: SavedArtifactKind | None = None,
+        after_sequence: int = Query(default=0, ge=0),
+        limit: int = Query(default=100, ge=1, le=200),
+        owner: ThreadScope = Depends(scope),
+    ) -> dict[str, object]:
+        with thread_errors():
+            service = await service_factory()
+            thread = await service.repository.get(thread_id, owner)
+            await check_branch(thread["branch"])
+            return await saved_artifact_candidates(
+                service.repository, owner, thread_id, branch=thread["branch"],
+                kind=kind, after_sequence=after_sequence, limit=limit,
+            )
 
     @router.post("/{thread_id}/model", status_code=202)
     async def model(

@@ -34,6 +34,8 @@ export default function WorkflowOverview({ recipe, selectedId, onSelect, types =
         if (stageIds.has(sourceId)) continue;
         const source = ports.find(port => port.name === portName)?.external_sources?.find(item => item.id === sourceId);
         if (source) external.set(sourceId, source.label);
+        else if (sourceId.startsWith("external.") && recipe.external_inputs?.[sourceId.slice(9)])
+          external.set(sourceId, t("threads.recipeSavedInputAlias", { alias: sourceId.slice(9) }));
       }
     }
     const offset = external.size ? 300 : 0;

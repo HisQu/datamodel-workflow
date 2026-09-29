@@ -3,25 +3,47 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime
 from typing import Any, Literal, Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from ...content_hash import json_sha256
 from ...text_references import TextSha256
 from ..context import AnnotationIssue, FrozenModel
-from ..prompts import PREPARED_INPUTS
+from ..prompts import PREPARED_INPUTS, SavedArtifactKind
 from .modelling import parse_proposal
 
-ArtifactKind = Literal[
-    "annotations", "cqs", "plan", "tbox", "abox", "shacl", "model", "verification",
-]
+ArtifactKind = Literal["annotations", SavedArtifactKind]
+
+
+class SavedArtifactOrigin(FrozenModel):
+    """Original saved event; a recipe alias never becomes its producer."""
+
+    thread_id: str = Field(min_length=1, max_length=120)
+    attempt_id: str = Field(min_length=1, max_length=120)
+    item_id: str = Field(min_length=1, max_length=180)
+    stage_id: str = Field(min_length=1, pattern=r"^[a-z][a-z0-9_-]*$")
+    sha256: TextSha256
+    created_at: str | None = Field(default=None, min_length=1,
+                                   exclude_if=lambda value: value is None)
+    draft_revision: int | None = Field(default=None, ge=1, strict=True,
+                                       exclude_if=lambda value: value is None)
+
+    @field_validator("created_at")
+    @classmethod
+    def timestamp_has_zone(cls, value: str | None) -> str | None:
+        if value is not None and datetime.fromisoformat(value.replace("Z", "+00:00")).tzinfo is None:
+            raise ValueError("saved artifact timestamp must include its timezone")
+        return value
 
 
 class ArtifactRef(FrozenModel):
     producer_id: str = Field(min_length=1)
     kind: ArtifactKind
     sha256: TextSha256
+    origin: SavedArtifactOrigin | None = Field(default=None,
+                                               exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def known_producer(self) -> Self:
@@ -31,13 +53,20 @@ class ArtifactRef(FrozenModel):
         source = PREPARED_INPUTS.get(self.producer_id)
         if source is not None and self.kind != source[0]:
             raise ValueError(f"{self.producer_id} can only produce {source[0]}")
+        if self.origin is not None and (self.producer_id != self.origin.stage_id
+                                        or self.sha256 != self.origin.sha256):
+            raise ValueError("artifact reference differs from its saved origin")
         return self
 
 
-def artifact_ref(producer_id: str, kind: ArtifactKind, payload: BaseModel | object) -> ArtifactRef:
+def artifact_ref(
+    producer_id: str, kind: ArtifactKind, payload: BaseModel | object,
+    *, origin: SavedArtifactOrigin | None = None,
+) -> ArtifactRef:
     """Use the same canonical JSON identity for saved and assessed stage outputs."""
     value = payload.model_dump(mode="json") if isinstance(payload, BaseModel) else payload
-    return ArtifactRef(producer_id=producer_id, kind=kind, sha256=json_sha256(value))
+    return ArtifactRef(producer_id=producer_id, kind=kind, sha256=json_sha256(value),
+                       origin=origin)
 
 
 class AssessmentCitation(FrozenModel):

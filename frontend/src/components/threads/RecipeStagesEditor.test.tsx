@@ -295,3 +295,24 @@ test("switching stages closes an unfinished source revision choice", () => {
   expect((screen.getByLabelText("threads.recipePromptSection") as HTMLTextAreaElement).value).toBe("Use @tri");
   expect(onChange).not.toHaveBeenCalled();
 });
+
+
+test("saved output binding declares a typed alias, preserves it in YAML and removes unused declarations", () => {
+  const catalog = types.map(type => ({ ...type, inputs: type.inputs.map(port => ({ ...port, saved_artifact: true })) }));
+  const onChange = jest.fn();
+  const view = render(<RecipeStagesEditor recipe={recipe} types={catalog} busy={false} onChange={onChange} onAdd={jest.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "model" }));
+  fireEvent.change(screen.getByLabelText(/threads.recipeInput/), { target: { value: "saved-output" } });
+  const saved = onChange.mock.calls[0][0] as RecipeSet;
+  expect(saved.external_inputs).toEqual({ saved_plan: "plan" });
+  expect(saved.stages[2].inputs).toEqual({ plan: "external.saved_plan" });
+  expect(recipeContent(copyRecipe(saved))).toContain("external.saved_plan");
+  expect(validOrder(saved.stages, catalog, saved.external_inputs)).toBe(true);
+  expect(validOrder(saved.stages, catalog, { saved_plan: "model" })).toBe(false);
+  view.rerender(<RecipeStagesEditor recipe={saved} types={catalog} busy={false} onChange={onChange} onAdd={jest.fn()} />);
+  expect((screen.getByLabelText(/threads.recipeInput/) as HTMLSelectElement).value).toBe("external.saved_plan");
+  fireEvent.change(screen.getByLabelText(/threads.recipeInput/), { target: { value: "plan" } });
+  const local = onChange.mock.calls[1][0] as RecipeSet;
+  expect(local.external_inputs).toBeUndefined();
+  expect(local.stages[2].inputs).toEqual({ plan: "plan" });
+});

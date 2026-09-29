@@ -18,6 +18,7 @@ from ..generation.prompts import (
     PREPARED_ANNOTATIONS, PREPARED_CQS, parse_prompt_set,
 )
 from ..generation.pipelines import resolve_installed_pipeline
+from ..generation.saved_artifacts import SelectedSavedArtifact, selected_saved_artifact
 from ..rdf import RdfInput, canonical_rdf_input
 from ..text_references import DocumentRef
 from .modelling_drafts import (
@@ -189,6 +190,27 @@ def _document(graph: Graph, project_id: str, reference: DocumentRef) -> URIRef:
                    f"@{reference.revision}#{reference.text_sha256}")
 
 
+def _saved_artifact(
+    graph: Graph, project_id: str, selected: SelectedSavedArtifact,
+) -> URIRef:
+    """Identify reused content by its recorded origin, independent of a new alias."""
+    origin = selected.origin
+    identity = origin.model_dump(mode="json")
+    artifact = _entity(graph, project_id, "saved-artifact", identity,
+                       f"{origin.thread_id}/{origin.item_id}/{origin.stage_id}#{origin.sha256}")
+    record = _entity(graph, project_id, "saved-record",
+                     (origin.thread_id, origin.item_id, origin.draft_revision), origin.item_id)
+    graph.add((artifact, PROV.wasDerivedFrom, record))
+    graph.add((record, DCTERMS.isPartOf, _activity(
+        graph, project_id, "attempt", (origin.thread_id, origin.attempt_id),
+    )))
+    if origin.created_at is not None:
+        _persisted_at(graph, record, {"created_at": datetime.fromisoformat(origin.created_at)})
+    for reference in selected.evidence_documents:
+        graph.add((artifact, PROV.wasDerivedFrom, _document(graph, project_id, reference)))
+    return artifact
+
+
 def _attempt_inputs(graph: Graph, project_id: str, saved: SavedModellingDraft) -> URIRef:
     attempt = _activity(graph, project_id, "attempt",
                         (saved.draft["thread_id"], saved.attempt["item_id"]))
@@ -215,6 +237,8 @@ def _attempt_inputs(graph: Graph, project_id: str, saved: SavedModellingDraft) -
         graph.add((attempt, PROV.used, chosen_annotation))
         graph.add((chosen_annotation, PROV.wasDerivedFrom,
                    _document(graph, project_id, annotation.document)))
+    for selected in inputs.selected_artifacts:
+        graph.add((attempt, PROV.used, _saved_artifact(graph, project_id, selected)))
     return attempt
 
 
@@ -252,7 +276,10 @@ def _stage_inputs(
     saved: SavedModellingDraft, prior: dict[str, list[URIRef]],
 ) -> None:
     for producer in producers:
-        if producer == PREPARED_CQS:
+        if producer.startswith("external."):
+            saved_input = selected_saved_artifact(saved.prepared.inputs.selected_artifacts, producer)
+            graph.add((stage, PROV.used, _saved_artifact(graph, project_id, saved_input)))
+        elif producer == PREPARED_CQS:
             selected = saved.prepared.inputs.selected_cqs
             if selected is None:
                 raise ValueError("saved stage lacks its selected CQ input")

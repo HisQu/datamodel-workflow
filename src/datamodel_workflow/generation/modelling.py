@@ -90,6 +90,7 @@ def prepare_modelling(
         raise ValueError("corpus search policy must match the frozen recipe")
     _validate_selected_cqs(stages, inputs.selected_cqs)
     _validate_selected_annotations(stages, inputs)
+    _validate_selected_artifacts(prompt_set, inputs)
     if any(stage.tools for stage in prompt_set.stages) and inputs.knowledge_config is None:
         raise ValueError("configured request tools require frozen knowledge configuration")
     for alias in prompt_set.materials:
@@ -193,6 +194,18 @@ def _validate_selected_annotations(
             }, labels)
 
 
+def _validate_selected_artifacts(prompt_set: PromptSet, inputs: ModellingInput) -> None:
+    selected = {item.alias: item.kind for item in inputs.selected_artifacts}
+    if selected != prompt_set.external_inputs:
+        raise ValueError("selected saved artifacts must match the frozen recipe aliases and kinds")
+    artifacts = _initial_artifacts(inputs)
+    for stage in prompt_set.stages:
+        if stage.parser == "ai_review" and all(
+            producer in artifacts for producer in stage.inputs.values()
+        ):
+            assessment_inputs(stage, artifacts, inputs.selected_artifacts)
+
+
 @dataclass(frozen=True)
 class _StageCall:
     selection: CompletionSelection
@@ -230,6 +243,7 @@ def _resolved_recipe(
         material_source(inputs, prompt_set, alias)
     _validate_selected_cqs(stages, inputs.selected_cqs)
     _validate_selected_annotations(stages, inputs)
+    _validate_selected_artifacts(prompt_set, inputs)
     if any(stage.parser == "annotation" for stage in stages) != bool(inputs.annotation_sources):
         raise ValueError("configured annotation differs from prepared source sections")
     return prompt_set, stages
@@ -308,7 +322,7 @@ async def _run_provider_stage(
     before_sensitive_use: Callable[[], Awaitable[None]] | None,
 ) -> tuple[ModellingStageResult, tuple[Message, ...]]:
     if stage.parser == "ai_review":
-        assessment_inputs(stage, artifacts)
+        assessment_inputs(stage, artifacts, inputs.selected_artifacts)
     call = _stage_call(inputs, render_modelling_stage_messages(
         prompt_set, stage, inputs, values, artifacts=artifacts,
     ))

@@ -12,13 +12,16 @@ from .modelling_inputs import (
     AnnotationSourceInput, ModellingInput, StageProposal, evidence_sources,
 )
 from .prompts import PromptStage
+from .saved_artifacts import (
+    SelectedSavedArtifact, bound_artifact_ref, bound_proposal, matches_verification_input,
+)
 from .stages.annotate import parse_annotation, validate_annotation
 from .stages.artifacts import (
     ABoxProposal, SHACLProposal, TBoxProposal, compose_model_proposal,
     parse_abox, parse_model_completion, parse_shacl, parse_tbox,
 )
 from .stages.assessments import (
-    ArtifactKind, ArtifactRef, AssessedArtifact, artifact_ref, parse_assessment,
+    ArtifactKind, ArtifactRef, AssessedArtifact, parse_assessment,
     validate_assessment_citations,
 )
 from .stages.modelling import (
@@ -59,6 +62,9 @@ async def run_verification(
             verify_abox, tbox, abox, shacl,
             tbox_stage_id=stage.inputs["tbox"], abox_stage_id=stage.inputs["abox"],
             shacl_stage_id=stage.inputs["shacl"], base=inputs.base,
+            tbox_ref=bound_artifact_ref(inputs.selected_artifacts, stage.inputs["tbox"], "tbox", tbox),
+            abox_ref=bound_artifact_ref(inputs.selected_artifacts, stage.inputs["abox"], "abox", abox),
+            shacl_ref=bound_artifact_ref(inputs.selected_artifacts, stage.inputs["shacl"], "shacl", shacl),
             target_module_path=inputs.target_module_path,
             owned_namespaces=inputs.owned_namespaces,
             shape_modules=inputs.shape_modules,
@@ -75,6 +81,7 @@ async def run_verification(
 
 def assessment_inputs(
     stage: PromptStage, artifacts: StageArtifacts,
+    selected_artifacts: tuple[SelectedSavedArtifact, ...] = (),
 ) -> tuple[ArtifactRef, dict[str, object] | list[object], ArtifactRef | None, dict[str, object] | None]:
     """Bind an AI finding to one exact target and, when present, its own report."""
     target_ports: tuple[ArtifactKind, ...] = (
@@ -88,30 +95,34 @@ def assessment_inputs(
     target = artifacts[target_id]
     target_payload = (cast(list[object], target) if isinstance(target, list)
                       else target.model_dump(mode="json"))
-    target_ref = artifact_ref(target_id, target_kind, target)
+    target_ref = bound_artifact_ref(selected_artifacts, target_id, target_kind, target)
     verification_id = stage.inputs.get("verification")
     verification = artifacts[verification_id] if verification_id is not None else None
     if verification is not None and not isinstance(verification, VerificationArtifact):
         raise RuntimeError("AI assessment verification binding has unexpected type")
+    verification_ref = (bound_artifact_ref(selected_artifacts, verification_id,
+                                          "verification", verification)
+                        if verification_id is not None and verification is not None else None)
     if (isinstance(verification, VerificationArtifact)
             and target_kind in {"tbox", "abox", "shacl"}
-            and getattr(verification, target_kind) != target_ref):
+            and verification_ref is not None
+            and not matches_verification_input(getattr(verification, target_kind),
+                                               target_ref, verification_ref)):
         raise ValueError("AI assessment target differs from its bound verification input")
     verification_payload = (verification.model_dump(mode="json")
                             if isinstance(verification, VerificationArtifact) else None)
-    verification_ref = (artifact_ref(verification_id, "verification", verification)
-                        if verification_id is not None and verification is not None else None)
     return target_ref, target_payload, verification_ref, verification_payload
 
 
 def _evaluate_assessment(
     raw: str, stage: PromptStage, artifacts: StageArtifacts,
+    selected_artifacts: tuple[SelectedSavedArtifact, ...] = (),
 ) -> tuple[AssessedArtifact | None, ValidationReport]:
     proposal, issues = parse_assessment(raw)
     if proposal is None or issues:
         return None, ValidationReport(valid=False, issues=issues)
     target_ref, target_payload, verification_ref, verification_payload = assessment_inputs(
-        stage, artifacts,
+        stage, artifacts, selected_artifacts,
     )
     issues = validate_assessment_citations(
         proposal, artifact_payload=target_payload, verification_payload=verification_payload,
@@ -163,7 +174,8 @@ async def _evaluate_model(
         if parsed_model is None or issues:
             return parsed_model, ValidationReport(valid=False, issues=issues), None
         model = parsed_model
-    bound_plan = artifacts.get(stage.inputs["plan"]) if "plan" in stage.inputs else legacy_plan
+    bound_plan = (bound_proposal(inputs.selected_artifacts, stage.inputs["plan"], artifacts)
+                  if "plan" in stage.inputs else legacy_plan)
     if not isinstance(bound_plan, PlanProposal):
         raise RuntimeError("model stage cannot run without a parsed plan")
     candidate = await asyncio.to_thread(
@@ -201,7 +213,8 @@ async def evaluate_provider(
         partial, report = await _evaluate_partial(raw, stage, inputs, discovered)
         return partial, report, None
     if stage.parser == "ai_review":
-        assessment, report = _evaluate_assessment(raw, stage, artifacts)
+        assessment, report = _evaluate_assessment(raw, stage, artifacts,
+                                                  inputs.selected_artifacts)
         return assessment, report, None
     if stage.parser == "model":
         return await _evaluate_model(raw, stage, inputs, artifacts, legacy_plan, discovered)

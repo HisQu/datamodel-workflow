@@ -7,18 +7,21 @@ from datetime import UTC, datetime
 
 import pytest
 import yaml
-from rdflib import Graph
+from rdflib import Graph, Literal
 from rdflib.namespace import DCTERMS, PROV, RDF
 
 from src.datamodel_workflow.content_hash import json_sha256, utf8_sha256
 from src.datamodel_workflow.generation.context import ValidationReport
 from src.datamodel_workflow.generation.modelling import prepare_modelling
 from src.datamodel_workflow.generation.modelling_output import DurableStage, ModellingOutput
+from src.datamodel_workflow.generation.saved_artifacts import SelectedSavedArtifact
+from src.datamodel_workflow.generation.stages.assessments import SavedArtifactOrigin
 from src.datamodel_workflow.generation.stages.modelling import CQProposal, ProposedQuestion
 from src.datamodel_workflow.threads.modelling_drafts import SavedModellingDraft
 from src.datamodel_workflow.threads.modelling_drafts import verified_saved_output
+from src.datamodel_workflow.threads.prepared import prepared_evidence_documents
 from src.datamodel_workflow.threads.provenance import DraftProvenance, _iri, draft_provenance_input
-from tests.support.modelling import SOURCE, cq_only_recipe, modelling_inputs
+from tests.support.modelling import SOURCE, cq_only_recipe, modelling_inputs, source_document
 from tests.support.modelling_actions import saved_model_draft
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
@@ -129,6 +132,51 @@ def test_review_receipt_uses_saved_actor_and_exact_draft_without_call_text() -> 
     )).content.decode("utf-8")
     assert "changes_requested" in graph
     assert "Alice petitioned" not in graph
+
+
+def test_reused_artifact_keeps_origin_and_transitive_source_evidence() -> None:
+    saved = _history().drafts[0]
+    proposal = saved.output.stages[0].proposal
+    reference = source_document("s2", "Earlier source evidence.").document
+    selected = SelectedSavedArtifact(
+        alias="earlier_questions", kind="cqs", proposal=proposal,
+        origin=SavedArtifactOrigin(
+            thread_id="prior-thread", attempt_id="prior-attempt", item_id="prior-draft",
+            stage_id="questions", sha256=json_sha256(proposal.model_dump(mode="json")),
+            created_at="2026-09-28T10:00:00Z", draft_revision=1,
+        ), evidence_documents=(reference,),
+    )
+    recipe = yaml.safe_load(saved.prepared.prompt_yaml)
+    recipe["external_inputs"] = {selected.alias: "cqs"}
+    recipe["stages"][0]["inputs"] = {"cqs": f"external.{selected.alias}"}
+    recipe["stages"][0]["messages"][-1]["template"] += "\n{input.cqs}"
+    prepared = prepare_modelling(
+        saved.prepared.inputs.model_copy(update={"selected_artifacts": (selected,)}),
+        prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
+    )
+    output = saved.output.model_copy(update={"input_sha256": prepared.input_sha256,
+                                           "prompt_sha256": prepared.prompt_sha256})
+    saved = replace(saved, prepared=prepared, output=output)
+    assert reference in prepared_evidence_documents(prepared)
+    result = draft_provenance_input(DraftProvenance((saved,), (), (), (), ()))
+    graph = Graph().parse(data=result.content, format="nt")
+    reused = next(graph.subjects(DCTERMS.identifier, Literal(
+        f"prior-thread/prior-draft/questions#{selected.origin.sha256}",
+    )))
+    attempt = _iri("rg", "activity:attempt", ("thread-1", "attempt-1"))
+    assert (attempt, PROV.used, reused) in graph
+    assert (reused, PROV.wasGeneratedBy, attempt) not in graph
+    assert len(list(graph.subjects(PROV.used, reused))) == 2
+    source = _iri("rg", "entity:document", reference.model_dump(mode="json"))
+    assert (reused, PROV.wasDerivedFrom, source) in graph
+    record = _iri(
+        "rg", "entity:saved-record", ("prior-thread", "prior-draft", 1),
+    )
+    assert graph.value(record, PROV.generatedAtTime).toPython() == datetime(
+        2026, 9, 28, 10, tzinfo=UTC,
+    )
+    assert b"Earlier source evidence." not in result.content
+    assert b"earlier_questions" not in result.content
 
 
 @pytest.mark.integration

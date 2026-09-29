@@ -13,6 +13,7 @@ interface Props {
   api: ApiClient; task: RecipeTask; ownerId: string | null; busy: boolean;
   threadId?: string; projectId?: string; branch?: string;
   onChoiceChange: (choice: PersonalRecipeChoice | null) => void;
+  onActiveRecipeChange?: (recipe: RecipeSet | null) => void;
   onPendingChange: (pending: boolean) => void;
   onExampleCountChange?: (count: number | null) => void;
 }
@@ -34,7 +35,7 @@ function savedIdentity(scope: ThreadRecipeScope, setId: string, source: RecipeSo
 }
 
 export default function RecipeControl({ api, task, ownerId, threadId, projectId = "", branch, busy,
-  onChoiceChange, onPendingChange, onExampleCountChange }: Props) {
+  onChoiceChange, onActiveRecipeChange, onPendingChange, onExampleCountChange }: Props) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [defaultAttempted, setDefaultAttempted] = useState(false);
@@ -70,6 +71,9 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
   const scope = useMemo<ThreadRecipeScope | null>(() => ownerId && threadId && branch ?
     { ownerId, projectId, branch, threadId, task } : null,
   [ownerId, projectId, branch, threadId, task]);
+  useEffect(() => {
+    onActiveRecipeChange?.(choice ? draft : draft ? null : defaultDocument?.prompt_set ?? null);
+  }, [choice, draft, defaultDocument, onActiveRecipeChange]);
 
   const clearStoredChoice = () => { if (scope) setThreadRecipeSelection(scope, null); };
   const selectPersonal = useCallback((setId: string, source: Partial<RecipeSource> | null,
@@ -145,7 +149,7 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
   }, [task, ownerId, scope, api, onChoiceChange, onPendingChange, onExampleCountChange, selectPersonal]);
 
   useEffect(() => {
-    if (!open || defaultAttempted) return;
+    if ((!open && !onActiveRecipeChange) || defaultAttempted) return;
     const serial = ++generation.current;
     setDefaultAttempted(true);
     setPhase("loading");
@@ -153,7 +157,7 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
       if (serial === generation.current) setDefaultDocument(result);
     }).catch(cause => { if (serial === generation.current) setError(errorText(cause)); })
       .finally(() => { if (serial === generation.current) setPhase("idle"); });
-  }, [open, task, api, defaultAttempted]);
+  }, [open, task, api, defaultAttempted, onActiveRecipeChange]);
 
   useEffect(() => {
     if (!open || task !== "datamodel") return;

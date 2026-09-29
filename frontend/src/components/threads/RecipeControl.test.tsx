@@ -385,3 +385,25 @@ test("a save response from the previous task cannot select a recipe in the next 
   expect(onChoiceChange).toHaveBeenLastCalledWith(null);
   expect(onPendingChange).toHaveBeenLastCalledWith(false);
 });
+
+
+test("collapsed recipe control exposes exact restored saved input aliases after reload", async () => {
+  const scope = { ownerId: "owner", projectId: "project-one", branch: "main", threadId: "thread-one", task: "datamodel" as const };
+  setThreadRecipeSelection(scope, { task: "datamodel", owner_id: "owner", set_id: "my_research",
+    repository: "team/prompts", branch: "main", commit_sha: "c".repeat(40), path: personalSource.path });
+  const pinned: RecipeSet = { schema_version: 2, id: "my_research", external_inputs: { earlier: "plan" },
+    stages: [{ id: "model", parser: "model", validator: "model", inputs: { plan: "external.earlier" },
+      messages: [{ role: "user", template: "{input.plan}" }] }] };
+  const get = jest.fn((path: string) => Promise.resolve(path.includes("/personal/") ?
+    { ...personalDocument, prompt_set: pinned } : document));
+  const onActiveRecipeChange = jest.fn();
+  const props = { ...threadScope, api: { get } as unknown as ApiClient, task: "datamodel" as const, ownerId: "owner",
+    busy: false, onChoiceChange: jest.fn(), onPendingChange: jest.fn(), onActiveRecipeChange };
+  const view = render(<RecipeControl {...props} />);
+  await waitFor(() => expect(onActiveRecipeChange).toHaveBeenLastCalledWith(pinned));
+  expect(get).toHaveBeenCalledWith("/api/prompt-sets/personal/owner/my_research?task=datamodel&commit_sha=" + "c".repeat(40));
+  view.unmount();
+  render(<RecipeControl {...props} />);
+  await waitFor(() => expect(onActiveRecipeChange).toHaveBeenLastCalledWith(pinned));
+  expect(props.onChoiceChange).toHaveBeenLastCalledWith({ owner_id: "owner", set_id: "my_research", commit_sha: "c".repeat(40) });
+});

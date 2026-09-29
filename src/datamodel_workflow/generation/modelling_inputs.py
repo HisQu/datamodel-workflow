@@ -22,6 +22,7 @@ from .context import (
 )
 from .examples import AcceptedExampleGroup, Example, MAX_ACCEPTED_EXAMPLES
 from .prompts import PromptSource
+from .saved_artifacts import SelectedSavedArtifact
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from .stages.assessments import AssessedArtifact
 from .stages.modelling import AssertionRef, CQProposal, ModelProposal, PlanProposal, SourceDocument
@@ -160,6 +161,9 @@ class ModellingInput(FrozenModel):
     selected_annotations: tuple[SelectedSourceAnnotation, ...] = Field(
         default=(), exclude_if=lambda value: not value,
     )
+    selected_artifacts: tuple[SelectedSavedArtifact, ...] = Field(
+        default=(), exclude_if=lambda value: not value,
+    )
     snapshot: DatamodelSnapshotRef
     selection: CompletionSelection
     configuration_sha256: TextSha256
@@ -213,6 +217,13 @@ class ModellingInput(FrozenModel):
                 for annotation, source in zip(self.selected_annotations, self.sources, strict=True)
             ):
                 raise ValueError("selected annotations must match every exact primary source")
+        if len({item.alias for item in self.selected_artifacts}) != len(self.selected_artifacts):
+            raise ValueError("selected saved artifact aliases must be distinct")
+        if any((reference.project_id, reference.corpus_id) !=
+               (self.project_id, self.sources[0].document.corpus_id)
+               for item in self.selected_artifacts
+               for reference in item.evidence_documents):
+            raise ValueError("selected saved artifact evidence is outside the prepared corpus")
         if self.prior_proposal is not None and any(
             (document.project_id, document.corpus_id) !=
             (self.project_id, self.sources[0].document.corpus_id)

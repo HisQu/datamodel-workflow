@@ -68,11 +68,12 @@ still describes backend/frontend and the optional durable worker.
 
 The following cannot be resolved by deleting files or renaming modules:
 
-- **Legacy caller migration:** the existing NER/ontology review dialogs and E2E
-  CLI still call the old routes. Their accepted records have different storage
-  and authority from the new thread review path. Keep those boundaries explicit;
-  move each caller to the exact thread/draft contract before deleting its old path.
-  Passing new-engine tests alone does not prove the old consumer was replaced.
+- **Retained historical callers:** NER/OPA/haiu execution and the synchronous
+  E2E executor were retired at `f185d5a`; `cadb03d` removed confirmed no-caller
+  remnants. Historical read/copy/review/edit/merge adapters retain their distinct
+  storage and authority. The [deletion inventory](workpackage1/DeletionInventory.md)
+  names current owners; full semantic parity and production acceptance remain open.
+  Pre-refactor ontology/result migration is outside the agreed new contract.
 - **Extraction activation:** server-authorized candidate selection, queued drafts
   and correction/review now use the existing thread workspace. A reviewed real
   Core pilot and an approved immutable extraction release remain necessary.
@@ -80,9 +81,9 @@ The following cannot be resolved by deleting files or renaming modules:
 - **Packaging:** isolated APIs now have enforceable application/storage boundaries;
   DMW is still one distribution. Publishing these as separately versioned Python
   packages requires a dependency/versioning decision and separate build tests.
-- **Existing frontend size:** ten legacy components exceed the repository's
-  maintainability warning threshold. Refine them with the caller migration rather
-  than copying the same flows into new components or splitting markup arbitrarily.
+- **Frontend size:** the 2026-09-25 audit found ten legacy components above the
+  maintainability warning threshold; that count predates later caller removal.
+  Refine current owners without copying flows or splitting markup arbitrarily.
 
 These are engineering and acceptance work, not reasons to request another ontology
 baseline or halt independent implementation. No claim of zero remaining technical
@@ -125,12 +126,12 @@ This permits notes and CQ decisions during a run without adding workflow-specifi
 locks or discarding a completed response. Cancellation and lost claims still
 prevent stale outcomes from taking effect.
 
-The browser's old E2E scheduler and its three start/progress/config endpoints are
-removed. The Batch action opens the existing annotation batch panel explicitly;
-ordinary conversations remain collapsed. The synchronous E2E CLI still provides
-distinct ontology/annotation diagnostics and is not replaced by annotation-only
-batching. Drain old browser runs before rollout; no old source or result data is
-deleted. This is a bounded WP13/15 migration, not full legacy cutover.
+The browser's old E2E scheduler, start/progress/config endpoints and synchronous
+E2E executor are removed. Thread/cohort execution and the authenticated DMW CLI
+own current work; the Batch action opens the annotation batch panel explicitly.
+Ordinary conversations remain collapsed. Preserve original data and new-format
+unfinished work during rollout. Execution/dependency cutover is software verified;
+full semantic parity, second-project and production acceptance remain open.
 
 The audit also removed repeated candidate verification after validated loading,
 replaced a validation roundtrip with a detached copy, reused parsed manifests and
@@ -155,8 +156,9 @@ were removed and callers migrated. Staged revisions remain in the existing corpu
 revision store. Generation membership, manual corrections and source identity have
 separate owners: one published generation pointer replaces per-record head writes,
 while manual edits remain explicit overlays. Missing records in a live Mongo scan
-are uncertain observations, not deletion instructions. Durable traversal and
-explicit removal decisions remain unfinished contracts.
+are uncertain observations, not deletion instructions. Durable bounded traversal
+and reasoned keep/exclude decisions now have software proof; full original-source
+capture and historian review remain open in D3.
 Review rows use the same ordered membership query for the first and subsequent
 pages. Their cursor is checked against the source pointer and corpus visibility
 version; historical receipts derive statuses from their frozen pre-activation
@@ -193,11 +195,11 @@ array or another copy of source text.
 | [Snapshot cache](../src/datamodel_workflow/datamodel_snapshots), [knowledge](../src/datamodel_workflow/knowledge) (WP4/7) | Content-addressed ontology/import identity and index | WP26/29: source representation, pipeline, prompt and tool-grant identities must participate in derived-cache identity; keep corpus caching distinct from ontology ownership. | Edited source/prompt or revoked grant cannot reuse an incompatible result. |
 | [Corpus source boundary](../src/datamodel_workflow/projects/corpus_sources.py), [versioned store](../src/datamodel_workflow/corpus/repository.py) (WP16/26) | One batched service for selected sources, linked records and accepted-example eligibility; exact text hashes and pinned revisions | WP26 now persists scoped manual corrections, original/current pointers, history and read/edit policy; first RG reads capture the baseline. A configured non-RG versioned adapter can add records. WP27 still owns uploads/connectors and original input provenance; WP29 owns tool grants. The record thread caller uses managed source revisions; original `RG_raw` remains historical source data, not a workflow-execution authority. | One read preserves selection order, old references remain exact, stale examples are excluded, conflicting edits are retained for review and a failed save cannot advance the head alone. Local browser/API checks passed; historian review and full cutover remain open. |
 | [Prompt service](../src/datamodel_workflow/generation/prompts.py), [prompt routes](../src/datamodel_workflow/routes/prompts.py) (WP8) | Revision/hash, validated rendering, explicit personal overrides | WP29 edits stage messages and validates typed annotation/CQ/plan/model compositions in the existing generation panels. Annotation and modelling share exact personal-revision selection and source-resolved previews. PromptSet remains the only stage-order authority. Independent artifact consumers, reusable prompt blocks and bounded scoped corpus search are delivered; complete configurable NER/OPA capability replacement remains open. | Validate/save one section, bind the chosen commit to a new attempt and retain the old frozen attempt. Missing write configuration remains explicit. |
-| [Annotation engine](../src/datamodel_workflow/generation/engine.py), [modelling](../src/datamodel_workflow/generation/modelling.py), [executor](../src/datamodel_workflow/generation/execution.py) (WP8/11) | Explicit stage functions and single GTA completion/retry/tool loop | WP29 already has a typed resolver and installed starters. D2 removes the terminal-model restriction from the general contract only as named artifact consumers become available, and adds durable review at the thread owner. WP28 adds deterministic mapping through the same execution path. | Two materially different user-composed recipes use the same worker/executor; invalid graphs fail before calls. |
+| [Annotation engine](../src/datamodel_workflow/generation/engine.py), [modelling](../src/datamodel_workflow/generation/modelling.py), [executor](../src/datamodel_workflow/generation/execution.py) (WP8/11) | Explicit stage functions and single GTA completion/retry/tool loop | WP29 has a typed resolver and installed starters; CQ-only, independent model parts, verification/assessment and durable stage review have bounded D2 proof. Row 17 extends exact saved-artifact inputs through those owners; WP28 mapping remains on the same execution path. | Two materially different user-composed recipes use the same worker/executor; invalid graphs fail before calls. |
 | [Request tools](../src/datamodel_workflow/generation/request_tools.py), [modelling preparation](../src/datamodel_workflow/runtime/modelling.py) (WP11) | Closed tools and frozen selected-source context | WP27/29: corpus-scoped search/retrieval skill grants intersect actual access at every call; external I/O only through connector service. Revocation stops new reads and blocks unpublished output reuse/publication pending explicit review, while protected audit remains. Current selected sources do not imply access to a whole corpus. | Forged corpus IDs, prompt injection and revoked access cannot broaden search or cache reuse; each result cites its exact revision. |
 | [Threads](../src/datamodel_workflow/threads), [batches](../src/datamodel_workflow/threads/batches.py) (WP5/9/13/14) | One audit, queue, owner scope, bounded worker and idempotent commands | WP16/29: typed supported task dispatch, frozen pipeline/source selection; no separate job system per corpus. Annotation and draft-extraction batches exist. The same-recipe datamodel cohort has CQ-only browser proof and a 7/7 full NER & OPA starter integration composition check; other output-specific browser proof remains open. | Browser close/restart/retry does not duplicate jobs; carry-forward retains selected decisions and exact sources, not implicit extra access. |
 | [Checker](../src/datamodel_workflow/validation), [publisher](../src/datamodel_workflow/publishing/core.py) (WP10/12) | One CQ/SHACL authority and exact reviewed candidate; SHACL checks instance data, with named-class hierarchy only from the pinned schema | WP20/21/28 bind mapping/provenance and prospective integration dataset to the report; WP22 enforces its destination revision at promotion. Raw corpus activation is not semantic integration. | Ontology individuals cannot supply missing evidence or become unintended data targets; subclass requirements still apply; unsupported required shape execution fails. Record-only conformance cannot approve cross-record integration. |
-| [Legacy routes](../src/datamodel_workflow/routes/ontology.py), [RG routes](../src/datamodel_workflow/routes/regests.py) (WP15) | Source viewer/auth, historical data and useful mature review capabilities | The direct record Generate routes/dialogs are retired, but route parity alone is insufficient. Replace failed-run Retry, annotation download, exact draft evidence, model RDF edit/merge and synchronous diagnostics through the modular DMW owners; keep RG-specific behavior in its adapter. Historical read/review compatibility must not keep NER/OPA executors alive. | Prove each retained semantic capability in the inline frontend or CLI, including failure/retry and unfinished work, before deleting its last old caller. Clean install needs no NER/OPA/haiu executor/import/dependency; rollback preserves history and source data. |
+| [Legacy routes](../src/datamodel_workflow/routes/ontology.py), [RG routes](../src/datamodel_workflow/routes/regests.py) (WP15) | Source viewer/auth, historical data and useful mature review capabilities | The direct record Generate routes/dialogs are retired, but route parity alone is insufficient. Track remaining semantic parity through the current modular DMW owners and the completion ledger; the synchronous E2E executor is retired. Keep RG-specific behavior in its adapter. Historical read/review compatibility must not keep NER/OPA executors alive. | Prove each retained semantic capability in the inline frontend or CLI, including failure/retry and unfinished work, before deleting its last old caller. Clean install needs no NER/OPA/haiu executor/import/dependency; rollback preserves history and source data. |
 | WP17-19/22/24 | Provider adapters, secrets, export, onboarding have separate owners | Corpus credentials and AI connections may share secret primitives but not authority or fallback. Onboarding consumes WP26-29; outbound export does not become an import path. | Changing a source or provider connection cannot silently change billed party, corpus access or publication destination. |
 
 ## Execution follows complete user outcomes

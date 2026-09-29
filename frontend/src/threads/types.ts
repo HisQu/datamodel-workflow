@@ -148,6 +148,13 @@ export interface SelectedCQPreview { thread_id: string; decision_item_id: string
   questions: CQQuestion[]; unresolved: string[] }
 export interface SelectedAnnotationRef { source_id: string; document: DocumentRef; snapshot_sha256: string;
   accepted_revision: number; content_sha256: string }
+export interface SavedArtifactSelector { thread_id: string; item_id: string; stage_id: string; sha256: string }
+export interface SavedArtifactCandidate {
+  selector: SavedArtifactSelector; kind: string; source_type: "draft" | "stage_checkpoint";
+  created_at?: string; draft_revision?: number; summary: string;
+}
+export interface SelectedArtifactInput { alias: string; kind: string; origin: SavedArtifactSelector & {
+  attempt_id?: string; created_at?: string; draft_revision?: number } }
 export type CQDecisionAction = "author" | "keep" | "reword" | "merge" | "split" | "defer" | "retire";
 export type CQDecisionSource =
   | { kind: "intent"; item_id: string }
@@ -372,7 +379,8 @@ export interface ThreadItem {
     prepared?: {
       document?: DocumentRef;
       inputs?: { intent?: string; sources?: Array<{ source_id: string; document: DocumentRef }>;
-        selected_cqs?: SelectedCQBinding | null; selected_annotations?: SelectedAnnotationRef[] };
+        selected_cqs?: SelectedCQBinding | null; selected_annotations?: SelectedAnnotationRef[];
+        selected_artifacts?: SelectedArtifactInput[] };
       source?: { source_id: string; document: DocumentRef };
       header?: { text: string };
       subentries?: Array<{ text: string }>;
@@ -485,6 +493,7 @@ export interface WorkflowPreview {
   context: { identity_sha256: string | null; knowledge_mode: "full" | "ranked"; interpretation_allowed: boolean | null };
   selected_cqs?: SelectedCQPreview;
   selected_annotations?: SelectedAnnotationRef[];
+  selected_artifacts?: SelectedArtifactInput[];
   stages: Array<{ stage_id: string; parser: string; depends_on: string[]; inputs?: Record<string, string>;
     tools?: string[]; status: "ready" | "awaiting_output";
     messages?: Array<{ role: string; content: string }>; estimated_prompt_tokens?: number;

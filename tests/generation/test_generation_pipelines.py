@@ -223,7 +223,7 @@ def test_typed_replanning_uses_exact_producers_and_derived_dependencies() -> Non
     ]
     assert prompt.stages[3].depends_on == ()  # source YAML has no second dependency graph
     assert stage_type_catalogue()[2]["inputs"][0] == {
-        "name": "plan", "accepts": "plan", "required": True,
+        "name": "plan", "accepts": "plan", "required": True, "saved_artifact": True,
     }
 
 

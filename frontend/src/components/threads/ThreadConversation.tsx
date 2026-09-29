@@ -14,6 +14,7 @@ import ExtractionDraftReview from "./ExtractionDraftReview";
 import CQDecisionHistory from "./CQDecisionHistory";
 import SelectedCQEvidence from "./SelectedCQEvidence";
 import SelectedAnnotationEvidence from "./SelectedAnnotationEvidence";
+import SelectedSavedArtifactEvidence from "./SelectedSavedArtifactEvidence";
 import SearchReceiptList from "./SearchReceiptList";
 import ThreadDraftProvenance from "./ThreadDraftProvenance";
 import { checkpointSourceDocumentsByRun } from "../../threads/search";
@@ -92,12 +93,15 @@ export default function ThreadConversation({ api, thread, items, ownerId, busy, 
         if (item.type === "cq_decision") return <CQDecisionHistory key={item.item_id} item={item}
           onOpenThread={onOpenThread} />;
         if (item.type === "attempt" && (item.body.prepared?.inputs?.selected_cqs ||
-          item.body.prepared?.inputs?.selected_annotations?.length)) return <li className="threads-activity" key={item.item_id}>
+          item.body.prepared?.inputs?.selected_annotations?.length ||
+          item.body.prepared?.inputs?.selected_artifacts?.length)) return <li className="threads-activity" key={item.item_id}>
           <details><summary>{t("threads.item.attempt")}<time dateTime={item.created_at}>{time}</time></summary>
             {item.body.prepared.inputs.selected_cqs &&
               <SelectedCQEvidence selection={item.body.prepared.inputs.selected_cqs} />}
             {!!item.body.prepared.inputs.selected_annotations?.length &&
               <SelectedAnnotationEvidence annotations={item.body.prepared.inputs.selected_annotations} />}
+            {!!item.body.prepared.inputs.selected_artifacts?.length &&
+              <SelectedSavedArtifactEvidence artifacts={item.body.prepared.inputs.selected_artifacts} />}
         </details></li>;
         if (item.type === "stage_checkpoint") {
           const checkpoint = item.body as unknown as StageCheckpoint;

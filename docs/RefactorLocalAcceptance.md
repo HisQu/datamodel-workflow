@@ -38,6 +38,59 @@ write. A saved personal recipe is not an ontology release.
 The local backend and worker were refreshed while idle after this slice; the
 maintained UI and API returned HTTP 200 without paid model calls.
 
+## Same-owner saved stage inputs
+
+2026-09-29, bounded row 17: successful datamodel stage outputs from exact
+same-owner drafts/checkpoints bind declared typed external recipe aliases through
+the existing resolver and worker. Frozen producer identities, inherited exact
+source text/access evidence and symbolic PROV lineage remain distinct from aliases.
+Affected tests cover revocation, owner denial, review separation, and the same
+bound plan for model editing/extraction. These are bounded software checks.
+
+The maintained-browser trial selected saved inputs, previewed recipient
+`thread_5869906e64a643fb984874cc43337355` with recipe `754b954b`, retained the
+original plan/source, and checked Clear plus reload invalidation. A second owner's
+private read returned 404. There were no browser errors or model POSTs; scripted
+provider usage stayed 2 before and 2 after with no paid calls. This proves UI selection/preview,
+not a newly generated recipient result. The dark-app screenshot is retained at
+`.local/research-trial/saved-inputs-app-dark.png`.
+
+Affected disposable-Mongo checks passed 49 tests (6 deselected), including saved
+source/flow, review, provenance, model-edit, extraction and cohort boundaries;
+the final nine saved-input checks also passed. Frontend passed 411 tests in 78
+suites, TypeScript 5.9, production build and maintainability. The final full
+offline run passed 1,134 tests (301 integration tests deselected), after correcting
+a stale exact stage-catalogue expectation without changing the production guard.
+The baseline CI below does not cover this later saved-input slice; subsequent
+CI is tracked on [PR #183](https://github.com/HisQu/datamodel-workflow/pull/183/checks).
+General row 17 and D2-D7 remain open: cross-owner private outputs,
+failed/provisional evidence, historical adoption and broader artifact kinds are
+pending. Published accepted annotation/CQ reuse retains its existing authority.
+
+## MongoDBAPI dependency security receipt
+
+2026-09-30: [MongoDBAPI PR #15](https://github.com/HisQu/MongoDBAPI/pull/15)
+ports the original PR #14 sensitive-logging/cleanup fix to current main, retaining
+its authorship and current annotation spans. DMW pins MongoDBAPI 1.0.2 at
+`991f38ee3cfea14a8d908a64d53f6e4374374a0b` in its dependency, lockfile and generated
+test requirements; no other dependency changes are included. Eight isolated
+upstream checks and 46 DMW dependency/offline/layout/local-launch checks passed
+after the pin, with no real provider calls. The final post-pin affected Mongo
+rerun passed 49 tests (6 deselected), covering saved inputs, review, PROV,
+modelling/edit, extraction, sharing and cohorts. Strict mypy passed for 71 affected
+generation/thread/runtime/route files; corresponding Ruff and `uv lock --check`
+also passed.
+
+The Sept 30 main-app refresh found no running/queued executable threads and
+preserved shared Mongo, accounts and data. Backend `8012`, worker and frontend
+`3012` were ready with the exact MongoDBAPI 1.0.2 pin installed. Read-only UI/deep-
+link, API/auth, saved-artifact catalogue and viewer/snapshot checks passed,
+including anonymous 401 and cross-project 403. The pinned 15-module closure has
+six owned Core modules matching `workflow.knowledge.modules`; imports remain
+read-only and viewer bytes match generation. The smoke harness's initial six-total
+expectation was corrected to six owned plus imports; production was unchanged.
+No completion calls, original-checkout writes or publication occurred.
+
 ## Repeatable research loop without API charges
 
 The developer trial uses the current frontend, worker, storage and checks. Only
@@ -1296,5 +1349,8 @@ retains earlier setup evidence. At `c948700`, [run 36551623530](https://github.c
 passed Mongo and frontend jobs, while both offline jobs each had one stale CQ
 fixture failure (1,112 passed, 1 failed). The current cleanup corrects that
 fixture without weakening the production guard. The local offline,
-fresh-install and frontend checks above passed at `cadb03d`; a new pushed-head
-CI run remains pending.
+fresh-install and frontend checks above passed at `cadb03d`. On 2026-09-29,
+[run 36556222226](https://github.com/HisQu/datamodel-workflow/actions/runs/36556222226)
+passed all four jobs at exact baseline `84000587658e58926d6b21f1bb723fa60dcf8686`.
+That baseline CI does not cover the later saved-input slice; subsequent CI is
+tracked on [PR #183](https://github.com/HisQu/datamodel-workflow/pull/183/checks).

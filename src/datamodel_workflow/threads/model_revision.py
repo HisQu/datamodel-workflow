@@ -12,7 +12,8 @@ from ..generation.modelling_checks import check_candidate
 from ..generation.modelling_evaluation import schema_term_mode
 from ..generation.modelling_inputs import evidence_sources
 from ..generation.modelling_output import (
-    MAX_DURABLE_OUTPUT_BYTES, discovered_sources, durable_stage, restore_durable_stage,
+    MAX_DURABLE_OUTPUT_BYTES, bound_model_plan, discovered_sources, durable_stage,
+    restore_durable_stage,
 )
 from ..generation.pipelines import terminal_model_stage_ids
 from ..generation.stages.modelling import ModelProposal, PlanProposal
@@ -55,10 +56,9 @@ async def revise_terminal_model(
             or output.selected_model_stage_id != model_id or not output.stages
             or output.stages[-1].stage_id != model_id):
         raise ThreadConflict("draft has no frozen terminal full model", thread)
-    plan_stage = next((stage for stage in output.stages if stage.stage_id == plan_id), None)
     model_stage = output.stages[-1]
-    if (plan_stage is None or not plan_stage.report.valid
-            or not isinstance(plan_stage.proposal, PlanProposal)
+    plan = bound_model_plan(prepared, output)
+    if (not isinstance(plan, PlanProposal)
             or not isinstance(model_stage.proposal, ModelProposal)):
         raise ThreadConflict("draft has no editable plan and terminal model", thread)
 
@@ -75,7 +75,7 @@ async def revise_terminal_model(
     inputs = prepared.inputs
     discovered = discovered_sources(prepared, output.stages)
     checked = await asyncio.to_thread(
-        check_candidate, plan_stage.proposal, model,
+        check_candidate, plan, model,
         base=inputs.base, sources=evidence_sources(inputs, discovered),
         target_module_path=inputs.target_module_path,
         target_module_id=inputs.target_module_id,

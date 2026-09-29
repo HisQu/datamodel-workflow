@@ -6,7 +6,7 @@ from typing import Literal
 
 from ..corpus.config import CorpusSearchPolicy
 from .prompts import (
-    PREPARED_INPUTS, PromptMessage, PromptSet, PromptStage, bundled_artifact_stages_prompt,
+    PREPARED_INPUTS, SAVED_ARTIFACT_KINDS, PromptMessage, PromptSet, PromptStage, bundled_artifact_stages_prompt,
     bundled_cq_prompt, expanded_stage_messages, parse_prompt_set, prepared_input_kind,
     prepared_input_options, stage_placeholders,
 )
@@ -84,6 +84,7 @@ def stage_type_catalogue(
                if kind in starter_messages else {}),
             "inputs": [
                 {"name": name, "accepts": accepted, "required": name in _REQUIRED_INPUTS[kind],
+                 **({"saved_artifact": True} if accepted in SAVED_ARTIFACT_KINDS else {}),
                  **({"external_sources": options}
                     if (options := prepared_input_options(kind, name)) else {})}
                 for name, accepted in _INPUT_KINDS[kind].items()
@@ -148,6 +149,8 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
             raise ValueError(f"stage {stage.id} must bind exactly one assessment target")
         for port, producer in stage.inputs.items():
             actual = prepared_input_kind(kind, port, producer) or prior.get(producer)
+            if producer.startswith("external."):
+                actual = prompt_set.external_inputs.get(producer[9:])
             if actual is None:
                 raise ValueError(f"stage {stage.id} input {port} refers to a later or unknown stage")
             if actual != allowed[port]:
@@ -173,7 +176,7 @@ def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ..
         prior[stage.id] = output
         resolved.append(stage.model_copy(update={"depends_on": tuple(dict.fromkeys(
             producer for producer in stage.inputs.values()
-            if producer not in PREPARED_INPUTS
+            if producer not in PREPARED_INPUTS and not producer.startswith("external.")
         ))}))
     _require_terminal_ancestry(resolved)
     return tuple(resolved)
@@ -184,16 +187,24 @@ def _require_matching_verification(
 ) -> None:
     """An assessment report must check the very artifact selected for assessment."""
     by_id = {item.id: item for item in prior_stages}
-    verifier = by_id[stage.inputs["verification"]]
     target_port = next(iter(_ASSESSMENT_TARGET_PORTS & set(stage.inputs)))
+    if target_port not in {"tbox", "abox", "shacl", "model"}:
+        raise ValueError(f"stage {stage.id} verification cannot check {target_port}")
+    verifier = by_id.get(stage.inputs["verification"])
+    if verifier is None:
+        # A saved report's exact references are checked against the frozen values
+        # during evaluation, when those values are available.
+        if "model" in stage.inputs:
+            raise ValueError(f"stage {stage.id} cannot pair a saved verification with a model target")
+        return
     if target_port == "model":
-        target = by_id[stage.inputs["model"]]
+        target = by_id.get(stage.inputs["model"])
+        if target is None:
+            raise ValueError(f"stage {stage.id} cannot pair a saved model with verification")
         if any(target.inputs.get(port) != verifier.inputs[port]
                for port in ("tbox", "abox", "shacl")):
             raise ValueError(f"stage {stage.id} verification differs from its bound model parts")
         return
-    if target_port not in {"tbox", "abox", "shacl"}:
-        raise ValueError(f"stage {stage.id} verification cannot check {target_port}")
     if stage.inputs[target_port] != verifier.inputs[target_port]:
         raise ValueError(f"stage {stage.id} verification differs from its bound {target_port}")
 

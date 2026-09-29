@@ -14,11 +14,12 @@ export interface RecipeStage {
 export interface RecipeBasedOn { display_name: string; components: Array<{
   role: "annotation" | "modelling"; source: RecipeSource; prompt_sha256: string }> }
 export interface RecipeSet { schema_version: 1 | 2; id: string; stages: RecipeStage[]; based_on?: RecipeBasedOn;
-  blocks?: Record<string, string>; materials?: Record<string, DocumentRef> }
+  blocks?: Record<string, string>; materials?: Record<string, DocumentRef>;
+  external_inputs?: Record<string, string> }
 export interface RecipeStageType { type: RecipeStage["parser"]; output: string;
   execution_mode?: "provider" | "deterministic";
   inputs: Array<{ name: string; accepts: string; required: boolean;
-    external_sources?: Array<{ id: string; label: string }> }>; tools: string[];
+    saved_artifact?: boolean; external_sources?: Array<{ id: string; label: string }> }>; tools: string[];
   starter_messages?: RecipeMessage[] }
 export interface RecipeSource { repository: string; commit_sha: string; path: string; scope: string; owner_id?: string | null }
 export interface RecipeStarter { id: string; display_name: string; description: string; last_changed_at: string | null;
@@ -60,10 +61,16 @@ export interface RecipePreview {
   task: RecipeTask; prompt_sha256: string; prompt_set: RecipeSet;
 }
 
+export function savedInputAliases(stages: readonly RecipeStage[]): Set<string> {
+  return new Set(stages.flatMap(stage => Object.values(stage.inputs ?? {}))
+    .filter(producer => producer.startsWith("external.")).map(producer => producer.slice(9)));
+}
+
 export function recipeContent(recipe: RecipeSet): string { return yaml.dump(recipe, { lineWidth: -1, noRefs: true }); }
 export function copyRecipe(recipe: RecipeSet, rename = true): RecipeSet {
   return { ...recipe, id: rename ? `${recipe.id}_custom`.slice(0, 80) : recipe.id,
     blocks: recipe.blocks ? { ...recipe.blocks } : undefined,
+    external_inputs: recipe.external_inputs ? { ...recipe.external_inputs } : undefined,
     materials: recipe.materials ? Object.fromEntries(Object.entries(recipe.materials).map(([alias, ref]) =>
       [alias, { ...ref }])) : undefined,
     stages: recipe.stages.map(stage => ({

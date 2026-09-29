@@ -4,6 +4,7 @@ import { WorkflowPreview } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import SelectedCQEvidence from "./SelectedCQEvidence";
 import SelectedAnnotationEvidence from "./SelectedAnnotationEvidence";
+import SelectedSavedArtifactEvidence from "./SelectedSavedArtifactEvidence";
 import { briefDocumentRevision } from "../../types/documentRef";
 
 const exampleReasonKeys: Record<string, string> = {
@@ -52,6 +53,7 @@ export default function WorkflowPreviewDetails({ preview, onClose }: {
       </>}
       {preview.selected_cqs && <SelectedCQEvidence selection={preview.selected_cqs} />}
       {!!preview.selected_annotations?.length && <SelectedAnnotationEvidence annotations={preview.selected_annotations} />}
+      {!!preview.selected_artifacts?.length && <SelectedSavedArtifactEvidence artifacts={preview.selected_artifacts} />}
       <details><summary>{t("threads.workflowExactProvenance")}</summary>
         <p>{t("threads.workflowExactPromptSource")}: <code className="break-all">
           {String(promptSource?.repository ?? "")} / {String(promptSource?.path ?? "")} @ {String(promptSource?.commit_sha ?? "")}</code></p>

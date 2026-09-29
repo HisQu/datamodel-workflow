@@ -32,7 +32,7 @@ dependencies = [
     "rdflib>=7.0,<8.0",
     "pyshacl==0.40.1",
     "uv",
-    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@9e5321a97360da0d0dc0888c88df1aadcbc8f863",
+    "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@991f38ee3cfea14a8d908a64d53f6e4374374a0b",
     "gta[anthropic] @ git+https://github.com/HisQu/GTA.git@e20de8e7d20c98b15b4790cd1a5a9c6caa66a002",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@f81074ae75815e36cf5f51fe2431e7eb994f7cad",
     "embedding @ git+https://github.com/HisQu/Embedding.git@22cc250dd4d81fdbd8792136f711e0a1398031ca",

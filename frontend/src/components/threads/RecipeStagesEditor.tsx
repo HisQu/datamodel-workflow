@@ -1,7 +1,7 @@
 import React, { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { recipeMessagesUseBlockMarker, recipeMessagesUseMarker, recipeTemplateUsesMarker, removeRecipeMarker,
-  rewriteRecipeMarker, RecipeSet, RecipeStage, RecipeStageType } from "../../threads/recipes";
+  rewriteRecipeMarker, savedInputAliases, RecipeSet, RecipeStage, RecipeStageType } from "../../threads/recipes";
 import { briefDocumentRevision, DocumentRef, sameDocumentRef } from "../../types/documentRef";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../ui/formStyles";
@@ -12,14 +12,23 @@ import RecipeMarkerPalette from "./RecipeMarkerPalette";
 interface Props { recipe: RecipeSet; types: RecipeStageType[]; busy: boolean;
   onChange: (recipe: RecipeSet) => void; onAdd: (type: RecipeStage["parser"]) => void }
 
-export function validOrder(stages: RecipeStage[], types: RecipeStageType[] = []): boolean {
+function usedExternalInputs(stages: RecipeStage[], declared: RecipeSet["external_inputs"]): RecipeSet["external_inputs"] {
+  const used = savedInputAliases(stages);
+  const inputs = Object.fromEntries(Object.entries(declared ?? {}).filter(([alias]) => used.has(alias)));
+  return Object.keys(inputs).length ? inputs : undefined;
+}
+
+export function validOrder(stages: RecipeStage[], types: RecipeStageType[] = [],
+  externalInputs: RecipeSet["external_inputs"] = {}): boolean {
   if (!(["model", "cq", "tbox", "abox", "shacl", "verify_abox", "ai_review"] as Array<RecipeStage["parser"]>).includes(
     stages[stages.length - 1]?.parser)) return false;
   const earlier = new Set<string>();
   for (const stage of stages) {
     const definition = types.find(item => item.type === stage.parser);
     if (Object.entries(stage.inputs ?? {}).some(([port, id]) => !earlier.has(id) &&
-      !definition?.inputs.find(input => input.name === port)?.external_sources?.some(source => source.id === id))) return false;
+      !definition?.inputs.find(input => input.name === port)?.external_sources?.some(source => source.id === id) &&
+      !(id.startsWith("external.") && externalInputs?.[id.slice(9)] ===
+        definition?.inputs.find(input => input.name === port)?.accepts))) return false;
     earlier.add(stage.id);
   }
   return true;
@@ -52,13 +61,26 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
     const target = index + direction;
     const stages = [...recipe.stages];
     [stages[index], stages[target]] = [stages[target], stages[index]];
-    if (validOrder(stages, types)) onChange({ ...recipe, stages });
+    if (validOrder(stages, types, recipe.external_inputs)) onChange({ ...recipe, stages });
   };
   const remove = () => {
     const stages = recipe.stages.filter((_, position) => position !== index);
-    if (validOrder(stages, types)) { setSelectedId(stages[Math.min(index, stages.length - 1)].id); onChange({ ...recipe, stages }); }
+    if (validOrder(stages, types, recipe.external_inputs)) {
+      setSelectedId(stages[Math.min(index, stages.length - 1)].id);
+      onChange({ ...recipe, stages, external_inputs: usedExternalInputs(stages, recipe.external_inputs) });
+    }
   };
   const bind = (port: string, producer: string) => {
+    let externalInputs = recipe.external_inputs;
+    if (producer === "saved-output") {
+      const kind = definition?.inputs.find(input => input.name === port)?.accepts;
+      if (!kind) return;
+      let alias = `saved_${kind}`;
+      let number = 2;
+      while (externalInputs?.[alias]) alias = `saved_${kind}_${number++}`;
+      externalInputs = { ...externalInputs, [alias]: kind };
+      producer = `external.${alias}`;
+    }
     const marker = `{input.${port}}`;
     if (!producer && recipeMessagesUseBlockMarker(stage.messages, recipe.blocks, marker)) return;
     const inputs = { ...(stage.inputs ?? {}) };
@@ -69,7 +91,9 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
       [...stage.messages, { role: "user" as const, template: marker }] :
       stage.messages.map(message => ({ ...message, template: removeRecipeMarker(message.template, marker) }))
         .filter(message => message.template.trim());
-    changeStage({ ...stage, inputs, messages });
+    const stages = recipe.stages.map((item, position) => position === index ?
+      { ...stage, inputs, messages } : item);
+    onChange({ ...recipe, stages, external_inputs: usedExternalInputs(stages, externalInputs) });
   };
   const addBlock = () => {
     let number = 1;
@@ -126,11 +150,11 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
     if (palette.startsWith("tool:")) changeStage({ ...stage, tools: [...(stage.tools ?? []), palette.slice(5)] });
     setPalette("");
   };
-  const canRemove = validOrder(recipe.stages.filter((_, position) => position !== index), types);
+  const canRemove = validOrder(recipe.stages.filter((_, position) => position !== index), types, recipe.external_inputs);
   const canUp = index > 0 && validOrder(recipe.stages.map((item, position) =>
-    position === index ? recipe.stages[index - 1] : position === index - 1 ? stage : item), types);
+    position === index ? recipe.stages[index - 1] : position === index - 1 ? stage : item), types, recipe.external_inputs);
   const canDown = index < recipe.stages.length - 1 && validOrder(recipe.stages.map((item, position) =>
-    position === index ? recipe.stages[index + 1] : position === index + 1 ? stage : item), types);
+    position === index ? recipe.stages[index + 1] : position === index + 1 ? stage : item), types, recipe.external_inputs);
   return <div className="threads-recipe-stages">
     <div className="threads-actions">
       <select className={FORM_SELECT_CLASS} aria-label={t("threads.recipeAddPalette")} value={palette}
@@ -168,8 +192,10 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
         const producers = recipe.stages.slice(0, index).filter(item =>
           types.find(candidate => candidate.type === item.parser)?.output === port.accepts);
         const bound = stage.inputs?.[port.name] ?? "";
+        const savedAliases = Object.entries(recipe.external_inputs ?? {}).filter(([, kind]) => kind === port.accepts);
         const blockUsesPort = recipeMessagesUseBlockMarker(stage.messages, recipe.blocks, `{input.${port.name}}`);
-        if (!port.required && !producers.length && !port.external_sources?.length && !bound) return null;
+        if (!port.required && !producers.length && !port.external_sources?.length &&
+          !port.saved_artifact && !bound) return null;
         return <div key={port.name}>
           <label className={FORM_LABEL_CLASS} htmlFor={`threads-stage-${port.name}`}>
             {t("threads.recipeInput", { name: t(`threads.recipePort.${port.name}`) })}{port.required ? " *" : ""}</label>
@@ -177,9 +203,13 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
             value={bound} disabled={busy} onChange={event => bind(port.name, event.target.value)}>
             <option value="" disabled={blockUsesPort}>{t("threads.recipeNoProducer")}</option>
             {bound && !producers.some(item => item.id === bound) &&
+              !savedAliases.some(([alias]) => `external.${alias}` === bound) &&
               !port.external_sources?.some(source => source.id === bound) && <option value={bound}>{bound}</option>}
             {producers.map(item => <option key={item.id} value={item.id}>{item.id}</option>)}
             {port.external_sources?.map(source => <option key={source.id} value={source.id}>{source.label}</option>)}
+            {savedAliases.map(([alias]) => <option key={alias} value={`external.${alias}`}>
+              {t("threads.recipeSavedInputAlias", { alias })}</option>)}
+            {port.saved_artifact && <option value="saved-output">{t("threads.recipeUseSavedOutput")}</option>}
           </select>
           {blockUsesPort && <p className="threads-hint">{t("threads.recipePortInComponent")}</p>}
         </div>;

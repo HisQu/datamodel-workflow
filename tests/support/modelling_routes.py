@@ -26,6 +26,7 @@ from src.datamodel_workflow.generation.prompts import (
     example_markers, parse_prompt_set,
 )
 from src.datamodel_workflow.generation.examples import AcceptedExampleGroup
+from src.datamodel_workflow.generation.search import merge_evidence_sources
 from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
 from src.datamodel_workflow.projects.corpus_sources import RgCorpusSource
 from src.datamodel_workflow.threads.acceptance import AcceptanceService
@@ -33,6 +34,7 @@ from src.datamodel_workflow.threads.models import ThreadScope
 from src.datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
 from src.datamodel_workflow.threads.repository import ThreadRepository
 from src.datamodel_workflow.threads.service import ThreadService
+from src.datamodel_workflow.threads.saved_artifacts import SavedArtifactSelector, resolve_saved_artifact
 from tests.support.modelling import SOURCE, modelling_inputs, source_document
 from tests.support.modelling_actions import POLICY
 from tests.support.extraction import PROMPT as EXTRACTION_PROMPT, SOURCE as EXTRACTION_SOURCE
@@ -75,6 +77,7 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         personal_prompt: PersonalPromptChoice | None,
         context_choice: WorkflowContextChoice | None = None,
         selected_cqs: SelectedCQs | None = None,
+        artifact_inputs: dict[str, SavedArtifactSelector] | None = None,
     ) -> PreparedModellingRun:
         preparations = state["preparations"]
         assert isinstance(preparations, list)
@@ -106,6 +109,7 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
             selected_annotations=selected_annotations,
             guidelines=("### Kategorie: Names\n#### Label: Person"
                         if selected_annotations else ""),
+            **state.get("modelling_input_overrides", {}),
         )
         source = SOURCE
         prompt_yaml = state.get("prompt_yaml") or bundled_modelling_prompt()
@@ -120,6 +124,29 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
                 "Help a historian develop a model", "Help a researcher develop a model",
             )
         marker_groups = example_markers(parse_prompt_set(prompt_yaml))
+        prompt_set = parse_prompt_set(prompt_yaml)
+        selections = artifact_inputs or {}
+        if set(selections) != set(prompt_set.external_inputs):
+            raise ValueError("selected saved artifacts must match the recipe aliases")
+        if selections:
+            resolved_artifacts = [await resolve_saved_artifact(
+                repository, scope, branch=branch,
+                snapshot_sha256=inputs.snapshot.closure_sha256,
+                primary_sources=tuple(item.document for item in selected_sources),
+                alias=alias, kind=kind, selector=selections[alias],
+                check_frozen_sources=check_frozen_sources,
+            ) for alias, kind in prompt_set.external_inputs.items()]
+            inherited_sources = tuple(source for item in resolved_artifacts
+                                      for source in item.evidence_sources)
+            merged_sources = merge_evidence_sources(
+                (*selected_sources, *inputs.reference_materials), inherited_sources,
+            )
+            primary_documents = {source.document for source in selected_sources}
+            inputs = inputs.model_copy(update={
+                "selected_artifacts": tuple(item.selected for item in resolved_artifacts),
+                "reference_materials": tuple(source for source in merged_sources
+                                             if source.document not in primary_documents),
+            })
         if marker_groups:
             inputs = inputs.model_copy(update={"example_groups": tuple(
                 AcceptedExampleGroup(
@@ -144,6 +171,7 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
     async def saved_candidate(_service, scope, draft, branch):
         loaded = await load_saved_modelling_draft(
             _service.repository, scope, draft, branch,
+            check_frozen_sources=check_frozen_sources,
         )
         prepared, output = loaded.prepared, loaded.output
         return candidate_from_modelling(

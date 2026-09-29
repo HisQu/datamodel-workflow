@@ -21,6 +21,7 @@ from .prompts import (
     render_messages,
     stage_placeholders,
 )
+from .saved_artifacts import external_producer
 from .stages.artifacts import ABoxProposal, ModelCompletionProposal, SHACLProposal, TBoxProposal
 from .stages.assessments import AssessmentProposal
 from .stages.modelling import CQProposal, ModelProposal, PlanProposal, SourceDocument
@@ -154,7 +155,7 @@ def render_modelling_stage_messages(
 def _initial_artifacts(
     inputs: ModellingInput,
 ) -> dict[str, StageProposal | list[dict[str, object]]]:
-    """Seed the selected saved questions for preview and execution alike."""
+    """Seed exact selected outputs for preview and execution alike."""
     artifacts: dict[str, StageProposal | list[dict[str, object]]] = {}
     if inputs.selected_cqs is not None:
         artifacts[PREPARED_CQS] = inputs.selected_cqs.proposal
@@ -164,6 +165,8 @@ def _initial_artifacts(
             "document": item.document.model_dump(mode="json"),
             "annotation": item.draft.model_dump(mode="json"),
         } for item in inputs.selected_annotations]
+    for item in inputs.selected_artifacts:
+        artifacts[external_producer(item.alias)] = item.proposal
     return artifacts
 
 

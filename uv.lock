@@ -499,7 +499,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.100.0" },
     { name = "flake8", marker = "extra == 'dev'" },
     { name = "gta", extras = ["anthropic"], git = "https://github.com/HisQu/GTA.git?rev=e20de8e7d20c98b15b4790cd1a5a9c6caa66a002" },
-    { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=9e5321a97360da0d0dc0888c88df1aadcbc8f863" },
+    { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=991f38ee3cfea14a8d908a64d53f6e4374374a0b" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661" },
     { name = "pillow", specifier = "==12.3.0" },
@@ -1009,8 +1009,8 @@ wheels = [
 
 [[package]]
 name = "mongodbapi"
-version = "1.0.0"
-source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=9e5321a97360da0d0dc0888c88df1aadcbc8f863#9e5321a97360da0d0dc0888c88df1aadcbc8f863" }
+version = "1.0.2"
+source = { git = "https://github.com/HisQu/MongoDBAPI.git?rev=991f38ee3cfea14a8d908a64d53f6e4374374a0b#991f38ee3cfea14a8d908a64d53f6e4374374a0b" }
 dependencies = [
     { name = "asyncio" },
     { name = "black" },

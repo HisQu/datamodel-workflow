@@ -34,13 +34,18 @@ from ..generation.prompts import (
     selected_prompt_source,
 )
 from ..generation.request_tools import RequestToolContext
+from ..generation.saved_artifacts import SelectedSavedArtifact
+from ..generation.search import merge_evidence_sources
 from ..knowledge.loading import knowledge_from_frozen_inputs
 from ..projects.context import DatamodelSnapshotRef
+from ..text_references import DocumentRef
 from ..generation.stages.modelling import SourceDocument
 from .snapshots import get_snapshot_source, load_snapshot_artifacts
 from ..threads.acceptance import AcceptanceService
 from ..threads.models import AcceptedScope, ThreadScope
 from ..threads.prepared import prepared_payload
+from ..threads.repository import ThreadRepository
+from ..threads.saved_artifacts import SavedArtifactSelector, resolve_saved_artifact
 from ..validation import ValidationPolicy
 from .inputs import (
     CurrentCorpusAccess, WorkflowExampleRequest, load_reference_materials,
@@ -142,6 +147,7 @@ async def prepare_modelling_request(
     personal_prompt: PersonalPromptChoice | None = None,
     context_choice: WorkflowContextChoice | None = None,
     selected_cqs: SelectedCQs | None = None,
+    artifact_inputs: dict[str, SavedArtifactSelector] | None = None,
 ) -> PreparedModellingRun:
     """Authorize sources and freeze exact Core, prompt, and knowledge inputs."""
     if scope.project_id != settings.project.project_id:
@@ -221,12 +227,12 @@ async def prepare_modelling_request(
     )
     prompt_yaml = prompt_bytes.content.decode("utf-8")
     prompt_set = prepare_prompt(prompt_yaml, source)
+    artifact_selections = artifact_inputs or {}
+    if set(artifact_selections) != set(prompt_set.external_inputs):
+        raise ValueError("selected saved artifacts must match the recipe aliases")
     uses_corpus_search = any("corpus_search" in stage.tools for stage in prompt_set.stages)
     if uses_corpus_search and config.corpus_search is None:
         raise HTTPException(409, "Configure scoped corpus search before using this recipe tool.")
-    reference_materials = await load_reference_materials(
-        prompt_set.materials, sources, scope, settings,
-    )
     annotation_sources: tuple[AnnotationSourceInput, ...] = ()
     if any(stage.parser == "annotation" for stage in prompt_set.stages):
         labels, categories = parse_annotation_guidelines(artifacts.guidelines)
@@ -239,6 +245,42 @@ async def prepare_modelling_request(
         scope=scope, settings=settings,
     )) if any(stage.inputs.get("annotations") == PREPARED_ANNOTATIONS
               for stage in prompt_set.stages) else ()
+    selected_artifacts: tuple[SelectedSavedArtifact, ...] = ()
+    inherited_sources: tuple[SourceDocument, ...] = ()
+    if artifact_selections:
+        from MongoDBAPI.database_connector import get_db
+
+        database = await get_db(os.environ.get("MONGO_DB", "UserData"))
+        repository = ThreadRepository(database)
+        access = CurrentCorpusAccess(settings.project, os.environ, database)
+
+        async def check_sources(
+            _repository: ThreadRepository, selected_scope: ThreadScope,
+            references: tuple[DocumentRef, ...],
+        ) -> None:
+            await access.require_frozen_sources(selected_scope.owner_id, references)
+
+        resolved_artifacts = [
+            await resolve_saved_artifact(
+                repository, scope, branch=branch,
+                snapshot_sha256=build.closure_sha256,
+                primary_sources=tuple(item.document for item in sources),
+                alias=alias, kind=kind, selector=artifact_selections[alias],
+                check_frozen_sources=check_sources,
+            )
+            for alias, kind in prompt_set.external_inputs.items()
+        ]
+        selected_artifacts = tuple(item.selected for item in resolved_artifacts)
+        inherited_sources = tuple(source for item in resolved_artifacts
+                                  for source in item.evidence_sources)
+    material_sources = merge_evidence_sources(sources, inherited_sources)
+    reference_materials = await load_reference_materials(
+        prompt_set.materials, material_sources, scope, settings,
+    )
+    merged_sources = merge_evidence_sources(material_sources, reference_materials)
+    primary_documents = {source.document for source in sources}
+    reference_materials = tuple(source for source in merged_sources
+                                if source.document not in primary_documents)
     counts, variable_annotation = _example_counts(
         prompt_set, context_choice, settings.workflow.max_examples,
         legacy_available=config.example_task == "annotation",
@@ -258,21 +300,21 @@ async def prepare_modelling_request(
         requests.append(WorkflowExampleRequest(
             "datamodel", counts["datamodel"], validate_model_example,
         ))
-    selections = (await load_workflow_examples(
+    example_selections = (await load_workflow_examples(
         queries=tuple((item.document, item.text) for item in sources),
         branch=branch, snapshot_sha256=build.closure_sha256,
         scope=scope, settings=settings, requests=tuple(requests),
     )) if requests else {}
     example_groups = tuple(AcceptedExampleGroup(
         task=task,
-        examples=selections[task].examples if task in selections else (),
+        examples=example_selections[task].examples if task in example_selections else (),
         requested_count=count,
-        selection_reason=(selections[task].reason or "selected") if task in selections
+        selection_reason=(example_selections[task].reason or "selected") if task in example_selections
         else ("disabled_by_context_choice" if context_choice is not None
               and context_choice.example_count == 0 else
               "accepted_example_task_unconfigured" if unavailable_annotation
               and task == "annotation" else "example_budget_allocated"),
-        selection_warnings=selections[task].warnings if task in selections else (),
+        selection_warnings=example_selections[task].warnings if task in example_selections else (),
     ) for task, count in counts.items())
     inputs = ModellingInput(
         project_id=scope.project_id, branch=branch, intent=intent,
@@ -283,6 +325,7 @@ async def prepare_modelling_request(
         tool_mode="emulated" if any(stage.tools for stage in prompt_set.stages) else "native",
         annotation_sources=annotation_sources,
         selected_annotations=selected_annotations,
+        selected_artifacts=selected_artifacts,
         snapshot=DatamodelSnapshotRef(
             commit_sha=target.tbox.commit_sha,
             closure_sha256=build.closure_sha256,

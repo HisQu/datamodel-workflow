@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, replace
+from typing import Literal
 
 import yaml
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, ToolCall
@@ -172,7 +173,9 @@ def modelling_inputs(**updates: object) -> ModellingInput:
     return ModellingInput.model_validate(values)
 
 
-def search_prepared(*, model: bool = False) -> PreparedModellingRun:
+def search_prepared(
+    *, model: bool = False, search_stage: Literal["plan", "model"] = "plan",
+) -> PreparedModellingRun:
     """A CQ or composed model run with one installed scoped search tool."""
     release = release_inputs() if model else None
     base = release.base if release is not None else modelling_base()
@@ -187,7 +190,9 @@ def search_prepared(*, model: bool = False) -> PreparedModellingRun:
         base.modules, knowledge_config, token_budget=100_000,
     )
     recipe = yaml.safe_load(bundled_modelling_prompt() if model else bundled_cq_prompt())
-    recipe["stages"][0]["tools"] = ["corpus_search"]
+    if search_stage == "model" and not model:
+        raise ValueError("model-stage search requires a composed model recipe")
+    recipe["stages"][1 if search_stage == "model" else 0]["tools"] = ["corpus_search"]
     inputs = modelling_inputs(
         base=base, knowledge_config=knowledge_config,
         index_identity_sha256=knowledge.index.identity_sha256,
@@ -202,10 +207,10 @@ def search_prepared(*, model: bool = False) -> PreparedModellingRun:
 
 
 async def search_output(
-    *, model: bool = False,
+    *, model: bool = False, search_stage: Literal["plan", "model"] = "plan",
 ) -> tuple[PreparedModellingRun, ModellingOutput, SourceDocument]:
     """Execute a scripted search and retain its normal typed stage transcript."""
-    prepared = search_prepared(model=model)
+    prepared = search_prepared(model=model, search_stage=search_stage)
     discovered = source_document("discovered", "Alice appears in another petition.")
     policy = prepared.inputs.corpus_search_policy
     assert policy is not None
@@ -225,14 +230,15 @@ async def search_output(
             source_id=discovered.source_id, segment_id="all",
             start=0, end=5, quote="Alice",
         )
-    messages = [
-        Message(role="assistant", tool_calls=(ToolCall(
-            id="find", name="corpus_search", arguments={"query": "Alice"},
-        ),)),
-        Message(role="assistant", content=plan_response() if model else cq_response()),
-    ]
+    search_call = Message(role="assistant", tool_calls=(ToolCall(
+        id="find", name="corpus_search", arguments={"query": "Alice"},
+    ),))
     if model:
-        messages.append(Message(role="assistant", content=json.dumps(cited_model)))
+        messages = [Message(role="assistant", content=plan_response()),
+                    Message(role="assistant", content=json.dumps(cited_model))]
+        messages.insert(1 if search_stage == "model" else 0, search_call)
+    else:
+        messages = [search_call, Message(role="assistant", content=cq_response())]
     replies = [CompletionResponse(message=message) for message in messages]
     async with CompletionService(MockAdapter(replies)) as completion:
         result = await run_modelling(

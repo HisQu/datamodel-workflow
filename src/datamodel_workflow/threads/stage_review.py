@@ -12,6 +12,7 @@ from ..generation.modelling_checkpoint import restore_checkpoint_prefix
 from ..generation.modelling_inputs import PreparedModellingRun
 from ..generation.pipelines import resolve_installed_pipeline
 from ..generation.prompts import PREPARED_CQS, parse_prompt_set
+from ..generation.saved_artifacts import bound_artifact_ref, selected_saved_artifact
 from .models import ThreadScope, transition_status
 from .prepared import prepared_run
 from .queue import now_utc
@@ -59,8 +60,16 @@ async def stage_review_context(
         kind = ("cqs" if producer_id == PREPARED_CQS else "annotations"
                 if isinstance(value, list) else
                 producer_leaf.stage.proposal_kind if producer_leaf else None)
-        bound_inputs.append({"port": port, "producer_id": producer_id, "kind": kind,
-                             "sha256": json_sha256(proposal), "proposal": proposal})
+        if producer_id.startswith("external."):
+            selected = selected_saved_artifact(prepared.inputs.selected_artifacts, producer_id)
+            reference = bound_artifact_ref(
+                prepared.inputs.selected_artifacts, producer_id, selected.kind, value,
+            )
+            bound_inputs.append({"port": port, "binding_id": producer_id,
+                                 **reference.model_dump(mode="json"), "proposal": proposal})
+        else:
+            bound_inputs.append({"port": port, "producer_id": producer_id, "kind": kind,
+                                 "sha256": json_sha256(proposal), "proposal": proposal})
     return thread, {
         "gate": {key: gate[key] for key in (
             "attempt_id", "stage_id", "checkpoint_item_id", "checkpoint_sha256",

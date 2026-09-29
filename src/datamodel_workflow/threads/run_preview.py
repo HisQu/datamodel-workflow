@@ -158,6 +158,10 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
             "accepted_revision": item.accepted_revision,
             "content_sha256": item.content_sha256,
         } for item in inputs.selected_annotations]
+    if inputs.selected_artifacts:
+        view["selected_artifacts"] = [item.model_dump(
+            mode="json", include={"alias", "kind", "origin"},
+        ) for item in inputs.selected_artifacts]
     if inputs.corpus_search_policy is not None:
         view["corpus_search"] = {
             "query_mode": "terms_any", "ranking": "text_score_desc",

@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiClient } from "../../api/client";
-import { CQDecisionBody, Thread, ThreadItem } from "../../threads/types";
+import { CQDecisionBody, SavedArtifactCandidate, SavedArtifactSelector, Thread, ThreadItem } from "../../threads/types";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
-import { PersonalRecipeChoice } from "../../threads/recipes";
+import { PersonalRecipeChoice, RecipeSet, savedInputAliases } from "../../threads/recipes";
 import { ModelSelection } from "../../types/modelCatalog";
-import { createThreadApi } from "../../threads/api";
+import { createThreadApi, ModelRunRequest } from "../../threads/api";
 import { ThreadCapabilities, WorkflowContextChoice } from "../../threads/types";
 import WorkflowPreparation from "./WorkflowPreparation";
+import SavedArtifactPicker from "./SavedArtifactPicker";
 
 interface Props {
   api: ApiClient;
@@ -17,10 +18,9 @@ interface Props {
   ready: boolean;
   reasons: string[];
   busy: boolean;
-  onRun: (selection: ModelSelection, documentIds: string[], intentItemId: string,
-    priorDraftItemId?: string, recipe?: PersonalRecipeChoice | null,
-    contextChoice?: WorkflowContextChoice, preparedSha?: string, cqDecisionItemId?: string) => Promise<void>;
-  workflow: { recipe: PersonalRecipeChoice | null; pending: boolean; explicitExampleMax?: number | null };
+  onRun: (request: ModelRunRequest) => Promise<void>;
+  workflow: { recipe: PersonalRecipeChoice | null; pending: boolean; explicitExampleMax?: number | null;
+    activeRecipe: RecipeSet | null };
   contextOptions?: ThreadCapabilities["context_options"];
 }
 
@@ -28,6 +28,18 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
   const { t } = useTranslation();
   const [selectedIds, setSelectedIds] = useState<string[]>(() => thread.documents.map(document => document.document_id));
   const [cqDecisionId, setCQDecisionId] = useState("");
+  const [selectedArtifacts, setSelectedArtifacts] = useState<Record<string, SavedArtifactCandidate>>({});
+  const activeRecipe = workflow.activeRecipe;
+  const recipeIdentity = JSON.stringify([ownerId, thread.project_id, thread.branch, workflow.recipe,
+    activeRecipe?.external_inputs, activeRecipe?.stages, activeRecipe?.id]);
+  useEffect(() => setSelectedArtifacts({}), [thread._id, recipeIdentity]);
+  const requiredAliases = useMemo(() => {
+    const used = savedInputAliases(activeRecipe?.stages ?? []);
+    return Object.entries(activeRecipe?.external_inputs ?? {}).filter(([alias]) => used.has(alias));
+  }, [activeRecipe]);
+  const artifactInputs = Object.fromEntries(requiredAliases.flatMap(([alias]) => selectedArtifacts[alias] ?
+    [[alias, selectedArtifacts[alias].selector]] : [])) as Record<string, SavedArtifactSelector>;
+  const missingArtifact = requiredAliases.some(([alias]) => !artifactInputs[alias]);
   const linkedIds = useMemo(() => thread.documents.map(document => document.document_id), [thread.documents]);
   useEffect(() => setSelectedIds(ids => ids.filter(id => linkedIds.includes(id))), [linkedIds]);
   const ordered = useMemo(() => [...items].sort((a, b) => a.sequence - b.sequence), [items]);
@@ -44,6 +56,16 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
     (!selectedDecision || selectedDecision.sequence <= correctionAnchor.sequence));
   const priorDraftId = currentDraft?.item_id;
   const toggle = (id: string) => setSelectedIds(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id]);
+
+  const buildRequest = (selection: ModelSelection, choice?: WorkflowContextChoice, hash?: string): ModelRunRequest => ({
+    expected_revision: thread.revision, selection, document_ids: selectedIds, intent_item_id: latestMessage!.item_id,
+    ...(priorDraftId ? { prior_draft_item_id: priorDraftId } : {}),
+    ...(workflow.recipe ? { personal_prompt: workflow.recipe } : {}),
+    ...(choice ? { context_choice: choice } : {}),
+    ...(hash ? { expected_prepared_sha256: hash } : {}),
+    ...(cqDecisionId ? { cq_decision_item_id: cqDecisionId } : {}),
+    ...(requiredAliases.length ? { artifact_inputs: artifactInputs } : {}),
+  });
 
   return <section className="threads-generation" aria-label={t("threads.runWorkflow")}>
     <h3>{runLabel}</h3>
@@ -66,6 +88,18 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
       </select>
       <p className="threads-hint">{t("threads.cqRunRecipeHint")}</p>
     </div>}
+    {!!requiredAliases.length && <div className="threads-cq-generation-choice">
+      <h4>{t("threads.savedInputs")}</h4>
+      {requiredAliases.map(([alias, kind]) => <SavedArtifactPicker key={`${thread._id}:${recipeIdentity}:${alias}`}
+        api={api} thread={thread} alias={alias} kind={kind} busy={busy}
+        value={selectedArtifacts[alias] ?? null}
+        onChange={candidate => setSelectedArtifacts(previous => {
+          const next = { ...previous };
+          if (candidate) next[alias] = candidate;
+          else delete next[alias];
+          return next;
+        })} />)}
+    </div>}
     <fieldset className="threads-source-selection"><legend>{t("threads.modelSources")}</legend>
       {linkedIds.map(id => <label key={id}><input className={FORM_CONTROL_CLASS} type="checkbox" checked={selectedIds.includes(id)}
         onChange={() => toggle(id)} disabled={busy} /> {id}</label>)}
@@ -75,20 +109,13 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
         {t(`threads.modelReason.${reason}`, { defaultValue: reason })}</li>)}</ul>}</div> : <>
       <WorkflowPreparation api={api} useCase="ontology" ownerId={ownerId} selectId="threads-model-design" busy={busy}
         buttonLabel={runLabel}
-        disabled={workflow.pending || needsCorrection || !latestMessage || !selectedIds.length}
+        disabled={workflow.pending || needsCorrection || missingArtifact || !latestMessage || !selectedIds.length ||
+          !activeRecipe}
         contextOptions={contextOptions} explicitExampleMax={workflow.explicitExampleMax}
         requestKey={JSON.stringify([thread._id, thread.revision, priorDraftId, latestMessage?.item_id, selectedIds, cqDecisionId,
-          workflow.recipe, workflow.pending, workflow.explicitExampleMax])}
-        onPreview={(selection, choice) => createThreadApi(api).modelPreview(thread._id, {
-          expected_revision: thread.revision, selection, document_ids: selectedIds, intent_item_id: latestMessage!.item_id,
-          ...(priorDraftId ? { prior_draft_item_id: priorDraftId } : {}),
-          ...(workflow.recipe ? { personal_prompt: workflow.recipe } : {}),
-          ...(choice ? { context_choice: choice } : {}),
-          ...(cqDecisionId ? { cq_decision_item_id: cqDecisionId } : {}),
-        })}
-        onRun={(selection, choice, hash) => cqDecisionId ?
-          onRun(selection, selectedIds, latestMessage!.item_id, priorDraftId, workflow.recipe, choice, hash, cqDecisionId) :
-          onRun(selection, selectedIds, latestMessage!.item_id, priorDraftId, workflow.recipe, choice, hash)} />
+          workflow.recipe, workflow.pending, workflow.explicitExampleMax, recipeIdentity, artifactInputs])}
+        onPreview={(selection, choice) => createThreadApi(api).modelPreview(thread._id, buildRequest(selection, choice))}
+        onRun={(selection, choice, hash) => onRun(buildRequest(selection, choice, hash))} />
     </>}
   </section>;
 }

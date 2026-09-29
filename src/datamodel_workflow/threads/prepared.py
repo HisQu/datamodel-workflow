@@ -59,6 +59,8 @@ def prepared_evidence_documents(prepared: PreparedWork) -> tuple[DocumentRef, ..
                 *(reference for example in examples for reference in example.evidence_documents),
                 *(prepared.inputs.selected_cqs.evidence_documents
                   if prepared.inputs.selected_cqs is not None else ()),
+                *(reference for artifact in prepared.inputs.selected_artifacts
+                  for reference in artifact.evidence_documents),
                 *(prepared.inputs.prior_proposal.evidence_documents
                   if prepared.inputs.prior_proposal is not None else ()))
     if isinstance(prepared, PreparedExtractionRun):

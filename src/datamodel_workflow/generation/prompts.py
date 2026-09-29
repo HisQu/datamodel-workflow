@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from importlib import resources
 from collections.abc import Callable, Mapping
-from typing import Literal, Self, cast
+from typing import Literal, Self, cast, get_args
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -36,6 +36,10 @@ _OWNER = re.compile(r"[A-Za-z0-9_-]{1,120}\Z")
 _SET_ID = re.compile(r"[a-z][a-z0-9_-]{0,79}\Z")
 PREPARED_CQS = "prepared.cqs"
 PREPARED_ANNOTATIONS = "prepared.annotations"
+SavedArtifactKind = Literal[
+    "cqs", "plan", "tbox", "abox", "shacl", "model", "verification", "assessment",
+]
+SAVED_ARTIFACT_KINDS = frozenset(get_args(SavedArtifactKind))
 PREPARED_INPUTS = {
     PREPARED_CQS: ("cqs", frozenset({"cq", "plan", "ai_review"}), "Selected CQ decision"),
     PREPARED_ANNOTATIONS: (
@@ -175,11 +179,16 @@ class PromptSet(BaseModel):
     based_on: PromptBasedOn | None = Field(default=None, exclude_if=lambda value: value is None)
     blocks: dict[str, str] = Field(default_factory=dict, exclude_if=lambda value: not value)
     materials: dict[str, DocumentRef] = Field(default_factory=dict, exclude_if=lambda value: not value)
+    external_inputs: dict[str, SavedArtifactKind] = Field(
+        default_factory=dict, exclude_if=lambda value: not value,
+    )
 
     @model_validator(mode="after")
     def known_sources_and_dependencies(self) -> Self:
-        if self.schema_version != 2 and (self.blocks or self.materials):
+        if self.schema_version != 2 and (self.blocks or self.materials or self.external_inputs):
             raise ValueError("prompt blocks and materials require schema version 2")
+        if any(_COMPONENT_ID.fullmatch(alias) is None for alias in self.external_inputs):
+            raise ValueError("external inputs need bounded named aliases")
         if any(_COMPONENT_ID.fullmatch(name) is None or not body.strip()
                for name, body in self.blocks.items()):
             raise ValueError("prompt blocks need named nonempty text")
@@ -201,6 +210,7 @@ class PromptSet(BaseModel):
                 _check_marker_count(source, count, self.schema_version)
         previous: set[str] = set()
         used_materials: set[str] = set()
+        used_external: set[str] = set()
         expanded_bytes = 0
         for stage in self.stages:
             if stage.review_after and self.schema_version != 2:
@@ -227,9 +237,13 @@ class PromptSet(BaseModel):
             if self.schema_version == 2 and any(
                 producer not in previous
                 and prepared_input_kind(stage.parser, port, producer) is None
+                and not (producer.startswith("external.")
+                         and producer[9:] in self.external_inputs)
                 for port, producer in stage.inputs.items()
             ):
                 raise ValueError(f"stage {stage.id} has a later or unknown input producer")
+            used_external.update(producer[9:] for producer in stage.inputs.values()
+                                 if producer.startswith("external."))
             bound_markers: set[str] = set()
             expanded = expanded_stage_messages(self, stage.id)
             expanded_bytes += sum(len(message.template.encode("utf-8")) for message in expanded)
@@ -269,6 +283,8 @@ class PromptSet(BaseModel):
             previous.add(stage.id)
         if used_materials != set(self.materials):
             raise ValueError("prompt has an unused material reference")
+        if used_external != set(self.external_inputs):
+            raise ValueError("prompt has an unused external input alias")
         return self
 
 

@@ -25,6 +25,7 @@ from .pipelines import (
     terminal_cq_stage_id, terminal_model_stage_ids,
 )
 from .prompts import parse_prompt_set
+from .saved_artifacts import bound_proposal
 from .search import SearchSession, parse_corpus_search_transcript
 from .stages.modelling import CQProposal, ModelProposal, PlanProposal, ProposedQuestion, SourceDocument
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
@@ -162,13 +163,22 @@ def selected_proposals(
     if ((output.selected_plan_stage_id is not None and output.selected_plan_stage_id != plan_id)
             or (output.selected_model_stage_id is not None and output.selected_model_stage_id != model_id)):
         raise ValueError("saved proposal selection differs from frozen recipe")
-    plan_stage = next((stage for stage in output.stages if stage.stage_id == plan_id), None)
     model_stage = next((stage for stage in output.stages if stage.stage_id == model_id), None)
-    plan = (plan_stage.proposal if plan_stage and plan_stage.report.valid
-            and isinstance(plan_stage.proposal, PlanProposal) else None)
+    plan = bound_model_plan(prepared, output)
     model = (model_stage.proposal if model_stage and model_stage.report.valid
              and isinstance(model_stage.proposal, ModelProposal) else None)
     return SelectedProposals(plan, model, model_stage)
+
+
+def bound_model_plan(
+    prepared: PreparedModellingRun, output: ModellingOutput,
+) -> PlanProposal | None:
+    """Resolve the terminal model's exact local or frozen external plan binding."""
+    plan_id, _ = terminal_model_stage_ids(prepared.prompt_yaml)
+    plan = bound_proposal(prepared.inputs.selected_artifacts, plan_id, {
+        stage.stage_id: stage.proposal for stage in output.stages if stage.report.valid
+    })
+    return plan if isinstance(plan, PlanProposal) else None
 
 
 def selected_cq_proposal(
@@ -469,6 +479,10 @@ def _cq_changes(prepared: PreparedModellingRun, result: ModellingResult) -> tupl
     selected_stage_id, proposal_type = selected
     current = next((stage.proposal for stage in result.stages
                     if stage.stage_id == selected_stage_id and isinstance(stage.proposal, proposal_type)), None)
+    if current is None:
+        saved = bound_proposal(prepared.inputs.selected_artifacts, selected_stage_id, {})
+        if isinstance(saved, proposal_type):
+            current = saved
     if current is None:
         if result.status == "proposed":
             raise ValueError("selected question proposal is absent from the result")

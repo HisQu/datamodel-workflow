@@ -109,7 +109,8 @@ async def require_draft_sources(
     """Recheck all exact evidence before promoting a saved modelling proposal."""
     references = draft_evidence_documents(prepared, output)
     if check_frozen_sources is None:
-        if prepared.inputs.corpus_search_policy is not None:
+        if (prepared.inputs.corpus_search_policy is not None
+                or prepared.inputs.selected_artifacts):
             raise CorpusReadAccessDenied("current corpus check is unavailable")
         return
     await check_frozen_sources(repository, scope, references)

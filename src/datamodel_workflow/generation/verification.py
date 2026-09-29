@@ -15,7 +15,7 @@ from .candidate import candidate_shapes, candidate_tbox
 from .context import FrozenModel
 from .modelling_checks import candidate_validation_input, current_cqs_for_proposed_abox
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
-from .stages.assessments import ArtifactRef, artifact_ref
+from .stages.assessments import ArtifactKind, ArtifactRef, artifact_ref
 
 class VerificationArtifact(FrozenModel):
     scope: Literal["abox_against_selected_tbox_shacl"] = "abox_against_selected_tbox_shacl"
@@ -52,6 +52,8 @@ def _status(report: ContractReport, applicable: bool) -> Literal[
 def verify_abox(
     tbox: TBoxProposal, abox: ABoxProposal, shacl: SHACLProposal, *,
     tbox_stage_id: str, abox_stage_id: str, shacl_stage_id: str,
+    tbox_ref: ArtifactRef | None = None, abox_ref: ArtifactRef | None = None,
+    shacl_ref: ArtifactRef | None = None,
     base: ValidationInput, target_module_path: str,
     owned_namespaces: tuple[str, ...], shape_modules: tuple[RdfInput, ...],
     target_shapes_path: str | None,
@@ -60,6 +62,24 @@ def verify_abox(
     """A computed failing report is evidence, while malformed bindings are errors."""
     if base.manifest_json is None or base.policy.require_reviewed:
         raise ValueError("draft verification needs a pinned base manifest and draft policy")
+    references: list[ArtifactRef] = []
+    bindings: tuple[tuple[str, ArtifactKind, TBoxProposal | ABoxProposal | SHACLProposal,
+                          ArtifactRef | None], ...] = (
+        (tbox_stage_id, "tbox", tbox, tbox_ref),
+        (abox_stage_id, "abox", abox, abox_ref),
+        (shacl_stage_id, "shacl", shacl, shacl_ref),
+    )
+    for producer_id, kind, payload, supplied in bindings:
+        reference = artifact_ref(
+            supplied.producer_id if supplied is not None else producer_id, kind, payload,
+            origin=supplied.origin if supplied is not None else None,
+        )
+        if supplied is not None and (
+            supplied != reference
+            or supplied.origin is None and supplied.producer_id != producer_id
+        ):
+            raise ValueError("verification reference differs from its supplied proposal")
+        references.append(reference)
     ontology = run_bounded(
         candidate_tbox, (tbox,), seconds=base.policy.max_seconds,
         label="verification TBox candidate", kwargs={
@@ -95,8 +115,6 @@ def verify_abox(
     assert candidate_tree is not None
     return VerificationArtifact(
         status=_status(report, applicable),
-        tbox=artifact_ref(tbox_stage_id, "tbox", tbox),
-        abox=artifact_ref(abox_stage_id, "abox", abox),
-        shacl=artifact_ref(shacl_stage_id, "shacl", shacl),
+        tbox=references[0], abox=references[1], shacl=references[2],
         candidate_tree_sha256=candidate_tree, contract_report=report,
     )

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../../auth/AuthContext";
 import { createApiClient } from "../../api/client";
 import { useOntologyBranch } from "../../ontologyBranch/OntologyBranchContext";
-import { createThreadApi, currentThreadFromConflict, threadErrorMessage } from "../../threads/api";
+import { createThreadApi, currentThreadFromConflict, ModelRunRequest, threadErrorMessage } from "../../threads/api";
 import { ModelDraftRef, Thread, ThreadCapabilities, ThreadTask, WorkflowContextChoice } from "../../threads/types";
 import { useThreadEvents } from "../../threads/useThreadEvents";
 import { useThreadList } from "../../threads/useThreadList";
@@ -266,18 +266,9 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
     }));
     if (success) setGeneratingSaved(false);
   };
-  const generateModel = async (selection: ModelSelection, documentIds: string[],
-    intentItemId: string, priorDraftItemId?: string, recipe?: PersonalRecipeChoice | null,
-    contextChoice?: WorkflowContextChoice, preparedSha?: string, cqDecisionItemId?: string) => {
+  const generateModel = async (request: ModelRunRequest) => {
     if (!selected) return;
-    const success = await mutate(() => threadApi.generateModel(selected._id, {
-      expected_revision: selected.revision, selection, document_ids: documentIds,
-      intent_item_id: intentItemId, ...(priorDraftItemId ? { prior_draft_item_id: priorDraftItemId } : {}),
-      ...(recipe ? { personal_prompt: recipe } : {}),
-      ...(contextChoice ? { context_choice: contextChoice } : {}),
-      ...(preparedSha ? { expected_prepared_sha256: preparedSha } : {}),
-      ...(cqDecisionItemId ? { cq_decision_item_id: cqDecisionItemId } : {}),
-    }));
+    const success = await mutate(() => threadApi.generateModel(selected._id, request));
     if (success) setGeneratingSaved(false);
   };
   const extract = async (selection: ModelSelection, documentId: string,
@@ -483,7 +474,7 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
             }}
             onStatus={async action => { await mutate(() => threadApi.changeStatus(selected._id, action, selected.revision)); }}
             onGenerateSaved={() => setGeneratingSaved(true)}
-            generationPanel={(recipe, recipePending, explicitExampleMax) => generatingSaved && (selected.task === "extraction" ? selected.status === "needs_input" :
+            generationPanel={(recipe, recipePending, explicitExampleMax, activeRecipe) => generatingSaved && (selected.task === "extraction" ? selected.status === "needs_input" :
               ["needs_input", "needs_review", "failed"].includes(selected.status)) &&
               (selected.task === "extraction" ?
               <ExtractionRunPanel key={`${selected._id}:extraction`} api={api} ownerId={userId} thread={selected} items={selectedItems}
@@ -492,7 +483,7 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
                 busy={busy} onRun={extract} /> : selected.task === "datamodel" ?
               <ModelGenerationPanel key={`${selected._id}:datamodel`} api={api} ownerId={userId} thread={selected} items={selectedItems}
                 ready={Boolean(capabilities?.datamodel_generation_ready)} reasons={capabilities?.datamodel_reasons ?? []}
-                busy={busy} workflow={{ recipe, pending: recipePending, explicitExampleMax }} contextOptions={capabilities?.context_options}
+                busy={busy} workflow={{ recipe, pending: recipePending, explicitExampleMax, activeRecipe }} contextOptions={capabilities?.context_options}
                 onRun={generateModel} /> :
               <ThreadComposer key={`${selected._id}:annotation`} api={api} ownerId={userId} documentId={null} savedThread={selected} onSave={saveIntent}
                 onGenerate={generate} busy={busy} workflow={{ recipe, pending: recipePending, explicitExampleMax }}

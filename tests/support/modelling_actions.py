@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from typing import Literal
 
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 from httpx import AsyncClient
@@ -96,11 +97,11 @@ async def saved_model_draft(
 
 async def saved_search_model_draft(
     client: AsyncClient, service: ThreadService, database, state: dict[str, object],
-    thread_id: str,
+    thread_id: str, *, search_stage: Literal["plan", "model"] = "plan",
 ):
     """Install a genuinely executed search transcript into one saved draft audit."""
     current, source = await saved_model_draft(client, service, state, thread_id)
-    prepared, output, discovered = await search_output(model=True)
+    prepared, output, discovered = await search_output(model=True, search_stage=search_stage)
     encoded = prepared.model_dump(mode="json")
     await database.thread_items.update_one(
         {"thread_id": thread_id, "item_id": current["current_attempt_id"]},
