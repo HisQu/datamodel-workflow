@@ -18,6 +18,9 @@ import StatusMessage from "../../ui/StatusMessage";
 import VersionSelector from "../../ui/VersionSelector";
 import LoadingIndicator from "../../ui/LoadingIndicator";
 import VersionBumpDialog from "../../VersionBump";
+import AnnotationLabelEditorDialog, {
+  OntologyLabelFileContent,
+} from "../AnnotationLabelEditorDialog";
 import OntologyImportDialog, {
   OntologyImportFileSelection,
 } from "../OntologyImportDialog";
@@ -92,7 +95,9 @@ export default function OntologyViewerPage({
   const [viewerLoading, setViewerLoading] = useState(false);
   const [viewerError, setViewerError] = useState<string | null>(null);
   const [ontologyImportOpen, setOntologyImportOpen] = useState(false);
+  const [labelEditorOpen, setLabelEditorOpen] = useState(false);
   const [versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
+  const [annotationLabels, setAnnotationLabels] = useState<string[] | null>(null);
   const [ontologyFiles, setOntologyFiles] = useState<OntologyImportFileSelection[]>([]);
   const [selectedViewerFileId, setSelectedViewerFileId] = useState("");
   const manifestByFilename = useMemo(
@@ -110,6 +115,13 @@ export default function OntologyViewerPage({
     !manifestError &&
     ontologyFiles.every((file) => file.known && file.ttlContent.trim()) &&
     manifestFiles.every((file) => selectedFileIds.has(file.id));
+  const labelFiles = useMemo<OntologyLabelFileContent[]>(
+    () =>
+      ontologyFiles
+        .filter((file) => file.known)
+        .map((file) => ({ id: file.id, ttl_content: file.ttlContent })),
+    [ontologyFiles]
+  );
 
   useEffect(() => {
     void reloadTags();
@@ -223,6 +235,7 @@ export default function OntologyViewerPage({
 
   const clearImportedFile = () => {
     setOntologyFiles([]);
+    setAnnotationLabels(null);
   };
 
   const handleFileRead = useCallback(
@@ -267,6 +280,9 @@ export default function OntologyViewerPage({
     if (!canPushOntologyFiles) {
       throw new Error(t("ontologyViewer.errors.ttlEmpty"));
     }
+    if (!annotationLabels?.length) {
+      throw new Error(t("annotationLabelEditor.emptySelection"));
+    }
 
     const baseVersion = latestOntologyVersion || "0.0.0";
     const nextVersion = formatVersionWithoutPrefix(
@@ -286,6 +302,7 @@ export default function OntologyViewerPage({
               ttl_content: file.ttlContent,
             })),
           ontology_identity: ontologyVersionIdentity(activeBranch, nextVersion),
+          annotation_labels: annotationLabels,
           changelog_entry: commitMessage,
           commit_prefix: `[${versionType.toUpperCase()}] `,
         }),
@@ -300,6 +317,8 @@ export default function OntologyViewerPage({
 
     VIEWER_RESPONSE_CACHE.clear();
     clearImportedFile();
+    setAnnotationLabels(null);
+    setLabelEditorOpen(false);
     setVersionBumpDialogOpen(false);
     setOntologyImportOpen(false);
     await reloadTags();
@@ -426,13 +445,35 @@ export default function OntologyViewerPage({
         onRemoveFile={(id) =>
           setOntologyFiles((previous) => previous.filter((file) => file.id !== id))
         }
-        onPushToGithub={() => setVersionBumpDialogOpen(true)}
+        onPushToGithub={() => {
+          setOntologyImportOpen(false);
+          setLabelEditorOpen(true);
+        }}
         t={t}
+      />
+
+      <AnnotationLabelEditorDialog
+        isOpen={labelEditorOpen}
+        branch={activeBranch}
+        ontologyFiles={labelFiles}
+        initialSelection={annotationLabels}
+        onClose={() => {
+          setLabelEditorOpen(false);
+          setOntologyImportOpen(true);
+        }}
+        onSubmit={(labels) => {
+          setAnnotationLabels(labels);
+          setLabelEditorOpen(false);
+          setVersionBumpDialogOpen(true);
+        }}
       />
 
       <VersionBumpDialog
         isOpen={versionBumpDialogOpen}
-        onClose={() => setVersionBumpDialogOpen(false)}
+        onClose={() => {
+          setVersionBumpDialogOpen(false);
+          setLabelEditorOpen(true);
+        }}
         onSubmit={handleOntologyVersionSubmit}
         currentVersion={latestOntologyVersion || "0.0.0"}
       />

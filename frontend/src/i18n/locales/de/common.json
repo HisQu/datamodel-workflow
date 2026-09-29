@@ -833,6 +833,21 @@
       "unknown": "Ein Fehler ist aufgetreten."
     }
   },
+  "annotationLabelEditor": {
+    "title": "Annotations-Label-Liste aktualisieren",
+    "subtitle": "Wählen Sie die Ontologieklassen für die Annotationsrichtlinien aus.",
+    "loading": "Labels aus der Ontologie werden ermittelt...",
+    "loadError": "Ontologie-Labels konnten nicht geladen werden",
+    "loadFailed": "Auswahl der Annotations-Labels fehlgeschlagen.",
+    "noOptions": "In der Ontologie wurden keine auswählbaren Klassen-Labels gefunden.",
+    "search": "Labels oder IDs durchsuchen",
+    "selectedCount": "{{count}} Labels ausgewählt",
+    "selectVisible": "Sichtbare auswählen",
+    "clearSelection": "Auswahl löschen",
+    "noMatches": "Keine Labels für diese Suche gefunden.",
+    "emptySelection": "Wählen Sie mindestens ein Label aus, um fortzufahren.",
+    "continue": "Weiter"
+  },
   "versionBump": {
     "title": "Neue Version erstellen",
     "currentVersion": "Aktuelle Version:",

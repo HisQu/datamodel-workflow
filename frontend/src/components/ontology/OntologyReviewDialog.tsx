@@ -25,6 +25,9 @@ import {
 } from "../../utils/versionUtils";
 import ConfirmDialog from "../ConfirmDialog";
 import VersionBumpDialog from "../VersionBump";
+import AnnotationLabelEditorDialog, {
+  OntologyLabelFileContent,
+} from "./AnnotationLabelEditorDialog";
 import DownloadMenu from "../ui/DownloadMenu";
 import ModalShell from "../ui/ModalShell";
 import OntologyReviewPanel from "./review/OntologyReviewPanel";
@@ -96,9 +99,22 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
   } | null>(null);
   const [conflicts, setConflicts] = useState<OntologyMergeConflict[]>([]);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [labelEditorOpen, setLabelEditorOpen] = useState(false);
   const [versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
+  const [annotationLabels, setAnnotationLabels] = useState<string[] | null>(null);
   const [pendingPublishResult, setPendingPublishResult] =
     useState<OntologyMergePrepareResponse | null>(null);
+  const mergedOntologyFiles = useMemo(
+    () =>
+      Object.entries(pendingPublishResult?.merged_ontology_files || {})
+        .filter(([, ttlContent]) => ttlContent.trim())
+        .map(([id, ttlContent]) => ({ id, ttl_content: ttlContent })),
+    [pendingPublishResult]
+  );
+  const labelFiles = useMemo<OntologyLabelFileContent[]>(
+    () => mergedOntologyFiles,
+    [mergedOntologyFiles]
+  );
   const mergePublishedRef = useRef(false);
 
   const downloadBaseName = useMemo(
@@ -139,7 +155,9 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       setReviewLoadError(null);
       setSubmitResult(null);
       setConflicts([]);
+      setLabelEditorOpen(false);
       setVersionBumpDialogOpen(false);
+      setAnnotationLabels(null);
       setPendingPublishResult(null);
       const data = await fetchMergeReviewData();
       setReviewData(data);
@@ -235,6 +253,9 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
         setConflicts([]);
         setSubmitResult(null);
         setPendingPublishResult(null);
+        setAnnotationLabels(null);
+        setLabelEditorOpen(false);
+        setVersionBumpDialogOpen(false);
         setReviewLoadError(null);
         setTboxDraft("");
         setEditingTbox(false);
@@ -310,6 +331,9 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       );
       setSubmitResult(null);
       setPendingPublishResult(null);
+      setAnnotationLabels(null);
+      setLabelEditorOpen(false);
+      setVersionBumpDialogOpen(false);
       setAboxDraft("");
       setEditingAbox(false);
     } catch (error) {
@@ -325,7 +349,11 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
 
   const handlePrepareMerge = async () => {
     if (pendingPublishResult) {
-      setVersionBumpDialogOpen(true);
+      if (annotationLabels) {
+        setVersionBumpDialogOpen(true);
+      } else {
+        setLabelEditorOpen(true);
+      }
       return;
     }
     if (
@@ -371,7 +399,8 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
       }
       setConflicts([]);
       setPendingPublishResult(response);
-      setVersionBumpDialogOpen(true);
+      setAnnotationLabels(null);
+      setLabelEditorOpen(true);
     } catch (error) {
       setSubmitResult({
         success: false,
@@ -392,11 +421,9 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     if (!pendingPublishResult) {
       throw new Error(t("ontologyReview.merge.publishMissingMergedOntology"));
     }
-    const mergedOntologyFiles = Object.entries(
-      pendingPublishResult.merged_ontology_files || {}
-    )
-      .filter(([, ttlContent]) => ttlContent.trim())
-      .map(([id, ttlContent]) => ({ id, ttl_content: ttlContent }));
+    if (!annotationLabels?.length) {
+      throw new Error(t("annotationLabelEditor.emptySelection"));
+    }
     const fallbackMergedTtl = pendingPublishResult.merged_ontology_ttl?.trim();
     if (!mergedOntologyFiles.length && !fallbackMergedTtl) {
       throw new Error(t("ontologyReview.merge.publishMissingMergedOntology"));
@@ -441,6 +468,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
           ontology_files: mergedOntologyFiles,
           ttl_content: fallbackMergedTtl,
           ontology_identity: ontologyVersionIdentity(activeBranch, nextVersion),
+          annotation_labels: annotationLabels,
           changelog_entry: commitMessage,
           commit_prefix: `[${versionType.toUpperCase()}] `,
           annotation_version: annotationVersion || null,
@@ -472,6 +500,7 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
     }
 
     mergePublishedRef.current = true;
+    setLabelEditorOpen(false);
     setVersionBumpDialogOpen(false);
     onClose();
     try {
@@ -665,6 +694,9 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
             setDecisions((previous) => ({ ...previous, [sourceIri]: decision }));
             setSubmitResult(null);
             setPendingPublishResult(null);
+            setAnnotationLabels(null);
+            setLabelEditorOpen(false);
+            setVersionBumpDialogOpen(false);
           }}
           onStartTboxEdit={handleStartTboxEdit}
           onTboxDraftChange={(value) => {
@@ -701,9 +733,25 @@ const OntologyReviewDialog: React.FC<OntologyReviewDialogProps> = ({
 
       <VersionBumpDialog
         isOpen={versionBumpDialogOpen}
-        onClose={() => setVersionBumpDialogOpen(false)}
+        onClose={() => {
+          setVersionBumpDialogOpen(false);
+          setLabelEditorOpen(true);
+        }}
         onSubmit={handlePublishMergedOntology}
         currentVersion={effectiveTargetVersion || "0.0.0"}
+      />
+
+      <AnnotationLabelEditorDialog
+        isOpen={labelEditorOpen}
+        branch={activeBranch}
+        ontologyFiles={labelFiles}
+        initialSelection={annotationLabels}
+        onClose={() => setLabelEditorOpen(false)}
+        onSubmit={(labels) => {
+          setAnnotationLabels(labels);
+          setLabelEditorOpen(false);
+          setVersionBumpDialogOpen(true);
+        }}
       />
     </>
   );

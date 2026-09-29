@@ -838,6 +838,21 @@
       "unknown": "An error occurred."
     }
   },
+  "annotationLabelEditor": {
+    "title": "Update annotation labellist",
+    "subtitle": "Choose the ontology classes available for annotation guidelines.",
+    "loading": "Extracting labels from the ontology...",
+    "loadError": "Could not load ontology labels",
+    "loadFailed": "Failed to load annotation label options.",
+    "noOptions": "No selectable class labels were found in the ontology.",
+    "search": "Search labels or identifiers",
+    "selectedCount": "{{count}} labels selected",
+    "selectVisible": "Select visible",
+    "clearSelection": "Clear selection",
+    "noMatches": "No labels match this search.",
+    "emptySelection": "Select at least one label to continue.",
+    "continue": "Continue"
+  },
   "versionBump": {
     "title": "Create new version",
     "currentVersion": "Current version:",

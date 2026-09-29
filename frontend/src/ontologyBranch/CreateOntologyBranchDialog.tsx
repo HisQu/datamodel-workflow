@@ -12,13 +12,16 @@ import {
 import OntologyImportDialog, {
   OntologyImportFileSelection,
 } from "../components/ontology/OntologyImportDialog";
+import AnnotationLabelEditorDialog, {
+  OntologyLabelFileContent,
+} from "../components/ontology/AnnotationLabelEditorDialog";
 import VersionBumpDialog from "../components/VersionBump";
 import { useOntologyBranch } from "./OntologyBranchContext";
 import { useOntologyFileManifest } from "../hooks/useOntologyFileManifest";
 import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
 import { ontologyVersionIdentity } from "../types/ontologyContracts";
 
-type Step = "details" | "ontology" | "changelog";
+type Step = "details" | "ontology" | "labels" | "changelog";
 
 interface CreateOntologyBranchDialogProps {
   isOpen: boolean;
@@ -57,6 +60,7 @@ export default function CreateOntologyBranchDialog({
   const [branchSlug, setBranchSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
   const [ontologyFiles, setOntologyFiles] = useState<OntologyImportFileSelection[]>([]);
+  const [annotationLabels, setAnnotationLabels] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const branchExists = useMemo(
@@ -80,6 +84,13 @@ export default function CreateOntologyBranchDialog({
     !manifestError &&
     ontologyFiles.every((file) => file.known && file.ttlContent.trim()) &&
     manifestFiles.every((file) => selectedFileIds.has(file.id));
+  const labelFiles = useMemo<OntologyLabelFileContent[]>(
+    () =>
+      ontologyFiles
+        .filter((file) => file.known)
+        .map((file) => ({ id: file.id, ttl_content: file.ttlContent })),
+    [ontologyFiles]
+  );
 
   const resetAndClose = () => {
     setStep("details");
@@ -87,6 +98,7 @@ export default function CreateOntologyBranchDialog({
     setBranchSlug("");
     setSlugTouched(false);
     setOntologyFiles([]);
+    setAnnotationLabels(null);
     setError(null);
     onClose();
   };
@@ -131,6 +143,10 @@ export default function CreateOntologyBranchDialog({
       setError(t("ontologyBranch.errors.ttlRequired"));
       return false;
     }
+    if (!annotationLabels?.length) {
+      setError(t("annotationLabelEditor.emptySelection"));
+      return false;
+    }
 
     try {
       setError(null);
@@ -151,6 +167,7 @@ export default function CreateOntologyBranchDialog({
             id: file.id,
             ttl_content: file.ttlContent,
           })),
+        annotation_labels: annotationLabels,
         changelog_entry: changelog,
       });
 
@@ -209,8 +226,24 @@ export default function CreateOntologyBranchDialog({
         onRemoveFile={(id) =>
           setOntologyFiles((previous) => previous.filter((file) => file.id !== id))
         }
-        onPushToGithub={() => setStep("changelog")}
+        onPushToGithub={() => setStep("labels")}
         t={t}
+      />
+    );
+  }
+
+  if (step === "labels") {
+    return (
+      <AnnotationLabelEditorDialog
+        isOpen={true}
+        branch="main"
+        ontologyFiles={labelFiles}
+        initialSelection={annotationLabels}
+        onClose={() => setStep("ontology")}
+        onSubmit={(labels) => {
+          setAnnotationLabels(labels);
+          setStep("changelog");
+        }}
       />
     );
   }
@@ -221,7 +254,7 @@ export default function CreateOntologyBranchDialog({
         <VersionBumpDialog
           isOpen={true}
           currentVersion="v0.0.0"
-          onClose={() => setStep("ontology")}
+          onClose={() => setStep("labels")}
           onSubmit={createBranch}
         />
         {error ? (
