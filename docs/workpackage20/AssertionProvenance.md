@@ -38,7 +38,7 @@ Identity binds the project, exact saved output, evidence claim and complete
 document reference. Equal local document IDs in different corpora or revisions
 cannot collapse, nor can repeated attempts reuse an earlier claim or selector.
 Reprojecting the same facts is idempotent. Existing provenance helpers continue
-to own documents, activities, people, model agents and frozen recipe associations.
+to own documents, activities, people, reported model agents and frozen recipe associations.
 
 ## Historical and producer compatibility
 
@@ -55,8 +55,41 @@ retain unverified claim entities without source selectors. One invalid claim doe
 not suppress an independently valid claim. Missing or malformed old extraction
 proposals retain their recorded event facts. This projection does not rerun today's
 prompt resolver, ontology checker or source selection, and never replaces old text
-with a current corpus revision. Modelling projection version 3 makes the extended
-mapping explicit; archived attempt bytes remain unchanged.
+with a current corpus revision. Modelling projection version 4 and the canonical
+`dmw-symbolic-provenance-v2` mapping make the current projection explicit;
+archived attempt bytes remain unchanged. A release with the older mapping remains
+readable, but new execution or acceptance requires publishing a release with the
+current mapping and preparing a new run. This also applies to already queued or
+resumed work: the worker verifies its scoped release authority before dispatch.
+Existing accepted provenance is loaded from its verified frozen bytes,
+including during export, rather than projected again with today's mapping or facts.
+
+## Reported provider facts
+
+The existing usage ledger retains one immutable receipt for each logical GTA
+adapter submission, including retries and tool corrections. It stores the
+request-content hash, requested model and the response's nullable reported model,
+response identifier and typed runtime facts. It does not copy credentials,
+request bodies, transcripts or usage into a second journal. An authorized
+thread/attempt loader reads these receipts through the connection usage owner.
+
+Each submission activity is part of the recorded attempt and uses a hashed request
+entity when that hash was recorded. Configured models are explicitly requested
+evidence. Actual model and adapter agents come only from reported response facts;
+old or unavailable facts stay unknown. Response identifiers may identify an API
+response or a native turn; they are not guaranteed HTTP request IDs. Receipt times
+record local submission/finalization observations, not provider computation times.
+Runtime metadata is the runner adapter's reported GTA/SDK/CLI identity, never the
+server's current installed version substituted into historical evidence.
+Its entity points to the runtime agent with `dcterms:subject`; `prov:value` is one
+canonical JSON literal with the reported `CompletionRuntimeFacts` fields
+(`adapter_id`, optional `gta_version`, `gta_revision`, `sdk_name`/`sdk_version`,
+`cli_name`/`cli_version`). Absent fields remain absent, and the entity identity
+binds this exact object to its submission receipt.
+
+These facts share the protected provenance path. They are not added to generation
+outputs or example prompts. Metering counts logical adapter submissions; a native
+client may perform multiple internal inferences whose reported usage is aggregate.
 
 ## Contribution retained and corrected
 

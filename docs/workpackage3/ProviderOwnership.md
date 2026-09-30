@@ -1,10 +1,13 @@
 # Provider ownership and connection contract
 
-Status: WP3 ownership boundary, updated 2026-09-25 for the bounded WP18 local prototype. This document refines the [WP3 implementation specification](../Workpackage3.md); local code under test is not provider or product-release certification.
+This document defines the [WP3 implementation specification](../Workpackage3.md)'s
+provider boundary. Current delivery and verification status belongs to the
+[completion plan](../RefactorCompletionPlan.md); a working adapter alone is not
+product-release certification.
 
 ## One completion boundary
 
-GTA exposes one versioned, asynchronous completion contract for all providers. A request carries **separate explicit fields** for `provider`, the provider's exact `model`, and `connection_mode` (`api`, `mock`, or, later, `local`). Whether an API key belongs to the installation or an individual is DMW connection policy, not a different GTA transport. The request also carries the full ordered conversation, tool specifications, generation settings and an optional opaque resume cursor. Deadline/retry policy belongs to the completion service; narrowly scoped API credentials are passed separately and excluded from the serialized request. A model alias is display/catalogue data; neither a prefix nor a parsed alias selects a provider, billing party, credential, or local execution path. Validate the tuple against capabilities before dispatch and fail with a typed unsupported/invalid request error.
+GTA exposes one versioned, asynchronous completion contract for all providers. A request carries **separate explicit fields** for `provider`, the provider's exact `model`, and `connection_mode` (`api`, `mock`, or `local`). Whether an API key belongs to the installation or an individual is DMW connection policy, not a different GTA transport. The request also carries the full ordered conversation, tool specifications, generation settings and an optional opaque resume cursor. Deadline/retry policy belongs to the completion service; narrowly scoped API credentials are passed separately and excluded from the serialized request. A model alias is display/catalogue data; neither a prefix nor a parsed alias selects a provider, billing party, credential, or local execution path. Validate the tuple against capabilities before dispatch and fail with a typed unsupported/invalid request error.
 
 The result/event contract represents text, native or emulated tool calls, finish reason, typed failure, usage, provider-reported model, provider request identifier, and an optional new opaque cursor. GTA alone translates provider SDK/CLI wire formats. Streaming, if added, uses the same terminal result and canonical event vocabulary; it must not create a second completion engine. DMW always supplies the complete transcript. GTA may resume or send a delta only after validating the cursor's provider, model, connection and conversation continuity; if that is impossible, it starts from the complete transcript. A cursor is an optimization, never the only copy of conversation state. CLI-native session files stay on the runner's machine.
 
@@ -12,11 +15,34 @@ The result/event contract represents text, native or emulated tool calls, finish
 |---|---|
 | Provider HTTP/CLI adapters, exact model capabilities, auth-status probe, provider-native session and tool format, token estimate, bounded transport retry/concurrency, normalized errors and usage/limits | GTA |
 | Project policy, user's selected connection and model, billing/fallback consent, thread/queue/review state, full transcript, persisted opaque cursor, provenance and FAIR metadata | DMW |
-| Device pairing, outbound transport, dispatch/cancel/heartbeat/result delivery, local process environment and local provider credential/session storage | Local runner under WP18 |
+| Device pairing, outbound transport, dispatch/cancel/heartbeat/result delivery and explicit local profile selection | Local runner under WP18 |
+| Provider-specific process environment and capability restrictions | GTA local adapter |
+| Local provider credentials and native session files | Official provider client on the user's machine |
 
 DMW resolves authorization and the selected connection before calling GTA. GTA accepts explicit credentials per API call and never changes process-wide environment for individual users or loads `.env` in library code. DMW stores personal API keys as encrypted secrets under WP17; provider SDKs never enter DMW stage code. The runner must not relay local login tokens, API keys, or provider session files to the server. Provider auth status is observed and normalized by GTA; DMW persists and displays only the state and permitted recovery action. GTA retries transient transport errors with a bound. DMW may reschedule an exhausted rate-limited job, but never nests a second immediate provider retry loop. A lost runner connection is uncertain execution, not proof that a billable call stopped.
 
 Usage and provenance are nullable facts with source and time, not inferred zeros. Preserve provider-reported input/output/cached tokens, quota and monetary cost when exposed, plus whether each value is reported, estimated or unknown. `unknown` cost, quota, tool support or authentication is distinct from `0`, unlimited, `false` and signed out. DMW records the exact requested provider/model/connection, actual provider-reported model when available, adapter and provider SDK/CLI versions, request ID, timestamps, usage source, and prompt/transcript and source-document/tool versions needed to reproduce or assess an annotation. DMW owns FAIR/provenance records; GTA supplies provider facts without ontology knowledge. Do not invent provider metadata a response lacks.
+
+## Output limits and accounting
+
+The provider owns its account limits and native execution. GTA declares whether
+its connection can enforce a requested output-token ceiling. A configured numeric
+`max_output_tokens` remains a requirement; unsupported connections cannot silently
+drop it. Explicit `max_output_tokens: null` leaves output limits with the provider.
+This does not mean unlimited provider quota or free usage.
+
+DMW owns the workflow allowance. A newly prepared provider-managed run freezes a
+positive `estimated_output_tokens` for reservations; that accounting field is not
+sent to GTA as a pretend provider limit. Existing numeric connection/project
+policies continue to require a hard ceiling. Allowing provider-managed output
+requires an explicit nullable ceiling in those policies, while their call and
+estimated-token allowances remain active. Unknown outcomes retain their charge.
+
+One metered call is one logical GTA adapter submission. A native harness may
+perform multiple internal inferences; reported usage must cover the whole turn
+when available. DMW's request count therefore cannot promise a cap on those
+internal inferences. Neither an estimate nor a deadline guarantees a monetary
+ceiling or reverses work already submitted to the provider.
 
 ## Delivery sequence and gates
 

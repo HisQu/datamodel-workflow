@@ -10,7 +10,8 @@ from datamodel_workflow.errors import ResourceNotFound
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction
-from datamodel_workflow.extraction.release import ExtractionReleaseRef
+from datamodel_workflow.extraction.release import ExtractionReleaseRef, ProvenanceMapping
+from datamodel_workflow.provenance import PROVENANCE_SERIALIZER_SHA256, PROVENANCE_SERIALIZER_VERSION, PROVENANCE_TERM_ROLES
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.routes.extraction_acceptance import create_extraction_acceptance_router
 from datamodel_workflow.threads.acceptance import AcceptanceService
@@ -55,7 +56,9 @@ async def _api(database, monkeypatch):
     async def release_get(_self, scope, release_sha256, *, branch):
         assert scope.project_id == owner.project_id and scope.owner_id == owner.owner_id
         assert release_sha256 == reference.release_sha256 and branch == "main"
-        return SimpleNamespace(candidate=candidate)
+        return SimpleNamespace(candidate=candidate, mapping=ProvenanceMapping(
+            revision="synthetic-current-mapping", serializer=PROVENANCE_SERIALIZER_VERSION,
+            serializer_sha256=PROVENANCE_SERIALIZER_SHA256, term_roles=PROVENANCE_TERM_ROLES))
     async def reviewed(_repository, thread_id, scope, **_kwargs):
         assert thread_id == "mine" and scope.project_id == owner.project_id
         return SimpleNamespace(thread=SimpleNamespace(branch="main"), prepared=prepared,

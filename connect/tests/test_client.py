@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import socket
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -32,6 +34,9 @@ from websockets.exceptions import ConnectionClosed, InvalidStatus
 @pytest.fixture(autouse=True)
 def no_provider_probe(monkeypatch: pytest.MonkeyPatch) -> None:
     class EmptyReporter:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+
         def current(self, now: float) -> list[dict[str, object]]:
             return []
 
@@ -79,6 +84,67 @@ def test_origin_and_backoff_contract() -> None:
     ):
         with pytest.raises(ValueError):
             server_origin(value)
+
+
+@pytest.mark.asyncio
+async def test_connection_uses_one_explicit_profile_for_probe_and_dispatch(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    app = FastAPI()
+    frames: list[dict[str, object]] = []
+    probes = []
+    invoked = []
+    native = tmp_path / "codex.exe"
+    expected = {"codex_home": tmp_path, "codex_native_executable": native}
+
+    class Reporter:
+        def __init__(self, probe) -> None:
+            probes.append(probe)
+
+        def current(self, now: float) -> list[dict[str, object]]:
+            return []
+
+        async def close(self) -> None:
+            pass
+
+    async def observe(**kwargs):
+        assert kwargs == expected
+        return []
+
+    async def execute(dispatch: Dispatch, **kwargs):
+        assert kwargs == expected
+        invoked.append(dispatch.request_id)
+        return {"version": 1, "type": "failure", "request_id": dispatch.request_id,
+                "error_code": "capability_blocked"}
+
+    monkeypatch.setattr("dmw_connect.client.ProviderReporter", Reporter)
+    monkeypatch.setattr("dmw_connect.client.probe_observations", observe)
+    monkeypatch.setattr("dmw_connect.client.run_dispatch", execute)
+    request_id = uuid4().hex
+
+    @app.websocket("/api/runners/connect")
+    async def ws_endpoint(ws: WebSocket) -> None:
+        await ws.accept()
+        frames.append(await ws.receive_json())
+        await ws.send_json({"version": 1, "type": "connected", "device_id": "device-one",
+                            "heartbeat_interval_seconds": 60, "max_completion_frame_bytes": 1_000_000})
+        frames.append(await ws.receive_json())
+        await ws.send_json({"version": 1, "type": "heartbeat_ack"})
+        await ws.send_json({"version": 1, "type": "complete", "request_id": request_id,
+                            "expires_at": (datetime.now(UTC) + timedelta(seconds=10)).isoformat(),
+                            "request": {"schema_version": 1}})
+        frames.append(await ws.receive_json())
+        await ws.close(code=1008)
+
+    async with gateway(app) as origin:
+        with pytest.raises(ConnectionClosed):
+            await asyncio.wait_for(connect_once(
+                origin, DeviceIdentity("device-one", "b" * 40),
+                options=ConnectionOptions(codex_home=tmp_path, codex_native_executable=native),
+            ), 5)
+    assert invoked == [request_id]
+    assert await probes[0]() == []
+    assert str(tmp_path) not in json.dumps(frames)
 
 
 @pytest.mark.asyncio
@@ -455,6 +521,9 @@ async def test_large_provider_catalog_reports_unknown_within_gateway_budget(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class LargeReporter:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+
         def current(self, now: float) -> list[dict[str, object]]:
             return [
                 {

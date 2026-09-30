@@ -11,6 +11,7 @@ from gta.completion import Message, estimate_tokens
 from ..content_hash import json_sha256
 from ..generation.context import PreparedRun, prepared_example_sources
 from ..generation.execution import estimated_request_tokens
+from ..generation.token_accounting import output_reservation_tokens
 from ..generation.modelling_inputs import prepared_prompt_set
 from ..generation.modelling import PreparedModellingRun, renderable_modelling_stage_messages
 from ..generation.modelling_inputs import evidence_sources
@@ -41,7 +42,8 @@ def _stage_previews(prepared: PreparedModellingRun) -> list[dict[str, Any]]:
                 tuple(stage.tools), search_policy=prepared.inputs.corpus_search_policy,
             ),
         )
-        if request_tokens + prepared.inputs.max_output_tokens > prepared.inputs.request_token_budget:
+        if request_tokens + output_reservation_tokens(prepared.inputs.max_output_tokens,
+                                                      prepared.inputs.estimated_output_tokens) > prepared.inputs.request_token_budget:
             raise InvalidRequest("prepared request exceeds estimated token budget before its first call")
         calls.setdefault(stage_id, []).append({
             "source_id": source_id, "messages": _messages(messages),

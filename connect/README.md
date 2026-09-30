@@ -3,7 +3,7 @@
 This package keeps a personal machine connected to the DMW website through an
 outbound WebSocket. It supports pairing, heartbeat, revocation and one bounded
 local completion through GTA. The optional `local` extra installs GTA's restricted
-Claude Code SDK adapter. Without it, pairing and presence work but no provider
+Claude Code SDK adapter and its verified local Codex adapter. Without it, pairing and presence work but no provider
 can execute. Signed installers and guided login are WP19 work.
 
 For a source checkout, install this small package into its own environment:
@@ -50,3 +50,44 @@ Failed or
 timed-out rechecks report no readiness and can recover on the next refresh. GTA
 owns the SDK connection, model-info and shutdown deadlines. Diagnostic failures
 from `status` use a fixed message rather than printing provider exception details.
+
+Codex uses an explicitly selected dedicated profile, separate from your normal
+Codex home. GTA requires the reviewed native Codex CLI version **0.159.2** and
+verifies its restricted, tool-free execution boundary. A discovered installation
+without that profile remains unverified. Unsupported versions, an unsafe profile,
+missing subscription authentication, or an unsuccessful probe cannot grant
+readiness. GTA declares which request settings the connection can enforce;
+the provider retains its account and native execution limits. Codex supports
+provider-managed output, selected explicitly as `max_output_tokens: null` in
+DMW, with a positive frozen estimate for DMW's usage guard. It cannot satisfy a
+numeric output-cap policy. This path is currently verified on Windows x64 only.
+
+Choose a dedicated directory and sign in using the official provider CLI in that
+profile. For example, in a separate PowerShell terminal:
+
+```powershell
+$env:CODEX_HOME = Join-Path $env:LOCALAPPDATA 'DMWConnect/Codex'
+codex login
+codex login status
+```
+
+Complete the provider's ChatGPT browser sign-in. This follows the official
+[Codex authentication instructions](https://learn.chatgpt.com/docs/auth);
+[CODEX_HOME selects Codex's state directory](https://learn.chatgpt.com/docs/config-file/config-advanced).
+Connect does not start login, read or copy authentication files, or accept provider
+credentials from the website. Keep provider authentication in the dedicated
+profile; do not copy credentials from your default home.
+
+Use that same directory for both commands:
+
+```powershell
+dmw-connect status --codex-home 'C:/Users/you/AppData/Local/DMWConnect/Codex'
+dmw-connect --server https://your-dmw-site.example run --codex-home 'C:/Users/you/AppData/Local/DMWConnect/Codex'
+```
+
+If GTA cannot resolve the native executable from the official installation, add
+`--codex-executable <absolute-path-to-native-codex.exe>` to both commands. GTA
+verifies this executable and version; this option is not a shell command. Status
+reports GTA's non-secret blocked, signed-out, or unverified reason without
+exposing profile paths. No profile is inferred from the server or copied into a
+Connect settings store.

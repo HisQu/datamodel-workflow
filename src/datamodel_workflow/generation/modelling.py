@@ -25,6 +25,7 @@ from .context import (
 from .prompts import PREPARED_ANNOTATIONS, PREPARED_CQS, PromptDefinition, PromptSource, PromptStage
 from .execution import RunBudget, StageExecution, ToolRuntime, run_stage
 from .limits import RunLimits
+from .token_accounting import output_reservation_tokens
 from .engine import (
     format_annotation_example, parse_annotation_guidelines, validate_annotation_example,
     validate_reviewed_annotation_content,
@@ -153,8 +154,11 @@ def prepare_modelling(
     if any(stage.parser == "annotation" for stage in prompt_set.stages) != bool(inputs.annotation_sources):
         raise InvalidRequest("configured annotation requires exact per-source sections and labels")
     _validate_prepared_examples(prompt_set, inputs)
+    output_reservation_tokens(inputs.max_output_tokens, inputs.estimated_output_tokens)
     # Detach mutable mappings inside third-party dataclasses from the caller.
-    frozen_inputs = ModellingInput.model_validate_json(inputs.model_dump_json())
+    frozen_inputs = ModellingInput.model_validate_json(inputs.model_dump_json()).model_copy(update={
+        "estimated_output_tokens": (inputs.estimated_output_tokens if inputs.max_output_tokens is None else None),
+    })
     workflow = ResolvedModellingWorkflow(
         prompt_sha256=utf8_sha256(prompt_yaml),
         prompt_source_sha256=json_sha256(source.model_dump(mode="json")),

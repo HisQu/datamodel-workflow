@@ -13,6 +13,7 @@ from rdflib.namespace import DCTERMS, PROV, RDF
 
 from ..assertion_provenance import RecordedAssertionArtifact, emit_assertion_provenance
 from ..content_hash import json_sha256
+from ..connections.receipts import SubmissionReceipt
 from ..generation.modelling_checkpoint import ModellingCheckpoint
 from ..generation.modelling_inputs import evidence_sources
 from ..generation.modelling_output import DurableStage, discovered_sources
@@ -24,9 +25,9 @@ from ..rdf import RdfInput, canonical_rdf_input
 from ..text_references import DocumentRef
 from ..provenance import (
     PROVENANCE_NAMESPACE as _URN, RecordedEvent,
-    activity as _activity, associate_plan, document as _document,
+    activity as _activity, document as _document,
     emit_recorded_event, entity as _entity, identity_iri as _iri,
-    model_agent as _model_agent, person as _person, persisted_at,
+    requested_model, emit_submission_receipts, person as _person, persisted_at,
 )
 from .modelling_drafts import (
     SavedModellingDraft, draft_evidence_documents, load_saved_modelling_audit,
@@ -36,7 +37,7 @@ from .repository import ThreadRepository
 from .records import ThreadItemRecord, stored_item
 
 
-PROVENANCE_PROJECTOR_VERSION = 3
+PROVENANCE_PROJECTOR_VERSION = 4
 _REVIEWS = ("model_review", "cq_review", "artifact_review")
 
 
@@ -47,6 +48,7 @@ class DraftProvenance:
     reviews: tuple[ThreadItemRecord, ...]
     stage_reviews: tuple[ThreadItemRecord, ...]
     acceptances: tuple[ThreadItemRecord, ...]
+    submissions: tuple[SubmissionReceipt, ...] = ()
 
 
 def _human_edit(item: ThreadItemRecord) -> HumanModelEdit | None:
@@ -101,7 +103,8 @@ async def load_draft_provenance(
     checkpoints = await _recorded_checkpoints(repository, drafts[-1])
 
     reviews, stage_reviews, acceptances = await _recorded_reviews(repository, scope, drafts, checkpoints)
-    return DraftProvenance(tuple(drafts), checkpoints, reviews, stage_reviews, acceptances)
+    submissions = await repository.submission_receipts(thread_id, scope, drafts[-1].attempt.item_id)
+    return DraftProvenance(tuple(drafts), checkpoints, reviews, stage_reviews, acceptances, submissions)
 
 
 async def _recorded_reviews(
@@ -380,10 +383,11 @@ def _stages(
             if summary is not None and (
                 summary.provider, summary.model
             ) == (saved.prepared.inputs.selection.provider, saved.prepared.inputs.selection.model):
-                agent = _model_agent(graph, project_id, summary.provider, summary.model)
+                requested = requested_model(graph, project_id, summary.provider, summary.model)
                 plan = _recipe_plan(graph, project_id, saved)
-                associate_plan(graph, project_id, activity, agent, plan)
-                associate_plan(graph, project_id, attempt, agent, plan)
+                for action in (activity, attempt):
+                    graph.add((action, PROV.used, requested))
+                    graph.add((action, PROV.used, plan))
         _attach_checkpoint(
             graph, project_id, artifact, outcome,
             (attempt_id, outcome.stage_id, outcome.source_id), checkpoints, matched,
@@ -444,6 +448,9 @@ def draft_provenance_graph(history: DraftProvenance) -> Graph:
                         draft_entities[saved.draft.item_id], checkpoints, matched)
         if matched != {item.item_id for item in history.checkpoints}:
             raise IntegrityViolation("checkpoint has no matching saved original stage")
+        for attempt_id, attempt in attempts.items():
+            emit_submission_receipts(graph, project_id, attempt,
+                tuple(receipt for receipt in history.submissions if receipt.attempt_id == attempt_id))
         for item in (*history.reviews, *history.stage_reviews):
             _review(graph, project_id, item, draft_entities)
         for item in history.acceptances:

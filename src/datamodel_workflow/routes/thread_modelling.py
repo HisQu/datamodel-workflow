@@ -16,6 +16,7 @@ from ..datamodel_snapshots.builder import SnapshotBuildError
 from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
 from ..datamodel_snapshots.source import SnapshotSourceError
 from ..generation.context import CompletionSelection, WorkflowContextChoice
+from ..generation.limits import OutputChoice
 from ..generation.modelling import PreparedModellingRun, SelectedCQs
 from ..generation.prompts import PersonalPromptChoice
 from ..text_references import ReferenceId
@@ -48,11 +49,13 @@ class PrepareModel(Protocol):
         context_choice: WorkflowContextChoice | None = None,
         selected_cqs: SelectedCQs | None = None,
         artifact_inputs: dict[str, SavedArtifactSelector] | None = None,
+        output_choice: OutputChoice | None = None,
     ) -> PreparedModellingRun: ...
 
 
 class RunModel(RevisionRequest):
     selection: CompletionSelection
+    output_choice: OutputChoice | None = None
     document_ids: list[ReferenceId] = Field(min_length=1, max_length=20)
     intent_item_id: str = Field(min_length=1, max_length=120)
     prior_draft_item_id: str | None = Field(default=None, min_length=1, max_length=120)
@@ -152,6 +155,8 @@ def create_modelling_router(
                    if body.context_choice is not None else {})
         if body.artifact_inputs:
             options["artifact_inputs"] = body.artifact_inputs
+        if body.output_choice is not None:
+            options["output_choice"] = body.output_choice
         base = await prepare(
             document_ids=tuple(body.document_ids), intent=turn.intent, branch=thread.branch,
             selection=body.selection, scope=owner, personal_prompt=body.personal_prompt,

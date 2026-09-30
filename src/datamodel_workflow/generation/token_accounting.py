@@ -2,6 +2,7 @@
 from __future__ import annotations
 import json
 from gta.completion import Message, ToolDefinition, estimate_tokens
+from ..errors import InvalidRequest
 
 def estimated_request_tokens(
     messages: tuple[Message, ...], definitions: tuple[ToolDefinition, ...] = (),
@@ -17,9 +18,17 @@ def estimated_request_tokens(
     return estimate_tokens(budget_messages).tokens
 
 
+def output_reservation_tokens(max_output_tokens: int | None, estimated_output_tokens: int | None) -> int:
+    """A provider ceiling or an explicitly frozen estimate; never invent missing history."""
+    value = max_output_tokens if max_output_tokens is not None else estimated_output_tokens
+    if type(value) is not int or value <= 0:
+        raise InvalidRequest("Prepare this uncapped run again with a positive output token estimate.")
+    return value
+
+
 def reserved_request_tokens(
     messages: tuple[Message, ...], definitions: tuple[ToolDefinition, ...],
-    max_output_tokens: int | None,
+    max_output_tokens: int | None, *, estimated_output_tokens: int | None = None,
 ) -> int:
     """One provider reservation, shared by live execution and checkpoint audit."""
-    return estimated_request_tokens(messages, definitions) + (max_output_tokens or 0)
+    return estimated_request_tokens(messages, definitions) + output_reservation_tokens(max_output_tokens, estimated_output_tokens)

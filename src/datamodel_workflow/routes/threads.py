@@ -343,6 +343,7 @@ def create_thread_router(
         prepared = await prepare(StartAnnotation(
             thread_id=thread_id, document_id=body.target_document_id,
             branch=thread.branch, intent=intent, selection=body.selection,
+            output_choice=body.output_choice,
             personal_prompt=body.personal_prompt, context_choice=body.context_choice,
             lane=thread.lane,
         ), owner)

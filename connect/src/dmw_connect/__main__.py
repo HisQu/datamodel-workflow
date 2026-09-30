@@ -8,6 +8,8 @@ import getpass
 import json
 import logging
 import sys
+from functools import partial
+from pathlib import Path
 
 from .client import ConnectionOptions, RevokedError, exchange_code, serve, server_origin
 from .credentials import forget, load, require_store, save
@@ -35,12 +37,21 @@ def main() -> int:
     status = subcommands.add_parser("status", help="Recheck local provider observations without pairing")
     status.add_argument("--probe-timeout-seconds", type=float, default=DEFAULT_PROBE_TIMEOUT_SECONDS,
                         help="Local recheck deadline; bounded SDK cleanup may follow")
+    for command in (run, status):
+        command.add_argument("--codex-home", type=Path,
+                             help="Dedicated provider-owned Codex profile directory")
+        command.add_argument("--codex-executable", type=Path,
+                             help="Native Codex executable verified by GTA")
     args = parser.parse_args()
     if args.command != "status" and not args.server:
         parser.error("--server is required for pair, run and forget")
     try:
         if args.command == "status":
-            observations = asyncio.run(bounded_probe(probe_observations, timeout_seconds=args.probe_timeout_seconds))
+            observations = asyncio.run(bounded_probe(partial(
+                probe_observations,
+                codex_home=args.codex_home,
+                codex_native_executable=args.codex_executable,
+            ), timeout_seconds=args.probe_timeout_seconds))
             print(json.dumps({"reported_providers": observations}, allow_nan=False))
             return 0
         origin = server_origin(args.server)
@@ -61,6 +72,8 @@ def main() -> int:
                     stored_identity,
                     options=ConnectionOptions(
                         maximum_frame_bytes=args.max_frame_bytes,
+                        codex_home=args.codex_home,
+                        codex_native_executable=args.codex_executable,
                     ),
                 )
             )

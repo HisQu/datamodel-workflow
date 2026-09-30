@@ -50,6 +50,7 @@ from ..generation.context import (
     WorkflowContextChoice,
 )
 from ..generation.examples import ExampleSelection
+from ..generation.limits import resolve_output_choice
 from ..generation.engine import (
     parse_annotation_guidelines, prepare_annotation, run_annotation,
     validate_annotation_example,
@@ -224,6 +225,9 @@ async def prepare_request(
 ) -> PreparedRun:
     """Only server-loaded documents, prompt bytes and complete configured snapshots enter a run."""
     require_selection_route(body.selection, settings.project.connection_policy)
+    output = resolve_output_choice(body.output_choice,
+                                  max_output_tokens=settings.workflow.max_output_tokens,
+                                  estimated_output_tokens=settings.workflow.estimated_output_tokens)
     catalog = settings.snapshot_catalog
     prompt = settings.workflow.prompt_source
     if catalog is None:
@@ -316,7 +320,8 @@ async def prepare_request(
         context_choice=context_choice,
         request_token_budget=settings.workflow.request_token_budget,
         feedback_limit=settings.workflow.feedback_limit,
-        max_output_tokens=settings.workflow.max_output_tokens,
+        max_output_tokens=output.max_output_tokens,
+        estimated_output_tokens=output.estimated_output_tokens,
     )
     return prepare_annotation(inputs, prompt_yaml=prompt_yaml, source=prompt_source)
 
@@ -388,6 +393,9 @@ class WorkflowExecutor:
             retry = RetryPolicy()
         return MeteredAdapter(
             adapter, self.connection_usage, context.owner_id, selection.connection_id,
+            estimated_output_tokens=(prepared.inputs.estimated_output_tokens
+                                     if isinstance(prepared, PreparedModellingRun)
+                                     else prepared.estimated_output_tokens),
             context=UsageContext(project_id=context.project_id, thread_id=context.thread_id,
                                  batch_id=context.batch_id, attempt_id=context.attempt_id,
                                  batch_work=context.batch_work),

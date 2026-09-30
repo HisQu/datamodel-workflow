@@ -23,7 +23,8 @@ class ExtractionLimits(BaseModel):
     max_source_characters: int = Field(default=100_000, ge=1)
     max_intent_characters: int = Field(default=16_000, ge=1)
     feedback_limit: FeedbackLimit = 0
-    max_output_tokens: PositiveTokenCount = DEFAULT_MAX_OUTPUT_TOKENS
+    max_output_tokens: PositiveTokenCount | None = DEFAULT_MAX_OUTPUT_TOKENS
+    estimated_output_tokens: PositiveTokenCount | None = Field(default=None, exclude_if=lambda value: value is None)
     request_token_budget: PositiveTokenCount = DEFAULT_REQUEST_TOKEN_BUDGET
     max_total_provider_calls: TotalProviderCalls = 1
     max_total_estimated_tokens: TotalEstimatedTokens = 32_000
@@ -45,6 +46,7 @@ class ExtractionConfig(ExtractionLimits):
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=False)
 
+    estimated_output_tokens: PositiveTokenCount | None = DEFAULT_MAX_OUTPUT_TOKENS
     prompt_source: SourceRequest | None = None
     acceptance_policy_source: SourceRequest | None = None
     provenance_mapping_source: SourceRequest | None = None

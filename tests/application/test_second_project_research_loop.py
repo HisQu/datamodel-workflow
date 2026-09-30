@@ -77,7 +77,7 @@ PROVENANCE_ONTOLOGY = "https://engineering.example.test/provenance"
 
 
 def _configured_domain():
-    """Use WP16's installed versioned source and offline snapshot adapter pattern."""
+    """Build a versioned source and frozen snapshot for a second research domain."""
     def request(path: str) -> SourceRequest:
         return SourceRequest(REPOSITORY, "commit", COMMIT, path)
 
@@ -325,17 +325,18 @@ async def test_second_project_composes_releases_extracts_and_exports_exact_offli
     async def candidate(scope):
         return await extraction_runtime.prepare_extraction_candidate(settings, scope)
 
-    async def prepare_extract(scope, selected, document_id, intent, selection, *, mapping_recipe=None):
+    async def prepare_extract(scope, selected, document_id, intent, selection, *, mapping_recipe=None, output_choice=None):
         assert mapping_recipe is None
-        return await extraction_runtime.prepare_extraction_request(settings, scope, selected, document_id, intent, selection)
+        return await extraction_runtime.prepare_extraction_request(settings, scope, selected, document_id, intent, selection,
+                                                                  output_choice=output_choice)
 
     async def prepare_publication(selected_service, scope, operation_id, selected_branch):
         return await extraction_publication.prepare_published_extraction(settings, selected_service, scope,
             operation_id, selected_branch, check_frozen_sources=frozen_sources)
 
-    async def prepare_released(scope, release_sha256, document_id, intent, selection, *, branch):
+    async def prepare_released(scope, release_sha256, document_id, intent, selection, *, branch, output_choice=None):
         return await extraction_runtime.prepare_released_extraction_request(settings, scope, release_sha256,
-            document_id, intent, selection, branch=branch)
+            document_id, intent, selection, branch=branch, output_choice=output_choice)
 
     sink = _OfflineGraphStore()
     export_repository = ExportRepository(disposable_mongo)
@@ -564,6 +565,9 @@ async def test_second_project_composes_releases_extracts_and_exports_exact_offli
         monkeypatch.setattr(validation_identity, "CHECKER_VERSION", "future-checker")
         monkeypatch.setattr(validation_identity, "tool_versions", lambda: {
             **original_versions, "checker": "future-checker", "rdflib": "future-rdflib"})
+        def no_reprojection(*args, **kwargs):
+            raise AssertionError("accepted provenance must use its frozen bytes")
+        monkeypatch.setattr("datamodel_workflow.threads.event_provenance.thread_draft_events_input", no_reprojection)
         empty = await service.acceptance.load_accepted_extraction(owner, references[0])
         assert empty.dataset_check_sha256 == checked_identities[0]
         assert empty.abox.content == b""

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, create_autospec
 
 import pytest
 from gta.completion.errors import RateLimitedError
@@ -139,7 +139,7 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
 
 @pytest.mark.asyncio
 async def test_extraction_rate_limit_never_auto_replays_partially_spent_run() -> None:
-    async def rate_limited(_payload: dict[str, object], _owner_id: str):
+    async def rate_limited(_payload: dict[str, object], _context):
         raise RateLimitedError(retry_after=1.0)
 
     work = queued_work({"kind": "extraction"}, POLICY, now_utc())
@@ -148,13 +148,15 @@ async def test_extraction_rate_limit_never_auto_replays_partially_spent_run() ->
         thread_id="thread", project_id="test", owner_id="owner", task="extraction",
         documents=(extraction_source().document,), status="running", current_attempt_id="attempt", work=work,
     )
-    queue = SimpleNamespace(
-        fail=AsyncMock(return_value=True), defer=AsyncMock(),
-        checkpoints=AsyncMock(return_value=()),
-        repository=SimpleNamespace(get=AsyncMock(return_value=claimed)),
-    )
-    worker = ThreadWorker(queue, rate_limited, policy=POLICY)
+    queue = create_autospec(ThreadQueue, instance=True)
+    queue.fail.return_value = True
+    queue.checkpoints.return_value = ()
+    queue.repository = SimpleNamespace(get=AsyncMock(return_value=claimed))
+    execute = AsyncMock(side_effect=rate_limited)
+    worker = ThreadWorker(queue, execute, policy=POLICY)
     await worker._execute(claimed)
+    queue.require_executable_release.assert_awaited_once_with(claimed)
+    execute.assert_awaited_once()
     queue.fail.assert_awaited_once()
     assert queue.fail.await_args.args[1] == "rate_limited_model_run"
     queue.defer.assert_not_awaited()

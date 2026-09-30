@@ -17,6 +17,10 @@ from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF
 
 from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.connections.usage import ConnectionUsageService
+from datamodel_workflow.connections.usage_models import UsageContext
+from datamodel_workflow.connections.receipts import ProviderResponseFacts
+from gta.completion import CompletionRuntimeFacts
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.generation.context import ValidationReport
 from datamodel_workflow.generation.modelling import prepare_modelling
@@ -149,8 +153,14 @@ async def test_saved_provenance_golden_ignores_current_parser_and_resolver(
         assert attempt_id == payload["attempt"]["item_id"]
         return [_item_record(item) for item in payload["checkpoints"]]
 
+    async def submission_receipts(thread_id, scope, attempt_id):
+        assert thread_id == payload["thread"]["_id"] and scope.owner_id == "alice"
+        assert attempt_id == payload["attempt"]["item_id"]
+        return ()  # Historical records have no reported response facts.
+
     repository = SimpleNamespace(items=Items(), get=get, recover_item=recover_item,
-                                 item_for=item_for, checkpoint_items=checkpoint_items)
+                                 item_for=item_for, checkpoint_items=checkpoint_items,
+                                 submission_receipts=submission_receipts)
     history = await load_draft_provenance(
         repository, ThreadScope(project_id="rg", owner_id="alice"),
         ModellingDraftRef(model_thread_id="thread-1", draft_item_id="draft-1", draft_revision=1),
@@ -160,10 +170,10 @@ async def test_saved_provenance_golden_ignores_current_parser_and_resolver(
     assert payload == original
     graph = Graph().parse(data=actual.content, format="nt")
     assert graph.query(f"""ASK {{
-      ?attempt a <{PROV.Activity}> ; <{PROV.qualifiedAssociation}> ?association .
-      ?association a <{PROV.Association}> ; <{PROV.agent}> ?agent ; <{PROV.hadPlan}> ?plan .
-      ?agent a <{PROV.SoftwareAgent}> . ?plan a <{PROV.Plan}> .
+      ?attempt a <{PROV.Activity}> ; <{PROV.used}> ?requested .
+      ?requested a <{PROV.Entity}> ; <{DCTERMS.type}> "requested_model" .
     }}""").askAnswer is True
+    assert not list(graph.subjects(RDF.type, PROV.SoftwareAgent))
     outcomes = {str(label).split(":")[0]: entity
                 for entity in graph.subjects(RDF.type, PROV.Entity)
                 for label in graph.objects(entity, DCTERMS.identifier)
@@ -222,6 +232,58 @@ def _history() -> DraftProvenance:
               "task": "datamodel", "branch": "proposal"}
     saved = SavedModellingDraft(_thread_record(thread, (), at), _item_record(draft), _item_record(attempt), prepared, output)
     return DraftProvenance((saved,), (), (), (), ())
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_submission_facts_are_owner_attempt_scoped_without_private_content(model_http):
+    client, service, database, state = model_http
+    current, _ = await saved_model_draft(client, service, state, "receipt-model")
+    pointer = current["current_draft"]
+    draft = await database.thread_items.find_one({"thread_id": "receipt-model", "item_id": pointer["item_id"]})
+    attempt_id = draft["body"]["attempt_id"]
+    context = UsageContext(project_id="rg", thread_id="receipt-model", attempt_id=attempt_id)
+    meter = ConnectionUsageService(database)
+    reported_runtime = CompletionRuntimeFacts(adapter_id="ObservedAdapter", gta_version="0.0.test",
+        gta_revision="a" * 40, cli_name="synthetic-native", cli_version="1.test")
+    for index, owner in enumerate(("alice", "bob")):
+        await meter.reserve(owner, "installation", "test", f"receipt-{index}", 10, 20,
+            context=context, requested_model="requested-model", request_sha256=str(index) * 64)
+        assert await meter.finalize(owner, "installation", f"receipt-{index}", None,
+            response_facts=ProviderResponseFacts(provider_model="observed-model",
+                request_id=f"reported-id-{index}", runtime_facts=reported_runtime))
+    # An old receipt remains unknown; no current adapter/model/version is substituted.
+    await meter.reserve("alice", "installation", "test", "legacy-receipt", 10, 20, context=context)
+    await meter.finalize("alice", "installation", "legacy-receipt", None)
+    repository = ThreadRepository(database)
+    scope = ThreadScope(project_id="rg", owner_id="alice")
+    receipts = await repository.submission_receipts("receipt-model", scope, attempt_id)
+    assert {value.receipt_id for value in receipts} == {"receipt-0", "legacy-receipt"}
+    assert receipts[0].response_facts.runtime_facts == reported_runtime
+    assert receipts[1].response_facts is None and receipts[1].request_sha256 is None
+    from datamodel_workflow.errors import ResourceNotFound
+    with pytest.raises(ResourceNotFound):
+        await repository.submission_receipts("receipt-model", scope.model_copy(update={"owner_id": "bob"}), attempt_id)
+    with pytest.raises(ResourceNotFound):
+        await repository.submission_receipts("receipt-model", scope, "wrong-attempt")
+    path = f"/api/threads/receipt-model/drafts/{pointer['item_id']}/provenance?revision=1"
+    response = await client.get(path)
+    assert response.status_code == 200, response.text
+    text = response.json()["content"]
+    graph = Graph().parse(data=text, format="nt")
+    assert "reported-id-0" in text and "reported-id-1" not in text
+    runtime = next(graph.subjects(DCTERMS.identifier, Literal("ObservedAdapter")))
+    metadata = next(graph.subjects(DCTERMS.subject, runtime))
+    assert json.loads(str(graph.value(metadata, PROV.value))) == reported_runtime.model_dump(mode="json")
+    assert not list(graph.objects(metadata, DCTERMS.description))
+    observed = next(graph.subjects(DCTERMS.identifier, Literal("test/observed-model")))
+    assert (observed, RDF.type, PROV.SoftwareAgent) in graph
+    requested = next(graph.subjects(DCTERMS.identifier, Literal("test/requested-model")))
+    assert (requested, RDF.type, PROV.SoftwareAgent) not in graph
+    assert (requested, DCTERMS.type, Literal("requested_model")) in graph
+    assert len(list(graph.subject_objects(DCTERMS.isPartOf))) >= 2
+    assert "Alice petitioned" not in text and "dummy-secret" not in text
+    assert "response_facts" not in json.dumps(draft["body"]["content"])
 
 
 def test_failed_saved_stage_has_origin_without_invented_checkpoint_or_private_text() -> None:
@@ -430,7 +492,7 @@ async def test_owner_download_historical_source_exclusion_and_human_revision(mod
     assert {"plan", "turtle"} <= set(named)
     model_activity = next(original_graph.objects(named["turtle"], PROV.wasGeneratedBy))
     assert (model_activity, PROV.used, named["plan"]) in original_graph
-    assert len(set(original_graph.subjects(RDF.type, PROV.SoftwareAgent))) == 1
+    assert not list(original_graph.subjects(RDF.type, PROV.SoftwareAgent))
     assertion = next(original_graph.subjects(RDF.type, RDF.Statement))
     assert (assertion, RDF.subject, URIRef(EX + "p1")) in original_graph
     assert (assertion, RDF.predicate, URIRef(EX + "petitioner")) in original_graph
@@ -470,7 +532,7 @@ async def test_owner_download_historical_source_exclusion_and_human_revision(mod
     edit_activity = next(graph.objects(revisions["2"], PROV.wasGeneratedBy))
     assert (edit_activity, RDF.type, PROV.Activity) in graph
     assert (edit_activity, PROV.wasAssociatedWith, None) in graph
-    assert len(set(graph.subjects(RDF.type, PROV.SoftwareAgent))) == 1
+    assert not list(graph.subjects(RDF.type, PROV.SoftwareAgent))
     assert len(list(graph.subjects(RDF.type, OA.TextPositionSelector))) == 2
     edited_assertion = next(node for node in graph.subjects(RDF.type, RDF.Statement)
                             if (node, PROV.wasGeneratedBy, edit_activity) in graph)

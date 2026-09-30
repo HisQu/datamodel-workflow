@@ -15,6 +15,7 @@ from ..auth import get_authorized_user
 from ..corpus.config import CorpusPolicy
 from ..generation.context import AnnotationDraft, CompletionSelection, WorkflowContextChoice
 from ..generation.prompts import PersonalPromptChoice
+from ..generation.limits import OutputChoice
 from ..text_references import ReferenceId
 from ..threads.models import ModellingDraftRef, ThreadScope
 from ..threads.acceptance.service import AcceptedRevisionConflict
@@ -53,6 +54,7 @@ class StartAnnotation(RequestModel):
     branch: str = Field(default="main", min_length=1, max_length=120)
     intent: str = Field(min_length=1, max_length=16000)
     selection: CompletionSelection
+    output_choice: OutputChoice | None = None
     personal_prompt: PersonalPromptChoice | None = None
     context_choice: WorkflowContextChoice | None = None
     lane: Literal["interactive", "batch"] = "interactive"
@@ -107,6 +109,7 @@ class ReplaceDocuments(RevisionRequest):
 class RunAnnotation(RevisionRequest):
     target_document_id: str = Field(min_length=1, max_length=120)
     selection: CompletionSelection
+    output_choice: OutputChoice | None = None
     personal_prompt: PersonalPromptChoice | None = None
     context_choice: WorkflowContextChoice | None = None
     expected_prepared_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")

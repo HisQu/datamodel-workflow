@@ -42,6 +42,7 @@ def annotation_inputs(
         configuration_sha256="c" * 64,
         guidelines="### Kategorie: Names\n#### Label: Person\n#### Label: Place",
         feedback_limit=feedback_limit,
+        estimated_output_tokens=4096,
     )
 
 

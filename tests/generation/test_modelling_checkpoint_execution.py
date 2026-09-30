@@ -47,9 +47,11 @@ def _gated_recipe() -> str:
 
 
 @pytest.mark.asyncio
-async def test_plan_and_terminal_model_gates_resume_without_replay(monkeypatch) -> None:
+@pytest.mark.parametrize("cap, estimate", [(4096, None), (None, 2000)])
+async def test_plan_and_terminal_model_gates_resume_without_replay(monkeypatch, cap, estimate) -> None:
     prepared = prepare_modelling(
-        modelling_inputs(), prompt_yaml=_gated_recipe(), source=SOURCE,
+        modelling_inputs(max_output_tokens=cap, estimated_output_tokens=estimate),
+        prompt_yaml=_gated_recipe(), source=SOURCE,
     )
     leaves: list[ModellingCheckpoint] = []
     pauses: list[bool] = []

@@ -129,6 +129,7 @@ class AnnotationInput(FrozenModel):
     )
     feedback_limit: WorkflowFeedbackLimit = DEFAULT_RUN_LIMITS.feedback_limit
     max_output_tokens: PositiveTokenCount | None = None
+    estimated_output_tokens: PositiveTokenCount | None = Field(default=None, exclude_if=lambda value: value is None)
     request_token_budget: PositiveTokenCount | None = None
     temperature: float | None = None
 
@@ -210,6 +211,7 @@ class PreparedRun(FrozenModel):
     allowed_labels: tuple[str, ...]
     feedback_limit: WorkflowFeedbackLimit
     max_output_tokens: PositiveTokenCount | None
+    estimated_output_tokens: PositiveTokenCount | None = Field(default=None, exclude_if=lambda value: value is None)
     request_token_budget: PositiveTokenCount | None
     estimated_prompt_tokens: int = Field(ge=0)
     temperature: float | None

@@ -18,6 +18,7 @@ from ..datamodel_snapshots.config import SnapshotCatalog
 from ..datamodel_snapshots.models import ManifestModule, SnapshotManifest
 from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 from ..generation.context import CompletionSelection, SourceSection, WorkflowContextChoice
+from ..generation.limits import OutputChoice, resolve_output_choice
 from ..generation.engine import parse_annotation_guidelines, validate_annotation_example
 from ..generation.examples import AcceptedExampleGroup, ExampleTask, ExampleValidator, validate_cq_example, validate_model_example
 from ..generation.modelling import (
@@ -286,9 +287,13 @@ async def prepare_modelling_request(
     context_choice: WorkflowContextChoice | None = None,
     selected_cqs: SelectedCQs | None = None,
     artifact_inputs: dict[str, SavedArtifactSelector] | None = None,
+    output_choice: OutputChoice | None = None,
 ) -> PreparedModellingRun:
     """Authorize sources and freeze exact Core, prompt, and knowledge inputs."""
     require_selection_route(selection, settings.project.connection_policy)
+    output = resolve_output_choice(output_choice,
+                                  max_output_tokens=settings.workflow.max_output_tokens,
+                                  estimated_output_tokens=settings.workflow.estimated_output_tokens)
     config, catalog, knowledge_config = _modelling_configuration(
         settings, scope, context_choice, document_ids, intent, branch,
     )
@@ -408,7 +413,8 @@ async def prepare_modelling_request(
             else context_choice.interpretation_allowed
         ),
         feedback_limit=settings.workflow.feedback_limit,
-        max_output_tokens=settings.workflow.max_output_tokens,
+        max_output_tokens=output.max_output_tokens,
+        estimated_output_tokens=output.estimated_output_tokens,
         request_token_budget=settings.workflow.request_token_budget,
         max_total_provider_calls=config.max_total_provider_calls,
         max_total_estimated_tokens=config.max_total_estimated_tokens,

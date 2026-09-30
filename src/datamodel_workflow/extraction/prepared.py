@@ -13,6 +13,7 @@ from ..content_hash import json_sha256
 from ..corpus.mapping import MappingRecipe
 from ..errors import IntegrityViolation
 from ..generation.context import CompletionSelection
+from ..generation.token_accounting import output_reservation_tokens
 from ..generation.prompts import validate_followup_messages
 from ..generation.stages.modelling import SourceDocument
 from ..text_references import TextSha256
@@ -102,8 +103,10 @@ def prepare_extraction(
         return deepcopy(PreparedExtractionRun(
             candidate=candidate, source=source, intent=intent, selection=selection,
             mapping_recipe=mapping_recipe, release=release,
-            **limits.model_dump(include=set(ExtractionLimits.model_fields)),
+            **limits.model_dump(include=set(ExtractionLimits.model_fields), exclude={"estimated_output_tokens"}),
+            estimated_output_tokens=(limits.estimated_output_tokens if limits.max_output_tokens is None else None),
         ))
+    output_reservation_tokens(limits.max_output_tokens, limits.estimated_output_tokens)
     validate_followup_messages(candidate.prompt_set, feedback_limit=limits.feedback_limit)
     from .engine import render_extraction_messages
     messages = render_extraction_messages(candidate, source, intent)
@@ -112,7 +115,8 @@ def prepare_extraction(
         mapping_recipe=mapping_recipe, release=release,
         messages=messages, messages_sha256=json_sha256([message.model_dump(mode="json") for message in messages]),
         messages_input_sha256=_message_input_hash(candidate, source, intent),
-        **limits.model_dump(include=set(ExtractionLimits.model_fields)),
+        **limits.model_dump(include=set(ExtractionLimits.model_fields), exclude={"estimated_output_tokens"}),
+        estimated_output_tokens=(limits.estimated_output_tokens if limits.max_output_tokens is None else None),
     ))
 
 

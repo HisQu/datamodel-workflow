@@ -14,6 +14,7 @@ from gta.completion import (
     estimate_tokens,
 )
 
+from .token_accounting import output_reservation_tokens
 from .context import (
     AnnotationDraft,
     AnnotationInput,
@@ -227,13 +228,14 @@ def prepare_annotation(
         raise ValueError("selected datamodel context is absent from this prompt set")
     messages = tuple(Message(role=role, content=content) for role, content in rendered)
     estimate = estimate_tokens(messages).tokens
+    output_reserve = output_reservation_tokens(inputs.max_output_tokens, inputs.estimated_output_tokens)
     if (
         inputs.request_token_budget is not None
-        and estimate + (inputs.max_output_tokens or 0) > inputs.request_token_budget
+        and estimate + output_reserve > inputs.request_token_budget
     ):
         raise ValueError(
             f"estimated prompt ({estimate}) plus output reserve "
-            f"({inputs.max_output_tokens or 0}) exceeds request token budget "
+            f"({output_reserve}) exceeds request token budget "
             f"({inputs.request_token_budget}); estimate is not provider-reported"
         )
     return PreparedRun(
@@ -268,6 +270,7 @@ def prepare_annotation(
         context_choice=inputs.context_choice,
         feedback_limit=inputs.feedback_limit,
         max_output_tokens=inputs.max_output_tokens,
+        estimated_output_tokens=(inputs.estimated_output_tokens if inputs.max_output_tokens is None else None),
         request_token_budget=inputs.request_token_budget,
         estimated_prompt_tokens=estimate,
         temperature=inputs.temperature,

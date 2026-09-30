@@ -14,6 +14,7 @@ from ..extraction.candidate import ExtractionCandidate, ExtractionContract, Mapp
 from ..corpus.mapping import MappingRecipe
 from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import CompletionSelection
+from ..generation.limits import OutputChoice
 from ..text_references import ReferenceId, TextSha256
 from ..threads.extraction import (
     enqueue_extraction, extraction_intent, review_extraction,
@@ -45,6 +46,7 @@ class PrepareExtraction(Protocol):
         self, scope: ThreadScope, candidate: ExtractionContract,
         document_id: str, intent: str, selection: CompletionSelection | None,
         *, mapping_recipe: MappingRecipe | None = None,
+        output_choice: OutputChoice | None = None,
     ) -> PreparedExtractionRun: ...
 
 
@@ -52,7 +54,7 @@ class ReleasedPrepare(Protocol):
     async def __call__(
         self, scope: ThreadScope, release_sha256: str, document_id: str,
         intent: str, selection: CompletionSelection | None,
-        *, branch: str,
+        *, branch: str, output_choice: OutputChoice | None = None,
     ) -> PreparedExtractionRun: ...
 
 
@@ -61,6 +63,7 @@ class RunExtraction(RevisionRequest):
     intent_item_id: ReferenceId
     candidate_sha256: TextSha256
     selection: CompletionSelection | None = None
+    output_choice: OutputChoice | None = None
     model_draft: ModellingDraftRef | None = None
     publication_operation_id: ReferenceId | None = None
     release_sha256: TextSha256 | None = None
@@ -242,6 +245,7 @@ def create_extraction_router(
                     raise InvalidRequest("Select an unbound thread and configured reviewed release")
                 prepared = await prepare_released_run(
                     owner, body.release_sha256, body.document_id, intent, body.selection, branch=thread.branch,
+                    output_choice=body.output_choice,
                 )
             elif body.publication_operation_id is not None:
                 if thread.model_draft is not None or prepare_published is None:
@@ -251,6 +255,7 @@ def create_extraction_router(
                     owner, published.candidate, body.document_id, intent, body.selection,
                     mapping_recipe=(MappingRecipe.model_validate_json(published.recipe_source.content)
                                     if published.recipe_source is not None else None),
+                    output_choice=body.output_choice,
                 )
             else:
                 draft = bound_draft(thread, body.model_draft)
@@ -259,11 +264,13 @@ def create_extraction_router(
                     if selected.recipe_source is None or body.selection is not None:
                         raise InvalidRequest("Mapping requires its pinned recipe and no provider selection")
                     prepared = await prepare_run(owner, selected, body.document_id, intent, None,
-                        mapping_recipe=MappingRecipe.model_validate_json(selected.recipe_source.content))
+                        mapping_recipe=MappingRecipe.model_validate_json(selected.recipe_source.content),
+                        output_choice=body.output_choice)
                 else:
                     if body.selection is None:
                         raise InvalidRequest("Provider extraction requires an explicit provider selection")
-                    prepared = await prepare_run(owner, selected, body.document_id, intent, body.selection)
+                    prepared = await prepare_run(owner, selected, body.document_id, intent, body.selection,
+                                                 output_choice=body.output_choice)
             if prepared.candidate.candidate_sha256 != body.candidate_sha256:
                 raise ThreadConflict("extraction candidate changed; refresh its summary", thread)
             queued = await enqueue_extraction(

@@ -14,6 +14,7 @@ from datamodel_workflow.generation.prompts import bundled_modelling_prompt
 from datamodel_workflow.knowledge.config import KnowledgeConfig
 from datamodel_workflow.threads.prepared import prepared_run
 from datamodel_workflow.threads.run_preview import prepared_input_sha256, prepared_preview
+from tests.support.annotation_routes import WORKFLOW
 from tests.support.modelling import (
     SOURCE, model_response, modelling_inputs, plan_response, source_document,
     typed_modelling_recipe,
@@ -192,7 +193,10 @@ async def test_model_preview_guards_drift_scope_and_correction(model_http):
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_annotation_preview_is_read_only_and_its_hash_guards_run(http_workflow):
+@pytest.mark.parametrize("output_choice", [
+    None, {"max_output_tokens": None, "estimated_output_tokens": 2000},
+])
+async def test_annotation_preview_is_read_only_and_its_hash_guards_run(http_workflow, output_choice):
     client, service, db, prepared_count = http_workflow
     created = await client.post("/api/threads/intents", json={
         "thread_id": "preview-annotation", "task": "annotation", "branch": "main",
@@ -209,6 +213,8 @@ async def test_annotation_preview_is_read_only_and_its_hash_guards_run(http_work
         "target_document_id": "source-1", "selection": SELECTION,
         "context_choice": {"knowledge_mode": "full", "example_count": 0},
     }
+    if output_choice is not None:
+        body["output_choice"] = output_choice
     before = await db.thread_items.count_documents({"thread_id": "preview-annotation"})
     preview = await client.post("/api/threads/preview-annotation/annotation-preview", json=body)
     assert preview.status_code == 200, preview.text
@@ -230,12 +236,29 @@ async def test_annotation_preview_is_read_only_and_its_hash_guards_run(http_work
         **body, "context_choice": {"knowledge_mode": "ranked", "example_count": 0},
         "expected_prepared_sha256": view["prepared_input_sha256"],
     })).status_code == 409
+    if output_choice is not None:
+        changed = {**body, "output_choice": {
+            "max_output_tokens": None, "estimated_output_tokens": 3000,
+        }}
+        changed_preview = await client.post("/api/threads/preview-annotation/annotation-preview", json=changed)
+        assert changed_preview.status_code == 200, changed_preview.text
+        assert changed_preview.json()["prepared_input_sha256"] != view["prepared_input_sha256"]
+        assert (await client.post("/api/threads/preview-annotation/run", json={
+            **changed, "expected_prepared_sha256": view["prepared_input_sha256"],
+        })).status_code == 409
+        assert (await client.post("/api/threads/preview-annotation/run", json={
+            **body, "output_choice": {"max_output_tokens": None},
+        })).status_code == 422
     assert await db.thread_items.count_documents({"thread_id": "preview-annotation", "type": "attempt"}) == 0
     queued = await client.post("/api/threads/preview-annotation/run", json={
         **body, "expected_prepared_sha256": view["prepared_input_sha256"],
     })
     assert queued.status_code == 202, queued.text
     frozen = (await db.threads.find_one({"_id": "preview-annotation"}))["work"]["prepared"]
+    if output_choice is None:
+        assert frozen["max_output_tokens"] == WORKFLOW.max_output_tokens and "estimated_output_tokens" not in frozen
+    else:
+        assert frozen["max_output_tokens"] is None and frozen["estimated_output_tokens"] == 2000
     assert prepared_input_sha256(prepared_run(frozen)) == view["prepared_input_sha256"]
     assert [{"role": message["role"], "content": message["content"]}
             for message in frozen["messages"]] == view["stages"][0]["messages"]

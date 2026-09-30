@@ -12,14 +12,16 @@ from fastapi import HTTPException
 from ..application_settings import ApplicationSettings
 from ..bounded_execution import run_bounded
 from ..datamodel_snapshots.resolver import SnapshotResolver
-from ..extraction.candidate import ExtractionCandidate, ExtractionContract, prepare_candidate, prepare_mapping_candidate
+from ..extraction.candidate import ExtractionCandidate, ExtractionContract, MappingCandidate, prepare_candidate, prepare_mapping_candidate
+from ..extraction.config import ExtractionConfig, ExtractionLimits
 from ..extraction.draft_bundle import candidate_from_modelling
 from ..extraction.prepared import PreparedExtractionRun, prepare_extraction
 from ..extraction.release import release_reference
 from ..corpus.mapping import MappingRecipe
-from ..provenance import PROVENANCE_SERIALIZER_SHA256
+from ..extraction.release import require_current_provenance_mapping
 from ..errors import InvalidRequest
 from ..generation.context import CompletionSelection
+from ..generation.limits import OutputChoice, resolve_output_choice
 from ..generation.prompts import prepare_prompt, selected_prompt_source
 from ..rdf import combined_rdf_input
 from ..threads.models import ModellingDraftRef, ThreadScope
@@ -147,10 +149,22 @@ async def prepare_saved_modelling_candidate(
     )
 
 
+def _output_limits(config: ExtractionConfig, choice: OutputChoice | None, candidate: ExtractionContract) -> ExtractionLimits:
+    if choice is None and isinstance(candidate, MappingCandidate):
+        return ExtractionLimits.model_validate(config.model_dump(include=set(ExtractionLimits.model_fields)))
+    output = resolve_output_choice(choice, max_output_tokens=config.max_output_tokens,
+                                   estimated_output_tokens=config.estimated_output_tokens)
+    return ExtractionLimits.model_validate({
+        **config.model_dump(include=set(ExtractionLimits.model_fields), exclude={"estimated_output_tokens"}),
+        **output.model_dump(),
+    })
+
+
 async def prepare_extraction_request(
     settings: ApplicationSettings, scope: ThreadScope,
     candidate: ExtractionContract, document_id: str, intent: str,
     selection: CompletionSelection | None, *, mapping_recipe: MappingRecipe | None = None,
+    output_choice: OutputChoice | None = None,
 ) -> PreparedExtractionRun:
     """Bind an authorized current source revision to the exact server candidate."""
     if selection is not None:
@@ -158,16 +172,18 @@ async def prepare_extraction_request(
     config = settings.workflow.extraction
     if config is None:
         raise HTTPException(409, "Configure extraction before a draft pilot.")
+    limits = _output_limits(config, output_choice, candidate)
     document, texts = await load_thread_document(document_id, scope, settings)
     return prepare_extraction(
         candidate, source=source_document(document, texts), intent=intent,
-        selection=selection, mapping_recipe=mapping_recipe, limits=config,
+        selection=selection, mapping_recipe=mapping_recipe, limits=limits,
     )
 
 
 async def prepare_released_extraction_request(
     settings: ApplicationSettings, scope: ThreadScope, release_sha256: str,
     document_id: str, intent: str, selection: CompletionSelection | None, *, branch: str,
+    output_choice: OutputChoice | None = None,
 ) -> PreparedExtractionRun:
     """Use approved frozen bytes in the same extraction queue and source-access boundary."""
     require_selection_route(selection, settings.project.connection_policy)
@@ -180,12 +196,12 @@ async def prepare_released_extraction_request(
     release = await ExtractionReleases(service.repository.threads.database).get(
         scope, release_sha256, branch=branch,
     )
-    if release.mapping.serializer_sha256 != PROVENANCE_SERIALIZER_SHA256:
-        raise InvalidRequest("This release's provenance serializer is not supported for new execution")
+    limits = _output_limits(config, output_choice, release.candidate)
+    require_current_provenance_mapping(release)
     document, texts = await load_thread_document(document_id, scope, settings)
     recipe = (MappingRecipe.model_validate_json(release.recipe_source.content)
               if release.recipe_source is not None else None)
     return prepare_extraction(
         release.candidate, source=source_document(document, texts), intent=intent,
-        selection=selection, mapping_recipe=recipe, release=release_reference(release), limits=config,
+        selection=selection, mapping_recipe=recipe, release=release_reference(release), limits=limits,
     )

@@ -1067,6 +1067,7 @@ export interface components {
                 [key: string]: components["schemas"]["BatchMemberInputs"];
             };
             model_draft?: components["schemas"]["ModellingDraftRef"] | null;
+            output_choice?: components["schemas"]["OutputChoice"] | null;
             personal_prompt?: components["schemas"]["PersonalPromptChoice"] | null;
             /** Release Sha256 */
             release_sha256?: string | null;
@@ -1413,6 +1414,16 @@ export interface components {
             new_thread_id: string;
             /** Reason */
             reason: string;
+        };
+        /**
+         * OutputChoice
+         * @description Explicit caller output policy, independent of provider selection.
+         */
+        OutputChoice: {
+            /** Estimated Output Tokens */
+            estimated_output_tokens?: number | null;
+            /** Max Output Tokens */
+            max_output_tokens: number | null;
         };
         /** PersonalPromptChoice */
         PersonalPromptChoice: {
@@ -1795,6 +1806,7 @@ export interface components {
             expected_prepared_sha256?: string | null;
             /** Expected Revision */
             expected_revision: number;
+            output_choice?: components["schemas"]["OutputChoice"] | null;
             personal_prompt?: components["schemas"]["PersonalPromptChoice"] | null;
             selection: components["schemas"]["CompletionSelection"];
             /** Target Document Id */
@@ -1811,6 +1823,7 @@ export interface components {
             /** Intent Item Id */
             intent_item_id: string;
             model_draft?: components["schemas"]["ModellingDraftRef"] | null;
+            output_choice?: components["schemas"]["OutputChoice"] | null;
             /** Publication Operation Id */
             publication_operation_id?: string | null;
             /** Release Sha256 */
@@ -1834,6 +1847,7 @@ export interface components {
             expected_revision: number;
             /** Intent Item Id */
             intent_item_id: string;
+            output_choice?: components["schemas"]["OutputChoice"] | null;
             personal_prompt?: components["schemas"]["PersonalPromptChoice"] | null;
             /** Prior Draft Item Id */
             prior_draft_item_id?: string | null;
@@ -1969,6 +1983,7 @@ export interface components {
              * @enum {string}
              */
             lane?: "interactive" | "batch";
+            output_choice?: components["schemas"]["OutputChoice"] | null;
             personal_prompt?: components["schemas"]["PersonalPromptChoice"] | null;
             selection: components["schemas"]["CompletionSelection"];
             /** Thread Id */
@@ -1997,6 +2012,7 @@ export interface components {
                 [key: string]: components["schemas"]["BatchMemberInputs"];
             };
             model_draft?: components["schemas"]["ModellingDraftRef"] | null;
+            output_choice?: components["schemas"]["OutputChoice"] | null;
             personal_prompt?: components["schemas"]["PersonalPromptChoice"] | null;
             /** Release Sha256 */
             release_sha256?: string | null;
@@ -2070,7 +2086,7 @@ export interface components {
             /** Max Estimated Tokens */
             max_estimated_tokens: number;
             /** Max Output Tokens */
-            max_output_tokens: number;
+            max_output_tokens: number | null;
         };
         /** UsageSummary */
         UsageSummary: {

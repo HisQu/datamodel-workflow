@@ -10,6 +10,8 @@ import time
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass
+from functools import partial
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -18,7 +20,7 @@ from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidMessage, InvalidStatus
 
 from .dispatch import Dispatch, failure, parse_dispatch, run_dispatch
-from .providers import ProviderReporter
+from .providers import ProviderReporter, probe_observations
 
 _LOG = logging.getLogger("dmw_connect")
 
@@ -36,6 +38,12 @@ class ConnectionOptions:
     acknowledgement_timeout: float = 5
     maximum_reconnect_seconds: float = 30
     maximum_frame_bytes: int = 1_000_000
+    codex_home: Path | None = None
+    codex_native_executable: Path | None = None
+
+    def __post_init__(self) -> None:
+        if self.codex_native_executable is not None and self.codex_home is None:
+            raise ValueError("A Codex executable requires a dedicated Codex home")
 
 
 class RevokedError(Exception):
@@ -126,7 +134,7 @@ async def connect_once(
     identity: DeviceIdentity,
     *,
     options: ConnectionOptions | None = None,
-    executor: Callable[[Dispatch], Awaitable[dict[str, Any]]] = run_dispatch,
+    executor: Callable[[Dispatch], Awaitable[dict[str, Any]]] | None = None,
 ) -> None:
     """Authenticate, report only verified capabilities, and wait for revocation."""
     options = options or ConnectionOptions()
@@ -144,7 +152,16 @@ async def connect_once(
         or options.maximum_frame_bytes < 4096
     ):
         raise ValueError("Maximum frame budget must be at least 4096 bytes")
-    reporter = ProviderReporter()
+    executor = executor or partial(
+        run_dispatch,
+        codex_home=options.codex_home,
+        codex_native_executable=options.codex_native_executable,
+    )
+    reporter = ProviderReporter(partial(
+        probe_observations,
+        codex_home=options.codex_home,
+        codex_native_executable=options.codex_native_executable,
+    ))
     authenticated = False
     try:
         async with _NoRedirectConnect(
@@ -342,7 +359,7 @@ async def serve(
     identity: DeviceIdentity,
     *,
     options: ConnectionOptions | None = None,
-    executor: Callable[[Dispatch], Awaitable[dict[str, Any]]] = run_dispatch,
+    executor: Callable[[Dispatch], Awaitable[dict[str, Any]]] | None = None,
 ) -> None:
     """Reconnect on transport loss; policy rejection requires a fresh pairing."""
     options = options or ConnectionOptions()

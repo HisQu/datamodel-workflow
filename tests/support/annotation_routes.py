@@ -10,17 +10,19 @@ from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.errors import ResourceNotFound
 from datamodel_workflow.generation.context import AnnotationInput, SourceSection
 from datamodel_workflow.generation.engine import prepare_annotation
+from datamodel_workflow.generation.limits import resolve_output_choice
 from datamodel_workflow.generation.prompts import PromptSource, bundled_annotation_prompt
 from datamodel_workflow.projects.context import DatamodelSnapshotRef
 from datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
 from datamodel_workflow.text_references import document_reference
 from datamodel_workflow.threads.acceptance import AcceptanceService
 from datamodel_workflow.threads.models import ThreadScope
-from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.config import WorkerPolicy, WorkflowConfig
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.service import ThreadService
 
 POLICY = WorkerPolicy(poll_seconds=0.01)
+WORKFLOW = WorkflowConfig()
 SNAPSHOT = DatamodelSnapshotRef(commit_sha="a" * 40, closure_sha256="b" * 64)
 PROMPT = PromptSource(
     repository="HisQu/Prompts", commit_sha="c" * 40,
@@ -39,6 +41,10 @@ async def http_workflow(disposable_mongo):
 
     async def prepare(body: StartAnnotation, scope: ThreadScope):
         prepared_count.append(body.thread_id)
+        output = resolve_output_choice(
+            body.output_choice, max_output_tokens=WORKFLOW.max_output_tokens,
+            estimated_output_tokens=WORKFLOW.estimated_output_tokens,
+        )
         header = "😀 Abardus"
         subentry = "Roma"
         source_text = f"{header}\n{subentry}"
@@ -59,6 +65,8 @@ async def http_workflow(disposable_mongo):
             configuration_sha256="d" * 64,
             guidelines="### Kategorie: Names\n#### Label: Person\n#### Label: Place",
             feedback_limit=0,
+            max_output_tokens=output.max_output_tokens,
+            estimated_output_tokens=output.estimated_output_tokens,
         )
         return prepare_annotation(
             inputs, prompt_yaml=bundled_annotation_prompt(), source=PROMPT,

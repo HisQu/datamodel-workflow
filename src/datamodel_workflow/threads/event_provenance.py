@@ -9,10 +9,11 @@ from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict
 from rdflib import Graph, URIRef
-from rdflib.namespace import PROV
+from rdflib.namespace import PROV, RDF
 
 from ..assertion_provenance import RecordedAssertionArtifact, emit_assertion_provenance
 from ..content_hash import json_sha256, utf8_sha256
+from ..connections.receipts import SubmissionReceipt
 from ..corpus.mapping import MappingRecipe
 from ..datamodel_snapshots.models import PinnedSource, git_blob_sha
 from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
@@ -25,7 +26,8 @@ from ..generation.saved_artifacts import SavedArtifactOrigin
 from ..generation.stages.modelling import SourceDocument, parse_proposal
 from ..projects.context import DatamodelSnapshotRef
 from ..provenance import (
-    RecordedEvent, associate_plan, document, emit_recorded_event, entity, model_agent, person, software_agent,
+    RecordedEvent, associate_plan, document, emit_recorded_event, entity, requested_model,
+    emit_submission_receipts, person, software_agent,
 )
 from ..rdf import RdfInput, canonical_rdf_input
 from ..text_references import DocumentRef, TextSha256
@@ -120,6 +122,7 @@ class ThreadDraftEvents:
     drafts: tuple[ThreadItemRecord, ...]  # chosen revision, then explicit edit parents
     attempt: ThreadItemRecord
     reviews: tuple[ThreadItemRecord, ...] = ()
+    submissions: tuple[SubmissionReceipt, ...] = ()
 
 
 async def load_thread_draft_events(
@@ -159,7 +162,8 @@ async def load_thread_draft_events(
         "thread_id": thread_id, "type": "extraction_review",
         "body.draft_item_id": draft_item_id, "body.draft_revision": revision,
     }).sort("sequence", 1).to_list(length=None) if thread.task == "extraction" else []
-    return ThreadDraftEvents(thread, tuple(drafts), attempt, tuple(stored_item(row) for row in reviews))
+    submissions = await repository.submission_receipts(thread_id, scope, attempt_id)
+    return ThreadDraftEvents(thread, tuple(drafts), attempt, tuple(stored_item(row) for row in reviews), submissions)
 
 
 def _annotation_facts(history: ThreadDraftEvents) -> tuple[RecordedAnnotationRun, tuple[GenerationTurn, ...]]:
@@ -278,6 +282,7 @@ def thread_draft_events_input(history: ThreadDraftEvents) -> RdfInput:
         # not the stored interpreter's prompt_set. Do not claim a resolved plan
         # from data that the original run identity does not authenticate.
         plan = entity(graph, project_id, "recipe", producer.plan_identity, producer.recipe_sha256)
+        graph.add((plan, RDF.type, PROV.Plan))
         if producer.mapping_source is not None:
             pinned = producer.mapping_source
             graph.add((plan, PROV.wasDerivedFrom, entity(graph, project_id, "mapping-recipe-source",
@@ -306,7 +311,9 @@ def thread_draft_events_input(history: ThreadDraftEvents) -> RdfInput:
                 actor = person(graph, project_id, edit.editor_id)
             elif generated and producer.actor is not None:
                 actor = (software_agent(graph, project_id, producer.actor, producer.actor)
-                         if isinstance(producer.actor, str) else model_agent(graph, project_id, *producer.actor))
+                         if isinstance(producer.actor, str) else None)
+                if isinstance(producer.actor, tuple):
+                    inputs.append(requested_model(graph, project_id, *producer.actor))
                 inputs.append(plan)
             action = emit_recorded_event(graph, RecordedEvent(
                 kind=("annotation_draft" if history.thread.task == "annotation" else "extraction_draft")
@@ -317,6 +324,8 @@ def thread_draft_events_input(history: ThreadDraftEvents) -> RdfInput:
             ))
             if generated and actor is not None:
                 associate_plan(graph, project_id, action, actor, plan)
+            if generated:
+                emit_submission_receipts(graph, project_id, action, history.submissions)
             if history.thread.task == "extraction":
                 assert producer.extraction_source is not None
                 _extraction_assertions(graph, history, producer.extraction_source, output, action)

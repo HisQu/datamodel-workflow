@@ -12,6 +12,7 @@ from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
+from datamodel_workflow.extraction.config import ExtractionLimits
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.generation.context import (
     CompletionSelection, SourceSection, WorkflowContextChoice,
@@ -27,6 +28,7 @@ from datamodel_workflow.generation.prompts import (
     example_markers, parse_prompt_set,
 )
 from datamodel_workflow.generation.examples import AcceptedExampleGroup
+from datamodel_workflow.generation.limits import OutputChoice, resolve_output_choice
 from datamodel_workflow.generation.search import merge_evidence_sources
 from datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
 from datamodel_workflow.routes.thread_batches import create_batch_router
@@ -81,6 +83,7 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         context_choice: WorkflowContextChoice | None = None,
         selected_cqs: SelectedCQs | None = None,
         artifact_inputs: dict[str, SavedArtifactSelector] | None = None,
+        output_choice: OutputChoice | None = None,
     ) -> PreparedModellingRun:
         preparations = state["preparations"]
         assert isinstance(preparations, list)
@@ -114,6 +117,10 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
                         if selected_annotations else ""),
             **state.get("modelling_input_overrides", {}),
         )
+        if output_choice is not None:
+            output = resolve_output_choice(output_choice, max_output_tokens=inputs.max_output_tokens,
+                                           estimated_output_tokens=inputs.estimated_output_tokens)
+            inputs = inputs.model_copy(update=output.model_dump())
         source = SOURCE
         prompt_yaml = state.get("prompt_yaml") or bundled_modelling_prompt()
         if personal_prompt is not None:
@@ -184,13 +191,20 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
                                     scope="document"), model_draft=draft,
         )
 
-    async def prepare_extraction_run(scope, candidate, document_id, intent, selection):
+    async def prepare_extraction_run(
+        scope, candidate, document_id, intent, selection,
+        *, output_choice: OutputChoice | None = None,
+    ):
         sources = state["sources"]
         assert isinstance(sources, dict)
         if scope.project_id != "rg" or document_id not in sources:
             raise HTTPException(404, "source not found")
+        defaults = ExtractionLimits()
+        output = resolve_output_choice(output_choice, max_output_tokens=defaults.max_output_tokens,
+                                       estimated_output_tokens=defaults.estimated_output_tokens)
+        limits = defaults.model_copy(update=output.model_dump())
         return prepare_extraction(candidate, source=sources[document_id],
-                                  intent=intent, selection=selection)
+                                  intent=intent, selection=selection, limits=limits)
 
     async def authorized(x_test_owner: str = Header(default="alice")) -> dict[str, str]:
         return {"_id": x_test_owner}

@@ -58,3 +58,21 @@ test("revoked connections keep usage readable without offering policy changes", 
   expect(await screen.findByText("profile.connectionUsageNoPolicy")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "profile.connectionUsageEdit" })).toBeNull();
 });
+
+
+test("provider-managed cap stays null while a user changes the call allowance", async () => {
+  const managed = { ...usage, policy: { max_calls: 5, max_estimated_tokens: 10000, max_output_tokens: null } };
+  const fetchJSON = jest.fn().mockResolvedValue(managed) as FetchJSON;
+  render(<ConnectionUsagePanel ownerId="owner-a" connection={connection} api={createConnectionApi(fetchJSON)} />);
+  fireEvent.click(screen.getByRole("button", { name: "profile.connectionUsageCheck" }));
+  expect(await screen.findByText("profile.connectionUsageProviderManagedPolicy")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "profile.connectionUsageEdit" }));
+  expect((screen.getByLabelText("profile.connectionUsageField.max_output_tokens") as HTMLInputElement).value).toBe("");
+  fireEvent.change(screen.getByLabelText("profile.connectionUsageField.max_calls"), { target: { value: "6" } });
+  fireEvent.click(screen.getByRole("button", { name: "profile.connectionUsageSave" }));
+  await waitFor(() => expect((fetchJSON as jest.Mock).mock.calls.some(([, init]) => init?.method === "PUT")).toBe(true));
+  const request = (fetchJSON as jest.Mock).mock.calls.find(([, init]) => init?.method === "PUT");
+  expect(JSON.parse(request[1].body)).toEqual({
+    expected_version: 0, max_calls: 6, max_estimated_tokens: 10000, max_output_tokens: null,
+  });
+});

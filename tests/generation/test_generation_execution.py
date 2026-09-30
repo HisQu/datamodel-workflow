@@ -33,6 +33,7 @@ class Prepared:
     messages: tuple[Message, ...] = (Message(role="user", content="Explain the petition"),)
     feedback_limit: int = 1
     max_output_tokens: int | None = None
+    estimated_output_tokens: int = 1
     request_token_budget: int | None = None
     temperature: float | None = None
 
@@ -40,6 +41,7 @@ class Prepared:
     def run_limits(self) -> RunLimits:
         return RunLimits(
             feedback_limit=self.feedback_limit, max_output_tokens=self.max_output_tokens,
+            estimated_output_tokens=self.estimated_output_tokens,
             request_token_budget=self.request_token_budget,
         )
 
@@ -466,3 +468,24 @@ async def test_emulated_tool_block_is_normalized_only_by_gta() -> None:
     assert len(adapter.requests) == 2
     assert adapter.requests[0].tools == ()
     assert any(message.tool_call_id == "emulated" for message in result.transcript)
+
+
+@pytest.mark.asyncio
+async def test_unsupported_cap_rejects_before_reservation_but_pinned_managed_estimate_runs():
+    selected = CompletionSelection(provider="openai", model="codex", connection_id="device", connection_mode="local")
+    budget = RunBudget(RunLimits(max_total_provider_calls=2, max_total_estimated_tokens=10000))
+    untouched = MockAdapter([response("final")])
+    with pytest.raises(InvalidRequest) as failure:
+        await run_stage(Prepared(selection=selected, max_output_tokens=32), evaluate=evaluate,
+                        feedback=feedback, finish=FINISH_MESSAGES,
+                        service=CompletionService(untouched), run_budget=budget)
+    assert failure.value.code == "invalid_request"
+    assert untouched.requests == [] and budget.calls_used == 0
+    managed = MockAdapter([response("final")])
+    result = await run_stage(Prepared(selection=selected, estimated_output_tokens=32),
+                            evaluate=evaluate, feedback=feedback, finish=FINISH_MESSAGES,
+                            service=CompletionService(managed), run_budget=budget)
+    assert result.report.valid and len(managed.requests) == 1
+    assert managed.requests[0].max_output_tokens is None
+    assert budget.calls_used == 1
+    assert budget.estimated_tokens_used == estimated_request_tokens(Prepared().messages) + 32

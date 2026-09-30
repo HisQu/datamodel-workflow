@@ -106,12 +106,18 @@ revocation races, two keys for the same model and actual Mongo projection/cursor
 The bespoke in-memory collection fake was removed in favor of the existing
 disposable-Mongo test boundary.
 
-Each personal API adapter attempt, including GTA retries and correction calls,
-reserves one call and estimated input plus maximum output tokens before dispatch.
+Each logical GTA adapter submission, including retries and correction calls,
+reserves one call and estimated input plus its output reservation before dispatch.
+A native client can make several internal inferences for one submission; the call
+guard does not count or guarantee a ceiling on native network requests. Returned
+usage may aggregate those inferences.
 The connection aggregate and attempt receipt change in one Mongo transaction;
 concurrent attempts, replayed receipts and policy version conflicts are guarded.
 An owner can set `max_calls`, `max_estimated_tokens` and per-request
-`max_output_tokens` on an active connection. With no policy, metering continues
+`max_output_tokens` on an active connection. A numeric cap continues to require
+an enforceable requested output ceiling. An explicit null cap leaves output
+limits to the provider while retaining call and estimated-token allowances.
+With no policy, metering continues
 without imposing a new limit. Finalization replaces the token guard with actual
 input plus output tokens when both are reported; missing or failed usage remains
 charged as unknown. The profile shows calls, pending/unknown attempts and
@@ -133,6 +139,19 @@ project/thread/batch; request bodies cannot choose a cheaper accounting scope.
 Policy changes retain accumulated usage, and uncertain outcomes remain charged.
 Existing historical batch children need the bounded [batch-link migration](../scripts/migrate_batch_links.py)
 before enabling a batch allowance. The migration supports a read-only dry run.
+
+Provider-managed workflow output is explicit `max_output_tokens: null` with a
+positive `estimated_output_tokens`, selected per run or supplied by its configured
+default. Fresh preparation pins the estimate in the immutable call inputs;
+changing it changes the input identity.
+Capped runs omit the unused estimate and retain their previous serialized identity.
+Historical uncapped inputs without that evidence remain readable, but execution
+or reuse requires fresh preparation. The engine and durable ledger share the
+reservation calculation. Actual reported usage can exceed the estimate; it is
+reconciled and can deny the next submission. Unavailable usage remains unknown
+and keeps the reservation charged. This is neither a response ceiling nor a
+billing guarantee. A configured numeric cap in any charged scope still rejects a
+provider-managed submission.
 
 Owner-authenticated thread and batch `/usage` endpoints expose current policy and
 recorded totals. Project aggregates remain available to the operator service; no

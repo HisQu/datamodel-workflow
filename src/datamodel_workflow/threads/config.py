@@ -55,7 +55,8 @@ class WorkflowConfig(BaseModel):
     worker: WorkerPolicy = Field(default_factory=WorkerPolicy)
     max_batch_documents: int = Field(default=20, ge=1, le=200)
     max_source_characters: int = Field(default=100000, ge=1, le=1000000)
-    max_output_tokens: PositiveTokenCount = Field(default=DEFAULT_MAX_OUTPUT_TOKENS, le=32000)
+    max_output_tokens: PositiveTokenCount | None = Field(default=DEFAULT_MAX_OUTPUT_TOKENS, le=32000)
+    estimated_output_tokens: PositiveTokenCount = DEFAULT_MAX_OUTPUT_TOKENS
     feedback_limit: WorkflowFeedbackLimit = DEFAULT_RUN_LIMITS.feedback_limit
     context_token_budget: int = Field(default=12000, ge=256, le=128000)
     request_token_budget: PositiveTokenCount = Field(default=32768, ge=1024, le=262144)

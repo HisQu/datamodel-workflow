@@ -3,75 +3,25 @@
 from __future__ import annotations
 
 import json
-from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
 
 from datamodel_workflow.content_hash import json_sha256
-from datamodel_workflow.datamodel_snapshots.models import PinnedSource, SnapshotManifest, git_blob_sha
+from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
-from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.release import (
-    ExtractionRelease, PilotMemberEvidence, PublicationRelease, ScientificReview, release_identity,
+    ExtractionRelease, release_identity,
     release_reference, verify_release,
 )
 from datamodel_workflow.provenance import PROVENANCE_SERIALIZER_SHA256, PROVENANCE_TERM_ROLES
-from datamodel_workflow.rdf import combined_rdf_input
 from datamodel_workflow.threads.extraction_releases import ExtractionReleases
 from datamodel_workflow.threads.models import ThreadScope
-from tests.support.extraction import PROMPT, SOURCE, extraction_contract, extraction_source, provenance_schema_input
+from tests.support.extraction import extraction_source
+
+from tests.support.extraction_release import pinned_release_source, release_fixture
 
 pytest_plugins = ("tests.support.mongo",)
-
-
-def _pinned(path: str, content: bytes) -> PinnedSource:
-    return PinnedSource(repository="HisQu/test", commit_sha="b" * 40, path=path,
-                        content=content, expected_blob_sha=git_blob_sha(content))
-
-
-def release_fixture() -> ExtractionRelease:
-    base = extraction_contract()
-    assert base.manifest_json is not None and base.shapes is not None
-    schema = provenance_schema_input()
-    manifest = json.loads(base.manifest_json)
-    manifest["modules"].append({
-        "module_id": "provenance-fixture", "ontology_iri": "https://example.test/provenance-fixture",
-        "declaration_present": False, "artifacts": [],
-        "tbox": {"repository": "HisQu/dependency", "commit_sha": "c" * 40,
-                 "path": schema.path, "sha256": schema.sha256, "blob_sha": git_blob_sha(schema.content)},
-    })
-    pinned_manifest = SnapshotManifest.model_validate_json(json.dumps(manifest))
-    contract = replace(base, modules=(*base.modules, schema),
-                       manifest_json=pinned_manifest.model_dump_json().encode(),
-                       closure_sha256=pinned_manifest.closure_sha256,
-                       shapes=combined_rdf_input("@combined-shapes.nt", (base.shapes,), max_triples=10000, format="nt"),
-                       candidate_shape_modules=(base.shapes,), current_sample_expectations={})
-    candidate = prepare_candidate(prompt_source=SOURCE, prompt_text=PROMPT, contract=contract)
-    files = {item.path: item.sha256 for item in (*base.modules, base.shapes, *base.cq_catalogues.values())}
-    receipt = json.dumps({
-        "candidate_sha256": "1" * 64, "file_hashes": files,
-        "checks": {**dict.fromkeys(("syntax", "vocabulary", "shape_syntax", "shacl", "catalogue"), "passed"),
-                   "cqs": {"people": {"execution": "passed", "comparison": "passed"}}, "regressions": {}},
-    }).encode()
-    release = ExtractionRelease(
-        project_id="test", owner_id="alice", branch="main", candidate=candidate,
-        publication=PublicationRelease(operation_id="published", repository="HisQu/test", tag="1.0.0",
-                                       commit_sha="b" * 40, receipt=_pinned("publication/receipt.json", receipt)),
-        policy_source=_pinned("policy.json", json.dumps({"version": 1, "mode": "reviewed_only",
-            "review_revision": "synthetic-policy-1", "validation_scope": "corpus"}).encode()),
-        mapping_source=_pinned("mapping.json", json.dumps({"version": 1,
-            "revision": "synthetic-mapping-1", "serializer": "dmw-symbolic-provenance-v1",
-            "serializer_sha256": PROVENANCE_SERIALIZER_SHA256, "term_roles": PROVENANCE_TERM_ROLES}).encode()),
-        pilot_id="pilot", pilot_members=(PilotMemberEvidence(
-            source=extraction_source().document, thread_id="pilot-thread", attempt_id="attempt",
-            draft_item_id="draft", draft_revision=1, review_item_id="review",
-            run_input_sha256="d" * 64, output_sha256="e" * 64),),
-        review=ScientificReview(decision="approved", reviewer_id="alice", rationale="Synthetic engineering test",
-                                review_revision="synthetic-review-1"), approved_at=datetime.now(UTC),
-        release_sha256="0" * 64,
-    )
-    return release.model_copy(update={"release_sha256": release_identity(release)})
 
 
 def test_release_preserves_readonly_imports_and_distinct_commit_identity() -> None:
@@ -103,7 +53,7 @@ def test_release_rejects_published_source_and_unreviewed_fixture_checks() -> Non
         else:
             receipt["checks"]["cqs"]["people"]["comparison"] = "skipped"
         altered = release.model_copy(update={"publication": release.publication.model_copy(update={
-            "receipt": _pinned("publication/receipt.json", json.dumps(receipt).encode())})})
+            "receipt": pinned_release_source("publication/receipt.json", json.dumps(receipt).encode())})})
         altered = altered.model_copy(update={"release_sha256": release_identity(altered)})
         with pytest.raises(InvalidRequest):
             verify_release(altered)
@@ -142,6 +92,75 @@ def test_frozen_release_does_not_use_current_serializer_fingerprint(monkeypatch)
     monkeypatch.setattr("datamodel_workflow.provenance.PROVENANCE_SERIALIZER_SHA256", "f" * 64)
     verify_release(release)
     assert release_reference(release).release_sha256 == release.release_sha256
+
+
+def _historical_v1_release():
+    from datamodel_workflow.provenance import PROVENANCE_NAMESPACE
+    release = release_fixture()
+    mapping = json.loads(release.mapping_source.content)
+    mapping["serializer"] = "dmw-symbolic-provenance-v1"
+    mapping["term_roles"].pop("dcterms:subject")
+    mapping["serializer_sha256"] = json_sha256({"version": mapping["serializer"],
+        "namespace": PROVENANCE_NAMESPACE, "term_roles": mapping["term_roles"]})
+    original = json.dumps(mapping).encode()
+    archived = release.model_copy(update={"mapping_source": pinned_release_source("mapping.json", original)})
+    archived = archived.model_copy(update={"release_sha256": release_identity(archived)})
+    return archived
+
+
+def test_historical_v1_mapping_remains_readable_without_enrichment():
+    archived = _historical_v1_release()
+    encoded = archived.model_dump_json()
+    decoded = ExtractionRelease.model_validate_json(encoded)
+    verify_release(decoded)
+    assert decoded.model_dump_json() == encoded
+    assert decoded.mapping_source.content == archived.mapping_source.content
+    assert decoded.mapping.serializer_sha256 != PROVENANCE_SERIALIZER_SHA256
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+@pytest.mark.parametrize("current", [True, False])
+async def test_worker_checks_released_mapping_before_executor(disposable_mongo, current):
+    from datamodel_workflow.extraction.config import ExtractionLimits
+    from datamodel_workflow.extraction.prepared import prepare_extraction
+    from datamodel_workflow.generation.context import CompletionSelection
+    from datamodel_workflow.projects.context import DatamodelSnapshotRef
+    from datamodel_workflow.threads.config import WorkerPolicy
+    from datamodel_workflow.threads.models import Attempt, ArtifactRevision, ThreadCreate
+    from datamodel_workflow.threads.queue import ThreadQueue
+    from datamodel_workflow.threads.repository import ThreadRepository
+    from datamodel_workflow.threads.worker import ThreadWorker
+    release = release_fixture() if current else _historical_v1_release()
+    releases = ExtractionReleases(disposable_mongo)
+    await releases.collection.insert_one({"project_id": release.project_id, "owner_id": release.owner_id,
+        "branch": release.branch, "release_sha256": release.release_sha256, "envelope": release.model_dump_json()})
+    scope = ThreadScope(project_id=release.project_id, owner_id=release.owner_id)
+    assert (await releases.get(scope, release.release_sha256)).model_dump_json() == release.model_dump_json()
+    prepared = prepare_extraction(release.candidate, source=extraction_source(), intent="Synthetic extraction",
+        selection=CompletionSelection(provider="test", model="test"), limits=ExtractionLimits(),
+        release=release_reference(release))
+    repository = ThreadRepository(disposable_mongo)
+    thread = await repository.create(ThreadCreate(**scope.model_dump(), thread_id="queued-release",
+        task="extraction", branch=release.branch, documents=(prepared.source.document,), initial_message="Extract"))
+    policy = WorkerPolicy(poll_seconds=0.01)
+    queue = ThreadQueue(repository)
+    await queue.enqueue(thread.thread_id, scope, Attempt(attempt_id="queued-attempt",
+        intent_item_ids=(thread.thread_id + ":initial",), documents=(prepared.source.document,),
+        snapshot=DatamodelSnapshotRef(commit_sha="a" * 40, closure_sha256=release.candidate.contract.closure_sha256),
+        prompt=ArtifactRevision(artifact_id=release.candidate.prompt_source.path, revision=release.candidate.prompt_sha256),
+        connection_id="installation", model_id="test"), prepared.model_dump(mode="json"), thread.revision, policy=policy)
+    claimed = await queue.claim()
+    calls = []
+    async def execute(payload, context):
+        calls.append(context.attempt_id)
+        return {"synthetic_result": True}, True
+    await ThreadWorker(queue, execute, policy=policy)._execute(claimed)
+    observed = await repository.get(thread.thread_id, scope)
+    assert calls == (["queued-attempt"] if current else [])
+    assert observed.status == ("needs_review" if current else "failed")
+    if not current:
+        assert observed.require_work().last_error == "provenance_mapping_requires_republish"
 
 
 def test_fixed_provenance_contract_covers_actual_assertion_and_event_output() -> None:
@@ -189,7 +208,7 @@ def test_mapping_release_pins_recipe_origin_and_validates_every_configured_term(
             predicate_iri=str(RDFS.label), rationale="Use the fixture text"),))
 
     def mapped(value):
-        pin = _pinned("recipe.json", value.model_dump_json().encode())
+        pin = pinned_release_source("recipe.json", value.model_dump_json().encode())
         candidate = prepare_mapping_candidate(base.candidate.contract, value.sha256, recipe_source=pin)
         release = base.model_copy(update={"candidate": candidate, "recipe_source": pin})
         return release.model_copy(update={"release_sha256": release_identity(release)})

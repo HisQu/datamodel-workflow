@@ -40,7 +40,9 @@ async def _extract_once(service, response: str) -> None:
     await worker.run(stop=asyncio.Event(), until_idle=True)
 
 
-async def test_saved_cq_model_to_extraction_review_and_modelling_handoff(model_http):
+@pytest.mark.parametrize("output_choice", [None, {"max_output_tokens": None, "estimated_output_tokens": 2000}],
+                         ids=["default-output", "managed-output"])
+async def test_saved_cq_model_to_extraction_review_and_modelling_handoff(model_http, output_choice):
     client, service, database, state = model_http
     model_id = "research-model"
     original, source = await saved_model_draft(client, service, state, model_id)
@@ -66,6 +68,7 @@ async def test_saved_cq_model_to_extraction_review_and_modelling_handoff(model_h
         "document_ids": ["s1", "s2"], "intent_item_id": f"{model_id}:initial",
         "prior_draft_item_id": source["item_id"],
         "cq_decision_item_id": "choose-named-people",
+        **({"output_choice": output_choice} if output_choice is not None else {}),
     }
     preview = await client.post(f"/api/threads/{model_id}/model-preview", json=model_body)
     assert preview.status_code == 200, preview.text
@@ -76,6 +79,9 @@ async def test_saved_cq_model_to_extraction_review_and_modelling_handoff(model_h
     assert queued.status_code == 202, queued.text
     frozen = (await database.threads.find_one({"_id": model_id}))["work"]["prepared"]
     assert frozen["inputs"]["selected_cqs"]["decision_item_id"] == "choose-named-people"
+    if output_choice is not None:
+        assert frozen["inputs"]["max_output_tokens"] is None
+        assert frozen["inputs"]["estimated_output_tokens"] == output_choice["estimated_output_tokens"]
     assert prepared_input_sha256(prepared_run(frozen)) == preview.json()["prepared_input_sha256"]
     plan = json.loads(plan_response())
     plan["questions"] = [question]
@@ -135,12 +141,16 @@ async def test_saved_cq_model_to_extraction_review_and_modelling_handoff(model_h
     extract_body = {"expected_revision": started.json()["revision"],
                     "document_id": "s1", "intent_item_id": f"{extraction_id}:initial",
                     "candidate_sha256": summary.json()["candidate_sha256"],
-                    "selection": SELECTION}
+                    "selection": SELECTION,
+                    **({"output_choice": output_choice} if output_choice is not None else {})}
     queued_extraction = await client.post(f"/api/threads/{extraction_id}/extract",
                                           json=extract_body)
     assert queued_extraction.status_code == 202, queued_extraction.text
     extraction_input = (await database.threads.find_one({"_id": extraction_id}))["work"]["prepared"]
     assert extraction_input["candidate"]["model_draft"] == draft_ref
+    if output_choice is not None:
+        assert extraction_input["max_output_tokens"] is None
+        assert extraction_input["estimated_output_tokens"] == output_choice["estimated_output_tokens"]
     assert question["question"] in {
         cq["question"] for cq in extraction_input["candidate"]["contract"]["cqs"]
     }

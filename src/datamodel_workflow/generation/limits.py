@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+
+from ..errors import InvalidRequest
 
 
 FeedbackLimit = Annotated[int, Field(strict=True, ge=0, le=8)]
@@ -25,6 +27,35 @@ DEFAULT_REQUEST_TOKEN_BUDGET = 32_000
 MAX_ACCEPTED_EXAMPLES = 20
 
 
+class OutputChoice(BaseModel):
+    """Explicit caller output policy, independent of provider selection."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    max_output_tokens: PositiveTokenCount | None
+    estimated_output_tokens: PositiveTokenCount | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    @model_validator(mode="after")
+    def managed_estimate(self) -> Self:
+        if self.max_output_tokens is None and self.estimated_output_tokens is None:
+            raise ValueError("Provider-managed output requires a positive output token estimate")
+        return self
+
+
+def resolve_output_choice(
+    choice: OutputChoice | None, *, max_output_tokens: int | None,
+    estimated_output_tokens: int | None,
+) -> OutputChoice:
+    """Retain defaults on omission and freeze only the estimate used by managed output."""
+    maximum = choice.max_output_tokens if choice is not None else max_output_tokens
+    estimate = choice.estimated_output_tokens if choice is not None else estimated_output_tokens
+    try:
+        return OutputChoice(max_output_tokens=maximum,
+                            estimated_output_tokens=estimate if maximum is None else None)
+    except ValidationError as error:
+        raise InvalidRequest("Prepare provider-managed output with a positive output token estimate.") from error
+
+
 class RunLimits(BaseModel):
     """Immutable chosen values shared by provider execution and usage counters."""
 
@@ -32,6 +63,7 @@ class RunLimits(BaseModel):
 
     feedback_limit: FeedbackLimit = 1
     max_output_tokens: PositiveTokenCount | None = DEFAULT_MAX_OUTPUT_TOKENS
+    estimated_output_tokens: PositiveTokenCount | None = Field(default=None, exclude_if=lambda value: value is None)
     request_token_budget: PositiveTokenCount | None = DEFAULT_REQUEST_TOKEN_BUDGET
     max_tool_rounds: ToolRounds = 4
     max_tool_calls: ToolCalls = 12

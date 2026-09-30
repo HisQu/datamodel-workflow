@@ -16,10 +16,9 @@ from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, store
 from ..extraction.candidate import ExtractionContract, MappingCandidate
 from ..extraction.release import (
     ExtractionRelease, PilotMemberEvidence, PublicationRelease, ScientificReview,
-    release_identity, verify_release,
+    release_identity, verify_release, require_current_provenance_mapping,
 )
 from ..corpus.mapping import MappingRecipe
-from ..provenance import PROVENANCE_SERIALIZER_SHA256
 from ..validation.identity import digest
 from .extraction import load_reviewed_extraction
 from .models import ThreadScope
@@ -120,8 +119,7 @@ class ExtractionReleases:
         )
         release = release.model_copy(update={"release_sha256": release_identity(release)})
         await asyncio.to_thread(verify_release, release)
-        if release.mapping.serializer_sha256 != PROVENANCE_SERIALIZER_SHA256:
-            raise InvalidRequest("Prepare a supported provenance serializer before release approval")
+        require_current_provenance_mapping(release)
         row = {
             "_id": operation_id, "request_sha256": request_sha256,
             "release_sha256": release.release_sha256, "project_id": scope.project_id,

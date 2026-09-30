@@ -6,12 +6,13 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 MAX_BSON_INTEGER = (1 << 63) - 1
 
+
 class UsagePolicy(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
     max_calls: int = Field(ge=1, le=MAX_BSON_INTEGER, strict=True)
     max_estimated_tokens: int = Field(ge=1, le=MAX_BSON_INTEGER, strict=True)
-    max_output_tokens: int = Field(ge=1, le=MAX_BSON_INTEGER, strict=True)
+    max_output_tokens: int | None = Field(ge=1, le=MAX_BSON_INTEGER, strict=True)
 
 
 class UsagePolicyUpdate(UsagePolicy):

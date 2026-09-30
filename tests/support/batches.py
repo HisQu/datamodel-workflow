@@ -19,6 +19,8 @@ from datamodel_workflow.extraction.release import ExtractionReleaseRef
 from datamodel_workflow.errors import ResourceNotFound
 from datamodel_workflow.generation.context import AnnotationInput, SourceSection
 from datamodel_workflow.generation.engine import prepare_annotation
+from datamodel_workflow.generation.limits import resolve_output_choice
+from datamodel_workflow.extraction.config import ExtractionLimits
 from datamodel_workflow.generation.examples import AcceptedExampleGroup
 from datamodel_workflow.generation.modelling import AnnotationSourceInput, prepare_modelling
 from datamodel_workflow.generation.prompts import (
@@ -84,6 +86,8 @@ async def batch_env(disposable_mongo):
 
     async def prepare(body, owner):
         prepared_calls.append(body.document_id)
+        output = resolve_output_choice(body.output_choice, max_output_tokens=4096,
+                                       estimated_output_tokens=4096)
         text = f"Person {body.document_id}\nPlace"
         inputs = AnnotationInput(
             document=source(body.document_id), document_text=text, intent=body.intent,
@@ -92,6 +96,8 @@ async def batch_env(disposable_mongo):
             snapshot=DatamodelSnapshotRef(commit_sha="a" * 40, closure_sha256="b" * 64),
             selection=body.selection, configuration_sha256="d" * 64,
             guidelines="### Kategorie: Names\n#### Label: Person", feedback_limit=0,
+            max_output_tokens=output.max_output_tokens,
+            estimated_output_tokens=output.estimated_output_tokens,
         )
         run = prepare_annotation(inputs, prompt_yaml=bundled_annotation_prompt(),
             source=PromptSource(repository="HisQu/Prompts", commit_sha="c" * 40,
@@ -114,7 +120,7 @@ async def batch_env(disposable_mongo):
             raise CorpusReadAccessDenied("current source access denied")
 
     async def prepare_model(*, document_ids, intent, branch, selection, scope,
-                            personal_prompt, context_choice=None, selected_cqs=None):
+                            personal_prompt, context_choice=None, selected_cqs=None, output_choice=None):
         assert scope == ThreadScope(project_id="rg", owner_id="alice")
         assert len(document_ids) == 1 and selected_cqs is None
         document_id = document_ids[0]
@@ -133,6 +139,7 @@ async def batch_env(disposable_mongo):
             content["stages"][0]["messages"][0]["template"] += "\nReference: {material.bob}"
             recipe = yaml.safe_dump(content)
         prompt_set = parse_prompt_set(recipe)
+        output = resolve_output_choice(output_choice, max_output_tokens=4096, estimated_output_tokens=4096)
         markers = example_markers(prompt_set)
         inputs = modelling_inputs(
             sources=(primary,),
@@ -148,6 +155,7 @@ async def batch_env(disposable_mongo):
                 selection_reason="no_accepted_examples",
             ) for task, counts in markers.items()),
             branch=branch, intent=intent, selection=selection, context_choice=context_choice,
+            max_output_tokens=output.max_output_tokens, estimated_output_tokens=output.estimated_output_tokens,
         )
         prompt_source = MODEL_SOURCE
         if personal_prompt is not None:
@@ -163,7 +171,7 @@ async def batch_env(disposable_mongo):
         candidate_calls.append(branch)
         return candidate
 
-    async def prepare_extraction_item(owner, selected_candidate, document_id, intent, selection):
+    async def prepare_extraction_item(owner, selected_candidate, document_id, intent, selection, *, output_choice=None):
         assert owner == scope() and selected_candidate == candidate
         extraction_calls.append(document_id)
         text = f"Person {document_id}"
@@ -177,15 +185,17 @@ async def batch_env(disposable_mongo):
         )
         return prepare_extraction(
             candidate, source=item_source, intent=intent, selection=selection,
+            limits=ExtractionLimits(**resolve_output_choice(output_choice, max_output_tokens=4096,
+                                                           estimated_output_tokens=4096).model_dump()),
         )
 
-    async def prepare_released_run(owner, release_sha256, document_id, intent, selection, *, branch):
+    async def prepare_released_run(owner, release_sha256, document_id, intent, selection, *, branch, output_choice=None):
         if owner != scope() or branch != "review" or release_sha256 != release_ref.release_sha256:
             raise ResourceNotFound("release not found in requested scope")
         released_calls.append((release_sha256, document_id, branch))
-        original = await prepare_extraction_item(owner, candidate, document_id, intent, selection)
+        original = await prepare_extraction_item(owner, candidate, document_id, intent, selection, output_choice=output_choice)
         return prepare_extraction(original.candidate, source=original.source, intent=intent,
-                                  selection=selection, release=release_ref)
+                                  selection=selection, release=release_ref, limits=original)
 
     async def authorized(x_test_owner: str = Header(default="alice")):
         return {"_id": x_test_owner}

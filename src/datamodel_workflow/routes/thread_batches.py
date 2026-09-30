@@ -15,6 +15,7 @@ from ..corpus.config import CorpusPolicy
 from ..extraction.candidate import ExtractionCandidate
 from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import CompletionSelection, PreparedRun, WorkflowContextChoice
+from ..generation.limits import OutputChoice
 from ..generation.modelling import PreparedModellingRun
 from ..generation.prompts import PersonalPromptChoice
 from ..text_references import ReferenceId, TextSha256
@@ -42,6 +43,7 @@ class BatchRequest(RequestModel):
     document_ids: list[str] = Field(min_length=1)
     intent: str = Field(min_length=1, max_length=16000)
     selection: CompletionSelection | None = None
+    output_choice: OutputChoice | None = None
     personal_prompt: PersonalPromptChoice | None = None
     context_choice: WorkflowContextChoice | None = None
     model_draft: ModellingDraftRef | None = None
@@ -128,6 +130,8 @@ def create_batch_router(
             assert selection is not None
             inputs = body.member_inputs.get(document_id)
             options: dict[str, Any] = {}
+            if body.output_choice is not None:
+                options["output_choice"] = body.output_choice
             if inputs is not None and inputs.artifact_inputs:
                 options["artifact_inputs"] = inputs.artifact_inputs
             if inputs is not None and inputs.cq_decision is not None:
@@ -174,6 +178,7 @@ def create_batch_router(
                     return await prepare(StartAnnotation(
                         thread_id="batch_preview", document_id=document_id,
                         branch=branch, intent=intent, selection=selection,
+                        output_choice=body.output_choice,
                         personal_prompt=personal_prompt, lane="batch",
                     ), item_scope)
                 item_preparer: PrepareBatch = prepare_annotation_item
@@ -190,7 +195,8 @@ def create_batch_router(
                                                 personal_prompt: PersonalPromptChoice | None,
                                                 item_scope: ThreadScope) -> PreparedExtractionRun:
                     prepared = await release_preparer(item_scope, selected_release, document_id,
-                                                       intent, selection, branch=branch)
+                                                       intent, selection, branch=branch,
+                                                       output_choice=body.output_choice)
                     if prepared.candidate.candidate_sha256 != body.candidate_sha256:
                         raise InvalidRequest("released candidate differs from the selected expected identity")
                     return prepared
@@ -219,6 +225,7 @@ def create_batch_router(
                             raise InvalidRequest("saved modelling candidate changed; refresh its hash")
                     return await extraction_factory(
                         item_scope, candidate, document_id, intent, selection,
+                        output_choice=body.output_choice,
                     )
                 item_preparer = prepare_extraction_item
 
@@ -232,6 +239,7 @@ def create_batch_router(
                 context_choice=body.context_choice,
                 expected_prepared_sha256=body.expected_prepared_sha256,
                 member_inputs=body.member_inputs,
+                output_choice=body.output_choice,
                 check_frozen_sources=check_frozen_sources,
             )
 

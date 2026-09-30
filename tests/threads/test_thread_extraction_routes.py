@@ -67,7 +67,7 @@ async def test_bound_saved_draft_is_used_for_candidate_and_pilot(disposable_mong
     async def branch(_value):
         return None
 
-    async def prepare_run(_scope, candidate, _document_id, intent, selection):
+    async def prepare_run(_scope, candidate, _document_id, intent, selection, *, output_choice=None):
         return prepare_extraction(candidate, source=source, intent=intent, selection=selection)
 
     app = FastAPI()
@@ -106,7 +106,7 @@ async def test_revoked_connection_allows_new_extraction_attempt_without_draft(di
         initial_status="needs_input",
     ))
 
-    async def prepare_run(_scope, selected, _document_id, intent, selection):
+    async def prepare_run(_scope, selected, _document_id, intent, selection, *, output_choice=None):
         return prepare_extraction(selected, source=source, intent=intent, selection=selection)
 
     async def service_factory():
@@ -185,6 +185,7 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
     async def prepare_run(
         _scope: ThreadScope, selected, document_id: str, intent: str,
         selection: CompletionSelection,
+        *, output_choice=None,
     ):
         nonlocal changed_source
         assert document_id == source.document.document_id

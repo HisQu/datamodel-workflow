@@ -6,8 +6,8 @@ import pytest
 from fastapi import FastAPI, Header
 from gta.completion import Usage
 from httpx import ASGITransport, AsyncClient
-from rdflib import Graph, URIRef
-from rdflib.namespace import PROV, RDF
+from rdflib import Graph, Literal, URIRef
+from rdflib.namespace import DCTERMS, PROV, RDF
 
 from datamodel_workflow.content_hash import utf8_sha256
 from datamodel_workflow.assertion_provenance import OA
@@ -101,8 +101,13 @@ async def test_annotation_generated_edit_parent_and_old_unknown_editor(disposabl
         path = f"/api/threads/annotation/drafts/{first.item_id}/provenance"
         generated = await client.get(path, params={"revision": 1})
         graph = _graph(generated)
-        assert list(graph.triples((None, PROV.hadPlan, None)))
-        assert list(graph.subjects(RDF.type, PROV.SoftwareAgent))
+        recipe = next(graph.subjects(DCTERMS.identifier, Literal(_prepared.prompt_sha256)))
+        assert (recipe, RDF.type, PROV.Plan) in graph
+        requested = next(graph.subjects(DCTERMS.type, Literal("requested_model")))
+        action = next(graph.subjects(PROV.used, recipe))
+        assert (action, PROV.used, requested) in graph
+        assert not list(graph.subjects(RDF.type, PROV.SoftwareAgent))
+        assert not list(graph.triples((action, PROV.wasAssociatedWith, None)))
         assert not list(graph.subjects(RDF.type, PROV.Person))
         assert (await client.get(path, params={"revision": 1}, headers={"x-owner": "bob"})).status_code == 404
         assert (await client.get(path, params={"revision": 2})).status_code == 404
@@ -144,7 +149,12 @@ async def test_extraction_historical_hashes_do_not_reapply_current_checker(dispo
         path = f"/api/threads/extraction/drafts/{thread.current_draft.item_id}/provenance"
         projected = await client.get(path, params={"revision": 1})
         graph = _graph(projected)
-        assert list(graph.triples((None, PROV.hadPlan, None)))
+        recipe = next(graph.subjects(DCTERMS.identifier, Literal(_prepared.candidate.prompt_sha256)))
+        assert (recipe, RDF.type, PROV.Plan) in graph
+        requested = next(graph.subjects(DCTERMS.type, Literal("requested_model")))
+        action = next(graph.subjects(PROV.used, recipe))
+        assert (action, PROV.used, requested) in graph
+        assert not list(graph.triples((action, PROV.wasAssociatedWith, None)))
         assert len(list(graph.subjects(RDF.type, PROV.Person))) == 1
         assert list(graph.triples((None, PROV.value, None)))
         assert (await client.get(path, params={"revision": 1})).json() == projected.json()

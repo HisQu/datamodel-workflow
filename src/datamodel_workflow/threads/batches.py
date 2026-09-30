@@ -17,6 +17,7 @@ from ..extraction.config import ExtractionLimits
 from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import CompletionSelection, PreparedRun, WorkflowContextChoice
 from ..generation.modelling import PreparedModellingRun
+from ..generation.limits import OutputChoice
 from ..generation.prompts import PersonalPromptChoice
 from .models import ModellingDraftRef, Status, ThreadCreate, ThreadScope
 from .batch_inputs import BatchMemberInputs
@@ -86,9 +87,10 @@ def _shared_identity(run: PreparedWork) -> tuple[object, ...]:
         inputs = run.inputs
         return ("datamodel", run.prompt_source, run.prompt_sha256,
                 inputs.snapshot, inputs.configuration_sha256, inputs.selection,
-                inputs.context_choice, inputs.target_module_id, inputs.target_module_path)
+                inputs.context_choice, inputs.target_module_id, inputs.target_module_path,
+                inputs.max_output_tokens, inputs.estimated_output_tokens)
     return ("annotation", run.snapshot, run.configuration_sha256,
-            run.prompt_sha256, run.selection)
+            run.prompt_sha256, run.selection, run.max_output_tokens, run.estimated_output_tokens)
 
 
 class BatchService:
@@ -255,6 +257,7 @@ class BatchService:
         context_choice: WorkflowContextChoice | None = None,
         expected_prepared_sha256: str | None = None,
         member_inputs: dict[str, BatchMemberInputs] | None = None,
+        output_choice: OutputChoice | None = None,
         check_frozen_sources: CheckFrozenSources,
     ) -> MongoDocument:
         identity = {
@@ -265,6 +268,7 @@ class BatchService:
             "model_draft": model_draft.model_dump(mode="json") if model_draft else None,
             "candidate_sha256": candidate_sha256,
             **({"release_sha256": release_sha256} if release_sha256 is not None else {}),
+            **({"output_choice": output_choice.model_dump(mode="json")} if output_choice is not None else {}),
             **({"member_inputs": {document_id: inputs.model_dump(mode="json")
                                    for document_id, inputs in member_inputs.items()}}
                if member_inputs else {}),
@@ -321,7 +325,8 @@ class BatchService:
         # meaning, while removing a previously selected input changes identity.
         if (any(manifest.get(key) != value for key, value in expected.items())
                 or manifest.get("member_inputs", {}) != identity.get("member_inputs", {})
-                or manifest.get("release_sha256") != identity.get("release_sha256")):
+                or manifest.get("release_sha256") != identity.get("release_sha256")
+                or manifest.get("output_choice") != identity.get("output_choice")):
             raise ThreadConflict("batch ID reused with different scope or frozen request")
 
     async def status(self, batch_id: str, scope: ThreadScope) -> MongoDocument:

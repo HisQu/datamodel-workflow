@@ -17,7 +17,7 @@ from pymongo.errors import DuplicateKeyError
 
 from ...content_hash import json_sha256, utf8_sha256
 from ...errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
-from ...extraction.release import AcceptedExtraction, AcceptedExtractionRef, release_reference
+from ...extraction.release import AcceptedExtraction, AcceptedExtractionRef, release_reference, require_current_provenance_mapping
 from ...rdf import RdfInput, verify_file, parse_rdf, canonical_rdf_input
 from ...provenance import RecordedEvent, emit_recorded_event, entity, person
 from ...text_references import DocumentRef, ReferenceId, TextSha256
@@ -171,6 +171,7 @@ async def prospective_extraction(
     from ..extraction_releases import ExtractionReleases
     release = await ExtractionReleases(service.database).get(
         command, command.release_sha256, branch=reviewed.thread.branch)
+    require_current_provenance_mapping(release)
     prepared = reviewed.prepared
     if (prepared.source.document != command.document or prepared.release != release_reference(release)):
         raise InvalidRequest("Extraction acceptance requires this source and exact reviewed release.")

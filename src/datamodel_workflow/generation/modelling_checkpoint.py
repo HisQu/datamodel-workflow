@@ -94,8 +94,8 @@ def expected_proposal_kind(stage: PromptStage) -> str:
 
 
 def _stage_reservations(
-    saved: DurableStage, stage: PromptStage, max_output_tokens: int,
-    *, search_policy: CorpusSearchPolicy | None = None,
+    saved: DurableStage, stage: PromptStage, max_output_tokens: int | None,
+    *, estimated_output_tokens: int | None = None, search_policy: CorpusSearchPolicy | None = None,
 ) -> tuple[int, int]:
     assistant_indices = tuple(index for index, message in enumerate(saved.transcript)
                               if message.role == "assistant")
@@ -104,6 +104,7 @@ def _stage_reservations(
     definitions = tool_definitions(tuple(stage.tools), search_policy=search_policy)
     tokens = sum(reserved_request_tokens(
         saved.transcript[:index], definitions, max_output_tokens,
+        estimated_output_tokens=estimated_output_tokens,
     ) for index in assistant_indices)
     return len(assistant_indices), tokens
 
@@ -211,6 +212,7 @@ def restore_checkpoint_prefix(
         )
         added_calls, added_tokens = _stage_reservations(
             leaf.stage, stage, prepared.inputs.max_output_tokens,
+            estimated_output_tokens=prepared.inputs.estimated_output_tokens,
             search_policy=prepared.inputs.corpus_search_policy,
         )
         calls_used += added_calls

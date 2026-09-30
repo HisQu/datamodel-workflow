@@ -15,7 +15,7 @@ from ..corpus.mapping import MappingRecipe
 from ..datamodel_snapshots.models import PinnedSource, SnapshotManifest, git_blob_sha
 from ..errors import IntegrityViolation, InvalidRequest
 from ..rdf import RdfInput, declared_terms, external_references, parse_rdf, verify_file
-from ..provenance import PROVENANCE_NAMESPACE
+from ..provenance import PROVENANCE_NAMESPACE, PROVENANCE_SERIALIZER_SHA256
 from ..text_references import DocumentRef, ReferenceId, TextSha256
 from ..validation.identity import digest
 from ..validation.models import ValidationInput, applicable_cqs
@@ -36,7 +36,7 @@ class AcceptancePolicy(ReleaseModel):
 class ProvenanceMapping(ReleaseModel):
     version: Literal[1] = 1
     revision: str = Field(min_length=1, max_length=200)
-    serializer: Literal["dmw-symbolic-provenance-v1"]
+    serializer: Literal["dmw-symbolic-provenance-v1", "dmw-symbolic-provenance-v2"]
     serializer_sha256: TextSha256
     term_roles: dict[str, str]
 
@@ -114,6 +114,16 @@ def release_reference(release: ExtractionRelease) -> ExtractionReleaseRef:
         recipe_sha256=(MappingRecipe.model_validate_json(release.recipe_source.content).sha256
                        if release.recipe_source is not None else None),
     )
+
+
+class UnsupportedProvenanceMapping(InvalidRequest):
+    """A readable historic mapping cannot authorize a new execution or acceptance."""
+
+
+def require_current_provenance_mapping(release: ExtractionRelease) -> None:
+    """Fresh execution/acceptance requires the current symbolic authority."""
+    if release.mapping.serializer_sha256 != PROVENANCE_SERIALIZER_SHA256:
+        raise UnsupportedProvenanceMapping("Republish with the current provenance mapping and prepare a new extraction run.")
 
 
 def verify_release(release: ExtractionRelease) -> None:

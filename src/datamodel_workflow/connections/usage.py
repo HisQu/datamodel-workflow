@@ -17,15 +17,15 @@ from gta.completion import (
 from pymongo.errors import DuplicateKeyError
 
 from .models import ConnectionUnavailable
+from .receipts import RECEIPTS_COLLECTION, ProviderResponseFacts
 from .service import COLLECTION
 from .usage_models import (
     MAX_BSON_INTEGER, ResourceUsagePolicy, UsageContext, UsagePolicy as UsagePolicy,
     UsagePolicyUpdate as UsagePolicyUpdate, UsageSummary as UsageSummary,
 )
 from ..content_hash import json_sha256
-from ..generation.token_accounting import estimated_request_tokens
+from ..generation.token_accounting import estimated_request_tokens, output_reservation_tokens
 
-RECEIPTS_COLLECTION = "dmw_api_connection_usage"
 RESOURCE_COLLECTION = "dmw_resource_usage"
 
 
@@ -70,13 +70,14 @@ def _summary(document: dict[str, Any]) -> UsageSummary:
     )
 
 
-def _reservation_tokens(reservation_id: str, estimated_tokens: int, max_output_tokens: int | None) -> int:
+def _reservation_tokens(reservation_id: str, estimated_tokens: int, max_output_tokens: int | None,
+                        estimated_output_tokens: int | None) -> int:
     if (not reservation_id or len(reservation_id) > 120 or type(estimated_tokens) is not int
             or not 0 <= estimated_tokens <= MAX_BSON_INTEGER
             or (max_output_tokens is not None and (type(max_output_tokens) is not int
                 or not 1 <= max_output_tokens <= MAX_BSON_INTEGER))):
         raise ValueError("invalid usage reservation")
-    guard_tokens = estimated_tokens + (max_output_tokens or 0)
+    guard_tokens = estimated_tokens + output_reservation_tokens(max_output_tokens, estimated_output_tokens)
     if guard_tokens > MAX_BSON_INTEGER:
         raise ValueError("usage reservation exceeds storage integer range")
     return guard_tokens
@@ -88,10 +89,11 @@ def _check_allowance(document: dict[str, Any], guard_tokens: int, max_output_tok
             or usage["guard_tokens"] > MAX_BSON_INTEGER - guard_tokens):
         raise UsageLimitExceeded("usage_counter_storage_limit")
     policy = usage["policy"]
-    if policy is not None and (max_output_tokens is None
+    if policy is not None and ((policy["max_output_tokens"] is not None and max_output_tokens is None)
             or usage["reserved_calls"] + 1 > policy["max_calls"]
             or usage["guard_tokens"] + guard_tokens > policy["max_estimated_tokens"]
-            or max_output_tokens > policy["max_output_tokens"]):
+            or (policy["max_output_tokens"] is not None and max_output_tokens is not None
+                and max_output_tokens > policy["max_output_tokens"])):
         raise UsageLimitExceeded("connection_usage_limit_exceeded")
 
 
@@ -139,6 +141,7 @@ class ConnectionUsageService:
 
     async def ensure_indexes(self) -> None:
         await self.receipts.create_index([("owner_id", 1), ("connection_id", 1)])
+        await self.receipts.create_index([("owner_id", 1), ("attempt_id", 1), ("created_at", 1)])
 
     async def summary(self, owner_id: str, connection_id: str) -> UsageSummary:
         document = await self.connections.find_one(
@@ -217,8 +220,10 @@ class ConnectionUsageService:
         self, owner_id: str, connection_id: str, provider: str,
         reservation_id: str, estimated_tokens: int, max_output_tokens: int | None,
         *, context: UsageContext | None = None, connection_mode: str = "api",
+        estimated_output_tokens: int | None = None,
+        request_sha256: str | None = None, requested_model: str | None = None,
     ) -> None:
-        guard_tokens = _reservation_tokens(reservation_id, estimated_tokens, max_output_tokens)
+        guard_tokens = _reservation_tokens(reservation_id, estimated_tokens, max_output_tokens, estimated_output_tokens)
         if context is None and any((self.resource_policy.project, self.resource_policy.thread, self.resource_policy.batch)):
             raise ConnectionUnavailable("resource_usage_scope_unavailable")
         if (context is not None and context.batch_work and context.batch_id is None
@@ -258,7 +263,10 @@ class ConnectionUsageService:
                        "connection_mode": connection_mode, "personal_connection": personal,
                        "resource_scopes": list(scopes),
                        "attempt_id": context.attempt_id if context is not None else None,
-                       "state": "pending", "guard_tokens": guard_tokens, "created_at": now}
+                       "state": "pending", "guard_tokens": guard_tokens, "created_at": now,
+                       "request_sha256": request_sha256, "requested_model": requested_model,
+                       "max_output_tokens": max_output_tokens,
+                       "estimated_output_tokens": (estimated_output_tokens if max_output_tokens is None else None)}
             await self.receipts.insert_one(receipt, session=session)
             increments = {"reserved_calls": 1, "pending_calls": 1, "guard_tokens": guard_tokens}
             for collection, identity, document in targets:
@@ -273,6 +281,7 @@ class ConnectionUsageService:
     async def finalize(
         self, owner_id: str, connection_id: str, reservation_id: str,
         usage: Usage | None,
+        *, response_facts: ProviderResponseFacts | None = None,
     ) -> bool:
         """Return false for a repeated finalization; unknown remains charged."""
         now = datetime.now(timezone.utc)
@@ -290,6 +299,7 @@ class ConnectionUsageService:
                  "connection_id": connection_id, "state": "pending"},
                 {"$set": {"state": "reported" if complete else "unknown",
                           "usage": usage.model_dump() if usage is not None else None,
+                          "response_facts": response_facts.model_dump(mode="json") if response_facts is not None else None,
                           "finished_at": now}}, session=session,
             )
             if not result.matched_count:
@@ -311,13 +321,19 @@ class ConnectionUsageService:
 
 
 class MeteredAdapter:
-    """Reserve each actual adapter attempt, including GTA retries and corrections."""
+    """Reserve logical GTA adapter submissions, including retries and corrections.
+
+    Native clients may perform multiple internal inferences in one submission;
+    reported usage can therefore aggregate those inferences.
+    """
 
     def __init__(self, adapter: CompletionAdapter, usage: ConnectionUsageService,
-                 owner_id: str, connection_id: str, *, context: UsageContext | None = None) -> None:
+                 owner_id: str, connection_id: str, *, context: UsageContext | None = None,
+                 estimated_output_tokens: int | None = None) -> None:
         self.adapter, self.usage = adapter, usage
         self.owner_id, self.connection_id = owner_id, connection_id
         self.context = context
+        self.estimated_output_tokens = estimated_output_tokens
 
     async def complete(
         self, request: CompletionRequest, credentials: Credentials | None,
@@ -328,6 +344,8 @@ class MeteredAdapter:
             self.owner_id, self.connection_id, request.provider,
             reservation_id, estimate, request.max_output_tokens,
             context=self.context, connection_mode=request.connection_mode,
+            estimated_output_tokens=self.estimated_output_tokens,
+            request_sha256=json_sha256(request.model_dump(mode="json")), requested_model=request.model,
         )
         try:
             response = await self.adapter.complete(request, credentials)
@@ -336,6 +354,8 @@ class MeteredAdapter:
             raise
         await self.usage.finalize(
             self.owner_id, self.connection_id, reservation_id, response.usage,
+            response_facts=ProviderResponseFacts(provider_model=response.provider_model, request_id=response.request_id,
+                                                 runtime_facts=response.runtime_facts),
         )
         return response
 

@@ -19,7 +19,7 @@ const policyFields: (keyof ConnectionUsagePolicy)[] = [
 const draftFrom = (policy: ConnectionUsagePolicy | null): Draft => policy ? {
   max_calls: String(policy.max_calls),
   max_estimated_tokens: String(policy.max_estimated_tokens),
-  max_output_tokens: String(policy.max_output_tokens),
+  max_output_tokens: policy.max_output_tokens === null ? "" : String(policy.max_output_tokens),
 } : emptyDraft;
 const validNumber = (value: string) => /^\d+$/.test(value) &&
   Number.isSafeInteger(Number(value)) && Number(value) >= 1;
@@ -52,7 +52,8 @@ export default function ConnectionUsagePanel({ ownerId, connection, api }: Props
       if (epoch.current === current) setError(t("profile.connectionUsageLoadFailed"));
     } finally { if (epoch.current === current) setLoading(false); }
   };
-  const valid = policyFields.every(name => validNumber(draft[name]));
+  const valid = validNumber(draft.max_calls) && validNumber(draft.max_estimated_tokens) &&
+    (draft.max_output_tokens === "" || validNumber(draft.max_output_tokens));
   const save = async () => {
     if (!summary || !valid) return;
     const current = epoch.current;
@@ -62,7 +63,7 @@ export default function ConnectionUsagePanel({ ownerId, connection, api }: Props
         expected_version: summary.policy_version,
         max_calls: Number(draft.max_calls),
         max_estimated_tokens: Number(draft.max_estimated_tokens),
-        max_output_tokens: Number(draft.max_output_tokens),
+        max_output_tokens: draft.max_output_tokens === "" ? null : Number(draft.max_output_tokens),
       });
       if (epoch.current !== current) return;
       setSummary(result); setDraft(draftFrom(result.policy)); setEditing(false);
@@ -96,7 +97,8 @@ export default function ConnectionUsagePanel({ ownerId, connection, api }: Props
         <dt>{t("profile.connectionUsageQuota")}</dt><dd>{t("profile.connectionUsageUnknown")}</dd>
         <dt>{t("profile.connectionUsageCost")}</dt><dd>{t("profile.connectionUsageUnknown")}</dd>
       </dl>
-      <p>{summary.policy ? t("profile.connectionUsagePolicySet", {
+      <p>{summary.policy ? t(summary.policy.max_output_tokens === null
+        ? "profile.connectionUsageProviderManagedPolicy" : "profile.connectionUsagePolicySet", {
         max_calls: summary.policy.max_calls,
         max_estimated_tokens: summary.policy.max_estimated_tokens,
         max_output_tokens: summary.policy.max_output_tokens,
@@ -108,7 +110,9 @@ export default function ConnectionUsagePanel({ ownerId, connection, api }: Props
             {t(`profile.connectionUsageField.${name}`)}</label>
           <input id={`usage-${connection.id}-${name}`} className={FORM_CONTROL_CLASS} type="number"
             min="1" step="1" value={draft[name]} disabled={loading}
+            aria-describedby={name === "max_output_tokens" ? `usage-${connection.id}-output-help` : undefined}
             onChange={event => setDraft(previous => ({ ...previous, [name]: event.target.value }))} />
+          {name === "max_output_tokens" && <p id={`usage-${connection.id}-output-help`} className="app-text-muted">{t("profile.connectionUsageProviderManagedHint")}</p>}
         </div>)}
         <div className="flex gap-2">
           <AppButton size="sm" variant="primary" disabled={loading || !valid} onClick={() => void save()}>

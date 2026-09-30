@@ -215,6 +215,7 @@ async def _complete_round(
     limits = prepared.run_limits
     estimated = reserved_request_tokens(
         progress.messages, definitions, limits.max_output_tokens,
+        estimated_output_tokens=limits.estimated_output_tokens,
     )
     if (limits.request_token_budget is not None
             and estimated > limits.request_token_budget):
@@ -231,6 +232,8 @@ async def _complete_round(
     capabilities = connection_capabilities(
         prepared.selection.provider, prepared.selection.completion_mode,
     )
+    if limits.max_output_tokens is not None and capabilities.supports_max_output_tokens is False:
+        raise InvalidRequest("Selected completion connection cannot enforce the requested output cap.")
     if capabilities.supports_temperature is False and prepared.temperature is not None:
         raise ValueError("selected completion connection does not support temperature")
     if before_sensitive_use is not None:

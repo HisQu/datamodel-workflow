@@ -328,7 +328,7 @@ async def test_bootstrap_keeps_settings_separate_from_installed_catalogue_and_wo
         installation_credentials=captured, connection_usage=object())
     context = ExecutionContext(owner_id="alice", thread_id="thread", attempt_id="attempt",
                                claim_token="claim", project_id=settings.project.project_id)
-    prepared = SimpleNamespace(selection=CompletionSelection(provider="openai", model="fixture",
+    prepared = SimpleNamespace(estimated_output_tokens=None, selection=CompletionSelection(provider="openai", model="fixture",
                                connection_id="installation", connection_mode="api"))
     adapter, credential, _ = await executor._completion_adapter(prepared, context)
     assert adapter.adapter is transport

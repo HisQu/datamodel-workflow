@@ -3,7 +3,8 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
+from pathlib import Path
 from types import ModuleType
 from typing import Literal
 
@@ -30,7 +31,7 @@ class Status:
 
 
 @pytest.mark.asyncio
-async def test_gta_status_projection_includes_claude_verified_boundary(
+async def test_gta_status_projection_retains_provider_owned_capability(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     local = ModuleType("gta.completion.local")
@@ -52,27 +53,20 @@ async def test_gta_status_projection_includes_claude_verified_boundary(
             "2.0.0",
             "signed_in",
             "subscription",
-            "unverified",
-            "unverified",
+            "ready",
+            "capability_verified",
+            (Model("default", "Default"), Model("overlong", "x" * 161)),
         ),
     )
     invoked = 0
 
-    async def all_statuses() -> tuple[Status, ...]:
-        return statuses
-
-    async def claude_capability() -> Status:
+    async def all_statuses(*, codex_profile=None) -> tuple[Status, ...]:
         nonlocal invoked
         invoked += 1
-        return replace(
-            statuses[2],
-            capability_state="ready",
-            reason_code="capability_verified",
-            models=(Model("default", "Default"), Model("overlong", "x" * 161)),
-        )
+        assert codex_profile is None
+        return statuses
 
     local.probe_local_providers = all_statuses  # type: ignore[attr-defined]
-    local.probe_claude_capability = claude_capability  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "gta.completion.local", local)
     reported = await probe_observations()
     assert invoked == 1
@@ -111,6 +105,39 @@ async def test_transport_only_install_reports_no_provider_readiness(
 ) -> None:
     monkeypatch.setitem(sys.modules, "gta.completion.local", None)
     assert await probe_observations() == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("state,reason", [
+    ("blocked", "subscription_auth_required"),
+    ("unverified", "cli_version_unverified"),
+    ("blocked", "restricted_profile_invalid"),
+])
+async def test_dedicated_profile_status_preserves_gta_rejection(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, state: str, reason: str,
+) -> None:
+    local = ModuleType("gta.completion.local")
+
+    @dataclass(frozen=True)
+    class Profile:
+        state_home: Path
+        native_executable: Path | None = None
+
+    native = tmp_path / "native" / "codex.exe"
+
+    async def probe(*, codex_profile) -> tuple[Status, ...]:
+        assert codex_profile == Profile(tmp_path, native)
+        return (Status("openai", True, "0.159.2", "signed_out",
+                       "unknown", state, reason),)
+
+    local.CodexLocalProfile = Profile  # type: ignore[attr-defined]
+    local.probe_local_providers = probe  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "gta.completion.local", local)
+    result = await probe_observations(codex_home=tmp_path, codex_native_executable=native)
+    assert result[0]["capability_state"] == state
+    assert result[0]["reason_code"] == reason
+    assert result[0]["auth_state"] == "signed_out"
+    assert str(tmp_path) not in json.dumps(result)
 
 
 @pytest.mark.asyncio

@@ -11,9 +11,12 @@ from typing import Literal
 from uuid import uuid4
 
 from ..generation.modelling_checkpoint import ModellingCheckpoint
+from ..extraction.prepared import PreparedExtractionRun
+from ..extraction.release import require_current_provenance_mapping, release_reference
 from .config import WorkerPolicy
 from .models import Attempt, Draft, ThreadScope, transition_status
 from .records import ThreadRecord, stored_thread
+from .prepared import prepared_run
 from .repository import (
     MongoDocument, ThreadConflict, ThreadRepository, ThreadRevisionConflict,
 )
@@ -44,6 +47,19 @@ class ThreadQueue:
 
     def __init__(self, repository: ThreadRepository) -> None:
         self.repository = repository
+
+    async def require_executable_release(self, claimed: ThreadRecord) -> None:
+        """Check released work against its scoped authority before dispatch."""
+        prepared = prepared_run(claimed.require_work().prepared)
+        if not isinstance(prepared, PreparedExtractionRun) or prepared.release is None:
+            return
+        from .extraction_releases import ExtractionReleases
+        release = await ExtractionReleases(self.repository.threads.database).get(
+            scope_of(claimed), prepared.release.release_sha256, branch=claimed.branch,
+        )
+        if prepared.release != release_reference(release):
+            raise IntegrityViolation("queued extraction differs from its exact release authority")
+        require_current_provenance_mapping(release)
 
     async def ensure_indexes(self) -> None:
         await self.repository.ensure_indexes()

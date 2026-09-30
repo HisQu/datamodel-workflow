@@ -15,6 +15,8 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from ..text_references import DocumentRef, ReferenceId
+from ..connections.receipts import SubmissionReceipt
+from ..connections.receipts import load_submission_receipts
 from .models import (
     Attempt, Draft, ModellingDraftRef, Status, ThreadCreate, ThreadScope, transition_status,
 )
@@ -46,6 +48,18 @@ class ThreadRepository:
     def __init__(self, database: Any) -> None:
         self.threads: Any = database["threads"]
         self.items: Any = database["thread_items"]
+
+    async def submission_receipts(
+        self, thread_id: str, scope: ThreadScope, attempt_id: str,
+    ) -> tuple[SubmissionReceipt, ...]:
+        """Verify owner and attempt before reading its private response facts."""
+        thread = await self.get(thread_id, scope)
+        attempt = await self.item_for(thread, attempt_id)
+        if attempt is None or attempt.type != "attempt":
+            raise ResourceNotFound("recorded attempt not found")
+        return await load_submission_receipts(
+            self.threads.database, scope.owner_id, scope.project_id, thread_id, attempt_id,
+        )
 
     async def ensure_indexes(self) -> None:
         await self.threads.create_index(

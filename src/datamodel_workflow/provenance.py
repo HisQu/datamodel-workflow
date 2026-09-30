@@ -4,17 +4,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Literal as EventLiteral
+from typing import TYPE_CHECKING, Any, Literal as EventLiteral
 
 from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 
-from .content_hash import json_sha256
+from .content_hash import canonical_json, json_sha256
 from .text_references import DocumentRef
+
+if TYPE_CHECKING:
+    from .connections.receipts import SubmissionReceipt
 
 
 PROVENANCE_NAMESPACE = "urn:dmw:provenance:"
-PROVENANCE_SERIALIZER_VERSION = "dmw-symbolic-provenance-v1"
+PROVENANCE_SERIALIZER_VERSION = "dmw-symbolic-provenance-v2"
 # The fixed serializer's emitted vocabulary, not a configurable ontology mapping.
 PROVENANCE_TERM_ROLES = {
     **{f"prov:{name}": str(PROV[name]) for name in (
@@ -29,7 +32,7 @@ PROVENANCE_TERM_ROLES = {
         "Annotation", "hasBody", "hasTarget",
     )},
     **{f"dcterms:{name}": str(DCTERMS[name]) for name in (
-        "identifier", "type", "isPartOf", "description", "conformsTo",
+        "identifier", "type", "isPartOf", "description", "conformsTo", "subject",
     )},
     "xsd:dateTime": str(XSD.dateTime), "xsd:nonNegativeInteger": str(XSD.nonNegativeInteger),
 }
@@ -87,6 +90,47 @@ def activity(graph: Graph, project_id: str, role: str, identity: Any) -> URIRef:
     uri = identity_iri(project_id, f"activity:{role}", identity)
     graph.add((uri, RDF.type, PROV.Activity))
     return uri
+
+
+def requested_model(graph: Graph, project_id: str, provider: str, model: str) -> URIRef:
+    """Configured request evidence, never a claim about the actual producer."""
+    requested = entity(graph, project_id, "requested-model", (provider, model), f"{provider}/{model}")
+    graph.add((requested, DCTERMS.type, Literal("requested_model")))
+    return requested
+
+
+def emit_submission_receipts(
+    graph: Graph, project_id: str, attempt: URIRef, receipts: tuple[SubmissionReceipt, ...],
+) -> None:
+    """Project immutable adapter facts without copying request/response bodies."""
+    for receipt in receipts:
+        action = activity(graph, project_id, "submission", receipt.receipt_id)
+        graph.add((action, DCTERMS.isPartOf, attempt))
+        if receipt.request_sha256 is not None:
+            request = entity(graph, project_id, "request-hash",
+                (receipt.receipt_id, receipt.request_sha256), receipt.request_sha256)
+            graph.add((action, PROV.used, request))
+            persisted_at(graph, request, receipt.created_at)
+        if receipt.requested_model is not None:
+            graph.add((action, PROV.used, requested_model(graph, project_id, receipt.provider, receipt.requested_model)))
+        facts = receipt.response_facts
+        if facts is None:
+            continue
+        if facts.provider_model is not None:
+            graph.add((action, PROV.wasAssociatedWith, model_agent(graph, project_id, receipt.provider, facts.provider_model)))
+        if facts.request_id is not None:
+            response = entity(graph, project_id, "provider-response", receipt.receipt_id, facts.request_id)
+            graph.add((response, PROV.wasGeneratedBy, action))
+            persisted_at(graph, response, receipt.finished_at)
+        if facts.runtime_facts is not None:
+            reported = facts.runtime_facts.model_dump(mode="json")
+            runtime = software_agent(graph, project_id, reported, facts.runtime_facts.adapter_id)
+            graph.add((action, PROV.wasAssociatedWith, runtime))
+            metadata = entity(graph, project_id, "reported-runtime", (receipt.receipt_id, reported))
+            graph.add((metadata, DCTERMS.type, Literal("reported_runtime_facts")))
+            graph.add((metadata, PROV.value, Literal(canonical_json(reported))))
+            graph.add((metadata, DCTERMS.subject, runtime))
+            graph.add((metadata, PROV.wasGeneratedBy, action))
 
 
 def person(graph: Graph, project_id: str, owner_id: str) -> URIRef:

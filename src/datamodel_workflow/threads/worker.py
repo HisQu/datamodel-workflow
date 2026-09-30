@@ -17,6 +17,7 @@ from gta.completion.errors import RateLimitedError
 from ..generation.modelling_checkpoint import ModellingCheckpoint
 from ..connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
 from ..connections.usage import UsageLimitExceeded
+from ..extraction.release import UnsupportedProvenanceMapping
 from ..corpus.models import CorpusReadAccessDenied
 from ..runners.dispatch import RemoteOutcomeUnknown, RunnerNotReady
 from .acceptance import AcceptanceConflict, AcceptanceService
@@ -133,10 +134,15 @@ class ThreadWorker:
     ) -> tuple[ExecutionContext, float] | None:
         """Restore verified progress and freeze the active-time checkpoint callback."""
         try:
+            if claimed.task == "extraction":
+                await self.queue.require_executable_release(claimed)
             resume = (await self.queue.checkpoints(
                 claimed.thread_id, scope_of(claimed), claimed.require_attempt_id(),
             ) if (claimed.require_work().prepared.get("kind") == "datamodel"
                   and claimed.require_work().checkpoint_head) else ())
+        except UnsupportedProvenanceMapping:
+            await self.queue.fail(claimed, "provenance_mapping_requires_republish")
+            return None
         except Exception as error:  # noqa: BLE001 - corrupt progress must never trigger paid replay
             logger.warning("Checkpoint recovery failed: %s", type(error).__name__)
             await self.queue.fail(claimed, "checkpoint_invalid")

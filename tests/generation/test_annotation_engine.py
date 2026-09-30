@@ -167,6 +167,7 @@ async def test_feedback_expansion_cannot_exceed_request_cap_or_make_second_call(
         annotation_inputs().model_copy(
             update={
                 "request_token_budget": baseline.estimated_prompt_tokens + 1,
+                "estimated_output_tokens": 1,
             }
         ),
         prompt_yaml=bundled_annotation_prompt(),

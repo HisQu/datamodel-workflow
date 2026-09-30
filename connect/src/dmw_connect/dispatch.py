@@ -5,8 +5,11 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from uuid import UUID
+
+from .providers import codex_profile
 
 _FAILURES = frozenset(
     {
@@ -54,7 +57,12 @@ def failure(request_id: str, error_code: str) -> dict[str, Any]:
     }
 
 
-async def run_dispatch(dispatch: Dispatch) -> dict[str, Any]:
+async def run_dispatch(
+    dispatch: Dispatch,
+    *,
+    codex_home: Path | None = None,
+    codex_native_executable: Path | None = None,
+) -> dict[str, Any]:
     """Validate local-only scope, prove capability, and delegate one call to GTA."""
     remaining = (dispatch.expires_at - datetime.now(UTC)).total_seconds()
     if remaining <= 0:
@@ -63,10 +71,12 @@ async def run_dispatch(dispatch: Dispatch) -> dict[str, Any]:
         from gta.completion.errors import (
             AuthenticationError,
             GTAProviderError,
+            InvalidRequestError,
             ProviderCleanupError,
+            UnavailableError,
         )
         from gta.completion.local import (
-            ClaudeLocalAdapter,
+            local_completion_adapter,
         )
         from gta.completion.models import (
             request_from_dict,
@@ -79,15 +89,15 @@ async def run_dispatch(dispatch: Dispatch) -> dict[str, Any]:
     except (TypeError, ValueError):
         return failure(dispatch.request_id, "capability_blocked")
     if (
-        request.provider != "anthropic"
-        or request.connection_mode != "local"
-        or request.tools
-        or request.temperature is not None
+        request.connection_mode != "local"
         or datetime.now(UTC) >= dispatch.expires_at
     ):
         return failure(dispatch.request_id, "capability_blocked")
     try:
-        adapter = ClaudeLocalAdapter()
+        adapter = local_completion_adapter(
+            request.provider,
+            codex_profile=codex_profile(codex_home, codex_native_executable),
+        )
         try:
             response = await asyncio.wait_for(
                 adapter.complete(request, credentials=None),
@@ -105,6 +115,8 @@ async def run_dispatch(dispatch: Dispatch) -> dict[str, Any]:
         }
     except AuthenticationError:
         return failure(dispatch.request_id, "authentication_required")
+    except (InvalidRequestError, UnavailableError):
+        return failure(dispatch.request_id, "capability_blocked")
     except ProviderCleanupError:
         return failure(dispatch.request_id, "outcome_unknown")
     except TimeoutError:

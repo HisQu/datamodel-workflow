@@ -6,8 +6,11 @@ import asyncio
 import math
 from collections.abc import Callable, Coroutine
 from contextlib import suppress
-from dataclasses import replace
-from typing import Any
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from gta.completion.local import CodexLocalProfile
 
 _PROBE_CLOSE_SECONDS = 2.0
 DEFAULT_PROBE_TIMEOUT_SECONDS = 90.0
@@ -15,33 +18,37 @@ _MAX_ADVERTISED_MODELS = 100
 _MAX_MODEL_FIELD_LENGTH = 160
 
 
-async def probe_observations() -> list[dict[str, Any]]:
+def codex_profile(
+    state_home: Path | None,
+    native_executable: Path | None,
+) -> CodexLocalProfile | None:
+    """Compose GTA's explicit profile without inspecting provider state."""
+    if state_home is None:
+        if native_executable is not None:
+            raise ValueError("A Codex executable requires a dedicated Codex home")
+        return None
+    from gta.completion.local import CodexLocalProfile
+
+    return CodexLocalProfile(state_home, native_executable=native_executable)
+
+
+async def probe_observations(
+    *,
+    codex_home: Path | None = None,
+    codex_native_executable: Path | None = None,
+) -> list[dict[str, Any]]:
     """Observe installed CLIs and proven capabilities without a model request."""
     try:
         from gta.completion.local import (
-            probe_claude_capability,
             probe_local_providers,
         )
     except ImportError:
         # Source-only transport installations have no GTA execution capability.
         return []
 
-    statuses = list(await probe_local_providers())
-    for index, status in enumerate(statuses):
-        if (
-            status.provider == "anthropic"
-            and status.installed
-            and status.auth_state == "signed_in"
-            and status.auth_mode == "subscription"
-        ):
-            try:
-                statuses[index] = await probe_claude_capability()
-            except Exception:  # noqa: BLE001 - failed probe cannot grant readiness
-                statuses[index] = replace(
-                    status,
-                    capability_state="unverified",
-                    reason_code="capability_probe_failed",
-                )
+    statuses = await probe_local_providers(
+        codex_profile=codex_profile(codex_home, codex_native_executable),
+    )
     return [
         {
             "provider": status.provider,

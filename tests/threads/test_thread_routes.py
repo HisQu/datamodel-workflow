@@ -39,7 +39,7 @@ from datamodel_workflow.threads.models import (
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.service import ThreadService, prepared_run
 from datamodel_workflow.threads.worker import ThreadWorker
-from tests.support.annotation_routes import POLICY, PROMPT, SNAPSHOT
+from tests.support.annotation_routes import POLICY, PROMPT, SNAPSHOT, WORKFLOW
 
 pytest_plugins = ("tests.support.mongo", "tests.support.annotation_routes")
 
@@ -1055,6 +1055,7 @@ async def test_accepted_worker_output_becomes_renderable_exact_example(http_work
             configuration_sha256="d" * 64,
             guidelines="#### Label: Person\n#### Label: Place",
             examples=selection.examples,
+            max_output_tokens=WORKFLOW.max_output_tokens,
         ),
         prompt_yaml=bundled_annotation_prompt(),
         source=PROMPT,

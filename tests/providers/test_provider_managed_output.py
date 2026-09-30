@@ -1,0 +1,114 @@
+"""Pinned managed-output estimates preserve history and durable allowance guards."""
+from __future__ import annotations
+import json
+from pathlib import Path
+import pytest
+from gta.completion import CompletionService, MockAdapter, Usage
+from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.threads.run_preview import prepared_preview
+from datamodel_workflow.generation.context import PreparedRun
+from datamodel_workflow.generation.engine import prepare_annotation, run_annotation
+from datamodel_workflow.threads.history import audit_modelling_run
+from tests.support.modelling import modelling_inputs
+from datamodel_workflow.generation.prompts import bundled_annotation_prompt
+from datamodel_workflow.generation.token_accounting import output_reservation_tokens
+from datamodel_workflow.connections.usage import ConnectionUsageService, UsageLimitExceeded
+from datamodel_workflow.connections.usage_models import ResourceUsagePolicy, UsageContext, UsagePolicy
+from tests.support.annotation import annotation_inputs, SOURCE, response, VALID
+
+pytest_plugins = ("tests.support.mongo",)
+
+
+def test_historical_capped_identity_and_managed_estimate_are_exact():
+    raw = json.loads((Path(__file__).parents[1] / "fixtures/provenance/saved-workflow-v1.json").read_text())
+    payload = raw["attempt"]["body"]["prepared"]
+    saved = audit_modelling_run(payload)
+    assert saved.input_sha256 == "44e71801c735eee4dd11b1602f89f51556997195141054a867bdd4029a466453"
+    # These exact capped hashes were produced from committed parent 2346a7b.
+    capped = modelling_inputs()
+    assert utf8_sha256(capped.model_dump_json()) == "d00aa9b912e073b267051df2f544c713a89d6931c44d57975c4b1d69767df573"
+    annotation = prepare_annotation(annotation_inputs().model_copy(update={"max_output_tokens": 4096}),
+                                    prompt_yaml=bundled_annotation_prompt(), source=SOURCE)
+    assert utf8_sha256(annotation.model_dump_json()) == "b7384454e8950b4e984d82f6b41e8ec7afa55ff82b0643198edec1f3a01f8164"
+    assert "estimated_output_tokens" not in capped.model_dump(mode="json")
+    assert output_reservation_tokens(capped.max_output_tokens, capped.estimated_output_tokens) == 4096
+    first = capped.model_copy(update={"max_output_tokens": None, "estimated_output_tokens": 2000})
+    second = first.model_copy(update={"estimated_output_tokens": 3000})
+    assert first.model_dump(mode="json")["estimated_output_tokens"] == 2000
+    assert utf8_sha256(first.model_dump_json()) != utf8_sha256(second.model_dump_json())
+
+
+@pytest.mark.asyncio
+async def test_fresh_managed_prepare_executes_but_missing_estimate_history_is_readable_only():
+    inputs = annotation_inputs().model_copy(update={"max_output_tokens": None, "estimated_output_tokens": 20})
+    fresh = prepare_annotation(inputs, prompt_yaml=bundled_annotation_prompt(), source=SOURCE)
+    adapter = MockAdapter([response(VALID)])
+    assert (await run_annotation(fresh, service=CompletionService(adapter))).report.valid
+    assert adapter.requests[0].max_output_tokens is None
+    historical = fresh.model_dump(mode="json")
+    historical.pop("estimated_output_tokens")
+    saved = PreparedRun.model_validate_json(json.dumps(historical))
+    assert saved.model_dump(mode="json") == historical
+    untouched = MockAdapter([response(VALID)])
+    assert prepared_preview(saved)["task"] == "annotation"
+    with pytest.raises(InvalidRequest) as failure:
+        await run_annotation(saved, service=CompletionService(untouched))
+    assert failure.value.code == "invalid_request"
+    assert untouched.requests == []
+    with pytest.raises(InvalidRequest) as failure:
+        prepare_annotation(inputs.model_copy(update={"estimated_output_tokens": None}),
+                           prompt_yaml=bundled_annotation_prompt(), source=SOURCE)
+    assert failure.value.code == "invalid_request"
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_numeric_cap_denies_managed_before_any_receipt(disposable_mongo):
+    meter = ConnectionUsageService(disposable_mongo, resource_policy=ResourceUsagePolicy(
+        project=UsagePolicy(max_calls=5, max_estimated_tokens=1000, max_output_tokens=20)))
+    context = UsageContext(project_id="project", thread_id="thread")
+    with pytest.raises(UsageLimitExceeded):
+        await meter.reserve("alice", "device", "openai", "blocked", 5, None,
+                            context=context, connection_mode="local", estimated_output_tokens=20)
+    assert await meter.receipts.count_documents({}) == 0
+    assert (await meter.resource_summary(meter.resource_scopes("alice", context)[0])).reserved_calls == 0
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_managed_allowance_reconciles_aggregate_usage_and_blocks_next_submission(disposable_mongo):
+    policy = UsagePolicy(max_calls=3, max_estimated_tokens=40, max_output_tokens=None)
+    meter = ConnectionUsageService(disposable_mongo, resource_policy=ResourceUsagePolicy(project=policy, thread=policy, batch=policy))
+    context = UsageContext(project_id="project", thread_id="thread", batch_id="batch")
+    await meter.reserve("alice", "device", "openai", "first", 5, None,
+                        context=context, connection_mode="local", estimated_output_tokens=20)
+    await meter.finalize("alice", "device", "first", Usage(input_tokens=10, output_tokens=50))
+    assert not await meter.finalize("alice", "device", "first", Usage(input_tokens=10, output_tokens=50))
+    for scope in meter.resource_scopes("alice", context):
+        assert (await meter.resource_summary(scope)).guard_tokens == 60
+    with pytest.raises(UsageLimitExceeded):
+        await meter.reserve("bob", "installation", "openai", "second", 1, None,
+                            context=UsageContext(project_id="project", thread_id="other"), estimated_output_tokens=20)
+    assert await meter.receipts.count_documents({}) == 1
+    receipt = await meter.receipts.find_one({"_id": "first"})
+    assert receipt["max_output_tokens"] is None and receipt["estimated_output_tokens"] == 20
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_managed_unknown_outcome_stays_charged_and_missing_estimate_cannot_submit(disposable_mongo):
+    policy = UsagePolicy(max_calls=1, max_estimated_tokens=1000, max_output_tokens=None)
+    meter = ConnectionUsageService(disposable_mongo, resource_policy=ResourceUsagePolicy(project=policy))
+    context = UsageContext(project_id="project", thread_id="thread")
+    with pytest.raises(InvalidRequest):
+        await meter.reserve("alice", "device", "openai", "missing", 5, None,
+                            context=context, connection_mode="local")
+    await meter.reserve("alice", "device", "openai", "unknown", 5, None,
+                        context=context, connection_mode="local", estimated_output_tokens=20)
+    await meter.finalize("alice", "device", "unknown", None)
+    summary = await meter.resource_summary(meter.resource_scopes("alice", context)[0])
+    assert (summary.guard_tokens, summary.unknown_calls, summary.pending_calls) == (25, 1, 0)
+    with pytest.raises(UsageLimitExceeded):
+        await meter.reserve("alice", "device", "openai", "next", 5, None,
+                            context=context, connection_mode="local", estimated_output_tokens=20)

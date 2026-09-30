@@ -211,7 +211,8 @@ class ModellingInput(FrozenModel):
     interpretation_allowed: bool = False
     required_assertions: tuple[AssertionRef, ...] | None = None
     feedback_limit: WorkflowFeedbackLimit = DEFAULT_RUN_LIMITS.feedback_limit
-    max_output_tokens: PositiveTokenCount = DEFAULT_MAX_OUTPUT_TOKENS
+    max_output_tokens: PositiveTokenCount | None = DEFAULT_MAX_OUTPUT_TOKENS
+    estimated_output_tokens: PositiveTokenCount | None = Field(default=None, exclude_if=lambda value: value is None)
     request_token_budget: PositiveTokenCount = DEFAULT_REQUEST_TOKEN_BUDGET
     temperature: float | None = None
     tool_mode: Literal["native", "emulated"] = "native"

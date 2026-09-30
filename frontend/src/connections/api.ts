@@ -1,5 +1,6 @@
 import { ApiClient, FetchJSON } from "../api/client";
 import { apiUrl } from "../config/api";
+import type { components } from "../threads/api.generated";
 
 export type ConnectionProvider = "openai" | "google" | "kisski" | "anthropic";
 export interface PersonalConnection {
@@ -16,30 +17,8 @@ export interface ConnectionTestResult {
   checked_at: string;
 }
 export interface ConnectionPage { items: PersonalConnection[]; next_cursor: string | null }
-export interface ConnectionUsagePolicy {
-  max_calls: number;
-  max_estimated_tokens: number;
-  max_output_tokens: number;
-}
-export interface ConnectionUsageSummary {
-  policy: ConnectionUsagePolicy | null;
-  policy_version: number;
-  reserved_calls: number;
-  completed_calls: number;
-  pending_calls: number;
-  unknown_calls: number;
-  guard_tokens: number;
-  reported_input_tokens: number | null;
-  reported_output_tokens: number | null;
-  reported_cached_input_tokens: number | null;
-  reported_input_calls: number;
-  reported_output_calls: number;
-  reported_cached_input_calls: number;
-  source: "local_provider_response";
-  observed_at: string | null;
-  provider_quota_remaining: null;
-  provider_cost: null;
-}
+export type ConnectionUsagePolicy = components["schemas"]["UsagePolicy"];
+export type ConnectionUsageSummary = components["schemas"]["UsageSummary"];
 
 const segment = (id: string) => encodeURIComponent(id);
 const jsonHeaders = { "Content-Type": "application/json" };
