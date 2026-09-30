@@ -73,7 +73,7 @@ def create_snapshot_router(
         except SnapshotBuildError as error:
             raise HTTPException(status_code=409, detail="The configured ontology modules cannot form a valid snapshot.") from error
         except SnapshotIntegrityError as error:
-            raise server_failure(IntegrityViolation("Snapshot cache integrity check failed.")) from error
+            raise server_failure(IntegrityViolation("Snapshot cache integrity check failed."), cause=error) from error
         except (SnapshotSourceError, requests.RequestException) as error:
             raise HTTPException(status_code=502, detail="The ontology source could not be read.") from error
         except (PyMongoError, TimeoutError) as error:
@@ -99,7 +99,7 @@ def create_snapshot_router(
         except HTTPException:
             raise
         except (SnapshotBuildError, SnapshotIntegrityError) as error:
-            raise server_failure(IntegrityViolation("Historical snapshot integrity check failed.")) from error
+            raise server_failure(IntegrityViolation("Historical snapshot integrity check failed."), cause=error) from error
         except (PyMongoError, TimeoutError) as error:
             raise HTTPException(status_code=503, detail="Snapshot cache unavailable.") from error
         except Exception:

@@ -1,12 +1,14 @@
 """Snapshot availability conversion must not intercept typed domain failures."""
 
 import pytest
+import json
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pymongo.errors import PyMongoError
 
 from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.auth import get_current_user
+from datamodel_workflow.datamodel_snapshots.content_cache import SnapshotIntegrityError
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 from datamodel_workflow.routes.core_preview import create_core_preview_router
 from datamodel_workflow.routes.datamodel_snapshots import create_snapshot_router
@@ -16,6 +18,7 @@ from tests.support.snapshots import catalog
 @pytest.mark.parametrize("endpoint", ["current", "historical", "core"])
 @pytest.mark.parametrize("error_type,status,code", [
     (RuntimeError, 500, "internal_error"), (IntegrityViolation, 500, "integrity_violation"),
+    (SnapshotIntegrityError, 500, "integrity_violation"),
     (InvalidRequest, 422, "invalid_request"), (ResourceNotFound, 404, "not_found"),
     (TimeoutError, 503, None), (PyMongoError, 503, None),
 ])
@@ -41,5 +44,9 @@ def test_snapshot_source_fault_classification(caplog, endpoint, error_type, stat
         assert response.json()["detail"]["code"] == code
     if status == 500:
         assert response.json()["detail"]["error_id"] in caplog.text
+        diagnostic = json.loads(caplog.records[-1].args[-1])
+        origin = diagnostic["exceptions"][-1]
+        assert origin["type"] == error_type.__name__
+        assert origin["frames"][-1]["function"] == "source"
     if error_type is InvalidRequest:
         assert response.json()["detail"]["message"] == "Select a matching snapshot."

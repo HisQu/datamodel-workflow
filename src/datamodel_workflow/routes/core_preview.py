@@ -54,7 +54,7 @@ def create_core_preview_router(
         except (CorePreviewError, SnapshotBuildError) as error:
             raise HTTPException(status_code=409, detail="The configured ontology cannot be displayed.") from error
         except SnapshotIntegrityError as error:
-            raise server_failure(IntegrityViolation("Snapshot cache integrity check failed.")) from error
+            raise server_failure(IntegrityViolation("Snapshot cache integrity check failed."), cause=error) from error
         except (SnapshotSourceError,
                 requests.RequestException) as error:
             raise HTTPException(status_code=502, detail="The ontology source could not be read.") from error

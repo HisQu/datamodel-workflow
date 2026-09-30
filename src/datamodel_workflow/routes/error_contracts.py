@@ -9,16 +9,17 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+from ..diagnostics import exception_diagnostic
 from ..corpus.models import CorpusReadAccessDenied
 
 logger = logging.getLogger(__name__)
 
 
-def server_failure(error: Exception) -> HTTPException:
+def server_failure(error: Exception, *, cause: Exception | None = None) -> HTTPException:
     code = IntegrityViolation.code if isinstance(error, IntegrityViolation) else "internal_error"
     error_id = uuid4().hex
-    logger.error("Request failed: code=%s error_id=%s exception_type=%s",
-                 code, error_id, type(error).__name__)
+    logger.error("Request failed: code=%s error_id=%s diagnostic=%s",
+                 code, error_id, exception_diagnostic(error, cause=cause))
     return HTTPException(500, detail={"code": code, "message": "The request could not be completed.",
                                       "error_id": error_id})
 

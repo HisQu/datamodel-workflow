@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from typing import Any
 
 import pytest
@@ -178,7 +179,7 @@ async def test_owner_cancel_interrupts_pending_execution() -> None:
 
 
 @pytest.mark.asyncio
-async def test_lost_claim_monitor_stops_pending_execution() -> None:
+async def test_lost_claim_monitor_stops_pending_execution(caplog) -> None:
     queue = Queue()
     queue.repository.fail_reads = True
 
@@ -192,6 +193,7 @@ async def test_lost_claim_monitor_stops_pending_execution() -> None:
     )
     await asyncio.wait_for(worker._execute(_claim("datamodel")), 1)
     assert queue.outcomes == ["fail:claim_monitor_failed"]
+    _assert_diagnostic(caplog, "get", "storage unavailable")
 
 
 @pytest.mark.asyncio
@@ -223,7 +225,7 @@ async def test_shutdown_cancellation_preserves_reason_and_never_requeues() -> No
 
 
 @pytest.mark.asyncio
-async def test_corrupted_saved_progress_fails_before_provider_dispatch(monkeypatch) -> None:
+async def test_corrupted_saved_progress_fails_before_provider_dispatch(monkeypatch, caplog) -> None:
     queue = Queue()
     claimed = _claim("datamodel")
     claimed = claimed.model_copy(update={"work": claimed.require_work().model_copy(update={
@@ -248,6 +250,36 @@ async def test_corrupted_saved_progress_fails_before_provider_dispatch(monkeypat
     await worker._execute(claimed)
     assert calls == 0
     assert queue.outcomes == ["fail:checkpoint_invalid"]
+    _assert_diagnostic(caplog, "corrupt_checkpoints", "saved chain identity differs")
+
+
+def _assert_diagnostic(caplog, function: str, secret: str) -> None:
+    record = next(record for record in caplog.records if record.name == "datamodel_workflow.threads.worker")
+    assert json.loads(record.args[1]) == {"thread_id": "t1", "attempt_id": "a1"}
+    diagnostic = json.loads(record.args[2])
+    assert diagnostic["exceptions"][-1]["frames"][-1]["function"] == function
+    assert diagnostic["exceptions"][-1]["frames"][-1]["file"].endswith("test_thread_worker_runtime.py")
+    assert secret not in caplog.text
+    assert record.exc_info is None
+
+
+@pytest.mark.asyncio
+async def test_unexpected_execution_failure_logs_origin_and_keeps_durable_reason(caplog) -> None:
+    queue = Queue()
+
+    async def execute(payload: dict[str, Any], context: ExecutionContext) -> tuple[dict[str, Any], bool]:
+        private_local = "private provider payload"
+        try:
+            raise ValueError(private_local)
+        except ValueError as error:
+            raise RuntimeError("private provider response") from error
+
+    await ThreadWorker(queue, execute, policy=WorkerPolicy())._execute(_claim("datamodel"))
+    assert queue.outcomes == ["fail:RuntimeError"]
+    _assert_diagnostic(caplog, "execute", "private provider payload")
+    assert "private provider response" not in caplog.text
+    record = next(record for record in caplog.records if record.name == "datamodel_workflow.threads.worker")
+    assert [item["type"] for item in json.loads(record.args[2])["exceptions"]] == ["RuntimeError", "ValueError"]
 
 
 @pytest.mark.asyncio

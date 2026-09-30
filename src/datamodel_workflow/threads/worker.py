@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import sys
 from time import monotonic
@@ -15,6 +16,7 @@ from typing import Any
 from gta.completion.errors import RateLimitedError
 
 from ..generation.modelling_checkpoint import ModellingCheckpoint
+from ..diagnostics import exception_diagnostic
 from ..connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
 from ..connections.usage import UsageLimitExceeded
 from ..extraction.release import UnsupportedProvenanceMapping
@@ -29,6 +31,14 @@ from .repository import MongoDocument
 from .records import ThreadRecord
 
 logger = logging.getLogger(__name__)
+
+
+def _log_failure(message: str, claimed: ThreadRecord, error: Exception) -> None:
+    identity = json.dumps({
+        "thread_id": claimed.thread_id,
+        "attempt_id": claimed.current_attempt_id,
+    }, separators=(",", ":"))
+    logger.warning("%s: identity=%s diagnostic=%s", message, identity, exception_diagnostic(error))
 
 @dataclass(frozen=True, slots=True)
 class ExecutionContext:
@@ -144,7 +154,7 @@ class ThreadWorker:
             await self.queue.fail(claimed, "provenance_mapping_requires_republish")
             return None
         except Exception as error:  # noqa: BLE001 - corrupt progress must never trigger paid replay
-            logger.warning("Checkpoint recovery failed: %s", type(error).__name__)
+            _log_failure("Checkpoint recovery failed", claimed, error)
             await self.queue.fail(claimed, "checkpoint_invalid")
             return None
         active_before = claimed.require_work().active_seconds_used
@@ -223,7 +233,7 @@ class ThreadWorker:
             await self.queue.fail(claimed, "generation_timeout")
         except Exception as error:  # noqa: BLE001 - contain provider failure at durable queue boundary
             # Provider text may contain secrets or document content; persist only error type.
-            logger.warning("Generation failed: %s", type(error).__name__)
+            _log_failure("Generation failed", claimed, error)
             await self.queue.fail(claimed, type(error).__name__)
         else:
             if not isinstance(outcome, PausedRun):
@@ -246,7 +256,7 @@ class ThreadWorker:
             try:
                 current = await self.queue.repository.get(claimed.thread_id, scope_of(claimed))
             except Exception as error:  # noqa: BLE001 - lost claim verification must stop provider work
-                logger.warning("Claim monitor failed: %s", type(error).__name__)
+                _log_failure("Claim monitor failed", claimed, error)
                 monitor_failed.set()
                 execution.cancel()
                 return
