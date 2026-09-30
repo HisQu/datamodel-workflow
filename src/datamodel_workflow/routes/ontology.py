@@ -47,23 +47,23 @@ from ..github_io import (
     VERSION_FILE,
     _get_file_from_branch,
     _get_file_from_ref,
-    _get_file_sha,
     _get_github_tags,
     _get_processed_ontology_content,
     _invalidate_cache_urls,
-    _put_github_file,
+    GitHubPublicationConflictError,
+    commit_github_files,
     build_scoped_tag_name,
     create_branch_ref,
     create_tag_ref,
     get_changelog_entry_for_tag,
     get_head_commit_sha,
+    get_tag_commit_sha,
 )
 from ..generation_placeholders import clear_generation_placeholder_fields
 from ..generation_dependencies import build_ontology_dependency
 from ..ontology_file_manifest import (
     OntologyManifestError,
     generation_context_entry,
-    manifest_by_id,
     ontology_cache_paths,
     ontology_file_manifest,
     ontology_manifest_payload,
@@ -725,6 +725,9 @@ async def _upload_ontology_files_to_github(
         branch_context
         or await branch_storage.resolve_branch_context(version_identity.branch)
     )
+    expected_head = get_head_commit_sha(
+        ONTOLOGY_REPO_NAME, resolved_branch_context.github_branch, fresh=True
+    )
     ontology_files = getattr(payload, "ontology_files", None)
     if isinstance(payload, OntologyUploadRequest) or ontology_files:
         raw_contents = _raw_ontology_contents_from_uploads(ontology_files or [])
@@ -742,7 +745,7 @@ async def _upload_ontology_files_to_github(
                 raw_contents[entry.id], _ = _get_file_from_branch(
                     ONTOLOGY_REPO_NAME,
                     entry.raw_path,
-                    resolved_branch_context.github_branch,
+                    expected_head,
                 )
         for ttl_content in raw_contents.values():
             _validate_turtle_content(ttl_content)
@@ -756,6 +759,7 @@ async def _upload_ontology_files_to_github(
         http_request=http_request,
         current_user=current_user,
         branch_context=resolved_branch_context,
+        expected_head=expected_head,
     )
 
 
@@ -772,9 +776,16 @@ async def _write_ontology_file_release_to_github(
     update_latest_version: bool = True,
     include_existing_changelog: bool = True,
     actor_action: str = "Uploaded by",
+    expected_head: str | None = None,
 ) -> tuple[dict[str, Any], branch_storage.BranchContext]:
     prefix = commit_prefix or "[RELEASE]"
     ver = version_identity.version
+    tag_name = version_identity.tag_name
+    expected_head = expected_head or get_head_commit_sha(
+        ONTOLOGY_REPO_NAME, branch_context.github_branch, fresh=True
+    )
+    if get_tag_commit_sha(ONTOLOGY_REPO_NAME, tag_name) is not None:
+        raise HTTPException(status_code=409, detail=f"Ontology release {tag_name} already exists.")
 
     logger.info("Processing ontology file set for version %s...", ver)
 
@@ -784,7 +795,7 @@ async def _write_ontology_file_release_to_github(
     selected_labels, annotation_labels_content = _resolve_release_annotation_labels(
         processed_contents=processed_contents,
         annotation_labels=annotation_labels,
-        branch=branch_context.github_branch,
+        branch=expected_head,
     )
 
     logger.info("Generating annotation guidelines from ontology file set...")
@@ -803,91 +814,26 @@ async def _write_ontology_file_release_to_github(
             ),
         )
 
-    entries_by_id = manifest_by_id()
-    for file_id, raw_content in raw_contents.items():
-        entry = entries_by_id[file_id]
-        logger.info("Uploading raw ontology file %s...", entry.raw_path)
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            entry.raw_path,
-            raw_content,
-            f"{prefix} add raw TTL {entry.filename} {ver}",
-            branch=branch_context.github_branch,
-            sha=_get_file_sha(
-                ONTOLOGY_REPO_NAME,
-                entry.raw_path,
-                branch_context.github_branch,
-            ),
-        )
-
-    for file_id, processed_content in processed_contents.items():
-        entry = entries_by_id[file_id]
-        logger.info("Uploading processed ontology file %s...", entry.processed_path)
-        _put_github_file(
-            ONTOLOGY_REPO_NAME,
-            entry.processed_path,
-            processed_content,
-            f"{prefix} update processed TTL {entry.filename} to {ver}",
-            branch=branch_context.github_branch,
-            sha=_get_file_sha(
-                ONTOLOGY_REPO_NAME,
-                entry.processed_path,
-                branch_context.github_branch,
-            ),
-        )
-
-    logger.info("Uploading annotation labellist...")
-    _put_github_file(
-        ONTOLOGY_REPO_NAME,
-        ANNOTATION_RELEVANT_LABELS_PATH,
-        annotation_labels_content,
-        f"{prefix} update annotation labellist for {ver}",
-        branch=branch_context.github_branch,
-        sha=_get_file_sha(
-            ONTOLOGY_REPO_NAME,
-            ANNOTATION_RELEVANT_LABELS_PATH,
-            branch_context.github_branch,
-        ),
-    )
-
-    logger.info("Uploading annotation guidelines...")
-    _put_github_file(
-        ONTOLOGY_REPO_NAME,
-        ANNOTATION_GUIDELINES_PATH,
-        guidelines_content,
-        f"{prefix} auto-generate guidelines for {ver}",
-        branch=branch_context.github_branch,
-        sha=_get_file_sha(
-            ONTOLOGY_REPO_NAME,
-            ANNOTATION_GUIDELINES_PATH,
-            branch_context.github_branch,
-        ),
-    )
-
-    logger.info("Updating version file...")
-    _put_github_file(
-        ONTOLOGY_REPO_NAME,
-        VERSION_FILE,
-        ver + "\n",
-        f"{prefix} bump VERSION to {ver}",
-        branch=branch_context.github_branch,
-        sha=_get_file_sha(
-            ONTOLOGY_REPO_NAME,
-            VERSION_FILE,
-            branch_context.github_branch,
-        ),
-    )
+    files: dict[str, str] = {}
+    for entry in ontology_file_manifest():
+        files[entry.raw_path] = raw_contents[entry.id]
+        files[entry.processed_path] = processed_contents[entry.id]
+    files.update({
+        ANNOTATION_RELEVANT_LABELS_PATH: annotation_labels_content,
+        ANNOTATION_GUIDELINES_PATH: guidelines_content,
+        VERSION_FILE: ver + "\n",
+    })
 
     logger.info("Updating changelog...")
     old_changelog_content = ""
     if include_existing_changelog:
         try:
             old_changelog_content, _ = _get_file_from_branch(
-                ONTOLOGY_REPO_NAME, CHANGELOG_FILE, branch_context.github_branch
+                ONTOLOGY_REPO_NAME, CHANGELOG_FILE, expected_head
             )
-        except Exception as e:
-            logger.warning(f"Warning: Could not fetch existing changelog: {e}")
-            old_changelog_content = ""
+        except requests.HTTPError as exc:
+            if exc.response is None or exc.response.status_code != 404:
+                raise
 
     today = date.today().strftime("%Y-%m-%d")
     actor_name = current_user.get("username") or f"User {current_user['_id']}"
@@ -899,24 +845,14 @@ async def _write_ontology_file_release_to_github(
     )
     new_changelog_content = new_entry + old_changelog_content
 
-    _put_github_file(
-        ONTOLOGY_REPO_NAME,
-        CHANGELOG_FILE,
-        new_changelog_content,
-        f"{prefix} update changelog for {ver}",
-        branch=branch_context.github_branch,
-        sha=_get_file_sha(
-            ONTOLOGY_REPO_NAME,
-            CHANGELOG_FILE,
-            branch_context.github_branch,
-        ),
-    )
-
-    tag_name = version_identity.tag_name
-    logger.info("Creating tag %s...", tag_name)
-    commit_sha = get_head_commit_sha(
-        ONTOLOGY_REPO_NAME, branch_context.github_branch
-    )
+    files[CHANGELOG_FILE] = new_changelog_content
+    try:
+        commit_sha = commit_github_files(
+            ONTOLOGY_REPO_NAME, files, f"{prefix} release ontology {ver}",
+            branch=branch_context.github_branch, expected_head=expected_head,
+        )
+    except GitHubPublicationConflictError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
     create_tag_ref(ONTOLOGY_REPO_NAME, tag_name, commit_sha)
     if update_latest_version:

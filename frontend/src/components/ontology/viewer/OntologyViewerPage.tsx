@@ -40,6 +40,7 @@ interface OntologyViewerPageProps {
   displayModeFromUrl: string | null;
   entityTypeFromUrl: string | null;
   selectedEntityIriFromUrl: string | null;
+  fileIdFromUrl: string | null;
   onViewerParamsChange: (updates: Record<string, string | null | undefined>) => void;
 }
 
@@ -53,6 +54,7 @@ export default function OntologyViewerPage({
   displayModeFromUrl,
   entityTypeFromUrl,
   selectedEntityIriFromUrl,
+  fileIdFromUrl,
   onViewerParamsChange,
 }: OntologyViewerPageProps) {
   const { t } = useTranslation();
@@ -99,7 +101,6 @@ export default function OntologyViewerPage({
   const [versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
   const [annotationLabels, setAnnotationLabels] = useState<string[] | null>(null);
   const [ontologyFiles, setOntologyFiles] = useState<OntologyImportFileSelection[]>([]);
-  const [selectedViewerFileId, setSelectedViewerFileId] = useState("");
   const manifestByFilename = useMemo(
     () => new Map(manifestFiles.map((file) => [file.filename, file])),
     [manifestFiles]
@@ -183,28 +184,15 @@ export default function OntologyViewerPage({
     void loadViewer();
   }, [activeBranch, api, selectedVersion]);
 
-  useEffect(() => {
-    if (!viewerResponse?.files?.length) {
-      setSelectedViewerFileId("");
-      return;
-    }
-    if (
-      !selectedViewerFileId ||
-      !viewerResponse.files.some((file) => file.id === selectedViewerFileId)
-    ) {
-      setSelectedViewerFileId(viewerResponse.files[0].id);
-    }
-  }, [selectedViewerFileId, viewerResponse]);
-
   const selectedViewerFile: OntologyViewerFile | null = useMemo(() => {
     if (!viewerResponse?.files?.length) {
       return null;
     }
     return (
-      viewerResponse.files.find((file) => file.id === selectedViewerFileId) ||
+      viewerResponse.files.find((file) => file.id === fileIdFromUrl) ||
       viewerResponse.files[0]
     );
-  }, [selectedViewerFileId, viewerResponse]);
+  }, [fileIdFromUrl, viewerResponse]);
 
   const updateDisplayMode = useCallback(
     (mode: OntologyDisplayMode) => {
@@ -386,8 +374,10 @@ export default function OntologyViewerPage({
               className="app-select"
               value={selectedViewerFile.id}
               onChange={(event) => {
-                setSelectedViewerFileId(event.target.value);
-                onViewerParamsChange({ ontology_entity_iri: null });
+                onViewerParamsChange({
+                  ontology_file: event.target.value,
+                  ontology_entity_iri: null,
+                });
               }}
             >
               {viewerResponse?.files?.map((file) => (

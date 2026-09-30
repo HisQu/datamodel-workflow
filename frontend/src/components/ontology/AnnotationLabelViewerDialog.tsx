@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createApiClient } from "../../api/client";
 import { useAuth } from "../../auth/AuthContext";
@@ -42,6 +42,8 @@ export default function AnnotationLabelViewerDialog({
   const [loadingLabels, setLoadingLabels] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
   const [labelsError, setLabelsError] = useState<string | null>(null);
+  const defaultVersionRef = useRef(defaultOntologyVersion);
+  defaultVersionRef.current = defaultOntologyVersion;
 
   const versionOptions = useMemo(
     () =>
@@ -55,30 +57,29 @@ export default function AnnotationLabelViewerDialog({
   );
 
   useEffect(() => {
-    if (isOpen) {
-      void reloadTags();
-    } else {
-      setSelectedVersion("");
-      setLabels([]);
-      setUnavailable(false);
-      setLabelsError(null);
+    let active = true;
+    setSelectedVersion("");
+    setLabels([]);
+    setLoadingLabels(false);
+    setUnavailable(false);
+    setLabelsError(null);
+    if (!isOpen) {
+      return;
     }
+    void reloadTags().then((freshTags) => {
+      if (!active || !freshTags?.length) {
+        return;
+      }
+      const defaultVersion = defaultVersionRef.current.replace(/^v/, "");
+      const preferred = freshTags.find(
+        (tag) => tag.name.replace(/^v/, "") === defaultVersion
+      );
+      setSelectedVersion(preferred?.name || freshTags[0].name);
+    });
+    return () => {
+      active = false;
+    };
   }, [isOpen, reloadTags]);
-
-  useEffect(() => {
-    if (!isOpen || tagsLoading || !tags.length) {
-      return;
-    }
-    if (selectedVersion && tags.some((tag) => tag.name === selectedVersion)) {
-      return;
-    }
-    const preferred = tags.find(
-      (tag) =>
-        tag.name === defaultOntologyVersion ||
-        tag.name === `v${defaultOntologyVersion.replace(/^v/, "")}`
-    );
-    setSelectedVersion(preferred?.name || tags[0].name);
-  }, [defaultOntologyVersion, isOpen, selectedVersion, tags, tagsLoading]);
 
   useEffect(() => {
     if (!isOpen || !selectedVersion) {

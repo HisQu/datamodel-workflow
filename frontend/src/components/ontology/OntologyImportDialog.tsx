@@ -84,25 +84,28 @@ export default function OntologyImportDialog({
     >
       <div>
         <label className="app-label app-label-spaced">{t("ontologyViewer.ttlFiles")}</label>
-        {!selectedFiles.length ? (
-          <div
-            className="app-dropzone cursor-pointer p-8 text-center"
-            onDragOver={onDragOver}
-            onDrop={onDrop}
-            onClick={() => document.getElementById("ttl-file-input")?.click()}
-          >
-            <input
-              id="ttl-file-input"
-              type="file"
-              accept=".ttl"
-              multiple
-              onChange={onFileInputChange}
-              className="hidden"
-            />
-            <p className="app-text-muted text-sm">{t("ontologyViewer.ttlFilesDropzone")}</p>
-            <p className="app-help-text mt-1">{t("ontologyViewer.ttlFormat")}</p>
-          </div>
-        ) : (
+        <div
+          className="app-dropzone cursor-pointer p-8 text-center"
+          onDragOver={onDragOver}
+          onDrop={onDrop}
+          onClick={() => document.getElementById("ttl-file-input")?.click()}
+        >
+          <input
+            id="ttl-file-input"
+            type="file"
+            accept=".ttl"
+            multiple
+            aria-label={t("ontologyViewer.ttlFiles")}
+            onChange={(event) => {
+              onFileInputChange(event);
+              event.target.value = "";
+            }}
+            className="hidden"
+          />
+          <p className="app-text-muted text-sm">{t("ontologyViewer.ttlFilesDropzone")}</p>
+          <p className="app-help-text mt-1">{t("ontologyViewer.ttlFormat")}</p>
+        </div>
+        {selectedFiles.length ? (
           <div className="space-y-3">
             <div className="space-y-2">
               {selectedFiles.map((file) => (
@@ -158,7 +161,7 @@ export default function OntologyImportDialog({
               </div>
             ) : null}
           </div>
-        )}
+        ) : null}
       </div>
 
       {manifestLoading ? (

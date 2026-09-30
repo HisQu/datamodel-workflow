@@ -110,6 +110,7 @@ interface AppSplitViewProps {
   displayModeFromUrl: string | null;
   entityTypeFromUrl: string | null;
   selectedEntityIriFromUrl: string | null;
+  fileIdFromUrl: string | null;
   onViewerParamsChange: (updates: Record<string, string | null | undefined>) => void;
   splitStorageKey: string;
   useShortRegestIds?: boolean;
@@ -126,6 +127,7 @@ function AppSplitView({
   displayModeFromUrl,
   entityTypeFromUrl,
   selectedEntityIriFromUrl,
+  fileIdFromUrl,
   onViewerParamsChange,
   splitStorageKey,
   useShortRegestIds = false,
@@ -159,6 +161,7 @@ function AppSplitView({
           displayModeFromUrl={displayModeFromUrl}
           entityTypeFromUrl={entityTypeFromUrl}
           selectedEntityIriFromUrl={selectedEntityIriFromUrl}
+          fileIdFromUrl={fileIdFromUrl}
           onViewerParamsChange={onViewerParamsChange}
         />
       }
@@ -240,6 +243,7 @@ const AppInner: React.FC = () => {
   const ontologyViewerDisplayFromUrl = searchParams.get("ontology_display");
   const ontologyViewerEntityTypeFromUrl = searchParams.get("ontology_entity_type");
   const ontologyViewerEntityIriFromUrl = searchParams.get("ontology_entity_iri");
+  const ontologyViewerFileIdFromUrl = searchParams.get("ontology_file");
   const hasRidInUrl = Boolean(searchParams.get("rid"));
   const showingProfileInApp = location.pathname === "/app/profile";
 
@@ -388,6 +392,7 @@ const AppInner: React.FC = () => {
       ner_version: null,
       ontology_version: null,
       ontology_viewer_version: null,
+      ontology_file: null,
       view: null,
       ontology_display: null,
       ontology_entity_type: null,
@@ -1024,6 +1029,7 @@ const AppInner: React.FC = () => {
           displayModeFromUrl={ontologyViewerDisplayFromUrl}
           entityTypeFromUrl={ontologyViewerEntityTypeFromUrl}
           selectedEntityIriFromUrl={ontologyViewerEntityIriFromUrl}
+          fileIdFromUrl={ontologyViewerFileIdFromUrl}
           onViewerParamsChange={updateUrlParams}
           splitStorageKey={`appSplit:${activeBranch}`}
         />
@@ -1033,6 +1039,7 @@ const AppInner: React.FC = () => {
           displayModeFromUrl={ontologyViewerDisplayFromUrl}
           entityTypeFromUrl={ontologyViewerEntityTypeFromUrl}
           selectedEntityIriFromUrl={ontologyViewerEntityIriFromUrl}
+          fileIdFromUrl={ontologyViewerFileIdFromUrl}
           onViewerParamsChange={updateUrlParams}
         />
       ) : (
