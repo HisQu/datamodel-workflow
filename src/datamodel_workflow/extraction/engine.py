@@ -13,6 +13,7 @@ from rdflib.namespace import RDF
 
 from ..bounded_execution import run_bounded
 from ..content_hash import utf8_sha256
+from ..errors import InvalidRequest
 from ..generation.checks import contract_issues
 from ..generation.context import (
     AnnotationIssue,
@@ -23,7 +24,6 @@ from ..generation.context import (
 )
 from ..generation.execution import RunBudget, run_stage
 from ..generation.limits import RunLimits
-from ..generation.pipelines import resolve_installed_pipeline
 from ..generation.prompts import (
     expanded_stage_messages, render_messages, render_followup_messages, validate_followup_messages,
 )
@@ -44,7 +44,7 @@ from ..validation.checker import run_check
 from ..validation.models import RdfInput, RdfTerm
 from ..validation.models import ValidationReport as ContractReport
 from .candidate import ExtractionCandidate, verify_candidate
-from .prepared import PreparedExtractionRun
+from .prepared import PreparedExtractionRun, require_frozen_messages
 
 
 class ExtractionProposal(FrozenModel):
@@ -92,11 +92,25 @@ def _contract_context(candidate: ExtractionCandidate) -> tuple[str, str]:
              "scope": cq.scope, "module_id": cq.module_id}
             for cq in contract.cqs
         ],
-        "instruction": "Ontology classes/properties, SHACL shapes and CQ queries are fixed. "
-                       "Return only source-supported instance assertions. "
-                       "Do not propose or emit schema axioms or new schema terms.",
     }
     return ontology, json.dumps(fixed, ensure_ascii=False, sort_keys=True)
+
+
+def render_extraction_messages(
+    candidate: ExtractionCandidate, source: SourceDocument, intent: str,
+) -> tuple[Message, ...]:
+    """Prepare exact prompt bytes once from authored rules and fixed contract facts."""
+    stage = candidate.prompt_set.stages[0]
+    ontology_context, frozen_constraints = _contract_context(candidate)
+    values = {
+        "intent": intent,
+        "sources": json.dumps(source.model_dump(mode="json"), ensure_ascii=False),
+        "datamodel.relevant": ontology_context,
+        "frozen_constraints": frozen_constraints,
+        "proposal_schema": json.dumps(ExtractionProposal.model_json_schema(), ensure_ascii=False),
+    }
+    return tuple(Message(role=role, content=content)
+                 for role, content in render_messages(candidate.prompt_set, stage.id, values))
 
 
 def _instance_assertions(
@@ -187,21 +201,15 @@ async def run_extraction(
 ) -> ExtractionResult:
     """Spend one bounded stage on one source; return a draft and offline checks."""
     candidate, source = prepared.candidate, prepared.source
+    if prepared.messages is None or candidate.resolved_prompt_sha256 is None:
+        raise InvalidRequest("This saved extraction attempt has no frozen messages. Prepare a new attempt before running it.")
+    require_frozen_messages(prepared)
     validate_followup_messages(candidate.prompt_set, feedback_limit=prepared.feedback_limit)
     verify_candidate(candidate)
-    stage = resolve_installed_pipeline(candidate.prompt_set, "extraction")[0]
-    ontology_context, frozen_constraints = _contract_context(candidate)
-    values = {
-        "intent": prepared.intent,
-        "sources": json.dumps(source.model_dump(mode="json"), ensure_ascii=False),
-        "datamodel.relevant": ontology_context,
-        "frozen_constraints": frozen_constraints,
-        "proposal_schema": json.dumps(ExtractionProposal.model_json_schema(), ensure_ascii=False),
-    }
-    rendered = render_messages(candidate.prompt_set, stage.id, values)
+    stage = candidate.prompt_set.stages[0]
     limits = prepared.run_limits
     call = _StageCall(
-        prepared.selection, tuple(Message(role=role, content=content) for role, content in rendered),
+        prepared.selection, prepared.messages,
         limits,
     )
     run_budget = RunBudget(limits)

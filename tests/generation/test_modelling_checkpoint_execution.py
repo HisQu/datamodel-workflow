@@ -47,7 +47,7 @@ def _gated_recipe() -> str:
 
 
 @pytest.mark.asyncio
-async def test_plan_and_terminal_model_gates_resume_without_replay() -> None:
+async def test_plan_and_terminal_model_gates_resume_without_replay(monkeypatch) -> None:
     prepared = prepare_modelling(
         modelling_inputs(), prompt_yaml=_gated_recipe(), source=SOURCE,
     )
@@ -67,6 +67,14 @@ async def test_plan_and_terminal_model_gates_resume_without_replay() -> None:
     assert len(first_adapter.requests) == 1
     assert pauses == [True]
     assert [leaf.stage.stage_id for leaf in leaves] == ["plan"]
+    assert leaves[0].resolved_workflow_sha256 == prepared.resolved_workflow_sha256
+    from datamodel_workflow.generation import modelling, modelling_render
+    def no_current_builder(*args, **kwargs):
+        pytest.fail("resume rebuilt frozen prompt facts")
+    for name in ("_values", "_stage_values", "_example_values"):
+        monkeypatch.setattr(modelling_render, name, no_current_builder)
+    monkeypatch.setattr(modelling, "prepare_prompt", no_current_builder)
+    monkeypatch.setattr(modelling, "resolve_installed_pipeline", no_current_builder)
     assert remaining_modelling_requires_provider(prepared, resume=tuple(leaves))
     frozen_state = (first, tuple(leaves))
     with pytest.raises(ValueError) as failure:

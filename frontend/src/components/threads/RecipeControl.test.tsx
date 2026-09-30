@@ -73,7 +73,7 @@ test("reload restores an exact saved recipe to the same run selection after serv
   const view = render(<RecipeControl {...threadScope} api={api} task="datamodel" ownerId="owner" busy={false}
     onChoiceChange={firstChoice} onPendingChange={firstPending} />);
   expand();
-  await screen.findByText("1. plan");
+  await screen.findByLabelText("threads.recipeStageId");
   fireEvent.change(screen.getByLabelText("threads.recipeSavedId"), { target: { value: "my_research" } });
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeLoad" }));
   await waitFor(() => expect(firstChoice).toHaveBeenLastCalledWith({ owner_id: "owner",
@@ -114,7 +114,7 @@ test("a changed or missing saved recipe blocks fallback until the researcher cho
     expand();
     await new Promise(resolve => setTimeout(resolve, 0));
   });
-  expect(screen.getByText("1. plan")).toBeTruthy();
+  expect(screen.getByLabelText("threads.recipeStageId")).toBeTruthy();
   expect(onChoiceChange).toHaveBeenLastCalledWith(null);
   expect(onPendingChange).toHaveBeenLastCalledWith(true);
   expect(getThreadRecipeSelection(scope)?.commit_sha).toBe("c".repeat(40));
@@ -192,7 +192,7 @@ test("saved recipes can be browsed through an empty catalog page", async () => {
       prompt_set: { ...recipe, id: "my_research" }, blob_sha: "d".repeat(40) }));
   const { onChoiceChange } = setup({ get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient);
   expand();
-  await screen.findByText("1. plan");
+  await screen.findByLabelText("threads.recipeStageId");
   fireEvent.click(await screen.findByRole("button", { name: "threads.loadMore" }));
   fireEvent.change(await screen.findByLabelText("threads.recipeSavedBrowse"), { target: { value: "my_research" } });
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeLoad" }));
@@ -235,7 +235,7 @@ test("a starter enters the existing draft, preview and save path with its source
 test("catalogued model stages can grow beyond the former fixed cap", async () => {
   setup({ get: jest.fn().mockResolvedValue(document), post: jest.fn(), put: jest.fn() } as unknown as ApiClient);
   expand();
-  await screen.findByText("1. plan");
+  await screen.findByLabelText("threads.recipeStageId");
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeCustomize" }));
   for (let index = 0; index < 3; index += 1) {
     fireEvent.change(screen.getByLabelText("threads.recipeAddPalette"), { target: { value: "stage:model" } });
@@ -250,7 +250,7 @@ test("CQ palette creates a source-grounded step and binds its output through pre
   const put = jest.fn().mockResolvedValue({ source: { commit_sha: "c".repeat(40) }, blob_sha: "d".repeat(40) });
   const { onChoiceChange } = setup({ get: jest.fn().mockResolvedValue(document), post, put } as unknown as ApiClient);
   expand();
-  await screen.findByText("1. plan");
+  await screen.findByLabelText("threads.recipeStageId");
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeCustomize" }));
   fireEvent.change(screen.getByLabelText("threads.recipeAddPalette"), { target: { value: "stage:cq" } });
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeAdd" }));
@@ -275,7 +275,7 @@ test("composition fetches the installed annotation template, validates and saves
   const put = jest.fn().mockResolvedValue({ source: { commit_sha: "c".repeat(40) }, blob_sha: "d".repeat(40) });
   const { onChoiceChange } = setup({ get, post, put } as unknown as ApiClient);
   expand();
-  await screen.findByText("1. plan");
+  await screen.findByLabelText("threads.recipeStageId");
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeCustomize" }));
   fireEvent.change(screen.getByLabelText("threads.recipeAddPalette"), { target: { value: "stage:annotation" } });
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeAdd" }));
@@ -311,7 +311,7 @@ test("edits invalidate a late preview and a new validated copy saves an exact pi
   const put = jest.fn().mockResolvedValue({ source: { commit_sha: "c".repeat(40) }, blob_sha: "d".repeat(40) });
   const { onChoiceChange, onPendingChange } = setup({ get: jest.fn().mockResolvedValue(document), post, put });
   expand();
-  await screen.findByText("1. plan");
+  await screen.findByLabelText("threads.recipeStageId");
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeCustomize" }));
   expect(onPendingChange).toHaveBeenLastCalledWith(true);
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeValidate" }));
@@ -346,7 +346,7 @@ test("loading a saved recipe blocks generation and late load cannot override ins
   const get = jest.fn((path: string) => path.includes("/personal/") ? pending.promise : Promise.resolve(document));
   const { onChoiceChange, onPendingChange } = setup({ get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient);
   expand();
-  await screen.findByText("1. plan");
+  await screen.findByLabelText("threads.recipeStageId");
   fireEvent.change(screen.getByLabelText("threads.recipeSavedId"), { target: { value: "my_research" } });
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeLoad" }));
   expect(onPendingChange).toHaveBeenLastCalledWith(true);
@@ -369,7 +369,7 @@ test("a save response from the previous task cannot select a recipe in the next 
   const view = render(<RecipeControl api={api} task="datamodel" ownerId="owner" busy={false}
     onChoiceChange={onChoiceChange} onPendingChange={onPendingChange} />);
   expand();
-  await screen.findByText("1. plan");
+  await screen.findByLabelText("threads.recipeStageId");
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeCustomize" }));
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeValidate" }));
   await screen.findByText(/threads.recipeValid/);
@@ -404,4 +404,24 @@ test("collapsed recipe control exposes exact restored saved input aliases after 
   render(<RecipeControl {...props} />);
   await waitFor(() => expect(onActiveRecipeChange).toHaveBeenLastCalledWith(pinned));
   expect(props.onChoiceChange).toHaveBeenLastCalledWith({ owner_id: "owner", set_id: "my_research", commit_sha: "c".repeat(40) });
+});
+
+
+test("thread disclosure still defers all recipe discovery until it opens", async () => {
+  const get = jest.fn().mockResolvedValue(document);
+  setup({ get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient);
+  expect(get).not.toHaveBeenCalled();
+  expand();
+  await screen.findByLabelText("threads.recipeStageId");
+  expect(get).toHaveBeenCalledWith("/api/prompt-sets/default?task=datamodel");
+});
+
+test("a collapsed generation control still reports its installed recipe without opening discovery", async () => {
+  const get = jest.fn().mockResolvedValue(document);
+  const onActiveRecipeChange = jest.fn();
+  render(<RecipeControl api={{ get } as unknown as ApiClient} task="datamodel" ownerId="owner" busy={false}
+    onChoiceChange={jest.fn()} onPendingChange={jest.fn()} onActiveRecipeChange={onActiveRecipeChange} />);
+  await waitFor(() => expect(onActiveRecipeChange).toHaveBeenLastCalledWith(recipe));
+  expect(get.mock.calls.map(([path]) => path)).toEqual(["/api/prompt-sets/default?task=datamodel"]);
+  expect(screen.queryByLabelText("threads.recipeStageId")).toBeNull();
 });

@@ -6,19 +6,20 @@ import json
 
 from gta.completion import Message
 from pydantic import BaseModel
+from ..errors import IntegrityViolation, InvalidRequest
 
 from .engine import format_annotation_example
-from .examples import format_model_example
+from .examples import EXAMPLE_TASKS, ExampleTask, format_model_example
 from .context import AnnotationDraft
 from .modelling_inputs import (
-    ModellingInput, PreparedModellingRun, StageProposal,
+    AnnotationSourceInput, ModellingInput, PreparedModellingRun, ResolvedAnnotationFormat, ResolvedPromptInputs, ResolvedStageInputs, StageProposal,
     evidence_sources,
     prepared_prompt_set, prepared_workflow,
 )
 from .modelling_results import ModellingStageResult
 from .prompts import (
     PREPARED_ANNOTATIONS, PREPARED_CQS, PromptDefinition, PromptStage,
-    render_messages,
+    empty_example_text, render_messages,
     stage_placeholders,
 )
 from .saved_artifacts import external_producer
@@ -28,37 +29,20 @@ from .stages.modelling import CQProposal, ModelProposal, PlanProposal, SourceDoc
 
 
 def _values(inputs: ModellingInput) -> dict[str, str]:
-    policy = (
-        "Interpret only where strongly supported by these sources, and provide a rationale. "
-        "Keep unresolved alternatives visible."
-        if inputs.interpretation_allowed else
-        "Use only explicit source statements and supplied context. Do not expand abbreviations, "
-        "resolve coreference, guess identity, or add omitted entities, events or relations."
-    )
-    intent = inputs.intent
-    if inputs.correction is not None:
-        intent += "\n\nCurrent correction (takes precedence for this new attempt):\n" + inputs.correction
-    if inputs.prior_proposal is not None:
-        intent += "\n\nPrior draft for comparison, not an active instruction:\n" + json.dumps(
-            inputs.prior_proposal.model_dump(mode="json"), ensure_ascii=False
-        )
-    schema_term_policy = (
-        "\nExisting classes, properties and datatypes only: use declarations from the "
-        "pinned base closure. Do not propose new schema terms. New source-grounded "
-        "ABox individuals may still be proposed."
-        if inputs.context_choice is not None
-        and inputs.context_choice.schema_term_mode == "existing_only" else ""
-    )
     return {
-        "intent": intent,
+        "intent": inputs.intent,
         "sources": json.dumps([item.model_dump(mode="json") for item in inputs.sources], ensure_ascii=False),
-        "guidelines": (
-            f"{inputs.guidelines}\nWritable module: {inputs.target_module_path}\n"
-            f"Writable shape file: {inputs.target_shapes_path or '(none)'}\n"
-            f"Owned namespaces: {', '.join(inputs.owned_namespaces)}{schema_term_policy}"
-        ),
+        "guidelines": inputs.guidelines,
         "datamodel.relevant": inputs.context_text,
-        "interpretation_policy": policy,
+        "workflow_context": json.dumps({
+            "correction": inputs.correction,
+            "prior_proposal": inputs.prior_proposal.model_dump(mode="json") if inputs.prior_proposal else None,
+            "interpretation_allowed": inputs.interpretation_allowed,
+            "schema_term_mode": inputs.context_choice.schema_term_mode if inputs.context_choice else None,
+            "writable_module": inputs.target_module_path,
+            "writable_shapes": inputs.target_shapes_path,
+            "owned_namespaces": inputs.owned_namespaces,
+        }, ensure_ascii=False),
     }
 
 
@@ -77,78 +61,156 @@ def material_source(
     return source
 
 
+def _annotation_format(sections: AnnotationSourceInput) -> ResolvedAnnotationFormat:
+    return ResolvedAnnotationFormat(
+        subentry_prefixes=tuple(f'Subentry {index}: "' for index in range(1, len(sections.subentries) + 1)),
+        subentry_suffix='"', subentry_separator="\n", empty_subentries="(No subentries)",
+    )
+
+
+def _annotation_text_values(sections: AnnotationSourceInput, layout: ResolvedAnnotationFormat) -> dict[str, str]:
+    if len(layout.subentry_prefixes) != len(sections.subentries):
+        raise IntegrityViolation("The frozen annotation prompt differs from its source sections")
+    return {"document.header": sections.header.text,
+            "document.subentries": layout.subentry_separator.join(
+                prefix + section.text + layout.subentry_suffix
+                for prefix, section in zip(layout.subentry_prefixes, sections.subentries, strict=True)
+            ) if sections.subentries else layout.empty_subentries}
+
+
+def _stage_values(stage: PromptStage, inputs: ModellingInput, source_id: str | None) -> dict[str, str]:
+    if stage.parser == "verify_abox":
+        return {}
+    if stage.parser == "annotation":
+        sections = next((item for item in inputs.annotation_sources if item.source_id == source_id), None)
+        if sections is None:
+            raise ValueError("annotation sections are missing for the selected source")
+        return {
+            "allowed_labels": ", ".join(sections.allowed_labels),
+            "category_names": ", ".join(sections.category_names) or "(none)",
+            **_annotation_text_values(sections, _annotation_format(sections)),
+        }
+    schemas: dict[str, type[BaseModel]] = {
+        "cq": CQProposal, "plan": PlanProposal, "tbox": TBoxProposal,
+        "abox": ABoxProposal, "shacl": SHACLProposal, "ai_review": AssessmentProposal,
+    }
+    schema_type = schemas.get(stage.parser)
+    if schema_type is None:
+        schema_type = (ModelCompletionProposal if {"tbox", "abox", "shacl"} <= stage.inputs.keys()
+                       else ModelProposal)
+    return {"proposal_schema": json.dumps(schema_type.model_json_schema(), ensure_ascii=False)}
+
+
+def _example_values(prompt_set: PromptDefinition, inputs: ModellingInput) -> dict[ExampleTask, tuple[str, ...]]:
+    markers = {name for stage in prompt_set.stages for name, _ in stage_placeholders(prompt_set, stage.id)}
+    tasks = {task for task in EXAMPLE_TASKS if f"examples.{task}" in markers
+             or task == "annotation" and "examples" in markers}
+    groups = {group.task: group.examples for group in inputs.example_groups}
+    return {task: tuple(
+        format_annotation_example(index, example) if task == "annotation"
+        else format_model_example(index, example)
+        for index, example in enumerate(groups.get(task, ()), 1)
+    ) for task in tasks}
+
+
+def freeze_modelling_prompt_inputs(
+    prompt_set: PromptDefinition, inputs: ModellingInput,
+) -> ResolvedPromptInputs:
+    """Freeze each formatted static value once; stage outputs remain typed bindings."""
+    common = _values(inputs)
+    common.update({f"material.{alias}": json.dumps(
+        material_source(inputs, prompt_set, alias).model_dump(mode="json"), ensure_ascii=False,
+    ) for alias in prompt_set.materials})
+    return ResolvedPromptInputs(
+        common_values=common, example_groups=_example_values(prompt_set, inputs),
+        example_fallbacks={name: empty_example_text(name)
+                          for stage in prompt_set.stages for name, _ in stage_placeholders(prompt_set, stage.id)
+                          if name == "examples" or name.startswith("examples.")},
+        units=tuple(_freeze_stage_inputs(stage, inputs, source_id)
+            for stage in prompt_set.stages
+            for source_id in (tuple(item.source_id for item in inputs.sources)
+                              if stage.parser == "annotation" else (None,))),
+    )
+
+
+def _freeze_stage_inputs(stage: PromptStage, inputs: ModellingInput, source_id: str | None) -> ResolvedStageInputs:
+    values = _stage_values(stage, inputs, source_id)
+    if stage.parser != "annotation":
+        return ResolvedStageInputs(stage_id=stage.id, source_id=source_id, values=values)
+    values.pop("document.header")
+    values.pop("document.subentries")
+    sections = next(item for item in inputs.annotation_sources if item.source_id == source_id)
+    return ResolvedStageInputs(stage_id=stage.id, source_id=source_id, values=values,
+                              annotation_format=_annotation_format(sections))
+
+
+def _recorded_annotation_values(unit: ResolvedStageInputs, inputs: ModellingInput) -> dict[str, str]:
+    layout = unit.annotation_format
+    if layout is None:
+        return {}
+    sections = next((item for item in inputs.annotation_sources if item.source_id == unit.source_id), None)
+    if sections is None:
+        raise IntegrityViolation("The frozen annotation prompt differs from its source sections")
+    return _annotation_text_values(sections, layout)
+
+
+def _artifact_values(
+    stage: PromptStage, artifacts: dict[str, StageProposal | list[dict[str, object]]] | None,
+) -> dict[str, str]:
+    values = {}
+    for port, producer_id in stage.inputs.items():
+        if artifacts is None or producer_id not in artifacts:
+            raise ValueError(f"stage input {port} lacks output from {producer_id}")
+        artifact = artifacts[producer_id]
+        values[f"input.{port}"] = (json.dumps(artifact, ensure_ascii=False) if isinstance(artifact, list)
+                                   else artifact.model_dump_json())
+    return values
+
+
+def _render_stage(
+    prompt_set: PromptDefinition, stage: PromptStage, values: dict[str, str],
+    examples: dict[ExampleTask, tuple[str, ...]],
+    example_fallbacks: dict[str, str] | None = None,
+) -> tuple[Message, ...]:
+    rendered = render_messages(
+        prompt_set, stage.id, values, examples=examples.get("annotation", ()),
+        example_groups=examples,
+        example_fallbacks=example_fallbacks,
+    )
+    return tuple(Message(role=role, content=content) for role, content in rendered)
+
+
 def render_modelling_stage_messages(
     prompt_set: PromptDefinition, stage: PromptStage, inputs: ModellingInput,
     values: dict[str, str], *, source_id: str | None = None,
     artifacts: dict[str, StageProposal | list[dict[str, object]]] | None = None,
 ) -> tuple[Message, ...]:
-    """Render one executable stage from its exact frozen inputs and prior outputs."""
+    """Preparation-only rendering from typed input facts and supplied artifacts."""
     if stage.parser == "verify_abox":
         return ()
-    selected = dict(values)
-    selected.update({
-        f"material.{alias}": json.dumps(
-            material_source(inputs, prompt_set, alias).model_dump(mode="json"),
-            ensure_ascii=False,
-        ) for alias in prompt_set.materials
-    })
-    for port, producer_id in stage.inputs.items():
-        if artifacts is None or producer_id not in artifacts:
-            raise ValueError(f"stage input {port} lacks output from {producer_id}")
-        artifact = artifacts[producer_id]
-        selected[f"input.{port}"] = (
-            json.dumps(artifact, ensure_ascii=False) if isinstance(artifact, list)
-            else artifact.model_dump_json()
-        )
-    if stage.parser == "annotation":
-        if source_id is None:
-            raise ValueError("annotation stage needs one selected source")
-        sections = next((item for item in inputs.annotation_sources
-                         if item.source_id == source_id), None)
-        if sections is None:
-            raise ValueError("annotation sections are missing for the selected source")
-        selected.update({
-            "allowed_labels": ", ".join(sections.allowed_labels),
-            "category_names": ", ".join(sections.category_names) or "(none)",
-            "document.header": sections.header.text,
-            "document.subentries": "\n".join(
-                f'Subentry {index}: "{item.text}"'
-                for index, item in enumerate(sections.subentries, 1)
-            ) or "(No subentries)",
-            "datamodel.relevant": inputs.context_text,
-        })
-    else:
-        schemas: dict[str, type[BaseModel]] = {
-            "cq": CQProposal, "plan": PlanProposal, "tbox": TBoxProposal,
-            "abox": ABoxProposal, "shacl": SHACLProposal,
-            "ai_review": AssessmentProposal,
-        }
-        schema_type = schemas.get(stage.parser)
-        if schema_type is None:
-            schema_type = (ModelCompletionProposal if {"tbox", "abox", "shacl"}
-                           <= stage.inputs.keys() else ModelProposal)
-        schema = schema_type.model_json_schema()
-        selected["proposal_schema"] = json.dumps(schema, ensure_ascii=False)
-    stage_markers = {marker for marker, _ in stage_placeholders(prompt_set, stage.id)}
-    groups = inputs.example_groups
-    used_tasks = {marker.partition(".")[2] for marker in stage_markers
-                  if marker.startswith("examples.")}
-    if "examples" in stage_markers:
-        used_tasks.add("annotation")
-    rendered_examples = {
-        group.task: tuple(
-            format_annotation_example(index, example) if group.task == "annotation"
-            else format_model_example(index, example)
-            for index, example in enumerate(group.examples, 1)
-        )
-        for group in groups
-        if group.task in used_tasks
-    }
-    rendered = render_messages(
-        prompt_set, stage.id, selected,
-        examples=rendered_examples.get("annotation", ()), example_groups=rendered_examples,
-    )
-    return tuple(Message(role=role, content=content) for role, content in rendered)
+    selected = {**values, **_stage_values(stage, inputs, source_id), **_artifact_values(stage, artifacts)}
+    selected.update({f"material.{alias}": json.dumps(
+        material_source(inputs, prompt_set, alias).model_dump(mode="json"), ensure_ascii=False,
+    ) for alias in prompt_set.materials})
+    return _render_stage(prompt_set, stage, selected, _example_values(prompt_set, inputs))
+
+
+def render_prepared_modelling_stage_messages(
+    prepared: PreparedModellingRun, stage: PromptStage, *, source_id: str | None = None,
+    artifacts: dict[str, StageProposal | list[dict[str, object]]] | None = None,
+) -> tuple[Message, ...]:
+    """Render saved static inserts and exact artifact ports without current builders."""
+    workflow = prepared_workflow(prepared)
+    frozen = workflow.rendered_inputs
+    if frozen is None or workflow.input_sha256 is None:
+        raise InvalidRequest("This saved attempt has no frozen prompt inputs. Prepare a new attempt before running it.")
+    if stage.parser == "verify_abox":
+        return ()
+    unit = next(item for item in frozen.units
+                if (item.stage_id, item.source_id) == (stage.id, source_id))
+    values = {**frozen.common_values, **unit.values, **_recorded_annotation_values(unit, prepared.inputs),
+              **_artifact_values(stage, artifacts)}
+    return _render_stage(workflow.prompt_set, stage, values, frozen.example_groups, frozen.example_fallbacks)
 
 
 def _initial_artifacts(
@@ -216,12 +278,11 @@ def first_modelling_stage_messages(
     """Preview only stage inputs available before any provider output exists."""
     prompt_set = prepared_prompt_set(prepared)
     first = prompt_set.stages[0]
-    values = _values(prepared.inputs)
     artifacts = _initial_artifacts(prepared.inputs)
     source_ids = (tuple(source.source_id for source in prepared.inputs.sources)
                   if first.parser == "annotation" else (None,))
-    return tuple((source_id, render_modelling_stage_messages(
-        prompt_set, first, prepared.inputs, values, source_id=source_id,
+    return tuple((source_id, render_prepared_modelling_stage_messages(
+        prepared, first, source_id=source_id,
         artifacts=artifacts,
     )) for source_id in source_ids)
 
@@ -232,7 +293,6 @@ def renderable_modelling_stage_messages(
     """Preview every stage whose typed inputs need no provider output yet."""
     prompt_set = prepared_prompt_set(prepared)
     stages = prompt_set.stages
-    values = _values(prepared.inputs)
     artifacts = _initial_artifacts(prepared.inputs)
     result: list[tuple[str, str | None, tuple[Message, ...]]] = []
     for stage in stages:
@@ -241,8 +301,8 @@ def renderable_modelling_stage_messages(
         source_ids = (tuple(source.source_id for source in prepared.inputs.sources)
                       if stage.parser == "annotation" else (None,))
         for source_id in source_ids:
-            result.append((stage.id, source_id, render_modelling_stage_messages(
-                prompt_set, stage, prepared.inputs, values, source_id=source_id,
+            result.append((stage.id, source_id, render_prepared_modelling_stage_messages(
+                prepared, stage, source_id=source_id,
                 artifacts=artifacts,
             )))
     return tuple(result)

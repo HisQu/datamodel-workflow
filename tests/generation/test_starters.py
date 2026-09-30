@@ -35,8 +35,13 @@ def test_starters_reuse_pinned_sections_tools_and_typed_handoff() -> None:
     ]
     annotation, plan, model = ner_opa.prompt_set.stages
     assert annotation.messages[0] == parse_prompt_set(annotation_text).stages[0].messages[0]
-    assert "{examples.annotation:1}" in annotation.messages[1].template
-    assert "{examples}" not in annotation.messages[1].template
+    assert [message.role for message in annotation.messages] == ["system", "system", "user"]
+    assert "{workflow_context}" in annotation.messages[1].template
+    assert annotation.messages[-1].template == parse_prompt_set(annotation_text).stages[0].messages[1].template.replace(
+        "{examples}", "{examples.annotation:1}",
+    )
+    assert "{examples.annotation:1}" in annotation.messages[-1].template
+    assert "{examples}" not in annotation.messages[-1].template
     assert plan.inputs == {"annotations": annotation.id}
     assert "{input.annotations}" in plan.messages[-1].template
     assert model.inputs == {"plan": plan.id}
@@ -101,7 +106,7 @@ def test_bundled_modelling_serialization_preserves_typed_plan_binding() -> None:
 def test_v2_installed_blocks_expand_and_exact_material_survives_starter_copy() -> None:
     reference = source_document("archive", "Old reference.").document
     modelling = yaml.safe_load(bundled_modelling_prompt())
-    modelling["blocks"] = {"shared_context": "{intent}\n{sources}"}
+    modelling["blocks"] = {**modelling.get("blocks", {}), "shared_context": "{intent}\n{sources}"}
     modelling["materials"] = {"archive": reference.model_dump(mode="json")}
     plan_user = modelling["stages"][0]["messages"][1]
     plan_user["template"] += "\n{block.shared_context}\n{material.archive}"

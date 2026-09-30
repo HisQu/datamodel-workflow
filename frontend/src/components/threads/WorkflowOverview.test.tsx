@@ -11,12 +11,13 @@ jest.mock("@xyflow/react", () => {
   const React = require("react");
   return { Background: () => null, Position: { Right: "right", Left: "left" },
     MarkerType: { ArrowClosed: "arrowclosed" },
-    ReactFlow: ({ nodes, edges, defaultEdgeOptions, onNodeClick, onInit, children }: any) => {
+    ReactFlow: ({ nodes, edges, defaultEdgeOptions, onNodeClick, onNodesChange, onInit, children }: any) => {
       mockNodeCount = nodes.length;
       onInit({ fitView: mockFitView });
       return React.createElement("div", {},
       nodes.map((node: any) => React.createElement("button", { key: node.id,
-        onClick: () => onNodeClick(null, node) }, node.id)),
+        onClick: () => onNodeClick(null, node),
+        onKeyDown: (event: any) => { if (event.key === "Enter") onNodesChange([{ type: "select", id: node.id, selected: true }]); } }, node.id)),
       React.createElement("output", { "data-testid": "connections" },
         edges.map((edge: any) => `${edge.source}->${edge.target}:${edge.label}`).join(",")),
       React.createElement("output", { "data-testid": "geometry" },
@@ -92,4 +93,19 @@ test("catalogued external input appears as one source node and refits when bound
   fireEvent.click(screen.getByRole("button", { name: "prepared.cqs" }));
   expect(onSelect).not.toHaveBeenCalled();
   animationFrame.mockRestore();
+});
+
+
+test("keyboard node selection opens the same stage and ignores external sources", () => {
+  const recipe: RecipeSet = { schema_version: 2, id: "work", external_inputs: { prior: "plan" }, stages: [
+    { id: "plan", parser: "plan", validator: "plan", messages: [] },
+    { id: "model", parser: "model", validator: "model", inputs: { plan: "external.prior" }, messages: [] },
+  ] };
+  const onSelect = jest.fn();
+  render(<WorkflowOverview recipe={recipe} selectedId="plan" onSelect={onSelect} />);
+  fireEvent.keyDown(screen.getByRole("button", { name: "model" }), { key: "Enter" });
+  expect(onSelect).toHaveBeenCalledWith("model");
+  onSelect.mockClear();
+  fireEvent.keyDown(screen.getByRole("button", { name: "external.prior" }), { key: "Enter" });
+  expect(onSelect).not.toHaveBeenCalled();
 });

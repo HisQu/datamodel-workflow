@@ -1,9 +1,7 @@
 # Workpackage30: Versioned CQ workspace and research flow view
 
-Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
-
 Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
-Historical implementation note (not current status): planned. A compact flow overview belongs with the first cohesive Pipelines workspace; full graph authoring remains the final interface slice after immediate execution and integration work. **Pipelines** will be its own top-level tab and supersede the separate batch-processing interface. Single-document and corpus-wide execution are actions of the same saved pipeline. Saved pipelines and past runs are searchable and retrievable here as a visual research notebook, with each run linked to its thread conversation and review history. This package reuses the existing CQ catalogue, prompt recipe, thread and batch contracts.
+Historical implementation note: a dedicated last-position **Pipelines** tab is available on desktop and mobile. It reuses the versioned recipe editor, preview/save and starter/personal recipe contracts, with an XYFlow overview, keyboard-synchronized node editing, and links from private owner/branch/task history to threads. It has no regest I/O prerequisite. Full drag-and-wire graph editing, execution and batch actions from this tab, frozen historical graph display, and broad filters remain open; the tab does not complete D7. This package reuses the existing CQ catalogue, prompt recipe, thread and batch contracts.
 Dependencies: [WP7](Workpackage7.md) and [WP12](Workpackage12.md) own checked, published module contracts; [WP20/21](Workpackage20.md) own draft extraction/review; [WP26/27](Workpackage26-29-Continuation.md) own source revisions; [WP29](Workpackage29.md) owns executable recipe order, prompt revisions and grants. A draft one-document trial can precede final ontology approval. Bulk release still follows the reviewed model, SHACL/CQ and extraction acceptance gates.
 [WP31](Workpackage31.md) supplies the reasoned consolidation action in this CQ
 workspace at any research point. It reuses these revision and execution owners.
@@ -45,9 +43,9 @@ Use DRY, functional transformations and established typed graph/interface patter
 
 ### Graph library decision for the final UI slice (researched 2026-09-25)
 
-Implementation update: `@xyflow/react` 12.11.6 now renders the controlled thread
-overview, with TypeScript 5.9 verification and frontend tests. The library is
-installed; full graph authoring and the dedicated Pipelines tab remain planned.
+Implementation receipt: `@xyflow/react` 12.11.6 renders the controlled overview
+shared by threads and the dedicated Pipelines tab, verified with TypeScript 5.9
+and frontend tests. Full graph authoring remains open.
 The research comparison below records why it was chosen, not additional engines
 to integrate.
 

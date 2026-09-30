@@ -1,0 +1,9 @@
+.pipelines-page { padding: clamp(1rem, 2vw, 2rem) 0; min-width: 0; }
+.pipelines-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; }
+.pipelines-heading h1 { color: var(--app-text); font-size: 1.5rem; font-weight: 700; margin: 0 0 .4rem; }
+.pipelines-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); gap: 1.25rem; align-items: start; }
+.pipelines-editor, .pipelines-history { min-width: 0; overflow-wrap: anywhere; }
+.pipelines-history .threads-list { border: 0; padding: 0; max-height: none; background: transparent; }
+.pipelines-editor .threads-workflow-overview { height: 280px; }
+@media (max-width: 900px) { .pipelines-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { .pipelines-heading { flex-direction: column; } .pipelines-heading > div { width: 100%; } }

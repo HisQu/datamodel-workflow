@@ -17,3 +17,14 @@ test("palette inserts task-qualified example markers and leaves legacy text to e
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeInsert" }));
   expect(onInsert).toHaveBeenLastCalledWith("{examples.datamodel:2}");
 });
+
+
+test("workflow context is offered as an explicit marker without the retired policy marker", () => {
+  const onInsert = jest.fn();
+  render(<RecipeMarkerPalette disabled={false} onInsert={onInsert} />);
+  expect(screen.queryByRole("option", { name: "{interpretation_policy}" })).toBeNull();
+  fireEvent.change(screen.getByRole("combobox", { name: "threads.recipeInsertMarker" }),
+    { target: { value: "{workflow_context}" } });
+  fireEvent.click(screen.getByRole("button", { name: "threads.recipeInsert" }));
+  expect(onInsert).toHaveBeenCalledWith("{workflow_context}");
+});

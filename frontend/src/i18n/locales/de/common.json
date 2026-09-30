@@ -1717,5 +1717,14 @@
     "ontology.failed_link_annotation_entry": "Ontologie konnte nicht in Annotationseintrag verknuepft werden",
     "ontology.tbox_diff_failed": "TBox-Diff konnte nicht berechnet werden.",
     "ontology.generation_failed": "Ontologiegenerierung fehlgeschlagen."
+  },
+  "pipelines": {
+    "title": "Pipelines",
+    "help": "Installierten Workflow oder gespeichertes Rezept auswählen. Einen Schritt anklicken, den Prompt bearbeiten und eine neue Revision prüfen und speichern.",
+    "task": "Workflow-Familie",
+    "datamodel": "OPA / Ontologiemodellierung",
+    "annotation": "NER / Annotation",
+    "history": "Gespeicherte Läufe und Threads",
+    "historyHelp": "Eigene Arbeit in diesem Branch suchen. Der ursprüngliche Thread zeigt Versuche, fixierte Eingaben, Ergebnisse und Prüfverlauf."
   }
 }

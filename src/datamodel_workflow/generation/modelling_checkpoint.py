@@ -19,8 +19,8 @@ from .modelling_output import (
     MAX_DURABLE_OUTPUT_BYTES, DurableStage, durable_stage, restore_durable_stage,
 )
 from .modelling_render import (
-    _initial_artifacts, _values, modelling_execution_units, remember_modelling_result,
-    render_modelling_stage_messages,
+    _initial_artifacts, modelling_execution_units, remember_modelling_result,
+    render_prepared_modelling_stage_messages,
 )
 from .modelling_results import ModellingStageResult
 from .prompts import PromptDefinition, PromptStage
@@ -36,6 +36,7 @@ class ModellingCheckpoint(FrozenModel):
     input_sha256: TextSha256
     prompt_sha256: TextSha256
     prompt_source_sha256: TextSha256
+    resolved_workflow_sha256: TextSha256 | None = Field(default=None, exclude_if=lambda value: value is None)
     ordinal: int = Field(ge=0, strict=True)
     previous_checkpoint_sha256: TextSha256 | None = None
     stage: DurableStage
@@ -60,7 +61,6 @@ class ModellingCheckpoint(FrozenModel):
 class CheckpointResume:
     results: tuple[ModellingStageResult, ...]
     artifacts: StageArtifacts
-    values: dict[str, str]
     run_budget: RunBudget
 
 
@@ -121,6 +121,7 @@ def make_checkpoint(
         previous.run_id != run_id or previous.input_sha256 != prepared.input_sha256
         or previous.prompt_sha256 != prepared.prompt_sha256
         or previous.prompt_source_sha256 != _prompt_source_hash(prepared)
+        or previous.resolved_workflow_sha256 != prepared.resolved_workflow_sha256
     ):
         raise ValueError("previous checkpoint belongs to another frozen attempt")
     if (run_budget.max_calls != prepared.inputs.max_total_provider_calls
@@ -141,6 +142,7 @@ def make_checkpoint(
         "input_sha256": prepared.input_sha256,
         "prompt_sha256": prepared.prompt_sha256,
         "prompt_source_sha256": _prompt_source_hash(prepared),
+        "resolved_workflow_sha256": prepared.resolved_workflow_sha256,
         "ordinal": previous.ordinal + 1 if previous else 0,
         "previous_checkpoint_sha256": previous.checkpoint_sha256 if previous else None,
         "stage": saved.model_dump(mode="json"),
@@ -166,7 +168,6 @@ def restore_checkpoint_prefix(
     if len(leaves) > len(units):
         raise ValueError("checkpoint has more results than the frozen recipe")
     artifacts = _initial_artifacts(prepared.inputs)
-    values = _values(prepared.inputs)
     results: list[ModellingStageResult] = []
     calls_used = estimated_tokens_used = 0
     previous_hash: str | None = None
@@ -184,6 +185,7 @@ def restore_checkpoint_prefix(
         if (leaf.run_id != run_id or leaf.input_sha256 != prepared.input_sha256
                 or leaf.prompt_sha256 != prepared.prompt_sha256
                 or leaf.prompt_source_sha256 != prompt_source_sha256
+                or leaf.resolved_workflow_sha256 != prepared.resolved_workflow_sha256
                 or leaf.ordinal != ordinal
                 or leaf.previous_checkpoint_sha256 != previous_hash
                 or (leaf.stage.stage_id, leaf.stage.source_id) != (stage.id, source_id)):
@@ -193,8 +195,8 @@ def restore_checkpoint_prefix(
             raise ValueError("checkpoint contains an incomplete stage")
         if leaf.bound_inputs_sha256 != _bound_inputs_hash(stage, artifacts):
             raise ValueError("checkpoint typed inputs differ from prior saved artifacts")
-        rendered = render_modelling_stage_messages(
-            prompt_set, stage, prepared.inputs, values, source_id=source_id,
+        rendered = render_prepared_modelling_stage_messages(
+            prepared, stage, source_id=source_id,
             artifacts=artifacts,
         )
         if (leaf.rendered_messages_sha256 != _messages_hash(rendered)
@@ -220,4 +222,4 @@ def restore_checkpoint_prefix(
         previous_hash = leaf.checkpoint_sha256
     budget = RunBudget(prepared.inputs.run_limits)
     budget.restore_usage(calls_used, estimated_tokens_used)
-    return CheckpointResume(tuple(results), artifacts, values, budget)
+    return CheckpointResume(tuple(results), artifacts, budget)

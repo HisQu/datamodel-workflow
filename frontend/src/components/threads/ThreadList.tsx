@@ -6,6 +6,7 @@ import { FORM_CONTROL_CLASS } from "../ui/formStyles";
 import ThreadStatusBadge from "./ThreadStatusBadge";
 
 interface Props {
+  title?: string;
   threads: Thread[];
   activeId?: string | null;
   documentId?: string;
@@ -16,17 +17,17 @@ interface Props {
   query: string;
   onQueryChange: (query: string) => void;
   onSelect: (id: string) => void;
-  onNew: () => void;
+  onNew?: () => void;
   onRetry: () => void;
   onLoadMore: () => void;
 }
 
-export default function ThreadList({ threads, activeId, documentId, loading, loadingMore, hasMore, error, query,
+export default function ThreadList({ title, threads, activeId, documentId, loading, loadingMore, hasMore, error, query,
   onQueryChange, onSelect, onNew, onRetry, onLoadMore }: Props) {
   const { t } = useTranslation();
-  return <aside className="threads-list" aria-label={t("threads.listTitle")}>
-    <div className="threads-section-heading"><h2>{documentId ? t("threads.forRecord", { id: documentId }) : t("threads.listTitle")}</h2>
-      <AppButton size="sm" onClick={onNew}>{t("threads.new")}</AppButton></div>
+  return <aside className="threads-list" aria-label={title ?? t("threads.listTitle")}>
+    <div className="threads-section-heading"><h2>{title ?? (documentId ? t("threads.forRecord", { id: documentId }) : t("threads.listTitle"))}</h2>
+      {onNew && <AppButton size="sm" onClick={onNew}>{t("threads.new")}</AppButton>}</div>
     <label className="threads-search-label" htmlFor={documentId ? "record-thread-search" : "thread-search"}>{t("threads.find")}</label>
     <input id={documentId ? "record-thread-search" : "thread-search"} className={FORM_CONTROL_CLASS} value={query} maxLength={120}
       onChange={event => onQueryChange(event.target.value)} placeholder={t("threads.findPlaceholder")} />

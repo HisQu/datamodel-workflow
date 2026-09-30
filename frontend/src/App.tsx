@@ -6,7 +6,8 @@ import MainContent from "./components/MainContent";
 import RecordWorkspace from "./components/RecordWorkspace";
 import CorpusWorkspace from "./components/source/CorpusWorkspace";
 import ThreadsInbox from "./components/threads/ThreadsInbox";
-import { AppView, parseAppView, appViewUpdates, annotationBatchViewUpdates, legacyGenerationViewUpdates, linkedDocumentViewUpdates, sourceThreadViewUpdates, threadViewUpdates } from "./navigation/appViews";
+import PipelinesWorkspace from "./components/pipelines/PipelinesWorkspace";
+import { AppView, hasRecordNavigation, parseAppView, appViewUpdates, annotationBatchViewUpdates, legacyGenerationViewUpdates, linkedDocumentViewUpdates, sourceThreadViewUpdates, threadViewUpdates } from "./navigation/appViews";
 import NavigationDrawer from "./components/Drawer";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import LoginForm from "./components/auth/LoginForm";
@@ -391,7 +392,7 @@ const AppInner: React.FC = () => {
       ner_version: null,
       ontology_version: null,
       ontology_viewer_version: null,
-      view: null,
+      view: searchParamsRef.current.get("view") === "pipelines" ? "pipelines" : null,
       ontology_display: null,
       ontology_entity_type: null,
       ontology_entity_iri: null,
@@ -399,10 +400,10 @@ const AppInner: React.FC = () => {
   }, [activeBranch, updateUrlParams]);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isAuthenticated && hasRecordNavigation(appView)) {
       loadRegestsMetadata(1);
     }
-  }, [activeType, activeSortBy, isAuthenticated, loadRegestsMetadata]);
+  }, [activeType, activeSortBy, isAuthenticated, appView, loadRegestsMetadata]);
 
   useEffect(() => {
     const typeFromUrl = searchParams.get("type");
@@ -688,7 +689,7 @@ const AppInner: React.FC = () => {
   } = useGlobalRegestNavigation({
     activeType,
     selectedRegesta,
-    isAuthenticated,
+    isAuthenticated: isAuthenticated && hasRecordNavigation(appView),
     fetchJSON,
     loadLatestRegestById: (regestId: string) => fetchLatestRegestEntryById(regestId),
     prefetchLatestRegestById,
@@ -703,7 +704,7 @@ const AppInner: React.FC = () => {
 
   useEffect(() => {
     const regestId = searchParams.get("rid");
-    if (!regestId) {
+    if (!hasRecordNavigation(appView) || !regestId) {
       return;
     }
 
@@ -725,7 +726,7 @@ const AppInner: React.FC = () => {
     if (isAuthenticated) {
       restoreSelectedRegest();
     }
-  }, [activeBranch, searchParams, loadLatestRegestById, isAuthenticated]);
+  }, [activeBranch, appView, searchParams, loadLatestRegestById, isAuthenticated]);
 
   useEffect(() => {
     if (!selectedRegesta) {
@@ -975,23 +976,6 @@ const AppInner: React.FC = () => {
     return <LoginForm />;
   }
 
-
-  if (loading && appView !== "threads" && appView !== "sources") {
-    return <div className="app-main flex h-screen items-center justify-center">
-      <div className="app-text-muted text-lg">{t("app.loadingRegests")}</div>
-    </div>;
-  }
-
-  if (error && appView !== "threads" && appView !== "sources") {
-    const translatedError =
-      error === LOAD_REGESTS_FALLBACK_ERROR ? t("app.loadErrorFallback") : error;
-    return <div className="app-main flex h-screen items-center justify-center">
-      <div className="text-lg" style={{ color: "var(--app-danger)" }}>
-        {t("app.errorPrefix", { error: translatedError })}
-      </div>
-    </div>;
-  }
-
   return (
     <NavigationDrawer 
       regestaList={regests}
@@ -1018,6 +1002,14 @@ const AppInner: React.FC = () => {
     >
       {showingProfileInApp ? (
         <Profile embedded={true} backPath="/app" />
+      ) : appView === "pipelines" ? (
+        <PipelinesWorkspace onOpenThread={threadId => updateUrlParams(threadViewUpdates(null, threadId))} />
+      ) : loading && hasRecordNavigation(appView) ? (
+        <div className="flex min-h-[70vh] items-center justify-center" role="status">{t("app.loadingRegests")}</div>
+      ) : error && hasRecordNavigation(appView) ? (
+        <div className="flex min-h-[70vh] items-center justify-center" role="alert" style={{ color: "var(--app-danger)" }}>
+          {t("app.errorPrefix", { error: error === LOAD_REGESTS_FALLBACK_ERROR ? t("app.loadErrorFallback") : error })}
+        </div>
       ) : appView === "threads" ? (
         <ThreadsInbox selectedDocumentId={searchParams.get("thread_document") ?? searchParams.get("source_document") ?? searchParams.get("rid")}
           onOpenDocument={documentId => updateUrlParams(linkedDocumentViewUpdates(documentId))} />

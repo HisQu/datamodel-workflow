@@ -139,6 +139,7 @@ def test_same_prompt_bytes_from_different_git_revision_cannot_resume() -> None:
     {"run_id": "other-attempt"},
     {"bound_inputs_sha256": "0" * 64},
     {"rendered_messages_sha256": "0" * 64},
+    {"resolved_workflow_sha256": "0" * 64},
     {"calls_used": 0},
     {"estimated_tokens_used": 0},
     {"ordinal": 1},

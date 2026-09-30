@@ -70,6 +70,10 @@ export default function WorkflowOverview({ recipe, selectedId, onSelect, types =
   return <div className="threads-workflow-overview" aria-label={t("threads.recipeFlowOverview")}>
     <ReactFlow nodes={nodes} edges={edges} defaultEdgeOptions={defaultEdgeOptions}
       onInit={instance => { flow.current = instance; }}
+      onNodesChange={changes => {
+        for (const change of changes) if (change.type === "select" && change.selected &&
+          change.id !== selectedId && recipe.stages.some(stage => stage.id === change.id)) onSelect(change.id);
+      }}
       onNodeClick={(_event, node) => { if (recipe.stages.some(stage => stage.id === node.id)) onSelect(node.id); }}
       nodesDraggable={false} nodesConnectable={false} edgesFocusable={false} fitView fitViewOptions={{ padding: 0.2 }}
       panOnDrag={false} zoomOnScroll={false} zoomOnPinch={false} zoomOnDoubleClick={false}>

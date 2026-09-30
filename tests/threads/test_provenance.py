@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.prompts import expanded_stage_messages
+
 from dataclasses import replace
 from datetime import UTC, datetime
 from copy import deepcopy
@@ -271,7 +273,8 @@ def test_declared_selected_cq_cannot_disappear_from_saved_stage_lineage() -> Non
     workflow = saved.prepared.resolved_workflow.model_copy(update={
         "prompt_sha256": prompt_sha256,
         "prompt_set": saved.prepared.resolved_workflow.prompt_set.model_copy(update={
-            "stages": parse_prompt_set(prompt_yaml).stages,
+            "stages": tuple(stage.model_copy(update={"messages": expanded_stage_messages(parse_prompt_set(prompt_yaml), stage.id)})
+                            for stage in parse_prompt_set(prompt_yaml).stages),
         }),
     })
     prepared = saved.prepared.model_copy(update={

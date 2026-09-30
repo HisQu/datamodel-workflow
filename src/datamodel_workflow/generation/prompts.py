@@ -30,6 +30,7 @@ _SOURCES = frozenset(
         "datamodel.relevant",
         "sources",
         "interpretation_policy",
+        "workflow_context",
         "proposal_schema",
         "frozen_constraints",
     }
@@ -209,6 +210,30 @@ class PromptDefinition(BaseModel):
     external_inputs: dict[str, SavedArtifactKind] = Field(
         default_factory=dict, exclude_if=lambda value: not value,
     )
+
+class ResolvedPromptSet(PromptDefinition):
+    """Version-one execution facts, not a recipe to revalidate against authoring rules.
+
+    Field shapes reuse the authoring DTO; this validator owns historical structure
+    without parsing placeholders or consulting the current installed stage catalogue.
+    """
+
+    schema_version: Literal[1, 2]
+
+    @model_validator(mode="after")
+    def known_sources_and_dependencies(self) -> Self:
+        positions = {stage.id: index for index, stage in enumerate(self.stages)}
+        if len(positions) != len(self.stages):
+            raise ValueError("resolved prompt stages must have distinct identities")
+        for index, stage in enumerate(self.stages):
+            if any(producer not in positions or positions[producer] >= index
+                   for producer in stage.depends_on):
+                raise ValueError("resolved dependencies must precede their consumer")
+            if any(producer in positions and positions[producer] >= index
+                   for producer in stage.inputs.values()):
+                raise ValueError("resolved typed producers must precede their consumer")
+        return self
+
 
 class PromptSet(PromptDefinition):
     schema_version: Literal[2]
@@ -594,6 +619,11 @@ def resolve_prompt_blocks(
     })
 
 
+def empty_example_text(source: str) -> str:
+    """The renderer's data-only absence value, frozen with other static inserts."""
+    return "(No annotation examples provided)" if source == "examples" else f"(No accepted {source[9:]} examples provided)"
+
+
 def render_messages(
     prompt_set: PromptDefinition,
     stage_id: str,
@@ -601,7 +631,11 @@ def render_messages(
     *,
     examples: tuple[str, ...] = (),
     example_groups: Mapping[ExampleTask, tuple[str, ...]] | None = None,
+    example_fallbacks: Mapping[str, str] | None = None,
 ) -> tuple[tuple[Literal["system", "developer", "user"], str], ...]:
+    def absent_examples(source: str) -> str:
+        return empty_example_text(source) if example_fallbacks is None else example_fallbacks[source]
+
     def replace(match: re.Match[str]) -> str:
         source = match.group("source")
         if source is None:
@@ -612,13 +646,13 @@ def render_messages(
             return (
                 "\n\n".join(selected)
                 if selected
-                else "(No annotation examples provided)"
+                else absent_examples("examples")
             )
         if _typed_example_marker(source):
             count = int(match.group("count"))
             task = source.partition(".")[2]
             selected = (example_groups or {}).get(cast(ExampleTask, task), ())[:count]
-            return "\n\n".join(selected) if selected else f"(No accepted {task} examples provided)"
+            return "\n\n".join(selected) if selected else absent_examples(source)
         try:
             return values[source]
         except KeyError as exc:

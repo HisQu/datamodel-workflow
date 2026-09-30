@@ -21,7 +21,7 @@ def test_followup_static_blocks_and_shared_issue_data_are_bounded() -> None:
     recipe = yaml.safe_load(bundled_modelling_prompt())
     recipe["schema_version"] = 2
     recipe["stages"] = [recipe["stages"][0]]
-    recipe["blocks"] = {"correction": "Bitte korrigieren: {issues}", "done": "Bitte abschließen."}
+    recipe["blocks"] = {**recipe.get("blocks", {}), "correction": "Bitte korrigieren: {issues}", "done": "Bitte abschließen."}
     stage = recipe["stages"][0]
     stage["feedback"] = [{"role": "developer", "template": "{block.correction}"}]
     stage["finish"] = [{"role": "user", "template": "{block.done}"}]

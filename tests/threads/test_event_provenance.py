@@ -149,6 +149,9 @@ async def test_extraction_historical_hashes_do_not_reapply_current_checker(dispo
                                                       {"$set": {"body.prepared.candidate.prompt_set": {
                                                           "invented_resolved_stage": "not bound by the original candidate",
                                                       }}})
+        assert (await client.get(path, params={"revision": 1})).status_code == 500
+        await disposable_mongo.thread_items.update_one({"thread_id": "extraction", "type": "attempt"},
+                                                      {"$set": {"body.prepared.candidate.prompt_set": _prepared.candidate.prompt_set.model_dump(mode="json")}})
         assert (await client.get(path, params={"revision": 1})).json() == projected.json()
         assert (await client.get(path, params={"revision": 0})).status_code == 422
         assert (await client.get(path, params={"revision": 1}, headers={"x-owner": "bob"})).status_code == 404

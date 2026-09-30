@@ -1722,5 +1722,14 @@
     "ontology.failed_link_annotation_entry": "Failed to link ontology in annotation entry",
     "ontology.tbox_diff_failed": "Failed to calculate TBox diff.",
     "ontology.generation_failed": "Ontology generation failed."
+  },
+  "pipelines": {
+    "title": "Pipelines",
+    "help": "Choose an installed workflow or saved recipe. Select a step to inspect and edit its prompt, then validate and save a new revision.",
+    "task": "Workflow family",
+    "datamodel": "OPA / ontology modelling",
+    "annotation": "NER / annotation",
+    "history": "Saved runs and threads",
+    "historyHelp": "Search your work in this branch. Open the original thread for its attempts, frozen inputs, results and review history."
   }
 }

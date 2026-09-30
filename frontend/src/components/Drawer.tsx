@@ -15,7 +15,7 @@ import ConfirmDialog from "./ConfirmDialog";
 import { AppButton } from "./ui";
 import ModalShell from "./ui/ModalShell";
 import { normalizeRegestIdInput } from "../utils/regestIdFormatter";
-import { AppView } from "../navigation/appViews";
+import { AppView, hasRecordNavigation } from "../navigation/appViews";
 import { classNames } from "./ui/classNames";
 
 interface NavigationDrawerProps {
@@ -572,7 +572,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
       : deleteDialogBaseMessage;
 
 
-  const showRecordNavigation = appView !== "threads" && appView !== "sources";
+  const showRecordNavigation = hasRecordNavigation(appView);
   const drawerVisible = showRecordNavigation && open;
   return (
     <div className="app-shell flex h-screen overflow-hidden">
@@ -685,7 +685,7 @@ const NavigationDrawer: React.FC<NavigationDrawerProps> = ({
           drawerVisible ? "app-workspace-main-with-drawer" : "ml-0"
         )}
       >
-        {React.isValidElement(children)
+        {React.isValidElement(children) && typeof children.type !== "string" && children.type !== React.Fragment
           ? React.cloneElement(children, { useShortRegestIds } as any)
           : children
         }

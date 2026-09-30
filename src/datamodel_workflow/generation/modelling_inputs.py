@@ -23,12 +23,12 @@ from .context import (
     AnnotationDraft, CompletionSelection, FrozenModel, SourceSection, ValidationReport,
     WorkflowContextChoice,
 )
-from .examples import AcceptedExampleGroup, MAX_ACCEPTED_EXAMPLES
+from .examples import AcceptedExampleGroup, ExampleTask, MAX_ACCEPTED_EXAMPLES
 from .limits import (
     DEFAULT_MAX_OUTPUT_TOKENS, DEFAULT_REQUEST_TOKEN_BUDGET, DEFAULT_RUN_LIMITS, ModellingEstimatedTokens, PositiveTokenCount, RunLimits,
     StageProviderCalls, ToolCalls, ToolRounds, TotalProviderCalls, WorkflowFeedbackLimit,
 )
-from .prompts import PromptDefinition, PromptSource, PromptStage
+from .prompts import PromptSource, PromptStage, ResolvedPromptSet, placeholders
 from .saved_artifacts import SelectedSavedArtifact
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from .stages.assessments import AssessedArtifact
@@ -385,28 +385,31 @@ def evidence_sources(
     return merge_evidence_sources((*inputs.sources, *inputs.reference_materials), discovered)
 
 
-class ResolvedPromptSet(PromptDefinition):
-    """Version-one execution facts, not a recipe to revalidate against authoring rules.
+class ResolvedAnnotationFormat(FrozenModel):
+    """Exact formatting bytes; source text stays in the frozen annotation sections."""
 
-    Field shapes reuse the authoring DTO; this validator owns historical structure
-    without parsing placeholders or consulting the current installed stage catalogue.
-    """
+    subentry_prefixes: tuple[str, ...]
+    subentry_suffix: str
+    subentry_separator: str
+    empty_subentries: str
 
-    schema_version: Literal[1, 2]
 
-    @model_validator(mode="after")
-    def known_sources_and_dependencies(self) -> Self:
-        positions = {stage.id: index for index, stage in enumerate(self.stages)}
-        if len(positions) != len(self.stages):
-            raise ValueError("resolved prompt stages must have distinct identities")
-        for index, stage in enumerate(self.stages):
-            if any(producer not in positions or positions[producer] >= index
-                   for producer in stage.depends_on):
-                raise ValueError("resolved dependencies must precede their consumer")
-            if any(producer in positions and positions[producer] >= index
-                   for producer in stage.inputs.values()):
-                raise ValueError("resolved typed producers must precede their consumer")
-        return self
+class ResolvedStageInputs(FrozenModel):
+    """Stage/source-specific marker values frozen before provider dispatch."""
+
+    stage_id: str
+    source_id: str | None
+    values: dict[str, str]
+    annotation_format: ResolvedAnnotationFormat | None = Field(default=None, exclude_if=lambda value: value is None)
+
+
+class ResolvedPromptInputs(FrozenModel):
+    """Shared prompt data stored once, with exact formatted examples and unit values."""
+
+    common_values: dict[str, str]
+    example_groups: dict[ExampleTask, tuple[str, ...]]
+    example_fallbacks: dict[str, str]
+    units: tuple[ResolvedStageInputs, ...]
 
 
 class ResolvedModellingWorkflow(FrozenModel):
@@ -415,9 +418,13 @@ class ResolvedModellingWorkflow(FrozenModel):
     schema_version: Literal[1] = 1
     prompt_sha256: TextSha256
     prompt_source_sha256: TextSha256
+    input_sha256: TextSha256 | None = Field(default=None, exclude_if=lambda value: value is None)
     prompt_set: ResolvedPromptSet
     execution_units: tuple[tuple[str, str | None], ...] = Field(min_length=1)
     proposal_kinds: dict[str, str]
+    rendered_inputs: ResolvedPromptInputs | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
 
     @property
     def stages(self) -> tuple[PromptStage, ...]:
@@ -430,10 +437,56 @@ class ResolvedModellingWorkflow(FrozenModel):
             raise ValueError("resolved workflow needs distinct stages and one proposal kind per stage")
         if tuple(dict.fromkeys(stage_id for stage_id, _ in self.execution_units)) != stage_ids:
             raise ValueError("resolved execution units differ from the recorded stage order")
+        if self.rendered_inputs is not None:
+            _validate_frozen_prompt_inputs(self)
         return self
 
 
+def _validate_frozen_unit_markers(
+    stage: PromptStage, frozen: ResolvedPromptInputs, unit: ResolvedStageInputs,
+) -> None:
+    expected = ({"allowed_labels", "category_names"}
+                if stage.parser == "annotation" else
+                set() if stage.parser == "verify_abox" else {"proposal_schema"})
+    if set(unit.values) != expected:
+        raise ValueError("frozen stage input values differ from the execution mode")
+    if (unit.annotation_format is not None) != (stage.parser == "annotation"):
+        raise ValueError("frozen annotation formatting differs from the execution mode")
+    markers = (marker for message in stage.messages for marker in placeholders(message.template))
+    for source, count in markers:
+        if source.startswith("input."):
+            if source[6:] not in stage.inputs or count is not None:
+                raise ValueError("frozen prompt has an unbound artifact marker")
+        elif source == "examples" or source.startswith("examples."):
+            task = "annotation" if source == "examples" else source[9:]
+            if task not in frozen.example_groups:
+                raise ValueError("frozen prompt has no recorded example group")
+            if source not in frozen.example_fallbacks:
+                raise ValueError("frozen prompt has no recorded empty-example text")
+        elif (source not in frozen.common_values and source not in unit.values
+              and not (stage.parser == "annotation" and source in {"document.header", "document.subentries"})):
+            raise ValueError("frozen prompt has an unresolved static marker")
+
+
+def _validate_frozen_prompt_inputs(workflow: ResolvedModellingWorkflow) -> None:
+    frozen = workflow.rendered_inputs
+    assert frozen is not None
+    expected = {"intent", "sources", "guidelines", "datamodel.relevant", "workflow_context"}
+    expected.update(f"material.{alias}" for alias in workflow.prompt_set.materials)
+    if set(frozen.common_values) != expected or not set(frozen.example_groups) <= {"annotation", "datamodel"}:
+        raise ValueError("frozen prompt inputs have unsupported common values or example groups")
+    if not set(frozen.example_fallbacks) <= {"examples", "examples.annotation", "examples.datamodel"}:
+        raise ValueError("frozen prompt inputs have unsupported empty-example markers")
+    if tuple((unit.stage_id, unit.source_id) for unit in frozen.units) != workflow.execution_units:
+        raise ValueError("frozen input units differ from the recorded execution units")
+    stages = {stage.id: stage for stage in workflow.stages}
+    for unit in frozen.units:
+        _validate_frozen_unit_markers(stages[unit.stage_id], frozen, unit)
+
+
 class ModellingEvidenceRun(Protocol):
+    @property
+    def input_sha256(self) -> str: ...
     @property
     def inputs(self) -> ModellingEvidenceInputs: ...
     @property
@@ -486,6 +539,7 @@ def require_recorded_workflow_identity(prepared: ModellingEvidenceRun) -> None:
             or workflow.prompt_sha256 != prepared.prompt_sha256
             or workflow.prompt_source_sha256 != json_sha256(
                 prepared.prompt_source.model_dump(mode="json"))
+            or (workflow.input_sha256 is not None and workflow.input_sha256 != prepared.input_sha256)
             or workflow.execution_units != units):
         raise IntegrityViolation("resolved workflow differs from the frozen attempt")
 

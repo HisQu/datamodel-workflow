@@ -45,7 +45,7 @@ from .modelling_evaluation import (
 from .pipelines import resolve_installed_pipeline
 from .prompts import (
     example_markers, expanded_stage_messages, prepare_prompt, validate_followup_messages,
-    render_followup_messages,
+    render_followup_messages, stage_placeholders, ResolvedPromptSet,
 )
 from .request_tools import RequestToolContext
 from .search import SearchReceipt, SearchSession
@@ -54,7 +54,6 @@ from .modelling_inputs import (
     ModellingInput as ModellingInput,
     PreparedModellingRun as PreparedModellingRun,
     ResolvedModellingWorkflow,
-    ResolvedPromptSet,
     PriorModellingProposal as PriorModellingProposal,
     SelectedCQs as SelectedCQs,
     StageProposal as StageProposal,
@@ -63,12 +62,13 @@ from .modelling_inputs import (
     require_prepared_identity,
 )
 from .modelling_render import (
-    _initial_artifacts, _values,
+    _initial_artifacts, freeze_modelling_prompt_inputs,
     first_modelling_stage_messages as first_modelling_stage_messages,
     material_source,
     modelling_execution_units,
     remember_modelling_result,
     render_modelling_stage_messages as render_modelling_stage_messages,
+    render_prepared_modelling_stage_messages,
     renderable_modelling_stage_messages as renderable_modelling_stage_messages,
 )
 
@@ -125,6 +125,15 @@ def prepare_modelling(
 ) -> PreparedModellingRun:
     """Freeze exact source/prompt/base bytes before a caller persists and runs them."""
     prompt_set = prepare_prompt(prompt_yaml, source)
+    for stage in prompt_set.stages:
+        markers = {name for name, _ in stage_placeholders(prompt_set, stage.id)}
+        if "interpretation_policy" in markers:
+            raise InvalidRequest("This recipe uses legacy interpretation instructions. Edit its versioned rules to use workflow_context and save a new revision before running.")
+        needs_context = stage.parser not in {"verify_abox", "annotation"} or (
+            stage.parser == "annotation" and (inputs.correction is not None or inputs.prior_proposal is not None)
+        )
+        if needs_context and "workflow_context" not in markers:
+            raise InvalidRequest("This recipe needs workflow_context to include the selected policy and corrections. Edit the recipe and save a new revision before running.")
     validate_followup_messages(prompt_set, feedback_limit=inputs.feedback_limit)
     stages = resolve_installed_pipeline(prompt_set, "datamodel")
     uses_search = any("corpus_search" in stage.tools for stage in stages)
@@ -149,6 +158,7 @@ def prepare_modelling(
     workflow = ResolvedModellingWorkflow(
         prompt_sha256=utf8_sha256(prompt_yaml),
         prompt_source_sha256=json_sha256(source.model_dump(mode="json")),
+        input_sha256=utf8_sha256(frozen_inputs.model_dump_json()),
         prompt_set=ResolvedPromptSet.model_validate_json(prompt_set.model_copy(update={
             "blocks": {}, "stages": tuple(stage.model_copy(update={
                 "messages": expanded_stage_messages(prompt_set, stage.id),
@@ -162,6 +172,7 @@ def prepare_modelling(
                               if stage.parser == "annotation" else (None,))
         ),
         proposal_kinds={stage.id: expected_proposal_kind(stage) for stage in stages},
+        rendered_inputs=freeze_modelling_prompt_inputs(prompt_set, frozen_inputs),
     )
     workflow = ResolvedModellingWorkflow.model_validate_json(workflow.model_dump_json())
     return PreparedModellingRun(
@@ -279,6 +290,9 @@ def _check_execution_scope(
     prepared: PreparedModellingRun, tool_context: RequestToolContext | None,
 ) -> tuple[PromptDefinition, tuple[PromptStage, ...]]:
     prompt_set, stages = _resolved_recipe(prepared)
+    if (prepared.resolved_workflow is None or prepared.resolved_workflow.rendered_inputs is None
+            or prepared.resolved_workflow.input_sha256 is None):
+        raise InvalidRequest("This saved attempt has no frozen prompt inputs. Prepare a new attempt before running it.")
     inputs = prepared.inputs
     if tool_context is not None and (
         tool_context.project_id != inputs.project_id
@@ -306,18 +320,19 @@ def remaining_modelling_requires_provider(
 
 
 async def _run_annotation_source(
-    stage: PromptStage, prompt_set: PromptDefinition, inputs: ModellingInput,
-    values: dict[str, str], artifacts: StageArtifacts,
+    stage: PromptStage, prompt_set: PromptDefinition, prepared: PreparedModellingRun,
+    artifacts: StageArtifacts,
     source_id: str | None,
     service: CompletionService, credentials: Credentials | None, run_budget: RunBudget,
     before_sensitive_use: Callable[[], Awaitable[None]] | None,
 ) -> tuple[ModellingStageResult, tuple[Message, ...]]:
     if source_id is None:
         raise ValueError("annotation execution unit lacks a source")
+    inputs = prepared.inputs
     sections = next(item for item in inputs.annotation_sources
                     if item.source_id == source_id)
-    call = _stage_call(inputs, render_modelling_stage_messages(
-        prompt_set, stage, inputs, values, source_id=source_id,
+    call = _stage_call(inputs, render_prepared_modelling_stage_messages(
+        prepared, stage, source_id=source_id,
         artifacts=artifacts,
     ), run_budget.limits)
 
@@ -341,8 +356,8 @@ async def _run_annotation_source(
 
 
 async def _run_provider_stage(
-    stage: PromptStage, prompt_set: PromptDefinition, inputs: ModellingInput,
-    values: dict[str, str], artifacts: StageArtifacts,
+    stage: PromptStage, prompt_set: PromptDefinition, prepared: PreparedModellingRun,
+    artifacts: StageArtifacts,
     service: CompletionService,
     credentials: Credentials | None, tool_context: RequestToolContext | None,
     search_session: SearchSession | None,
@@ -350,10 +365,11 @@ async def _run_provider_stage(
     run_budget: RunBudget,
     before_sensitive_use: Callable[[], Awaitable[None]] | None,
 ) -> tuple[ModellingStageResult, tuple[Message, ...]]:
+    inputs = prepared.inputs
     if stage.parser == "ai_review":
         assessment_inputs(stage, artifacts, inputs.selected_artifacts)
-    call = _stage_call(inputs, render_modelling_stage_messages(
-        prompt_set, stage, inputs, values, artifacts=artifacts,
+    call = _stage_call(inputs, render_prepared_modelling_stage_messages(
+        prepared, stage, artifacts=artifacts,
     ), run_budget.limits)
     candidate: CandidateCheck | None = None
 
@@ -435,12 +451,10 @@ async def run_modelling(
         )
         if before_sensitive_use is not None:
             await before_sensitive_use()
-        values = restored.values
         run_budget = restored.run_budget
         artifacts = restored.artifacts
         results = list(restored.results)
     else:
-        values = _values(inputs)
         run_budget = RunBudget(inputs.run_limits)
         artifacts = _initial_artifacts(inputs)
         results = []
@@ -454,7 +468,7 @@ async def run_modelling(
         if stage.parser == "annotation":
             assert service is not None
             result, messages = await _run_annotation_source(
-                stage, prompt_set, inputs, values, artifacts, source_id,
+                stage, prompt_set, prepared, artifacts, source_id,
                 service, credentials, run_budget, before_sensitive_use,
             )
         elif stage.parser == "verify_abox":
@@ -464,7 +478,7 @@ async def run_modelling(
         else:
             assert service is not None
             result, messages = await _run_provider_stage(
-                stage, prompt_set, inputs, values, artifacts,
+                stage, prompt_set, prepared, artifacts,
                 service, credentials, tool_context, search_session, corpus_search,
                 run_budget, before_sensitive_use,
             )

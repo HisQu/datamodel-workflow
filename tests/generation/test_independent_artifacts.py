@@ -28,7 +28,7 @@ def _stage(kind: str, inputs: dict[str, str] | None = None) -> dict[str, object]
         "id": kind, "parser": kind, "validator": kind, "inputs": bindings,
         "messages": [{"role": "user", "template": (
             "{intent} {sources} {guidelines} {datamodel.relevant} "
-            "{interpretation_policy} {proposal_schema} " + markers
+            "{workflow_context} {proposal_schema} " + markers
         )}],
     }
 

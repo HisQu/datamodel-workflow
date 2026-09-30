@@ -98,15 +98,15 @@ def _merged_materials(*prompt_sets: PromptSet) -> dict[str, DocumentRef]:
     return combined
 
 
-def _bind(stage: PromptStage, **inputs: str) -> PromptStage:
+def _bind(stage: PromptStage, fragments: Mapping[str, str], **inputs: str) -> PromptStage:
     """Bind a bundled stage to exact typed producer outputs in this recipe."""
     messages = (*stage.messages, *(PromptMessage(
-        role="user", template=f"Bound {port} proposal:\n{{input.{port}}}",
+        role="user", template=fragments[f"bound_{port}"],
     ) for port in inputs))
     return stage.model_copy(update={"inputs": inputs, "messages": messages})
 
 
-def _starter_examples(stage: PromptStage, task: str) -> PromptStage:
+def _starter_examples(stage: PromptStage, task: str, fragments: Mapping[str, str]) -> PromptStage:
     """Bind a pinned component's example slot to its own task exactly once."""
     marker = f"{{examples.{task}:1}}"
     found = False
@@ -127,7 +127,7 @@ def _starter_examples(stage: PromptStage, task: str) -> PromptStage:
         if index is None:
             raise ValueError("starter example stage needs a user message")
         messages = tuple(message.model_copy(update={
-            "template": message.template + "\n\nReviewed examples:\n" + marker,
+            "template": message.template + "\n\n" + fragments[f"{task}_examples"],
         }) if position == index else message for position, message in enumerate(messages))
     return stage.model_copy(update={"messages": messages})
 
@@ -157,17 +157,17 @@ def _artifact_starters(components: tuple[PromptStage, ...]) -> tuple[Starter, ..
 
 def _composed_stages(
     plan: PromptStage, legacy_model: PromptStage,
-    artifacts: tuple[PromptStage, ...],
+    artifacts: tuple[PromptStage, ...], fragments: Mapping[str, str],
 ) -> tuple[PromptStage, ...]:
     if plan.parser != "plan" or legacy_model.parser != "model":
         raise ValueError("installed modelling prompt must provide plan and model")
     tbox, abox, shacl, completion = artifacts[:4]
     return (
         plan,
-        _bind(tbox, plan=plan.id),
-        _bind(abox, plan=plan.id, tbox=tbox.id),
-        _bind(shacl, plan=plan.id, tbox=tbox.id, abox=abox.id),
-        _bind(completion.model_copy(update={"tools": legacy_model.tools}),
+        _bind(tbox, fragments, plan=plan.id),
+        _bind(abox, fragments, plan=plan.id, tbox=tbox.id),
+        _bind(shacl, fragments, plan=plan.id, tbox=tbox.id, abox=abox.id),
+        _bind(completion.model_copy(update={"tools": legacy_model.tools}), fragments,
               plan=plan.id, tbox=tbox.id, abox=abox.id, shacl=shacl.id),
     )
 
@@ -209,7 +209,7 @@ def build_starters(
         role="modelling", source=modelling_source,
         prompt_sha256=utf8_sha256(modelling_content),
     )
-    composed_stages = _composed_stages(plan, legacy_model, artifact_components)
+    composed_stages = _composed_stages(plan, legacy_model, artifact_components, artifact_prompt.blocks)
     modern = _starter(
         starter_id="rg_cq_shacl_v1", display_name="CQ & SHACL",
         description="Plan the work, then propose ontology terms, data and shapes in separate steps for review.",
@@ -227,7 +227,7 @@ def build_starters(
         starter_id="rg_cq_shacl_assessment_v1", display_name="Assess proposed data",
         description="Check proposed data and collect cited AI findings for human review.",
         stages=(*verification_stages, _bind(
-            artifact_components[5], abox=verification_stages[2].id,
+            artifact_components[5], artifact_prompt.blocks, abox=verification_stages[2].id,
             verification=verification_stages[4].id,
         )), components=(modelling_component,),
         materials=modelling.materials, shared_blocks=shared_blocks,
@@ -237,9 +237,16 @@ def build_starters(
     annotation_source, annotation_content = annotation
     ner = prepare_prompt(annotation_content, annotation_source)
     resolve_installed_pipeline(ner, "annotation")
-    annotation_stage = _starter_examples(_typed_stages(parse_prompt_set(annotation_content), "ner")[0], "annotation")
+    annotation_stage = _starter_examples(_typed_stages(parse_prompt_set(annotation_content), "ner")[0], "annotation", artifact_prompt.blocks)
     shared_blocks.update({_shared_alias("ner", alias): block
                           for alias, block in ner.resolved_block_sources.items()})
+    policy_position = next((index for index, message in enumerate(annotation_stage.messages)
+                            if message.role == "user"), 0)
+    annotation_stage = annotation_stage.model_copy(update={"messages": (
+        *annotation_stage.messages[:policy_position],
+        PromptMessage(role="system", template=artifact_prompt.blocks["workflow_policy"]),
+        *annotation_stage.messages[policy_position:],
+    )})
     used_ids = {plan.id, legacy_model.id}
     if annotation_stage.id in used_ids:
         candidate = "ner_annotate"
@@ -252,7 +259,7 @@ def build_starters(
         raise ValueError("modelling plan already binds annotations")
     plan = _without_examples(plan)
     messages = (*plan.messages, PromptMessage(
-        role="user", template="Selected source annotations:\n{input.annotations}",
+        role="user", template=artifact_prompt.blocks["bound_annotations"],
     ))
     annotated_plan = plan.model_copy(update={
         "inputs": {**plan.inputs, "annotations": annotation_stage.id},
@@ -266,7 +273,7 @@ def build_starters(
         starter_id=NER_OPA_STARTER_ID, display_name="NER & OPA",
         description="Annotate source records, plan the model, and propose ontology and data together for review.",
         stages=(annotation_stage, annotated_plan,
-                _starter_examples(legacy_model, "datamodel")),
+                _starter_examples(legacy_model, "datamodel", artifact_prompt.blocks)),
         components=(ner_component, modelling_component),
         materials=_merged_materials(ner, modelling), shared_blocks=shared_blocks,
     )

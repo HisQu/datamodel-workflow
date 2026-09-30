@@ -19,7 +19,7 @@ export default function RecipeMarkerPalette({ ports = [], followup, blocks = [],
   const [selected, setSelected] = useState("");
   const [exampleCount, setExampleCount] = useState(1);
   const markers = followup ? [...(followup === "feedback" ? ["{issues}"] : []), ...blocks.map(id => `{block.${id}}`)] :
-    ["{intent}", "{sources}", "{guidelines}", "{datamodel.relevant}",
+    ["{intent}", "{sources}", "{guidelines}", "{datamodel.relevant}", "{workflow_context}",
     ...ports.map(port => `{input.${port}}`), ...blocks.map(id => `{block.${id}}`),
     ...materials.map(alias => `{material.${alias}}`)];
   return <div className="threads-actions">

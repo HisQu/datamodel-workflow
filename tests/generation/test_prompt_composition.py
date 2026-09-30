@@ -34,7 +34,7 @@ def _recipe(reference) -> PromptSet:
             "messages": [{"role": "user", "template": (
                 "Intent: {intent}\nCurrent: {sources}\nReference: {material.archive}\n"
                 "Guidelines: {guidelines}\nModel: {datamodel.relevant}\n"
-                "Policy: {interpretation_policy}\nReturn: {proposal_schema}"
+                "Policy: {workflow_context}\nReturn: {proposal_schema}"
             )}],
         }],
     })

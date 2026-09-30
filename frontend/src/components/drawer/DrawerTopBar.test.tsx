@@ -19,7 +19,7 @@ function renderTopBar(props: Partial<React.ComponentProps<typeof DrawerTopBar>> 
 const t = (key: string) => ({
   "app.regestView": "Regest", "app.ontologyView": "Ontology", "app.splitView": "Split",
   "threads.view": "Threads", "app.title": "Regest Viewer", "drawer.openAria": "Open records",
-  "app.profile": "Profile", "app.branch": "Branch",
+  "app.profile": "Profile", "app.branch": "Branch", "pipelines.title": "Pipelines",
 }[key] ?? key);
 
 test("all four views share the topbar switch and report the active view", () => {
@@ -57,4 +57,18 @@ test("the Profile link displays the shared portrait without changing its accessi
   const link = screen.getByRole("link", { name: "Profile" });
   expect(within(link).getByAltText("").getAttribute("src")).toBe("data:image/jpeg;base64,AAA");
   mockAccount = null;
+});
+
+
+test("Pipelines is the last desktop and mobile destination", () => {
+  const change = jest.fn();
+  renderTopBar({ appView: "pipelines", showRecordNavigation: false, onAppViewChange: change });
+  const buttons = within(screen.getByRole("group", { name: "Regest Viewer" })).getAllByRole("button");
+  expect(buttons[buttons.length - 1].textContent).toBe("Pipelines");
+  expect(buttons[buttons.length - 1].getAttribute("aria-pressed")).toBe("true");
+  const select = screen.getByRole("combobox", { name: "Regest Viewer" });
+  const options = within(select).getAllByRole("option");
+  expect(options[options.length - 1].getAttribute("value")).toBe("pipelines");
+  fireEvent.change(select, { target: { value: "pipelines" } });
+  expect(change).toHaveBeenCalledWith("pipelines");
 });

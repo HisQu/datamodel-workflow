@@ -263,8 +263,12 @@ async def test_execution_rejects_self_consistent_missing_selection_before_provid
         prompt_yaml=_model_from_saved_plan(), source=SOURCE,
     )
     inputs = prepared.inputs.model_copy(update={"selected_artifacts": ()})
+    input_sha256 = utf8_sha256(inputs.model_dump_json())
+    workflow = prepared.resolved_workflow.model_copy(update={"input_sha256": input_sha256})
     malformed = prepared.model_copy(update={
-        "inputs": inputs, "input_sha256": utf8_sha256(inputs.model_dump_json()),
+        "inputs": inputs, "input_sha256": input_sha256,
+        "resolved_workflow": workflow,
+        "resolved_workflow_sha256": json_sha256(workflow.model_dump(mode="json")),
     })
     adapter = MockAdapter([])
     with pytest.raises(ValueError) as failure:

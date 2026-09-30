@@ -31,7 +31,7 @@ def recipe() -> PromptSet:
                                              "block_id": "policy", "sha256": utf8_sha256(TEXT)}},
         "stages": [{"id": "cqs", "parser": "cq", "validator": "cq",
                     "feedback": [{"role": "user", "template": "Correct: {issues}"}],
-                    "messages": [{"role": "user", "template": "{block.shared_policy}\n{sources}\n{datamodel.relevant}\n{guidelines}\n{interpretation_policy}\n{proposal_schema}"}]}]}))
+                    "messages": [{"role": "user", "template": "{block.shared_policy}\n{sources}\n{datamodel.relevant}\n{guidelines}\n{workflow_context}\n{proposal_schema}"}]}]}))
 
 
 def test_exact_shared_block_resolution_preserves_origin_and_no_inline_fallback() -> None:

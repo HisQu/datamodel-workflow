@@ -182,7 +182,8 @@ def _require_stage_prompt(prompt_set: PromptSet, stage: PromptStage) -> None:
             raise ValueError("annotation stage cannot use request tools")
         _require_annotation_sources(prompt_set, stage)
     elif not {"intent", "sources", "guidelines", "datamodel.relevant",
-              "interpretation_policy", "proposal_schema"} <= _markers(prompt_set, stage):
+              "proposal_schema"} <= _markers(prompt_set, stage) or not (
+                  {"workflow_context", "interpretation_policy"} & _markers(prompt_set, stage)):
         raise ValueError(
             f"{stage.parser} prompts must include intent, sources, model, guidelines, policy and output schema"
         )

@@ -1,6 +1,6 @@
 import { ThreadTask } from "../threads/types";
 
-export type AppView = "regest" | "ontology" | "split" | "threads" | "sources";
+export type AppView = "regest" | "ontology" | "split" | "threads" | "sources" | "pipelines";
 
 export const APP_VIEWS: ReadonlyArray<{ view: AppView; labelKey: string }> = [
   { view: "regest", labelKey: "app.regestView" },
@@ -8,6 +8,7 @@ export const APP_VIEWS: ReadonlyArray<{ view: AppView; labelKey: string }> = [
   { view: "ontology", labelKey: "app.ontologyView" },
   { view: "threads", labelKey: "threads.view" },
   { view: "sources", labelKey: "corpus.sources" },
+  { view: "pipelines", labelKey: "pipelines.title" },
 ];
 
 export function parseAppView(value: string | null): AppView {
@@ -58,4 +59,8 @@ export function sourceThreadViewUpdates(documentId: string, threadId: string | n
 
 export function linkedDocumentViewUpdates(documentId: string): Record<string, string | null> {
   return { ...appViewUpdates("sources"), source_document: documentId };
+}
+
+export function hasRecordNavigation(view: AppView): boolean {
+  return view === "regest" || view === "split" || view === "ontology";
 }

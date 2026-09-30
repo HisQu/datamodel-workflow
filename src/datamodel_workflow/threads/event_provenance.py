@@ -13,6 +13,7 @@ from rdflib.namespace import PROV
 
 from ..content_hash import json_sha256, utf8_sha256
 from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
+from ..extraction.candidate import extraction_candidate_sha256
 from ..extraction.prepared import extraction_input_sha256
 from ..generation.context import AnnotationDraft, CompletionSelection, GenerationTurn, SourceSection, _require_sections
 from ..generation.prompts import PromptSource
@@ -54,6 +55,7 @@ class RecordedExtractionCandidate(RecordedFacts):
     prompt_sha256: TextSha256
     contract_sha256: TextSha256
     candidate_sha256: TextSha256
+    resolved_prompt_sha256: TextSha256 | None = None
     model_draft: ModellingDraftRef | None = None
 
 
@@ -153,12 +155,14 @@ def _extraction_facts(history: ThreadDraftEvents) -> tuple[RecordedExtractionRun
     prepared = RecordedExtractionRun.model_validate_json(json.dumps(raw))
     candidate = prepared.candidate
     # These are the original content identities, not today's checker or recipe.
-    expected = json_sha256({
-        "schema_version": 1, "authority": "draft",
-        "prompt_source": candidate.prompt_source.model_dump(mode="json"),
-        "prompt_sha256": candidate.prompt_sha256, "contract_sha256": candidate.contract_sha256,
-        **({"model_draft": candidate.model_draft.model_dump(mode="json")} if candidate.model_draft else {}),
-    })
+    expected = extraction_candidate_sha256(
+        candidate.prompt_source.model_dump(mode="json"), candidate.prompt_sha256, candidate.contract_sha256,
+        model_draft=candidate.model_draft.model_dump(mode="json") if candidate.model_draft else None,
+        resolved_prompt_sha256=candidate.resolved_prompt_sha256,
+    )
+    if (candidate.resolved_prompt_sha256 is not None
+            and json_sha256(raw["candidate"]["prompt_set"]) != candidate.resolved_prompt_sha256):
+        raise IntegrityViolation("extraction prompt differs from its recorded resolved identity")
     output = RecordedExtractionOutput.model_validate_json(json.dumps(history.drafts[-1].body["content"]))
     if (utf8_sha256(candidate.prompt_text) != candidate.prompt_sha256
             or expected != candidate.candidate_sha256
