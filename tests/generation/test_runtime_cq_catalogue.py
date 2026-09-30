@@ -109,13 +109,15 @@ async def test_current_catalogue_resolves_once_and_lists_installed_modules(monke
 @pytest.mark.asyncio
 async def test_exact_catalogue_rejects_wrong_hash_or_uninstalled_inventory(monkeypatch):
     catalog, resolver, build, _ = _fixture(monkeypatch)
-    with pytest.raises(ResourceNotFound):
+    with pytest.raises(ResourceNotFound) as failure:
         await runtime.load_cq_catalogue(
             "0" * 64, ("right",), catalog=catalog, source_factory=lambda: None,
         )
+    assert failure.value.code == "not_found"
     changed = catalog.model_copy(update={"root_module_ids": ("left",)})
-    with pytest.raises(ResourceNotFound):
+    with pytest.raises(ResourceNotFound) as failure:
         await runtime.load_cq_catalogue(
             build.closure_sha256, ("right",), catalog=changed,
             source_factory=lambda: None,
         )
+    assert failure.value.code == "not_found"

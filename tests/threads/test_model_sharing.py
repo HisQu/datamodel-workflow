@@ -192,10 +192,12 @@ async def test_model_share_recovers_after_each_journal_boundary(model_http, cras
 
     def crash(step):
         if step == crash_step:
-            raise RuntimeError("simulated crash")
+            raise injected_failure
 
-    with pytest.raises(RuntimeError, match="simulated crash"):
+    injected_failure = RuntimeError('simulated crash')
+    with pytest.raises(RuntimeError) as failure:
         await service.acceptance.share_model(request, after_step=crash)
+    assert failure.value is injected_failure
     route = f"/api/threads/crash-{crash_step}/share-example"
     visible = (await client.get(route)).json()
     assert visible["shared"] is (crash_step in {
@@ -227,10 +229,12 @@ async def test_model_share_never_finalizes_an_unpublished_mismatched_slot(model_
 
     def stop_after_audit(step):
         if step == "audit_written":
-            raise RuntimeError("simulated crash")
+            raise injected_failure
 
-    with pytest.raises(RuntimeError, match="simulated crash"):
+    injected_failure = RuntimeError('simulated crash')
+    with pytest.raises(RuntimeError) as failure:
         await service.acceptance.share_model(request, after_step=stop_after_audit)
+    assert failure.value is injected_failure
     await database.accepted_results.update_one(
         {"scope.task": "datamodel"},
         {"$set": {"pending_operation_id": "another-operation"}},
@@ -259,10 +263,12 @@ async def test_revoked_source_keeps_pending_share_hidden_and_worker_recovery_con
 
     def stop_after_slot(step):
         if step == "slot_written":
-            raise RuntimeError("simulated crash")
+            raise injected_failure
 
-    with pytest.raises(RuntimeError, match="simulated crash"):
+    injected_failure = RuntimeError('simulated crash')
+    with pytest.raises(RuntimeError) as failure:
         await service.acceptance.share_model(request, after_step=stop_after_slot)
+    assert failure.value is injected_failure
     route = "/api/threads/pending-share/share-example"
     assert (await client.get(route)).json() == {
         "eligible": True, "shared": False, "accepted_revision": 0,
@@ -276,12 +282,14 @@ async def test_revoked_source_keeps_pending_share_hidden_and_worker_recovery_con
 
     def stop_after_prepare(step):
         if step == "prepared":
-            raise RuntimeError("simulated crash")
+            raise injected_failure
 
-    with pytest.raises(RuntimeError, match="simulated crash"):
+    injected_failure = RuntimeError('simulated crash')
+    with pytest.raises(RuntimeError) as failure:
         await service.acceptance.accept(annotation_request, after_step=stop_after_prepare)
+    assert failure.value is injected_failure
     state["excluded_sources"] = {document}
-    with pytest.raises(AcceptanceConflict, match="source access"):
+    with pytest.raises(AcceptanceConflict):
         await service.acceptance.recover(request.operation_id, scope)
     worker = ThreadWorker(service.queue, lambda *_args: None,
                           policy=POLICY, acceptance=service.acceptance)

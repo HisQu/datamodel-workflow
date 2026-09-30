@@ -119,21 +119,37 @@ async def test_limits_duplicates_and_malformed_source_fail_closed():
     rows = [{"id": "a", "header": "A", "subentries": [], "date": 1},
             {"id": "a", "header": "A", "subentries": [], "date": 1},
             {"id": "b", "header": "B", "subentries": [], "date": 2}]
-    with pytest.raises(MongoReadError, match="duplicate ID"):
-        await read_mongo_page(Client(Collection(rows)), config(limits=ImportLimits(max_records=1)))
-    with pytest.raises(MongoReadError, match="exceeds byte limit"):
-        await read_mongo_page(Client(Collection(rows[:1])),
+    duplicate_source = Collection(rows)
+    with pytest.raises(MongoReadError) as duplicate:
+        await read_mongo_page(Client(duplicate_source), config(limits=ImportLimits(max_records=1)))
+    assert duplicate.value.kind == "invalid_source"
+    assert duplicate_source.rows == rows and duplicate_source.cursor.calls[-1] == ("close",)
+    oversized_source = Collection(rows[:1])
+    with pytest.raises(MongoReadError) as oversized:
+        await read_mongo_page(Client(oversized_source),
                               config(limits=ImportLimits(max_bytes=10)))
-    with pytest.raises(MongoReadError, match="list of strings"):
-        await read_mongo_page(Client(Collection([{"id": "a", "header": "A",
-                                                "subentries": [3], "date": 1}])), config())
+    assert oversized.value.kind == "limit"
+    assert oversized_source.rows == rows[:1] and oversized_source.cursor.calls[-1] == ("close",)
+    malformed_source = Collection([{"id": "a", "header": "A", "subentries": [3], "date": 1}])
+    with pytest.raises(MongoReadError) as malformed:
+        await read_mongo_page(Client(malformed_source), config())
+    assert malformed.value.kind == "invalid_source"
+    assert malformed_source.rows[0]["subentries"] == [3]
+    assert malformed_source.cursor.calls[-1] == ("close",)
 
 
 def test_config_cannot_carry_secret_or_query_and_rejects_field_paths():
-    with pytest.raises(ValidationError, match="Extra inputs"):
+    with pytest.raises(ValidationError) as extra:
         config(uri="mongodb://secret", query={"$where": "..."})
-    with pytest.raises(ValidationError, match="literal top-level"):
+    assert {(error["type"], error["loc"]) for error in extra.value.errors()} == {
+        ("extra_forbidden", ("uri",)), ("extra_forbidden", ("query",)),
+    }
+    with pytest.raises(ValidationError) as nested:
         config(recipe=ImportRecipe(version=1, format="json", id_field="nested.id",
                                    text_fields=("header",)))
-    with pytest.raises(ValidationError, match="unsupported character"):
+    assert [(error["type"], error["loc"]) for error in nested.value.errors()] == [("value_error", ())]
+    with pytest.raises(ValidationError) as collection:
         config(collection="system.users")
+    assert [(error["type"], error["loc"]) for error in collection.value.errors()] == [
+        ("value_error", ()),
+    ]

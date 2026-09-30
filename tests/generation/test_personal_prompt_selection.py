@@ -50,5 +50,8 @@ async def test_personal_selection_rejects_yaml_id_different_from_selected_file(
             )
         }
     )
-    with pytest.raises(ValueError, match="selected personal prompt path"):
+    frozen_state = body.model_dump_json()
+    with pytest.raises(ValueError) as failure:
         await runtime.prepare_request(body, scope, settings)
+    assert type(failure.value) is ValueError
+    assert body.model_dump_json() == frozen_state

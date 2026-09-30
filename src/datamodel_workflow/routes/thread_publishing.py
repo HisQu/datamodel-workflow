@@ -94,6 +94,35 @@ def _fixture_answers(items: list[ReviewedFixtureCQ]) -> dict[str, dict[str, Expe
     return result
 
 
+def _question_view(question_id: str, question: str, scope: str, query: str) -> dict[str, Any]:
+    kind, variables = _query_details(query)
+    return {"question_id": question_id, "question": question, "scope": scope,
+            "query": query, "query_kind": kind, "variables": variables}
+
+
+def _draft_questions(
+    work: PreparedModellingRun | None, output: ModellingOutput,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    """Expose proposed questions and their publication blockers without accepting them."""
+    questions: list[dict[str, Any]] = []
+    blockers: list[str] = []
+    selected = selected_proposals(work, output) if work and output.kind == "datamodel" else None
+    plan, model = (selected.plan, selected.model) if selected else (None, None)
+    if output.kind != "datamodel":
+        blockers.append(f"independent {output.kind} draft cannot be published as an ontology")
+    elif plan is None or model is None:
+        blockers.append("draft has no parsed plan and model")
+    else:
+        queries = {query.question_id: query.query for query in model.queries}
+        questions = [_question_view(item.id, item.question, item.scope, queries.get(item.id, ""))
+                     for item in plan.questions]
+        if any(question["query_kind"] == "unsupported" for question in questions):
+            blockers.append("some generated questions lack supported ASK/SELECT queries")
+    if not output.report.valid:
+        blockers.append("draft technical checks failed")
+    return questions, blockers
+
+
 def create_publishing_router(
     *, scope: Callable[..., ThreadScope],
     service_factory: Callable[[], Awaitable[ThreadService]],
@@ -133,38 +162,14 @@ def create_publishing_router(
                         await require_draft_sources(
                             service.repository, owner, work, output, check_frozen_sources,
                         )
-                    selected = (
-                        selected_proposals(work, output)
-                        if isinstance(work, PreparedModellingRun) and output.kind == "datamodel" else None
+                    questions, draft_blockers = _draft_questions(
+                        work if isinstance(work, PreparedModellingRun) else None, output,
                     )
-                    plan, model = (selected.plan, selected.model) if selected else (None, None)
-                    if output.kind != "datamodel":
-                        blockers.append(f"independent {output.kind} draft cannot be published as an ontology")
-                    elif plan is None or model is None:
-                        blockers.append("draft has no parsed plan and model")
-                    else:
-                        queries = {query.question_id: query.query for query in model.queries}
-                        for question in plan.questions:
-                            query = queries.get(question.id, "")
-                            kind, variables = _query_details(query)
-                            questions.append({"question_id": question.id,
-                                              "question": question.question,
-                                              "scope": question.scope,
-                                              "query": query, "query_kind": kind,
-                                              "variables": variables})
-                        if any(question["query_kind"] == "unsupported" for question in questions):
-                            blockers.append("some generated questions lack supported ASK/SELECT queries")
-                    if not output.report.valid:
-                        blockers.append("draft technical checks failed")
+                    blockers.extend(draft_blockers)
             if isinstance(work, PreparedModellingRun):
                 base = work.inputs.base
-                for cq in applicable_cqs(base):
-                    kind, variables = _query_details(cq.query or "")
-                    existing_questions.append({
-                        "question_id": cq.cq_id, "question": cq.question,
-                        "scope": cq.scope, "query": cq.query or "",
-                        "query_kind": kind, "variables": variables,
-                    })
+                existing_questions = [_question_view(cq.cq_id, cq.question, cq.scope, cq.query or "")
+                                      for cq in applicable_cqs(base)]
                 if any(question["query_kind"] == "unsupported"
                        for question in existing_questions):
                     blockers.append("some existing questions lack supported ASK/SELECT queries")

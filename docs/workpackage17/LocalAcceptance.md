@@ -1,8 +1,8 @@
 # Personal API connection checks
 
 Use the existing local application at `http://127.0.0.1:3012`. Personal keys belong
-to the signed-in user and are selected explicitly in thread generation. The older
-standalone generation dialogs still use the installation keys.
+to the signed-in user and are selected explicitly in thread generation. Historical
+annotation dialogs support copying and review; new generation runs in threads.
 
 ## Setup
 

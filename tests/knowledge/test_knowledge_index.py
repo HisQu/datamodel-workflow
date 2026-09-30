@@ -5,6 +5,7 @@ from __future__ import annotations
 from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SKOS
 import pytest
+from pydantic import ValidationError
 
 from datamodel_workflow.knowledge import (
     KnowledgeConfig,
@@ -172,8 +173,13 @@ def test_shared_namespace_uses_declaring_source_and_rejects_conflicts() -> None:
     assert index.terms[str(EX.Annotation)].source_path == "core.ttl"
     assert index.terms[str(EX.Event)].source_path == "events.ttl"
     events.add((EX.Annotation, RDFS.label, Literal("Other annotation")))
-    with pytest.raises(ValueError, match="declared by both"):
+    before_terms = dict(index.terms)
+    before_graphs = (set(core), set(events))
+    assert (EX.Annotation, RDFS.label, None) in core and (EX.Annotation, RDFS.label, None) in events
+    with pytest.raises(ValueError):
         build_index({"core": core, "events": events}, config=config, closure_sha256=SHA)
+    assert dict(index.terms) == before_terms
+    assert (set(core), set(events)) == before_graphs
 
 
 def test_import_graph_contributes_labels_without_own_authority() -> None:
@@ -191,7 +197,7 @@ def test_import_graph_contributes_labels_without_own_authority() -> None:
 
 
 def test_knowledge_source_paths_are_explicit_and_relative() -> None:
-    with pytest.raises(ValueError, match="repository-relative"):
+    with pytest.raises(ValidationError) as rejected:
         ModuleOwnership(
             module_id="core",
             ontology_iri=str(EX),
@@ -199,3 +205,4 @@ def test_knowledge_source_paths_are_explicit_and_relative() -> None:
             path="../core.ttl",
             owned_namespaces=(str(EX),),
         )
+    assert [(error["type"], error["loc"]) for error in rejected.value.errors()] == [("value_error", ())]

@@ -69,15 +69,20 @@ def test_uses_verified_source_bytes_and_all_own_terms() -> None:
 
 def test_fails_on_missing_ownership_or_unapproved_truncation() -> None:
     resolver, build, config = _setup()
-    with pytest.raises(ValueError, match="budget"):
+    accepted = full_context_from_snapshot(resolver, build, config, token_budget=1000)
+    config_bytes = config.model_dump_json()
+    with pytest.raises(ValueError):
         full_context_from_snapshot(resolver, build, config, token_budget=1)
     wrong = config.model_copy(
         update={
             "modules": (config.modules[0].model_copy(update={"path": "wrong.ttl"}),)
         }
     )
-    with pytest.raises(ValueError, match="differs"):
+    assert wrong.modules[0].path != config.modules[0].path
+    with pytest.raises(ValueError):
         full_context_from_snapshot(resolver, build, wrong, token_budget=1000)
+    assert config.model_dump_json() == config_bytes
+    assert full_context_from_snapshot(resolver, build, config, token_budget=1000) == accepted
 
 
 def test_ranked_context_uses_research_terms_from_generic_corpus() -> None:
@@ -89,8 +94,9 @@ def test_ranked_context_uses_research_terms_from_generic_corpus() -> None:
     assert context.mode == "ranked"
     assert "Event" in context.text
     assert context.terms[0].reason == "label match"
-    with pytest.raises(ValueError, match="no model terms"):
+    with pytest.raises(ValueError):
         full_context_from_snapshot(
             resolver, build, config, token_budget=1000,
             mode="ranked", query_text="unrelated terminology",
         )
+    assert full_context_from_snapshot(resolver, build, config, token_budget=1000, mode="ranked", query_text="Which Event does this report describe?") == context

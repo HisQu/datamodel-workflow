@@ -23,20 +23,24 @@ def test_foundation_defaults_need_no_future_credentials():
     assert settings.project.corpus_adapter == "rg"
     assert settings.project.datamodel_source.repository == "Ontology-Development"
     assert settings.project.datamodel_source.owned_namespaces == ()
-    with pytest.raises(ValidationError, match="frozen"):
+    with pytest.raises(ValidationError) as rejected:
         settings.project.corpus_id = "changed"
-    with pytest.raises(ValidationError, match="frozen"):
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("frozen_instance", ("corpus_id",))]
+    with pytest.raises(ValidationError) as rejected:
         settings.project.datamodel_source.raw_path = "changed.ttl"
-    with pytest.raises(ValidationError, match="frozen"):
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("frozen_instance", ("raw_path",))]
+    with pytest.raises(ValidationError) as rejected:
         settings.project = ProjectConfig(corpus_id="changed")
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("frozen_instance", ("project",))]
 
 
 def test_local_provider_deadline_must_fit_the_workflow():
-    with pytest.raises(ValidationError, match="local completion deadline"):
+    with pytest.raises(ValidationError) as rejected:
         load_application_settings(environ={}, overrides={
             "runners": {"enabled_completion_providers": ["anthropic"],
                         "completion_deadline_seconds": 301},
         })
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("value_error", ())]
     configured = load_application_settings(environ={
         "DMW_RUNNERS__ENABLED_COMPLETION_PROVIDERS": '["anthropic"]',
         "DMW_RUNNERS__COMPLETION_DEADLINE_SECONDS": "150",
@@ -60,8 +64,9 @@ def test_extraction_prompt_and_policy_load_from_project_yaml(tmp_path):
     assert extraction.prompt_source.path == "prompts/extract.yaml"
     assert extraction.policy.require_shapes
     assert extraction.policy.max_triples == 2000
-    with pytest.raises(ValidationError, match="frozen"):
+    with pytest.raises(ValidationError) as rejected:
         extraction.max_output_tokens = 10
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("frozen_instance", ("max_output_tokens",))]
 
 
 def test_sources_merge_nested_fields_in_documented_order(tmp_path):
@@ -207,8 +212,15 @@ def test_invalid_environment_fails_with_actionable_setting(environment):
 
 
 def test_missing_selected_config_is_an_error(tmp_path):
-    with pytest.raises(SettingsError, match="config_files: cannot read"):
-        load_application_settings(environ={}, config_files=[tmp_path / "missing.yml"])
+    missing = tmp_path / "missing.yml"
+    assert not missing.exists()
+    with pytest.raises(SettingsError) as rejected:
+        load_application_settings(environ={}, config_files=[missing])
+    assert rejected.value.__cause__ is None
+    assert isinstance(rejected.value.__context__, FileNotFoundError)
+    assert Path(rejected.value.__context__.filename) == missing
+    assert rejected.value.__suppress_context__
+    assert not missing.exists()
 
 
 def test_explicit_overrides_cannot_enable_private_settings_sources(monkeypatch):
@@ -218,8 +230,9 @@ def test_explicit_overrides_cannot_enable_private_settings_sources(monkeypatch):
         raise AssertionError("Overrides enabled an unapproved private file source")
 
     monkeypatch.setattr(DotEnvSettingsSource, "_read_env_file", forbidden_file_read)
-    with pytest.raises(ValidationError, match="_env_file"):
+    with pytest.raises(ValidationError) as rejected:
         load_application_settings(environ={}, overrides={"_env_file": "private.env"})
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("extra_forbidden", ("_env_file",))]
 
 
 def test_json_environment_and_nested_override_reuse_pydantic_rules():

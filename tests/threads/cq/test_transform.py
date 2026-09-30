@@ -183,7 +183,7 @@ def test_author_requires_single_intent_with_no_selected_question() -> None:
     result, links = transform_questions([collection()], authored)
     assert [item["id"] for item in result["questions"]] == ["first"]
     assert links == []
-    with pytest.raises(ValidationError, match="author requires"):
+    with pytest.raises(ValidationError) as failure:
         CQDecisionRequest.model_validate(
             {
                 **body,
@@ -195,6 +195,7 @@ def test_author_requires_single_intent_with_no_selected_question() -> None:
                 ],
             }
         )
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [("value_error", ())]
 
 
 def test_authoring_rejects_singular_source_contract() -> None:
@@ -215,16 +216,19 @@ def test_authoring_rejects_singular_source_contract() -> None:
 
 def test_request_rejects_duplicate_sources_and_only_merge_can_combine() -> None:
     result = [cq_question("joined", "Joint?")]
-    with pytest.raises(ValidationError, match="select each CQ source once"):
+    with pytest.raises(ValidationError) as failure:
         request("merge", [selection("same", "a"), selection("same", "b")], result)
-    with pytest.raises(ValidationError, match="only merge"):
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [("value_error", ())]
+    with pytest.raises(ValidationError) as failure:
         request("defer", [selection("one", "a"), selection("two", "b")], [])
-    with pytest.raises(ValidationError, match="select questions"):
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [("value_error", ())]
+    with pytest.raises(ValidationError) as failure:
         request("merge", [selection("one", "a"), selection("two")], result)
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [("value_error", ())]
 
 
 def test_request_bounds_aggregate_selections_ids_and_results() -> None:
-    with pytest.raises(ValidationError, match="too many selected"):
+    with pytest.raises(ValidationError) as failure:
         request(
             "merge",
             [
@@ -233,6 +237,7 @@ def test_request_bounds_aggregate_selections_ids_and_results() -> None:
             ],
             [cq_question("joined", "Joint?")],
         )
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [("value_error", ())]
     with pytest.raises(ValidationError):
         request(
             "merge",

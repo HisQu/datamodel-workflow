@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 
 from datamodel_workflow.content_hash import json_sha256
 from datamodel_workflow.generation.examples import AcceptedExampleGroup, Example
@@ -30,7 +31,6 @@ def test_selected_evidence_scope_is_shared_without_changing_selection_authority(
             thread_id="previous", decision_item_id="decision", result_sha256=proposal_hash,
             proposal=proposal, evidence_documents=(reference,),
         )}
-        message = "selected CQ evidence"
     elif evidence_family == "saved_artifact":
         changes = {"selected_artifacts": (SelectedSavedArtifact(
             alias="questions", kind="cqs", proposal=proposal,
@@ -38,12 +38,10 @@ def test_selected_evidence_scope_is_shared_without_changing_selection_authority(
                                        item_id="draft", stage_id="questions", sha256=proposal_hash),
             evidence_documents=(reference,),
         ),)}
-        message = "selected saved artifact evidence"
     elif evidence_family == "prior":
         changes = {"prior_proposal": PriorModellingProposal(
             artifact_ref="previous/draft", cqs=proposal, evidence_documents=(reference,),
         ), "correction": "Keep the saved questions."}
-        message = "prior modelling evidence"
     else:
         example = Example(
             document=source.document, source_text=source.text, accepted_output={},
@@ -53,6 +51,6 @@ def test_selected_evidence_scope_is_shared_without_changing_selection_authority(
         changes = {"example_groups": (AcceptedExampleGroup(
             task="annotation", examples=(example,), requested_count=1, selection_reason="selected",
         ),)}
-        message = "accepted example evidence"
-    with pytest.raises(ValueError, match=message):
+    with pytest.raises(ValidationError) as failure:
         ModellingInput.model_validate_json(inputs.model_copy(update=changes).model_dump_json())
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}

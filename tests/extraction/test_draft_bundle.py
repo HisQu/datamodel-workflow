@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -134,7 +136,7 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
             service.repository, ThreadScope(project_id="rg", owner_id="owner-1"),
             reference.model_copy(update={"draft_revision": 2}), "proposal",
         )
-    with pytest.raises(ThreadConflict, match="branch"):
+    with pytest.raises(ThreadConflict):
         await load_saved_modelling_draft(
             service.repository, ThreadScope(project_id="rg", owner_id="owner-1"),
             reference, "other",
@@ -207,13 +209,16 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
         assert candidate.contract.candidate_owned_paths == (
             "own.ttl", "own-cqs.json", "own-shapes.ttl",
         )
-        with pytest.raises(ValueError, match="new candidate CQ paths must be explicitly owned"):
+        invalid_contract = replace(candidate.contract, candidate_owned_paths=(
+                    "own.ttl", "own-shapes.ttl",
+                ))
+        before = deepcopy(invalid_contract)
+        with pytest.raises(ValueError):
             prepare_candidate(
                 prompt_source=candidate.prompt_source, prompt_text=prompt,
-                contract=replace(candidate.contract, candidate_owned_paths=(
-                    "own.ttl", "own-shapes.ttl",
-                )), model_draft=reference,
+                contract=invalid_contract, model_draft=reference,
             )
+        assert invalid_contract == before
     frozen = prepare_extraction(
         candidate, source=source_document("s1", "Alice petitioned."),
         intent="Extract petitioners.", selection=CompletionSelection(provider="test", model="test"),

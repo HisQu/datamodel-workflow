@@ -6,13 +6,17 @@ import logging
 from datetime import timedelta
 from typing import Any, Literal, Optional, cast
 from pymongo.asynchronous.collection import AsyncCollection
-from pymongo.errors import DuplicateKeyError, OperationFailure
+from pymongo.errors import (
+    AutoReconnect, ConnectionFailure, DuplicateKeyError, InvalidOperation,
+    NetworkTimeout, OperationFailure, PyMongoError, ServerSelectionTimeoutError,
+)
 
 from fastapi import APIRouter, HTTPException, Depends, Header, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 from bson import ObjectId
 from jose import jwt, JWTError  # type: ignore[import-untyped]  # python-jose ships no stubs.
 from argon2 import PasswordHasher
+from argon2.exceptions import VerificationError, InvalidHashError
 from fastapi.responses import JSONResponse
 
 import time
@@ -21,26 +25,12 @@ import resend
 from MongoDBAPI.database_connector import get_collection
 from .i18n import resolve_locale, t as _t
 from .profile_portrait import portrait_data_url
-from .routes.error_contracts import domain_errors, server_failure
+from .routes.error_contracts import domain_errors
 
-try:
-    from pymongo.errors import (
-        AutoReconnect,
-        ConnectionFailure,
-        NetworkTimeout,
-        ServerSelectionTimeoutError,
-        InvalidOperation,
-    )
-
-    TRANSIENT_AUTH_MONGO_ERRORS: tuple[type[Exception], ...] = (
-        AutoReconnect,
-        ConnectionFailure,
-        NetworkTimeout,
-        ServerSelectionTimeoutError,
-        InvalidOperation,
-    )
-except Exception:  # pragma: no cover
-    TRANSIENT_AUTH_MONGO_ERRORS = tuple()
+TRANSIENT_AUTH_MONGO_ERRORS: tuple[type[Exception], ...] = (
+    AutoReconnect, ConnectionFailure, NetworkTimeout, ServerSelectionTimeoutError,
+    InvalidOperation,
+)
 
 DB_NAME = os.getenv("MONGO_DB", "UserData")
 
@@ -91,7 +81,7 @@ async def _ensure_expires_ttl_index(coll: AsyncCollection[dict[str, Any]], colle
     index_name = "expires_at_1"
     try:
         index_info = await coll.index_information()
-    except Exception as exc:
+    except PyMongoError as exc:
         logger.warning("Could not inspect indexes on %s: %s", collection_name, type(exc).__name__)
         return
 
@@ -111,7 +101,7 @@ async def _ensure_expires_ttl_index(coll: AsyncCollection[dict[str, Any]], colle
         ):
             try:
                 await _drop_index_if_exists(coll, existing_name)
-            except Exception as exc:
+            except PyMongoError as exc:
                 logger.warning(
                     "Could not drop legacy non-TTL index '%s' on %s: %s",
                     existing_name,
@@ -122,14 +112,14 @@ async def _ensure_expires_ttl_index(coll: AsyncCollection[dict[str, Any]], colle
 
     try:
         await coll.create_index("expires_at", expireAfterSeconds=0, name=index_name)
-    except Exception as exc:
+    except PyMongoError as exc:
         # In multi-worker startup, another worker may have created the TTL index first.
         try:
             refreshed_info = await coll.index_information()
             refreshed_index = refreshed_info.get(index_name, {})
             if refreshed_index.get("expireAfterSeconds") == 0:
                 return
-        except Exception:
+        except PyMongoError:
             pass
         logger.warning(
             "Could not ensure TTL index on %s.expires_at: %s",
@@ -376,24 +366,23 @@ async def get_current_user(
 
     user: dict[str, Any] | None = None
     for attempt in range(1, 3):
-        try:
-            user = await users.find_one({"_id": ObjectId(user_id)}, {"portrait_data": 0})
-            break
-        except TRANSIENT_AUTH_MONGO_ERRORS as exc:
-            if attempt >= 2:
-                logger.error("Auth DB lookup failed after retry: %s", type(exc).__name__)
-                raise HTTPException(
-                    status_code=503,
-                    detail=_t("auth.db_temporarily_unavailable", locale),
-                ) from None
-            logger.warning("Transient auth DB failure, retrying once: %s", type(exc).__name__)
-            users = await get_collection(DB_NAME, USERS_COLLECTION)
-            if users is None:
-                raise HTTPException(
-                    status_code=503, detail=_t("auth.db_unavailable", locale)
-                )
-        except Exception as exc:
-            raise server_failure(exc) from None
+        with domain_errors():
+            try:
+                user = await users.find_one({"_id": ObjectId(user_id)}, {"portrait_data": 0})
+                break
+            except TRANSIENT_AUTH_MONGO_ERRORS as exc:
+                if attempt >= 2:
+                    logger.error("Auth DB lookup failed after retry: %s", type(exc).__name__)
+                    raise HTTPException(
+                        status_code=503,
+                        detail=_t("auth.db_temporarily_unavailable", locale),
+                    ) from None
+                logger.warning("Transient auth DB failure, retrying once: %s", type(exc).__name__)
+                users = await get_collection(DB_NAME, USERS_COLLECTION)
+                if users is None:
+                    raise HTTPException(
+                        status_code=503, detail=_t("auth.db_unavailable", locale)
+                    )
 
     if not user:
         raise HTTPException(status_code=401, detail=_t("auth.user_not_found", locale))
@@ -514,7 +503,7 @@ async def login(payload: LoginIn, response: Response, request: Request) -> Token
         raise HTTPException(401, detail=_t("auth.invalid_credentials", locale))
     try:
         ph.verify(user["password_hash"], payload.password)
-    except Exception:
+    except (VerificationError, InvalidHashError):
         raise HTTPException(401, detail=_t("auth.invalid_credentials", locale))
 
     user_id = str(user["_id"])
@@ -583,8 +572,8 @@ async def logout(request: Request, response: Response) -> dict[str, bool]:
         rh = hashlib.sha256(refresh_cookie.encode("utf-8")).hexdigest()
         try:
             await revoke_refresh_token(rh)
-        except Exception:
-            pass
+        except PyMongoError as error:
+            logger.warning("Could not revoke refresh token (%s)", type(error).__name__)
     clear_refresh_cookies(response)
     return {"success": True}
 

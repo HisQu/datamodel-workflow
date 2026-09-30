@@ -35,14 +35,19 @@ def client(selected: SnapshotCatalog | None, source: SnapshotSource,
 
 
 def test_catalog_validation_rejects_missing_root_and_bad_source_path():
-    with pytest.raises(ValidationError, match="unknown snapshot root"):
+    with pytest.raises(ValidationError) as root:
         SnapshotCatalog.model_validate({
             "root_module_ids": ["missing"], "modules": catalog().model_dump()["modules"],
         })
+    assert [(error["type"], error["loc"]) for error in root.value.errors()] == [("value_error", ())]
     bad = catalog().model_dump()
     bad["modules"][0]["tbox"]["path"] = "../other.ttl"
-    with pytest.raises(ValidationError, match="repository-relative"):
+    with pytest.raises(ValidationError) as path:
         SnapshotCatalog.model_validate(bad)
+    assert [(error["type"], error["loc"]) for error in path.value.errors()] == [
+        ("value_error", ("path",)),
+    ]
+    assert bad["modules"][0]["tbox"]["path"] == "../other.ttl"
 
 
 def test_unconfigured_or_wrong_project_never_uses_source():

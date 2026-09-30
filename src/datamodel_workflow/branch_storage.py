@@ -350,6 +350,89 @@ def _build_annotation_import_payload(
     return AnnotatedRegestCreate.model_validate(payload)
 
 
+async def _copy_latest_branch_example(
+    regest_id: str, source_annotations: list[AnnotatedRegestInDB],
+    source_context: BranchContext, target_context: BranchContext, *,
+    target_version: str, creator_id: str, annotator_id: str,
+) -> str | None:
+    """Copy one annotation and its ontology; return a nonfatal backlink receipt."""
+    link_warning: str | None = None
+    # Get only the latest annotation (as if we fetch all the mapping to the new
+    # version would not be possible) and also get the linked ontology if it exists
+    source_annotation = _latest_annotation_by_semver(source_annotations)
+    source_ontology: OntologyInDB | None = None
+    if (
+        source_annotation.ontology
+        and source_annotation.ontology.ontology_collection_id
+    ):
+        source_ontology = await get_ontology_by_mongo_id(
+            source_context,
+            source_annotation.ontology.ontology_collection_id,
+        )
+
+    # Clean the entries of their collection specific fields,
+    #  add the new ones and add them to the target branch
+    new_ontology_id: str | None = None
+    if source_ontology:
+        ontology_payload = _build_ontology_import_payload(
+            source_ontology,
+            target_version=target_version,
+            creator_id=creator_id,
+        )
+        new_ontology_id = await add_ontology(target_context, ontology_payload)
+        if not new_ontology_id:
+            raise RuntimeError("Could not create ontology copy.")
+
+    annotation_payload = _build_annotation_import_payload(
+        source_annotation,
+        target_version=target_version,
+        annotator_id=annotator_id,
+        ontology_id=new_ontology_id,
+    )
+    new_annotation_id = await add_annotated_regest(
+        target_context, annotation_payload
+    )
+
+    # An exception may follow a persisted write; compensate only an explicit rejected result.
+    if not new_annotation_id:
+        if new_ontology_id:
+            await delete_ontology(target_context, new_ontology_id)
+        raise RuntimeError("Could not create annotation copy.")
+
+    # Cleanup on linking, should also never happen
+    if new_ontology_id:
+        link_error: str | None = None
+        try:
+            linked = await update_ontology(
+                target_context,
+                regest_id,
+                target_version,
+                {
+                    "annotations": [
+                        {"annotations_collection_id": new_annotation_id}
+                    ]
+                },
+            )
+        except Exception as exc:
+            linked = False
+            logger.exception(
+                "Could not link imported ontology %s back to annotation %s.",
+                new_ontology_id,
+                new_annotation_id,
+            )
+            link_error = str(exc)
+        if not linked:
+            message = (
+                f"Imported {regest_id}, but could not link ontology back "
+                "to annotation."
+            )
+            if link_error:
+                message = f"{message} {link_error}"
+            link_warning = message
+
+    return link_warning
+
+
 async def import_latest_branch_examples(
     *,
     source_branch: str,
@@ -408,78 +491,12 @@ async def import_latest_branch_examples(
                 result.skipped_existing_regest_ids.append(regest_id)
                 continue
 
-            # Get only the latest annotation (as if we fetch all the mapping to the new
-            # version would not be possible) and also get the linked ontology if it exists
-            source_annotation = _latest_annotation_by_semver(source_annotations)
-            source_ontology: OntologyInDB | None = None
-            if (
-                source_annotation.ontology
-                and source_annotation.ontology.ontology_collection_id
-            ):
-                source_ontology = await get_ontology_by_mongo_id(
-                    source_context,
-                    source_annotation.ontology.ontology_collection_id,
-                )
-
-            # Clean the entries of their collection specific fields,
-            #  add the new ones and add them to the target branch
-            new_ontology_id: str | None = None
-            if source_ontology:
-                ontology_payload = _build_ontology_import_payload(
-                    source_ontology,
-                    target_version=target_version,
-                    creator_id=creator_id,
-                )
-                new_ontology_id = await add_ontology(target_context, ontology_payload)
-                if not new_ontology_id:
-                    raise RuntimeError("Could not create ontology copy.")
-
-            annotation_payload = _build_annotation_import_payload(
-                source_annotation,
-                target_version=target_version,
-                annotator_id=annotator_id,
-                ontology_id=new_ontology_id,
+            link_warning = await _copy_latest_branch_example(
+                regest_id, source_annotations, source_context, target_context,
+                target_version=target_version, creator_id=creator_id, annotator_id=annotator_id,
             )
-            new_annotation_id = await add_annotated_regest(
-                target_context, annotation_payload
-            )
-
-            # Cleanup on fail, should never happen, but just in case
-            if not new_annotation_id:
-                if new_ontology_id:
-                    await delete_ontology(target_context, new_ontology_id)
-                raise RuntimeError("Could not create annotation copy.")
-
-            # Cleanup on linking, should also never happen
-            if new_ontology_id:
-                link_error: str | None = None
-                try:
-                    linked = await update_ontology(
-                        target_context,
-                        regest_id,
-                        target_version,
-                        {
-                            "annotations": [
-                                {"annotations_collection_id": new_annotation_id}
-                            ]
-                        },
-                    )
-                except Exception as exc:
-                    linked = False
-                    logger.exception(
-                        "Could not link imported ontology %s back to annotation %s.",
-                        new_ontology_id,
-                        new_annotation_id,
-                    )
-                    link_error = str(exc)
-                if not linked:
-                    message = (
-                        f"Imported {regest_id}, but could not link ontology back "
-                        "to annotation."
-                    )
-                    if link_error:
-                        message = f"{message} {link_error}"
-                    result.errors.append(message)
+            if link_warning:
+                result.errors.append(link_warning)
 
             result.imported_regest_ids.append(regest_id)
         except Exception as exc:

@@ -40,8 +40,9 @@ def test_lines_recipe_keeps_exact_unicode_crlf_and_inserted_section_boundaries()
         assert segment_text(part.reference, source.text) == part.text
         assert part.text_sha256 == utf8_sha256(part.text)
     assert first.source.text_sha256 == utf8_sha256(source.text)
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         segment_lines(source, "short", max_segments=2)
+    assert failure.value.code == "invalid_request"
 
 
 @pytest.mark.integration
@@ -182,9 +183,10 @@ async def test_store_rejects_forged_proposal_before_persistence_and_lists_withou
     forged = replace(proposal, segments=(
         replace(proposal.segments[0], text="tampered"), *proposal.segments[1:],
     ))
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         await repo.derivatives.save(scope, forged, reviewed_by="editor",
                                     review_reason="review")
+    assert failure.value.code == "integrity_violation"
     assert await disposable_mongo.corpus_derivatives.count_documents({}) == 0
     saved = await repo.derivatives.save(scope, proposal, reviewed_by="editor",
                                         review_reason="review")
@@ -292,7 +294,9 @@ async def test_forged_derivative_row_cannot_expose_another_corpus_parent(disposa
         "reviewed_by": "editor", "review_reason": "review",
         "reviewed_at": datetime.now(UTC),
     })
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         await repo.derivatives.read(public, "d", proposal.name, proposal.revision)
-    with pytest.raises(IntegrityViolation):
+    assert failure.value.code == "integrity_violation"
+    with pytest.raises(IntegrityViolation) as failure:
         await repo.derivatives.list(public, "d")
+    assert failure.value.code == "integrity_violation"

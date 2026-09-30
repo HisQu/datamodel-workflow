@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import multiprocessing
 import socket
+import threading
 from collections.abc import Callable, Mapping
 from multiprocessing.connection import Connection, wait
 from multiprocessing.process import BaseProcess
@@ -12,6 +13,9 @@ from typing import TypeVar, cast
 from .errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 
 T = TypeVar("T")
+# Process.start() polls the global child registry.  A concurrent close must not
+# invalidate a handle already captured by that poll, particularly on Windows.
+_process_lifecycle = threading.Lock()
 
 
 def _reject_network(*_args: object, **_kwargs: object) -> None:
@@ -47,7 +51,8 @@ def _stop_process(process: BaseProcess | None) -> None:
         if process.is_alive():
             process.kill()
             process.join()
-    process.close()
+    with _process_lifecycle:
+        process.close()
 
 
 def run_bounded(
@@ -63,7 +68,8 @@ def run_bounded(
     process = None
     try:
         process = context.Process(target=_execute, args=(child, function, args, kwargs or {}), daemon=True)
-        process.start()
+        with _process_lifecycle:
+            process.start()
         child.close()
         ready = wait([parent, process.sentinel], timeout=seconds)
         if not ready:

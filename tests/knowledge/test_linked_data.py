@@ -119,8 +119,11 @@ def test_document_source_config_is_sorted_immutable_and_records_nonempty_mapping
         "https://example.org/z": "https://raw.example.org/z.rdf",
     }
     assert "document_sources" not in LinkedDataPolicy(enabled=True).recorded_policy()
-    with pytest.raises(ValueError, match="anonymous HTTP"):
+    previous = config.linked_data
+    with pytest.raises(ValueError):
         LinkedDataPolicy(document_sources=(("https://example.org/a", "http://127.0.0.1/private#x"),))
+    assert config.linked_data is previous
+    assert LinkedDataPolicy(document_sources=(("https://example.org/a", "http://127.0.0.1/private"),)).document_sources == (("https://example.org/a", "http://127.0.0.1/private"),)
 
 
 def test_import_map_to_owned_module_requires_no_http_fetch() -> None:
@@ -161,12 +164,29 @@ def test_same_raw_relative_rdf_at_two_base_urls_has_distinct_canonical_identity(
     assert all(item.status == "resolved" for item in result.resolutions)
 
 
-def test_jsonld_remote_context_rejected_before_parse() -> None:
+def test_jsonld_remote_context_rejected_before_parse(monkeypatch) -> None:
     response = HttpRdfResponse("https://example.org/x", "https://example.org/x",
                                "application/ld+json", "json-ld",
                                b'{"@context":"file:///private/context.json","@id":"https://example.org/x"}')
-    with pytest.raises(LinkedDataRetrievalError, match="contexts"):
+    # Execute the parser at its local boundary so a forbidden context must fail
+    # before RDFLib can read the referenced file. Process isolation is tested separately.
+    from datamodel_workflow.datamodel_snapshots import linked_data
+    monkeypatch.setattr(linked_data, "run_bounded", lambda function, args, **_kwargs: function(*args))
+    graph_parser = linked_data.Graph.parse
+    monkeypatch.setattr(linked_data.Graph, "parse", lambda *_args, **_kwargs: pytest.fail("RDF parser read a remote context"))
+    before = response.raw
+    with pytest.raises(LinkedDataRetrievalError) as rejected:
         canonicalize_linked_document(response, LinkedDataPolicy(enabled=True))
+    assert isinstance(rejected.value.__cause__, ValueError)
+    assert response.raw == before
+    monkeypatch.setattr(linked_data.Graph, "parse", graph_parser)
+    local_context = HttpRdfResponse(
+        response.requested_url, response.final_url, response.media_type, response.rdf_format,
+        b'{"@context":{},"@id":"https://example.org/x","@type":"http://www.w3.org/2002/07/owl#Ontology"}',
+    )
+    accepted = canonicalize_linked_document(local_context, LinkedDataPolicy(enabled=True))
+    assert accepted.ontology_iris == ("https://example.org/x",)
+    assert accepted.raw == local_context.raw
 
 
 def test_rdfxml_external_file_entity_cannot_supply_triples(tmp_path: Path) -> None:

@@ -1,5 +1,7 @@
 """Offline publication recovery and exact-candidate guards."""
 
+from copy import deepcopy
+
 import asyncio
 import json
 from dataclasses import replace
@@ -160,9 +162,11 @@ async def test_lost_commit_response_recreates_identical_object() -> None:
     git = FakeGit()
     git.fail_at = "commit_response"
     operations = FakeOperations()
-    with pytest.raises(RuntimeError, match="Git commit"):
+    with pytest.raises(RuntimeError):
         await publish(value, evidence.acknowledgement_sha256, operation_id="one", tag="main_v1.0.0",
                       version="1.0.0", git=git, operations=operations)
+    assert git.fail_at is None and git.commits == 1
+    assert git.current == value.expected_head and not git.tags
     assert operations.row is not None and "commit" not in operations.row
     assert await publish(value, evidence.acknowledgement_sha256, operation_id="one", tag="main_v1.0.0",
                          version="1.0.0", git=git, operations=operations) == "c" * 40
@@ -224,12 +228,15 @@ def test_candidate_checker_keeps_imported_manifest_bytes_immutable() -> None:
     assert report_identity(value)[0]
     tampered = b"<https://ex/import> <https://ex/p> <https://ex/hack> ."
     changed = {**files, "import.ttl": digest(tampered)}
-    with pytest.raises(ValueError, match="non-owned source changed"):
-        report_identity(replace(value,
+    invalid_contract = replace(value,
                                 modules=(value.modules[0], RdfInput("import.ttl", tampered,
                                                                      digest(tampered))),
                                 candidate_source_hashes=changed,
-                                candidate_tree_sha256=identity(changed)))
+                                candidate_tree_sha256=identity(changed))
+    before = deepcopy(invalid_contract)
+    with pytest.raises(ValueError):
+        report_identity(invalid_contract)
+    assert invalid_contract == before
 
 
 
@@ -274,11 +281,17 @@ def test_linked_ontology_is_frozen_dependency_not_git_source(
                                           RdfInput(url, changed, digest(changed))),
                                  candidate_source_hashes=changed_hashes,
                                  candidate_tree_sha256=identity(changed_hashes))
-    with pytest.raises(ValueError, match="non-owned source changed"):
-        check_candidate(replace(linked, validation=changed_validation))
-    with pytest.raises(ValueError, match="candidate module paths differ"):
-        check_candidate(replace(linked, validation=replace(
-            validation, modules=validation.modules[:-1])))
+    input_before_rejection = replace(linked, validation=changed_validation)
+    before = deepcopy(input_before_rejection)
+    with pytest.raises(ValueError):
+        check_candidate(input_before_rejection)
+    assert input_before_rejection == before
+    input_before_rejection = replace(linked, validation=replace(
+            validation, modules=validation.modules[:-1]))
+    before = deepcopy(input_before_rejection)
+    with pytest.raises(ValueError):
+        check_candidate(input_before_rejection)
+    assert input_before_rejection == before
     with pytest.raises(InvalidRequest) as failure:
         check_candidate(replace(linked, source_files={**linked.source_files, url: content}))
     assert failure.value.code == "invalid_request"
@@ -319,8 +332,11 @@ def test_publication_rejects_invalid_policy_before_applicability(
     invalid = replace(proposed, validation=replace(
         proposed.validation, policy=replace(proposed.validation.policy, scope="bogus"),
     ))
-    with pytest.raises(ValueError, match="invalid validation policy"):
-        check_candidate(invalid)
+    input_before_rejection = invalid
+    before = deepcopy(input_before_rejection)
+    with pytest.raises(ValueError):
+        check_candidate(input_before_rejection)
+    assert input_before_rejection == before
 
 
 def test_current_sample_false_answer_can_release_without_changing_base_catalogue(

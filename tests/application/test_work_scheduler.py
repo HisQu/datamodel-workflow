@@ -65,10 +65,11 @@ async def test_shutdown_cancels_both_sources_without_exceeding_caps() -> None:
 @pytest.mark.asyncio
 async def test_execution_failure_stops_worker_and_cancels_peer() -> None:
     peer_cancelled = asyncio.Event()
+    failure = RuntimeError("storage failed")
 
     async def failed_claim():
         async def fail() -> None:
-            raise RuntimeError("storage failed")
+            raise failure
         return fail()
 
     async def peer_claim():
@@ -83,6 +84,7 @@ async def test_execution_failure_stops_worker_and_cancels_peer() -> None:
     scheduler = WorkScheduler((WorkSource("threads", failed_claim, 1),
                                WorkSource("imports", peer_claim, 1)),
                               concurrency=2, poll_seconds=0.01)
-    with pytest.raises(RuntimeError, match="storage failed"):
+    with pytest.raises(RuntimeError) as rejected:
         await asyncio.wait_for(scheduler.run(stop=asyncio.Event()), 1)
+    assert rejected.value is failure
     assert peer_cancelled.is_set()

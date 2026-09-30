@@ -42,8 +42,12 @@ def test_ontology_header_is_owned_by_only_one_module(duplicate_is_primary: bool)
         _module("a", primary_a, shared),
         _module("b", primary_b, None if duplicate_is_primary else shared),
     )
-    with pytest.raises(SnapshotBuildError, match="Ontology declaration .* belongs to both"):
+    before = tuple(module.model_dump_json() for module in modules)
+    with pytest.raises(SnapshotBuildError):
         build_snapshot(root_module_ids=("a", "b"), modules=modules)
+    assert tuple(module.model_dump_json() for module in modules) == before
+    repaired = (modules[0], _module("b", "https://example.org/unique-b"))
+    assert len(build_snapshot(root_module_ids=("a", "b"), modules=repaired).manifest.modules) == 2
 
 
 def test_secondary_declaration_is_not_an_implicit_import_alias():
@@ -54,8 +58,10 @@ def test_secondary_declaration_is_not_an_implicit_import_alias():
         _module("a", primary, secondary),
         _module("b", importer, imports=(secondary,)),
     )
-    with pytest.raises(SnapshotBuildError, match="no configured canonical module"):
+    with pytest.raises(SnapshotBuildError):
         build_snapshot(root_module_ids=("b",), modules=modules)
+    assert modules[0].ontology_declarations == (primary, secondary)
+    assert modules[1].tbox.content.endswith(f"<{importer}> owl:imports <{secondary}> .\n".encode())
 
     result = build_snapshot(
         root_module_ids=("b",), modules=modules, import_map={secondary: primary},

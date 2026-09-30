@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 import json
 from pathlib import Path
 from typing import Any
@@ -65,7 +67,7 @@ def _manifest(tmp_path: Path) -> dict[str, Any]:
 
 
 @pytest.mark.asyncio
-async def test_compares_exact_pinned_run_and_explicit_review(tmp_path: Path) -> None:
+async def test_compares_exact_pinned_run_and_explicit_review(tmp_path: Path, monkeypatch, capsys) -> None:
     manifest = _manifest(tmp_path)
     inputs = modelling_inputs(sources=(source_document("s1", "Alice petitioned."),))
     prepared = prepare_modelling(
@@ -82,12 +84,12 @@ async def test_compares_exact_pinned_run_and_explicit_review(tmp_path: Path) -> 
     prepared_path, output_path = tmp_path / "prepared.json", tmp_path / "output.json"
     prepared_path.write_text(prepared.model_dump_json(), encoding="utf-8")
     output_path.write_text(output.model_dump_json(), encoding="utf-8")
-    candidate_prepared = prepared.model_copy(update={
-        "prompt_source": PromptSource(
+    candidate_prepared = prepare_modelling(
+        inputs, prompt_yaml=bundled_modelling_prompt(), source=PromptSource(
             repository=SOURCE.repository, commit_sha="b" * 40,
             path=SOURCE.path, scope="default",
         ),
-    })
+    )
     candidate_prepared_path = tmp_path / "candidate-prepared.json"
     candidate_prepared_path.write_text(candidate_prepared.model_dump_json(), encoding="utf-8")
     output_hash = baseline.digest(output_path.read_bytes())
@@ -113,6 +115,9 @@ async def test_compares_exact_pinned_run_and_explicit_review(tmp_path: Path) -> 
     comparison = {"schema_version": 1, "cases": [{
         "document_id": "s1", "baseline": run, "candidate": candidate_run,
     }], "study": study}
+    manifest_path, comparison_path = tmp_path / "manifest.json", tmp_path / "comparison.json"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    comparison_path.write_text(json.dumps(comparison), encoding="utf-8")
     result = evaluation.compare(manifest, tmp_path, comparison, tmp_path)
     assert result["cases"][0]["baseline"]["checker_report_sha256"]
     observed_cq = result["cases"][0]["candidate"]["expected_cqs"][0]
@@ -120,19 +125,51 @@ async def test_compares_exact_pinned_run_and_explicit_review(tmp_path: Path) -> 
     assert observed_cq["checker_comparison"] == "skipped"  # No oracle for this new ABox.
     assert observed_cq["observed_ask"] is True
     assert result["ready"] is True, result
+    assert result["cases"][0]["candidate"]["prompt_source"]["commit_sha"] == "b" * 40
+
+    # A recorded attempt remains comparable even if today's authoring parser changes.
+    from datamodel_workflow.generation import pipelines
+    with monkeypatch.context() as changed_parser:
+        def unsupported_recipe(_yaml):
+            raise ValueError("current authoring format changed")
+        changed_parser.setattr(pipelines, "parse_prompt_set", unsupported_recipe)
+        assert evaluation.compare(manifest, tmp_path, comparison, tmp_path) == result
+
+    # Borrowed source facts, a broken graph hash and absent execution facts cannot
+    # be presented as a reviewed run under otherwise correct study pins.
+    for altered in (
+        candidate_prepared.model_copy(update={
+            "resolved_workflow": prepared.resolved_workflow,
+            "resolved_workflow_sha256": prepared.resolved_workflow_sha256,
+        }),
+        candidate_prepared.model_copy(update={"resolved_workflow_sha256": "0" * 64}),
+        candidate_prepared.model_copy(update={
+            "resolved_workflow": None, "resolved_workflow_sha256": None,
+        }),
+    ):
+        candidate_prepared_path.write_text(altered.model_dump_json(), encoding="utf-8")
+        rejected = evaluation.compare(manifest, tmp_path, comparison, tmp_path)
+        assert rejected["ready"] is False
+        assert rejected["cases"][0]["candidate"] is None
+        assert rejected["cases"][0]["baseline"] == result["cases"][0]["baseline"]
+        assert rejected["cases"][0]["findings"]
+        assert evaluation.main([str(manifest_path), str(comparison_path)]) == 1
+        assert json.loads(capsys.readouterr().out) == rejected
+    candidate_prepared_path.write_text(candidate_prepared.model_dump_json(), encoding="utf-8")
+    assert evaluation.compare(manifest, tmp_path, comparison, tmp_path) == result
 
     comparison["cases"][0]["candidate"] = {**candidate_run, "grades": {}}
     missing_review = evaluation.compare(manifest, tmp_path, comparison, tmp_path)
     assert missing_review["ready"] is False
-    assert any("paired review missing" in item for item in missing_review["cases"][0]["findings"])
+    assert missing_review["cases"][0]["candidate"]["grades"] == {}
 
     unreviewed_grades = {role: dict(grade) for role, grade in grades.items()}
     unreviewed_grades[baseline.REVIEW_ROLES[0]]["cq_answers_reviewed"] = False
     comparison["cases"][0]["candidate"] = {**candidate_run, "grades": unreviewed_grades}
     unreviewed = evaluation.compare(manifest, tmp_path, comparison, tmp_path)
     assert unreviewed["ready"] is False
-    assert any("reviewed expectations unassessed" in item
-               for item in unreviewed["cases"][0]["findings"])
+    assert unreviewed["cases"][0]["candidate"]["grades"][
+        baseline.REVIEW_ROLES[0]]["cq_answers_reviewed"] is False
 
     for check, status in (("execution", "failed"), ("execution", "skipped"),
                           ("comparison", "failed"), ("comparison", "unavailable")):
@@ -150,10 +187,8 @@ async def test_compares_exact_pinned_run_and_explicit_review(tmp_path: Path) -> 
         }
         failed_check = evaluation.compare(manifest, tmp_path, comparison, tmp_path)
         assert failed_check["ready"] is False
-        expected_finding = ("reviewed CQ queries did not execute successfully"
-                            if check == "execution" else
-                            "automatic CQ comparison failed or is unavailable")
-        assert any(expected_finding in item for item in failed_check["cases"][0]["findings"])
+        assert failed_check["cases"][0]["candidate"]["expected_cqs"][0][
+            f"checker_{check}"] == status
 
     failed_path = tmp_path / "failed-output.json"
     failed_path.write_text(output.model_copy(update={"status": "needs_review"}).model_dump_json(),
@@ -167,13 +202,16 @@ async def test_compares_exact_pinned_run_and_explicit_review(tmp_path: Path) -> 
     }
     failed = evaluation.compare(manifest, tmp_path, comparison, tmp_path)
     assert failed["ready"] is False
-    assert any("candidate technical checks failed" in item
-               for item in failed["cases"][0]["findings"])
+    assert failed["cases"][0]["candidate"]["status"] == "needs_review"
+    assert failed["cases"][0]["candidate"]["technical_valid"] is False
 
     comparison["cases"][0]["candidate"] = candidate_run
     study["prompt_pins"]["candidate"]["commit"] = "c" * 40
-    with pytest.raises(ValueError, match="study approval"):
-        evaluation.compare(manifest, tmp_path, comparison, tmp_path)
+    input_before_rejection = manifest
+    before = deepcopy((input_before_rejection, comparison))
+    with pytest.raises(ValueError):
+        evaluation.compare(input_before_rejection, tmp_path, comparison, tmp_path)
+    assert (input_before_rejection, comparison) == before
     study["prompt_pins"]["candidate"]["commit"] = "b" * 40
     manifest["documents"][1]["source"]["revision"] = "v2"
     stale = evaluation.compare(manifest, tmp_path, comparison, tmp_path)

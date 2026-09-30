@@ -118,6 +118,24 @@ async def _require_new_failed_attempt_instruction(
         )
 
 
+async def _initial_modelling_turn(
+    service: ThreadService, scope: ThreadScope, thread: ThreadRecord,
+    context: dict[str, Any], *, text: str, corrections: str,
+    selected_cqs: SelectedCQs | None, check_frozen_sources: CheckFrozenSources | None,
+) -> ModellingTurn:
+    """Resolve carried draft authority before a thread's first prepared turn."""
+    inherited = _inherited_draft(context["current_draft"], context["prior_draft"])
+    if inherited is not None:
+        correction = corrections or None
+        prior = await _loaded_prior_proposal(
+            service, scope, thread.branch, inherited, check_frozen_sources,
+        )
+        return ModellingTurn(thread, context["original_intent"]["text"], correction, prior, selected_cqs)
+    if context["lineage"]:
+        return ModellingTurn(thread, context["original_intent"]["text"], corrections or None, None, selected_cqs)
+    return ModellingTurn(thread, text, None, None, selected_cqs)
+
+
 async def modelling_context(
     service: ThreadService,
     thread_id: str,
@@ -160,16 +178,10 @@ async def modelling_context(
     if not thread.work:
         if prior_draft_item_id is not None:
             raise InvalidRequest("first modelling turn cannot reference a prior draft")
-        inherited = _inherited_draft(context["current_draft"], context["prior_draft"])
-        if inherited is not None:
-            correction = corrections or "Continue the carried-forward draft."
-            prior = await _loaded_prior_proposal(
-                service, scope, thread.branch, inherited, check_frozen_sources,
-            )
-            return ModellingTurn(thread, context["original_intent"]["text"], correction, prior, selected_cqs)
-        if context["lineage"]:
-            return ModellingTurn(thread, context["original_intent"]["text"], corrections or None, None, selected_cqs)
-        return ModellingTurn(thread, text, None, None, selected_cqs)
+        return await _initial_modelling_turn(
+            service, scope, thread, context, text=text, corrections=corrections,
+            selected_cqs=selected_cqs, check_frozen_sources=check_frozen_sources,
+        )
     previous = prepared_run(thread.require_work().prepared)
     if not isinstance(previous, PreparedModellingRun):
         raise IntegrityViolation("prior run is not a modelling proposal")
@@ -260,6 +272,36 @@ async def continue_modelling(
     return await repository.get(thread_id, scope)
 
 
+def _review_output_identity(
+    prepared: PreparedModellingRun, content: dict[str, Any], kind: str,
+    decision: Literal["reviewed", "changes_requested"], thread: ThreadRecord,
+) -> dict[str, Any]:
+    """Bind the review receipt to the decoded terminal output and selected proposal."""
+    with stored_data_errors():
+        output = ModellingOutput.model_validate_json(json.dumps(content))
+    if kind == "datamodel":
+        with stored_data_errors():
+            selected = selected_proposals(prepared, output)
+        if decision == "reviewed" and (selected.plan is None or selected.model is None):
+            raise ThreadConflict("draft lacks a valid bound terminal model", thread)
+        return {"output_sha256": json_sha256(content)}
+    with stored_data_errors():
+        proposal = (selected_cq_proposal(prepared, output) if kind == "cqs"
+                    else selected_artifact_proposal(prepared, output))
+    if decision == "reviewed" and proposal is None:
+        raise ThreadConflict("draft lacks a valid bound terminal proposal", thread)
+    identity: dict[str, Any] = {"output_sha256": json_sha256(content)}
+    if kind == "cqs":
+        identity["cq_stage_id"] = output.selected_cq_stage_id
+    else:
+        identity.update(artifact_kind=kind, artifact_stage_id=output.selected_artifact_stage_id)
+    if proposal is not None:
+        identity["cq_sha256" if kind == "cqs" else "proposal_sha256"] = (
+            json_sha256(proposal.model_dump(mode="json"))
+        )
+    return identity
+
+
 async def review_modelling(
     service: ThreadService, thread_id: str, scope: ThreadScope, *,
     expected_revision: int, draft_item_id: str, draft_revision: int,
@@ -293,34 +335,7 @@ async def review_modelling(
         raise IntegrityViolation("draft identities differ from the current prepared run")
     if decision == "reviewed" and content.get("report", {}).get("valid") is not True:
         raise ThreadConflict("resolve the technical validation failures before review", thread)
-    partial_identity: dict[str, Any] = {}
-    if kind == "datamodel":
-        with stored_data_errors():
-            output = ModellingOutput.model_validate_json(json.dumps(content))
-        with stored_data_errors():
-            selected = selected_proposals(prepared, output)
-        if (decision == "reviewed"
-                and (selected.plan is None or selected.model is None)):
-            raise ThreadConflict("draft lacks a valid bound terminal model", thread)
-        partial_identity = {"output_sha256": json_sha256(content)}
-    else:
-        with stored_data_errors():
-            output = ModellingOutput.model_validate_json(json.dumps(content))
-        with stored_data_errors():
-            proposal = (selected_cq_proposal(prepared, output) if kind == "cqs"
-                        else selected_artifact_proposal(prepared, output))
-        if decision == "reviewed" and proposal is None:
-            raise ThreadConflict("draft lacks a valid bound terminal proposal", thread)
-        partial_identity = {"output_sha256": json_sha256(content)}
-        if kind == "cqs":
-            partial_identity["cq_stage_id"] = output.selected_cq_stage_id
-        else:
-            partial_identity.update(artifact_kind=kind,
-                                    artifact_stage_id=output.selected_artifact_stage_id)
-        if proposal is not None:
-            partial_identity["cq_sha256" if kind == "cqs" else "proposal_sha256"] = (
-                json_sha256(proposal.model_dump(mode="json"))
-            )
+    partial_identity = _review_output_identity(prepared, content, kind, decision, thread)
     # This receipt records the owner's interpretation. It never publishes files or
     # inserts a single-document annotation into the accepted-example collection.
     await repository._record(

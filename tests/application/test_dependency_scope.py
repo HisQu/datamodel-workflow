@@ -17,13 +17,15 @@ two @ git+https://github.com/HisQu/two@4567
 
 
 def test_dependency_scope_rejects_a_different_installation_owner():
-    with pytest.raises(ValueError, match="outside"):
+    with pytest.raises(ValueError):
         github_repositories("one @ git+https://github.com/other/one.git@1234", "HisQu")
+    assert github_repositories("one @ git+https://github.com/HisQu/one.git@1234", "HisQu") == ["one"]
 
 
 def test_dependency_scope_fails_closed_instead_of_granting_whole_installation():
-    with pytest.raises(ValueError, match="No GitHub dependencies"):
+    with pytest.raises(ValueError):
         github_repositories("requests==2.32.0", "HisQu")
+    assert github_repositories("requests==2.32.0\none @ git+https://github.com/HisQu/one.git@1234", "HisQu") == ["one"]
 
 
 def test_current_lock_can_be_scoped_to_project_installation():

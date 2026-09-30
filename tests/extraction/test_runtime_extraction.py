@@ -6,6 +6,7 @@ from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
 
 from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
@@ -103,5 +104,7 @@ def test_extraction_deadline_must_fit_worker_timeout():
         prompt_source=SourceRequest("HisQu/test", "commit", "a" * 40, "prompts/extract.yaml"),
         deadline_seconds=80,
     )
-    with pytest.raises(ValueError, match="extraction provider deadline exceeds"):
+    with pytest.raises(ValidationError) as failure:
         WorkflowConfig(extraction=config, worker=WorkerPolicy(run_timeout_seconds=60))
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [("value_error", ())]
+    assert config.deadline_seconds == 80

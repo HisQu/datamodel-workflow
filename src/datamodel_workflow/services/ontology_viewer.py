@@ -297,35 +297,11 @@ def _sorted_entities(bucket: dict[str, EntityDraft]) -> list[dict[str, Any]]:
     ]
 
 
-def build_ontology_viewer_model_from_graph(
-    *,
+def _collect_declared_entities(
     graph: Graph,
-    branch: str,
-    version: str,
-    ttl_content: str = "",
-    ttl_hash: str | None = None,
-) -> dict[str, Any]:
-    """
-    Build a viewer presentation model from an already parsed RDFLib graph.
-
-    This is useful for workflows that need shared parsing behavior before
-    building the viewer model, such as merge review snippets that may require
-    prefix repair using target ontology context.
-    """
-    resolved_ttl_hash = ttl_hash or ttl_sha256(ttl_content)
-    warnings: list[str] = []
-    # set up entity buckets that get populated with the entities of interest, 
-    # keyed by IRI
-    entities: dict[OntologyEntityType, dict[str, EntityDraft]] = {
-        "classes": {},
-        "objectProperties": {},
-        "dataProperties": {},
-        "annotationProperties": {},
-    }
-
-    # fill in generic roots
-    _ensure_roots(entities)
-
+    entities: dict[OntologyEntityType, dict[str, EntityDraft]],
+) -> None:
+    """Collect explicit class and property declarations."""
     # scan graph for explicit RDF type declarations that we are looking for, 
     # and add them as entitydrafts to the appropriate bucket
     for subject in graph.subjects(RDF.type, OWL.Class):
@@ -349,6 +325,13 @@ def build_ontology_viewer_model_from_graph(
         if subject_iri:
             _ensure_entity(entities, "annotationProperties", subject_iri)
 
+
+def _collect_hierarchies(
+    graph: Graph,
+    entities: dict[OntologyEntityType, dict[str, EntityDraft]],
+    warnings: list[str],
+) -> None:
+    """Collect hierarchy edges and retain non-IRI target warnings in order."""
     # extract subclass and subproperty relations, and add them to the 
     # appropriate entity drafts; i.e. 
     # :Student rdfs:subClassOf :Person creates
@@ -376,6 +359,12 @@ def build_ontology_viewer_model_from_graph(
         entity_type = _resolve_subproperty_type(graph, URIRef(child_iri), URIRef(parent_iri))
         _add_relation(entities, entity_type, child_iri, parent_iri)
 
+
+def _collect_property_constraints(
+    graph: Graph,
+    entities: dict[OntologyEntityType, dict[str, EntityDraft]],
+) -> None:
+    """Attach domains and ranges using the already classified property bucket."""
     # Domain/range metadata may appear after a sub-property edge already
     # classified an undeclared property. Reuse that existing bucket first to
     # avoid duplicating the same property under the object-property fallback.
@@ -401,6 +390,40 @@ def build_ontology_viewer_model_from_graph(
         if not _range_suggests_data_property(range_iri):
             _ensure_entity(entities, "classes", range_iri)
         _ensure_entity(entities, entity_type, property_iri).range.add(range_iri)
+
+
+def build_ontology_viewer_model_from_graph(
+    *,
+    graph: Graph,
+    branch: str,
+    version: str,
+    ttl_content: str = "",
+    ttl_hash: str | None = None,
+) -> dict[str, Any]:
+    """
+    Build a viewer presentation model from an already parsed RDFLib graph.
+
+    This is useful for workflows that need shared parsing behavior before
+    building the viewer model, such as merge review snippets that may require
+    prefix repair using target ontology context.
+    """
+    resolved_ttl_hash = ttl_hash or ttl_sha256(ttl_content)
+    warnings: list[str] = []
+    # Populate entity buckets with the declarations and relations used by the viewer.
+    # keyed by IRI
+    entities: dict[OntologyEntityType, dict[str, EntityDraft]] = {
+        "classes": {},
+        "objectProperties": {},
+        "dataProperties": {},
+        "annotationProperties": {},
+    }
+
+    # fill in generic roots
+    _ensure_roots(entities)
+
+    _collect_declared_entities(graph, entities)
+    _collect_hierarchies(graph, entities, warnings)
+    _collect_property_constraints(graph, entities)
 
     _extract_annotations(graph, entities)
     _normalize_roots(entities)

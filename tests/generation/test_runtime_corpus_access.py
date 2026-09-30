@@ -6,6 +6,8 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
+from pydantic import ValidationError
+from pydantic_settings import SettingsError
 from gta.completion import (
     CompletionRequest, CompletionResponse, CompletionService, Message, MockAdapter, RetryPolicy,
 )
@@ -42,6 +44,70 @@ from tests.support.modelling import (
 )
 
 pytest_plugins = ("tests.support.mongo",)
+
+
+@pytest.mark.parametrize("damage", ["missing", "utf8", "yaml", "mapping", "schema"])
+@pytest.mark.asyncio
+async def test_invalid_current_policy_denies_before_source_read(tmp_path, monkeypatch, damage) -> None:
+    config = ProjectConfig(project_id="rg", corpus_id="corpus", corpus_adapter="versioned")
+    profile = tmp_path / "project.yml"
+    profile.write_text("project:\n  corpus_id: corpus\n  corpus_adapter: versioned\n"
+                       "  corpus_policy:\n    read_user_ids: [owner]\n", encoding="utf-8")
+    access = CurrentCorpusAccess(config, {"DMW_PROJECT_CONFIG": str(profile)}, object())
+    access.require_read("owner", "rg", "corpus")
+    assert access.allows_read("owner")
+    if damage == "missing":
+        profile.unlink()
+    elif damage == "utf8":
+        profile.write_bytes(b"\xff")
+    elif damage == "yaml":
+        profile.write_text("project: [", encoding="utf-8")
+    elif damage == "mapping":
+        profile.write_text("[]", encoding="utf-8")
+    else:
+        profile.write_text("project:\n  corpus_adapter: uninstalled\n", encoding="utf-8")
+    reads = []
+
+    def source(*args):
+        reads.append(args)
+        pytest.fail("invalid current configuration must not read corpus data")
+
+    monkeypatch.setattr("datamodel_workflow.runtime.inputs.installed_corpus_source", source)
+    with pytest.raises(CorpusReadAccessDenied) as failure:
+        await access.search_current("owner", "Alice", limit=5, policy=CorpusSearchPolicy())
+    assert type(failure.value) is CorpusReadAccessDenied
+    assert type(failure.value.__cause__) is (ValidationError if damage == "schema" else SettingsError)
+    assert not access.allows_read("owner")
+    assert reads == []
+
+
+@pytest.mark.parametrize("bug", [RuntimeError("config loader bug"), TypeError("config loader bug")])
+@pytest.mark.asyncio
+async def test_unexpected_policy_loader_fault_propagates_before_source_read(monkeypatch, bug) -> None:
+    config = ProjectConfig(corpus_policy=CorpusPolicy(read_user_ids=("owner",)))
+    access = CurrentCorpusAccess(
+        config, {"DMW_PROJECT__CORPUS_POLICY__READ_USER_IDS": '["owner"]'}, object(),
+    )
+    access.require_read("owner", "rg", "rg")
+    assert access.allows_read("owner")
+    reads = []
+
+    def broken_loader(**kwargs):
+        raise bug
+
+    def source(*args):
+        reads.append(args)
+        pytest.fail("configuration faults must not read corpus data")
+
+    monkeypatch.setattr("datamodel_workflow.runtime.inputs.load_application_settings", broken_loader)
+    monkeypatch.setattr("datamodel_workflow.runtime.inputs.installed_corpus_source", source)
+    with pytest.raises(type(bug)) as failure:
+        await access.search_current("owner", "Alice", limit=5, policy=CorpusSearchPolicy())
+    assert failure.value is bug
+    with pytest.raises(type(bug)) as failure:
+        access.allows_read("owner")
+    assert failure.value is bug
+    assert reads == []
 
 
 @pytest.mark.asyncio
@@ -284,8 +350,11 @@ async def test_visible_historical_material_survives_correction_but_live_grant_re
     policy_file.write_text(
         "project:\n  corpus_policy:\n    read_user_ids: []\n", encoding="utf-8",
     )
-    with pytest.raises(CorpusReadAccessDenied, match="denied"):
+    frozen_state = first.document.model_dump_json()
+    with pytest.raises(CorpusReadAccessDenied) as failure:
         await access.require_frozen_sources("operator", (first.document,))
+    assert type(failure.value) is CorpusReadAccessDenied
+    assert first.document.model_dump_json() == frozen_state
 
 
 
@@ -319,8 +388,11 @@ async def test_reviewed_source_exclusion_denies_frozen_revision(
     )
     await imports.activate(corpus.scope, "alice", missing["import_id"],
                            excluded["preview_sha256"])
-    with pytest.raises(CorpusReadAccessDenied, match="visible"):
+    frozen_state = reference.model_dump_json()
+    with pytest.raises(CorpusReadAccessDenied) as failure:
         await access.require_frozen_sources("operator", (reference,))
+    assert type(failure.value) is CorpusReadAccessDenied
+    assert reference.model_dump_json() == frozen_state
 
 
 @pytest.mark.asyncio

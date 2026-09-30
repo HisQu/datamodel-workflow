@@ -124,6 +124,12 @@ class RequestToolContext:
         for alias, source_id in self.resolved_references.items():
             if not alias or source_id not in source_ids:
                 raise ToolContextError("resolved reference is not a prepared source")
+        self._validate_examples()
+        if set(self.cqs_by_term) - self.index.terms.keys() or set(self.shapes_by_term) - self.index.terms.keys():
+            raise ToolContextError("contract lookup references an unknown pinned term")
+
+    def _validate_examples(self) -> None:
+        """Check each frozen example and its evidence against this pinned scope."""
         if len({group.task for group in self.example_groups}) != len(self.example_groups):
             raise ToolContextError("request example tasks must be unique")
         for example in (example for group in self.example_groups for example in group.examples):
@@ -139,8 +145,6 @@ class RequestToolContext:
                    (self.project_id, example.document.corpus_id)
                    for reference in example.evidence_documents):
                 raise ToolContextError("accepted example evidence is outside pinned scope")
-        if set(self.cqs_by_term) - self.index.terms.keys() or set(self.shapes_by_term) - self.index.terms.keys():
-            raise ToolContextError("contract lookup references an unknown pinned term")
 
 
 def _args(arguments: Mapping[str, Any], required: str | None, *, limit: bool,
@@ -171,6 +175,42 @@ def _term(context: RequestToolContext, iri: str) -> Term:
     return term
 
 
+def _similar_examples(
+    arguments: Mapping[str, Any], context: RequestToolContext,
+) -> dict[str, Any]:
+    """Select one frozen task group and return its deterministic bounded ranking."""
+    requested_task: ExampleTask | None = None
+    if "task" in arguments:
+        raw_task = arguments["task"]
+        if raw_task not in EXAMPLE_TASKS:
+            raise ToolInputError("example task is unavailable")
+        requested_task = cast(ExampleTask, raw_task)
+        arguments = {key: value for key, value in arguments.items() if key != "task"}
+    _, limit = _args(arguments, None, limit=True, max_limit=3)
+    groups = context.example_groups
+    if requested_task is None:
+        if len(groups) != 1:
+            raise ToolInputError("example task is required when the frozen group is ambiguous")
+        group = groups[0]
+    else:
+        selected_group = next((item for item in groups if item.task == requested_task), None)
+        if selected_group is None:
+            raise ToolInputError("example task is absent from this frozen run")
+        group = selected_group
+    ranked_examples = sorted(
+        group.examples, key=lambda item: (-item.score, item.document.document_id),
+    )
+    return {"task": group.task,
+            "reason": group.selection_reason, "examples": [{
+        "document": example.document.model_dump(mode="json"),
+        "score": example.score,
+        "source": _clip(example.source_text, 2000),
+        "accepted_output": _clip(json.dumps(example.accepted_output, ensure_ascii=False, sort_keys=True), 3000),
+        "explanation": _clip(example.explanation or "", 1000),
+    } for example in ranked_examples[:limit]],
+        "omitted": max(0, len(ranked_examples) - limit)}
+
+
 def execute_request_tool(
     name: str, arguments: Mapping[str, Any], context: RequestToolContext,
 ) -> dict[str, Any]:
@@ -182,16 +222,11 @@ def execute_request_tool(
     if not isinstance(arguments, Mapping):
         raise ToolInputError("request tool arguments must be an object")
     _, required = _TOOLS[name]
-    requested_task: ExampleTask | None = None
-    if name == "similar_examples" and "task" in arguments:
-        raw_task = arguments["task"]
-        if raw_task not in EXAMPLE_TASKS:
-            raise ToolInputError("example task is unavailable")
-        requested_task = cast(ExampleTask, raw_task)
-        arguments = {key: value for key, value in arguments.items() if key != "task"}
+    if name == "similar_examples":
+        return _similar_examples(arguments, context)
     value, limit = _args(arguments, required, limit=name in {
-        "term_neighbors", "term_search", "term_contracts", "similar_examples",
-    }, max_limit=3 if name == "similar_examples" else 10)
+        "term_neighbors", "term_search", "term_contracts",
+    })
     if name == "term_details":
         assert value is not None
         term = _term(context, value)
@@ -234,29 +269,6 @@ def execute_request_tool(
         ], "cqs_omitted": max(0, len(cqs) - limit),
             "shapes": [_clip(shape, 2000) for shape in shapes[:limit]],
             "shapes_omitted": max(0, len(shapes) - limit)}
-    if name == "similar_examples":
-        groups = context.example_groups
-        if requested_task is None:
-            if len(groups) != 1:
-                raise ToolInputError("example task is required when the frozen group is ambiguous")
-            group = groups[0]
-        else:
-            selected_group = next((item for item in groups if item.task == requested_task), None)
-            if selected_group is None:
-                raise ToolInputError("example task is absent from this frozen run")
-            group = selected_group
-        ranked_examples = sorted(
-            group.examples, key=lambda item: (-item.score, item.document.document_id),
-        )
-        return {"task": group.task,
-                "reason": group.selection_reason, "examples": [{
-            "document": example.document.model_dump(mode="json"),
-            "score": example.score,
-            "source": _clip(example.source_text, 2000),
-            "accepted_output": _clip(json.dumps(example.accepted_output, ensure_ascii=False, sort_keys=True), 3000),
-            "explanation": _clip(example.explanation or "", 1000),
-        } for example in ranked_examples[:limit]],
-            "omitted": max(0, len(ranked_examples) - limit)}
     assert name == "source_reference" and value is not None
     source_id = context.resolved_references.get(value, value)
     source = next((item for item in context.sources if item.source_id == source_id), None)

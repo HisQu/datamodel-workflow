@@ -53,11 +53,12 @@ async def test_annotation_context_choice_uses_ranked_terms_and_can_disable_examp
     assert selected.example_selection_reason == "disabled_by_context_choice"
     assert "Person <https://example.test/model#Person>" in selected.messages[1].content
     assert accepted.eligibility_calls == 1
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await runtime.prepare_request(
             body, scope, settings,
             context_choice=WorkflowContextChoice(example_count=6),
         )
+    assert failure.value.code == "invalid_request"
 
 
 @pytest.mark.asyncio
@@ -80,8 +81,9 @@ async def test_runtime_branch_isolated_and_source_mismatch_fails(tmp_path, monke
 @pytest.mark.asyncio
 async def test_runtime_missing_guidelines_is_explicit(tmp_path, monkeypatch):
     settings, body, scope, _, _ = configure_annotation_runtime(tmp_path, monkeypatch, guidelines=False)
-    with pytest.raises(HTTPException, match="needs annotation guidelines"):
+    with pytest.raises(HTTPException) as failure:
         await runtime.prepare_request(body, scope, settings)
+    assert failure.value.status_code == 409
 
 
 @pytest.mark.asyncio
@@ -175,10 +177,12 @@ async def test_linked_documents_use_one_read_and_preserve_requested_order(tmp_pa
     loaded = await workflow_inputs.load_thread_documents(("accepted", "target"), scope, settings)
     assert [document.document_id for document, _ in loaded] == ["accepted", "target"]
     assert collection.calls == 1
-    with pytest.raises(ResourceNotFound):
+    with pytest.raises(ResourceNotFound) as failure:
         await workflow_inputs.load_thread_documents(("target", "missing"), scope, settings)
-    with pytest.raises(InvalidRequest):
+    assert failure.value.code == "not_found"
+    with pytest.raises(InvalidRequest) as failure:
         await workflow_inputs.load_thread_documents(("target", "target"), scope, settings)
+    assert failure.value.code == "invalid_request"
 
 
 @pytest.mark.asyncio
@@ -217,8 +221,9 @@ async def test_shared_inputs_reject_wrong_project_and_unbounded_selection_before
     with pytest.raises(HTTPException) as denied:
         await workflow_inputs.load_thread_documents(("target",), other, settings)
     assert denied.value.status_code == 403
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await workflow_inputs.load_thread_documents(tuple(str(n) for n in range(21)), scope, settings)
+    assert failure.value.code == "invalid_request"
     foreign = document_reference(
         project_id="other", corpus_id="rg", document_id="target",
         revision=utf8_sha256("Target"), text="Target",

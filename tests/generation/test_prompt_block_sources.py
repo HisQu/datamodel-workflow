@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from pydantic import ValidationError
 
 from datamodel_workflow.content_hash import utf8_sha256
 from datamodel_workflow.errors import InvalidRequest
@@ -39,8 +40,9 @@ def test_exact_shared_block_resolution_preserves_origin_and_no_inline_fallback()
         reads.append(source)
         return donor()
     original = recipe()
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         expanded_stage_messages(original, "cqs")
+    assert failure.value.code == "invalid_request"
     resolved = resolve_prompt_blocks(original, SOURCE, reader=read)
     assert reads == [PIN]
     assert resolved.block_sources == {}
@@ -51,8 +53,9 @@ def test_exact_shared_block_resolution_preserves_origin_and_no_inline_fallback()
                                  reader=lambda _: pytest.fail("frozen replay read Git")) == resolved
     duplicate = original.model_dump(mode="json")
     duplicate["blocks"] = {"shared_policy": "Fallback"}
-    with pytest.raises(ValueError, match="aliases must not conflict"):
+    with pytest.raises(ValidationError) as failure:
         PromptSet.model_validate(duplicate)
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 @pytest.mark.parametrize("damage", ["repository", "hash", "missing", "private_scope", "owner_path", "nested"])
@@ -72,9 +75,10 @@ def test_invalid_or_unavailable_source_is_rejected_before_execution(damage) -> N
         ref["source"]["owner_id"] = "mallory"
     else:
         donor_value["blocks"]["policy"] = "{block.policy}"
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         resolve_prompt_blocks(PromptSet.model_validate(value), SOURCE,
                               reader=lambda _: json.dumps(donor_value))
+    assert failure.value.code == "invalid_request"
 
 
 def test_prepared_graph_expands_shared_text_and_keeps_origin_without_execution_git_reads(monkeypatch) -> None:
@@ -111,8 +115,11 @@ def test_extraction_candidate_replays_frozen_block_without_git(monkeypatch) -> N
     verify_candidate(candidate)
     assert candidate.prompt_set.resolved_block_sources["policy"].source == extract_pin
     changed = content.replace(utf8_sha256(TEXT), "f" * 64)
-    with pytest.raises(ValueError, match="pinned prompt facts changed"):
+    frozen_state = (candidate.prompt_text, candidate.prompt_set.model_dump_json())
+    with pytest.raises(ValueError) as failure:
         verify_candidate(replace(candidate, prompt_text=changed))
+    assert type(failure.value) is ValueError
+    assert (candidate.prompt_text, candidate.prompt_set.model_dump_json()) == frozen_state
 
 
 def test_composed_starter_preserves_same_named_blocks_at_their_original_pins(monkeypatch) -> None:

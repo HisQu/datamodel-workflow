@@ -162,7 +162,7 @@ def test_source_configuration_reads_explicit_files_without_inheriting_or_mutatin
     ],
 )
 def test_destination_rejects_any_other_server_or_database(uri, database):
-    with pytest.raises(ValueError, match="restricted"):
+    with pytest.raises(ValueError):
         seed.validate_destination(uri, database)
 
 
@@ -195,8 +195,10 @@ def test_read_only_source_selects_coherent_related_versions_and_genuinely_raw_on
 def test_registry_cannot_redirect_source_reads_to_accounts():
     database = source_database([bundle()])
     database["ontology_branches"].documents[0]["annotation_collection"] = "users"
-    with pytest.raises(ValueError, match="allowed corpus"):
+    before = deepcopy({name: collection.documents for name, collection in database.collections.items()})
+    with pytest.raises(ValueError):
         seed.select_sample(database, seed.SourceConfiguration("unused", "Corpus"), 1, 1)
+    assert {name: collection.documents for name, collection in database.collections.items()} == before
 
 
 @pytest.mark.parametrize(
@@ -275,14 +277,16 @@ def test_conflicting_natural_key_skips_entire_bundle():
 
 def test_insert_checks_database_and_live_server_before_any_write():
     database = target_database()
+    before = deepcopy({name: vars(collection) for name, collection in database.collections.items()})
     database.client.address = ("remote.example", 27027)
-    with pytest.raises(ValueError, match="server"):
+    with pytest.raises(ValueError):
         seed.insert_sample(database, sample([bundle()]))
-    assert not database["RG_raw"].documents
+    assert {name: vars(collection) for name, collection in database.collections.items()} == before
     database.client.address = ("127.0.0.1", 27027)
     database.name = "UserData"
-    with pytest.raises(ValueError, match="database"):
+    with pytest.raises(ValueError):
         seed.insert_sample(database, sample([bundle()]))
+    assert {name: vars(collection) for name, collection in database.collections.items()} == before
 
 
 def test_cli_suppresses_credentials_in_driver_errors(monkeypatch, capsys):

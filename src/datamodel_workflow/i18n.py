@@ -39,7 +39,7 @@ def _load_common_locale(locale: str) -> dict[str, object]:
     try:
         payload: dict[str, object] = json.loads(path.read_text(encoding="utf-8"))
         return payload
-    except Exception:
+    except (OSError, UnicodeError, json.JSONDecodeError):
         return {}
 
 
@@ -80,7 +80,7 @@ def t(key: str, locale: str = DEFAULT_LOCALE, **kwargs: object) -> str:
     template = _resolve_template(resolved_locale, key)
     try:
         return template.format(**kwargs)
-    except Exception:
+    except (KeyError, IndexError, AttributeError, ValueError, TypeError):
         return template
 
 

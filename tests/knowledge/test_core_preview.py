@@ -121,8 +121,9 @@ def test_unconfigured_and_auth_scope_precede_source_reads() -> None:
 
 
 def test_removed_preview_configuration_is_rejected() -> None:
-    with pytest.raises(ValidationError, match="core_preview"):
+    with pytest.raises(ValidationError) as rejected:
         ApplicationSettings(project={"core_preview": {"commit_sha": A}})
+    assert [(error["type"], error["loc"]) for error in rejected.value.errors()] == [("extra_forbidden", ("project", "core_preview"))]
 
 
 def test_unconfigured_ownership_is_unclassified_and_read_only() -> None:

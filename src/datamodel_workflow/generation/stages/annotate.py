@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import Literal
 
 from ...annotation_spans import has_valid_annotation_span, infer_annotation_spans
 from ..context import (
@@ -80,6 +81,14 @@ def _missing_annotation_sections(
     return issues
 
 
+def _annotation_section(line: str) -> tuple[Literal["header", "subentry"], int] | None:
+    """Recognize a source section heading without granting its position validity."""
+    if line.lower() == "header:":
+        return "header", 0
+    match = _SUBENTRY.fullmatch(line)
+    return ("subentry", int(match.group(1))) if match is not None else None
+
+
 def parse_annotation(
     raw: str,
     *,
@@ -96,26 +105,6 @@ def parse_annotation(
         stripped = line.strip()
         if not stripped:
             continue
-        if stripped.lower() == "header:":
-            if subentries_heading_seen:
-                issues.append(
-                    AnnotationIssue(
-                        code="unexpected_section",
-                        location=f"line {line_number}",
-                        message="Header follows Subentries",
-                    )
-                )
-            if 0 in seen:
-                issues.append(
-                    AnnotationIssue(
-                        code="duplicate_section",
-                        location=f"line {line_number}",
-                        message=stripped,
-                    )
-                )
-            current = 0
-            seen.add(0)
-            continue
         if stripped.lower() == "subentries:":
             if subentries_heading_seen:
                 issues.append(
@@ -128,29 +117,19 @@ def parse_annotation(
             subentries_heading_seen = True
             current = None
             continue
-        match = _SUBENTRY.fullmatch(stripped)
-        if match:
-            if not subentries_heading_seen:
+        section = _annotation_section(stripped)
+        if section is not None:
+            kind, number = section
+            if (kind == "header" and subentries_heading_seen
+                    or kind == "subentry" and not subentries_heading_seen):
                 issues.append(
                     AnnotationIssue(
                         code="unexpected_section",
                         location=f"line {line_number}",
-                        message="Subentry precedes Subentries",
+                        message="Header follows Subentries" if kind == "header" else "Subentry precedes Subentries",
                     )
                 )
-            number = int(match.group(1))
-            if 1 <= number <= subentry_count:
-                current = number
-                if number in seen:
-                    issues.append(
-                        AnnotationIssue(
-                            code="duplicate_section",
-                            location=f"line {line_number}",
-                            message=stripped,
-                        )
-                    )
-                seen.add(number)
-            else:
+            if kind == "subentry" and not 1 <= number <= subentry_count:
                 current = None
                 issues.append(
                     AnnotationIssue(
@@ -159,6 +138,17 @@ def parse_annotation(
                         message=stripped,
                     )
                 )
+                continue
+            current = number
+            if number in seen:
+                issues.append(
+                    AnnotationIssue(
+                        code="duplicate_section",
+                        location=f"line {line_number}",
+                        message=stripped,
+                    )
+                )
+            seen.add(number)
             continue
         if stripped.lower().startswith("entities:") and current is not None:
             if current in entities_seen:

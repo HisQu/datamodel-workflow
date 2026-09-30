@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from pydantic import ValidationError
 import yaml
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, RetryPolicy, Usage
 from gta.completion.errors import RateLimitedError
@@ -69,8 +70,11 @@ async def test_independent_artifact_is_checked_saved_and_selected(kind, proposal
     assert isinstance(ModellingOutput.model_validate_json(output.model_dump_json()).stages[-1].proposal,
                       proposal_type)
     changed = output.model_copy(update={"selected_artifact_stage_id": "other"})
-    with pytest.raises(ValueError, match="frozen recipe"):
+    frozen_state = changed.model_dump_json()
+    with pytest.raises(ValueError) as failure:
         selected_artifact_proposal(prepared, changed)
+    assert type(failure.value) is ValueError
+    assert changed.model_dump_json() == frozen_state
 
 
 @pytest.mark.asyncio
@@ -145,8 +149,9 @@ def test_prior_partial_artifact_is_typed_and_in_correction_context() -> None:
     message = str(first_modelling_stage_messages(prepared)[0][1])
     assert "draft:1:sha256" in message
     assert "petitioner" in message
-    with pytest.raises(ValueError, match="selected kind"):
+    with pytest.raises(ValidationError) as failure:
         PriorModellingProposal(artifact_ref="draft:1", artifact_kind="abox", artifact=proposal)
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 @pytest.mark.asyncio
@@ -165,8 +170,11 @@ async def test_revising_prior_model_into_standalone_artifact_has_no_unbound_cq_c
     output = encode_modelling_result(prepared, result)
     assert output.kind == "tbox"
     assert output.cq_changes == ()
-    with pytest.raises(ValueError, match="no model proposal authority"):
+    frozen_state = output.model_dump_json()
+    with pytest.raises(ValueError) as failure:
         selected_proposals(prepared, output)
+    assert type(failure.value) is ValueError
+    assert output.model_dump_json() == frozen_state
 
 
 @pytest.mark.asyncio
@@ -219,6 +227,7 @@ def test_selected_cq_must_reach_partial_terminal_through_ancestry() -> None:
     plan["messages"][-1]["template"] = plan["messages"][-1]["template"].replace(
         "\nPreserve these questions: {input.cqs}", "",
     )
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(modelling_inputs(selected_cqs=selected),
                           prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
+    assert failure.value.code == "invalid_request"

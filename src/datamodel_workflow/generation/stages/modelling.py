@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections.abc import Mapping
 from typing import Literal, Self, TypeVar
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
@@ -337,6 +338,47 @@ def validate_evidence(
     )
 
 
+def _evidence_claim_issue(
+    claim: AssertionEvidence, sources: Mapping[str, SourceDocument],
+    abox: Graph, location: str,
+) -> AnnotationIssue | None:
+    """Check one exact source citation and its named ABox assertion together."""
+    source = sources.get(claim.source_id)
+    if source is None:
+        return AnnotationIssue(
+            code="unknown_source", location=location,
+            message="evidence source is not an authorized selected revision",
+        )
+    segment = next(
+        (item for item in source.segments if item.segment_id == claim.segment_id),
+        None,
+    )
+    if segment is None:
+        return AnnotationIssue(
+            code="unknown_segment", location=location,
+            message="evidence segment is not in the selected source",
+        )
+    try:
+        validate_text_span(source.text, claim.start, claim.end)
+        if not segment.start <= claim.start < claim.end <= segment.end:
+            raise ValueError("evidence span is outside its selected segment")
+        if source.text[claim.start : claim.end] != claim.quote:
+            raise ValueError("quoted evidence differs from exact source text")
+    except ValueError as error:
+        return AnnotationIssue(
+            code="invalid_source_span", location=location, message=str(error)
+        )
+    if not any(
+        _matches_object(claim.object, actual)
+        for actual in abox.objects(URIRef(claim.subject_iri), URIRef(claim.predicate_iri))
+    ):
+        return AnnotationIssue(
+            code="unmatched_assertion", location=location,
+            message="evidence does not identify a supported named ABox triple",
+        )
+    return None
+
+
 def validate_assertion_evidence(
     abox_text: str,
     evidence: tuple[AssertionEvidence, ...],
@@ -375,50 +417,9 @@ def validate_assertion_evidence(
     valid_claims: set[tuple[str, str, RdfTerm]] = set()
     for index, claim in enumerate(evidence):
         location = f"evidence.{index}"
-        source = by_id.get(claim.source_id)
-        if source is None:
-            issues.append(
-                AnnotationIssue(
-                    code="unknown_source", location=location,
-                    message="evidence source is not an authorized selected revision",
-                )
-            )
-            continue
-        segment = next(
-            (item for item in source.segments if item.segment_id == claim.segment_id),
-            None,
-        )
-        if segment is None:
-            issues.append(
-                AnnotationIssue(
-                    code="unknown_segment", location=location,
-                    message="evidence segment is not in the selected source",
-                )
-            )
-            continue
-        try:
-            validate_text_span(source.text, claim.start, claim.end)
-            if not segment.start <= claim.start < claim.end <= segment.end:
-                raise ValueError("evidence span is outside its selected segment")
-            if source.text[claim.start : claim.end] != claim.quote:
-                raise ValueError("quoted evidence differs from exact source text")
-        except ValueError as error:
-            issues.append(
-                AnnotationIssue(
-                    code="invalid_source_span", location=location, message=str(error)
-                )
-            )
-            continue
-        if not any(
-            _matches_object(claim.object, actual)
-            for actual in abox.objects(URIRef(claim.subject_iri), URIRef(claim.predicate_iri))
-        ):
-            issues.append(
-                AnnotationIssue(
-                    code="unmatched_assertion", location=location,
-                    message="evidence does not identify a supported named ABox triple",
-                )
-            )
+        issue = _evidence_claim_issue(claim, by_id, abox, location)
+        if issue is not None:
+            issues.append(issue)
             continue
         if claim.basis != "unresolved":
             valid_claims.add(

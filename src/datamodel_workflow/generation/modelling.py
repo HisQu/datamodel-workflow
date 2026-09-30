@@ -308,10 +308,12 @@ def remaining_modelling_requires_provider(
 async def _run_annotation_source(
     stage: PromptStage, prompt_set: PromptDefinition, inputs: ModellingInput,
     values: dict[str, str], artifacts: StageArtifacts,
-    source_id: str,
+    source_id: str | None,
     service: CompletionService, credentials: Credentials | None, run_budget: RunBudget,
     before_sensitive_use: Callable[[], Awaitable[None]] | None,
 ) -> tuple[ModellingStageResult, tuple[Message, ...]]:
+    if source_id is None:
+        raise ValueError("annotation execution unit lacks a source")
     sections = next(item for item in inputs.annotation_sources
                     if item.source_id == source_id)
     call = _stage_call(inputs, render_modelling_stage_messages(
@@ -387,6 +389,20 @@ async def _run_provider_stage(
     ), call.messages
 
 
+def _require_checkpoint_persistence(
+    stages: tuple[PromptStage, ...], run_id: str | None,
+    resume: tuple[ModellingCheckpoint, ...],
+    on_checkpoint: Callable[[ModellingCheckpoint, bool], Awaitable[None]] | None,
+) -> None:
+    """A restored or review-gated recipe must persist its exact checkpoint chain."""
+    if (resume or on_checkpoint is not None) and not run_id:
+        raise ValueError("checkpointed modelling needs an exact run ID")
+    if resume and on_checkpoint is None:
+        raise ValueError("resumed modelling needs a checkpoint persistence callback")
+    if any(stage.review_after for stage in stages) and on_checkpoint is None:
+        raise ValueError("review-gated modelling needs a checkpoint persistence callback")
+
+
 async def run_modelling(
     prepared: PreparedModellingRun, *, service: CompletionService | None,
     credentials: Credentials | None = None,
@@ -400,12 +416,7 @@ async def run_modelling(
 ) -> ModellingResult:
     """Compute ordered typed stages with one provider loop and one run budget."""
     prompt_set, stages = _check_execution_scope(prepared, tool_context)
-    if (resume or on_checkpoint is not None) and not run_id:
-        raise ValueError("checkpointed modelling needs an exact run ID")
-    if resume and on_checkpoint is None:
-        raise ValueError("resumed modelling needs a checkpoint persistence callback")
-    if any(stage.review_after for stage in stages) and on_checkpoint is None:
-        raise ValueError("review-gated modelling needs a checkpoint persistence callback")
+    _require_checkpoint_persistence(stages, run_id, resume, on_checkpoint)
     if service is None and remaining_modelling_requires_provider(prepared, resume=resume):
         raise ValueError("remaining modelling stages require a provider service")
     inputs = prepared.inputs
@@ -441,8 +452,6 @@ async def run_modelling(
         if (stage.id, source_id) in completed:
             continue
         if stage.parser == "annotation":
-            if source_id is None:
-                raise ValueError("annotation execution unit lacks a source")
             assert service is not None
             result, messages = await _run_annotation_source(
                 stage, prompt_set, inputs, values, artifacts, source_id,

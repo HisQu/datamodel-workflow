@@ -165,9 +165,10 @@ async def test_absence_reversal_fences_activation_and_decision_does_not_scan_mem
             expected_preview_sha256=fresh["preview_sha256"],
         )
     assert kept["counts"]["unresolved_removal"] == 0
-    with pytest.raises(SourceConflict, match="stale"):
+    with pytest.raises(SourceConflict) as failure:
         await imports.rows(scope, "alice", fresh["import_id"],
                            expected_preview_sha256=fresh["preview_sha256"], after_id="d099")
+    assert failure.value.current is None and failure.value.candidate is None
 
     reviewed = asyncio.Event()
     resume = asyncio.Event()
@@ -193,8 +194,9 @@ async def test_absence_reversal_fences_activation_and_decision_does_not_scan_mem
         assert excluded["counts"] == {"unresolved_removal": 0,
                                       "kept_absent": 0, "excluded_absent": 1}
         resume.set()
-        with pytest.raises(SourceConflict, match="decisions changed"):
+        with pytest.raises(SourceConflict) as failure:
             await activating
+        assert failure.value.current is None and failure.value.candidate is None
     assert (await corpus.repository.current(scope, "d101")).text == "101"
     await imports.activate(scope, "alice", fresh["import_id"], excluded["preview_sha256"])
     assert await corpus.repository.current(scope, "d101") is None

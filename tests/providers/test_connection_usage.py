@@ -122,12 +122,14 @@ async def test_metered_adapter_reserves_before_transport_and_keeps_failed_attemp
         expected_version=0,
     ))
 
+    failure = RuntimeError("transport failed")
+
     class FailingAdapter:
         calls = 0
 
         async def complete(self, request, credentials):
             self.calls += 1
-            raise RuntimeError("transport failed")
+            raise failure
 
         async def close(self):
             pass
@@ -138,8 +140,9 @@ async def test_metered_adapter_reserves_before_transport_and_keeps_failed_attemp
         provider="openai", model="example", messages=(Message(role="user", content="Hi"),),
         max_output_tokens=10,
     )
-    with pytest.raises(RuntimeError, match="transport failed"):
+    with pytest.raises(RuntimeError) as rejected:
         await metered.complete(request, None)
+    assert rejected.value is failure
     assert adapter.calls == 1
     summary = await usage.summary("alice", connection_id)
     assert (summary.completed_calls, summary.unknown_calls, summary.pending_calls) == (1, 1, 0)

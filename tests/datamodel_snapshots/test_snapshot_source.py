@@ -71,8 +71,12 @@ def test_stale_read_is_explicit_and_publish_rechecks_head():
     assert stale.freshness == "stale" and stale.source == old.source
     with pytest.raises(StaleSnapshotError):
         source.require_fresh_for_publish(stale)
-    with pytest.raises(StaleSnapshotError, match="moved"):
+    assert len(get.calls) == 3  # An already stale result fails before a head recheck.
+    with pytest.raises(StaleSnapshotError):
         source.require_fresh_for_publish(old)
+    assert len(get.calls) == 4
+    assert source.cache.get_ref(REPO, "branch", "main")["commit_sha"] == B
+    assert source.read_pinned_file(REPO, A, "core/a.ttl") == old.source
 
 
 def test_annotated_tag_peels_to_commit_and_rejects_tree():
@@ -88,12 +92,15 @@ def test_bad_blob_and_bad_path_fail_before_cache_population():
     get = FakeGet()
     get.answers = [ref(A), file(sha="0" * 40)]
     source = SnapshotSource(cache(), get)
-    with pytest.raises(SnapshotIntegrityError, match="blob"):
+    with pytest.raises(SnapshotIntegrityError):
         source.resolve_file(REPO, "branch", "main", "core/a.ttl")
+    assert source.cache.blobs.data == {}
     count = len(get.calls)
     with pytest.raises(ValueError):
         source.read_pinned_file(REPO, A, "../escape.ttl")
     assert len(get.calls) == count
+    get.answers = [file()]
+    assert source.read_pinned_file(REPO, A, "core/a.ttl").content == BODY
 
 
 def test_pinned_directory_listing_uses_validated_snapshot_source_boundary():
@@ -129,8 +136,9 @@ def test_pinned_file_history_reports_last_touch_date_or_unknown() -> None:
         f"commits?sha={A}&path=prompts%2Fannotation.yaml&per_page=1"
     )
     assert source.last_pinned_file_change(REPO, A, "prompts/annotation.yaml") is None
-    with pytest.raises(SnapshotSourceError, match="date"):
+    with pytest.raises(SnapshotSourceError):
         source.last_pinned_file_change(REPO, A, "prompts/annotation.yaml")
+    assert source.cache.blobs.data == {} and source.cache.manifests.data == {}
     with pytest.raises(ValueError):
         source.last_pinned_file_change(REPO, A, "../escape.yaml")
     assert len(get.calls) == 3
@@ -145,10 +153,17 @@ def test_pinned_directory_rejects_untrusted_listing_and_github_limit():
         Response(200, [{"type": "dir"}] * 1000),
     ]
     source = SnapshotSource(cache(), get)
-    with pytest.raises(SnapshotSourceError, match="unexpected path"):
+    with pytest.raises(SnapshotSourceError):
         source.list_pinned_directory(REPO, A, directory)
-    with pytest.raises(SnapshotSourceError, match="1000-entry limit"):
+    assert len(get.calls) == 1 and len(get.answers) == 1
+    with pytest.raises(SnapshotSourceError):
         source.list_pinned_directory(REPO, A, directory)
+    assert len(get.calls) == 2 and get.answers == []
+    assert all(call[0].endswith(f"contents/{directory}?ref={A}") for call in get.calls)
+    assert source.cache.blobs.data == {} and source.cache.manifests.data == {}
+    get.answers = [Response(200, [{"type": "file", "name": "recipe.yaml",
+                                  "path": f"{directory}/recipe.yaml", "sha": B}])]
+    assert source.list_pinned_directory(REPO, A, directory)[0].path == f"{directory}/recipe.yaml"
 
 
 def test_404_does_not_fall_back_to_stale():

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from pydantic import ValidationError
 import json
 from pathlib import Path
 
@@ -193,13 +194,14 @@ def test_reject_counted_block_and_invalid_unused_block(blocks, message):
 
 
 def test_repeated_block_expansion_is_bounded_before_rendering():
-    with pytest.raises(ValueError, match="expanded prompt stage exceeds"):
+    with pytest.raises(ValidationError) as failure:
         PromptSet.model_validate({
             "schema_version": 2, "id": "blocks",
             "blocks": {"context": "A" * 100},
             "stages": [{"id": "cq", "parser": "cq", "validator": "cq",
                         "messages": [{"role": "user", "template": "{block.context}" * 1500}]}],
         })
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 def test_pinned_git_prompt_uses_exact_commit_and_verified_bytes(monkeypatch):
@@ -274,21 +276,23 @@ def test_personal_git_write_returns_exact_new_commit_and_blob(monkeypatch):
     assert receipt.blob_sha == git_blob_sha(content.encode("utf-8"))
     assert calls[0][1] == {"branch": "prompt-edits", "sha": "b" * 40}
 
-    monkeypatch.setattr(
-        "datamodel_workflow.github_io._put_github_file",
-        lambda *args, **kwargs: {
-            "commit": {"sha": "e" * 40},
-            "content": {"sha": "f" * 40},
-        },
-    )
-    with pytest.raises(RuntimeError, match="exact commit and content identity"):
+    unverified = {"commit": {"sha": "e" * 40}, "content": {"sha": "f" * 40}}
+
+    def put_unverified(*args, **kwargs):
+        calls.append((args, kwargs))
+        return unverified
+
+    monkeypatch.setattr("datamodel_workflow.github_io._put_github_file", put_unverified)
+    with pytest.raises(RuntimeError) as failure:
         write_personal_branch(
-            "HisQu/Prompts",
-            "prompt-edits",
-            personal_prompt_path("alice", "rg_annotation_v1"),
-            content,
-            None,
+            "HisQu/Prompts", "prompt-edits",
+            personal_prompt_path("alice", "rg_annotation_v1"), content, None,
         )
+    assert type(failure.value) is RuntimeError
+    assert len(calls) == 2
+    assert calls[-1][0][2] == content
+    assert calls[-1][1] == {"branch": "prompt-edits", "sha": None}
+    assert unverified["content"]["sha"] != git_blob_sha(content.encode("utf-8"))
 
 
 def test_shared_github_writer_uses_bounded_timeout_and_blob_cas(monkeypatch):

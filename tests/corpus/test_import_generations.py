@@ -66,6 +66,7 @@ async def test_two_pages_activate_as_one_generation(disposable_mongo):
 async def test_generation_reservation_replays_after_partial_journal_and_rejects_other_sequence(
     disposable_mongo, monkeypatch,
 ):
+    injected_failure = RuntimeError("simulated crash before second journal reference")
     repository = CorpusRepository(disposable_mongo)
     imports = ImportService(repository, ImportLimits())
     await imports.ensure_indexes()
@@ -77,36 +78,42 @@ async def test_generation_reservation_replays_after_partial_journal_and_rejects_
 
     async def interrupt_after_first(manifest, ordinal, page):
         if ordinal == 1:
-            raise RuntimeError("simulated crash before second journal reference")
+            raise injected_failure
         await append(manifest, ordinal, page)
 
     monkeypatch.setattr(imports.journal, "append", interrupt_after_first)
-    with pytest.raises(RuntimeError, match="simulated crash"):
+    with pytest.raises(RuntimeError) as failure:
         await imports.assemble_generation(
             scope, "owner", operation_id="whole", page_import_ids=(
                 first["import_id"], second["import_id"],
             ),
         )
+    assert failure.value is injected_failure
     assert await repository.generations.members.count_documents({}) == 0
     building = await disposable_mongo.corpus_import_manifests.find_one({
         "kind": "generation_build", "operation_id": "whole",
     })
     assert building is not None and "page_import_ids" not in building
-    with pytest.raises(SourceConflict, match="incomplete"):
+    with pytest.raises(SourceConflict) as failure:
         await imports.preview(scope, "owner", building["_id"])
-    with pytest.raises(ResourceNotFound):
+    assert failure.value.current is None and failure.value.candidate is None
+    with pytest.raises(ResourceNotFound) as failure:
         await imports.preview(scope, "other", building["_id"])
-    with pytest.raises(SourceConflict, match="incomplete"):
+    assert failure.value.code == "not_found"
+    with pytest.raises(SourceConflict) as failure:
         await imports.record(scope, "owner", building["_id"], "a")
-    with pytest.raises(SourceConflict, match="incomplete"):
+    assert failure.value.current is None and failure.value.candidate is None
+    with pytest.raises(SourceConflict) as failure:
         await imports.rows(scope, "owner", building["_id"],
                            expected_preview_sha256="a" * 64, after_id=None)
-    with pytest.raises(InvalidRequest):
+    assert failure.value.current is None and failure.value.candidate is None
+    with pytest.raises(InvalidRequest) as failure:
         await imports.assemble_generation(
             scope, "owner", operation_id="whole", page_import_ids=(
                 first["import_id"], alternate["import_id"],
             ),
         )
+    assert failure.value.code == "invalid_request"
     monkeypatch.setattr(imports.journal, "append", append)
     completed = await imports.assemble_generation(
         scope, "owner", operation_id="whole", page_import_ids=(
@@ -122,6 +129,7 @@ async def test_generation_reservation_replays_after_partial_journal_and_rejects_
 async def test_generation_replays_partial_member_staging_without_publication(
     disposable_mongo, monkeypatch,
 ):
+    injected_failure = RuntimeError("simulated crash during member staging")
     repository = CorpusRepository(disposable_mongo)
     imports = ImportService(repository, ImportLimits())
     await imports.ensure_indexes()
@@ -134,17 +142,18 @@ async def test_generation_replays_partial_member_staging_without_publication(
     async def interrupt_after_first(*args):
         nonlocal calls
         if calls:
-            raise RuntimeError("simulated crash during member staging")
+            raise injected_failure
         calls += 1
         await seal_page(*args)
 
     monkeypatch.setattr(imports.generation_stager, "seal_page", interrupt_after_first)
-    with pytest.raises(RuntimeError, match="simulated crash"):
+    with pytest.raises(RuntimeError) as failure:
         await imports.assemble_generation(
             scope, "owner", operation_id="whole", page_import_ids=(
                 first["import_id"], second["import_id"],
             ),
         )
+    assert failure.value is injected_failure
     assert await repository.current_many(scope, ("a", "b")) == {}
     monkeypatch.setattr(imports.generation_stager, "seal_page", seal_page)
     completed = await imports.assemble_generation(
@@ -219,12 +228,14 @@ async def test_generation_journal_gap_stays_inert_until_exact_replay(
             await append(manifest, ordinal, page)
 
     monkeypatch.setattr(imports.journal, "append", omit_first)
-    with pytest.raises(RuntimeError, match="gap"):
+    with pytest.raises(RuntimeError):
         await imports.assemble_generation(
             scope, "owner", operation_id="whole", page_import_ids=(
                 first["import_id"], second["import_id"],
             ),
         )
+    refs = await imports.journal.refs.find({}).to_list(None)
+    assert [(row["ordinal"], row["page_import_id"]) for row in refs] == [(1, second["import_id"])]
     assert await repository.generations.members.count_documents({}) == 0
     monkeypatch.setattr(imports.journal, "append", append)
     completed = await imports.assemble_generation(
@@ -258,10 +269,11 @@ async def test_source_advance_during_assembly_keeps_reservation_inert(
         await seal_page(*args)
 
     monkeypatch.setattr(imports.generation_stager, "seal_page", advance_source)
-    with pytest.raises(SourceConflict, match="source advanced"):
+    with pytest.raises(SourceConflict) as failure:
         await imports.assemble_generation(
             scope, "owner", operation_id="candidate", page_import_ids=(candidate["import_id"],),
         )
+    assert failure.value.current is None and failure.value.candidate is None
     assert (await repository.current(scope, "b")).text == "B"
     assert await repository.current(scope, "a") is None
     reserved = await disposable_mongo.corpus_import_manifests.find_one({
@@ -320,8 +332,9 @@ async def test_missing_refresh_row_is_retained_and_seal_replay_is_stable(disposa
     ])
     await imports.activate(scope, "owner", first["import_id"], first["preview_sha256"])
     page = await _stage_page(imports, scope, "refresh-page", [{"id": "a", "text": "A2"}])
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await imports.activate(scope, "owner", page["import_id"], page["preview_sha256"])
+    assert failure.value.code == "invalid_request"
     generation = await imports.assemble_generation(
         scope, "owner", operation_id="refresh-generation",
         page_import_ids=(page["import_id"],),
@@ -334,9 +347,10 @@ async def test_missing_refresh_row_is_retained_and_seal_replay_is_stable(disposa
     assert generation["counts"]["unresolved_removal"] == 1
     assert any(row["document_id"] == "b" and row["status"] == "unresolved_removal"
                for row in generation["rows"])
-    with pytest.raises(SourceConflict, match="conflicts"):
+    with pytest.raises(SourceConflict) as failure:
         await imports.activate(scope, "owner", generation["import_id"],
                                generation["preview_sha256"])
+    assert failure.value.current is None and failure.value.candidate is None
     assert (await repository.current(scope, "a")).text == "A"
     assert (await repository.current(scope, "b")).text == "B"
 
@@ -355,11 +369,12 @@ async def test_nonterminal_mongo_page_cannot_seal_or_publish(disposable_mongo):
                 "locator": "archive.records"},
         raw=raw, recipe=recipe, parsed=parsed, next_after="a",
     )
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await imports.assemble_generation(
             scope, "owner", operation_id="mongo-whole",
             page_import_ids=(page["import_id"],),
         )
+    assert failure.value.code == "invalid_request"
     assert await repository.generations.members.count_documents({}) == 0
     assert await repository.current(scope, "a") is None
 
@@ -382,10 +397,11 @@ async def test_independent_terminal_mongo_pages_cannot_form_one_chain(disposable
             after_id=None, next_after=None,
         )
         pages.append(page["import_id"])
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await imports.assemble_generation(
             scope, "owner", operation_id="false-chain", page_import_ids=tuple(pages),
         )
+    assert failure.value.code == "invalid_request"
     assert await repository.generations.members.count_documents({}) == 0
 
 
@@ -410,11 +426,12 @@ async def test_ordered_terminal_mongo_chain_seals_one_generation(disposable_mong
 
     first = await page("page-a", "a", None, "a")
     last = await page("page-b", "b", "a", None)
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await imports.assemble_generation(
             scope, "owner", operation_id="wrong-order",
             page_import_ids=(last["import_id"], first["import_id"]),
         )
+    assert failure.value.code == "invalid_request"
     whole = await imports.assemble_generation(
         scope, "owner", operation_id="whole", page_import_ids=(
             first["import_id"], last["import_id"],

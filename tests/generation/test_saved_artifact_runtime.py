@@ -109,8 +109,9 @@ async def test_runtime_freezes_saved_selection_and_checks_grant_before_new_use(m
         ),
     )
     for selections in ({}, {"wrong_alias": selector}):
-        with pytest.raises(InvalidRequest):
+        with pytest.raises(InvalidRequest) as failure:
             await runtime.prepare_modelling_request(**options, artifact_inputs=selections)
+        assert failure.value.code == "invalid_request"
     assert loaded_databases == []
     prepared = await runtime.prepare_modelling_request(
         **options, artifact_inputs={"saved_plan": selector},
@@ -128,10 +129,11 @@ async def test_runtime_freezes_saved_selection_and_checks_grant_before_new_use(m
     assert resolutions == [selector]
     frozen_identity = prepared.input_sha256
     revoked = True
-    with pytest.raises(CorpusReadAccessDenied, match="revoked"):
+    with pytest.raises(CorpusReadAccessDenied) as failure:
         await runtime.prepare_modelling_request(
             **options, artifact_inputs={"saved_plan": selector},
         )
+    assert type(failure.value) is CorpusReadAccessDenied
     assert len(grants) == 2
     assert resolutions == [selector]
     assert prepared.input_sha256 == frozen_identity

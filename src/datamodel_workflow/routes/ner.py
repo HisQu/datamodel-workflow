@@ -22,7 +22,7 @@ from ..generation_placeholders import (
     is_generation_placeholder_entry,
 )
 from ..i18n import tr as _tr
-from .error_contracts import server_failure
+from .error_contracts import domain_errors
 
 DB_NAME = branch_storage.DB_NAME
 
@@ -173,7 +173,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> dict[str, object]:
         """List accepted annotation versions that can seed a new review draft."""
-        try:
+        with domain_errors():
             normalized_target_version = _normalize_annotation_version_for_lookup(
                 target_version
             )
@@ -218,10 +218,6 @@ def create_ner_router() -> APIRouter:
                     "versions": versions,
                 },
             }
-        except HTTPException:
-            raise
-        except Exception as e:
-            raise server_failure(e) from None
 
     @router.get("/api/ner/versions/{regest_id}")
     async def list_ner_versions(
@@ -233,7 +229,7 @@ def create_ner_router() -> APIRouter:
         """List annotation versions that already exist for a regest. Placeholder
         entries are also included since .../generate excludes them as well and will
         throw an error if a generation with a placeholder is attempted."""
-        try:
+        with domain_errors():
             branch_context = await branch_storage.resolve_branch_context(branch)
             annotations = await branch_storage.get_annotated_regests_by_regest_id(
                 branch_context, regest_id
@@ -258,10 +254,6 @@ def create_ner_router() -> APIRouter:
                     "versions": versions,
                 },
             }
-        except HTTPException:
-            raise
-        except Exception as e:
-            raise server_failure(e) from None
 
     @router.post("/api/ner/copy-draft")
     async def create_ner_copy_draft(
@@ -270,7 +262,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> dict[str, object]:
         """Create a target annotation draft seeded from an existing annotation version."""
-        try:
+        with domain_errors():
             if request.source_version == request.target_version:
                 raise HTTPException(
                     status_code=400,
@@ -363,10 +355,6 @@ def create_ner_router() -> APIRouter:
                     target_version=request.target_version,
                 ),
             }
-        except HTTPException:
-            raise
-        except Exception as e:
-            raise server_failure(e) from None
 
     @router.post("/api/ner/review")
     async def review_ner_annotation(
@@ -375,7 +363,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> dict[str, object]:
         """Fetch generated annotations for review before accepting/rejecting."""
-        try:
+        with domain_errors():
             # Fetch the annotation from database
             branch_context = await branch_storage.resolve_branch_context(request.branch)
             annotation_entry = (
@@ -440,11 +428,6 @@ def create_ner_router() -> APIRouter:
                 },
             }
 
-        except HTTPException:
-            raise
-        except Exception as e:
-            raise server_failure(e) from None
-
     @router.post("/api/ner/accept")
     async def accept_ner_annotation(
         request: AnnotationAcceptRequest,
@@ -452,7 +435,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> dict[str, bool]:
         """Accept and save modified annotations to the database."""
-        try:
+        with domain_errors():
             # Persist normalized 0-based indices to keep pipeline/indexing consistent.
             normalized_subentry_entities = _normalize_subentry_entities(
                 request.subentry_entities,
@@ -485,11 +468,6 @@ def create_ner_router() -> APIRouter:
 
             return {"success": True}
 
-        except HTTPException:
-            raise
-        except Exception as e:
-            raise server_failure(e) from None
-
     @router.post("/api/ner/reject")
     async def reject_ner_annotation(
         request: AnnotationRejectRequest,
@@ -497,12 +475,8 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> dict[str, bool | str]:
         """Reject generated annotations (allowed for permission_level >= 1)."""
-        try:
+        with domain_errors():
             return await _reject_annotation_impl(request, http_request)
-        except HTTPException:
-            raise
-        except Exception as e:
-            raise server_failure(e) from None
 
     @router.post("/api/ner/delete")
     async def delete_ner_annotation(
@@ -511,11 +485,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_root_user),
     ) -> dict[str, bool | str]:
         """Delete generated annotations (requires permission_level >= 2)."""
-        try:
+        with domain_errors():
             return await _reject_annotation_impl(request, http_request)
-        except HTTPException:
-            raise
-        except Exception as e:
-            raise server_failure(e) from None
 
     return router

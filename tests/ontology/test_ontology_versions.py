@@ -33,8 +33,10 @@ def test_branch_and_version_normalization_remains_compatible(version: str) -> No
 
 
 def test_cross_branch_scoped_version_and_unsafe_branch_are_rejected() -> None:
-    with pytest.raises(ValueError, match="belongs to branch"):
+    identity = OntologyVersionIdentity(branch="other", version="other_v1.2.3")
+    with pytest.raises(ValueError):
         OntologyVersionIdentity(branch="main", version="other_v1.2.3")
+    assert identity.tag_name == "other_v1.2.3"
     with pytest.raises(BranchValidationError):
         normalize_branch_slug("../main")
 

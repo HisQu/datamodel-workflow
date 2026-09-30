@@ -11,9 +11,10 @@ from typing import Any
 from scripts.evaluation_baseline import (
     REVIEW_ROLES, digest, local_evidence_file, review_fingerprint, validate_manifest,
 )
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.generation.modelling import PreparedModellingRun
 from datamodel_workflow.generation.modelling_output import ModellingOutput
+from datamodel_workflow.generation.modelling_inputs import ResolvedModellingWorkflow, prepared_workflow
 from datamodel_workflow.generation.pipelines import terminal_model_stage_ids
 
 GRADES = {"accept_as_is": 0, "minor_edits": 1, "major_edits": 2, "unacceptable": 3}
@@ -60,10 +61,9 @@ def _reviewed_study(comparison: dict[str, Any], manifest_sha: str) -> tuple[dict
 def _verify_run_identity(
     prepared: PreparedModellingRun, output: ModellingOutput,
     expected: dict[str, Any], ontology_commit: str, prompt_pin: dict[str, str],
-) -> None:
-    if (prepared.input_sha256 != utf8_sha256(prepared.inputs.model_dump_json())
-            or prepared.prompt_sha256 != utf8_sha256(prepared.prompt_yaml)
-            or output.input_sha256 != prepared.input_sha256
+) -> ResolvedModellingWorkflow:
+    workflow = prepared_workflow(prepared)
+    if (output.input_sha256 != prepared.input_sha256
             or output.prompt_sha256 != prepared.prompt_sha256):
         raise ValueError("prepared and output hashes differ")
     if len(prepared.inputs.sources) != 1:
@@ -89,6 +89,7 @@ def _verify_run_identity(
         raise ValueError("run prompt differs from approved study pin")
     if prepared.inputs.snapshot.commit_sha != ontology_commit:
         raise ValueError("run ontology commit differs from reviewed fixture")
+    return workflow
 
 
 def _cq_findings(expected: dict[str, Any], contract: dict[str, Any] | None) -> list[dict[str, Any]]:
@@ -137,8 +138,8 @@ def _load_run(spec: object, base: Path, expected: dict[str, Any],
     )
     output_bytes = local_evidence_file(base, spec.get("output")).read_bytes()
     output = ModellingOutput.model_validate_json(output_bytes)
-    _verify_run_identity(prepared, output, expected, ontology_commit, prompt_pin)
-    plan_id, model_id = terminal_model_stage_ids(prepared.prompt_yaml)
+    workflow = _verify_run_identity(prepared, output, expected, ontology_commit, prompt_pin)
+    plan_id, model_id = terminal_model_stage_ids(workflow)
     stages = {stage.stage_id: stage for stage in output.stages}
     plan, model = stages.get(plan_id), stages.get(model_id)
     candidate = model.candidate if model is not None else None
@@ -233,7 +234,8 @@ def compare(manifest: dict[str, Any], manifest_dir: Path, comparison: dict[str, 
                     item[variant], comparison_dir, expected,
                     manifest["references"]["ontology"]["commit"], pins[variant],
                 )
-            except (OSError, UnicodeError, ValueError, KeyError, TypeError) as error:
+            except (OSError, UnicodeError, ValueError, KeyError, TypeError,
+                    IntegrityViolation, InvalidRequest) as error:
                 case["findings"].append(f"{variant}: invalid run ({error})")
         if case["baseline"] and case["candidate"]:
             case["findings"].extend(_paired_findings(case["baseline"], case["candidate"]))

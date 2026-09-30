@@ -178,8 +178,10 @@ def test_transitive_imports_replay_offline_and_detect_blob_tampering():
     assert all(hashlib.sha256(content).hexdigest() == sha for _, content, sha in dependencies)
     first = manifest.linked_data.documents[0]
     store.blobs.data[f"linked-data:{first.canonical_sha256}"]["content"] = b"tampered"
-    with pytest.raises(SnapshotIntegrityError, match="hash"):
+    with pytest.raises(SnapshotIntegrityError):
         resolver.load(resolved.closure_sha256)
+    assert store.blobs.data[f"linked-data:{first.canonical_sha256}"]["content"] == b"tampered"
+    assert store.get_manifest(resolved.closure_sha256) == manifest
 
 
 def test_forged_resolution_cannot_claim_an_undeclared_exact_term():
@@ -195,9 +197,14 @@ def test_forged_resolution_cannot_claim_an_undeclared_exact_term():
         resolutions=(LinkedDataResolution(TERM, "term", "resolved", sha,
                                           "forged exact declaration"),),
     )
-    with pytest.raises(SnapshotBuildError, match="exact declaration"):
+    with pytest.raises(SnapshotBuildError):
         build_snapshot(root_module_ids=("own",), modules=(_source(own),),
                        linked_data=discovery)
+    assert discovery.documents[0].canonical_turtle == raw
+    assert discovery.resolutions[0].iri == TERM and discovery.resolutions[0].document_sha256 == sha
+    assert (URIRef(TERM), RDF.type, OWL.Class) not in build_snapshot(
+        root_module_ids=("own",), modules=(_source(own),),
+    ).graph
 
 
 def test_explicit_external_import_alias_is_frozen_for_offline_replay():

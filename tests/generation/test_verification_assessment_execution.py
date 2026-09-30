@@ -61,8 +61,11 @@ async def test_verification_is_offline_reviewable_and_bound_to_exact_parts() -> 
     assert selected.abox.sha256 == json_sha256(output.stages[2].proposal.model_dump(mode="json"))
     assert selected.shacl.sha256 == json_sha256(output.stages[3].proposal.model_dump(mode="json"))
     assert ModellingOutput.model_validate_json(output.model_dump_json()).stages[-1].proposal == selected
-    with pytest.raises(ValueError, match="no model proposal authority"):
+    frozen_state = output.model_dump_json()
+    with pytest.raises(ValueError) as failure:
         selected_proposals(prepared, output)
+    assert type(failure.value) is ValueError
+    assert output.model_dump_json() == frozen_state
 
 
 @pytest.mark.asyncio
@@ -105,8 +108,11 @@ async def test_failed_conformance_is_data_for_cited_ai_review(monkeypatch) -> No
     )
     assert "failed" in str(adapter.requests[-1].messages)
     assert ModellingOutput.model_validate_json(output.model_dump_json()).stages[-1].proposal == selected
-    with pytest.raises(ValueError, match="no model proposal authority"):
+    frozen_state = output.model_dump_json()
+    with pytest.raises(ValueError) as failure:
         selected_proposals(prepared, output)
+    assert type(failure.value) is ValueError
+    assert output.model_dump_json() == frozen_state
 
 
 @pytest.mark.asyncio
@@ -175,8 +181,11 @@ def test_ai_cannot_bind_verification_of_a_different_tbox() -> None:
     ai["messages"][-2]["template"] = ai["messages"][-2]["template"].replace(
         "input.abox", "input.tbox",
     )
-    with pytest.raises(ValueError, match="verification differs"):
+    frozen_state = yaml.safe_dump(recipe, sort_keys=True)
+    with pytest.raises(ValueError) as failure:
         prepare_modelling(modelling_inputs(), prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
+    assert type(failure.value) is ValueError
+    assert yaml.safe_dump(recipe, sort_keys=True) == frozen_state
 
 
 @pytest.mark.asyncio

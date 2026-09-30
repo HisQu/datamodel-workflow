@@ -52,8 +52,9 @@ async def test_capture_reconciles_staged_page_before_read_and_rejects_config_cha
     assert first["counts"]["added"] == 1
     assert await capture(connection) == first
     assert calls == [None]
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await capture(connection.model_copy(update={"max_time_ms": 2000}))
+    assert failure.value.code == "invalid_request"
     assert calls == [None]
     assert await corpus.repository.current(corpus.scope, "a") is None
 
@@ -78,8 +79,10 @@ async def test_capture_reports_empty_terminal_without_staging(disposable_mongo):
     async def impossible(_selection: MongoConnection, _after: str | None) -> MongoReadResult:
         return MongoReadResult(b"[]", (), "b", descriptor)
 
-    with pytest.raises(MongoReadError, match="continuation cursor"):
+    with pytest.raises(MongoReadError) as failure:
         await capture_installed_mongo_page(
             corpus, imports, _connection(), owner_id="owner", operation_id="invalid",
             after_id="a", reader=impossible,
         )
+    assert failure.value.kind == "invalid_source"
+    assert await disposable_mongo.corpus_import_manifests.count_documents({}) == 0

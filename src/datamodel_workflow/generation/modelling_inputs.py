@@ -318,8 +318,6 @@ def _validate_annotation_sections(inputs: ModellingInput) -> None:
 def _validate_base(inputs: ModellingInput) -> SnapshotManifest:
     if inputs.correction is not None and not inputs.correction.strip():
         raise ValueError("correction must contain text")
-    if inputs.prior_proposal is not None and inputs.correction is None:
-        raise ValueError("prior proposal requires an explicit correction")
     if inputs.base.closure_sha256 != inputs.snapshot.closure_sha256:
         raise ValueError("base artifacts differ from the selected snapshot")
     if inputs.base.policy.require_reviewed:

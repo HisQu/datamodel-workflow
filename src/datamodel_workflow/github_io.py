@@ -13,6 +13,7 @@ from typing import Literal, Optional
 
 from jose import jwt  # type: ignore[import-untyped]  # python-jose ships no stubs.
 import requests
+from pymongo.errors import PyMongoError
 
 from .ontology_defaults import (
     ANNOTATION_GUIDELINES_PATH as ANNOTATION_GUIDELINES_PATH,
@@ -317,8 +318,8 @@ def invalidate_snapshot_refs(
         source.invalidate(f"{REPO_OWNER}/{repo_name}", ref_type="branch", ref_name=branch)
         if tag_name:
             source.invalidate(f"{REPO_OWNER}/{repo_name}", ref_type="tag", ref_name=tag_name)
-    except Exception as exc:
-        logger.warning("Could not invalidate cache: %s", exc)
+    except (SnapshotSourceError, SnapshotIntegrityError, PyMongoError) as error:
+        logger.warning("Could not invalidate cache (%s)", type(error).__name__)
 
 
 def get_head_commit_sha(repo_name: str, branch: str = "main") -> str:

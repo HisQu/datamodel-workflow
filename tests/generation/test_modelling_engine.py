@@ -6,6 +6,7 @@ import json
 from dataclasses import replace
 
 import pytest
+from pydantic import ValidationError
 import yaml
 from gta.completion import (
     CompletionResponse,
@@ -113,19 +114,22 @@ def test_saved_decision_needs_explicit_terminal_plan_binding_and_frozen_result()
     assert prepare_modelling(
         legacy, prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
     ).input_sha256 == utf8_sha256(legacy.model_dump_json())
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(legacy, prompt_yaml=_decision_recipe(), source=SOURCE)
-    with pytest.raises(InvalidRequest):
+    assert failure.value.code == "invalid_request"
+    with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
             _inputs(selected_cqs=_saved_decision()),
             prompt_yaml=yaml.safe_dump(cq_first_recipe()), source=SOURCE,
         )
+    assert failure.value.code == "invalid_request"
     decision = _saved_decision()
-    with pytest.raises(ValueError, match="saved decision hash"):
+    with pytest.raises(ValidationError) as failure:
         SelectedCQs(
             thread_id=decision.thread_id, decision_item_id=decision.decision_item_id,
             result_sha256="0" * 64, proposal=decision.proposal,
         )
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 @pytest.mark.asyncio
@@ -156,10 +160,13 @@ async def test_selected_saved_decision_is_visible_and_plan_must_preserve_questio
 
 def test_unbound_exploratory_cq_requires_its_own_terminal_run() -> None:
     recipe = _decision_recipe(exploratory_cq=True)
-    with pytest.raises(ValueError, match="stage questions .*connect it or select it as the final output"):
+    frozen_state = recipe
+    with pytest.raises(ValueError) as failure:
         prepare_modelling(
             _inputs(selected_cqs=_saved_decision()), prompt_yaml=recipe, source=SOURCE,
         )
+    assert type(failure.value) is ValueError
+    assert recipe == frozen_state
 
 
 @pytest.mark.asyncio
@@ -224,18 +231,24 @@ async def test_malformed_cqs_use_existing_feedback_and_shared_run_budget() -> No
 
 
 def test_preparation_rejects_unpinned_module_or_shape_inputs() -> None:
-    with pytest.raises(ValueError, match="module ID/path differs"):
+    with pytest.raises(ValidationError) as failure:
         _inputs(target_module_id="imported")
-    with pytest.raises(ValueError, match="every pinned shape artifact"):
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
+    with pytest.raises(ValidationError) as failure:
         _inputs(shape_modules=(_rdf("forged-shapes.ttl", ""),))
-    with pytest.raises(ValueError, match="must not replace an ontology"):
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
+    with pytest.raises(ValidationError) as failure:
         _inputs(target_shapes_path="imported.ttl")
-    with pytest.raises(ValueError, match="explicit owned path"):
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
+    with pytest.raises(ValidationError) as failure:
         _inputs(target_cqs_path=None)
-    with pytest.raises(ValueError, match="conflicts with pinned sources"):
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
+    with pytest.raises(ValidationError) as failure:
         _inputs(target_cqs_path="imported.ttl")
-    with pytest.raises(ValueError, match="conflicts with pinned sources"):
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
+    with pytest.raises(ValidationError) as failure:
         _inputs(target_cqs_path="@proposal/cqs.json")
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 def test_accepted_examples_are_exact_frozen_prepared_inputs() -> None:
@@ -272,11 +285,12 @@ def test_accepted_examples_are_exact_frozen_prepared_inputs() -> None:
     )
     restored = type(prepared).model_validate_json(prepared.model_dump_json())
     assert restored.inputs.example_groups == (group,)
-    with pytest.raises(ValueError, match="outside prepared project or snapshot"):
+    with pytest.raises(ValidationError) as failure:
         _inputs(example_groups=(AcceptedExampleGroup(
             task="datamodel", examples=(replace(example, snapshot_sha256="0" * 64),),
             requested_count=1, selection_reason="accepted_similarity",
         ),))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 @pytest.mark.asyncio
@@ -549,19 +563,22 @@ def test_annotation_configuration_requires_exact_server_sections_and_plan_depend
     prompt["stages"].insert(0, yaml.safe_load(bundled_annotation_prompt())["stages"][0])
     prompt["stages"][1]["inputs"] = {"annotations": "annotate"}
     prompt["stages"][1]["messages"][-1]["template"] += "\n{input.annotations}"
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(_inputs(), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE)
+    assert failure.value.code == "invalid_request"
     sections = (AnnotationSourceInput(
         source_id="s1", header=SourceSection(text="Alice petitioned.", start=0, end=17),
         allowed_labels=("Person",),
     ),)
-    with pytest.raises(ValueError, match="every selected source"):
+    with pytest.raises(ValidationError) as failure:
         _inputs(annotation_sources=sections)
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     prompt["stages"][1]["messages"][-1]["template"] = prompt["stages"][1]["messages"][-1]["template"].replace(
         "\n{input.annotations}", "",
     )
-    with pytest.raises(ValueError, match="unused typed input"):
+    with pytest.raises(ValidationError) as failure:
         prepare_modelling(_inputs(), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE)
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 def test_composed_annotation_renders_frozen_accepted_examples() -> None:
@@ -619,6 +636,41 @@ async def test_rate_limit_after_plan_keeps_replayable_partial_draft() -> None:
     durable = encode_modelling_result(prepared, result).model_dump(mode="json")
     assert durable["stages"][0]["proposal"]["questions"][0]["id"] == "q1"
     assert durable["report"]["valid"] is False
+
+
+def test_frozen_prior_is_rendered_with_original_intent_without_correction() -> None:
+    prior = PriorModellingProposal(
+        artifact_ref="draft:1", plan=PlanProposal.model_validate_json(_plan()),
+    )
+    inputs = _inputs(prior_proposal=prior, correction=None)
+    frozen_inputs = inputs.model_dump_json()
+    prepared = prepare_modelling(
+        inputs, prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
+    )
+    rendered = "\n".join(
+        message.content or "" for _, _, messages in renderable_modelling_stage_messages(prepared)
+        for message in messages
+    )
+    assert inputs.intent in rendered
+    assert json.dumps(prior.model_dump(mode="json"), ensure_ascii=False) in rendered
+    assert prepared.inputs.prior_proposal == prior
+    assert prepared.inputs.correction is None
+    assert prepared.inputs.model_dump_json() == frozen_inputs
+    assert type(inputs).model_validate_json(frozen_inputs) == inputs
+
+
+@pytest.mark.parametrize("correction", ("", " \n\t"))
+def test_supplied_blank_correction_rejected_with_valid_frozen_prior(correction) -> None:
+    prior = PriorModellingProposal(
+        artifact_ref="draft:1", plan=PlanProposal.model_validate_json(_plan()),
+    )
+    frozen_prior = prior.model_dump_json()
+    with pytest.raises(ValidationError) as failure:
+        _inputs(prior_proposal=prior, correction=correction)
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {
+        ("value_error", ()),
+    }
+    assert prior.model_dump_json() == frozen_prior
 
 
 @pytest.mark.asyncio

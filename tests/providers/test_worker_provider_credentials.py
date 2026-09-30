@@ -46,7 +46,8 @@ async def test_worker_rejects_installation_api_credentials_even_when_configured(
     monkeypatch.setattr(generation_runtime, "CompletionService", lambda *_args, **_kwargs:
                         pytest.fail("provider service launched"))
     worker = generation_runtime.WorkflowExecutor(1)
-    with pytest.raises(ConnectionUnavailable, match="connection_unavailable"):
+    assert selected.selection.connection_id == "installation"
+    with pytest.raises(ConnectionUnavailable):
         await worker({}, _context("owner"))
 
 
@@ -59,7 +60,9 @@ async def test_worker_rejects_unconfigured_selected_connection(
     ))
     monkeypatch.setattr(generation_runtime, "prepared_run", lambda _payload: selected)
     worker = generation_runtime.WorkflowExecutor(1)
-    with pytest.raises(ValueError, match="connection_unavailable"):
+    monkeypatch.setattr(generation_runtime, "CompletionService", lambda *_args, **_kwargs: pytest.fail("provider service launched"))
+    assert selected.selection.connection_id == "installation"
+    with pytest.raises(ConnectionUnavailable):
         await worker({}, _context("owner"))
 
 
@@ -130,8 +133,10 @@ async def test_personal_connection_requires_durable_meter_before_service(
         async def credentials(self, owner_id, connection_id, provider):
             return Credentials(api_key="dummy")
 
+    monkeypatch.setattr(generation_runtime, "CompletionService", lambda *_args, **_kwargs: pytest.fail("provider service launched without a durable meter"))
     executor = generation_runtime.WorkflowExecutor(1, connections=Connections())
-    with pytest.raises(ConnectionUnavailable, match="connection_usage_unavailable"):
+    assert executor.connection_usage is None
+    with pytest.raises(ConnectionUnavailable):
         await executor({}, _context("alice"))
 
 

@@ -159,15 +159,17 @@ async def test_empty_refresh_retains_absent_prior_member_and_blocks_activation(d
     preview = await refresh_scans.seal(SCOPE, "owner", refresh["scan_id"])
     assert preview["counts"]["unresolved_removal"] == 1
     assert preview["rows"][0]["status"] == "unresolved_removal"
-    with pytest.raises(SourceConflict, match="conflicts"):
+    with pytest.raises(SourceConflict) as failure:
         await imports.activate(SCOPE, "owner", preview["import_id"],
                                preview["preview_sha256"])
+    assert failure.value.current is None and failure.value.candidate is None
     assert (await corpus.repository.current(SCOPE, "a")).text == "A"
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_capture_crash_replays_staged_page_before_source_reread(disposable_mongo, monkeypatch):
+    injected_failure = RuntimeError("crash after capture")
     reads = 0
 
     async def reader(_connection, _after_id):
@@ -180,11 +182,12 @@ async def test_capture_crash_replays_staged_page_before_source_reread(disposable
     append = imports.journal.append
 
     async def interrupted(*_args):
-        raise RuntimeError("crash after capture")
+        raise injected_failure
 
     monkeypatch.setattr(imports.journal, "append", interrupted)
-    with pytest.raises(RuntimeError, match="crash after capture"):
+    with pytest.raises(RuntimeError) as failure:
         await scans.step(corpus, await _claim(scans))
+    assert failure.value is injected_failure
     monkeypatch.setattr(imports.journal, "append", append)
     done = await scans.step(corpus, await _claim(scans, after_seconds=121))
     assert done["status"] == "terminal"
@@ -194,6 +197,7 @@ async def test_capture_crash_replays_staged_page_before_source_reread(disposable
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_ref_crash_and_owner_stop_do_not_advance_stale_claim(disposable_mongo, monkeypatch):
+    injected_failure = RuntimeError("crash after reference")
     reads = 0
 
     async def reader(_connection, _after_id):
@@ -206,17 +210,19 @@ async def test_ref_crash_and_owner_stop_do_not_advance_stale_claim(disposable_mo
     advance = scans._advance
 
     async def interrupted(*_args, **_kwargs):
-        raise RuntimeError("crash after reference")
+        raise injected_failure
 
     monkeypatch.setattr(scans, "_advance", interrupted)
-    with pytest.raises(RuntimeError, match="crash after reference"):
+    with pytest.raises(RuntimeError) as failure:
         await scans.step(corpus, await _claim(scans))
+    assert failure.value is injected_failure
     monkeypatch.setattr(scans, "_advance", advance)
     stale = await _claim(scans, after_seconds=121)
     stopped = await scans.stop(SCOPE, "owner", started["scan_id"])
     assert stopped["status"] == "stopped"
-    with pytest.raises(SourceConflict, match="claim changed"):
+    with pytest.raises(SourceConflict) as failure:
         await scans.step(corpus, stale)
+    assert failure.value.current is None and failure.value.candidate is None
     assert await scans.claim_next(SCOPE, now=_now(), lease_seconds=120) is None
     await scans.resume(SCOPE, "owner", started["scan_id"])
     done = await scans.step(corpus, await _claim(scans))
@@ -233,15 +239,17 @@ async def test_scope_configuration_and_source_pointer_fences(disposable_mongo):
     started = await scans.start(SCOPE, "owner", "fenced-scan", "installed")
     assert await scans.claim_next(CorpusScope("other", "corpus"), now=_now(),
                                   lease_seconds=120) is None
-    with pytest.raises(ResourceNotFound):
+    with pytest.raises(ResourceNotFound) as failure:
         await scans.status(SCOPE, "other", started["scan_id"])
+    assert failure.value.code == "not_found"
     changed = ScanService(imports, connections=(_connection(max_records=1),), reader=reader)
     claim = await changed.claim_next(SCOPE, now=_now(), lease_seconds=120)
     assert claim is not None
     failed = await changed.step(corpus, claim)
     assert failed["status"] == "failed" and failed["failure_kind"] == "configuration_changed"
-    with pytest.raises(SourceConflict, match="configuration changed"):
+    with pytest.raises(SourceConflict) as failure:
         await changed.resume(SCOPE, "owner", started["scan_id"])
+    assert failure.value.current is None and failure.value.candidate is None
     await scans.resume(SCOPE, "owner", started["scan_id"])
     await imports.sources.insert_one({"_id": claim["source_key"],
                                       "active_manifest_id": "advanced"})
@@ -267,8 +275,9 @@ async def test_expired_claim_cannot_advance_but_its_first_durable_ref_replays(di
     corpus, imports, scans = await _setup(disposable_mongo, reader)
     started = await scans.start(SCOPE, "owner", "expired-scan", "installed")
     old_claim = await _claim(scans)
-    with pytest.raises(SourceConflict, match="claim changed"):
+    with pytest.raises(SourceConflict) as failure:
         await scans.step(corpus, old_claim)
+    assert failure.value.current is None and failure.value.candidate is None
     assert new_claim is not None
     assert (await scans.status(SCOPE, "owner", started["scan_id"]))["page_count"] == 0
     done = await scans.step(corpus, new_claim)
@@ -293,9 +302,12 @@ async def test_owner_list_recovers_lost_start_response_and_scan_is_not_reviewabl
         "lost-one", "lost-two",
     }
     assert (await scans.list_for(SCOPE, "other"))["items"] == []
-    with pytest.raises(SourceConflict, match="incomplete"):
+    with pytest.raises(SourceConflict) as failure:
         await imports.preview(SCOPE, "owner", first["scan_id"])
-    with pytest.raises(SourceConflict, match="incomplete"):
+    assert failure.value.current is None and failure.value.candidate is None
+    with pytest.raises(SourceConflict) as failure:
         await imports.record(SCOPE, "owner", first["scan_id"], "a")
-    with pytest.raises(InvalidRequest):
+    assert failure.value.current is None and failure.value.candidate is None
+    with pytest.raises(InvalidRequest) as failure:
         await imports.activate(SCOPE, "owner", first["scan_id"], "a" * 64)
+    assert failure.value.code == "invalid_request"

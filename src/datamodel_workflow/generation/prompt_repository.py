@@ -30,6 +30,18 @@ class PromptWriteReceipt:
     blob_sha: str
 
 
+def _personal_prompt_cursor(cursor: str, owner_id: str) -> tuple[str, str]:
+    """Decode a continuation bound to an exact commit and valid owner-local set ID."""
+    commit_sha, separator, after = cursor.partition(":")
+    if separator != ":" or re.fullmatch(r"[0-9a-f]{40}", commit_sha) is None:
+        raise InvalidRequest("invalid personal prompt cursor")
+    try:
+        personal_prompt_path(owner_id, after)
+    except ValueError:
+        raise InvalidRequest("invalid personal prompt cursor") from None
+    return commit_sha, after
+
+
 def list_personal_branch(
     repository: str, branch: str, owner_id: str, cursor: str | None = None,
     limit: int = 50,
@@ -46,13 +58,7 @@ def list_personal_branch(
     if cursor is None:
         commit_sha = source.resolve_ref(repository, "branch", branch).commit_sha
     else:
-        commit_sha, separator, after = cursor.partition(":")
-        if separator != ":" or re.fullmatch(r"[0-9a-f]{40}", commit_sha) is None:
-            raise InvalidRequest("invalid personal prompt cursor")
-        try:
-            personal_prompt_path(owner_id, after)
-        except ValueError:
-            raise InvalidRequest("invalid personal prompt cursor") from None
+        commit_sha, after = _personal_prompt_cursor(cursor, owner_id)
     entries = source.list_pinned_directory(repository, commit_sha, directory)
     candidates: list[tuple[str, str, str]] = []
     for entry in entries:

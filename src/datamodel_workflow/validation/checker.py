@@ -169,6 +169,36 @@ def _catalogue(
     )
 
 
+def _check_regression_fixtures(
+    value: ValidationInput, tbox: Graph, shapes: Graph | None, schema_links: Graph,
+) -> tuple[list[RegressionResult], set[str]]:
+    """Check reviewed examples and retain their asserted schema references."""
+    regressions: list[RegressionResult] = []
+    references: set[str] = set()
+    policy = value.policy
+    for fixture in value.accepted_examples:
+        try:
+            fixture_graph = parse_rdf(fixture.abox, policy.max_triples)
+        except ValueError as exc:
+            regressions.append(
+                RegressionResult(fixture.fixture_id, SectionResult("failed", str(exc)), ()),
+            )
+            continue
+        references.update(data_schema_references(fixture_graph))
+        _, fixture_shacl = check_shacl(fixture_graph, tbox, shapes, policy)
+        fixture_data = (fixture_graph + schema_links).serialize(format="nt")
+        fixture_results = tuple(
+            evaluate_cq(
+                replace(cq, expected=fixture.expected_by_cq.get(cq.cq_id)),
+                fixture_data, policy,
+            )[0]
+            for cq in value.cqs
+            if cq.cq_id in fixture.expected_by_cq
+        )
+        regressions.append(RegressionResult(fixture.fixture_id, fixture_shacl, fixture_results))
+    return regressions, references
+
+
 def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
     """Verify exact bytes; then run bounded asserted-data SHACL and CQ checks.
 
@@ -234,34 +264,8 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
         result, cq_refs = evaluate_cq(checked_cq, data, policy)
         cq_results.append(result)
         references.update(cq_refs)
-    regressions: list[RegressionResult] = []
-    for fixture in value.accepted_examples:
-        try:
-            fixture_graph = parse_rdf(fixture.abox, policy.max_triples)
-        except ValueError as exc:
-            regressions.append(
-                RegressionResult(
-                    fixture.fixture_id,
-                    SectionResult("failed", str(exc)),
-                    (),
-                )
-            )
-            continue
-        references.update(data_schema_references(fixture_graph))
-        _, fixture_shacl = check_shacl(fixture_graph, tbox, shapes, policy)
-        fixture_data = (fixture_graph + schema_links).serialize(format="nt")
-        fixture_results = tuple(
-            evaluate_cq(
-                replace(cq, expected=fixture.expected_by_cq.get(cq.cq_id)),
-                fixture_data,
-                policy,
-            )[0]
-            for cq in value.cqs
-            if cq.cq_id in fixture.expected_by_cq
-        )
-        regressions.append(
-            RegressionResult(fixture.fixture_id, fixture_shacl, fixture_results)
-        )
+    regressions, regression_references = _check_regression_fixtures(value, tbox, shapes, schema_links)
+    references.update(regression_references)
     coverage = coverage_result(value, tbox, shapes)
     reference_tbox: Graph | None = None
     if manifest is not None:

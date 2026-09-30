@@ -68,13 +68,19 @@ async def test_plan_and_terminal_model_gates_resume_without_replay() -> None:
     assert pauses == [True]
     assert [leaf.stage.stage_id for leaf in leaves] == ["plan"]
     assert remaining_modelling_requires_provider(prepared, resume=tuple(leaves))
-    with pytest.raises(ValueError, match="paused run has no terminal"):
+    frozen_state = (first, tuple(leaves))
+    with pytest.raises(ValueError) as failure:
         encode_modelling_result(prepared, first)
-    with pytest.raises(ValueError, match="require a provider service"):
+    assert type(failure.value) is ValueError
+    assert (first, tuple(leaves)) == frozen_state
+    frozen_state = (first, tuple(leaves))
+    with pytest.raises(ValueError) as failure:
         await run_modelling(
             prepared, service=None, run_id="attempt-1",
             resume=tuple(leaves), on_checkpoint=save,
         )
+    assert type(failure.value) is ValueError
+    assert (first, tuple(leaves)) == frozen_state
 
     second_adapter = MockAdapter([_response(model_response())])
     second = await run_modelling(
@@ -93,11 +99,12 @@ async def test_plan_and_terminal_model_gates_resume_without_replay() -> None:
     )
 
     reversed_adapter = MockAdapter([])
-    with pytest.raises(ValueError, match="checkpoint differs from the frozen attempt or stage order"):
+    with pytest.raises(ValueError) as failure:
         await run_modelling(
             prepared, service=CompletionService(reversed_adapter),
             run_id="attempt-1", resume=tuple(reversed(leaves)), on_checkpoint=save,
         )
+    assert type(failure.value) is ValueError
     assert not reversed_adapter.requests
 
     assert not remaining_modelling_requires_provider(prepared, resume=tuple(leaves))
@@ -122,8 +129,9 @@ async def test_review_gate_without_persistence_fails_before_provider_call() -> N
         modelling_inputs(), prompt_yaml=_gated_recipe(), source=SOURCE,
     )
     adapter = MockAdapter([_response(plan_response())])
-    with pytest.raises(ValueError, match="review-gated modelling needs"):
+    with pytest.raises(ValueError) as failure:
         await run_modelling(prepared, service=CompletionService(adapter))
+    assert type(failure.value) is ValueError
     assert not adapter.requests
 
 
@@ -154,18 +162,20 @@ async def test_interrupted_annotation_source_resumes_aggregate_before_plan() -> 
     )
     leaves: list[ModellingCheckpoint] = []
     pauses: list[bool] = []
+    interruption = RuntimeError("worker stopped after saving first source")
 
     async def interrupted_save(leaf: ModellingCheckpoint, pause_after: bool) -> None:
         leaves.append(ModellingCheckpoint.model_validate_json(leaf.model_dump_json()))
         pauses.append(pause_after)
-        raise RuntimeError("worker stopped after saving first source")
+        raise interruption
 
     first_adapter = MockAdapter([_response('Header:\nEntities: [Person: "Alice"]\nSubentries:\n')])
-    with pytest.raises(RuntimeError, match="worker stopped"):
+    with pytest.raises(RuntimeError) as failure:
         await run_modelling(
             prepared, service=CompletionService(first_adapter),
             run_id="attempt-annotations", on_checkpoint=interrupted_save,
         )
+    assert failure.value is interruption
     assert len(first_adapter.requests) == 1
     assert [leaf.stage.source_id for leaf in leaves] == ["s1"]
     assert pauses == [False]

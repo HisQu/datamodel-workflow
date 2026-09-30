@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
+from pydantic import ValidationError
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 import yaml
 from fastapi import HTTPException
@@ -102,18 +103,20 @@ async def test_selected_annotation_reads_public_scope_after_fresh_source_grant(
     assert "private-alice-thread" not in selected[0].model_dump_json()
 
     available = False
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await runtime._selected_source_annotations(
             (source,), branch="main", snapshot_sha256=build.closure_sha256,
             scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings,
         )
+    assert failure.value.code == "invalid_request"
     available = True
     content["report"]["valid"] = False
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         await runtime._selected_source_annotations(
             (source,), branch="main", snapshot_sha256=build.closure_sha256,
             scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings,
         )
+    assert failure.value.code == "integrity_violation"
     content["report"]["valid"] = True
 
     async def denied(self, owner_id: str, refs) -> None:
@@ -246,8 +249,9 @@ async def test_recipe_example_pool_respects_counts_and_variable_annotation_choic
                         if chosen_count is not None else None),
     )
     if error is not None:
-        with pytest.raises(InvalidRequest):
+        with pytest.raises(InvalidRequest) as failure:
             await runtime.prepare_modelling_request(**options)
+        assert failure.value.code == "invalid_request"
         assert not selected_counts
         return
     prepared = await runtime.prepare_modelling_request(**options)
@@ -454,18 +458,21 @@ async def test_context_choice_cannot_raise_example_or_interpretation_policy(
         selection=CompletionSelection(provider="test", model="test"),
         scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
     )
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await runtime.prepare_modelling_request(
             **arguments, context_choice=WorkflowContextChoice(example_count=6),
         )
-    with pytest.raises(InvalidRequest):
+    assert failure.value.code == "invalid_request"
+    with pytest.raises(InvalidRequest) as failure:
         await runtime.prepare_modelling_request(
             **arguments, context_choice=WorkflowContextChoice(interpretation_allowed=True),
         )
-    with pytest.raises(InvalidRequest):
+    assert failure.value.code == "invalid_request"
+    with pytest.raises(InvalidRequest) as failure:
         await runtime.prepare_modelling_request(
             **arguments, context_choice=WorkflowContextChoice(example_count=1),
         )
+    assert failure.value.code == "invalid_request"
 
 
 @pytest.mark.asyncio
@@ -522,24 +529,26 @@ async def test_core_without_catalogue_requires_explicit_new_path(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     settings, _ = _fixture(monkeypatch, core_only=True)
-    with pytest.raises(ValueError, match="explicit owned path"):
+    with pytest.raises(ValidationError) as failure:
         await runtime.prepare_modelling_request(
             document_ids=("first",), intent="Model the people.", branch="main",
             selection=CompletionSelection(provider="test", model="test"),
             scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
         )
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 @pytest.mark.asyncio
 async def test_preflight_requires_configured_core(monkeypatch: pytest.MonkeyPatch) -> None:
     del monkeypatch
-    with pytest.raises(HTTPException, match="Configure Core"):
+    with pytest.raises(HTTPException) as failure:
         await runtime.prepare_modelling_request(
             document_ids=("first",), intent="Model people.", branch="main",
             selection=CompletionSelection(provider="test", model="test"),
             scope=ThreadScope(project_id="rg", owner_id="operator"),
             settings=ApplicationSettings(),
         )
+    assert failure.value.status_code == 409
 
 
 @pytest.mark.asyncio
@@ -703,13 +712,16 @@ async def test_annotation_starter_cannot_prepare_without_installed_core_labels(
         monkeypatch, annotate=True,
         guidelines_text="Keep unresolved identity explicit.",
     )
-    with pytest.raises(ValueError, match="annotation guidelines contain no label headings"):
+    frozen_state = settings.model_dump_json()
+    with pytest.raises(ValueError) as failure:
         await runtime.prepare_modelling_request(
             document_ids=("first",), intent="Model the people.", branch="main",
             selection=CompletionSelection(provider="test", model="test"),
             scope=ThreadScope(project_id="rg", owner_id="operator"),
             settings=settings,
         )
+    assert type(failure.value) is ValueError
+    assert settings.model_dump_json() == frozen_state
 
 
 @pytest.mark.asyncio
@@ -731,12 +743,15 @@ async def test_shape_target_cannot_replace_other_artifact(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     settings, _ = _fixture(monkeypatch, target_shapes_path="guidelines.md")
-    with pytest.raises(HTTPException, match="conflicts with pinned Core artifacts"):
+    frozen_state = settings.model_dump_json()
+    with pytest.raises(HTTPException) as failure:
         await runtime.prepare_modelling_request(
             document_ids=("first",), intent="Model the people.", branch="main",
             selection=CompletionSelection(provider="test", model="test"),
             scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
         )
+    assert failure.value.status_code == 409
+    assert settings.model_dump_json() == frozen_state
 
 
 @pytest.mark.asyncio

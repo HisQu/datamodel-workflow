@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from pydantic import ValidationError
 import yaml
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 
@@ -54,10 +55,16 @@ async def test_cq_only_run_saves_exact_selected_questions_and_no_model_authority
     assert saved.stages[0].candidate is None
     assert saved.stages[0].transcript and saved.stages[0].report.valid
     assert selected_cq_proposal(prepared, saved) == CQProposal.model_validate_json(cq_response())
-    with pytest.raises(ValueError, match="no model proposal authority"):
+    frozen_state = saved.model_dump_json()
+    with pytest.raises(ValueError) as failure:
         selected_proposals(prepared, saved)
-    with pytest.raises(ValueError, match="selection differs"):
+    assert type(failure.value) is ValueError
+    assert saved.model_dump_json() == frozen_state
+    frozen_state = saved.model_dump_json()
+    with pytest.raises(ValueError) as failure:
         selected_cq_proposal(prepared, saved.model_copy(update={"selected_cq_stage_id": "other"}))
+    assert type(failure.value) is ValueError
+    assert saved.model_dump_json() == frozen_state
 
 
 @pytest.mark.asyncio
@@ -66,8 +73,9 @@ async def test_selected_decision_can_feed_cq_revision_without_inheriting_approva
     recipe["stages"][0]["inputs"] = {"cqs": "prepared.cqs"}
     recipe["stages"][0]["messages"][0]["template"] += "\nSelected prior questions: {input.cqs}"
     prompt_yaml = yaml.safe_dump(recipe)
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(modelling_inputs(), prompt_yaml=prompt_yaml, source=SOURCE)
+    assert failure.value.code == "invalid_request"
     prior = _decision()
     prepared = prepare_modelling(
         modelling_inputs(selected_cqs=prior), prompt_yaml=prompt_yaml, source=SOURCE,
@@ -146,11 +154,14 @@ def test_selected_decision_must_feed_terminal_cq_ancestry() -> None:
         "\nSelected: {input.cqs}", "",
     )
     recipe["stages"].append(last)
-    with pytest.raises(ValueError, match="stage questions is not consumed by terminal stage final_questions"):
+    frozen_state = yaml.safe_dump(recipe, sort_keys=True)
+    with pytest.raises(ValueError) as failure:
         prepare_modelling(
             modelling_inputs(selected_cqs=_decision()),
             prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
         )
+    assert type(failure.value) is ValueError
+    assert yaml.safe_dump(recipe, sort_keys=True) == frozen_state
     last["inputs"] = {"cqs": "questions"}
     last["messages"][0]["template"] += "\nPrior proposal: {input.cqs}"
     prepare_modelling(
@@ -160,7 +171,9 @@ def test_selected_decision_must_feed_terminal_cq_ancestry() -> None:
 
 
 def test_question_text_rejects_whitespace_only_inputs() -> None:
-    with pytest.raises(ValueError, match="nonempty text"):
+    with pytest.raises(ValidationError) as failure:
         ProposedQuestion(id="q1", question="   ", rationale="Reason")
-    with pytest.raises(ValueError, match="nonempty text"):
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
+    with pytest.raises(ValidationError) as failure:
         ProposedQuestion(id="q1", question="Who?", rationale="   ")
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}

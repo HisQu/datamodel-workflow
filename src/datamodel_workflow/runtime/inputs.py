@@ -9,6 +9,8 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from fastapi import HTTPException
+from pydantic import ValidationError
+from pydantic_settings import SettingsError
 
 from ..content_hash import utf8_sha256
 from ..errors import InvalidRequest, ResourceNotFound
@@ -43,7 +45,7 @@ class CurrentCorpusAccess:
     def current_policy(self) -> CorpusPolicy:
         try:
             current = load_application_settings(environ=self.environ).project
-        except Exception as error:  # noqa: BLE001 - invalid current policy fails closed
+        except (SettingsError, ValidationError) as error:
             raise CorpusReadAccessDenied("current corpus read policy is unavailable") from error
         if ((current.project_id, current.corpus_id, current.corpus_adapter)
                 != (self.installed.project_id, self.installed.corpus_id,

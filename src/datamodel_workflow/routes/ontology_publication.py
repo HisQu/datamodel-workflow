@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .error_contracts import server_failure
+from .error_contracts import domain_errors, server_failure
 
 import asyncio
 import logging
@@ -12,6 +12,7 @@ from typing import Any
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from rdflib import Graph
+from rdflib.exceptions import ParserError
 
 from .. import branch_storage
 from ..annotation_guidelines import generate_annotation_guidelines
@@ -58,7 +59,7 @@ def _validate_turtle_content(ttl_content: str) -> None:
     """Validate that the provided Turtle content is syntactically correct."""
     try:
         Graph().parse(data=ttl_content, format="turtle")
-    except Exception as exc:
+    except (SyntaxError, ValueError, ParserError) as exc:
         error_message = str(exc).strip() or exc.__class__.__name__
         raise HTTPException(
             status_code=400,
@@ -97,7 +98,7 @@ async def _upload_ontology_files_to_github(
     processed_ttl_content = process_ttl_content(payload.ttl_content)
 
     logger.info("Generating annotation guidelines from ontology...")
-    try:
+    with domain_errors():
         annotation_label_classes_content, _, _ = _get_file_from_ref(
             ONTOLOGY_REPO_NAME, "files/raw/annotation_label_classes.md",
             ref_type="commit", ref_name=publish_base.commit_sha,
@@ -106,8 +107,6 @@ async def _upload_ontology_files_to_github(
             processed_ttl_content,
             annotation_label_classes_content,
         )
-    except Exception as e:
-        raise server_failure(e) from None
 
     logger.info("Uploading raw file...")
     try:
@@ -174,7 +173,7 @@ async def _upload_ontology_files_to_github(
         old_changelog_content, _ = _get_file_from_branch(
             ONTOLOGY_REPO_NAME, CHANGELOG_FILE, resolved_branch_context.github_branch
         )
-    except Exception as e:
+    except requests.RequestException as e:
         logger.warning("Could not fetch optional changelog (%s)", type(e).__name__)
         old_changelog_content = ""
 
@@ -267,20 +266,17 @@ def create_ontology_publication_router(source_settings: ApplicationSettings) -> 
             Success response with file paths and commit SHA
         """
         require_legacy_publication(source_settings)
-        try:
-            response, _ = await _upload_ontology_files_to_github(
-                payload=payload,
-                http_request=http_request,
-                current_user=current_user,
-            )
-            return response
+        with domain_errors():
+            try:
+                response, _ = await _upload_ontology_files_to_github(
+                    payload=payload,
+                    http_request=http_request,
+                    current_user=current_user,
+                )
+                return response
 
-        except requests.RequestException as e:
-            raise server_failure(e) from None
-        except HTTPException:
-            raise
-        except Exception as e:
-            raise server_failure(e) from None
+            except requests.RequestException as e:
+                raise server_failure(e) from None
 
     @router.post("/api/ontology/merge-publish")
     async def publish_prepared_ontology_merge(
@@ -290,38 +286,93 @@ def create_ontology_publication_router(source_settings: ApplicationSettings) -> 
     ) -> dict[str, object]:
         """Publish a prepared merge to Git and then finalize the ontology snippet."""
         require_legacy_publication(source_settings)
-        try:
-            branch_context = await branch_storage.resolve_branch_context(request.branch)
-            published_version = request.ontology_identity.version
-            source_ontology = await branch_storage.get_ontology_by_id_and_version(
-                branch_context,
-                request.regest_id,
-                request.version,
-            )
-            if not source_ontology:
-                raise HTTPException(
-                    status_code=404,
-                    detail=_tr(
-                        http_request,
-                        "ontology.not_found_for_version",
-                        regest_id=request.regest_id,
-                        version=request.version,
-                    ),
+        with domain_errors():
+            try:
+                branch_context = await branch_storage.resolve_branch_context(request.branch)
+                published_version = request.ontology_identity.version
+                source_ontology = await branch_storage.get_ontology_by_id_and_version(
+                    branch_context,
+                    request.regest_id,
+                    request.version,
+                )
+                if not source_ontology:
+                    raise HTTPException(
+                        status_code=404,
+                        detail=_tr(
+                            http_request,
+                            "ontology.not_found_for_version",
+                            regest_id=request.regest_id,
+                            version=request.version,
+                        ),
+                    )
+
+                if request.version != published_version:
+                    existing_published = (
+                        await branch_storage.get_ontology_by_id_and_version(
+                            branch_context,
+                            request.regest_id,
+                            published_version,
+                        )
+                    )
+                    if existing_published and str(existing_published.mongo_id) != str(
+                        source_ontology.mongo_id
+                    ):
+                        raise HTTPException(
+                            status_code=409,
+                            detail=_tr(
+                                http_request,
+                                "ontology.failed_update_for_version",
+                                regest_id=request.regest_id,
+                                version=published_version,
+                            ),
+                        )
+
+                await asyncio.to_thread(validate_generated_tbox, request.tbox)
+                await asyncio.to_thread(validate_generated_abox, request.abox)
+
+                upload_response, _ = await _upload_ontology_files_to_github(
+                    payload=request,
+                    http_request=http_request,
+                    current_user=current_user,
+                    branch_context=branch_context,
                 )
 
-            if request.version != published_version:
-                existing_published = (
-                    await branch_storage.get_ontology_by_id_and_version(
-                        branch_context,
-                        request.regest_id,
-                        published_version,
+                ontology_updates: dict[str, Any] = {
+                    "version": published_version,
+                    "tbox": request.tbox,
+                    "abox": request.abox,
+                    **clear_generation_placeholder_fields(),
+                }
+                annotation = None
+                if request.annotation_version:
+                    annotation = (
+                        await branch_storage.get_annotated_regest_by_id_and_version(
+                            branch_context,
+                            request.regest_id,
+                            request.annotation_version,
+                        )
                     )
+                    if annotation:
+                        ontology_updates["annotations"] = [
+                            {"annotations_collection_id": annotation.mongo_id}
+                        ]
+                    else:
+                        logger.warning(
+                            "Annotation not found while publishing merge: %s v%s",
+                            request.regest_id,
+                            request.annotation_version,
+                        )
+
+                persisted_ontology = await _persist_ontology_updates(
+                    branch_context=branch_context,
+                    regest_id=request.regest_id,
+                    lookup_version=request.version,
+                    updates=ontology_updates,
+                    result_version=published_version,
                 )
-                if existing_published and str(existing_published.mongo_id) != str(
-                    source_ontology.mongo_id
-                ):
+                if not persisted_ontology:
                     raise HTTPException(
-                        status_code=409,
+                        status_code=400,
                         detail=_tr(
                             http_request,
                             "ontology.failed_update_for_version",
@@ -330,85 +381,29 @@ def create_ontology_publication_router(source_settings: ApplicationSettings) -> 
                         ),
                     )
 
-            await asyncio.to_thread(validate_generated_tbox, request.tbox)
-            await asyncio.to_thread(validate_generated_abox, request.abox)
-
-            upload_response, _ = await _upload_ontology_files_to_github(
-                payload=request,
-                http_request=http_request,
-                current_user=current_user,
-                branch_context=branch_context,
-            )
-
-            ontology_updates: dict[str, Any] = {
-                "version": published_version,
-                "tbox": request.tbox,
-                "abox": request.abox,
-                **clear_generation_placeholder_fields(),
-            }
-            annotation = None
-            if request.annotation_version:
-                annotation = (
-                    await branch_storage.get_annotated_regest_by_id_and_version(
+                if annotation and request.annotation_version is not None:
+                    await branch_storage.update_annotated_regest(
                         branch_context,
                         request.regest_id,
                         request.annotation_version,
-                    )
-                )
-                if annotation:
-                    ontology_updates["annotations"] = [
-                        {"annotations_collection_id": annotation.mongo_id}
-                    ]
-                else:
-                    logger.warning(
-                        "Annotation not found while publishing merge: %s v%s",
-                        request.regest_id,
-                        request.annotation_version,
+                        {
+                            "ontology": {
+                                "ontology_collection_id": persisted_ontology.mongo_id,
+                            }
+                        },
                     )
 
-            persisted_ontology = await _persist_ontology_updates(
-                branch_context=branch_context,
-                regest_id=request.regest_id,
-                lookup_version=request.version,
-                updates=ontology_updates,
-                result_version=published_version,
-            )
-            if not persisted_ontology:
-                raise HTTPException(
-                    status_code=400,
-                    detail=_tr(
-                        http_request,
-                        "ontology.failed_update_for_version",
-                        regest_id=request.regest_id,
-                        version=published_version,
-                    ),
-                )
-
-            if annotation and request.annotation_version is not None:
-                await branch_storage.update_annotated_regest(
-                    branch_context,
-                    request.regest_id,
-                    request.annotation_version,
-                    {
-                        "ontology": {
-                            "ontology_collection_id": persisted_ontology.mongo_id,
-                        }
-                    },
-                )
-
-            return {
-                **upload_response,
-                "ontology_id": str(persisted_ontology.mongo_id),
-                "snippet_persisted": True,
-                "abox_persisted": True,
-            }
-        except HTTPException:
-            raise
-        except requests.RequestException as exc:
-            raise server_failure(exc) from None
-        except MergeReviewError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        except Exception as exc:
-            raise server_failure(exc) from None
+                return {
+                    **upload_response,
+                    "ontology_id": str(persisted_ontology.mongo_id),
+                    "snippet_persisted": True,
+                    "abox_persisted": True,
+                }
+            except HTTPException:
+                raise
+            except requests.RequestException as exc:
+                raise server_failure(exc) from None
+            except MergeReviewError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return router

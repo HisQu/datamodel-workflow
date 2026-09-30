@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import socket
+from ipaddress import ip_address
+from urllib.parse import urlsplit
+from unittest.mock import Mock
 
 import pytest
 
@@ -16,11 +19,15 @@ def test_private_or_mixed_dns_results_rejected(monkeypatch: pytest.MonkeyPatch) 
             (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.215.14", 443)),
             (socket.AF_INET, socket.SOCK_STREAM, 6, "", ("127.0.0.1", 443)),
         ]
-    monkeypatch.setattr(http_rdf.socket, "getaddrinfo", addresses)
-    with pytest.raises(http_rdf.LinkedDataRetrievalError, match="outside the public"):
+    lookup = Mock(side_effect=addresses)
+    monkeypatch.setattr(http_rdf.socket, "getaddrinfo", lookup)
+    with pytest.raises(http_rdf.LinkedDataRetrievalError):
         http_rdf._public_address("https://public.example/doc")
-    with pytest.raises(http_rdf.LinkedDataRetrievalError, match="anonymous"):
+    lookup.assert_called_once()
+    lookup.reset_mock()
+    with pytest.raises(http_rdf.LinkedDataRetrievalError):
         http_rdf._public_address("https://user:secret@public.example/doc")
+    lookup.assert_not_called()
 
 
 @pytest.mark.parametrize("url", [
@@ -35,7 +42,8 @@ def test_private_literal_address_rejected_without_dns(
         raise AssertionError("literal IP addresses must not be resolved")
 
     monkeypatch.setattr(http_rdf.socket, "getaddrinfo", unexpected_dns)
-    with pytest.raises(http_rdf.LinkedDataRetrievalError, match="outside the public"):
+    assert not ip_address(urlsplit(url).hostname).is_global
+    with pytest.raises(http_rdf.LinkedDataRetrievalError):
         http_rdf._public_address(url)
 
 

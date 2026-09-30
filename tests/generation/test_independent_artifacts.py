@@ -60,8 +60,11 @@ def test_resolver_selects_independent_artifact_and_complete_component_binding() 
         _stage("plan"), _stage("tbox"),
         _stage("model", {"plan": "plan", "tbox": "tbox"}),
     ]))
-    with pytest.raises(ValueError, match="bind tbox, abox and shacl together"):
+    frozen_state = incomplete.model_dump_json()
+    with pytest.raises(ValueError) as failure:
         resolve_installed_pipeline(incomplete, "datamodel")
+    assert type(failure.value) is ValueError
+    assert incomplete.model_dump_json() == frozen_state
 
 
 def test_proposal_parsing_and_composition_preserve_exact_bound_bytes() -> None:

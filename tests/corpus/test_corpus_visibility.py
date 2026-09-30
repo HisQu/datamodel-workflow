@@ -96,8 +96,9 @@ async def test_listing_cursor_fences_edits_and_scope(disposable_mongo):
     page, cursor = await repo.list_current(scope, limit=1)
     assert [row.document.document_id for row in page] == ["a"]
     assert cursor is not None
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await repo.list_current(other, limit=1, after=cursor)
+    assert failure.value.code == "invalid_request"
 
     await repo.save(other, "unrelated", sections=("other",), expected_revision=None,
                     operation_id="other", author_id="editor", reason="new")
@@ -109,8 +110,9 @@ async def test_listing_cursor_fences_edits_and_scope(disposable_mongo):
     await repo.save(scope, "b", sections=("updated",),
                     expected_revision=current.document.revision,
                     operation_id="update-b", author_id="editor", reason="correction")
-    with pytest.raises(SourceConflict, match="stale"):
+    with pytest.raises(SourceConflict) as failure:
         await repo.list_current(scope, limit=1, after=cursor)
+    assert failure.value.current is None and failure.value.candidate is None
 
     restarted, new_cursor = await repo.list_current(scope, limit=1)
     assert [row.document.document_id for row in restarted] == ["a"]
@@ -135,18 +137,21 @@ async def test_prefix_listing_filters_before_paging_and_binds_query(disposable_m
     first, cursor = await repo.list_current(scope, limit=1, query_prefix="ab.")
     assert [row.document.document_id for row in first] == ["ab.1"]
     assert cursor is not None
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await repo.list_current(scope, limit=1, after=cursor, query_prefix="ab")
-    with pytest.raises(InvalidRequest):
+    assert failure.value.code == "invalid_request"
+    with pytest.raises(InvalidRequest) as failure:
         await repo.list_current(scope, limit=1, after=cursor)
+    assert failure.value.code == "invalid_request"
     second, end = await repo.list_current(scope, limit=1, after=cursor, query_prefix="ab.")
     assert [row.document.document_id for row in second] == ["ab.2"]
     assert end is None
 
     await repo.save(scope, "other", sections=("new",), expected_revision=None,
                     operation_id="other", author_id="editor", reason="new")
-    with pytest.raises(SourceConflict, match="stale"):
+    with pytest.raises(SourceConflict) as failure:
         await repo.list_current(scope, limit=1, after=cursor, query_prefix="ab.")
+    assert failure.value.current is None and failure.value.candidate is None
 
 
 @pytest.mark.integration
@@ -173,6 +178,7 @@ async def test_review_bases_pair_heads_with_visibility_version(disposable_mongo)
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_pending_repair_does_not_publish_again(disposable_mongo):
+    injected_failure = RuntimeError("response lost after head commit")
     repo = CorpusRepository(disposable_mongo)
     scope = CorpusScope("project", "corpus")
     original = await repo.save(scope, "a", sections=("old",), expected_revision=None,
@@ -180,13 +186,14 @@ async def test_pending_repair_does_not_publish_again(disposable_mongo):
 
     def interrupt(step):
         if step == "head":
-            raise RuntimeError("response lost after head commit")
+            raise injected_failure
 
-    with pytest.raises(RuntimeError, match="response lost"):
+    with pytest.raises(RuntimeError) as failure:
         await CorpusRepository(disposable_mongo, after_step=interrupt).save(
             scope, "a", sections=("new",), expected_revision=original.document.revision,
             operation_id="edit", author_id="editor", reason="correction",
         )
+    assert failure.value is injected_failure
     assert await repo.visibility_version(scope) == 2
     repaired = await repo.current(scope, "a")
     assert repaired.text == "new"
@@ -217,8 +224,9 @@ async def test_bounded_import_advances_once_and_replay_does_not(disposable_mongo
                                        preview["preview_sha256"])
     assert activated["state"] == "activated"
     assert await repo.visibility_version(scope) == before + 1
-    with pytest.raises(SourceConflict, match="stale"):
+    with pytest.raises(SourceConflict) as failure:
         await repo.list_current(scope, limit=1, after=cursor)
+    assert failure.value.current is None and failure.value.candidate is None
     await imports.activate(scope, "owner", preview["import_id"], preview["preview_sha256"])
     assert await repo.visibility_version(scope) == before + 1
 
@@ -234,9 +242,10 @@ async def test_unrelated_edit_after_import_review_blocks_activation(disposable_m
     await repo.save(scope, "unrelated", sections=("local",), expected_revision=None,
                     operation_id="local", author_id="editor", reason="new")
     before = await repo.visibility_version(scope)
-    with pytest.raises(SourceConflict, match="stale|changed"):
+    with pytest.raises(SourceConflict) as failure:
         await imports.activate(scope, "owner", preview["import_id"],
                                preview["preview_sha256"])
+    assert failure.value.current is None and failure.value.candidate is None
     assert await repo.visibility_version(scope) == before
     assert await repo.current(scope, "a") is None
     assert await imports.receipts.find_one({"_id": preview["import_id"]}) is None
@@ -261,35 +270,40 @@ async def test_parallel_independent_saves_both_publish(disposable_mongo):
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_publication_requires_transaction_capable_mongo(disposable_mongo, monkeypatch):
+    injected_failure = CorpusUnavailable("corpus publication requires a MongoDB 5+ replica set")
     repo = CorpusRepository(disposable_mongo)
     scope = CorpusScope("project", "corpus")
 
     async def standalone():
-        raise CorpusUnavailable("corpus publication requires a MongoDB 5+ replica set")
+        raise injected_failure
 
     monkeypatch.setattr(repo.visibility, "require_transactions", standalone)
-    with pytest.raises(CorpusUnavailable, match="replica set"):
+    with pytest.raises(CorpusUnavailable) as failure:
         await repo.save(scope, "a", sections=("text",), expected_revision=None,
                         operation_id="create", author_id="editor", reason="new")
+    assert failure.value is injected_failure
     assert await repo.visibility_version(scope) == 0
-    with pytest.raises(CorpusUnavailable, match="replica set"):
+    with pytest.raises(CorpusUnavailable) as failure:
         await repo.current(scope, "a")
+    assert failure.value is injected_failure
     assert await repo.heads.count_documents({"project_id": "project", "corpus_id": "corpus"}) == 0
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_visibility_write_failure_rolls_back_manual_head(disposable_mongo, monkeypatch):
+    injected_failure = RuntimeError("visibility write failed")
     repo = CorpusRepository(disposable_mongo)
     scope = CorpusScope("project", "corpus")
 
     async def fail_visibility(*args, **kwargs):
-        raise RuntimeError("visibility write failed")
+        raise injected_failure
 
     monkeypatch.setattr(repo.visibility, "advance", fail_visibility)
-    with pytest.raises(RuntimeError, match="visibility write failed"):
+    with pytest.raises(RuntimeError) as failure:
         await repo.save(scope, "a", sections=("text",), expected_revision=None,
                         operation_id="create", author_id="editor", reason="new")
+    assert failure.value is injected_failure
     assert await repo.visibility_version(scope) == 0
     assert await repo.heads.count_documents({"project_id": "project", "corpus_id": "corpus"}) == 0
     assert await repo.current(scope, "a") is None
@@ -308,8 +322,9 @@ async def test_listing_cursor_roundtrips_maximum_unicode_ids(disposable_mongo):
     assert page[0].document.document_id == "界" * 200
     assert cursor is not None
     assert len(cursor) <= 2048
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await repo.list_current(other, limit=1, after=cursor)
+    assert failure.value.code == "invalid_request"
     next_page, end = await repo.list_current(scope, limit=1, after=cursor)
     assert next_page[0].document.document_id == "龟" * 200
     assert end is None
@@ -352,22 +367,29 @@ async def test_unknown_commit_reply_retries_commit_without_second_bump(disposabl
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_unsettled_pending_head_reports_retryable_unavailable(disposable_mongo, monkeypatch):
+    injected_failure = RuntimeError("pause pending repair")
     scope = CorpusScope("project", "corpus")
 
     def interrupt(step):
         if step == "head":
-            raise RuntimeError("pause pending repair")
+            raise injected_failure
 
-    with pytest.raises(RuntimeError, match="pause pending repair"):
+    with pytest.raises(RuntimeError) as failure:
         await CorpusRepository(disposable_mongo, after_step=interrupt).save(
             scope, "a", sections=("text",), expected_revision=None,
             operation_id="create", author_id="editor", reason="new",
         )
+    assert failure.value is injected_failure
     repo = CorpusRepository(disposable_mongo)
+    before = await repo.heads.find_one({"project_id": "project", "corpus_id": "corpus", "document_id": "a"})
+    repairs = []
 
     async def still_pending(head):
+        repairs.append(head)
         return None
 
     monkeypatch.setattr(repo, "_flush_pending", still_pending)
-    with pytest.raises(CorpusUnavailable, match="retry the same operation"):
+    with pytest.raises(CorpusUnavailable):
         await repo.list_current(scope)
+    assert repairs and all(head == before for head in repairs)
+    assert await repo.heads.find_one({"_id": before["_id"]}) == before

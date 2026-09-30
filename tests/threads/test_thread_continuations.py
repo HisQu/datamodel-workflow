@@ -8,6 +8,7 @@ from datamodel_workflow.threads.records import WorkState
 from tests.support.threads import thread_record
 
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt
+from datamodel_workflow.generation.stages.modelling import PlanProposal
 from datamodel_workflow.threads.carry_forward import carry_forward as project_carry_forward
 from datamodel_workflow.threads.context_items import context_audit_item
 from datamodel_workflow.threads.models import ThreadCreate, ThreadScope
@@ -530,5 +531,5 @@ async def test_new_thread_first_attempt_keeps_current_draft_reference(model_http
     assert inputs["prior_proposal"]["artifact_ref"].startswith(
         f"draft-source/{draft_id}/"
     )
-    assert inputs["prior_proposal"]["plan"] is not None
-    assert inputs["correction"] == "Continue the carried-forward draft."
+    assert inputs["prior_proposal"]["plan"] == PlanProposal.model_validate_json(plan_response()).model_dump(mode="json")
+    assert inputs["correction"] is None

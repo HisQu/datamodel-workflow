@@ -36,6 +36,6 @@ def test_validation_context_is_serialized_before_handler_runs() -> None:
 
     assert response.status_code == 422
     assert response.json()["detail"][0]["type"] == "value_error"
-    assert "Invalid probe value" in str(response.json()["detail"])
+    assert response.json()["detail"][0]["loc"] == ["body"]
     assert response.json()["message"]
     assert handled == []

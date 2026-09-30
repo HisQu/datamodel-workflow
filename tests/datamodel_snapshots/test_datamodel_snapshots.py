@@ -121,9 +121,12 @@ def test_exact_bytes_include_line_endings_and_are_recorded_as_sha256():
 def test_same_pinned_location_cannot_have_different_bytes():
     a = module("a", "https://example.org/a")
     b = module("b", "https://example.org/b")
-    b = b.model_copy(update={"tbox": source(a.tbox.path, b.tbox.content)})
-    with pytest.raises(SnapshotBuildError, match="(a|b|path|source)"):
-        build(a, b, roots=("a", "b"))
+    conflicting = b.model_copy(update={"tbox": source(a.tbox.path, b.tbox.content)})
+    before = (a.model_dump_json(), conflicting.model_dump_json())
+    with pytest.raises(SnapshotBuildError):
+        build(a, conflicting, roots=("a", "b"))
+    assert (a.model_dump_json(), conflicting.model_dump_json()) == before
+    assert len(build(a, b, roots=("a", "b")).manifest.modules) == 2
 
 
 def test_expected_git_blob_must_match_exact_content():
@@ -131,8 +134,11 @@ def test_expected_git_blob_must_match_exact_content():
     wrong = a.model_copy(update={"tbox": a.tbox.model_copy(update={
         "expected_blob_sha": "0" * 40,
     })})
-    with pytest.raises(SnapshotBuildError, match="(blob|sha|a)"):
+    before = wrong.model_dump_json()
+    with pytest.raises(SnapshotBuildError):
         build(wrong)
+    assert wrong.model_dump_json() == before
+    assert build(a).manifest.modules[0].tbox.sha256 == hashlib.sha256(a.tbox.content).hexdigest()
 
 
 def test_cycle_terminates_and_multiple_explicit_roots_are_included():
@@ -148,32 +154,51 @@ def test_cycle_terminates_and_multiple_explicit_roots_are_included():
 
 @pytest.mark.parametrize("mapping", [None, {"https://example.org/alias": "https://example.org/missing"}])
 def test_unresolved_import_names_importing_module_and_requested_iri(mapping):
+    module_id = "requesting-module"
     a_iri = "https://example.org/a"
-    a = module("a", a_iri, f"<{a_iri}> owl:imports <https://example.org/alias> .\n".encode())
-    with pytest.raises(SnapshotBuildError) as exc:
-        build(a, import_map=mapping)
-    assert "a" in str(exc.value)
-    assert "https://example.org/alias" in str(exc.value)
+    requested_iri = "https://example.org/alias"
+    a = module(module_id, a_iri, f"<{a_iri}> owl:imports <{requested_iri}> .\n".encode())
+    before = a.model_dump_json()
+    with pytest.raises(SnapshotBuildError) as failure:
+        build(a, roots=(module_id,), import_map=mapping)
+    assert module_id in failure.value.args[0]
+    assert requested_iri in failure.value.args[0]
+    assert a.model_dump_json() == before
+    resolved = build(a, module("b", "https://example.org/b"), roots=(module_id,),
+                     import_map={requested_iri: "https://example.org/b"})
+    assert resolved.manifest.import_edges[0].module_id == module_id
+    assert resolved.manifest.import_edges[0].imported_iri == requested_iri
+    assert resolved.manifest.import_edges[0].target_module_id == "b"
 
 
 def test_conflicting_ontology_iri_fails_even_if_module_ids_differ():
-    with pytest.raises(SnapshotBuildError, match="https://example.org/shared"):
-        build(module("a", "https://example.org/shared"),
-              module("b", "https://example.org/shared"), roots=("a", "b"))
+    a = module("a", "https://example.org/shared")
+    b = module("b", "https://example.org/shared")
+    before = (a.model_dump_json(), b.model_dump_json())
+    with pytest.raises(SnapshotBuildError):
+        build(a, b, roots=("a", "b"))
+    assert (a.model_dump_json(), b.model_dump_json()) == before
+    assert len(build(a, module("b", "https://example.org/b"), roots=("a", "b")).manifest.modules) == 2
 
 
 def test_alias_cannot_override_a_configured_canonical_iri():
     a_iri, b_iri = "https://example.org/a", "https://example.org/b"
     a = module("a", a_iri, f"<{a_iri}> owl:imports <{b_iri}> .\n".encode())
     b = module("b", b_iri)
-    with pytest.raises(SnapshotBuildError, match="(Ambiguous|ambiguous|mapping)"):
-        build(a, b, import_map={b_iri: a_iri})
+    mapping = {b_iri: a_iri}
+    with pytest.raises(SnapshotBuildError):
+        build(a, b, import_map=mapping)
+    assert mapping == {b_iri: a_iri}
+    assert build(a, b).manifest.import_edges[0].target_ontology_iri == b_iri
 
 
 def test_invalid_literal_import_is_an_error_not_a_silent_omission():
     a = module("a", "https://example.org/a", b'<https://example.org/a> owl:imports "not an IRI" .\n')
-    with pytest.raises(SnapshotBuildError, match="(a|import)"):
+    before = a.tbox.content
+    with pytest.raises(SnapshotBuildError):
         build(a)
+    assert a.tbox.content == before
+    assert build(module("a", "https://example.org/a")).manifest.import_edges == ()
 
 
 def test_owl_imports_must_belong_to_the_configured_ontology():
@@ -182,8 +207,13 @@ def test_owl_imports_must_belong_to_the_configured_ontology():
         b"<https://example.org/SomeClass> owl:imports <https://example.org/b> .\n",
     )
     b = module("b", "https://example.org/b")
-    with pytest.raises(SnapshotBuildError, match="SomeClass"):
+    before = a.tbox.content
+    with pytest.raises(SnapshotBuildError):
         build(a, b)
+    assert a.tbox.content == before
+    repaired = module("a", "https://example.org/a",
+                      b"<https://example.org/a> owl:imports <https://example.org/b> .\n")
+    assert build(repaired, b).manifest.import_edges[0].target_module_id == "b"
 
 
 def test_undeclared_tbox_is_recorded_without_claiming_semantic_validation():
@@ -245,8 +275,10 @@ def test_explicit_declarations_preserve_headers_and_follow_all_their_imports():
     original = module("a", iri, (
         f"<{second}> a owl:Ontology; owl:imports <{imported}> .\n"
     ).encode())
-    with pytest.raises(SnapshotBuildError, match="declares ontology"):
+    before = original.tbox.content
+    with pytest.raises(SnapshotBuildError):
         build(original, module("b", imported))
+    assert original.tbox.content == before
     configured = ModuleSource.model_validate({
         **original.model_dump(), "ontology_declarations": (second, iri),
     })
@@ -255,12 +287,17 @@ def test_explicit_declarations_preserve_headers_and_follow_all_their_imports():
     assert (URIRef(second), RDF.type, OWL.Ontology) in result.graph
     assert result.manifest.import_edges[0].target_module_id == "b"
     assert configured.tbox.content == original.tbox.content
-    with pytest.raises(SnapshotBuildError, match="no configured"):
+    configured_before = configured.model_dump_json()
+    with pytest.raises(SnapshotBuildError):
         build(configured)
+    assert configured.model_dump_json() == configured_before
     unexpected = configured.model_copy(update={"tbox": source("src/ontology/a.ttl",
         configured.tbox.content + b"<https://example.org/third> a owl:Ontology .")})
-    with pytest.raises(SnapshotBuildError, match="declares ontology"):
+    unexpected_before = unexpected.model_dump_json()
+    with pytest.raises(SnapshotBuildError):
         build(unexpected, module("b", imported))
+    assert unexpected.model_dump_json() == unexpected_before
+    assert build(configured, module("b", imported)).closure_sha256 == result.closure_sha256
 
 
 @pytest.mark.parametrize("declarations", [(), ("https://example.org/other",),

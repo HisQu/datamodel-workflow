@@ -13,15 +13,13 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from ..auth import get_authorized_user
 from ..corpus.config import CorpusPolicy
-from ..corpus.models import CorpusReadAccessDenied
-from ..errors import InvalidRequest, ResourceNotFound
 from ..generation.context import AnnotationDraft, CompletionSelection, WorkflowContextChoice
 from ..generation.prompts import PersonalPromptChoice
 from ..text_references import ReferenceId
 from ..threads.models import ModellingDraftRef, ThreadScope
 from ..threads.acceptance.service import AcceptedRevisionConflict
 from ..threads.repository import ThreadConflict, ThreadRevisionConflict
-from .error_contracts import invalid_request, server_failure as _server_failure
+from .error_contracts import domain_errors
 from .thread_responses import public_thread as public_thread
 
 
@@ -144,34 +142,23 @@ class CopyDraft(RequestModel):
 
 @contextmanager
 def thread_errors() -> Iterator[None]:
-    try:
-        yield
-    except AcceptedRevisionConflict as error:
-        raise HTTPException(409, detail={
-            "code": "accepted_revision_conflict",
-            "message": "Accepted example changed; refresh its revision and retry.",
-            "current": {"kind": "accepted_slot", **error.state.model_dump(mode="json")},
-        }) from None
-    except ThreadConflict as error:
+    with domain_errors():
         try:
-            current = jsonable_encoder(public_thread(error.current))
-        except Exception as projection_error:
-            raise _server_failure(projection_error) from None
-        raise HTTPException(
-            409,
-            detail={
-                "code": "stale_revision" if isinstance(error, ThreadRevisionConflict) else "state_conflict",
-                "message": "Thread state changed; refresh and retry.",
-                "current": current,
-            },
-        ) from None
-    except ResourceNotFound:
-        raise HTTPException(404, detail={"code": "not_found", "message": "Requested resource was not found."}) from None
-    except CorpusReadAccessDenied:
-        raise HTTPException(403, detail={"code": "corpus_read_denied", "message": "Corpus read access denied."}) from None
-    except InvalidRequest as error:
-        raise invalid_request(error) from None
-    except HTTPException:
-        raise
-    except Exception as error:
-        raise _server_failure(error) from None
+            yield
+        except AcceptedRevisionConflict as error:
+            raise HTTPException(409, detail={
+                "code": "accepted_revision_conflict",
+                "message": "Accepted example changed; refresh its revision and retry.",
+                "current": {"kind": "accepted_slot", **error.state.model_dump(mode="json")},
+            }) from None
+        except ThreadConflict as error:
+            with domain_errors():
+                current = jsonable_encoder(public_thread(error.current))
+            raise HTTPException(
+                409,
+                detail={
+                    "code": "stale_revision" if isinstance(error, ThreadRevisionConflict) else "state_conflict",
+                    "message": "Thread state changed; refresh and retry.",
+                    "current": current,
+                },
+            ) from None

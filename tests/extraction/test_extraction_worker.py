@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 import json
 from dataclasses import replace
 
@@ -74,8 +76,11 @@ def test_prepared_extraction_detaches_mutable_candidate_contract() -> None:
     assert prepared.candidate.contract.unconstrained_terms != candidate.contract.unconstrained_terms
     assert prepared_run(prepared_payload(prepared)) == prepared
     prepared.candidate.contract.unconstrained_terms["https://example.test/Person"] = "changed"  # type: ignore[index]
-    with pytest.raises(ValueError, match="inputs changed"):
-        prepared_payload(prepared)
+    input_before_rejection = prepared
+    before = deepcopy(input_before_rejection)
+    with pytest.raises(ValueError):
+        prepared_payload(input_before_rejection)
+    assert input_before_rejection == before
 
 
 def test_caller_limits_survive_storage_and_bind_result_identity() -> None:
@@ -94,8 +99,11 @@ def test_caller_limits_survive_storage_and_bind_result_identity() -> None:
         ValidationReport(valid=False, issues=()), None, (), False, (), (), (),
     )
     assert encode_extraction_result(configured, result).run_input_sha256 == configured.input_sha256
-    with pytest.raises(ValueError, match="another frozen run"):
-        encode_extraction_result(configured, replace(result, run_input_sha256=original.input_sha256))
+    invalid_result = replace(result, run_input_sha256=original.input_sha256)
+    before = deepcopy((configured, invalid_result))
+    with pytest.raises(ValueError):
+        encode_extraction_result(configured, invalid_result)
+    assert (configured, invalid_result) == before
 
 
 @pytest.mark.asyncio

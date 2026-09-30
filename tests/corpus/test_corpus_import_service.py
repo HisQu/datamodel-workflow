@@ -78,20 +78,22 @@ async def test_review_rows_reach_conflict_after_first_hundred_and_fence_stale_cu
         ("d100", "conflict"), ("d101", "added"),
     ]
     assert later["next_after"] is None
-    with pytest.raises(ResourceNotFound):
+    with pytest.raises(ResourceNotFound) as failure:
         await imports.rows(
             scope, "other", preview["import_id"],
             expected_preview_sha256=preview["preview_sha256"], after_id=None,
         )
+    assert failure.value.code == "not_found"
     await repository.save(
         scope, "unrelated", sections=("edit",), expected_revision=None,
         operation_id="edit", author_id="editor", reason="new",
     )
-    with pytest.raises(SourceConflict, match="stale"):
+    with pytest.raises(SourceConflict) as failure:
         await imports.rows(
             scope, "owner", preview["import_id"],
             expected_preview_sha256=preview["preview_sha256"], after_id="d099",
         )
+    assert failure.value.current is None and failure.value.candidate is None
 
 
 @pytest.mark.integration
@@ -190,6 +192,7 @@ async def test_initial_review_page_merges_early_absence_before_present_rows(disp
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_pointer_switch_rolls_back_with_receipt_failure(disposable_mongo, monkeypatch):
+    injected_failure = RuntimeError("receipt insertion interrupted")
     repository = CorpusRepository(disposable_mongo)
     imports = ImportService(repository, ImportLimits())
     await imports.ensure_indexes()
@@ -200,12 +203,13 @@ async def test_pointer_switch_rolls_back_with_receipt_failure(disposable_mongo, 
     version = await repository.visibility_version(scope)
 
     async def fail_receipt(*args, **kwargs):
-        raise RuntimeError("receipt insertion interrupted")
+        raise injected_failure
 
     monkeypatch.setattr(imports.receipts, "insert_one", fail_receipt)
-    with pytest.raises(RuntimeError, match="receipt insertion interrupted"):
+    with pytest.raises(RuntimeError) as failure:
         await imports.activate(scope, "owner", changed["import_id"],
                                changed["preview_sha256"])
+    assert failure.value is injected_failure
     assert (await repository.current(scope, "a")).text == "A"
     assert await repository.visibility_version(scope) == version
 
@@ -261,8 +265,9 @@ async def test_staged_import_is_private_inert_and_exact(disposable_mongo):
     record = await service.record(scope, "owner", preview["import_id"], "a")
     assert record["proposed"]["sections"] == ["A\r\nÄ"]
     assert record["current"] is None
-    with pytest.raises(ResourceNotFound):
+    with pytest.raises(ResourceNotFound) as failure:
         await service.preview(scope, "other", preview["import_id"])
+    assert failure.value.code == "not_found"
     manifest = await service.manifests.find_one({"_id": preview["import_id"]})
     assert manifest["original_bytes"] == _input([
         {"id": "a", "text": "A\r\nÄ"}, {"id": "b", "text": "B"},
@@ -326,9 +331,10 @@ async def test_stale_review_and_unrelated_manual_id_do_not_activate(disposable_m
     staged = await _stage(service, scope, "next", [{"id": "b", "text": "upstream"}])
     await repository.save(scope, "b", sections=("local",), expected_revision=None,
                           operation_id="local-b", author_id="editor", reason="new")
-    with pytest.raises(SourceConflict, match="stale"):
+    with pytest.raises(SourceConflict) as failure:
         await service.activate(scope, "owner", staged["import_id"],
                                staged["preview_sha256"])
+    assert failure.value.current is None and failure.value.candidate is None
     assert (await repository.current(scope, "b")).text == "local"
 
 
@@ -416,8 +422,9 @@ async def test_resume_frozen_live_request_and_listing_cursor(disposable_mongo):
     preview = await _stage_page(service, scope, "page", [{"id": "a", "text": "A"}], "a" * 64)
     resumed = await service.resume(scope, "owner", "page", "a" * 64)
     assert resumed is not None and resumed["import_id"] == preview["import_id"]
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await service.resume(scope, "owner", "page", "b" * 64)
+    assert failure.value.code == "invalid_request"
     await repository.save(scope, "z", sections=("Z",), expected_revision=None,
                           operation_id="z", author_id="editor", reason="new")
     await repository.save(scope, "b", sections=("B",), expected_revision=None,
@@ -433,6 +440,7 @@ async def test_resume_frozen_live_request_and_listing_cursor(disposable_mongo):
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_lost_activation_response_replays_receipt_after_edit(disposable_mongo, monkeypatch):
+    injected_failure = ConnectionError("simulated lost HTTP response after commit")
     repository = CorpusRepository(disposable_mongo)
     service = ImportService(repository, ImportLimits())
     await service.ensure_indexes()
@@ -442,11 +450,12 @@ async def test_lost_activation_response_replays_receipt_after_edit(disposable_mo
 
     async def lost_response(*args, **kwargs):
         monkeypatch.setattr(service, "preview", preview)
-        raise ConnectionError("simulated lost HTTP response after commit")
+        raise injected_failure
 
     monkeypatch.setattr(service, "preview", lost_response)
-    with pytest.raises(ConnectionError, match="lost HTTP response"):
+    with pytest.raises(ConnectionError) as failure:
         await service.activate(scope, "owner", staged["import_id"], staged["preview_sha256"])
+    assert failure.value is injected_failure
     original = (await repository.current(scope, "a")).document.revision
     edit = await repository.save(scope, "a", sections=("local",), expected_revision=original,
                                  operation_id="local", author_id="editor", reason="fix")
@@ -547,15 +556,17 @@ async def test_metadata_recipe_refresh_reuses_exact_text_revision(disposable_mon
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-@pytest.mark.parametrize("invalid_phase, error_type, message", [
-    ("bytes", InvalidRequest, "original bytes"),
-    ("integrity", IntegrityViolation, "does not match original bytes"),
-    ("source", InvalidRequest, "unsupported fields"),
-    ("rights", InvalidRequest, "rights metadata is invalid"),
-    ("records", InvalidRequest, "duplicate document IDs"),
+@pytest.mark.parametrize("invalid_phase, error_type, code, reached", [
+    ("bytes", InvalidRequest, "invalid_request", ("_validate_import_bytes",)),
+    ("integrity", IntegrityViolation, "integrity_violation", ("_validate_import_bytes",)),
+    ("source", InvalidRequest, "invalid_request", ("_validate_import_bytes", "_validate_source_details")),
+    ("rights", InvalidRequest, "invalid_request", ("_validate_import_bytes", "_validate_source_details")),
+    ("records", InvalidRequest, "invalid_request", (
+        "_validate_import_bytes", "_validate_source_details", "_validate_import_records",
+    )),
 ])
 async def test_stage_rejects_invalid_phases_in_order_before_writing(
-    disposable_mongo, invalid_phase, error_type, message,
+    disposable_mongo, monkeypatch, invalid_phase, error_type, code, reached,
 ):
     repository = CorpusRepository(disposable_mongo)
     imports = ImportService(repository, ImportLimits())
@@ -574,11 +585,23 @@ async def test_stage_rejects_invalid_phases_in_order_before_writing(
         parsed = replace(parsed, source_sha256="0" * 64)
     elif invalid_phase == "rights":
         rights = {"unsupported": "invalid"}
-    with pytest.raises(error_type, match=message):
+    phases = []
+
+    def observed(name, validate):
+        def checked(*args):
+            phases.append(name)
+            return validate(*args)
+        return checked
+
+    for name in ("_validate_import_bytes", "_validate_source_details", "_validate_import_records"):
+        monkeypatch.setattr(imports, name, observed(name, getattr(imports, name)))
+    with pytest.raises(error_type) as failure:
         await imports.stage(
             scope=scope, owner_id="owner", operation_id="invalid",
             source=source, raw=raw, recipe=recipe, parsed=parsed, rights=rights,
         )
+    assert failure.value.code == code
+    assert tuple(phases) == reached
     assert await imports.manifests.count_documents({}) == 0
     assert await repository.revisions.count_documents({}) == 0
     assert await repository.heads.count_documents({}) == 0

@@ -73,45 +73,9 @@ def parse_and_validate_decisions(
 
         # merge also requires an existing target entity that is type-compatible with source
         elif operation_name == "merge":
-            target_iri = str(raw_decision.get("target_iri") or "").strip()
-            target = target_by_iri.get(target_iri)
-            if target is None:
-                raise MergeReviewError(f"Unknown merge target IRI: {target_iri}")
-            source = source_by_iri[source_iri]
-            if not are_compatible_types(source.entity_type, target.entity_type):
-                raise MergeReviewError(
-                    f"Incompatible merge entity types: {source.entity_type.value} -> "
-                    f"{target.entity_type.value}."
-                )
-            # validate fields and create a decision for this operation
-            raw_fields = raw_decision.get("fields", {})
-            if not isinstance(raw_fields, dict):
-                raise MergeReviewError("Merge decisions require a fields object.")
-            comparison = planner.compare_merge_fields(
-                source_iri=source_iri,
-                target_iri=target_iri,
+            operation, decision_json = _parse_merge_decision(
+                raw_decision, source_by_iri[source_iri], target_by_iri, planner,
             )
-            field_actions = _parse_merge_field_decisions(
-                raw_fields,
-                same_fields=comparison.same_fields,
-                different_fields=comparison.different_fields,
-            )
-            try:
-                operation = MergeEntityOperation(
-                    source_iri=source_iri,
-                    target_iri=target_iri,
-                    field_actions=field_actions,
-                )
-            except ValueError as exc:
-                raise MergeReviewError(str(exc)) from exc
-            decision_json = {
-                "operation": "merge",
-                "source_iri": source_iri,
-                "target_iri": target_iri,
-                "fields": {
-                    field.predicate_iri: field.action.value for field in field_actions
-                },
-            }
         else:
             raise MergeReviewError(
                 f"Unsupported operation {operation_name!r}; expected add, merge, or reject."
@@ -132,6 +96,55 @@ def parse_and_validate_decisions(
     normalized.sort(key=lambda item: item["source_iri"])
     parsed.sort(key=lambda decision: decision.operation.source_iri)
     return tuple(parsed), normalized
+
+
+def _parse_merge_decision(
+    raw_decision: dict[str, Any],
+    source: EntityRecord,
+    targets: dict[str, EntityRecord],
+    planner: PatchPlanner,
+) -> tuple[MergeEntityOperation, dict[str, Any]]:
+    """Validate the selected target and field actions for one merge operation."""
+    source_iri = source.iri
+    target_iri = str(raw_decision.get("target_iri") or "").strip()
+    target = targets.get(target_iri)
+    if target is None:
+        raise MergeReviewError(f"Unknown merge target IRI: {target_iri}")
+    if not are_compatible_types(source.entity_type, target.entity_type):
+        raise MergeReviewError(
+            f"Incompatible merge entity types: {source.entity_type.value} -> "
+            f"{target.entity_type.value}."
+        )
+    # validate fields and create a decision for this operation
+    raw_fields = raw_decision.get("fields", {})
+    if not isinstance(raw_fields, dict):
+        raise MergeReviewError("Merge decisions require a fields object.")
+    comparison = planner.compare_merge_fields(
+        source_iri=source_iri,
+        target_iri=target_iri,
+    )
+    field_actions = _parse_merge_field_decisions(
+        raw_fields,
+        same_fields=comparison.same_fields,
+        different_fields=comparison.different_fields,
+    )
+    try:
+        operation = MergeEntityOperation(
+            source_iri=source_iri,
+            target_iri=target_iri,
+            field_actions=field_actions,
+        )
+    except ValueError as exc:
+        raise MergeReviewError(str(exc)) from exc
+    decision_json = {
+        "operation": "merge",
+        "source_iri": source_iri,
+        "target_iri": target_iri,
+        "fields": {
+            field.predicate_iri: field.action.value for field in field_actions
+        },
+    }
+    return operation, decision_json
 
 
 def _review_entities(

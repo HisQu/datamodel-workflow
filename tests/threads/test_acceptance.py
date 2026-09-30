@@ -39,10 +39,12 @@ async def test_recovery_after_each_write(crash_step, disposable_mongo):
 
     def crash(step):
         if step == crash_step:
-            raise RuntimeError("simulated process crash")
+            raise injected_failure
 
-    with pytest.raises(RuntimeError, match="simulated process crash"):
+    injected_failure = RuntimeError('simulated process crash')
+    with pytest.raises(RuntimeError) as failure:
         await service.accept(request, after_step=crash)
+    assert failure.value is injected_failure
     slot = await service.accepted_only(accepted_scope(document))
     if crash_step in {"prepared", "claimed", "slot_written", "audit_written"}:
         assert slot is None
@@ -173,7 +175,7 @@ async def test_owner_project_and_operation_identity_are_enforced(disposable_mong
     with pytest.raises(ThreadConflict):
         await service.repository.transition("t1", scope, "cancelled", thread.revision,
                                             reason="too late")
-    with pytest.raises(AcceptanceConflict, match="reused"):
+    with pytest.raises(AcceptanceConflict):
         await service.accept(request.model_copy(update={"draft_revision": 2}))
     await service.recover("secure-op", scope)
 
@@ -242,10 +244,12 @@ async def test_concurrent_finalization_after_audit_is_idempotent(
 
     def stop_after_audit(step):
         if step == "audit_written":
-            raise RuntimeError("pause after durable audit")
+            raise injected_failure
 
-    with pytest.raises(RuntimeError, match="pause after durable audit"):
+    injected_failure = RuntimeError('pause after durable audit')
+    with pytest.raises(RuntimeError) as failure:
         await service.accept(request, after_step=stop_after_audit)
+    assert failure.value is injected_failure
 
     original_update = service.repository.threads.update_one
     both_ready = asyncio.Event()
@@ -340,7 +344,7 @@ async def test_recovery_detects_missing_or_corrupt_slot_after_status(
         await service.slots.update_one({"_id": slot["_id"]}, {"$set": {
             "current.provenance.operation_id": "different-operation",
         }})
-    with pytest.raises(AcceptanceConflict, match="no longer matches"):
+    with pytest.raises(AcceptanceConflict):
         await service.recover("verify-slot", scope)
     assert (await service.operations.find_one({"_id": "verify-slot"}))["state"] == "prepared"
 

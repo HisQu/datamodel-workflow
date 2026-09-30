@@ -4,6 +4,7 @@ import json
 from dataclasses import replace
 
 import pytest
+from pydantic import ValidationError
 
 from datamodel_workflow.validation.catalogue import (
     encode_cq_catalogue,
@@ -35,8 +36,13 @@ def test_catalogue_round_trip_and_changed_expectation() -> None:
     b'{"schema_version":1,"module_id":"other","cqs":[]}',
 ])
 def test_catalogue_rejects_invalid_envelope(content: bytes) -> None:
-    with pytest.raises(ValueError, match="invalid pinned CQ catalogue"):
+    valid = b'{"schema_version":1,"module_id":"core","cqs":[]}'
+    assert parse_cq_catalogue(valid, "core") == ()
+    assert content != valid
+    with pytest.raises(ValueError) as rejected:
         parse_cq_catalogue(content, "core")
+    assert isinstance(rejected.value.__cause__, ValueError)
+    assert parse_cq_catalogue(valid, "core") == ()
 
 
 @pytest.mark.parametrize(("field", "value"), [
@@ -49,8 +55,13 @@ def test_catalogue_rejects_malformed_question_rows(field: str, value: object) ->
     question = CompetencyQuestion("q1", "Present?", "reviewer", "r1", "core", "document")
     payload = json.loads(encode_cq_catalogue("core", (question,), "core-cqs.json").content)
     payload["cqs"][0][field] = value
-    with pytest.raises(ValueError, match="invalid pinned CQ catalogue"):
+    with pytest.raises(ValueError) as rejected:
         parse_cq_catalogue(json.dumps(payload).encode("utf-8"), "core")
+    cause = rejected.value.__cause__
+    assert isinstance(cause, ValidationError)
+    expected_type = {"ordered": "bool_type", "scope": "literal_error", "cq_id": "string_type", "unknown": "unexpected_keyword_argument"}[field]
+    assert [(error["type"], error["loc"]) for error in cause.errors()] == [(expected_type, (0, field))]
+    assert question.ordered is False
 
 
 @pytest.mark.parametrize("field,value", [

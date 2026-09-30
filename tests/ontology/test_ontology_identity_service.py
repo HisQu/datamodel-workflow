@@ -3,6 +3,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
+from unittest.mock import Mock
 
 from datamodel_workflow.services import ontology_identity
 
@@ -13,17 +14,17 @@ async def test_resolve_tag_ontology_identity_rejects_empty_ttl(monkeypatch):
         branch_slug="feature_foo",
         github_branch="feature/foo",
     )
-    monkeypatch.setattr(
-        ontology_identity,
-        "_get_file_from_ref",
-        lambda *args, **kwargs: ("   ", "a" * 40, "b" * 40),
-    )
+    fetched = Mock(return_value=("   ", "a" * 40, "b" * 40))
+    monkeypatch.setattr(ontology_identity, "_get_file_from_ref", fetched)
 
-    with pytest.raises(ValueError, match="Resolved ontology content is empty"):
+    with pytest.raises(ValueError):
         await ontology_identity.resolve_tag_ontology_identity(
             ontology_version="1.2.3",
             branch_context=branch_context,
         )
+    assert fetched.call_count == 1
+    assert fetched.call_args.kwargs["ref_name"] == "feature_foo_v1.2.3"
+    assert not fetched.return_value[0].strip()
 
 
 @pytest.mark.asyncio

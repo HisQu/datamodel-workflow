@@ -5,7 +5,9 @@ import ntpath
 from pathlib import Path, PureWindowsPath
 
 import pytest
-from rdflib import Graph
+from rdflib import Graph, URIRef
+from rdflib.namespace import RDFS
+from rdflib.plugins.parsers.notation3 import BadSyntax
 
 from ontology_merging.decision_io import load_decisions
 from ontology_merging.model import EntityType
@@ -49,14 +51,17 @@ def test_artifact_paths_across_windows_drives(monkeypatch):
         PureWindowsPath(r"C:\temp\decisions.json")
     ) == r"C:\temp\decisions.json"
 
+    failure = ValueError("unrelated path error")
+
     def invalid_relpath(path):
-        raise ValueError("unrelated path error")
+        raise failure
 
     monkeypatch.setattr(ontology_merge_review, "relpath", invalid_relpath)
-    with pytest.raises(ValueError, match="unrelated path error"):
+    with pytest.raises(ValueError) as rejected:
         ontology_merge_review._artifact_path(
             PureWindowsPath(r"D:\checkout\debug_output\decisions.json")
         )
+    assert rejected.value is failure
 
 
 def _target_context(ttl: str, version: str = "1.0.0") -> TargetOntologyContext:
@@ -312,28 +317,31 @@ def test_matching_filters_incompatible_entity_types():
 
 
 def test_malformed_turtle_is_rejected():
-    with pytest.raises(MergeReviewError, match="Invalid Turtle in generated TBox"):
+    with pytest.raises(MergeReviewError) as rejected:
         build_merge_review(
             regest_id="x",
             version="1",
             target_ontology_version="1.0.0",
-            generated_data={"tbox": "@prefix : <http://example.org/> . :Bad a"},
+            generated_data={"tbox": "@prefix : <http://example.org/> . :Bad a ."},
             target_context=_target_context(":Target a owl:Class ."),
         )
+    assert isinstance(rejected.value.__cause__, BadSyntax)
 
 
 def test_generated_tbox_validation_accepts_valid_turtle_and_rejects_invalid():
     validate_generated_tbox(PREFIXES + ':Source a owl:Class ; rdfs:label "Source"@en .')
 
-    with pytest.raises(MergeReviewError, match="Invalid Turtle in generated TBox"):
-        validate_generated_tbox("@prefix : <http://example.org/> . :Source a")
+    with pytest.raises(MergeReviewError) as rejected:
+        validate_generated_tbox("@prefix : <http://example.org/> . :Source a .")
+    assert isinstance(rejected.value.__cause__, BadSyntax)
 
 
 def test_generated_abox_validation_accepts_valid_turtle_and_rejects_invalid():
     validate_generated_abox(PREFIXES + ":instance a :Source .")
 
-    with pytest.raises(MergeReviewError, match="Invalid Turtle in generated ABox"):
-        validate_generated_abox("@prefix : <http://example.org/> . :instance a :Source")
+    with pytest.raises(MergeReviewError) as rejected:
+        validate_generated_abox("@prefix : <http://example.org/> . :instance a .")
+    assert isinstance(rejected.value.__cause__, BadSyntax)
 
 
 def test_target_context_uses_selected_source_and_owns_its_graph():
@@ -358,11 +366,17 @@ def test_target_context_uses_selected_source_and_owns_its_graph():
 
 
 def test_target_context_loader_errors_propagate():
-    def failing_loader(_version: str) -> str:
-        raise RuntimeError("fetch failed")
+    failure = RuntimeError("fetch failed")
+    calls = []
 
-    with pytest.raises(RuntimeError, match="fetch failed"):
+    def failing_loader(version: str) -> str:
+        calls.append(version)
+        raise failure
+
+    with pytest.raises(RuntimeError) as rejected:
         get_target_ontology_context("3.0.0", content_loader=failing_loader)
+    assert rejected.value is failure
+    assert calls == ["3.0.0"]
 
 
 def test_debug_decisions_are_complete_validated_and_package_loadable(tmp_path):
@@ -431,7 +445,9 @@ def test_debug_decisions_are_complete_validated_and_package_loadable(tmp_path):
 
 
 def test_merge_validation_rejects_non_source_predicates(tmp_path):
-    with pytest.raises(MergeReviewError, match="not a merge field on the source"):
+    source = Graph().parse(data=PREFIXES + ':Source a owl:Class ; rdfs:label "Source"@en .', format="turtle")
+    assert not any(source.triples((URIRef("http://example.org/Source"), URIRef("http://www.w3.org/2004/02/skos/core#definition"), None)))
+    with pytest.raises(MergeReviewError):
         validate_and_write_debug_decisions(
             regest_id="x",
             version="1",
@@ -458,9 +474,14 @@ def test_merge_validation_rejects_non_source_predicates(tmp_path):
             output_dir=tmp_path,
         )
 
+    assert list(tmp_path.iterdir()) == []
 
 def test_merge_validation_requires_reject_for_identical_fields(tmp_path):
-    with pytest.raises(MergeReviewError, match="must use the reject action"):
+    source = Graph().parse(data=PREFIXES + ':Source a owl:Class ; rdfs:label "Shared"@en .', format="turtle")
+    target = _target_context(':Target a owl:Class ; rdfs:label "Shared"@en .')
+    assert set(source.objects(URIRef("http://example.org/Source"), RDFS.label)) == set(target.graph.objects(URIRef("http://example.org/Target"), RDFS.label))
+    before_target = set(target.graph)
+    with pytest.raises(MergeReviewError):
         validate_and_write_debug_decisions(
             regest_id="x",
             version="1",
@@ -477,12 +498,12 @@ def test_merge_validation_requires_reject_for_identical_fields(tmp_path):
             generated_tbox=(
                 PREFIXES + ':Source a owl:Class ; rdfs:label "Shared"@en .'
             ),
-            target_context=_target_context(
-                ':Target a owl:Class ; rdfs:label "Shared"@en .'
-            ),
+            target_context=target,
             output_dir=tmp_path,
         )
 
+    assert set(target.graph) == before_target
+    assert list(tmp_path.iterdir()) == []
 
 def test_merge_apply_returns_conflicts_without_writing_artifacts(tmp_path):
     snippet = (
@@ -634,16 +655,16 @@ def test_merge_apply_transforms_abox_from_patch_plan(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("decisions", "message"),
+    ("decisions", "case"),
     [
         (
             [
                 {"operation": "add", "source_iri": "http://example.org/Source"},
                 {"operation": "reject", "source_iri": "http://example.org/Source"},
             ],
-            "Duplicate primary decision",
+            "duplicate_source",
         ),
-        ([], "A primary decision is required"),
+        ([], "missing_source"),
         (
             [
                 {
@@ -655,12 +676,23 @@ def test_merge_apply_transforms_abox_from_patch_plan(tmp_path):
                     },
                 }
             ],
-            "Incompatible merge entity types",
+            "incompatible_types",
         ),
     ],
 )
-def test_debug_decision_validation_errors(decisions, message, tmp_path):
-    with pytest.raises(MergeReviewError, match=message):
+def test_debug_decision_validation_errors(decisions, case, tmp_path):
+    before = json.dumps(decisions, sort_keys=True)
+    target = _target_context(':PropertyTarget a owl:ObjectProperty ; rdfs:label "Property"@en .')
+    before_target = set(target.graph)
+    if case == "duplicate_source":
+        assert len(decisions) == 2 and decisions[0]["source_iri"] == decisions[1]["source_iri"]
+    elif case == "missing_source":
+        assert decisions == []
+    else:
+        assert case == "incompatible_types"
+        assert decisions[0]["operation"] == "merge"
+        assert next(iter(target.entities.entities)).entity_type is EntityType.OBJECT_PROPERTY
+    with pytest.raises(MergeReviewError):
         validate_and_write_debug_decisions(
             regest_id="x",
             version="1",
@@ -668,12 +700,13 @@ def test_debug_decision_validation_errors(decisions, message, tmp_path):
             generated_tbox=(
                 PREFIXES + ':Source a owl:Class ; rdfs:label "Source"@en .'
             ),
-            target_context=_target_context(
-                ':PropertyTarget a owl:ObjectProperty ; rdfs:label "Property"@en .'
-            ),
+            target_context=target,
             output_dir=tmp_path,
         )
 
+    assert json.dumps(decisions, sort_keys=True) == before
+    assert set(target.graph) == before_target
+    assert list(tmp_path.iterdir()) == []
 
 def test_extracted_source_type_remains_a_class():
     review = _review(

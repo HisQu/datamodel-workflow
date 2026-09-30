@@ -92,6 +92,64 @@ async def _receive_frame(socket: WebSocket, *, timeout: float,
     return data, byte_count
 
 
+async def _acknowledge_frame(
+    socket: WebSocket, runners: RunnerService, frame: dict[str, Any],
+    owner_id: str, device_id: str, session_id: str,
+) -> bool:
+    """Validate one inbound observation or outcome against its live session."""
+    if frame.get("type") == "heartbeat":
+        heartbeat = Heartbeat.model_validate(frame)
+        providers = [item.model_dump() for item in heartbeat.reported_providers]
+        if not await runners.dispatch.touch_session(owner_id, device_id, session_id, providers):
+            return False
+        await socket.send_json({"version": 1, "type": "heartbeat_ack"})
+        return True
+    if frame.get("type") == "result":
+        result = ResultFrame.model_validate(frame)
+        request_id = result.request_id
+        accepted, duplicate = await runners.dispatch.accept_result(
+            owner_id, device_id, session_id, request_id, result.response,
+        )
+    elif frame.get("type") == "failure":
+        failure = FailureFrame.model_validate(frame)
+        request_id = failure.request_id
+        accepted, duplicate = await runners.dispatch.accept_failure(
+            owner_id, device_id, session_id, request_id, failure.error_code,
+        )
+    else:
+        raise ValueError("unsupported runner frame")
+    await socket.send_json({"version": 1, "type": "result_ack", "request_id": request_id,
+                            "accepted": accepted, "duplicate": duplicate})
+    return True
+
+
+async def _serve_session(
+    socket: WebSocket, runners: RunnerService, owner_id: str, device_id: str, session_id: str,
+) -> None:
+    """Deliver work and observe outcomes while checking revocation between frames."""
+    policy = runners.policy
+    while True:
+        if not await runners.dispatch.session_active(owner_id, device_id, session_id):
+            await socket.close(code=1008)
+            return
+        cancelled = await runners.dispatch.next_cancel(device_id, session_id)
+        if cancelled is not None:
+            await socket.send_json({"version": 1, "type": "cancel", "request_id": cancelled})
+        delivery = await runners.dispatch.next_delivery(owner_id, device_id, session_id)
+        if delivery is not None:
+            await socket.send_json(delivery)
+        try:
+            frame, _ = await _receive_frame(
+                socket, timeout=policy.revocation_check_seconds,
+                max_bytes=policy.max_completion_frame_bytes,
+            )
+        except TimeoutError:
+            continue
+        if not await _acknowledge_frame(socket, runners, frame, owner_id, device_id, session_id):
+            await socket.close(code=1008)
+            return
+
+
 def create_runners_router(
     service_factory: Callable[[], Awaitable[RunnerService]],
 ) -> APIRouter:
@@ -157,50 +215,7 @@ def create_runners_router(
             await socket.send_json({"version": 1, "type": "connected", "device_id": device_id,
                                     "heartbeat_interval_seconds": policy.heartbeat_interval_seconds,
                                     "max_completion_frame_bytes": policy.max_completion_frame_bytes})
-            while True:
-                if not await runners.dispatch.session_active(owner_id, device_id, session_id):
-                    await socket.close(code=1008)
-                    return
-                cancelled = await runners.dispatch.next_cancel(device_id, session_id)
-                if cancelled is not None:
-                    await socket.send_json({"version": 1, "type": "cancel", "request_id": cancelled})
-                delivery = await runners.dispatch.next_delivery(owner_id, device_id, session_id)
-                if delivery is not None:
-                    await socket.send_json(delivery)
-                try:
-                    frame, _ = await _receive_frame(
-                        socket, timeout=policy.revocation_check_seconds,
-                        max_bytes=policy.max_completion_frame_bytes,
-                    )
-                except TimeoutError:
-                    continue
-                if frame.get("type") == "heartbeat":
-                    heartbeat = Heartbeat.model_validate(frame)
-                    providers = [item.model_dump() for item in heartbeat.reported_providers]
-                    if not await runners.dispatch.touch_session(
-                        owner_id, device_id, session_id, providers,
-                    ):
-                        await socket.close(code=1008)
-                        return
-                    await socket.send_json({"version": 1, "type": "heartbeat_ack"})
-                elif frame.get("type") == "result":
-                    result = ResultFrame.model_validate(frame)
-                    accepted, duplicate = await runners.dispatch.accept_result(
-                        owner_id, device_id, session_id, result.request_id, result.response,
-                    )
-                    await socket.send_json({"version": 1, "type": "result_ack",
-                                            "request_id": result.request_id,
-                                            "accepted": accepted, "duplicate": duplicate})
-                elif frame.get("type") == "failure":
-                    failure = FailureFrame.model_validate(frame)
-                    accepted, duplicate = await runners.dispatch.accept_failure(
-                        owner_id, device_id, session_id, failure.request_id, failure.error_code,
-                    )
-                    await socket.send_json({"version": 1, "type": "result_ack",
-                                            "request_id": failure.request_id,
-                                            "accepted": accepted, "duplicate": duplicate})
-                else:
-                    raise ValueError("unsupported runner frame")
+            await _serve_session(socket, runners, owner_id, device_id, session_id)
         except WebSocketDisconnect:
             return
         except (ValidationError, ValueError, json.JSONDecodeError, TimeoutError):

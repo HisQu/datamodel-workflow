@@ -35,14 +35,25 @@ deliveries, chiefly D2/D4/D6; they do not create another workpackage series.
 - [x] **Q1/Q2:** typed stored envelopes, explicit public response fields and classified errors pass privacy, corruption and worker/review regression checks. Unexpected failures are sanitized server errors.
 - [x] **P2/P3:** common symbolic provenance covers modelling, annotation, extraction, CQ decisions, source corrections and imports. Frozen recipes are plans; unknown historical actors/times stay unknown.
 - [x] **Q5/Q6:** the reported input, snapshot, prompt, reuse, execution, import and publication hotspots are below the complexity threshold; shared scope and limits rules have one owner.
+- [x] **Q6:** the ratchet checks router assembly and each endpoint separately; inline `noqa` cannot bypass it. Six reviewed catch allowances cover process, queue and HTTP failure boundaries, with no complexity/branch/statement allowances.
+- [x] **Q12:** all exception-regex assertions are replaced by codes, typed findings or state/identity checks. Positive controls reject unconditional-failure mutations; unused auth fakes are deleted.
 - [x] **Q13/S4:** one current status page and an ordered review guide with receipts and line accounting in [PR183](https://github.com/HisQu/datamodel-workflow/pull/183).
-- [ ] **Q6/Q12, retained maintenance debt:** 104 measured complexity/branch/catch allowances and 369 prose-matching exception assertions remain. The migrated shared error types have no prose-matching exception checks; broader test cleanup is unfinished. The ratchet rejects new or increased allowances.
+- [x] **P1/S1 tooling:** evaluation verifies the recorded workflow identity and frozen steps, including the source pin, rather than parsing the current recipe.
 
-Software checks pass: 1,317 offline tests, 317 disposable-Mongo tests, two live
-Fuseki/SHACL tests, 417 frontend tests and 19 local-provider client tests. Strict
-types cover all 263 application/script files; lint, API schema drift and frontend
-production build pass. A final auth follow-up passes after removing a deprecated
-UTC call. These checks establish software behaviour, not scientific acceptance.
+The last complete offline run passed 1,348 tests. The Mongo run found an intermittent
+Windows handle failure: the shared start/close race is reproduced and repaired;
+84 related checks and nine batch/access integration checks pass. Final whole-suite
+runs are in progress. Strict Windows/Linux types cover all 263 application/script
+files; lint, the ratchet and API schema drift pass. Earlier unchanged frontend
+checks passed 417 tests, lint, types and build; 19 local-client and two Fuseki/SHACL
+tests also passed. Software checks do not establish scientific acceptance.
+
+**Retained test choices (Q7/Q12):** tests are linted and behavior-checked, not all
+strictly typed. The evaluation-baseline checklist still tests diagnostic strings;
+replacing them with generic rejection would lose the reason being checked. I/O and
+concurrency tests retain patches where they establish a real boundary or race.
+Patch counts have grown with coverage; reducing that number alone is not an
+acceptance gate. This is not a claim of zero maintenance debt.
 
 ## Human and external review
 

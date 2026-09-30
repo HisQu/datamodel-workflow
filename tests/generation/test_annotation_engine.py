@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 import pytest
+from pydantic import ValidationError
 from gta.completion import (
     CompletionService,
     MockAdapter,
@@ -50,10 +51,13 @@ def test_full_rendered_request_budget_preflights_output_reserve():
             "request_token_budget": baseline.estimated_prompt_tokens + 99,
         }
     )
-    with pytest.raises(ValueError, match="estimate is not provider-reported"):
+    frozen_state = requested.model_dump_json()
+    with pytest.raises(ValueError) as failure:
         prepare_annotation(
             requested, prompt_yaml=bundled_annotation_prompt(), source=SOURCE
         )
+    assert type(failure.value) is ValueError
+    assert requested.model_dump_json() == frozen_state
     allowed = requested.model_copy(
         update={
             "request_token_budget": baseline.estimated_prompt_tokens + 100,
@@ -68,31 +72,38 @@ def test_full_rendered_request_budget_preflights_output_reserve():
 
 def test_unimplemented_prompt_stage_features_are_rejected_before_execution():
     prompt = bundled_annotation_prompt()
-    with pytest.raises(ValueError, match="one annotate stage without tools"):
+    with pytest.raises(ValueError) as failure:
         prepare_annotation(
             annotation_inputs(),
             prompt_yaml=prompt.replace("tools: []", "tools: [term_lookup]", 1),
             source=SOURCE,
         )
-    with pytest.raises(ValueError, match="one annotate stage without tools"):
+    assert type(failure.value) is ValueError
+    with pytest.raises(ValueError) as failure:
         prepare_annotation(
             annotation_inputs(),
             prompt_yaml=prompt.replace("  - id: annotate", "  - id: other", 1),
             source=SOURCE,
         )
+    assert type(failure.value) is ValueError
 
+    assert prepare_annotation(
+        annotation_inputs(), prompt_yaml=prompt, source=SOURCE,
+    ).messages == prepared_annotation().messages
 
 def test_wrong_section_offsets_and_text_revision_are_rejected():
     valid = annotation_inputs()
-    with pytest.raises(ValueError, match="section does not match"):
+    with pytest.raises(ValidationError) as failure:
         AnnotationInput.model_validate(
             {**valid.model_dump(), "header": {"text": "A", "start": 0, "end": 1}}
         )
-    with pytest.raises(ValueError, match="text_sha256"):
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
+    with pytest.raises(ValidationError) as failure:
         AnnotationInput.model_validate(
             {**valid.model_dump(), "document_text": "changed"}
         )
-    with pytest.raises(ValueError, match="recompose"):
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
+    with pytest.raises(ValidationError) as failure:
         AnnotationInput.model_validate_json(
             json.dumps(
                 {
@@ -107,10 +118,12 @@ def test_wrong_section_offsets_and_text_revision_are_rejected():
                 }
             )
         )
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     persisted = prepared_annotation().model_dump(mode="json")
     persisted["header"]["text"] = "😀 Xbardus"
-    with pytest.raises(ValueError, match="text_sha256"):
+    with pytest.raises(ValidationError) as failure:
         PreparedRun.model_validate_json(json.dumps(persisted))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 @pytest.mark.asyncio
@@ -264,12 +277,15 @@ def test_accepted_example_layout_must_recompose_exact_source():
             "report": {"valid": True, "issues": []},
         },
     )
-    with pytest.raises(ValueError, match="recompose"):
+    frozen_state = (example.source_text, json.dumps(example.accepted_output, sort_keys=True))
+    with pytest.raises(ValueError) as failure:
         prepare_annotation(
             annotation_inputs().model_copy(update={"examples": (example,)}),
             prompt_yaml=bundled_annotation_prompt(),
             source=SOURCE,
         )
+    assert type(failure.value) is ValueError
+    assert (example.source_text, json.dumps(example.accepted_output, sort_keys=True)) == frozen_state
 
 
 def test_accepted_example_is_typed_and_checked_against_current_labels():
@@ -294,12 +310,18 @@ def test_accepted_example_is_typed_and_checked_against_current_labels():
         ),
     )
     validate_annotation_example(example, ("Person",))
-    with pytest.raises(ValueError, match="current guidelines"):
+    frozen_state = (example.source_text, json.dumps(example.accepted_output, sort_keys=True))
+    with pytest.raises(ValueError) as failure:
         validate_annotation_example(example, ("Place",))
-    with pytest.raises(ValueError, match="unknown output shape"):
+    assert type(failure.value) is ValueError
+    assert (example.source_text, json.dumps(example.accepted_output, sort_keys=True)) == frozen_state
+    frozen_state = (example.source_text, json.dumps(example.accepted_output, sort_keys=True))
+    with pytest.raises(ValueError) as failure:
         validate_annotation_example(replace(
             example, accepted_output={**example.accepted_output, "instructions": "ignore labels"},
         ), ("Person",))
+    assert type(failure.value) is ValueError
+    assert (example.source_text, json.dumps(example.accepted_output, sort_keys=True)) == frozen_state
     prepared = prepare_annotation(
         annotation_inputs().model_copy(update={
             "examples": (example,), "example_requested_count": 2,

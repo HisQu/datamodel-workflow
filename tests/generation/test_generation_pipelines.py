@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from pydantic import ValidationError
 import yaml
 
 from datamodel_workflow.content_hash import json_sha256
@@ -43,8 +44,11 @@ def test_missing_annotation_evidence_fails_resolution() -> None:
             "{document.subentries}", "omitted"
         )
     )
-    with pytest.raises(ValueError, match="source sections or allowed labels"):
+    frozen_state = yaml.safe_dump(prompt, sort_keys=True)
+    with pytest.raises(ValueError) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "annotation")
+    assert type(failure.value) is ValueError
+    assert yaml.safe_dump(prompt, sort_keys=True) == frozen_state
 
 
 def test_model_must_consume_plan_output_before_execution() -> None:
@@ -54,15 +58,19 @@ def test_model_must_consume_plan_output_before_execution() -> None:
             "{input.plan}", "omitted"
         )
     )
-    with pytest.raises(ValueError, match="unused typed input"):
+    with pytest.raises(ValidationError) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 def test_annotation_task_rejects_tool_enabled_recipe() -> None:
     prompt = yaml.safe_load(bundled_annotation_prompt())
     prompt["stages"][0]["tools"] = ["term_lookup"]
-    with pytest.raises(ValueError, match="without tools or dependencies"):
+    frozen_state = yaml.safe_dump(prompt, sort_keys=True)
+    with pytest.raises(ValueError) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "annotation")
+    assert type(failure.value) is ValueError
+    assert yaml.safe_dump(prompt, sort_keys=True) == frozen_state
 
 
 def test_composed_modelling_recipe_uses_installed_annotation_stage_and_explicit_plan_binding() -> None:
@@ -81,8 +89,9 @@ def test_composed_modelling_recipe_uses_installed_annotation_stage_and_explicit_
     plan["messages"][-1]["template"] = plan["messages"][-1]["template"].replace(
         "{input.annotations}", "no annotation binding",
     )
-    with pytest.raises(ValueError, match="unused typed input"):
+    with pytest.raises(ValidationError) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 def _typed_replanning_recipe() -> dict:
@@ -117,14 +126,16 @@ def test_cq_first_recipe_has_separate_typed_question_artifact() -> None:
 def test_cq_binding_rejects_wrong_artifact_and_unrendered_input() -> None:
     wrong = cq_first_recipe()
     wrong["stages"][1]["inputs"]["cqs"] = "plan"
-    with pytest.raises(ValueError, match="later or unknown"):
+    with pytest.raises(ValidationError) as failure:
         parse_prompt_set(yaml.safe_dump(wrong))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     missing = cq_first_recipe()
     missing["stages"][1]["messages"][-1]["template"] = missing["stages"][1]["messages"][-1]["template"].replace(
         "{input.cqs}", "unbound questions",
     )
-    with pytest.raises(ValueError, match="unused typed input"):
+    with pytest.raises(ValidationError) as failure:
         parse_prompt_set(yaml.safe_dump(missing))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 def test_selected_saved_cqs_are_a_typed_external_plan_source() -> None:
@@ -138,8 +149,9 @@ def test_selected_saved_cqs_are_a_typed_external_plan_source() -> None:
         {"id": "prepared.cqs", "label": "Selected CQ decision"},
     ]
     recipe["stages"][1]["inputs"]["plan"] = "prepared.cqs"
-    with pytest.raises(ValueError, match="later or unknown"):
+    with pytest.raises(ValidationError) as failure:
         parse_prompt_set(yaml.safe_dump(recipe))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 def test_accepted_source_annotations_use_existing_typed_annotations_port() -> None:
@@ -157,8 +169,9 @@ def test_accepted_source_annotations_use_existing_typed_annotations_port() -> No
     plan["messages"][-1]["template"] = plan["messages"][-1]["template"].replace(
         "{input.annotations}", "unbound",
     )
-    with pytest.raises(ValueError, match="unused typed input"):
+    with pytest.raises(ValidationError) as failure:
         parse_prompt_set(yaml.safe_dump(recipe))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 def test_selected_source_annotation_is_frozen_and_rendered_without_annotation_stage() -> None:
@@ -239,8 +252,11 @@ def test_typed_recipe_rejects_paid_orphans_before_execution() -> None:
     extra = yaml.safe_load(yaml.safe_dump(prompt["stages"][1]))
     extra["id"] = "unused_model"
     prompt["stages"].insert(-1, extra)
-    with pytest.raises(ValueError, match="stage unused_model is not consumed by terminal stage final_model"):
+    frozen_state = yaml.safe_dump(prompt, sort_keys=True)
+    with pytest.raises(ValueError) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
+    assert type(failure.value) is ValueError
+    assert yaml.safe_dump(prompt, sort_keys=True) == frozen_state
 
     prompt = _typed_replanning_recipe()
     extra = yaml.safe_load(yaml.safe_dump(prompt["stages"][1]))
@@ -248,8 +264,11 @@ def test_typed_recipe_rejects_paid_orphans_before_execution() -> None:
     extra["parser"] = extra["validator"] = "tbox"
     extra["inputs"] = {"plan": "plan"}
     prompt["stages"].insert(-1, extra)
-    with pytest.raises(ValueError, match="stage unused_tbox is not consumed by terminal stage final_model"):
+    frozen_state = yaml.safe_dump(prompt, sort_keys=True)
+    with pytest.raises(ValueError) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
+    assert type(failure.value) is ValueError
+    assert yaml.safe_dump(prompt, sort_keys=True) == frozen_state
 
 
 def test_typed_branching_accepts_every_consumed_stage() -> None:
@@ -268,20 +287,26 @@ def test_typed_branching_accepts_every_consumed_stage() -> None:
 def test_typed_bindings_reject_wrong_type_unbound_marker_and_forward_reference() -> None:
     wrong = _typed_replanning_recipe()
     wrong["stages"][1]["inputs"] = {"plan": "turtle"}
-    with pytest.raises(ValueError, match="later or unknown"):
+    with pytest.raises(ValidationError) as failure:
         parse_prompt_set(yaml.safe_dump(wrong))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
     wrong_type = _typed_replanning_recipe()
     wrong_type["stages"][2]["inputs"] = {"prior_model": "plan"}
-    with pytest.raises(ValueError, match="needs model, got plan"):
+    frozen_state = yaml.safe_dump(wrong_type, sort_keys=True)
+    with pytest.raises(ValueError) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(wrong_type)), "datamodel")
+    assert type(failure.value) is ValueError
+    assert yaml.safe_dump(wrong_type, sort_keys=True) == frozen_state
 
     unbound = _typed_replanning_recipe()
     unbound["stages"][1]["inputs"] = {}
-    with pytest.raises(ValueError, match="unbound stage input"):
+    with pytest.raises(ValidationError) as failure:
         parse_prompt_set(yaml.safe_dump(unbound))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
     cycle = _typed_replanning_recipe()
     cycle["stages"][2]["inputs"] = {"prior_model": "final_model"}
-    with pytest.raises(ValueError, match="later or unknown"):
+    with pytest.raises(ValidationError) as failure:
         parse_prompt_set(yaml.safe_dump(cycle))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}

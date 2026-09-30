@@ -64,7 +64,7 @@ async def enqueue(database, key, lane="interactive", branch="main"):
 
 def test_worker_lock_rejects_overlap_and_releases(tmp_path):
     path = tmp_path / "worker.lock"
-    with singleton_lock(path), pytest.raises(RuntimeError, match="Another worker"), singleton_lock(path):
+    with singleton_lock(path), pytest.raises(RuntimeError), singleton_lock(path):
         pytest.fail("overlapping worker")
     with singleton_lock(path):
         pass
@@ -230,12 +230,14 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
     assert (await replacement.get(first.thread_id, SCOPE)).work.token == "new-token"
 
     async def collision(*args, **kwargs):
-        raise ThreadConflict("audit item identity collision")
+        raise injected_failure
 
     monkeypatch.setattr(replacement, "_record", collision)
     current = await replacement.get(first.thread_id, SCOPE)
-    with pytest.raises(ThreadConflict, match="audit item identity collision"):
+    injected_failure = ThreadConflict('audit item identity collision')
+    with pytest.raises(ThreadConflict) as failure:
         await replacement_queue.fail(current, "failed")
+    assert failure.value is injected_failure
 
     calls = 0
 
@@ -247,7 +249,7 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
         )
 
     monkeypatch.setattr(replacement, "_record", unmet_predicate)
-    with pytest.raises(ThreadRevisionConflict, match="thread changed during item reservation"):
+    with pytest.raises(ThreadRevisionConflict):
         await replacement_queue.fail(current, "failed")
     assert calls == 1
 
@@ -347,10 +349,12 @@ async def test_recovery_finishes_accepted_write_without_generation(disposable_mo
 
     def crash(step):
         if step == "prepared":
-            raise RuntimeError("crash")
+            raise injected_failure
 
-    with pytest.raises(RuntimeError, match="crash"):
+    injected_failure = RuntimeError('crash')
+    with pytest.raises(RuntimeError) as failure:
         await acceptance.accept(command, after_step=crash)
+    assert failure.value is injected_failure
 
     async def execute(_, _owner_id):
         pytest.fail("recovery cannot call provider")

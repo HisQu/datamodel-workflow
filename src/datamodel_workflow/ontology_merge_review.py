@@ -10,6 +10,7 @@ from pathlib import Path, PurePath
 from typing import Any, Callable, Iterable
 
 from rdflib import Graph
+from rdflib.exceptions import ParserError
 from rdflib.namespace import OWL, RDF, RDFS, SKOS, XSD
 
 from ontology_merging import transform_abox
@@ -440,12 +441,12 @@ def _parse_turtle(
         raise MergeReviewError(f"{label} is empty.")
     try:
         return Graph().parse(data=content, format="turtle")
-    except Exception as exc:
+    except (SyntaxError, ValueError, ParserError) as exc:
         repaired = _repair_missing_prefixes(content, base_graph=base_graph)
         if repaired != content:
             try:
                 return Graph().parse(data=repaired, format="turtle")
-            except Exception:
+            except (SyntaxError, ValueError, ParserError):
                 pass
         raise MergeReviewError(f"Invalid Turtle in {label}: {exc}") from exc
 

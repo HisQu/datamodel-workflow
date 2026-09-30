@@ -42,13 +42,15 @@ def _load_prompts_from_debug_output(regest_id: str, version: str) -> dict[str, s
     try:
         with open(debug_path, "r", encoding="utf-8") as debug_file:
             payload = json.load(debug_file)
+        if not isinstance(payload, dict):
+            return {}
         prompts = payload.get("prompts")
         if isinstance(prompts, dict):
             return {
                 "system": str(prompts.get("system") or ""),
                 "user": str(prompts.get("user") or ""),
             }
-    except Exception:
+    except (OSError, UnicodeError, json.JSONDecodeError):
         logger.warning("Could not read prompts from debug output '%s'.", debug_path)
     return {}
 

@@ -56,8 +56,9 @@ def test_shared_mongo_atomic_invalidation_integrity_and_historical_load(
     pinned = PinnedSource(repository=repo, commit_sha=commit, path=path, content=ttl)
     api.put_source(pinned)
     assert worker.get_source(repo, commit, path).content == ttl
-    with pytest.raises(SnapshotIntegrityError, match="Conflicting"):
+    with pytest.raises(SnapshotIntegrityError):
         worker.put_source(pinned.model_copy(update={"content": b"changed"}))
+    assert api.get_source(repo, commit, path).content == ttl
 
     manifest = build_snapshot(root_module_ids=("a",), modules=(
         ModuleSource(module_id="a", ontology_iri="https://example.org/a", tbox=pinned),

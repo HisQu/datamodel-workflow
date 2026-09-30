@@ -24,11 +24,12 @@ async def test_source_adapter_rejects_unpersistable_revision():
         async def read_current_many(self, document_ids):
             return {"entry": SourceRecord("entry", "r" * 201, ("text",))}
 
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         await load_current_documents(
             Source(), ["entry"], project_id="project", corpus_id="corpus",
             max_characters=100,
         )
+    assert failure.value.code == "integrity_violation"
 
 
 @pytest.mark.asyncio
@@ -37,8 +38,9 @@ async def test_source_selection_rejects_unpersistable_id_before_adapter_read():
         async def read_current_many(self, document_ids):
             pytest.fail("invalid selection must not reach the source adapter")
 
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await load_current_documents(
             Source(), ["entry" * 41], project_id="project", corpus_id="corpus",
             max_characters=100,
         )
+    assert failure.value.code == "invalid_request"

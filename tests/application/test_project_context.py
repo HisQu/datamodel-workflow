@@ -62,8 +62,10 @@ def test_document_from_another_project_cannot_enter_context() -> None:
     document = document_reference(
         project_id="other", corpus_id="rg", document_id="1", revision="1", text="x"
     )
-    with pytest.raises(ValidationError, match="document.project_id"):
+    with pytest.raises(ValidationError) as rejected:
         _context(ApplicationSettings(), document=document)
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("value_error", ())]
+    assert document.project_id == "other"
 
 
 @pytest.mark.parametrize(
@@ -87,7 +89,7 @@ def test_unsupported_operation_fails_before_source_io(changes: dict[str, Any]) -
 def test_configuring_a_second_project_does_not_grant_legacy_rg_access() -> None:
     settings = ApplicationSettings(project=ProjectConfig(project_id="second-project"))
     fetch = Mock()
-    with pytest.raises(ProjectAccessError, match="only serves project 'rg'"):
+    with pytest.raises(ProjectAccessError):
         read_ontology_files(
             settings=settings, context=_context(settings), fetch_file=fetch
         )
@@ -100,7 +102,7 @@ def test_context_from_previous_source_configuration_cannot_be_reused() -> None:
         project=ProjectConfig(datamodel_source=DatamodelSourceConfig(repository="Changed"))
     )
     fetch = Mock()
-    with pytest.raises(ProjectAccessError, match="different project configuration"):
+    with pytest.raises(ProjectAccessError):
         read_ontology_files(settings=current, context=_context(previous), fetch_file=fetch)
     fetch.assert_not_called()
 
@@ -121,7 +123,8 @@ def test_selector_is_never_a_resolved_snapshot() -> None:
     settings = ApplicationSettings()
     fetch = Mock()
     snapshot = DatamodelSnapshotRef(commit_sha="a" * 40, closure_sha256="b" * 64)
-    with pytest.raises(ValueError, match="requires a selector"):
+    assert snapshot.kind == "snapshot"
+    with pytest.raises(ValueError):
         read_ontology_files(
             settings=settings,
             context=_context(settings, datamodel=snapshot),

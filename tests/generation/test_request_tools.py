@@ -26,8 +26,11 @@ def test_stage_allowlist_and_stable_bounded_term_results() -> None:
     contracts = execute_request_tool("term_contracts", {"iri": str(EX.Petition)}, prepared)
     assert contracts["cqs"][0]["reviewed"] is False
     assert contracts["shapes"][0]["text"] == "Petition has a petitioner"
-    with pytest.raises(ToolInputError, match="unavailable"):
+    frozen_state = (prepared.sources, prepared.snapshot_sha256, prepared.enabled_tools)
+    with pytest.raises(ToolInputError) as failure:
         execute_request_tool("term_search", {"query": "petition"}, replace(prepared, enabled_tools=("term_details",)))
+    assert type(failure.value) is ToolInputError
+    assert (prepared.sources, prepared.snapshot_sha256, prepared.enabled_tools) == frozen_state
 
 
 def test_only_prepared_sources_and_accepted_examples_are_visible() -> None:
@@ -37,8 +40,11 @@ def test_only_prepared_sources_and_accepted_examples_are_visible() -> None:
     assert found["text"]["text"] == prepared.sources[0].text
     assert execute_request_tool("similar_examples", {}, prepared)["examples"][0]["accepted_output"]["text"] == '{"type": "Petition"}'
     for reference in ("@1/15", "10100015", "../secrets"):
-        with pytest.raises(ToolInputError, match="prepared authorized"):
+        frozen_state = (prepared.sources, prepared.snapshot_sha256, prepared.example_groups)
+        with pytest.raises(ToolInputError) as failure:
             execute_request_tool("source_reference", {"reference": reference}, prepared)
+        assert type(failure.value) is ToolInputError
+        assert (prepared.sources, prepared.snapshot_sha256, prepared.example_groups) == frozen_state
 
 
 def test_similar_examples_requires_explicit_task_when_two_groups_are_frozen() -> None:
@@ -54,24 +60,36 @@ def test_similar_examples_requires_explicit_task_when_two_groups_are_frozen() ->
         ),), selection_reason="selected",
     )
     both = replace(prepared, example_groups=(annotation, model))
-    with pytest.raises(ToolInputError, match="required"):
+    frozen_state = (both.sources, both.example_groups, both.enabled_tools)
+    with pytest.raises(ToolInputError) as failure:
         execute_request_tool("similar_examples", {}, both)
+    assert type(failure.value) is ToolInputError
+    assert (both.sources, both.example_groups, both.enabled_tools) == frozen_state
     reply = execute_request_tool("similar_examples", {"task": "datamodel"}, both)
     assert reply["task"] == "datamodel"
     assert "Plan" in reply["examples"][0]["accepted_output"]["text"]
-    with pytest.raises(ToolInputError, match="absent"):
+    frozen_state = (prepared.sources, prepared.example_groups, prepared.enabled_tools)
+    with pytest.raises(ToolInputError) as failure:
         execute_request_tool("similar_examples", {"task": "datamodel"}, prepared)
+    assert type(failure.value) is ToolInputError
+    assert (prepared.sources, prepared.example_groups, prepared.enabled_tools) == frozen_state
     definition = tool_definitions(("similar_examples",))[0]
     assert definition.parameters["properties"]["task"]["enum"] == [
         "annotation", "datamodel",
     ]
-    with pytest.raises(ToolContextError, match="snapshot"):
+    frozen_state = (prepared.sources, prepared.snapshot_sha256, prepared.project_id)
+    with pytest.raises(ToolContextError) as failure:
         replace(prepared, snapshot_sha256="b" * 64)
-    with pytest.raises(ToolContextError, match="project scope"):
+    assert type(failure.value) is ToolContextError
+    assert (prepared.sources, prepared.snapshot_sha256, prepared.project_id) == frozen_state
+    frozen_state = (prepared.sources, prepared.snapshot_sha256, prepared.project_id)
+    with pytest.raises(ToolContextError) as failure:
         foreign = prepared.sources[0].model_copy(update={
             "document": prepared.sources[0].document.model_copy(update={"project_id": "other"}),
         })
         replace(prepared, sources=(foreign,))
+    assert type(failure.value) is ToolContextError
+    assert (prepared.sources, prepared.snapshot_sha256, prepared.project_id) == frozen_state
 
 
 def test_invalid_arguments_and_truncation_are_explicit() -> None:

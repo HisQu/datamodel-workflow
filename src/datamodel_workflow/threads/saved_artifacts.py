@@ -200,18 +200,10 @@ async def resolve_saved_artifact(
     return ResolvedSavedArtifact(selected=selected, evidence_sources=sources)
 
 
-async def saved_artifact_candidates(
-    repository: ThreadRepository, scope: ThreadScope, thread_id: str, *,
-    branch: str, kind: SavedArtifactKind | None, after_sequence: int, limit: int,
-) -> dict[str, object]:
-    """Page exact successful stage identities from one authorized source thread."""
-    thread = await repository.get(thread_id, scope)
-    if thread.task != "datamodel" or thread.branch != branch:
-        raise InvalidRequest("saved artifact source belongs to another task or branch")
-    await repository.recover_item(thread_id, scope)
-    rows = await repository.saved_artifact_items(thread, after_sequence=after_sequence, limit=limit)
-    page = rows[:limit]
-    candidates: list[dict[str, object]] = []
+async def _verified_page_prefixes(
+    repository: ThreadRepository, scope: ThreadScope, page: list[ThreadItemRecord], branch: str,
+) -> dict[str, tuple[PreparedModellingRun, tuple[ModellingCheckpoint, ...], CheckpointResume]]:
+    """Verify each attempt once through its last checkpoint on this candidate page."""
     max_checkpoint: dict[str, ThreadItemRecord] = {}
     for item in page:
         if item.type == "stage_checkpoint":
@@ -228,6 +220,22 @@ async def saved_artifact_candidates(
         except InvalidRequest:
             # Old attempts remain auditable but cannot advertise unresolved reuse.
             continue
+    return verified_prefixes
+
+
+async def saved_artifact_candidates(
+    repository: ThreadRepository, scope: ThreadScope, thread_id: str, *,
+    branch: str, kind: SavedArtifactKind | None, after_sequence: int, limit: int,
+) -> dict[str, object]:
+    """Page exact successful stage identities from one authorized source thread."""
+    thread = await repository.get(thread_id, scope)
+    if thread.task != "datamodel" or thread.branch != branch:
+        raise InvalidRequest("saved artifact source belongs to another task or branch")
+    await repository.recover_item(thread_id, scope)
+    rows = await repository.saved_artifact_items(thread, after_sequence=after_sequence, limit=limit)
+    page = rows[:limit]
+    candidates: list[dict[str, object]] = []
+    verified_prefixes = await _verified_page_prefixes(repository, scope, page, branch)
     for item in page:
         if item.type == "draft":
             loaded = await load_saved_modelling_audit(

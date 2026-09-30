@@ -100,7 +100,7 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
     assert publication.validation.current_sample_expectations["known"].reviewed_revision == "current:1"
     earlier_candidate = next(stage.candidate for stage in output.stages if stage.stage_id == "model_a")
     assert earlier_candidate is not None
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         build_publication_candidate(
             prepared=prepared, output=output, durable=earlier_candidate,
             repository="HisQu/test", branch="proposal", expected_head="a" * 40,
@@ -112,14 +112,18 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
             )},
             shapes_review_revision="shape:1",
         )
+    assert failure.value.code == "integrity_violation"
     old_output = output.model_copy(update={
         "selected_plan_stage_id": None, "selected_model_stage_id": None,
     })
     old_selection = selected_proposals(prepared, old_output)
     assert (old_selection.plan, old_selection.model) == (chosen_plan, chosen_model)
     wrong_selection = output.model_copy(update={"selected_plan_stage_id": "replan"})
-    with pytest.raises(ValueError, match="selection differs from frozen recipe"):
+    frozen_state = wrong_selection.model_dump_json()
+    with pytest.raises(ValueError) as failure:
         selected_proposals(prepared, wrong_selection)
+    assert type(failure.value) is ValueError
+    assert wrong_selection.model_dump_json() == frozen_state
     assert {(change.kind, change.question_id) for change in output.cq_changes} == {
         ("dropped", "old"), ("added", "q1"),
     }
@@ -161,12 +165,14 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
     without_selected = output.model_copy(update={
         "stages": tuple(stage for stage in output.stages if stage.stage_id != "plan"),
     })
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         candidate_from_modelling(
             prepared, without_selected, prompt_source=EXTRACTION_SOURCE,
             prompt_text=EXTRACTION_PROMPT,
             policy=candidate.contract.policy, model_draft=reference,
         )
+    assert failure.value.code == "invalid_request"
     items[-1]["body"]["content"] = without_selected.model_dump(mode="json")
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         carry_forward(thread, [context_audit_item(item) for item in items])
+    assert failure.value.code == "integrity_violation"

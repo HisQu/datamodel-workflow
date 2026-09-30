@@ -155,20 +155,26 @@ def test_get_file_from_ref_returns_content_commit_and_blob(monkeypatch):
 
 
 def test_moved_release_tag_keeps_typed_error(monkeypatch):
+    calls = []
+
     def resolve(repository, kind, name, path):
+        calls.append((repository, kind, name, path))
         return SimpleNamespace(ref_moved=True)
 
     monkeypatch.setattr(github_io, "get_snapshot_source", lambda: SimpleNamespace(resolve_file=resolve))
-    with pytest.raises(github_io.MovedReleaseTagError, match="recorded commit"):
+    with pytest.raises(github_io.MovedReleaseTagError):
         github_io._get_file_from_ref(
             github_io.ONTOLOGY_REPO_NAME, github_io.ONTOLOGY_TTL_RAW,
             ref_type="tag", ref_name="main_v1.0.0",
         )
+    assert calls == [("HisQu/" + github_io.ONTOLOGY_REPO_NAME, "tag", "main_v1.0.0", github_io.ONTOLOGY_TTL_RAW)]
 
 
 def test_build_scoped_tag_name_rejects_version_from_another_branch():
-    with pytest.raises(ValueError, match="belongs to branch"):
+    assert github_io.build_scoped_tag_name("test_lotta", "test_lotta_v0.1.0") == "test_lotta_v0.1.0"
+    with pytest.raises(ValueError):
         github_io.build_scoped_tag_name("main", "test_lotta_v0.1.0")
+    assert github_io.build_scoped_tag_name("main", "v0.1.0") == "main_v0.1.0"
 
 
 def test_put_github_file_requires_explicit_branch():

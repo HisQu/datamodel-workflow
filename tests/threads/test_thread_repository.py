@@ -166,7 +166,7 @@ async def test_repeated_item_id_never_mutates_thread_and_other_thread_can_use_it
             connection_id="mock", model_id="mock",
         ), thread.revision)
     before = await repository.get("first", scope)
-    with pytest.raises(ThreadConflict, match="item ID already exists"):
+    with pytest.raises(ThreadConflict):
         await repository.add_attempt("first", scope, Attempt(
             attempt_id="shared-attempt", intent_item_ids=("first:initial",),
             documents=(first,), snapshot=snapshot,

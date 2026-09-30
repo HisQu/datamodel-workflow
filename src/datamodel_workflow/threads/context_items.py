@@ -38,6 +38,31 @@ def context_audit_item(value: MongoDocument) -> ContextAuditItem:
         return ContextAuditItem.model_validate(value)
 
 
+async def _selected_corrections(
+    repository: ThreadRepository, thread_id: str, items: list[ContextAuditItem],
+    selected_message_id: str | None,
+) -> list[ContextAuditItem]:
+    """Recover referenced instructions that predate the bounded checkpoint window."""
+    present = {item.item_id for item in items}
+    selected_ids = {
+        message_id for item in items if item.type == "attempt"
+        for message_id in item.body.get("intent_item_ids", ())
+    }
+    if selected_message_id is not None:
+        selected_ids.add(selected_message_id)
+    missing = selected_ids - present
+    if not missing:
+        return []
+    documents: list[MongoDocument] = await repository.items.find({
+        "thread_id": thread_id, "item_id": {"$in": list(missing)},
+        "type": "user_message",
+    }, {"item_id": 1, "sequence": 1, "type": 1, "body.text": 1}).to_list(len(missing))
+    messages = [context_audit_item(document) for document in documents]
+    if {message.item_id for message in messages} != missing:
+        raise IntegrityViolation('selected correction audit is missing')
+    return messages
+
+
 async def context_items(
     repository: ThreadRepository,
     thread: ThreadRecord,
@@ -46,16 +71,17 @@ async def context_items(
     selected_message_id: str | None = None,
 ) -> list[ContextAuditItem]:
     thread_id = thread.thread_id
-    first = await repository.items.find_one(
+    first_document = await repository.items.find_one(
         {
             "thread_id": thread_id,
             "item_id": f"{thread_id}:initial",
             "type": "user_message",
         }
     )
-    if first is None:
+    if first_document is None:
         raise IntegrityViolation('original intent audit is missing')
-    checkpoints = (
+    first = context_audit_item(first_document)
+    checkpoint_documents: list[MongoDocument] = (
         await repository.items.find(
             {
                 "thread_id": thread_id,
@@ -66,39 +92,25 @@ async def context_items(
         .limit(1)
         .to_list(1)
     )
-    checkpoint = checkpoints[0] if checkpoints else None
+    checkpoint = context_audit_item(checkpoint_documents[0]) if checkpoint_documents else None
     items = [first, *([checkpoint] if checkpoint else [])]
-    after = checkpoint["sequence"] if checkpoint else first["sequence"]
+    after = checkpoint.sequence if checkpoint else first.sequence
     while True:
-        page = await repository.items.find({
+        page_documents: list[MongoDocument] = await repository.items.find({
             "thread_id": thread_id, "sequence": {"$gt": after},
             "type": {"$in": ["user_message", "attempt", "model_review", "cq_review",
                              "artifact_review"]},
         }, {"item_id": 1, "sequence": 1, "type": 1, "body.text": 1,
             "body.intent_item_ids": 1, "body.draft_item_id": 1,
             "body.draft_revision": 1, "body.decision": 1}).sort("sequence", 1).limit(1000).to_list(1000)
+        page = [context_audit_item(document) for document in page_documents]
         items.extend(page)
         if len(items) > 100000:
             raise ThreadConflict("effective audit window exceeds 100000 small items", thread)
         if len(page) < 1000:
             break
-        after = page[-1]["sequence"]
-    present = {item["item_id"] for item in items}
-    selected_ids = {
-        message_id for item in items if item["type"] == "attempt"
-        for message_id in item["body"].get("intent_item_ids", ())
-    }
-    if selected_message_id is not None:
-        selected_ids.add(selected_message_id)
-    missing = selected_ids - present
-    if missing:
-        messages = await repository.items.find({
-            "thread_id": thread_id, "item_id": {"$in": list(missing)},
-            "type": "user_message",
-        }, {"item_id": 1, "sequence": 1, "type": 1, "body.text": 1}).to_list(len(missing))
-        if {message["item_id"] for message in messages} != missing:
-            raise IntegrityViolation('selected correction audit is missing')
-        items.extend(messages)
+        after = page[-1].sequence
+    items.extend(await _selected_corrections(repository, thread_id, items, selected_message_id))
     for item_id, kind in (
         (thread.current_attempt_id, "attempt"),
         ((thread.current_draft.item_id if thread.current_draft else None), "draft"),
@@ -108,25 +120,25 @@ async def context_items(
                            **{f"body.{name}": 1 for name in Attempt.model_fields},
                            "body.prepared.kind": 1, "body.prepared.prompt_yaml": 1}
                           if kind == "attempt" else None)
-            item = await repository.items.find_one({
+            document = await repository.items.find_one({
                 "thread_id": thread_id, "item_id": item_id, "type": kind,
             }, projection)
-            if item is None:
+            if document is None:
                 raise IntegrityViolation('current audit item is missing')
-            items.append(item)
+            items.append(context_audit_item(document))
     current_draft = next((item for item in reversed(items)
-                          if item["type"] == "draft" and item["item_id"] ==
+                          if item.type == "draft" and item.item_id ==
                           (thread.current_draft.item_id if thread.current_draft else None)), None)
     if current_draft is not None:
-        draft_attempt_id = current_draft["body"]["attempt_id"]
-        if not any(item["type"] == "attempt" and item["item_id"] == draft_attempt_id
-                   and isinstance(item.get("body", {}).get("prepared"), dict)
+        draft_attempt_id = current_draft.body["attempt_id"]
+        if not any(item.type == "attempt" and item.item_id == draft_attempt_id
+                   and isinstance(item.body.get("prepared"), dict)
                    for item in items):
-            attempt = await repository.items.find_one({
+            attempt_document = await repository.items.find_one({
                 "thread_id": thread_id, "item_id": draft_attempt_id, "type": "attempt",
             }, {"item_id": 1, "sequence": 1, "type": 1,
                 "body.prepared.kind": 1, "body.prepared.prompt_yaml": 1})
-            if attempt is None:
+            if attempt_document is None:
                 raise IntegrityViolation("draft's frozen attempt audit is missing")
-            items.append(attempt)
-    return [context_audit_item(item) for item in items]
+            items.append(context_audit_item(attempt_document))
+    return items

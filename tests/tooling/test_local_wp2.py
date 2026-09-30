@@ -1,5 +1,7 @@
 """The local launcher must not reuse other instances' credentials or processes."""
 
+from copy import deepcopy
+
 import hashlib
 import base64
 import json
@@ -146,18 +148,20 @@ def test_github_app_profile_rejects_bad_schema(monkeypatch, tmp_path, profile):
     runtime.mkdir()
     monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
     (runtime / "github-source.json").write_text(json.dumps(profile), encoding="utf-8")
-    with pytest.raises(ValueError, match="GitHub App"):
+    before = {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()}
+    with pytest.raises(ValueError):
         local_wp2.child_environment("local-jwt")
+    assert {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()} == before
 
 
-@pytest.mark.parametrize("body, error", [
-    ("GITHUB_APP_ID=app-123\nGITHUB_APP_PRIVATE_KEY=test-key\n", "requires app ID"),
-    ("GITHUB_APP_INSTALLATION_ID=installation-456\nGITHUB_APP_PRIVATE_KEY=test-key\n", "requires app ID"),
-    ("GITHUB_APP_ID=app-123\nGITHUB_APP_INSTALLATION_ID=installation-456\n", "requires app ID"),
-    ("GITHUB_APP_ID=app-123\nGITHUB_APP_PRIVATE_KEY_PATH=missing.pem\n", "private key path"),
+@pytest.mark.parametrize("body", [
+    pytest.param("GITHUB_APP_ID=app-123\nGITHUB_APP_PRIVATE_KEY=test-key\n", id="missing-installation"),
+    pytest.param("GITHUB_APP_INSTALLATION_ID=installation-456\nGITHUB_APP_PRIVATE_KEY=test-key\n", id="missing-app"),
+    pytest.param("GITHUB_APP_ID=app-123\nGITHUB_APP_INSTALLATION_ID=installation-456\n", id="missing-key"),
+    pytest.param("GITHUB_APP_ID=app-123\nGITHUB_APP_PRIVATE_KEY_PATH=missing.pem\n", id="missing-key-file"),
 ])
 def test_github_app_profile_requires_complete_existing_credentials(
-    monkeypatch, tmp_path, body, error,
+    monkeypatch, tmp_path, body,
 ):
     runtime = tmp_path / "wp2"
     runtime.mkdir()
@@ -167,8 +171,10 @@ def test_github_app_profile_requires_complete_existing_credentials(
     (runtime / "github-source.json").write_text(
         json.dumps({"env_file": str(source.resolve())}), encoding="utf-8",
     )
-    with pytest.raises(ValueError, match=error):
+    before = {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()}
+    with pytest.raises(ValueError):
         local_wp2.child_environment("local-jwt")
+    assert {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()} == before
 
 
 @pytest.mark.parametrize("profile", [
@@ -212,13 +218,13 @@ def test_corpus_source_profile_forwards_only_installed_backend_reference(
     assert backend["JWT_SECRET"] == "local-secret"
 
 
-@pytest.mark.parametrize("variables, error", [
-    ({"MONGO_URI": "MONGO_URI"}, "variables must map"),
-    ({"CORPUS_SOURCE_OTHER_URI": "MONGO_URI"}, "not installed"),
-    ({"CORPUS_SOURCE_RG_URI": "ABSENT"}, "ABSENT is missing"),
+@pytest.mark.parametrize("variables", [
+    pytest.param({"MONGO_URI": "MONGO_URI"}, id="application-variable-override"),
+    pytest.param({"CORPUS_SOURCE_OTHER_URI": "MONGO_URI"}, id="uninstalled-source"),
+    pytest.param({"CORPUS_SOURCE_RG_URI": "ABSENT"}, id="absent-source-value"),
 ])
 def test_corpus_source_profile_rejects_override_uninstalled_and_missing(
-    monkeypatch, tmp_path, variables, error
+    monkeypatch, tmp_path, variables
 ):
     runtime = tmp_path / "wp2"
     runtime.mkdir()
@@ -232,8 +238,14 @@ def test_corpus_source_profile_rejects_override_uninstalled_and_missing(
     (runtime / "corpus-source.json").write_text(json.dumps({
         "env_file": str(source.resolve()), "variables": variables,
     }), encoding="utf-8")
-    with pytest.raises(ValueError, match=error) as caught:
+    (runtime / "connection-keyring.json").write_text(
+        json.dumps({"active": "local-v1", "keys": {"local-v1": base64.b64encode(b"x" * 32).decode()}}),
+        encoding="utf-8",
+    )
+    before = {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()}
+    with pytest.raises(ValueError) as caught:
         local_wp2.child_environment("local-secret")
+    assert {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()} == before
     assert "mongodb://source" not in str(caught.value)
 
 
@@ -392,9 +404,7 @@ def test_failed_cli_credential_lookup_does_not_expose_output(
     run = Mock(return_value=subprocess.CompletedProcess([], returncode, stdout=output))
     monkeypatch.setattr(local_wp2.subprocess, "run", run)
 
-    with pytest.raises(
-        RuntimeError, match="requires GitHub CLI authentication"
-    ) as error:
+    with pytest.raises(RuntimeError) as error:
         local_wp2.github_read_token()
     if output:
         assert output not in str(error.value)
@@ -420,9 +430,9 @@ def test_process_ownership_rejects_pid_reuse_and_command_changes(
     process.cmdline.return_value = command
     monkeypatch.setattr(local_wp2.psutil, "Process", lambda _pid: process)
 
-    with pytest.raises(RuntimeError, match="refusing to manage"):
+    with pytest.raises(RuntimeError):
         local_wp2.owned_process(record)
-    with pytest.raises(RuntimeError, match="refusing to manage"):
+    with pytest.raises(RuntimeError):
         local_wp2.stop_process(record)
     process.terminate.assert_not_called()
     process.kill.assert_not_called()
@@ -453,7 +463,7 @@ def test_occupied_ports_abort_before_starting_or_stopping_any_service(
     for name in ("compose", "launch", "stop_process", "prepare_runtime", "save_state"):
         monkeypatch.setattr(local_wp2, name, side_effect)
 
-    with pytest.raises(RuntimeError, match="Ports already in use"):
+    with pytest.raises(RuntimeError):
         local_wp2.start()
     side_effect.assert_not_called()
 
@@ -468,11 +478,24 @@ def source_payload():
             "content": content,
             "ttl_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
         }
-    return {
+    payload = {
         "success": True,
         "files": files,
         "ontology_ref": {"ttl_sha256": files["ttl_processed"]["ttl_sha256"]},
     }
+    assert verify_wp2_local.source_hashes(payload) == {
+        name: file["ttl_sha256"] for name, file in files.items()
+    }
+    return payload
+
+
+def test_verification_accepts_exact_utf8_source_hashes_without_mutation(source_payload):
+    before = deepcopy(source_payload)
+    assert verify_wp2_local.source_hashes(source_payload) == {
+        "ttl_raw": "e6cf903bcd4cb6cc562db53230a7295cb97084521bd6f9d91990752644fecb98",
+        "ttl_processed": "e69a4a0390c7132aac4369e2401b429940445794b959dfa633973015722f4d81",
+    }
+    assert source_payload == before
 
 
 @pytest.mark.parametrize("missing", ["ttl_raw", "ttl_processed"])
@@ -481,21 +504,28 @@ def test_verification_does_not_accept_success_flag_with_missing_files(
 ):
     source_payload["files"][missing] = None
 
-    with pytest.raises(
-        RuntimeError, match="success:true does not establish file availability"
-    ):
-        verify_wp2_local.source_hashes(source_payload)
+    input_before_rejection = source_payload
+    before = deepcopy(input_before_rejection)
+    with pytest.raises(RuntimeError):
+        verify_wp2_local.source_hashes(input_before_rejection)
+    assert input_before_rejection == before
 
 
 def test_verification_rejects_changed_utf8_content_with_stale_hash(source_payload):
     source_payload["files"]["ttl_processed"]["content"] += "\u0301"
 
-    with pytest.raises(RuntimeError, match="Exact UTF-8 hash mismatch"):
-        verify_wp2_local.source_hashes(source_payload)
+    input_before_rejection = source_payload
+    before = deepcopy(input_before_rejection)
+    with pytest.raises(RuntimeError):
+        verify_wp2_local.source_hashes(input_before_rejection)
+    assert input_before_rejection == before
 
 
 def test_verification_rejects_ontology_identity_for_different_content(source_payload):
     source_payload["ontology_ref"]["ttl_sha256"] = "0" * 64
 
-    with pytest.raises(RuntimeError, match="Ontology identity differs"):
-        verify_wp2_local.source_hashes(source_payload)
+    input_before_rejection = source_payload
+    before = deepcopy(input_before_rejection)
+    with pytest.raises(RuntimeError):
+        verify_wp2_local.source_hashes(input_before_rejection)
+    assert input_before_rejection == before

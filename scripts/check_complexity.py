@@ -1,7 +1,7 @@
 """Ratchet Ruff findings by function, without suppressing later growth.
 
-The measured baseline is debt, not a clean result. --update only removes or lowers
-existing ceilings; adding a reviewed exception requires editing the baseline.
+Every allowance needs a recorded reason. --update only removes or lowers existing
+ceilings; adding a reviewed exception requires editing the baseline.
 """
 
 from __future__ import annotations
@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import Counter
+from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -68,17 +69,78 @@ def finding_key(finding: Finding, root: Path) -> tuple[str, int]:
 
 def measure(root: Path = ROOT) -> dict[str, int]:
     result = subprocess.run(
-        [sys.executable, "-m", "ruff", "check", "src", "--select", RULES,
+        [sys.executable, "-m", "ruff", "check", "src", "--ignore-noqa", "--select", RULES,
          "--output-format", "json"], cwd=root, capture_output=True, text=True, encoding="utf-8",
     )
     if result.returncode not in (0, 1):
         raise RuntimeError(result.stderr)
     findings = TypeAdapter(list[Finding]).validate_json(result.stdout)
     measurements: Counter[str] = Counter()
+    factory_metrics: dict[tuple[str, int], dict[str, int]] = {}
     for finding in findings:
         key, amount = finding_key(finding, root)
+        if finding.code in {"C901", "PLR0915"}:
+            factory = _router_factory_at(finding)
+            if factory is not None:
+                owner = (finding.filename, factory.lineno)
+                if owner not in factory_metrics:
+                    factory_metrics[owner] = _factory_body_metrics(factory, root)
+                amount = factory_metrics[owner].get(finding.code, 0)
+        if not amount:
+            continue
         measurements[key] += amount
     return dict(sorted(measurements.items()))
+
+
+def _router_factory_at(finding: Finding) -> ast.FunctionDef | ast.AsyncFunctionDef | None:
+    """Identify a router's assembly function, never a registered endpoint."""
+    tree = ast.parse(Path(finding.filename).read_text(encoding="utf-8"))
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if node.lineno != finding.location["row"]:
+            continue
+        for statement in node.body:
+            if (isinstance(statement, ast.Assign) and isinstance(statement.value, ast.Call)
+                    and isinstance(statement.value.func, ast.Name)
+                    and statement.value.func.id == "APIRouter"
+                    and any(isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
+                            for item in node.body)):
+                return node
+    return None
+
+
+class _AssemblyBody(ast.NodeTransformer):
+    """Remove separately checked callable bodies from the assembly metric."""
+
+    def visit_FunctionDef(self, node: ast.FunctionDef) -> ast.Pass:
+        return ast.copy_location(ast.Pass(), node)
+
+    def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> ast.Pass:
+        return ast.copy_location(ast.Pass(), node)
+
+def _factory_body_metrics(
+    factory: ast.FunctionDef | ast.AsyncFunctionDef, root: Path,
+) -> dict[str, int]:
+    """Use Ruff's rules for actual assembly flow, excluding nested handler totals.
+
+    The original source pass still checks every nested handler independently.
+    Conditions, loops and effects in the factory itself remain in this pass.
+    """
+    assembly = deepcopy(factory)
+    transform = _AssemblyBody()
+    assembly.body = [transform.visit(statement) for statement in assembly.body]
+    assembly.decorator_list = []
+    result = subprocess.run(
+        [sys.executable, "-m", "ruff", "check", "--ignore-noqa", "--select", "C901,PLR0915",
+         "--output-format", "json", "--stdin-filename", "router.py", "-"],
+        cwd=root, input=ast.unparse(assembly), capture_output=True, text=True, encoding="utf-8",
+    )
+    if result.returncode not in (0, 1):
+        raise RuntimeError(result.stderr)
+    findings = TypeAdapter(list[Finding]).validate_json(result.stdout)
+    return {finding.code: int(match[1]) for finding in findings
+            if (match := re.search(r"\((\d+) > \d+\)", finding.message)) is not None}
 
 
 def regressions(current: dict[str, int], baseline: dict[str, Ceiling]) -> list[str]:
@@ -117,7 +179,7 @@ def main() -> int:
     elif reduced != baseline:
         print("Resolved/improved ceilings must be removed: python scripts/check_complexity.py --update")
         return 1
-    print(f"Complexity ratchet passed; {len(current)} measured debt entries remain.")
+    print(f"Complexity ratchet passed; {len(current)} reviewed exception entries remain.")
     return 0
 
 

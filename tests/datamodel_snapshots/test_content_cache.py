@@ -1,6 +1,7 @@
 """Offline contracts for shared immutable Mongo snapshot storage."""
 
 from __future__ import annotations
+from copy import deepcopy
 import pytest
 from datamodel_workflow.datamodel_snapshots import ModuleSource, build_snapshot
 from datamodel_workflow.datamodel_snapshots.content_cache import (
@@ -15,11 +16,14 @@ def test_immutable_source_is_idempotent_and_tampering_is_rejected():
     store.put_source(pinned())
     store.put_source(pinned())
     assert store.get_source("HisQu/Repo", "a" * 40, "core/a.ttl").content == b"hello"
-    with pytest.raises(SnapshotIntegrityError, match="Conflicting"):
+    before = deepcopy(store.blobs.data)
+    with pytest.raises(SnapshotIntegrityError):
         store.put_source(pinned(b"altered"))
+    assert store.blobs.data == before
     next(iter(store.blobs.data.values()))["content"] = b"tampered"
-    with pytest.raises(SnapshotIntegrityError, match="hash"):
+    with pytest.raises(SnapshotIntegrityError):
         store.get_source("HisQu/Repo", "a" * 40, "core/a.ttl")
+    assert next(iter(store.blobs.data.values()))["content"] == b"tampered"
 
 
 def test_manifest_is_published_after_sources_and_verified_on_read():
@@ -28,15 +32,18 @@ def test_manifest_is_published_after_sources_and_verified_on_read():
     manifest = build_snapshot(root_module_ids=("a",), modules=(
         ModuleSource(module_id="a", ontology_iri="https://e.org/a", tbox=source),
     )).manifest
-    with pytest.raises(SnapshotIntegrityError, match="Missing"):
+    with pytest.raises(SnapshotIntegrityError):
         store.put_manifest(manifest)
+    assert store.manifests.data == {} and store.blobs.data == {}
     store.put_source(source)
     store.put_manifest(manifest)
     store.put_manifest(manifest)
     assert store.get_manifest(manifest.closure_sha256) == manifest
     next(iter(store.manifests.data.values()))["manifest"] = "{}"
-    with pytest.raises(SnapshotIntegrityError, match="malformed"):
+    with pytest.raises(SnapshotIntegrityError):
         store.get_manifest(manifest.closure_sha256)
+    assert next(iter(store.manifests.data.values()))["manifest"] == "{}"
+    assert store.get_source(source.repository, source.commit_sha, source.path).content == source.content
 
 
 @pytest.mark.parametrize("payload", [None, 123, "{", "{}"])
@@ -46,8 +53,9 @@ def test_malformed_persisted_manifest_has_one_integrity_error(payload: object) -
     if payload is not None:
         record["manifest"] = payload
     store.manifests.insert_one(record)
-    with pytest.raises(SnapshotIntegrityError, match="Stored manifest is malformed"):
+    with pytest.raises(SnapshotIntegrityError):
         store.get_manifest("a" * 64)
+    assert store.manifests.data == {"a" * 64: record}
 
 
 def test_repository_invalidation_advances_generation_and_preserves_tag_origin():

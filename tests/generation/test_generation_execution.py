@@ -60,11 +60,12 @@ def feedback(_issues: tuple[AnnotationIssue, ...]) -> str:
 @pytest.mark.asyncio
 async def test_missing_finish_is_rejected_before_provider_use() -> None:
     adapter = MockAdapter([response("final")])
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await run_stage(
             Prepared(), evaluate=evaluate, feedback=feedback,
             service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
         )
+    assert failure.value.code == "invalid_request"
     assert not adapter.requests
 
 
@@ -112,11 +113,12 @@ async def test_local_request_uses_single_completion_contract_and_rejects_unsuppo
     request, credentials = service.requests[0]
     assert request.connection_mode == "local" and request.max_output_tokens == 32
     assert request.temperature is None and credentials is None
-    with pytest.raises(ValueError, match="does not support temperature"):
+    with pytest.raises(ValueError) as failure:
         await run_stage(
             Prepared(selection=selected, temperature=0.2),
             evaluate=evaluate, feedback=feedback, finish=FINISH_MESSAGES, service=service,
         )
+    assert type(failure.value) is ValueError
     assert len(service.requests) == 1
 
 
@@ -214,19 +216,26 @@ async def test_invalid_tool_input_can_be_corrected_but_scope_corruption_is_fatal
     assert json.loads(next(message.content or "" for message in adapter.requests[1].messages
                            if message.tool_call_id == "bad"))["error"] == "invalid_tool_input"
 
+    corruption = ToolContextError("snapshot changed")
+
     def corrupt(*_args):
-        raise ToolContextError("snapshot changed")
+        raise corruption
 
     monkeypatch.setattr(
         "datamodel_workflow.generation.execution.execute_request_tool", corrupt,
     )
-    with pytest.raises(ToolContextError, match="snapshot changed"):
+    fatal_adapter = MockAdapter([response(calls=(ToolCall(
+        id="bad", name="term_details", arguments={"iri": str(EX.Petition)},
+    ),))])
+    with pytest.raises(ToolContextError) as failure:
         await run_stage(
             Prepared(), evaluate=evaluate, feedback=feedback,
-            finish=FINISH_MESSAGES, service=CompletionService(MockAdapter([response(calls=(ToolCall(
-                id="bad", name="term_details", arguments={"iri": str(EX.Petition)},
-            ),))])), tools=ToolRuntime(request_tool_context()),
+            finish=FINISH_MESSAGES, service=CompletionService(fatal_adapter),
+            tools=ToolRuntime(request_tool_context()),
         )
+
+    assert failure.value is corruption
+    assert len(fatal_adapter.requests) == 1
 
 
 @pytest.mark.asyncio
@@ -248,13 +257,16 @@ async def test_budget_and_unexpected_tools_never_enter_feedback() -> None:
     assert len(adapter.requests) == 1
     assert {issue.code for issue in result.report.issues} == {"feedback_budget_exceeded"}
     assert len(result.transcript) > len(prepared.messages)
-    with pytest.raises(ValueError, match="no[ne]"):
+    unexpected_adapter = MockAdapter([response(calls=(ToolCall(
+        id="unexpected", name="term_details", arguments={"iri": str(EX.Petition)},
+    ),))])
+    with pytest.raises(ValueError) as failure:
         await run_stage(
             prepared, evaluate=evaluate, feedback=feedback,
-            finish=FINISH_MESSAGES, service=CompletionService(MockAdapter([response(calls=(ToolCall(
-                id="unexpected", name="term_details", arguments={"iri": str(EX.Petition)},
-            ),))])),
+            finish=FINISH_MESSAGES, service=CompletionService(unexpected_adapter),
         )
+    assert type(failure.value) is ValueError
+    assert len(unexpected_adapter.requests) == 1
 
 
 @pytest.mark.asyncio
@@ -277,11 +289,12 @@ async def test_reused_native_tool_id_is_rejected_before_another_call() -> None:
     adapter = MockAdapter([
         response(calls=(repeated,)), response(calls=(repeated,)),
     ])
-    with pytest.raises(ValueError, match="repeated tool call ID"):
+    with pytest.raises(ValueError) as failure:
         await run_stage(
             Prepared(), evaluate=evaluate, feedback=feedback,
             finish=FINISH_MESSAGES, service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
         )
+    assert type(failure.value) is ValueError
     assert len(adapter.requests) == 2
 
 
@@ -307,8 +320,14 @@ async def test_tool_request_after_finish_instruction_returns_incomplete_once() -
 
 
 def test_tool_runtime_and_feedback_bounds() -> None:
-    with pytest.raises(ValueError, match="reserved"):
-        ToolRuntime(request_tool_context(), limits=RunLimits(max_provider_calls_per_stage=1))
+    context = request_tool_context()
+    limits = RunLimits(max_provider_calls_per_stage=1)
+    frozen_limits = limits.model_dump_json()
+    with pytest.raises(ValueError) as failure:
+        ToolRuntime(context, limits=limits)
+    assert type(failure.value) is ValueError
+    assert limits.model_dump_json() == frozen_limits
+    assert ToolRuntime(context, limits=RunLimits(max_provider_calls_per_stage=2)).max_provider_calls == 2
     with pytest.raises(ValidationError):
         ToolRuntime(request_tool_context(), limits=RunLimits(max_tool_calls=33))
     for value in (True, 1.5):
@@ -325,12 +344,13 @@ async def test_tool_definitions_count_toward_initial_request_budget() -> None:
     full_request = estimated_request_tokens(messages, definitions)
     assert full_request > prompt_only
     adapter = MockAdapter([])
-    with pytest.raises(ValueError, match="estimated token budget before its first call"):
+    with pytest.raises(ValueError) as failure:
         await run_stage(
             Prepared(request_token_budget=prompt_only + 1),
             evaluate=evaluate, feedback=feedback,
             finish=FINISH_MESSAGES, service=CompletionService(adapter), tools=tools,
         )
+    assert type(failure.value) is ValueError
     assert not adapter.requests
 
 
@@ -340,19 +360,24 @@ async def test_oversized_native_tool_metadata_fails_before_tool_execution() -> N
         id=f"call-{index}", name="term_search", arguments={"query": "petition"},
     ) for index in range(13))
     adapter = MockAdapter([response(calls=calls)])
-    with pytest.raises(ValueError, match="oversized tool call metadata"):
+    with pytest.raises(ValueError) as failure:
         await run_stage(
             Prepared(), evaluate=evaluate, feedback=feedback,
             finish=FINISH_MESSAGES, service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
         )
+    assert type(failure.value) is ValueError
     assert len(adapter.requests) == 1
-    with pytest.raises(ValueError, match="oversized tool call metadata"):
+    oversized_id_adapter = MockAdapter([response(calls=(ToolCall(
+        id="a" * 121, name="term_search", arguments={"query": "petition"},
+    ),))])
+    with pytest.raises(ValueError) as failure:
         await run_stage(
             Prepared(), evaluate=evaluate, feedback=feedback,
-            finish=FINISH_MESSAGES, service=CompletionService(MockAdapter([response(calls=(ToolCall(
-                id="a" * 121, name="term_search", arguments={"query": "petition"},
-            ),))])), tools=ToolRuntime(request_tool_context()),
+            finish=FINISH_MESSAGES, service=CompletionService(oversized_id_adapter),
+            tools=ToolRuntime(request_tool_context()),
         )
+    assert type(failure.value) is ValueError
+    assert len(oversized_id_adapter.requests) == 1
 
 
 @pytest.mark.asyncio

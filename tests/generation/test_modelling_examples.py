@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import yaml
 import pytest
+from pydantic import ValidationError
 from dataclasses import replace
 
 from datamodel_workflow.generation.context import prepared_example_sources
@@ -19,10 +21,11 @@ from tests.support.modelling import SOURCE, modelling_inputs, typed_modelling_re
 
 def test_archived_flat_example_fields_are_not_accepted_for_new_inputs() -> None:
     values = modelling_inputs().model_dump(mode="json")
-    with pytest.raises(ValueError, match="extra_forbidden"):
-        type(modelling_inputs()).model_validate({
+    with pytest.raises(ValidationError) as failure:
+        type(modelling_inputs()).model_validate_json(json.dumps({
             **values, "example_task": "annotation", "examples": [],
-        })
+        }))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('extra_forbidden', ('examples',)), ('extra_forbidden', ('example_task',))}
 
 
 def test_annotation_and_model_markers_freeze_one_group_contract_freeze_one_group_contract() -> None:
@@ -41,11 +44,12 @@ def test_annotation_and_model_markers_freeze_one_group_contract_freeze_one_group
             draft_item_id="draft", draft_revision=1, operation_id="share",
         ),
     )
-    with pytest.raises(ValueError, match="requested task count"):
+    with pytest.raises(ValidationError) as failure:
         AcceptedExampleGroup(
             task="datamodel", examples=(example,), requested_count=0,
             selection_reason="disabled_by_context_choice",
         )
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     recipe = yaml.safe_load(typed_modelling_recipe())
     recipe["stages"][0]["messages"][-1]["template"] += (
         "\n{examples}\n{examples.datamodel:1}"
@@ -84,9 +88,10 @@ def test_annotation_and_model_markers_freeze_one_group_contract_freeze_one_group
     assert prepared_example_sources((related,))[0].evidence_documents == (
         base.sources[1].document,
     )
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
             base.model_copy(update={"example_groups": (
                 groups[0], groups[1].model_copy(update={"requested_count": 0}),
             )}), prompt_yaml=prompt_yaml, source=SOURCE,
         )
+    assert failure.value.code == "invalid_request"

@@ -58,10 +58,13 @@ async def test_new_run_rejects_prepared_document_outside_exact_thread():
     thread = _thread(status="failed", revision=3)
     repository = SimpleNamespace(get=AsyncMock(return_value=thread))
     service = ThreadService(repository, object(), policy=WorkerPolicy())
-    with pytest.raises(ThreadConflict, match="prepared input does not match"):
+    service.queue.enqueue = AsyncMock()
+    with pytest.raises(ThreadConflict) as failure:
         await service.run_prepared(
             "thread", SCOPE, SimpleNamespace(document=_document("other")), 3
         )
+    assert failure.value.current is thread
+    service.queue.enqueue.assert_not_awaited()
 
 
 @pytest.mark.asyncio

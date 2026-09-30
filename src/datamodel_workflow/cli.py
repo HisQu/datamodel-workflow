@@ -50,6 +50,29 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _execute_command(client: api.WorkflowHTTPClient, args: argparse.Namespace) -> Any:
+    if args.command == "models":
+        query = urlencode({"use_case": args.use_case, "connection_id": args.connection_id,
+                           "connection_mode": args.connection_mode})
+        return client.request("GET", f"/api/models/catalog?{query}")
+    if args.command == "thread":
+        if args.action == "create":
+            return client.request("POST", "/api/threads/intents",
+                                  body=_request_file(args.request, StartIntent))
+        path = f"/api/threads/{quote(args.thread_id, safe='')}"
+        if args.action == "status":
+            return client.request("GET", path)
+        endpoint = "model-preview" if args.action == "preview" else "model"
+        return client.request("POST", f"{path}/{endpoint}",
+                              body=_request_file(args.request, RunModel))
+    if args.action == "status":
+        return client.request("GET", f"/api/thread-batches/{quote(args.batch_id, safe='')}")
+    contract = BatchRequest if args.action == "preview" else StartBatch
+    endpoint = "/preview" if args.action == "preview" else ""
+    return client.request("POST", f"/api/thread-batches{endpoint}",
+                          body=_request_file(args.request, contract))
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if not args.login:
@@ -58,30 +81,7 @@ def main(argv: list[str] | None = None) -> int:
         client = api.workflow_client_from_cli(
             base_url=args.base_url, login=args.login, timeout_seconds=args.timeout_seconds,
         )
-        if args.command == "models":
-            query = urlencode({"use_case": args.use_case, "connection_id": args.connection_id,
-                               "connection_mode": args.connection_mode})
-            result = client.request("GET", f"/api/models/catalog?{query}")
-        else:
-            if args.command == "thread":
-                if args.action == "create":
-                    result = client.request("POST", "/api/threads/intents",
-                                            body=_request_file(args.request, StartIntent))
-                else:
-                    path = f"/api/threads/{quote(args.thread_id, safe='')}"
-                    if args.action == "status":
-                        result = client.request("GET", path)
-                    else:
-                        endpoint = "model-preview" if args.action == "preview" else "model"
-                        result = client.request("POST", f"{path}/{endpoint}",
-                                                body=_request_file(args.request, RunModel))
-            elif args.action == "status":
-                result = client.request("GET", f"/api/thread-batches/{quote(args.batch_id, safe='')}")
-            else:
-                contract = BatchRequest if args.action == "preview" else StartBatch
-                endpoint = "/preview" if args.action == "preview" else ""
-                result = client.request("POST", f"/api/thread-batches{endpoint}",
-                                        body=_request_file(args.request, contract))
+        result = _execute_command(client, args)
     except api.WorkflowHTTPError as error:
         print(json.dumps({"http_status": error.status_code, "error": error.body},
                          indent=2, sort_keys=True))

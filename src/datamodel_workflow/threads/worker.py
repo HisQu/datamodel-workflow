@@ -47,6 +47,19 @@ class PausedRun:
 Execute = Callable[[MongoDocument, ExecutionContext], Awaitable[tuple[MongoDocument, bool] | PausedRun]]
 
 
+def _needs_input_reason(
+    error: ConnectionUnavailable | CorpusReadAccessDenied | UsageLimitExceeded | RunnerNotReady,
+) -> str:
+    """Translate dispatch prerequisites into the existing owner-actionable queue reasons."""
+    if isinstance(error, ConnectionUnavailable):
+        return "connection_unavailable"
+    if isinstance(error, CorpusReadAccessDenied):
+        return "corpus_read_access_denied"
+    if isinstance(error, UsageLimitExceeded):
+        return "connection_usage_limit_exceeded"
+    return "runner_not_ready"
+
+
 @contextmanager
 def singleton_lock(path: Path) -> Iterator[None]:
     """OS-owned lock on shared worker storage; crash releases it without a lease."""
@@ -159,6 +172,14 @@ class ThreadWorker:
         await self.queue.fail(claimed, "worker_interrupted")
         raise error
 
+    async def _rate_limited_execution(self, claimed: ThreadRecord, error: RateLimitedError) -> None:
+        """Defer replayable annotation work, but never rebill a staged model run."""
+        if claimed.require_work().prepared.get("kind") in {"datamodel", "extraction"}:
+            # Earlier stages may have spent tokens; replaying the whole run would bill twice.
+            await self.queue.fail(claimed, "rate_limited_model_run")
+        else:
+            await self.queue.defer(claimed, policy=self.policy, retry_after=error.retry_after)
+
     async def _execute(self, claimed: ThreadRecord) -> None:
         prepared_context = await self._execution_context(claimed)
         if prepared_context is None:
@@ -178,21 +199,9 @@ class ThreadWorker:
                 remaining,
             )
         except RateLimitedError as error:
-            if claimed.require_work().prepared.get("kind") in {"datamodel", "extraction"}:
-                # Earlier stages may have spent tokens; replaying the whole run would bill twice.
-                await self.queue.fail(claimed, "rate_limited_model_run")
-            else:
-                await self.queue.defer(
-                    claimed, policy=self.policy, retry_after=error.retry_after
-                )
-        except ConnectionUnavailable:
-            await self.queue.needs_input(claimed, "connection_unavailable")
-        except CorpusReadAccessDenied:
-            await self.queue.needs_input(claimed, "corpus_read_access_denied")
-        except UsageLimitExceeded:
-            await self.queue.needs_input(claimed, "connection_usage_limit_exceeded")
-        except RunnerNotReady:
-            await self.queue.needs_input(claimed, "runner_not_ready")
+            await self._rate_limited_execution(claimed, error)
+        except (ConnectionUnavailable, CorpusReadAccessDenied, UsageLimitExceeded, RunnerNotReady) as error:
+            await self.queue.needs_input(claimed, _needs_input_reason(error))
         except RemoteOutcomeUnknown:
             await self.queue.fail(claimed, "remote_outcome_unknown")
         except ConnectionKeyUnavailable:

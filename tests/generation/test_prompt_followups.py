@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from pydantic import ValidationError
 import yaml
 from gta.completion import CompletionService, MockAdapter
 
@@ -37,8 +38,9 @@ def test_followup_static_blocks_and_shared_issue_data_are_bounded() -> None:
                            ("feedback", "{issues:1}"), ("feedback", "No issues marker")):
         changed = json.loads(json.dumps(recipe))
         changed["stages"][0][kind] = [{"role": "user", "template": template}]
-        with pytest.raises(ValueError, match="followup|feedback"):
+        with pytest.raises(ValidationError) as failure:
             parse_prompt_set(yaml.safe_dump(changed))
+        assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 def test_legacy_recipe_stays_readable_but_missing_configured_followups_fail_preparation() -> None:
@@ -47,14 +49,16 @@ def test_legacy_recipe_stays_readable_but_missing_configured_followups_fail_prep
     recipe["stages"][0].pop("finish")
     content = yaml.safe_dump(recipe)
     assert "feedback" not in parse_prompt_set(content).model_dump(mode="json")["stages"][0]
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         prepare_annotation(annotation_inputs(), prompt_yaml=content, source=SOURCE)
+    assert failure.value.code == "invalid_request"
     prepare_annotation(annotation_inputs(feedback_limit=0), prompt_yaml=content, source=SOURCE)
     tool_recipe = yaml.safe_load(bundled_modelling_prompt())
     tool_recipe["stages"][0]["tools"] = ["term_lookup"]
     tool_recipe["stages"][0].pop("finish")
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         validate_followup_messages(parse_prompt_set(yaml.safe_dump(tool_recipe)), feedback_limit=0)
+    assert failure.value.code == "invalid_request"
 
 
 @pytest.mark.asyncio
@@ -82,6 +86,7 @@ async def test_personal_correction_role_text_and_finish_are_frozen_in_hash_and_t
     legacy = PreparedRun.model_validate_json(json.dumps(historical))
     assert legacy.model_dump(mode="json") == historical
     unavailable = MockAdapter([response(VALID)])
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await run_annotation(legacy, service=CompletionService(unavailable))
+    assert failure.value.code == "invalid_request"
     assert not unavailable.requests

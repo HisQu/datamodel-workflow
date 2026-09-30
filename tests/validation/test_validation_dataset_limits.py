@@ -1,6 +1,7 @@
 """Prospective composition uses an explicit resource policy."""
 
 from dataclasses import replace
+import math
 
 import pytest
 from datamodel_workflow.errors import InvalidRequest
@@ -40,11 +41,15 @@ def _snapshot(*members: DatasetMember) -> DatasetSnapshot:
 
 
 def test_limits_validate_finite_positive_values() -> None:
+    valid = DatasetLimits()
     for field, value in (("max_members", 0), ("max_changes", True),
                          ("max_input_bytes", -1), ("max_triples", 0),
                          ("max_seconds", float("nan"))):
-        with pytest.raises(ValueError, match=field):
+        assert type(value) is bool or not math.isfinite(value) or value <= 0
+        with pytest.raises(ValueError):
             DatasetLimits(**{field: value})
+        assert DatasetLimits() == valid
+        assert getattr(valid, field) > 0
 
 
 def test_custom_member_change_byte_and_triple_limits() -> None:

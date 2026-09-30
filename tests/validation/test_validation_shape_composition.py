@@ -24,7 +24,12 @@ def test_combined_shapes_are_canonical_and_bounded() -> None:
     assert combined.content == combined_rdf_input(
         "combined.nt", (second, first), max_triples=2, format="nt",
     ).content
-    with pytest.raises(ValueError, match="combined RDF source modules exceed triple limit"):
+    before = (first, second, combined)
+    assert len(graph) > 1
+    with pytest.raises(ValueError):
         combined_rdf_input("combined.nt", (first, second), max_triples=1)
-    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+    assert digest(b"tampered") != first.sha256
+    with pytest.raises(ValueError):
         combined_rdf_input("combined.nt", (replace(first, content=b"tampered"),), max_triples=2)
+    assert (first, second, combined) == before
+    assert combined_rdf_input("combined.nt", (first, second), max_triples=2, format="nt") == combined

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 import json
 from dataclasses import replace
 
@@ -246,12 +248,15 @@ async def test_mutated_candidate_is_rejected_before_provider_call() -> None:
     )
     prepared.candidate.contract.unconstrained_terms[EX + "Person"] = "changed"  # type: ignore[index]
     service, adapter = _service(_output())
-    with pytest.raises(ValueError, match="inputs changed"):
+    with pytest.raises(ValueError):
         await run_extraction(prepared, service=service)
     assert not adapter.requests
-    with pytest.raises(ValueError, match="inputs changed"):
+    invalid_candidate = replace(candidate, prompt_text=PROMPT + "\n# changed")
+    before = deepcopy(invalid_candidate)
+    with pytest.raises(ValueError):
         prepare_extraction(
-            replace(candidate, prompt_text=PROMPT + "\n# changed"),
+            invalid_candidate,
             source=extraction_source(), intent="Extract named people.",
             selection=SELECTION,
         )
+    assert invalid_candidate == before

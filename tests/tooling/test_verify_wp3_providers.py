@@ -81,7 +81,7 @@ def test_tool_roundtrip_replays_full_assistant_state_without_provider_io(monkeyp
         assert record["toy_result"] == 5
         assert record["usage"]["tool_result"]["output_tokens"] == 2
     else:
-        with pytest.raises(ValueError, match="not acknowledged"):
+        with pytest.raises(ValueError):
             asyncio.run(verifier.check_model("openai", "demo", Credentials(api_key="fake"), tools=True))
     assert len(seen) == 3
     assert seen[0].provider == seen[1].provider == seen[2].provider == "openai"

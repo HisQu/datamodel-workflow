@@ -24,8 +24,9 @@ def test_search_policy_normalizes_literal_terms_and_checks_bounds():
     assert policy.normalized_query('"Anna-Marie" -petition') == "Anna Marie petition"
     assert policy.search_terms("Äbtissin petition") == ("Äbtissin", "petition")
     for query in ("", "---", "x " * 9, "x" * 201):
-        with pytest.raises(InvalidRequest):
+        with pytest.raises(InvalidRequest) as failure:
             policy.normalized_query(query)
+        assert failure.value.code == "invalid_request"
     with pytest.raises(ValueError):
         CorpusSearchPolicy(default_results=11, max_results=10)
     with pytest.raises(ValueError):
@@ -34,6 +35,7 @@ def test_search_policy_normalizes_literal_terms_and_checks_bounds():
 
 @pytest.mark.asyncio
 async def test_search_timeout_has_an_actionable_corpus_error():
+    timeout = ExecutionTimeout("time limit", 50)
     class TimedOutCursor:
         def sort(self, *_):
             return self
@@ -45,7 +47,7 @@ async def test_search_timeout_has_an_actionable_corpus_error():
             return self
 
         async def to_list(self, *_):
-            raise ExecutionTimeout("time limit", 50)
+            raise timeout
 
     class TimedOutRevisions:
         def find(self, *_):
@@ -57,9 +59,10 @@ async def test_search_timeout_has_an_actionable_corpus_error():
         async def visibility_version(self, *_):
             return 1
 
-    with pytest.raises(CorpusUnavailable, match="narrow the query and retry"):
+    with pytest.raises(CorpusUnavailable) as failure:
         await search_current(TimedOutRepository(), CorpusScope("project", "corpus"),
                              "raven", limit=5, policy=CorpusSearchPolicy())
+    assert failure.value.__cause__ is timeout
 
 
 @pytest.mark.integration

@@ -36,8 +36,9 @@ def test_exact_text_document_identity_is_scoped_and_immutable() -> None:
     assert first != second
     assert len({first, second}) == 2
     assert DocumentRef.model_validate_json(first.model_dump_json()) == first
-    with pytest.raises(ValidationError, match="frozen"):
+    with pytest.raises(ValidationError) as rejected:
         first.project_id = "other"
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("frozen_instance", ("project_id",))]
 
 
 @pytest.mark.parametrize(
@@ -46,8 +47,11 @@ def test_exact_text_document_identity_is_scoped_and_immutable() -> None:
 )
 def test_text_revisions_are_not_silently_normalized(changed: str) -> None:
     source = reference("A\U0001f600e\u0301\r\nA")
-    with pytest.raises(ValueError, match="text_sha256"):
+    frozen = source.model_dump_json()
+    assert hashlib.sha256(changed.encode("utf-8")).hexdigest() != source.text_sha256
+    with pytest.raises(ValueError):
         require_document_text(source, changed)
+    assert source.model_dump_json() == frozen
 
 
 def test_repeated_text_has_distinct_stable_segment_addresses() -> None:
@@ -63,8 +67,9 @@ def test_repeated_text_has_distinct_stable_segment_addresses() -> None:
     assert first != last
     assert len({first, last}) == 2
     assert SegmentRef.model_validate_json(last.model_dump_json()) == last
-    with pytest.raises(ValidationError, match="frozen"):
+    with pytest.raises(ValidationError) as rejected:
         last.start = 0
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("frozen_instance", ("start",))]
 
 
 def test_browser_span_preserves_emoji_combining_mark_and_crlf_positions() -> None:
@@ -106,8 +111,9 @@ def test_every_nonempty_unicode_span_round_trips_at_browser_boundary() -> None:
 
 @pytest.mark.parametrize("start,end", [(1, 2), (2, 3), (2, 4)])
 def test_surrogate_pair_splits_are_rejected(start: int, end: int) -> None:
+    assert 2 in (start, end)  # The second UTF-16 unit lies inside the emoji.
     for target in ("codepoint", "utf16"):
-        with pytest.raises(ValueError, match="surrogate pair"):
+        with pytest.raises(ValueError):
             convert_text_span(
                 "a\U0001f600z", start, end, from_unit="utf16", to_unit=target
             )
@@ -141,11 +147,16 @@ def test_empty_document_is_valid_but_has_no_nonempty_segment() -> None:
 def test_segment_use_checks_deserialized_bounds_and_stale_text() -> None:
     document = reference("Rome")
     outside = SegmentRef(document=document, segment_id="bad", start=0, end=20)
-    with pytest.raises(ValueError, match="outside"):
+    assert outside.end > len("Rome")
+    with pytest.raises(ValueError):
         segment_text(outside, "Rome")
     valid = SegmentRef(document=document, segment_id="place", start=0, end=4)
-    with pytest.raises(ValueError, match="text_sha256"):
+    frozen = valid.model_dump_json()
+    assert hashlib.sha256(b"Romo").hexdigest() != document.text_sha256
+    with pytest.raises(ValueError):
         segment_span(valid, "Romo", offset_unit="utf16")
+    assert valid.model_dump_json() == frozen
+    assert segment_text(valid, "Rome") == "Rome"
 
 
 @pytest.mark.parametrize(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
 import json
 
 import pytest
@@ -72,6 +73,7 @@ def test_example_index_uses_exact_current_trial_refs_and_rejects_changed_text(
         text=text,
     ) for identifier, text in expected.items()}
     changed = {"text": False}
+    returned_sources: list[tuple[str, str]] = []
 
     class Response:
         status_code = 200
@@ -105,6 +107,7 @@ def test_example_index_uses_exact_current_trial_refs_and_rejects_changed_text(
             identifier = params["document_id"]
             text = expected[identifier] + (" changed" if changed["text"] and
                                             identifier == "trial-import-a" else "")
+            returned_sources.append((identifier, text))
             return Response({"current": references[identifier].model_dump(mode="json"),
                              "revision": {"document": references[identifier].model_dump(mode="json"),
                                           "sections": [text]}})
@@ -134,17 +137,31 @@ def test_example_index_uses_exact_current_trial_refs_and_rejects_changed_text(
     result = index.similar(document_vector_id(hyp), hyp.text_sha256,
                            {document_vector_id(candidate): candidate.text_sha256}, 1)
     assert [hit.document_id for hit in result.hits] == [document_vector_id(candidate)]
-    previous = config.read_bytes()
+    previous = {path.name: path.read_bytes() for path in tmp_path.iterdir() if path.is_file()}
+    returned_sources.clear()
     changed["text"] = True
-    with pytest.raises(RuntimeError, match="differs from the named fixture"):
+    with pytest.raises(RuntimeError):
         research_trial.example_index()
-    assert config.read_bytes() == previous
+    assert returned_sources == [(identifier, expected[identifier])
+                                for identifier in research_trial.SOURCE_IDS] + [
+                                    ("trial-import-a", expected["trial-import-a"] + " changed"),
+                                ]
+    assert {path.name: path.read_bytes() for path in tmp_path.iterdir()
+            if path.is_file()} == previous
+    changed["text"] = False
+    research_trial.example_index()
+    installed = yaml.safe_load(config.read_text(encoding="utf-8"))["workflow"]
+    repaired = load_document_index(installed["index_path"], installed["index_revision"])
+    result = repaired.similar(document_vector_id(query), query.text_sha256,
+                              {document_vector_id(candidate): candidate.text_sha256}, 1)
+    assert [hit.document_id for hit in result.hits] == [document_vector_id(candidate)]
 
 
 def test_fictional_source_fixture_changes_only_named_collection(monkeypatch, tmp_path):
     monkeypatch.setattr(research_trial, "RUNTIME", tmp_path)
     (tmp_path / "project.yaml").write_text("trial", encoding="utf-8")
     rows: dict[str, dict] = {}
+    writes: list[tuple[str, str]] = []
 
     class Cursor:
         def limit(self, count):
@@ -157,9 +174,11 @@ def test_fictional_source_fixture_changes_only_named_collection(monkeypatch, tmp
 
         def replace_one(self, query, row, *, upsert):
             assert upsert and query == {"id": row["id"]}
+            writes.append(("replace", row["id"]))
             rows[row["id"]] = dict(row)
 
         def delete_one(self, query):
+            writes.append(("delete", query["id"]))
             del rows[query["id"]]
 
     class Database:
@@ -182,12 +201,16 @@ def test_fictional_source_fixture_changes_only_named_collection(monkeypatch, tmp
             pass
 
     monkeypatch.setattr(research_trial, "MongoClient", Client)
-    with pytest.raises(RuntimeError, match="Stage the full"):
+    with pytest.raises(RuntimeError):
         research_trial.source_fixture("missing")
+    assert rows == {} and writes == []
     research_trial.source_fixture("full")
     assert set(rows) == {row["id"] for row in research_trial.IMPORT_ROWS}
-    with pytest.raises(RuntimeError, match="Stage the fictional model source"):
+    previous_rows, previous_writes = deepcopy(rows), list(writes)
+    assert research_trial.MODEL_EXAMPLE_ROW["id"] not in rows
+    with pytest.raises(RuntimeError):
         research_trial.source_fixture("model-missing")
+    assert rows == previous_rows and writes == previous_writes
     research_trial.source_fixture("model-full")
     assert rows[research_trial.MODEL_EXAMPLE_ROW["id"]] == research_trial.MODEL_EXAMPLE_ROW
     research_trial.source_fixture("model-missing")
@@ -195,9 +218,10 @@ def test_fictional_source_fixture_changes_only_named_collection(monkeypatch, tmp
     research_trial.source_fixture("missing")
     assert set(rows) == {"trial-import-a"}
     rows["unexpected"] = {"id": "unexpected", "text": "different"}
-    with pytest.raises(RuntimeError, match="refusing edits"):
+    previous_rows, previous_writes = deepcopy(rows), list(writes)
+    with pytest.raises(RuntimeError):
         research_trial.source_fixture("full")
-    assert set(rows) == {"trial-import-a", "unexpected"}
+    assert rows == previous_rows and writes == previous_writes
     del rows["unexpected"]
     research_trial.source_fixture("full")
     assert set(rows) == {row["id"] for row in research_trial.IMPORT_ROWS}
@@ -208,16 +232,18 @@ def test_replies_reset_only_when_stopped(monkeypatch, tmp_path):
     monkeypatch.setattr(research_trial, "_state", lambda: {"worker": {"pid": 1}})
     cursor = tmp_path / "provider-cursor.txt"
     cursor.write_text(json.dumps({"scenario": "research-loop", "step": 6}), encoding="utf-8")
-    try:
+    previous = cursor.read_bytes()
+    with pytest.raises(RuntimeError):
         research_trial.reset_replies()
-    except RuntimeError:
-        pass
-    else:
-        raise AssertionError("live trial reset unexpectedly succeeded")
+    assert cursor.read_bytes() == previous
     assert research_trial_provider.load_cursor(cursor) == ("research-loop", 6)
     monkeypatch.setattr(research_trial, "_state", lambda: {})
     research_trial.reset_replies("cq-only")
     assert research_trial_provider.load_cursor(cursor) == ("cq-only", 0)
-    with pytest.raises(ValueError, match="reset-replies"):
-        cursor.write_text("6", encoding="utf-8")
+    cursor.write_text("6", encoding="utf-8")
+    with pytest.raises(ValueError) as failure:
         research_trial_provider.load_cursor(cursor)
+    assert isinstance(failure.value.__cause__, TypeError)
+    assert cursor.read_bytes() == b"6"
+    research_trial.reset_replies("cq-only")
+    assert research_trial_provider.load_cursor(cursor) == ("cq-only", 0)

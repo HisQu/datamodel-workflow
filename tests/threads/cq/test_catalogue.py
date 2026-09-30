@@ -206,10 +206,14 @@ async def test_catalogue_source_and_lineage_read_exact_module_and_reject_changed
         await require_cq_decision_lineage(
             service, "thread", scope, "proposal", item, None, reader,
         )
-    with pytest.raises(RuntimeError, match="reader is unavailable"):
+    calls_before = list(calls)
+    body_before = json_sha256(item.body)
+    with pytest.raises(RuntimeError):
         await require_cq_decision_lineage(
             service, "thread", scope, "proposal", item, None,
         )
+    assert calls == calls_before
+    assert json_sha256(item.body) == body_before
 
 
 @pytest.mark.integration

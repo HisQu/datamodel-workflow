@@ -214,8 +214,10 @@ async def test_shutdown_cancellation_preserves_reason_and_never_requeues() -> No
     task = asyncio.create_task(worker._execute(_claim("datamodel")))
     await asyncio.wait_for(started.wait(), 1)
     task.cancel("deployment shutdown")
-    with pytest.raises(asyncio.CancelledError, match="deployment shutdown"):
+    with pytest.raises(asyncio.CancelledError) as failure:
         await task
+    assert failure.value.args == ("deployment shutdown",)
+    assert task.cancelled()
     assert stopped.is_set()
     assert queue.outcomes == ["fail:worker_interrupted"]
 

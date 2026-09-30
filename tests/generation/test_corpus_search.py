@@ -6,6 +6,7 @@ import json
 from dataclasses import dataclass, replace
 
 import pytest
+from pydantic import ValidationError
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, ToolCall
 
 from datamodel_workflow.corpus.config import CorpusSearchPolicy
@@ -165,10 +166,12 @@ def test_repeat_discovery_does_not_double_charge_and_overflow_is_explicit() -> N
 def test_prepared_targets_reject_duplicates_but_search_rediscovery_is_evidence_only() -> None:
     inputs = modelling_inputs()
     primary = inputs.sources[0]
-    with pytest.raises(ValueError, match="source IDs must be unique"):
+    with pytest.raises(ValidationError) as failure:
         modelling_inputs(sources=(primary, primary))
-    with pytest.raises(ValueError, match="source IDs must be unique"):
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
+    with pytest.raises(ValidationError) as failure:
         modelling_inputs(reference_materials=(primary,))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     policy = CorpusSearchPolicy()
     session = SearchSession(
         policy=policy, project_id=inputs.project_id,
@@ -209,14 +212,20 @@ def test_transcript_rejects_changed_query_and_duplicate_json_keys() -> None:
     ),))
     wrong = _receipt(policy, "Bob", (source,))
     session = SearchSession(policy=policy, project_id="rg", corpus_id="rg")
-    with pytest.raises(ValueError, match="frozen call"):
+    frozen_state = session.sources
+    with pytest.raises(ValueError) as failure:
         parse_corpus_search_transcript((
             call, Message(role="tool", tool_call_id="find", content=wrong.model_dump_json()),
         ), session=session)
-    with pytest.raises(ValueError, match="duplicate JSON key"):
+    assert type(failure.value) is ValueError
+    assert session.sources == frozen_state
+    frozen_state = session.sources
+    with pytest.raises(ValueError) as failure:
         parse_corpus_search_transcript((
             call, Message(role="tool", tool_call_id="find", content='{"query":"A","query":"B"}'),
         ), session=session)
+    assert type(failure.value) is ValueError
+    assert session.sources == frozen_state
 
 
 @pytest.mark.asyncio

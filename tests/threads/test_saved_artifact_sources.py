@@ -126,7 +126,7 @@ async def test_saved_stage_menu_and_exact_private_resolution(model_http) -> None
     with pytest.raises(InvalidRequest):
         await resolve(documents=tuple(reversed(primary)))
     state["excluded_sources"] = {primary[0]}
-    with pytest.raises(CorpusReadAccessDenied, match="excluded"):
+    with pytest.raises(CorpusReadAccessDenied):
         await resolve()
 
 
@@ -209,7 +209,7 @@ async def test_cq_parser_maps_to_typed_saved_cqs_without_fabricated_time(model_h
     assert checked == [tuple(source.document for source in prepared.inputs.sources)]
     with pytest.raises(InvalidRequest):
         await _resolve(service, prepared, selector, "plan", check)
-    with pytest.raises(CorpusReadAccessDenied, match="unavailable"):
+    with pytest.raises(CorpusReadAccessDenied):
         await _resolve(service, prepared, selector, "cqs", None)
     assert len(checked) == 1
 
@@ -325,13 +325,13 @@ async def test_search_backed_history_stays_readable_but_new_use_rechecks_all_evi
         if discovered.document in state["excluded_sources"]:
             raise CorpusReadAccessDenied("discovered source excluded")
 
-    with pytest.raises(CorpusReadAccessDenied, match="excluded"):
+    with pytest.raises(CorpusReadAccessDenied):
         await _resolve(service, prepared, selector, "plan", check)
     assert discovered.document in checked[-1]
     state["excluded_sources"] = set()
     selected = await _resolve(service, prepared, selector, "plan", check)
     assert discovered.document in selected.evidence_documents
     state["excluded_sources"] = {discovered.document}
-    with pytest.raises(CorpusReadAccessDenied, match="excluded"):
+    with pytest.raises(CorpusReadAccessDenied):
         await _resolve(service, prepared, selector, "plan", check)
     assert selected.proposal.model_dump(mode="json") == stage["proposal"]

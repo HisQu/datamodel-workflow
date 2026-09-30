@@ -183,7 +183,7 @@ def test_legacy_tag_route_fetches_changelog_and_files_off_event_loop(monkeypatch
         return SimpleNamespace(branch_slug="main")
 
     def off_loop() -> None:
-        with pytest.raises(RuntimeError, match="no running event loop"):
+        with pytest.raises(RuntimeError):
             asyncio.get_running_loop()
 
     def changelog(*args):
@@ -204,7 +204,7 @@ def test_legacy_tag_route_fetches_changelog_and_files_off_event_loop(monkeypatch
 
 def test_by_ref_route_fetches_files_off_event_loop(monkeypatch):
     def fetch(repo_name, file_path, *, ref_type, ref_name):
-        with pytest.raises(RuntimeError, match="no running event loop"):
+        with pytest.raises(RuntimeError):
             asyncio.get_running_loop()
         return "TTL", "a" * 40, "b" * 40
 

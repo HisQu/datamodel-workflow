@@ -81,11 +81,12 @@ async def test_only_current_eligible_revisions_are_returned_in_one_read():
 @pytest.mark.asyncio
 async def test_duplicate_or_unrequested_raw_source_fails_closed():
     collection = Collection([{"id": "outside", "header": "x", "subentries": []}])
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         await accepted_current_texts(
             RgCorpusSource(collection), (_doc("a", "x"),),
             project_id="rg", corpus_id="rg",
         )
+    assert failure.value.code == "integrity_violation"
 
 
 @pytest.mark.asyncio
@@ -94,17 +95,19 @@ async def test_rg_batch_rejects_duplicate_and_null_fields():
         {"id": "a", "header": "x", "subentries": []},
         {"id": "a", "header": "x", "subentries": []},
     ])
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         await load_current_documents(
             RgCorpusSource(duplicate), ["a"], project_id="rg", corpus_id="rg",
             max_characters=1000,
         )
+    assert failure.value.code == "integrity_violation"
     malformed = Collection([{"id": "a", "header": None, "subentries": None}])
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         await load_current_documents(
             RgCorpusSource(malformed), ["a"], project_id="rg", corpus_id="rg",
             max_characters=1000,
         )
+    assert failure.value.code == "integrity_violation"
 
 
 @pytest.mark.asyncio

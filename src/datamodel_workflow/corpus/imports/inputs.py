@@ -135,40 +135,48 @@ def _record(
     row: dict[str, object], locator: str, recipe: ImportRecipe,
     limits: ImportLimits,
 ) -> ParsedRecord:
-    assert recipe.id_field is not None
-    selected = (recipe.id_field, *recipe.text_fields, *recipe.metadata_fields)
-    missing = [field for field in selected if field not in row]
-    if missing:
-        raise ImportInputError(f"{locator}: missing field {missing[0]!r}")
-    identifier = row[recipe.id_field]
     try:
-        valid_id(identifier, "document ID")  # type: ignore[arg-type]
-    except (ValueError, InvalidRequest) as error:
-        raise ImportInputError(f"{locator}: {error}") from error
-    sections_list: list[str] = []
-    for field in recipe.text_fields:
-        value = row[field]
-        if isinstance(value, str):
-            sections_list.append(value)
-        elif isinstance(value, list) and all(isinstance(part, str) for part in value):
-            sections_list.extend(value)
-        else:
-            raise ImportInputError(f"{locator}: text field {field!r} must be a string or list of strings")
-    if not 1 <= len(sections_list) <= limits.max_sections:
-        raise ImportInputError(f"{locator}: too many text sections")
-    typed_sections = tuple(sections_list)
-    text = "\n".join(typed_sections)
-    if not text or len(text) > limits.max_text_characters:
-        raise ImportInputError(
-            f"{locator}: source text requires 1 to {limits.max_text_characters} characters"
+        assert recipe.id_field is not None
+        selected = (recipe.id_field, *recipe.text_fields, *recipe.metadata_fields)
+        missing = [field for field in selected if field not in row]
+        if missing:
+            raise ImportInputError(f"{locator}: missing field {missing[0]!r}")
+        identifier = row[recipe.id_field]
+        try:
+            valid_id(identifier, "document ID")  # type: ignore[arg-type]
+        except (ValueError, InvalidRequest) as error:
+            raise ImportInputError(f"{locator}: {error}") from error
+        sections_list: list[str] = []
+        for field in recipe.text_fields:
+            value = row[field]
+            if isinstance(value, str):
+                sections_list.append(value)
+            elif isinstance(value, list) and all(isinstance(part, str) for part in value):
+                sections_list.extend(value)
+            else:
+                raise ImportInputError(f"{locator}: text field {field!r} must be a string or list of strings")
+        if not 1 <= len(sections_list) <= limits.max_sections:
+            raise ImportInputError(f"{locator}: too many text sections")
+        typed_sections = tuple(sections_list)
+        text = "\n".join(typed_sections)
+        if not text or len(text) > limits.max_text_characters:
+            raise ImportInputError(
+                f"{locator}: source text requires 1 to {limits.max_text_characters} characters"
+            )
+        try:
+            text_sha256 = utf8_sha256(text)
+        except UnicodeEncodeError as error:
+            raise ImportInputError(f"{locator}: text must be valid UTF-8") from error
+        metadata = _record_metadata(row, locator, recipe, limits)
+        return ParsedRecord(cast(str, identifier), typed_sections, metadata, locator,
+                            text_sha256)
+
+    except ImportInputError as error:
+        error.issues = tuple(
+            {**issue, "loc": (locator, *issue.get("loc", ()))}
+            for issue in (error.issues or ({},))
         )
-    try:
-        text_sha256 = utf8_sha256(text)
-    except UnicodeEncodeError as error:
-        raise ImportInputError(f"{locator}: text must be valid UTF-8") from error
-    metadata = _record_metadata(row, locator, recipe, limits)
-    return ParsedRecord(cast(str, identifier), typed_sections, metadata, locator,
-                        text_sha256)
+        raise
 
 
 @contextmanager

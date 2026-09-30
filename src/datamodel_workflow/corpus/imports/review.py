@@ -217,20 +217,11 @@ class ImportReviewer:
             if row["status"] == "kept_absent" else None
         )}
 
-    async def generation_rows(
-        self, scope: CorpusScope, owner_id: str, import_id: str, *,
-        expected_preview_sha256: str, after_id: str | None, limit: int,
-    ) -> Row:
-        """Read one keyset page from the same reviewed generation."""
-        if not 1 <= limit <= 100:
-            raise InvalidRequest("review row limit must be between 1 and 100")
-        if after_id is not None:
-            valid_request_id(after_id, "review row cursor")
-        manifest = await self.manifest(scope, owner_id, import_id)
-        if manifest.get("kind") in {"scan", "generation_build"}:
-            raise SourceConflict("generation assembly is incomplete; retry sealing", None)
-        if manifest.get("kind") != "generation":
-            raise InvalidRequest("review rows require a sealed generation")
+    async def _generation_review_state(
+        self, scope: CorpusScope, owner_id: str, import_id: str, manifest: Row,
+        expected_preview_sha256: str,
+    ) -> tuple[Row | None, int | None, bool]:
+        """Bind review rows to an activated receipt or the current source fence."""
         receipt = await self.receipts.find_one({
             "_id": import_id, **self.identity(scope, owner_id),
         })
@@ -246,6 +237,25 @@ class ImportReviewer:
             source_changed = active != manifest["expected_source_manifest_id"]
             if self._generation_digest(manifest, active, version) != expected_preview_sha256:
                 raise SourceConflict("import preview is stale; review again", None)
+        return receipt, version, source_changed
+
+    async def generation_rows(
+        self, scope: CorpusScope, owner_id: str, import_id: str, *,
+        expected_preview_sha256: str, after_id: str | None, limit: int,
+    ) -> Row:
+        """Read one keyset page from the same reviewed generation."""
+        if not 1 <= limit <= 100:
+            raise InvalidRequest("review row limit must be between 1 and 100")
+        if after_id is not None:
+            valid_request_id(after_id, "review row cursor")
+        manifest = await self.manifest(scope, owner_id, import_id)
+        if manifest.get("kind") in {"scan", "generation_build"}:
+            raise SourceConflict("generation assembly is incomplete; retry sealing", None)
+        if manifest.get("kind") != "generation":
+            raise InvalidRequest("review rows require a sealed generation")
+        receipt, version, source_changed = await self._generation_review_state(
+            scope, owner_id, import_id, manifest, expected_preview_sha256,
+        )
         query: Row = {
             "project_id": scope.project_id, "corpus_id": scope.corpus_id,
             "source_key": manifest["source_key"], "generation_id": import_id,

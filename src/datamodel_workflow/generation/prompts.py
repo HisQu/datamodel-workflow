@@ -531,6 +531,31 @@ def prepare_prompt(content: str, source: PromptSource) -> PromptSet:
     return resolve_prompt_blocks(prompt_set, source)
 
 
+def _resolved_prompt_block(
+    reference: PromptBlockReference, *,
+    reader: Callable[[PromptSource], str] | None,
+    frozen: ResolvedPromptBlock | None,
+) -> ResolvedPromptBlock:
+    """Verify one donor's exact block bytes or its previously frozen origin and text."""
+    if frozen is not None:
+        block = ResolvedPromptBlock.model_validate(frozen.model_dump())
+        if PromptBlockReference.model_validate(block.model_dump(exclude={"text"})) != reference:
+            raise ValueError("frozen shared block origin differs from the original reference")
+        text: str | None = block.text
+    else:
+        assert reader is not None
+        pinned = reference.source
+        donor = parse_prompt_set(reader(pinned))
+        if pinned.scope == "personal" and pinned.path != personal_prompt_path(pinned.owner_id or "", donor.id):
+            raise InvalidRequest("The shared prompt block path does not match its personal owner and recipe.")
+        text = donor.blocks.get(reference.block_id)
+    if text is None:
+        raise InvalidRequest("The pinned recipe does not provide that inline shared prompt block.")
+    if utf8_sha256(text) != reference.sha256:
+        raise InvalidRequest("The shared prompt block differs from its selected content hash.")
+    return ResolvedPromptBlock(**reference.model_dump(), text=text)
+
+
 def resolve_prompt_blocks(
     prompt_set: PromptSet, source: PromptSource, *,
     reader: Callable[[PromptSource], str] | None = None,
@@ -557,24 +582,11 @@ def resolve_prompt_blocks(
         if pinned.scope == "default" and pinned.path.startswith("prompts/personal/"):
             raise InvalidRequest("Personal prompt blocks require their original personal owner reference.")
         try:
-            text: str | None
-            if frozen is not None:
-                block = ResolvedPromptBlock.model_validate(frozen[alias].model_dump())
-                if PromptBlockReference.model_validate(block.model_dump(exclude={"text"})) != reference:
-                    raise ValueError("frozen shared block origin differs from the original reference")
-                text = block.text
-            else:
-                assert reader is not None
-                donor = parse_prompt_set(reader(pinned))
-                if pinned.scope == "personal" and pinned.path != personal_prompt_path(pinned.owner_id or "", donor.id):
-                    raise InvalidRequest("The shared prompt block path does not match its personal owner and recipe.")
-                text = donor.blocks.get(reference.block_id)
-            if text is None:
-                raise InvalidRequest("The pinned recipe does not provide that inline shared prompt block.")
-            if utf8_sha256(text) != reference.sha256:
-                raise InvalidRequest("The shared prompt block differs from its selected content hash.")
-            resolved[alias] = ResolvedPromptBlock(**reference.model_dump(), text=text)
-            blocks[alias] = text
+            block = _resolved_prompt_block(
+                reference, reader=reader, frozen=frozen[alias] if frozen is not None else None,
+            )
+            resolved[alias] = block
+            blocks[alias] = block.text
         except (ValueError, KeyError, OSError, requests.RequestException, SnapshotSourceError) as error:
             raise InvalidRequest("The pinned shared prompt block could not be validated. Choose an exact valid block revision.") from error
     return PromptSet.model_validate({

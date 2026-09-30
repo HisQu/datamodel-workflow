@@ -9,7 +9,7 @@ from dataclasses import asdict, replace
 from pathlib import Path
 
 import pytest
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 from pyshacl.errors import ValidationFailure
 from rdflib import Graph
 
@@ -92,8 +92,10 @@ def _input(
 
 def test_direct_checker_rejects_malformed_cq_before_evaluation() -> None:
     cq = _cq("known", f"ASK {{ ?s a <{EX}Person> }}", ExpectedAnswer("review:1", ask=True))
-    with pytest.raises(ValueError, match="valid boolean"):
+    with pytest.raises(ValidationError) as rejected:
         run_check(_input(replace(cq, ordered="false")))
+    assert [(error["type"], error["loc"]) for error in rejected.value.errors()] == [("bool_type", (0, "ordered"))]
+    assert cq.ordered is False
 
 
 def test_candidate_shape_union_is_checked_once_before_other_graphs() -> None:
@@ -496,8 +498,10 @@ def test_pyshacl_validation_failure_is_not_a_data_violation(monkeypatch):
             "Validation Failure",
         ),
     )
-    with pytest.raises(ValueError, match="ValidationFailure: validation could not complete"):
+    with pytest.raises(ValueError):
         shacl._validate_shacl_graphs("", "", "")
+    monkeypatch.setattr("pyshacl.validate", lambda *_args, **_kwargs: (False, Graph(), "data violation"))
+    assert shacl._validate_shacl_graphs("", "", "") == (False, "data violation", False)
 
 
 def test_report_identity_changes_with_fixture_or_policy():

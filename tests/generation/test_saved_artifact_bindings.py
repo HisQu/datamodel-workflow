@@ -3,6 +3,7 @@
 import json
 
 import pytest
+from pydantic import ValidationError
 import yaml
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, Usage
 
@@ -67,11 +68,12 @@ def test_saved_alias_is_typed_but_original_producer_is_not_rewritten() -> None:
     assert ref.origin == selected.origin
     assert ref.sha256 == selected.origin.sha256
     assert json.loads(ref.model_dump_json())["origin"]["attempt_id"] == "original-attempt"
-    with pytest.raises(ValueError, match="original content hash"):
+    with pytest.raises(ValidationError) as failure:
         SelectedSavedArtifact.model_validate_json(json.dumps({
             **selected.model_dump(mode="json"),
             "origin": {**selected.origin.model_dump(mode="json"), "sha256": "0" * 64},
         }))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 @pytest.mark.asyncio
@@ -175,19 +177,26 @@ def test_saved_verifier_matches_only_its_original_attempt_or_exact_external_refs
     target_ref, _, verification_ref, _ = assessment_inputs(resolved, artifacts, (target, verifier))
     assert target_ref.origin == target.origin and verification_ref.origin == verifier.origin
     other = _selection("abox", target.proposal, attempt="another-attempt")
-    with pytest.raises(ValueError, match="target differs"):
+    frozen_state = (target.model_dump_json(), other.model_dump_json(), verifier.model_dump_json())
+    with pytest.raises(ValueError) as failure:
         assessment_inputs(resolved, artifacts, (other, verifier))
-    with pytest.raises(InvalidRequest):
+    assert type(failure.value) is ValueError
+    assert (target.model_dump_json(), other.model_dump_json(), verifier.model_dump_json()) == frozen_state
+    with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
             modelling_inputs(selected_artifacts=(other, verifier)),
             prompt_yaml=yaml.safe_dump(parsed.model_dump(mode="json")), source=SOURCE,
         )
+    assert failure.value.code == "invalid_request"
     external_report = verifier.proposal.model_copy(update={"abox": target_ref})
     external_verifier = _selection("verification", external_report, attempt="later-attempt")
     artifacts["external.saved_verification"] = external_report
     assert assessment_inputs(resolved, artifacts, (target, external_verifier))[0] == target_ref
-    with pytest.raises(ValueError, match="target differs"):
+    frozen_state = (target.model_dump_json(), other.model_dump_json(), external_verifier.model_dump_json())
+    with pytest.raises(ValueError) as failure:
         assessment_inputs(resolved, artifacts, (other, external_verifier))
+    assert type(failure.value) is ValueError
+    assert (target.model_dump_json(), other.model_dump_json(), external_verifier.model_dump_json()) == frozen_state
 
 
 @pytest.mark.parametrize("fault", ["missing_selection", "wrong_kind", "unused_alias", "unknown_alias"])
@@ -208,7 +217,8 @@ def test_external_aliases_reject_missing_mistyped_unused_and_unknown_inputs(faul
 
 
 def test_verification_api_rejects_ref_of_unrelated_proposal(saved_parts):
-    with pytest.raises(ValueError, match="supplied proposal"):
+    frozen_state = tuple((kind, value.model_dump_json()) for kind, value in saved_parts.items())
+    with pytest.raises(ValueError) as failure:
         verify_abox(
             saved_parts["tbox"], saved_parts["abox"], saved_parts["shacl"],
             tbox_stage_id="tbox", abox_stage_id="abox", shacl_stage_id="shacl",
@@ -216,13 +226,16 @@ def test_verification_api_rejects_ref_of_unrelated_proposal(saved_parts):
             base=modelling_base(), target_module_path="own.ttl", owned_namespaces=(EX,),
             shape_modules=(), target_shapes_path="shapes.ttl",
         )
+    assert type(failure.value) is ValueError
+    assert tuple((kind, value.model_dump_json()) for kind, value in saved_parts.items()) == frozen_state
 
 
 def test_saved_verifier_cannot_check_a_plan(saved_parts):
     stage = artifact_stage("ai_review")
     stage["inputs"] = {"plan": "external.saved_plan", "verification": "external.saved_verification"}
     stage["messages"][-1]["template"] += " {input.plan} {input.verification}"
-    with pytest.raises(ValueError, match="verification cannot check plan"):
+    frozen_state = json.dumps(stage, sort_keys=True)
+    with pytest.raises(ValueError) as failure:
         prepare_modelling(
             modelling_inputs(selected_artifacts=(
                 _plan_selection(), _selection("verification", saved_parts["verification"]),
@@ -231,6 +244,8 @@ def test_saved_verifier_cannot_check_a_plan(saved_parts):
                 "external_inputs": {"saved_plan": "plan", "saved_verification": "verification"},
             }), source=SOURCE,
         )
+    assert type(failure.value) is ValueError
+    assert json.dumps(stage, sort_keys=True) == frozen_state
 
 
 @pytest.mark.parametrize("timestamp", ["invalid", "2026-09-29", "2026-09-29T10:00:00"])
@@ -252,6 +267,7 @@ async def test_execution_rejects_self_consistent_missing_selection_before_provid
         "inputs": inputs, "input_sha256": utf8_sha256(inputs.model_dump_json()),
     })
     adapter = MockAdapter([])
-    with pytest.raises(ValueError, match="saved artifacts must match"):
+    with pytest.raises(ValueError) as failure:
         await run_modelling(malformed, service=CompletionService(adapter))
+    assert type(failure.value) is ValueError
     assert not adapter.requests

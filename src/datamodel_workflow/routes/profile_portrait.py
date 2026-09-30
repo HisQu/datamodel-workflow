@@ -14,7 +14,7 @@ from MongoDBAPI.database_connector import get_collection
 
 from ..auth import DB_NAME, USERS_COLLECTION, UserOut, get_current_user, user_out
 from ..profile_portrait import PortraitInputError, PortraitLimitExceeded, PortraitPolicy, normalize_portrait
-from .error_contracts import domain_errors, server_failure
+from .error_contracts import domain_errors
 from .request_body import bounded_request
 
 
@@ -37,14 +37,13 @@ def create_profile_portrait_router(policy: PortraitPolicy) -> APIRouter:
                 file = form["file"]
                 assert isinstance(file, UploadFile)
                 raw = await file.read(policy.max_upload_bytes + 1)
-            try:
-                image = await run_in_threadpool(normalize_portrait, raw, policy)
-            except PortraitLimitExceeded as error:
-                raise HTTPException(413, str(error)) from None
-            except PortraitInputError as error:
-                raise HTTPException(400, str(error)) from None
-            except Exception as error:
-                raise server_failure(error) from None
+            with domain_errors():
+                try:
+                    image = await run_in_threadpool(normalize_portrait, raw, policy)
+                except PortraitLimitExceeded as error:
+                    raise HTTPException(413, str(error)) from None
+                except PortraitInputError as error:
+                    raise HTTPException(400, str(error)) from None
             users = await get_collection(DB_NAME, USERS_COLLECTION)
             updated = await users.find_one_and_update(
                 {"_id": current["_id"]},

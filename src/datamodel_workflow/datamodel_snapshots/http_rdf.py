@@ -10,6 +10,7 @@ from html.parser import HTMLParser
 from urllib.parse import urldefrag, urljoin, urlsplit
 
 import urllib3
+from urllib3.response import BaseHTTPResponse
 
 
 class LinkedDataRetrievalError(ValueError):
@@ -80,6 +81,40 @@ def _public_address(url: str) -> tuple[str, int, str]:
     return parts.hostname, port, str(selected[4][0])
 
 
+def _read_document(
+    response: BaseHTTPResponse, *, deadline: float, max_bytes: int,
+) -> tuple[int, dict[str, str], bytes]:
+    """Read exact response bytes within both the header and streaming bounds."""
+    headers = {key.lower(): value for key, value in response.headers.items()}
+    length = headers.get("content-length")
+    if length:
+        try:
+            if int(length) > max_bytes:
+                raise LinkedDataRetrievalError("RDF document exceeds byte limit")
+        except ValueError as exc:
+            if isinstance(exc, LinkedDataRetrievalError):
+                raise
+            raise LinkedDataRetrievalError("invalid HTTP Content-Length") from exc
+    chunks: list[bytes] = []
+    size = 0
+    while True:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise LinkedDataRetrievalError("HTTP document deadline reached")
+        connection = response.connection
+        stream_socket = getattr(connection, "sock", None)
+        if stream_socket is not None:
+            stream_socket.settimeout(remaining)
+        chunk = response.read(min(64 * 1024, max_bytes + 1 - size), decode_content=True)
+        if not chunk:
+            break
+        size += len(chunk)
+        if size > max_bytes:
+            raise LinkedDataRetrievalError("RDF document exceeds byte limit")
+        chunks.append(chunk)
+    return response.status, headers, b"".join(chunks)
+
+
 def _get(url: str, *, timeout: float, max_bytes: int) -> tuple[int, dict[str, str], bytes]:
     """Connect to the prevalidated address; never re-resolve in the HTTP stack."""
     hostname, port, ip = _public_address(url)
@@ -101,34 +136,7 @@ def _get(url: str, *, timeout: float, max_bytes: int) -> tuple[int, dict[str, st
             "User-Agent": "datamodel-workflow/1.0 (+https://github.com/HisQu/datamodel-workflow)",
         }, redirect=False, retries=False, preload_content=False)
         try:
-            headers = {key.lower(): value for key, value in response.headers.items()}
-            length = headers.get("content-length")
-            if length:
-                try:
-                    if int(length) > max_bytes:
-                        raise LinkedDataRetrievalError("RDF document exceeds byte limit")
-                except ValueError as exc:
-                    if isinstance(exc, LinkedDataRetrievalError):
-                        raise
-                    raise LinkedDataRetrievalError("invalid HTTP Content-Length") from exc
-            chunks: list[bytes] = []
-            size = 0
-            while True:
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    raise LinkedDataRetrievalError("HTTP document deadline reached")
-                connection = response.connection
-                stream_socket = getattr(connection, "sock", None)
-                if stream_socket is not None:
-                    stream_socket.settimeout(remaining)
-                chunk = response.read(min(64 * 1024, max_bytes + 1 - size), decode_content=True)
-                if not chunk:
-                    break
-                size += len(chunk)
-                if size > max_bytes:
-                    raise LinkedDataRetrievalError("RDF document exceeds byte limit")
-                chunks.append(chunk)
-            return response.status, headers, b"".join(chunks)
+            return _read_document(response, deadline=deadline, max_bytes=max_bytes)
         finally:
             response.close()
     except (OSError, urllib3.exceptions.HTTPError) as exc:

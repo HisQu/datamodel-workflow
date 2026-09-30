@@ -59,9 +59,13 @@ def test_pinned_closure_and_artifact_survive_branch_movement_offline():
     restored = resolver.load(first.closure_sha256)
     assert restored is not None and restored.manifest == first.build.manifest
     assert restored.closure_sha256 == first.closure_sha256
-    store.blobs.data.pop(f"{REPO}@{A}:a.ttl")
-    with pytest.raises(SnapshotIntegrityError, match="missing"):
+    missing = store.blobs.data.pop(f"{REPO}@{A}:a.ttl")
+    with pytest.raises(SnapshotIntegrityError):
         resolver.load(first.closure_sha256)
+    assert f"{REPO}@{A}:a.ttl" not in store.blobs.data
+    assert resolver.load(second.closure_sha256).manifest == second.build.manifest
+    store.blobs.data[f"{REPO}@{A}:a.ttl"] = missing
+    assert resolver.load(first.closure_sha256).manifest == first.build.manifest
 
 
 def test_explicit_declaration_policy_survives_offline_replay_and_remains_scoped():

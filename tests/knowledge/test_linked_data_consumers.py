@@ -170,7 +170,9 @@ def test_linked_term_is_retrievable_and_unowned_and_valid_candidate_reference():
     assert candidate.modules[1] is linked
     assert candidate.tbox_patch.has_changes()
 
-    with pytest.raises(ValueError, match="non-target module term changed"):
+    linked_bytes = (linked.content, linked.sha256)
+    assert not (EXT + "External").startswith(OWN)
+    with pytest.raises(ValueError):
         candidate_artifacts(
             proposal.model_copy(update={"tbox": (
                 f"<{EXT}External> "
@@ -179,7 +181,8 @@ def test_linked_term_is_retrievable_and_unowned_and_valid_candidate_reference():
             base_modules=(own, linked), target_module_path=own.path,
             owned_namespaces=(OWN,),
         )
-    with pytest.raises(ValueError, match="removal is absent from or not owned"):
+    assert (linked.content, linked.sha256) == linked_bytes
+    with pytest.raises(ValueError):
         candidate_artifacts(
             proposal.model_copy(update={
                 "tbox_removals_nt": (
@@ -191,6 +194,8 @@ def test_linked_term_is_retrievable_and_unowned_and_valid_candidate_reference():
             owned_namespaces=(OWN,),
         )
 
+    assert (linked.content, linked.sha256) == linked_bytes
+    assert candidate_artifacts(proposal, base_modules=(own, linked), target_module_path=own.path, owned_namespaces=(OWN,)) == candidate
 
 def test_dependency_metadata_is_lookup_context_but_active_references_fail():
     manifest, own, linked, _ = _inputs()
@@ -399,19 +404,25 @@ def test_new_shape_path_must_be_explicit_owned_repository_source(path: str):
         candidate_source_hashes=hashes,
         candidate_tree_sha256=_tree_hash(hashes),
     )
-    with pytest.raises(ValueError, match="new candidate shape path"):
+    before = report_identity(base)
+    assert path not in (own.path, linked.path)
+    with pytest.raises(ValueError):
         report_identity(candidate)
+    assert report_identity(base) == before
 
 
 def test_linked_bytes_and_url_cannot_be_omitted_changed_or_claimed_owned():
     manifest, own, linked, _ = _inputs()
     base = _check_input(manifest, own, linked)
-    report_identity(base)
-    with pytest.raises(ValueError, match="ontology module bytes differ"):
+    before = report_identity(base)
+    assert linked.path in manifest.ontology_source_hashes
+    with pytest.raises(ValueError):
         report_identity(replace(base, modules=(own,)))
     altered = _rdf(DOCUMENT, LINKED_TURTLE + "\n# altered")
-    with pytest.raises(ValueError, match="ontology module bytes differ"):
+    assert altered.sha256 != linked.sha256 and altered.path == linked.path
+    with pytest.raises(ValueError):
         report_identity(replace(base, modules=(own, altered)))
+    assert report_identity(base) == before
 
     hashes = {own.path: own.sha256, linked.path: linked.sha256}
     candidate = replace(
@@ -419,17 +430,20 @@ def test_linked_bytes_and_url_cannot_be_omitted_changed_or_claimed_owned():
         candidate_tree_sha256=_tree_hash(hashes),
         candidate_owned_paths=(own.path,),
     )
-    report_identity(candidate)
-    with pytest.raises(ValueError, match="editable Git sources"):
+    candidate_identity = report_identity(candidate)
+    assert linked.path.startswith("https://")
+    with pytest.raises(ValueError):
         report_identity(replace(candidate, candidate_owned_paths=(linked.path,)))
 
     changed_hashes = {own.path: own.sha256, altered.path: altered.sha256}
-    with pytest.raises(ValueError, match="non-owned source changed"):
+    assert changed_hashes[linked.path] != hashes[linked.path]
+    with pytest.raises(ValueError):
         report_identity(replace(
             candidate, modules=(own, altered),
             candidate_source_hashes=changed_hashes,
             candidate_tree_sha256=_tree_hash(changed_hashes),
         ))
+    assert report_identity(candidate) == candidate_identity
 
 
 @pytest.mark.parametrize(

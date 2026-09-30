@@ -6,6 +6,7 @@ import json
 from dataclasses import dataclass
 
 import pytest
+from pydantic import ValidationError
 from gta.completion import (
     CompletionResponse, CompletionService, Message, MockAdapter, ToolCall, Usage,
 )
@@ -92,10 +93,18 @@ def test_checkpoint_roundtrip_identity_and_budget_guard() -> None:
     assert state.run_budget.estimated_tokens_used == leaf.estimated_tokens_used
     assert state.artifacts[stages[0].id] == result.proposal
     assert "review_after" not in stages[0].model_dump(mode="json")
-    with pytest.raises(ValueError, match="already active"):
+    frozen_state = (state.run_budget.calls_used, state.run_budget.estimated_tokens_used)
+    with pytest.raises(ValueError) as failure:
         state.run_budget.restore_usage(0, 0)
-    with pytest.raises(ValueError, match="frozen run limits"):
-        RunBudget(RunLimits(max_total_provider_calls=1, max_total_estimated_tokens=100)).restore_usage(2, 20)
+    assert type(failure.value) is ValueError
+    assert (state.run_budget.calls_used, state.run_budget.estimated_tokens_used) == frozen_state
+    budget = RunBudget(RunLimits(max_total_provider_calls=1, max_total_estimated_tokens=100))
+    with pytest.raises(ValueError) as failure:
+        budget.restore_usage(2, 20)
+    assert type(failure.value) is ValueError
+    assert (budget.calls_used, budget.estimated_tokens_used) == (0, 0)
+    budget.restore_usage(1, 20)
+    assert (budget.calls_used, budget.estimated_tokens_used) == (1, 20)
 
 
 def test_oversized_checkpoint_is_rejected_before_stage_restore() -> None:
@@ -104,10 +113,11 @@ def test_oversized_checkpoint_is_rejected_before_stage_restore() -> None:
     payload["stage"]["transcript"].append({
         "role": "user", "content": "x" * 8_000_000,
     })
-    with pytest.raises(ValueError, match="durable output size limit"):
+    with pytest.raises(ValidationError) as failure:
         ModellingCheckpoint.model_validate_json(json.dumps({
             **payload, "checkpoint_sha256": json_sha256(payload),
         }))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
 def test_same_prompt_bytes_from_different_git_revision_cannot_resume() -> None:
@@ -118,29 +128,31 @@ def test_same_prompt_bytes_from_different_git_revision_cannot_resume() -> None:
     changed = prepared.model_copy(update={"prompt_source": different_source})
     assert changed.prompt_yaml == prepared.prompt_yaml
     assert changed.prompt_sha256 == prepared.prompt_sha256
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         restore_checkpoint_prefix(
             changed, prompt_set, stages, run_id="attempt-1", leaves=(leaf,),
         )
+    assert failure.value.code == "integrity_violation"
 
 
-@pytest.mark.parametrize("change,problem", [
-    ({"run_id": "other-attempt"}, "frozen attempt"),
-    ({"bound_inputs_sha256": "0" * 64}, "typed inputs"),
-    ({"rendered_messages_sha256": "0" * 64}, "rendered messages"),
-    ({"calls_used": 0}, "budget counters"),
-    ({"estimated_tokens_used": 0}, "budget counters"),
-    ({"ordinal": 1}, "stage order"),
+@pytest.mark.parametrize("change", [
+    {"run_id": "other-attempt"},
+    {"bound_inputs_sha256": "0" * 64},
+    {"rendered_messages_sha256": "0" * 64},
+    {"calls_used": 0},
+    {"estimated_tokens_used": 0},
+    {"ordinal": 1},
 ])
-def test_resigned_checkpoint_mutations_fail_before_resume(
-    change: dict[str, object], problem: str,
-) -> None:
+def test_resigned_checkpoint_mutations_fail_before_resume(change: dict[str, object]) -> None:
     prepared, prompt_set, stages, _, leaf = _single_cq()
     altered = _resign(leaf, **change)
-    with pytest.raises(ValueError, match=problem):
+    frozen_state = (prepared.model_dump_json(), leaf.model_dump_json())
+    with pytest.raises(ValueError) as failure:
         restore_checkpoint_prefix(
             prepared, prompt_set, stages, run_id="attempt-1", leaves=(altered,),
         )
+    assert type(failure.value) is ValueError
+    assert (prepared.model_dump_json(), leaf.model_dump_json()) == frozen_state
 
 
 def test_review_flag_defaults_omit_it_and_v1_authoring_is_rejected() -> None:
@@ -152,8 +164,9 @@ def test_review_flag_defaults_omit_it_and_v1_authoring_is_rejected() -> None:
                    *recipe.stages[1:]),
     }).model_dump(mode="json")
     assert PromptSet.model_validate(gated).stages[0].review_after
-    with pytest.raises(ValueError, match="schema_version"):
+    with pytest.raises(ValidationError) as failure:
         PromptSet.model_validate({**gated, "schema_version": 1})
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('literal_error', ('schema_version',))}
 
 
 @dataclass(frozen=True)

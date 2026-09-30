@@ -12,6 +12,9 @@ from pydantic import BaseModel, field_validator
 
 from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI.database_connector import get_collection
+from MongoDBAPI.annotated import AnnotatedRegestInDB
+from MongoDBAPI.ontologies import OntologyInDB
+from pymongo.asynchronous.collection import AsyncCollection
 
 from .. import branch_storage
 from ..annotation_entities import (
@@ -114,6 +117,338 @@ def _dedupe_docs_by_id(docs: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return deduped
 
 
+def _raw_regest_data(raw_regest: rg_raw.RegestRawInDB) -> RegestData:
+    return {
+        "full_text": "\n".join([raw_regest.header, *raw_regest.subentries]),
+        "header": {"text": raw_regest.header, "entities": []},
+        "subentries": {index: {"text": text, "entities": []}
+                       for index, text in enumerate(raw_regest.subentries, start=1)},
+    }
+
+
+def _annotated_regest_data(
+    raw_regest: rg_raw.RegestRawInDB, selected_annotation: AnnotatedRegestInDB | None,
+    http_request: Request,
+) -> RegestData:
+    regesta_data = _raw_regest_data(raw_regest)
+    regesta_data["header"]["entities"] = selected_annotation.header_entities if selected_annotation else []
+    regesta_data["generation_placeholder"] = is_generation_placeholder_entry(selected_annotation)
+
+    if selected_annotation:
+        regesta_data["annotation_guideline_delta"] = {
+            "version": selected_annotation.version,
+            "changes_summary": _tr(
+                http_request,
+                "regest.annotation_version_label",
+                version=selected_annotation.version,
+            ),
+        }
+
+    # Normalize to 1-based indices for API payload keyed as "1..n"
+    normalized_subentry_entities = _normalize_subentry_entities(
+        selected_annotation.subentry_entities if selected_annotation else [],
+        target_base=1,
+        total_subentries=len(raw_regest.subentries),
+    )
+
+    # Group subentry entities by index
+    entities_by_subentry: dict[object, list[dict[str, object]]] = {}
+    for entity in normalized_subentry_entities:
+        idx = entity.get("subentry_index", 0)
+        if idx not in entities_by_subentry:
+            entities_by_subentry[idx] = []
+        entity_payload = dict(entity)
+        entity_payload.pop("subentry_index", None)
+        entities_by_subentry[idx].append(entity_payload)
+
+    for index, segment in regesta_data["subentries"].items():
+        segment["entities"] = entities_by_subentry.get(index, [])
+
+    return regesta_data
+
+
+def _annotation_for_ontology(
+    annotations: list[AnnotatedRegestInDB], ontology: OntologyInDB, regest_id: str,
+) -> AnnotatedRegestInDB | None:
+    annotation: AnnotatedRegestInDB | None = None
+    for ann in annotations:
+        if ann.ontology and ann.ontology.ontology_collection_id == str(
+            ontology.mongo_id
+        ):
+            annotation = ann
+            break
+
+    if not annotation:
+        annotation = next(
+            (ann for ann in annotations if ann.version == ontology.version),
+            annotations[-1] if annotations else None,
+        )
+        if annotation:
+            logger.warning(
+                "No annotation linked to ontology %s for regest %s; "
+                "falling back to annotation version %s.",
+                ontology.version,
+                regest_id,
+                annotation.version,
+            )
+        else:
+            logger.info(
+                "No annotation linked to ontology %s for regest %s; "
+                "returning ontology with empty annotation entities.",
+                ontology.version,
+                regest_id,
+            )
+    return annotation
+
+
+async def _select_regest_versions(
+    annotations: list[AnnotatedRegestInDB], branch_context: branch_storage.BranchContext,
+    regest_id: str, http_request: Request, *, version: str | None,
+    ontology_version: str | None, annotation_version: str | None, regest_type: str | None,
+) -> tuple[AnnotatedRegestInDB | None, OntologyInDB | None]:
+    if ontology_version and annotation_version:
+        selected_annotation = next(
+            (ann for ann in annotations if ann.version == annotation_version),
+            None,
+        )
+        if not selected_annotation:
+            logger.info("Annotation version %s not found", annotation_version)
+            raise HTTPException(
+                status_code=404,
+                detail=_tr(
+                    http_request,
+                    "regest.annotation_version_not_found",
+                    version=annotation_version,
+                    regest_id=regest_id,
+                ),
+            )
+
+        ont_list = await branch_storage.get_ontology_by_regest_id(
+            branch_context, regest_id
+        )
+        selected_ontology = next(
+            (ont for ont in ont_list if ont.version == ontology_version), None
+        )
+        if not selected_ontology:
+            logger.info("Ontology version %s not found", ontology_version)
+            raise HTTPException(
+                status_code=404,
+                detail=_tr(
+                    http_request,
+                    "regest.ontology_version_not_found",
+                    version=ontology_version,
+                    regest_id=regest_id,
+                ),
+            )
+
+    elif version and regest_type == "annotated":
+        selected_annotation = next(
+            (ann for ann in annotations if ann.version == version), None
+        )
+        if not selected_annotation:
+            raise HTTPException(
+                status_code=404,
+                detail=_tr(
+                    http_request,
+                    "regest.version_not_found",
+                    version=version,
+                    regest_id=regest_id,
+                ),
+            )
+        selected_ontology = None
+
+    elif version and regest_type == "ontology":
+        ont_list = await branch_storage.get_ontology_by_regest_id(
+            branch_context, regest_id
+        )
+        selected_ontology = next(
+            (ont for ont in ont_list if ont.version == version), None
+        )
+        if not selected_ontology:
+            raise HTTPException(
+                status_code=404,
+                detail=_tr(
+                    http_request,
+                    "regest.ontology_version_not_found",
+                    version=version,
+                    regest_id=regest_id,
+                ),
+            )
+
+        selected_annotation = _annotation_for_ontology(annotations, selected_ontology, regest_id)
+
+    else:
+        # Get latest version by default
+        selected_annotation = annotations[-1]
+        selected_ontology = None
+
+    return selected_annotation, selected_ontology
+
+
+def _metadata_page_stages(sort_by: str | None, offset: int, page_size: int) -> list[dict[str, Any]]:
+    ordering = {"created_at": -1} if sort_by == "created_at" else {"regest_id": 1, "version": -1}
+    return [{"$sort": ordering}, {"$skip": offset}, {"$limit": page_size}]
+
+
+async def _raw_regests_metadata(
+    raw_collection: AsyncCollection[dict[str, Any]], branch_annotation_collection_name: str,
+    regest_id: str | None, offset: int, page_size: int,
+) -> tuple[list[dict[str, object]], int]:
+    raw_match = {"id": regest_id} if regest_id else None
+    excluded: list[dict[str, Any]] = [
+        *([{"$match": raw_match}] if raw_match else []),
+        {
+            "$lookup": {
+                "from": branch_annotation_collection_name,
+                "let": {"rid": "$id"},
+                "pipeline": [
+                    {"$match": {"$expr": {"$eq": ["$regest_id", "$$rid"]}}},
+                    {"$limit": 1},
+                ],
+                "as": "anns",
+            }
+        },
+        {"$match": {"anns": {"$size": 0}}},
+    ]
+    pipeline: list[dict[str, Any]] = [*excluded, {"$project": {"_id": 0, "id": 1}},
+                {"$skip": offset}, {"$limit": page_size}]
+
+    cursor = await raw_collection.aggregate(pipeline)
+    page_raw = await cursor.to_list(length=page_size)
+    page_ids = [doc["id"] for doc in page_raw]
+
+    count_cursor = await raw_collection.aggregate([*excluded, {"$count": "cnt"}])
+
+    total_raw = await count_cursor.to_list(length=None)
+    total = total_raw[0]["cnt"] if total_raw else 0
+
+    items: list[dict[str, object]] = []
+    for rid in page_ids:
+        items.append({"id": rid, "type": "raw", "version": None})
+    return items, total
+
+
+async def _annotated_regests_metadata(
+    ann_collection: AsyncCollection[dict[str, Any]], regest_id: str | None,
+    sort_by: str | None, offset: int, page_size: int,
+) -> tuple[list[dict[str, object]], int]:
+    annotated_match: dict[str, Any] = {
+        "ontology.ontology_collection_id": {"$exists": False}
+    }
+    if regest_id:
+        annotated_match["regest_id"] = regest_id
+
+    pipeline: list[dict[str, Any]] = [
+        {"$match": annotated_match},
+        {
+            "$project": {
+                "regest_id": 1,
+                "version": 1,
+                "created_at": 1,
+                "generation_placeholder": generation_placeholder_projection(),
+                "_id": 0,
+            }
+        },
+    ]
+
+    pipeline.extend(_metadata_page_stages(sort_by, offset, page_size))
+
+    cursor = await ann_collection.aggregate(pipeline)
+    page_docs = await cursor.to_list(length=page_size)
+
+    if regest_id:
+        total = await ann_collection.count_documents(
+            annotated_match
+        )
+    else:
+        count_pipeline = [
+            {"$match": annotated_match},
+            {"$group": {"_id": "$regest_id"}},
+        ]
+
+        count_cursor = await ann_collection.aggregate(count_pipeline)
+        total_docs = await count_cursor.to_list(length=None)
+        total = len(total_docs)
+
+    items: list[dict[str, object]] = []
+    for doc in page_docs:
+        items.append(
+            {
+                "id": doc["regest_id"],
+                "type": "annotated",
+                "version": doc["version"],
+                "generation_placeholder": bool(
+                    doc.get("generation_placeholder")
+                ),
+            }
+        )
+    return items, total
+
+
+async def _ontology_regests_metadata(
+    ont_collection: AsyncCollection[dict[str, Any]], branch_annotation_collection_name: str,
+    regest_id: str | None, sort_by: str | None, offset: int, page_size: int,
+) -> tuple[list[dict[str, object]], int]:
+    ontology_match = {"regest_id": regest_id} if regest_id else None
+    pipeline: list[dict[str, Any]] = [
+        *([{"$match": ontology_match}] if ontology_match else []),
+        {
+            "$lookup": {
+                "from": branch_annotation_collection_name,
+                "let": {"ont_id": {"$toString": "$_id"}},
+                "pipeline": [
+                    {
+                        "$match": {
+                            "$expr": {
+                                "$eq": [
+                                    "$ontology.ontology_collection_id",
+                                    "$$ont_id",
+                                ]
+                            }
+                        }
+                    },
+                    {"$project": {"version": 1, "created_at": 1, "_id": 0}},
+                ],
+                "as": "linked_annotations",
+            }
+        },
+        {
+            "$project": {
+                "regest_id": 1,
+                "version": 1,
+                "created_at": 1,
+                "linked_annotations": 1,
+                "generation_placeholder": generation_placeholder_projection(),
+                "_id": 0,
+            }
+        },
+    ]
+
+    pipeline.extend(_metadata_page_stages(sort_by, offset, page_size))
+
+    cursor = await ont_collection.aggregate(pipeline)
+    page_docs = await cursor.to_list(length=page_size)
+
+    total_count = await ont_collection.count_documents(ontology_match or {})
+    total = total_count
+
+    items: list[dict[str, object]] = []
+    for doc in page_docs:
+        items.append(
+            {
+                "id": doc["regest_id"],
+                "type": "ontology",
+                "version": doc["version"],
+                "linked_annotations": doc.get("linked_annotations", []),
+                "generation_placeholder": bool(
+                    doc.get("generation_placeholder")
+                ),
+            }
+        )
+
+    return items, total
+
+
 def create_regests_router(
     *,
     db_name: str,
@@ -160,180 +495,20 @@ def create_regests_router(
                 branch_context, regest_id
             )
 
-            full_text_parts = [raw_regest.header]
-            if raw_regest.subentries:
-                for subentry_text in raw_regest.subentries:
-                    full_text_parts.append(subentry_text)
-            full_text = "\n".join(full_text_parts)
-
             wants_ontology_version = bool(
                 (version and regest_type == "ontology") or ontology_version
             )
 
             if not annotations and not wants_ontology_version:  # return raw
-                regesta_data: RegestData = {
-                    "full_text": full_text,
-                    "header": {"text": raw_regest.header, "entities": []},
-                    "subentries": {},
-                }
+                return {"success": True, "type": "raw", "data": _raw_regest_data(raw_regest)}
 
-                for i, subentry_text in enumerate(raw_regest.subentries):
-                    regesta_data["subentries"][i + 1] = {
-                        "text": subentry_text,
-                        "entities": [],
-                    }
-
-                return {"success": True, "type": "raw", "data": regesta_data}
-
-            if ontology_version and annotation_version:
-                selected_annotation = next(
-                    (ann for ann in annotations if ann.version == annotation_version),
-                    None,
-                )
-                if not selected_annotation:
-                    logger.info("Annotation version %s not found", annotation_version)
-                    raise HTTPException(
-                        status_code=404,
-                        detail=_tr(
-                            http_request,
-                            "regest.annotation_version_not_found",
-                            version=annotation_version,
-                            regest_id=regest_id,
-                        ),
-                    )
-
-                ont_list = await branch_storage.get_ontology_by_regest_id(
-                    branch_context, regest_id
-                )
-                selected_ontology = next(
-                    (ont for ont in ont_list if ont.version == ontology_version), None
-                )
-                if not selected_ontology:
-                    logger.info("Ontology version %s not found", ontology_version)
-                    raise HTTPException(
-                        status_code=404,
-                        detail=_tr(
-                            http_request,
-                            "regest.ontology_version_not_found",
-                            version=ontology_version,
-                            regest_id=regest_id,
-                        ),
-                    )
-
-            elif version and regest_type == "annotated":
-                selected_annotation = next(
-                    (ann for ann in annotations if ann.version == version), None
-                )
-                if not selected_annotation:
-                    raise HTTPException(
-                        status_code=404,
-                        detail=_tr(
-                            http_request,
-                            "regest.version_not_found",
-                            version=version,
-                            regest_id=regest_id,
-                        ),
-                    )
-                selected_ontology = None
-
-            elif version and regest_type == "ontology":
-                ont_list = await branch_storage.get_ontology_by_regest_id(
-                    branch_context, regest_id
-                )
-                selected_ontology = next(
-                    (ont for ont in ont_list if ont.version == version), None
-                )
-                if not selected_ontology:
-                    raise HTTPException(
-                        status_code=404,
-                        detail=_tr(
-                            http_request,
-                            "regest.ontology_version_not_found",
-                            version=version,
-                            regest_id=regest_id,
-                        ),
-                    )
-
-                selected_annotation = None
-                for ann in annotations:
-                    if ann.ontology and ann.ontology.ontology_collection_id == str(
-                        selected_ontology.mongo_id
-                    ):
-                        selected_annotation = ann
-                        break
-
-                if not selected_annotation:
-                    selected_annotation = next(
-                        (ann for ann in annotations if ann.version == version),
-                        annotations[-1] if annotations else None,
-                    )
-                    if selected_annotation:
-                        logger.warning(
-                            "No annotation linked to ontology %s for regest %s; "
-                            "falling back to annotation version %s.",
-                            version,
-                            regest_id,
-                            selected_annotation.version,
-                        )
-                    else:
-                        logger.info(
-                            "No annotation linked to ontology %s for regest %s; "
-                            "returning ontology with empty annotation entities.",
-                            version,
-                            regest_id,
-                        )
-
-            else:
-                # Get latest version by default
-                selected_annotation = annotations[-1]
-                selected_ontology = None
-
-            regesta_data = {
-                "full_text": full_text,
-                "header": {
-                    "text": raw_regest.header,
-                    "entities": selected_annotation.header_entities
-                    if selected_annotation
-                    else [],
-                },
-                "subentries": {},
-                "generation_placeholder": is_generation_placeholder_entry(
-                    selected_annotation
-                ),
-            }
-
-            if selected_annotation:
-                regesta_data["annotation_guideline_delta"] = {
-                    "version": selected_annotation.version,
-                    "changes_summary": _tr(
-                        http_request,
-                        "regest.annotation_version_label",
-                        version=selected_annotation.version,
-                    ),
-                }
-
-            # Normalize to 1-based indices for API payload keyed as "1..n"
-            normalized_subentry_entities = _normalize_subentry_entities(
-                selected_annotation.subentry_entities if selected_annotation else [],
-                target_base=1,
-                total_subentries=len(raw_regest.subentries),
+            selected_annotation, selected_ontology = await _select_regest_versions(
+                annotations, branch_context, regest_id, http_request, version=version,
+                ontology_version=ontology_version, annotation_version=annotation_version,
+                regest_type=regest_type,
             )
 
-            # Group subentry entities by index
-            entities_by_subentry: dict[object, list[dict[str, object]]] = {}
-            for entity in normalized_subentry_entities:
-                idx = entity.get("subentry_index", 0)
-                if idx not in entities_by_subentry:
-                    entities_by_subentry[idx] = []
-                entity_payload = dict(entity)
-                entity_payload.pop("subentry_index", None)
-                entities_by_subentry[idx].append(entity_payload)
-
-            for i, subentry_text in enumerate(raw_regest.subentries):
-                regesta_data["subentries"][i + 1] = {
-                    "text": subentry_text,
-                    "entities": entities_by_subentry.get(i + 1, []),
-                }
+            regesta_data = _annotated_regest_data(raw_regest, selected_annotation, http_request)
 
             entry_type = "annotated"
 
@@ -415,24 +590,6 @@ def create_regests_router(
                     detail=_tr(http_request, "regest.not_found", regest_id=regest_id),
                 )
 
-            full_text_parts = [raw_regest.header]
-            if raw_regest.subentries:
-                for subentry_text in raw_regest.subentries:
-                    full_text_parts.append(subentry_text)
-            full_text = "\n".join(full_text_parts)
-
-            regesta_data: RegestData = {
-                "full_text": full_text,
-                "header": {"text": raw_regest.header, "entities": []},
-                "subentries": {},
-            }
-
-            for i, subentry_text in enumerate(raw_regest.subentries):
-                regesta_data["subentries"][i + 1] = {
-                    "text": subentry_text,
-                    "entities": [],
-                }
-
             return {
                 "success": True,
                 "id": regest_id,
@@ -440,7 +597,7 @@ def create_regests_router(
                 "total_regests": total_regests,
                 "seed": seed,
                 "type": "raw",
-                "data": regesta_data,
+                "data": _raw_regest_data(raw_regest),
             }
 
         except HTTPException:
@@ -484,182 +641,18 @@ def create_regests_router(
             )
 
             if regest_type in (None, "raw"):
-                raw_match = {"id": regest_id} if regest_id else None
-                pipeline = [
-                    *([{"$match": raw_match}] if raw_match else []),
-                    {
-                        "$lookup": {
-                            "from": branch_annotation_collection_name,
-                            "let": {"rid": "$id"},
-                            "pipeline": [
-                                {"$match": {"$expr": {"$eq": ["$regest_id", "$$rid"]}}},
-                                {"$limit": 1},
-                            ],
-                            "as": "anns",
-                        }
-                    },
-                    {"$match": {"anns": {"$size": 0}}},
-                    {"$project": {"_id": 0, "id": 1}},
-                    {"$skip": offset},
-                    {"$limit": page_size},
-                ]
-
-                cursor = await raw_collection.aggregate(pipeline)
-                page_raw = await cursor.to_list(length=page_size)
-                page_ids = [doc["id"] for doc in page_raw]
-
-                count_cursor = await raw_collection.aggregate(
-                    [
-                        *([{"$match": raw_match}] if raw_match else []),
-                        {
-                            "$lookup": {
-                                "from": branch_annotation_collection_name,
-                                "let": {"rid": "$id"},
-                                "pipeline": [
-                                    {
-                                        "$match": {
-                                            "$expr": {"$eq": ["$regest_id", "$$rid"]}
-                                        }
-                                    },
-                                    {"$limit": 1},
-                                ],
-                                "as": "anns",
-                            }
-                        },
-                        {"$match": {"anns": {"$size": 0}}},
-                        {"$count": "cnt"},
-                    ]
+                result["items"], result["total"] = await _raw_regests_metadata(
+                    raw_collection, branch_annotation_collection_name, regest_id, offset, page_size,
                 )
-                total_raw = await count_cursor.to_list(length=None)
-                result["total"] = total_raw[0]["cnt"] if total_raw else 0
-                result["has_next"] = offset + len(page_ids) < result["total"]
-
-                for rid in page_ids:
-                    result["items"].append({"id": rid, "type": "raw", "version": None})
-
             elif regest_type == "annotated":
-                annotated_match: dict[str, Any] = {
-                    "ontology.ontology_collection_id": {"$exists": False}
-                }
-                if regest_id:
-                    annotated_match["regest_id"] = regest_id
-
-                pipeline = [
-                    {"$match": annotated_match},
-                    {
-                        "$project": {
-                            "regest_id": 1,
-                            "version": 1,
-                            "created_at": 1,
-                            "generation_placeholder": generation_placeholder_projection(),
-                            "_id": 0,
-                        }
-                    },
-                ]
-
-                if sort_by == "created_at":
-                    pipeline.append({"$sort": {"created_at": -1}})
-                elif sort_by == "version":
-                    pipeline.append({"$sort": {"regest_id": 1, "version": -1}})
-                else:
-                    pipeline.append({"$sort": {"regest_id": 1, "version": -1}})
-
-                pipeline.extend([{"$skip": offset}, {"$limit": page_size}])
-
-                cursor = await ann_collection.aggregate(pipeline)
-                page_docs = await cursor.to_list(length=page_size)
-
-                if regest_id:
-                    result["total"] = await ann_collection.count_documents(
-                        annotated_match
-                    )
-                else:
-                    count_pipeline = [
-                        {"$match": annotated_match},
-                        {"$group": {"_id": "$regest_id"}},
-                    ]
-
-                    count_cursor = await ann_collection.aggregate(count_pipeline)
-                    total_docs = await count_cursor.to_list(length=None)
-                    result["total"] = len(total_docs)
-                result["has_next"] = offset + len(page_docs) < result["total"]
-
-                for doc in page_docs:
-                    result["items"].append(
-                        {
-                            "id": doc["regest_id"],
-                            "type": "annotated",
-                            "version": doc["version"],
-                            "generation_placeholder": bool(
-                                doc.get("generation_placeholder")
-                            ),
-                        }
-                    )
-
+                result["items"], result["total"] = await _annotated_regests_metadata(
+                    ann_collection, regest_id, sort_by, offset, page_size,
+                )
             else:
-                ontology_match = {"regest_id": regest_id} if regest_id else None
-                pipeline = [
-                    *([{"$match": ontology_match}] if ontology_match else []),
-                    {
-                        "$lookup": {
-                            "from": branch_annotation_collection_name,
-                            "let": {"ont_id": {"$toString": "$_id"}},
-                            "pipeline": [
-                                {
-                                    "$match": {
-                                        "$expr": {
-                                            "$eq": [
-                                                "$ontology.ontology_collection_id",
-                                                "$$ont_id",
-                                            ]
-                                        }
-                                    }
-                                },
-                                {"$project": {"version": 1, "created_at": 1, "_id": 0}},
-                            ],
-                            "as": "linked_annotations",
-                        }
-                    },
-                    {
-                        "$project": {
-                            "regest_id": 1,
-                            "version": 1,
-                            "created_at": 1,
-                            "linked_annotations": 1,
-                            "generation_placeholder": generation_placeholder_projection(),
-                            "_id": 0,
-                        }
-                    },
-                ]
-
-                if sort_by == "created_at":
-                    pipeline.append({"$sort": {"created_at": -1}})
-                elif sort_by == "version":
-                    pipeline.append({"$sort": {"regest_id": 1, "version": -1}})
-                else:
-                    pipeline.append({"$sort": {"regest_id": 1, "version": -1}})
-
-                pipeline.extend([{"$skip": offset}, {"$limit": page_size}])
-
-                cursor = await ont_collection.aggregate(pipeline)
-                page_docs = await cursor.to_list(length=page_size)
-
-                total_count = await ont_collection.count_documents(ontology_match or {})
-                result["total"] = total_count
-                result["has_next"] = offset + len(page_docs) < result["total"]
-
-                for doc in page_docs:
-                    result["items"].append(
-                        {
-                            "id": doc["regest_id"],
-                            "type": "ontology",
-                            "version": doc["version"],
-                            "linked_annotations": doc.get("linked_annotations", []),
-                            "generation_placeholder": bool(
-                                doc.get("generation_placeholder")
-                            ),
-                        }
-                    )
+                result["items"], result["total"] = await _ontology_regests_metadata(
+                    ont_collection, branch_annotation_collection_name, regest_id, sort_by, offset, page_size,
+                )
+            result["has_next"] = offset + len(result["items"]) < result["total"]
 
             return result
 

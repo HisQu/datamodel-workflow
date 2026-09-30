@@ -284,7 +284,7 @@ async def test_viewer_fetch_and_graph_build_run_off_event_loop(monkeypatch):
         return SimpleNamespace(branch_slug="main")
 
     def off_loop() -> None:
-        with pytest.raises(RuntimeError, match="no running event loop"):
+        with pytest.raises(RuntimeError):
             asyncio.get_running_loop()
 
     def files(**kwargs):

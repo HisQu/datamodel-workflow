@@ -44,7 +44,7 @@ from ..generation.context import (
     SourceSection,
     WorkflowContextChoice,
 )
-from ..generation.examples import Example
+from ..generation.examples import ExampleSelection
 from ..generation.engine import (
     parse_annotation_guidelines, prepare_annotation, run_annotation,
     validate_annotation_example,
@@ -190,6 +190,28 @@ class AccessCheckedAdapter:
         await self.adapter.close()
 
 
+async def _annotation_examples(
+    document: DocumentRef, text: str, body: StartAnnotation, scope: ThreadScope,
+    settings: ApplicationSettings, snapshot_sha256: str, allowed_labels: tuple[str, ...],
+    context_choice: WorkflowContextChoice | None,
+) -> ExampleSelection:
+    """Honor the selected example count and retain the accepted-example receipt."""
+    if context_choice is not None and context_choice.example_count == 0:
+        return ExampleSelection((), "disabled_by_context_choice")
+    return (await load_workflow_examples(
+        queries=((document, text),),
+        branch=body.branch,
+        snapshot_sha256=snapshot_sha256,
+        scope=scope,
+        settings=settings,
+        requests=(WorkflowExampleRequest(
+            "annotation", context_choice.example_count if context_choice
+            and context_choice.example_count is not None else settings.workflow.max_examples,
+            lambda example: validate_annotation_example(example, allowed_labels),
+        ),),
+    ))["annotation"]
+
+
 async def prepare_request(
     body: StartAnnotation, scope: ThreadScope, settings: ApplicationSettings,
     context_choice: WorkflowContextChoice | None = None,
@@ -263,30 +285,9 @@ async def prepare_request(
         query_text=(body.intent + "\n" + text) if context_choice and context_choice.knowledge_mode == "ranked" else "",
     )
     allowed_labels, _categories = parse_annotation_guidelines("\n\n".join(guidelines))
-    selected_examples: tuple[Example, ...]
-    example_reason: str | None
-    example_requested_count: int | None = None
-    example_warnings: tuple[str, ...] | None = None
-    if context_choice is not None and context_choice.example_count == 0:
-        selected_examples = ()
-        example_reason = "disabled_by_context_choice"
-    else:
-        examples = (await load_workflow_examples(
-            queries=((document, text),),
-            branch=body.branch,
-            snapshot_sha256=build.closure_sha256,
-            scope=scope,
-            settings=settings,
-            requests=(WorkflowExampleRequest(
-                "annotation", context_choice.example_count if context_choice
-                and context_choice.example_count is not None else settings.workflow.max_examples,
-                lambda example: validate_annotation_example(example, allowed_labels),
-            ),),
-        ))["annotation"]
-        selected_examples = examples.examples
-        example_reason = examples.reason
-        example_requested_count = examples.requested_count
-        example_warnings = examples.warnings or None
+    examples = await _annotation_examples(
+        document, text, body, scope, settings, build.closure_sha256, allowed_labels, context_choice,
+    )
     inputs = AnnotationInput(
         document=document,
         document_text=text,
@@ -301,10 +302,10 @@ async def prepare_request(
         guidelines="\n\n".join(guidelines),
         context_text=context.text,
         context_identity_sha256=context.identity_sha256,
-        examples=selected_examples,
-        example_requested_count=example_requested_count,
-        example_selection_warnings=example_warnings,
-        example_selection_reason=example_reason,
+        examples=examples.examples,
+        example_requested_count=examples.requested_count,
+        example_selection_warnings=examples.warnings or None,
+        example_selection_reason=examples.reason,
         context_choice=context_choice,
         request_token_budget=settings.workflow.request_token_budget,
         feedback_limit=settings.workflow.feedback_limit,

@@ -399,8 +399,11 @@ async def test_expired_session_revoke_failure_and_stale_claim(disposable_mongo: 
     assert await service.dispatch.accept_failure(
         "alice", device_id, "new", failed_id, "provider_failed",
     ) == (True, True)
-    with pytest.raises(RemoteOutcomeUnknown, match="remote_provider_failed"):
+    failed = await disposable_mongo.dmw_runner_dispatches.find_one({"_id": failed_id})
+    assert (failed["status"], failed["error_code"]) == ("failed", "provider_failed")
+    with pytest.raises(RemoteOutcomeUnknown):
         await service.dispatch.wait(failed_id)
+    assert await disposable_mongo.dmw_runner_dispatches.find_one({"_id": failed_id}) == failed
 
     stale_id = await service.dispatch.submit(Context(), device_id, request)
     active = False

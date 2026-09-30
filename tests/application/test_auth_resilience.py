@@ -19,26 +19,6 @@ def _build_request(accept_language: str = "en") -> Request:
     )
 
 
-class _FailingCollection:
-    def __init__(self, exc: Exception):
-        self.exc = exc
-        self.calls = 0
-
-    async def find_one(self, _query):
-        self.calls += 1
-        raise self.exc
-
-
-class _ReturningCollection:
-    def __init__(self, payload):
-        self.payload = payload
-        self.calls = 0
-
-    async def find_one(self, _query):
-        self.calls += 1
-        return self.payload
-
-
 class _IndexCollection:
     def __init__(self, index_info):
         self._index_info = dict(index_info)

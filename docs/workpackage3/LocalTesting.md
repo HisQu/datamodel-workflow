@@ -72,9 +72,9 @@ configured higher-priority key. If the path names the original checkout's
 `.env`, editing it also affects other processes that load that file on their
 next start. Use a separate
 env file when isolation matters. Do not put key values in the profile or commit
-it. The optional `.local/wp2/retrieval-source.json` points to an existing
-FAISS index for retained legacy generation; it does not configure the research
-trial's source search.
+it. The retired `.local/wp2/retrieval-source.json` pointer is not read by the
+current application. Corpus-search inputs are selected through the thread's
+workflow and source-access configuration.
 
 ## Optional provider discovery and bounded calls
 

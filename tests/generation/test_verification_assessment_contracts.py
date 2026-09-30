@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from pydantic import ValidationError
 import yaml
 
 from datamodel_workflow.generation.pipelines import (
@@ -67,13 +68,17 @@ def test_verified_assessment_ports_and_deterministic_catalogue() -> None:
 
     bad = _recipe()
     bad["stages"][3]["messages"] = [{"role": "user", "template": "Run a check"}]
-    with pytest.raises(ValueError, match="no messages or tools"):
+    with pytest.raises(ValidationError) as failure:
         parse_prompt_set(yaml.safe_dump(bad))
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     bad = _recipe()
     bad["stages"][4]["inputs"]["tbox"] = "tbox"
     bad["stages"][4]["messages"][-1]["template"] += " {input.tbox}"
-    with pytest.raises(ValueError, match="exactly one assessment target"):
+    frozen_state = yaml.safe_dump(bad, sort_keys=True)
+    with pytest.raises(ValueError) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(bad)), "datamodel")
+    assert type(failure.value) is ValueError
+    assert yaml.safe_dump(bad, sort_keys=True) == frozen_state
 
 
 def test_assessment_verification_must_match_target_and_selected_decision_is_external() -> None:
@@ -87,8 +92,11 @@ def test_assessment_verification_must_match_target_and_selected_decision_is_exte
     ai["messages"][-1]["template"] = ai["messages"][-1]["template"].replace(
         "{input.abox}", "{input.tbox}",
     )
-    with pytest.raises(ValueError, match="verification differs from its bound tbox"):
+    frozen_state = yaml.safe_dump(bad, sort_keys=True)
+    with pytest.raises(ValueError) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(bad)), "datamodel")
+    assert type(failure.value) is ValueError
+    assert yaml.safe_dump(bad, sort_keys=True) == frozen_state
 
     selected = _recipe()["stages"][-1]
     selected["inputs"] = {"cqs": "prepared.cqs"}
@@ -126,12 +134,15 @@ def test_assessment_citations_need_exact_bound_string_and_no_approval_field() ->
     assert target.producer_id == "abox"
     selected = artifact_ref("prepared.cqs", "cqs", [{"id": "q1", "question": "What?"}])
     assert selected.producer_id == "prepared.cqs"
-    with pytest.raises(ValueError, match="artifact producer"):
+    with pytest.raises(ValidationError) as failure:
         artifact_ref("other.source", "cqs", artifact)
-    with pytest.raises(ValueError, match="can only produce cqs"):
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
+    with pytest.raises(ValidationError) as failure:
         artifact_ref("prepared.cqs", "abox", artifact)
-    with pytest.raises(ValueError, match="can only produce annotations"):
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
+    with pytest.raises(ValidationError) as failure:
         artifact_ref("prepared.annotations", "cqs", artifact)
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     rejected, errors = parse_assessment(json.dumps({
         "summary": "Approved", "findings": [], "approved": True,
     }))

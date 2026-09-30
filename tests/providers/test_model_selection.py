@@ -16,8 +16,10 @@ def test_provider_pair_survives_prepared_selection_serialization(provider: str) 
 def test_thread_test_selection_uses_no_personal_connection() -> None:
     selected = CompletionSelection(provider="test", model="test")
     assert selected.connection_id == "installation"
-    with pytest.raises(ValidationError, match="synthetic mode does not use a personal connection"):
+    with pytest.raises(ValidationError) as rejected:
         CompletionSelection(provider="test", model="test", connection_id="private-key")
+    assert [(error["type"], error["loc"]) for error in rejected.value.errors()] == [("value_error", ())]
+    assert selected.connection_id == "installation"
 
 
 @pytest.mark.parametrize(("provider", "model"), [

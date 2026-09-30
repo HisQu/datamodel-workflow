@@ -129,6 +129,28 @@ class SnapshotSource:
             raise SnapshotSourceError(f"Git ref points to {object_type}, not a commit")
         return object_sha
 
+    def _response_commit(
+        self, repository: str, ref_type: RefType, ref_name: str,
+        response: ResponseLike, prior: Mapping[str, Any], etag: str | None,
+    ) -> tuple[str, str | None]:
+        """Verify a conditional ref response or the explicitly requested commit."""
+        if response.status_code == 304:
+            if not etag:
+                raise SnapshotSourceError("Unexpected 304 without a valid ref ETag")
+            return _sha(prior["commit_sha"], "cached ref"), etag
+        response.raise_for_status()
+        payload = response.json()
+        if ref_type == "commit":
+            if not isinstance(payload, Mapping):
+                raise SnapshotSourceError("Invalid Git commit response")
+            commit_sha = _sha(payload.get("sha"), "Git commit")
+            if commit_sha != ref_name:
+                raise SnapshotSourceError("Git commit response differs from requested SHA")
+        else:
+            object_sha, object_type = _git_object(payload, "Git ref")
+            commit_sha = self._tag_commit(repository, object_sha, object_type)
+        return commit_sha, response.headers.get("ETag")
+
     def resolve_ref(
         self, repository: str, ref_type: RefType, ref_name: str, *,
         allow_stale: bool = False,
@@ -158,31 +180,14 @@ class SnapshotSource:
                         ref_type == "tag" and prior["commit_sha"] != prior["first_commit_sha"],
                     )
                 raise StaleSnapshotError(f"Cannot verify current {ref_type} {repository}:{ref_name}") from error
-            if response.status_code == 304:
-                if not etag:
-                    raise SnapshotSourceError("Unexpected 304 without a valid ref ETag")
-                commit_sha = _sha(prior["commit_sha"], "cached ref")
-                response_etag = etag
-            else:
-                if (response.status_code == 429 or response.status_code >= 500) and allow_stale and prior.get("commit_sha"):
-                    return ResolvedRef(
-                        repository, ref_type, ref_name, prior["commit_sha"], "stale",
-                        ref_type == "tag" and prior["commit_sha"] != prior["first_commit_sha"],
-                    )
-                response.raise_for_status()
-                payload = response.json()
-                if ref_type == "commit":
-                    if not isinstance(payload, Mapping):
-                        raise SnapshotSourceError("Invalid Git commit response")
-                    commit_sha = _sha(payload.get("sha"), "Git commit")
-                    if commit_sha != ref_name:
-                        raise SnapshotSourceError("Git commit response differs from requested SHA")
-                else:
-                    object_sha, object_type = _git_object(payload, "Git ref")
-                    commit_sha = self._tag_commit(
-                        repository, object_sha, object_type
-                    )
-                response_etag = response.headers.get("ETag")
+            if (response.status_code == 429 or response.status_code >= 500) and allow_stale and prior.get("commit_sha"):
+                return ResolvedRef(
+                    repository, ref_type, ref_name, prior["commit_sha"], "stale",
+                    ref_type == "tag" and prior["commit_sha"] != prior["first_commit_sha"],
+                )
+            commit_sha, response_etag = self._response_commit(
+                repository, ref_type, ref_name, response, prior, etag,
+            )
             if self.cache.put_ref(
                 repository, ref_type, ref_name, commit_sha=commit_sha,
                 etag=response_etag, generation=generation,

@@ -24,7 +24,8 @@ def test_public_reads_are_disabled_by_default(unconfigured_auth):
     # The offline test environment contains no application configuration.
     assert github_io.GITHUB_PUBLIC_READS is False
     assert github_io.GITHUB_READ_TOKEN == ""
-    with pytest.raises(RuntimeError, match="INSTALLATION_ID is not configured"):
+    assert not unconfigured_auth.is_configured()
+    with pytest.raises(RuntimeError):
         github_io._get_github_read_headers()
 
 
@@ -80,11 +81,14 @@ def test_configured_authentication_failure_does_not_fall_back_to_read_options(mo
     monkeypatch.setattr(github_io, "GITHUB_READ_TOKEN", "test-read-token")
     auth = Mock()
     auth.is_configured.return_value = True
-    auth.headers.side_effect = RuntimeError("Configured authentication failed")
+    failure = RuntimeError("Configured authentication failed")
+    auth.headers.side_effect = failure
     monkeypatch.setattr(github_io, "_github_auth", auth)
 
-    with pytest.raises(RuntimeError, match="Configured authentication failed"):
+    with pytest.raises(RuntimeError) as rejected:
         github_io._get_github_read_headers()
+    assert rejected.value is failure
+    auth.headers.assert_called_once_with()
 
 
 def test_read_token_takes_precedence_over_public_access(monkeypatch, unconfigured_auth):
@@ -119,7 +123,8 @@ def test_read_access_never_authorizes_writes_or_their_preflight_http(
     for method in ("post", "put", "delete"):
         monkeypatch.setattr(github_io.requests, method, http)
 
-    with pytest.raises(RuntimeError, match="INSTALLATION_ID is not configured"):
+    assert not unconfigured_auth.is_configured()
+    with pytest.raises(RuntimeError):
         write()
     http.assert_not_called()
 

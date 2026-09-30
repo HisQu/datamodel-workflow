@@ -21,8 +21,9 @@ def test_validation_rejects_oversized_or_invalid_exact_text():
 
     assert _validate_sections(("A\r\n", "ä"), 2, 5) == ("A\r\n", "ä")
     for parts in ((), ("",), ("abc", "def"), ("\ud800",)):
-        with pytest.raises(InvalidRequest):
+        with pytest.raises(InvalidRequest) as failure:
             _validate_sections(parts, 2, 5)
+        assert failure.value.code == "invalid_request"
 
 
 @pytest.mark.integration
@@ -61,6 +62,7 @@ async def test_bootstrap_edit_history_exact_text_and_scope(disposable_mongo):
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_crash_recovery_and_lost_response_replay(disposable_mongo):
+    injected_failure = RuntimeError("simulated lost response")
     scope = CorpusScope("p", "c")
     repo = CorpusRepository(disposable_mongo)
     await repo.ensure_indexes()
@@ -72,12 +74,13 @@ async def test_crash_recovery_and_lost_response_replay(disposable_mongo):
 
         def stop(step, at=crash):
             if step == at:
-                raise RuntimeError("simulated lost response")
+                raise injected_failure
 
         failing = CorpusRepository(disposable_mongo, after_step=stop)
-        with pytest.raises(RuntimeError, match="lost response"):
+        with pytest.raises(RuntimeError) as failure:
             await failing.save(scope, "d", sections=(text,), expected_revision=expected,
                                operation_id=operation, author_id="a", reason="fix")
+        assert failure.value is injected_failure
         replay = await repo.save(scope, "d", sections=(text,), expected_revision=expected,
                                  operation_id=operation, author_id="a", reason="fix")
         assert replay.text == text
@@ -87,10 +90,11 @@ async def test_crash_recovery_and_lost_response_replay(disposable_mongo):
                                    expected_revision=baseline.document.revision,
                                    operation_id="op-0", author_id="a", reason="fix")
     assert first_replay.parent == baseline.document
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await repo.save(scope, "d", sections=("different",),
                         expected_revision=baseline.document.revision,
                         operation_id="op-0", author_id="a", reason="fix")
+    assert failure.value.code == "invalid_request"
 
 
 @pytest.mark.integration
@@ -119,19 +123,23 @@ async def test_competing_edits_preserve_loser_and_bounded_many(disposable_mongo)
     many = await repo.current_many(scope, ["missing", "other", "same"])
     assert list(many) == ["other", "same"]
     assert many == {"other": second, "same": winner}
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await repo.save(scope, "same", sections=winner.sections,
                         expected_revision=winner.document.revision,
                         operation_id="same", author_id="a", reason="unchanged")
-    with pytest.raises(InvalidRequest):
+    assert failure.value.code == "invalid_request"
+    with pytest.raises(InvalidRequest) as failure:
         await repo.current_many(scope, ["same", "same"])
-    with pytest.raises(InvalidRequest):
+    assert failure.value.code == "invalid_request"
+    with pytest.raises(InvalidRequest) as failure:
         await repo.current_many(scope, ["same"] * 10_001)
+    assert failure.value.code == "invalid_request"
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_replay_after_other_writer_finishes_pending_and_advances(disposable_mongo):
+    injected_failure = RuntimeError("lost response")
     repo = CorpusRepository(disposable_mongo)
     await repo.ensure_indexes()
     scope = CorpusScope("p", "c")
@@ -139,13 +147,14 @@ async def test_replay_after_other_writer_finishes_pending_and_advances(disposabl
 
     def fail_after_head(step):
         if step == "head":
-            raise RuntimeError("lost response")
+            raise injected_failure
 
-    with pytest.raises(RuntimeError, match="lost response"):
+    with pytest.raises(RuntimeError) as failure:
         await CorpusRepository(disposable_mongo, after_step=fail_after_head).save(
             scope, "d", sections=("first",), expected_revision="base",
             operation_id="first", author_id="a", reason="fix",
         )
+    assert failure.value is injected_failure
     first = await repo.current(scope, "d")  # Recover the pending receipt.
     later = await repo.save(scope, "d", sections=("later",),
                             expected_revision=first.document.revision,

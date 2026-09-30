@@ -1,5 +1,7 @@
 """The debt gate rejects new/worse functions and can only lower its baseline."""
 
+from copy import deepcopy
+
 import json
 from pathlib import Path
 
@@ -14,8 +16,11 @@ def test_existing_debt_cannot_mask_a_new_function_or_growth() -> None:
     assert gate.regressions({"one": 21, "new": 16}, baseline) == [
         "one: 21 exceeds 20", "new: 16 exceeds 0",
     ]
-    with pytest.raises(ValueError, match="Cannot add or raise ceilings"):
-        gate.reduced_baseline({"one": 21}, baseline)
+    input_before_rejection = baseline
+    before = deepcopy(input_before_rejection)
+    with pytest.raises(ValueError):
+        gate.reduced_baseline({"one": 21}, input_before_rejection)
+    assert input_before_rejection == before
 
 
 def test_update_removes_resolved_entries_and_lowers_ceilings() -> None:
@@ -61,3 +66,62 @@ def test_ci_mode_is_read_only_and_requires_removing_resolved_debt(tmp_path: Path
     monkeypatch.setattr(gate.sys, "argv", ["check_complexity.py", "--update"])
     assert gate.main() == 0
     assert json.loads(baseline.read_text(encoding="utf-8")) == {}
+
+
+def _measure_router(tmp_path: Path, source: str) -> dict[str, int]:
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/router.py").write_text(source, encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text(
+        "[tool.ruff.lint.mccabe]\nmax-complexity = 15\n", encoding="utf-8",
+    )
+    return gate.measure(tmp_path)
+
+
+def test_many_simple_handlers_do_not_spend_an_assembly_allowance(tmp_path: Path) -> None:
+    handlers = "".join(
+        f"    @router.get('/{index}')\n    def endpoint_{index}(value):\n"
+        "        if value:\n            return value\n        return None\n"
+        for index in range(20)
+    )
+    assert _measure_router(tmp_path, "def factory():\n    router = APIRouter()\n"
+                           + handlers + "    return router\n") == {}
+
+
+def test_router_handler_complexity_remains_independently_checked(tmp_path: Path) -> None:
+    branches = "".join(f"        if value == {index}:\n            return {index}\n"
+                       for index in range(18))
+    current = _measure_router(tmp_path, "def factory():\n    router = APIRouter()\n"
+                              "    @router.get('/')\n    def endpoint(value):\n"
+                              + branches + "    return router\n")
+    assert current["src/router.py:factory.endpoint:C901"] > 15
+    assert "src/router.py:factory:C901" not in current
+
+
+def test_inline_noqa_cannot_hide_a_function_regression(tmp_path: Path) -> None:
+    branches = "".join(f"        if value == {index}:\n            return {index}\n"
+                       for index in range(18))
+    current = _measure_router(tmp_path, "def factory():\n    router = APIRouter()\n"
+                              "    @router.get('/')\n"
+                              "    def endpoint(value):  # noqa: C901, PLR0912\n"
+                              + branches + "    return router\n")
+    assert current["src/router.py:factory.endpoint:C901"] > 15
+    assert gate.regressions(current, {})
+
+
+def test_router_assembly_logic_cannot_escape_the_threshold(tmp_path: Path) -> None:
+    branches = "".join(f"    if value == {index}:\n        return router\n" for index in range(18))
+    current = _measure_router(tmp_path, "def factory(value):\n    router = APIRouter()\n"
+                              "    @router.get('/')\n    def endpoint():\n        return None\n"
+                              + branches + "    return router\n")
+    assert current["src/router.py:factory:C901"] > 15
+    assert gate.regressions(current, {})
+
+
+def test_class_body_effects_are_assembly_logic_not_callable_declarations(tmp_path: Path) -> None:
+    branches = "".join(f"        if value == {index}:\n            selected = {index}\n"
+                       for index in range(18))
+    current = _measure_router(tmp_path, "def factory(value):\n    router = APIRouter()\n"
+                              "    @router.get('/')\n    def endpoint():\n        return None\n"
+                              "    class Selection:\n" + branches + "    return router\n")
+    assert current["src/router.py:factory:C901"] > 15
+    assert gate.regressions(current, {})

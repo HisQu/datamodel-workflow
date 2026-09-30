@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from copy import deepcopy
+from unittest.mock import Mock
 
 import pytest
 
@@ -49,17 +51,21 @@ def test_synthetic_candidate_passes_authoritative_checker_and_preflight_is_read_
 
 def test_preflight_rejects_wrong_head_seed_and_occupied_tag(monkeypatch):
     candidate = harness.staging_candidate(REPOSITORY, BRANCH, HEAD)
-    with pytest.raises(ValueError, match="head changed"):
+    before = deepcopy(candidate)
+    source = Mock(side_effect=AssertionError("must reject before reading source"))
+    monkeypatch.setattr(harness.github_io, "_get_file_from_ref", source)
+    with pytest.raises(ValueError):
         harness.preflight(candidate, "staging-wp12_v0.0.1", ReadOnlyGit("b" * 40))
-    with pytest.raises(ValueError, match="tag already exists"):
+    with pytest.raises(ValueError):
         harness.preflight(candidate, "staging-wp12_v0.0.1", ReadOnlyGit(tag="b" * 40))
-
-    def bad_source(repo, path, *, ref_type, ref_name):
-        return "wrong", HEAD, "b" * 40
-
+    source.assert_not_called()
+    assert candidate == before
+    bad_source = Mock(return_value=("wrong", HEAD, "b" * 40))
     monkeypatch.setattr(harness.github_io, "_get_file_from_ref", bad_source)
-    with pytest.raises(ValueError, match="seed mismatch"):
+    with pytest.raises(ValueError):
         harness.preflight(candidate, "staging-wp12_v0.0.1", ReadOnlyGit())
+    bad_source.assert_called_once()
+    assert candidate == before
 
 
 def test_explicit_recovery_commit_allows_advanced_ref_and_tag(monkeypatch):
@@ -80,12 +86,15 @@ def test_seed_is_explicit_local_output_and_target_guards(tmp_path):
     candidate = harness.staging_candidate(REPOSITORY, BRANCH, HEAD)
     assert paths == sorted(candidate.source_files)
     assert {path: (destination / path).read_bytes() for path in paths} == candidate.source_files
-    with pytest.raises(ValueError, match="empty"):
+    with pytest.raises(ValueError):
         harness.write_seed(destination)
+    assert {path: (destination / path).read_bytes() for path in paths} == candidate.source_files
+    assert sorted(path.relative_to(destination).as_posix()
+                  for path in destination.rglob("*") if path.is_file()) == paths
     assert harness.validate_target(REPOSITORY, BRANCH, HEAD) == BRANCH
-    with pytest.raises(ValueError, match="nonproduction"):
+    with pytest.raises(ValueError):
         harness.validate_target(REPOSITORY, "main", HEAD)
-    with pytest.raises(ValueError, match="full 40"):
+    with pytest.raises(ValueError):
         harness.validate_target(REPOSITORY, BRANCH, "short")
 
 

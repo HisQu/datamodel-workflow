@@ -13,7 +13,7 @@ from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
 from datamodel_workflow import auth
-from datamodel_workflow.profile_portrait import PortraitPolicy, normalize_portrait
+from datamodel_workflow.profile_portrait import PortraitInputError, PortraitPolicy, normalize_portrait
 from datamodel_workflow.routes import profile_portrait
 
 pytest_plugins = ("tests.support.mongo",)
@@ -39,8 +39,10 @@ def test_portrait_is_a_bounded_metadata_free_jpeg() -> None:
         assert image.getpixel((16, 16))[0] > image.getpixel((16, 16))[1]
     gif = BytesIO()
     Image.new("RGB", (2, 2)).save(gif, format="GIF")
-    with pytest.raises(ValueError, match="portrait_image_invalid"):
+    with pytest.raises(PortraitInputError):
         normalize_portrait(gif.getvalue(), policy)
+    assert Image.open(BytesIO(gif.getvalue())).format == "GIF"
+    assert policy.side_pixels == 32
 
 
 @pytest.mark.asyncio

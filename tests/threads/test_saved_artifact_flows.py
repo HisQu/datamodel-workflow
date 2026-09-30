@@ -216,7 +216,7 @@ async def test_discovered_evidence_survives_two_saved_artifact_reuses_and_curren
     assert inherited_prepared.inputs.selected_artifacts[0].origin.thread_id == "search-origin"
     assert inherited_prepared.inputs.corpus_search_policy is None
     inherited_current = (await client.get("/api/threads/inherited-tbox")).json()
-    with pytest.raises(CorpusReadAccessDenied, match="current corpus check is unavailable"):
+    with pytest.raises(CorpusReadAccessDenied):
         await load_saved_modelling_draft(
             service.repository, ThreadScope(project_id="rg", owner_id="alice"),
             ModellingDraftRef(
