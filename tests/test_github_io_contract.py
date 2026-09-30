@@ -260,7 +260,12 @@ def test_create_tag_ref_invalidates_tag_cache(monkeypatch):
         def raise_for_status(self):
             return None
 
-    def _fake_post(url, headers, json):
+        def json(self):
+            return {}
+
+    def _fake_request(method, url, headers, timeout, json):
+        assert method == "POST"
+        assert timeout > 0
         captured["url"] = url
         captured["json"] = json
         return _Response()
@@ -273,7 +278,7 @@ def test_create_tag_ref_invalidates_tag_cache(monkeypatch):
             "branch": branch,
         }
 
-    monkeypatch.setattr(github_io.requests, "post", _fake_post)
+    monkeypatch.setattr(github_io.requests, "request", _fake_request)
     monkeypatch.setattr(github_io, "_invalidate_cache_urls", _fake_invalidate)
 
     github_io.create_tag_ref(github_io.ONTOLOGY_REPO_NAME, "analysis_v0.1.0", "sha")
