@@ -1,15 +1,13 @@
 # Workpackage14: Follow-ups, procedural compaction and provider sessions
 
-Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
-
 Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
-Historical implementation note (not current status): procedural context snapshots and continuation implemented; provider-session
-reuse and measured savings remain pending. Reviewed 2026-09-24. See the
-[delivered boundary and session evidence](#verified-gta-session-capability-2026-09-24).
+See the [retained-session contract and evidence](#retained-provider-sessions).
 Owner: DMW threads owner, GTA session owner and frontend owner.
 Original plan mapping: **conversation slice of WP8; GTA-14**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
-Users continue work without losing decisions; provider sessions lower cost while the stored transcript remains sufficient for correctness.
+Users continue work without losing decisions. Verified provider sessions can reduce
+submitted context; cost effects must be measured, and the stored transcript remains
+sufficient for correctness.
 
 Basic readable message history and correction → new draft are now explicitly part
 of WP9a/11/13's first Mode A delivery. This package extends that same implementation
@@ -70,25 +68,31 @@ Land the bounded steps in reviewable PRs. Keep existing consumers on their teste
 
 Session metrics vary by provider; report supported fields and unknown values instead of assuming all providers reduce total input tokens.
 
-### Verified GTA session capability (2026-09-24)
+### Retained provider sessions
 
-Rechecked on 2026-09-30 against the exact tested GTA dependency
-`bd8479c9613a925d1a890e9a9b362c06833c1bc6` (`.venv_test` distribution
-`direct_url.json`). `CompletionRequest.session` and `CompletionResponse.session`
-exist, but the installed OpenAI Responses and Gemini adapters neither read the
-request session nor return a response session. They persist native response
-fragments on assistant messages for full-transcript replay. Therefore opaque
-cross-turn session reuse and the W14-AC3/4 savings/expiry claims remain gated on
-an upstream GTA adapter implementation and tests. The workflow continues to
-supply explicit context and makes no token-saving claim until supported usage
-fields demonstrate one.
+The GTA adapter at `3c28ed1e8eb1da8b18bd80f7be287bcdb5758441` supports
+explicitly retained OpenAI Responses sessions. The default remains full-transcript
+execution with `store=False`. A workflow selection can opt in through
+`provider_session_retention: provider`; unsupported connections reject that choice.
+Provider retention is separate from DMW's durable research history.
 
-The shared executor's tool/correction loop is the first potential consumer.
-A native cursor must remain bound to the complete message prefix, selected
-connection and stage. A completed-stage checkpoint does not authorize reusing
-that cursor for a newly rendered stage or follow-up. Add no session registry
-before an actual GTA adapter supports this contract. Provider-side retention
-must be explicit; uncertain failures cannot trigger a second model call.
+The [shared stage executor](../src/datamodel_workflow/generation/execution.py)
+always supplies the full active transcript. GTA binds its opaque cursor to the
+exact message prefix, connection, credentials, model, settings and stage. Only a
+verified retained response permits sending the new suffix. A known missing
+response falls back to full replay before submission; an uncertain submitted
+outcome never triggers an automatic second inference. Tool emulation stays
+stateless. A new stage, checkpoint resume or follow-up starts without the old
+cursor; no second session store or continuation owner is introduced.
+
+[Consumer tests](../tests/providers/test_retained_provider_sessions.py) exercise
+the real executor, metering wrapper and stage loop with injected I/O. GTA tests
+cover expiry, altered scope, credential changes, provider-native message replay
+and both normalized and SDK error paths. The wire payload is smaller on a valid
+continuation. These synthetic checks do not establish real token savings:
+OpenAI still accounts for prior conversation input, and a credential-gated live
+comparison using reported usage remains required for W14-AC4. See the official
+[conversation-state guidance](https://developers.openai.com/api/docs/guides/conversation-state).
 
 The procedural path is verified by `tests/threads/test_thread_continuations.py` and
 `tests/threads/test_thread_modelling_routes.py`: selected corrections remain active across

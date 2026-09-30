@@ -74,6 +74,37 @@ prompts. Gemini API-key access remains separate. See the pinned
 [ACP configuration](https://github.com/google-gemini/gemini-cli/blob/v0.62.0/packages/cli/src/config/config.ts)
 and [OAuth implementation](https://github.com/google-gemini/gemini-cli/blob/v0.62.0/packages/core/src/code_assist/oauth2.ts).
 
+## ChatGPT, Gemini CLI and Antigravity
+
+Codex uses the official App Server with ChatGPT sign-in; it does not attach to an
+open ChatGPT desktop window. The current Google adapter uses Gemini CLI, not
+Antigravity. T3's Codex adapter uses the same App Server protocol, while its
+Antigravity adapter uses a separate native ACP service. Matching that protocol
+does not establish equivalent setup, session recovery or research isolation.
+
+The Antigravity investigation uses official ACP 1.2.1, discovered through the
+[ACP registry](https://github.com/agentclientprotocol/registry/blob/main/antigravity-acp/agent.json).
+Native initialization and isolated pure-control probes confirm the built-in tool
+allowlist and dedicated-profile MCP/hooks/skills discovery. They do not prove a
+complete restricted inference. Two engineering gates remain before adding the
+provider factory and Connect routing:
+
+1. Prove that the native harness's automatic rules and file context remain within
+   the explicitly supplied scope. No verified switch disabling all such context
+   has been established.
+2. Extend the shared process owner with race-free descendant cleanup. The tested
+   native launcher leaves a child process alive when only its parent is stopped.
+   Any solution must work in packaged Connect as well as a Python checkout.
+
+The eventual connection identity is `antigravity` with `connection_mode: local`;
+model IDs remain exactly as advertised by that service. This is a planned local
+connection, not an implemented API-key provider or ready model-list entry. Native
+ACP has not demonstrated configurable response caps or temperature; unsupported
+values must be rejected, with provider-managed output an explicit choice. Sign-in
+stays provider-owned and opaque. No user token copying, separate model catalogue
+or second workflow engine is required. The reported T3 failure has not been
+reproduced, so this investigation does not claim to fix that particular bug.
+
 ## Limit ownership
 
 Johannes's final direction on 2026-09-30 leaves local provider limits with the

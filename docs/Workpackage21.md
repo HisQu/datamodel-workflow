@@ -1,14 +1,6 @@
 # Workpackage21: Mode B batches, acceptance policy and measurable quality
 
-Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
-
 Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
-Historical implementation note (not current status): prospective dataset checking, server-authorized one-record execution,
-inbox correction/review, registered draft-pilot membership, durable draft
-extraction batches and source-grounded modelling handoff implemented, 2026-09-25; reviewed real pilot, released batches
-and semantic acceptance remain open.
-See the [dataset checking record](workpackage21/Implementation.md) and
-[WP20 candidate/executor preview](workpackage20/Implementation.md).
 Owner: DMW worker owner and first extraction project's reviewers.
 Original plan mapping: **remaining WP14; C14**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -30,14 +22,13 @@ Relevant findings: **R7, R11, R12** in the [implementation review](archive/Imple
 
 ## Code and test entry points
 
-Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
-
-- [e2e.py](../src/datamodel_workflow/routes/e2e.py) — Synchronous ontology/annotation diagnostics, distinct from extraction batches.
-- [e2e_batch_runner.py](../src/datamodel_workflow/e2e_batch_runner.py) — Existing diagnostics CLI client.
-- [ThreadBatchPanel.tsx](../frontend/src/components/threads/ThreadBatchPanel.tsx) — Browser batch entry; draft extraction UI is being wired to the shared API.
-- [thread_batches.py](../src/datamodel_workflow/routes/thread_batches.py) — Shared durable annotation and draft extraction batch API.
-- [test_e2e_batch_parser.py](../tests/tooling/test_e2e_batch_parser.py) — Input selection tests.
-- [e2e_ids_sample.txt](../scripts/testdata/e2e_ids_sample.txt) — Existing sample input convention.
+- [ThreadBatchPanel.tsx](../frontend/src/components/threads/ThreadBatchPanel.tsx) — Existing batch presentation; later graph actions use the same backend.
+- [thread_batches.py](../src/datamodel_workflow/routes/thread_batches.py) — Shared annotation, modelling, draft and released extraction batch API.
+- [batches.py](../src/datamodel_workflow/threads/batches.py) and [queue.py](../src/datamodel_workflow/threads/queue.py) — Durable membership and ordinary thread execution.
+- [extraction_releases.py](../src/datamodel_workflow/threads/extraction_releases.py) — Exact publication and reviewed pilot authority.
+- [extraction_handoff.py](../src/datamodel_workflow/threads/extraction_handoff.py) — Source-grounded return to modelling.
+- [reprocessing.py](../src/datamodel_workflow/threads/reprocessing.py) and [thread_reprocessing.py](../src/datamodel_workflow/routes/thread_reprocessing.py) — Read-only comparison against a selected prior batch and target release.
+- [test_thread_batches.py](../tests/threads/test_thread_batches.py), [test_datamodel_batches.py](../tests/threads/test_datamodel_batches.py) and [test_batch_scale.py](../tests/threads/test_batch_scale.py) — Durable execution, frozen preparation and 200-document accounting.
 
 ## Corpus and pipeline scope amendment (2026-09-24)
 
@@ -107,13 +98,36 @@ to a corrected or refreshed source silently.
   invalidates the check; failed or unavailable required checks cannot be accepted
   or exported. A pilot can exercise this against a local dataset with no external store.
 
-Add proposed tests/extraction/test_mode_b_batch.py and failure-injection tests. The 200-input
+The linked batch and failure-injection tests exercise the shared executor. The 200-input
 mock run proves capacity/accounting only. Agree and record the real semantic pilot's
 documents, size, costs and review threshold before executing it; do not claim a
 mock proves historical quality or automatically authorize a 200-document paid run.
 Use the same pilot evidence for WP20's approval of the matching candidate.
 
 ## Scope, cleanup and rollout
+
+The [200-source worker tests](../tests/threads/test_batch_scale.py) exercise the
+existing HTTP batch service and real queue on disposable Mongo. Annotation proves
+bounded concurrency, failure isolation, deferred rate limits and no duplicate work
+after recovery. Draft extraction uses the real executor and usage ledger with a
+synthetic API transport: an eight-call allowance permits eight checked drafts and
+records the other 192 inputs as needing user action, without automatic acceptance.
+These checks cover W21-AC1's accounting and guard behavior; they do not establish
+scientific quality or approval of a real released corpus.
+
+The reprocessing preview compares a selected prior extraction batch with an exact
+released preparation. Changed release, execution configuration or source revision
+selects a document for fresh preparation; missing, unaccepted or unknown prior
+results cannot count as unchanged. Unavailable sources are shown separately and
+excluded from the proposed batch request. This is an advisory selection, not a
+ticket to execute or accept results: ordinary preparation rechecks access and
+effective limits before a user starts the batch.
+
+[Reprocessing tests](../tests/threads/test_reprocessing_preview.py) cover 200
+members, private producer identity, revoked access and pending source publication.
+The preview neither repairs source journals nor queues work. Prior results use
+metadata checks without loading each accepted graph or rerunning RDF validation;
+the target release is verified once. This implements step 7's conservative rule.
 
 No independent batch engine or state machine. Provider batch APIs are added through GTA only when the first project needs them and their benefit is measured.
 

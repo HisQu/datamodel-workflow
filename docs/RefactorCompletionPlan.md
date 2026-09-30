@@ -18,7 +18,7 @@ it does not approve that result.
 | D2 | Compose workflows, prompts, materials and reusable results | Shared recipe, prompt and saved-result paths include independent plans, private annotation collections, CQ consolidation sources and explicitly shared CQ examples. Frozen inputs and replay are verified; scientific NER/OPA parity needs review. |
 | D3 | Import, correct and integrate a corpus | Revision/import and deterministic field mapping share the extraction/checking contracts. The neutral embedding index producer and DMW entry point are pinned and tested. Real corpus/index quality review remains. |
 | D4 | Publish a reviewed model, batch-extract and export checked data | Immutable release decisions, prospective corpus acceptance, recoverable batch work and accepted export are implemented. The complete HTTP/worker/review path passes a second-domain engineering trial; a real Core pilot still needs scientific approval. |
-| D5 | Connect personal API keys and local providers | Personal keys, explicit routing and project/thread/batch usage guards are implemented. Provider-managed output freezes a positive estimate; numeric cap policies retain their requirement. Restricted Claude, Codex and Gemini adapters and Connect routing are implemented. Codex/Gemini native evidence covers Windows x64; real profile/application acceptance and signed setup remain open. |
+| D5 | Connect personal API keys and local providers | Personal keys, routing and usage guards are implemented. Restricted Claude, Codex and Gemini CLI adapters are integrated. Codex uses ChatGPT sign-in through App Server; Antigravity is a separate unfinished native integration. Windows development packaging works; real profile/application acceptance and signed distribution remain open. |
 | D6 | Verify generalisation and retire replaced code | Old NER/OPA/haiu execution dependencies are removed. A second-domain engineering test exercises the same modules; real scientific quality/cost comparisons remain. |
 | D7 | Use a visual pipeline laboratory notebook | Dedicated Pipelines tab, shared recipe workspace and XYFlow overview are implemented. Full drag/wire graph authoring, execution/batch actions from the tab, frozen historical graph display and broad filters remain open. |
 
@@ -40,6 +40,22 @@ deliveries, chiefly D2/D4/D6; they do not create another workpackage series.
 - [x] **Q13/S4:** one current status page and an ordered review guide with verification receipts in [PR183](https://github.com/HisQu/datamodel-workflow/pull/183).
 - [x] **P1/S1 tooling:** evaluation verifies the recorded workflow identity and frozen steps, including the source pin, rather than parsing the current recipe.
 
+The [follow-up review](ReviewFollowUp-2026-09-30.md) is preserved unchanged and
+sets the cleanup order after this delivery slice. Its diagnostic-loss finding
+**N1** is fixed: HTTP and worker failures share bounded file/line/function and
+exception-type diagnostics, correlated with the existing error/attempt identity.
+Messages, source lines, locals and provider payloads are excluded. Independent
+review and 89 focused checks cover the change.
+
+The other findings are not marked complete. Finish rule-level error classification
+and precise rejection assertions (**N2/N4**), then typed item payloads and generated
+response contracts (**N3**), reusing existing domain models. Evaluate the local
+history contract (**N5**) before removing its codec or data; do not reset history
+implicitly. Formatting, repeated parameter groups and shared private helpers
+(**N8–N10**) belong to focused cleanup, not another workflow variant. Real-result
+evaluation and a working cloud CI run remain necessary before release; local test
+counts do not replace either. Further feature expansion waits for this review.
+
 ## Modular backend completion slice
 
 The following use the existing execution, review and storage owners:
@@ -48,6 +64,11 @@ The following use the existing execution, review and storage owners:
   the common verified selector. Reviewed CQ examples use the existing explicit
   sharing store. Each batch member can supply its own saved inputs; history filters
   identify exact recipes and sources without deriving IDs from RG conventions.
+- **Recipe applicability:** optional authored project/corpus scope uses
+  [one pure rule](../src/datamodel_workflow/generation/applicability.py) across
+  annotation, modelling, extraction and deterministic mapping. Manual preparation
+  rejects incompatible sources before execution. Saved revisions and previews
+  preserve the metadata; it grants no source access or automatic routing.
 - **Corpus adaptation:** [deterministic mapping](../src/datamodel_workflow/corpus/mapping.py)
   maps authored source fields into the same sourced extraction proposal. It does not
   invoke a provider. The [example index entry point](../scripts/build_example_index.py)
@@ -65,6 +86,12 @@ The following use the existing execution, review and storage owners:
   reproducible download or immutable named graphs through the same Fuseki/QLever
   adapter. Recovery retains completed writes and rechecks current grants. Mutable
   live-dataset promotion is explicitly unavailable without atomic target enforcement.
+- **Reprocessing:** [one advisory preview](../src/datamodel_workflow/threads/reprocessing.py)
+  compares an explicit prior batch with a frozen released preparation. Changed
+  release/configuration/source pins and missing or unaccepted results require fresh
+  preparation; unavailable sources stay outside the runnable selection. Current
+  grants and exact private producer identity are checked without source recovery,
+  execution or approval. Ordinary batch preparation remains the execution boundary.
 - **Provider policy:** [one metering service](../src/datamodel_workflow/connections/usage.py)
   accounts for personal, installation and local calls under configured connection,
   project, thread and batch allowances. It retains unknown outcomes and never
@@ -86,26 +113,44 @@ whose correct answer differs from the published sample, public preview before
 acceptance, preserved history after corpus advancement/checker-version changes,
 and rejection after source access is revoked.
 
-Backend commit `1b15624` passed 1,590 offline tests and 397 integration tests with
-local Mongo, Fuseki and authenticated QLever. That full run used GTA `f304346`;
-after pinning the independently reviewed Gemini addition at `8d699a1`, all 101
-provider/runner tests, 94 focused provider/provenance checks and 60 Connect tests
-passed against the installed dependency. GTA itself passed 260 tests and 19
-subtests. The Connect transport-only installation passed 59 tests with one expected
-optional-GTA skip; it needs no provider package for pairing/transport.
+The expanded backend passed 1,599 offline tests with the source-built GTA session
+changes. After the final reviewed GTA commit `3c28ed1` was installed and pinned,
+all 560 focused generation/provider/mapping checks and all 400 integration tests
+passed, using local Mongo, Fuseki and authenticated QLever. This includes two
+200-document batch trials: recovery does not duplicate completed calls, and a
+durable eight-call allowance permits eight checked drafts and blocks the remaining
+192 provider calls. GTA passed 303 tests and 19 subtests. The offline full-suite
+count predates the final GTA error-normalization fix; the focused and integration
+counts use the exact committed dependency.
 
-Strict Windows/Linux checking covers 295 application/script files. Lint,
-complexity, generated API drift, frontend types and production build pass; the
-four affected usage-panel tests pass. The isolated-source backend wheel contains
-exactly the 260 current modules, excluding retired files from stale build output.
+Connect's exact-pin suite passed 117 tests, with one packaging-tool-only check
+skipped. The separate packaging environment passed that wheel-resource check.
+The transport-only environment passed 112 tests with six expected optional
+dependency/tool skips. Pairing and transport still need no GTA installation.
+Independent review verified the real temporary Windows file lock, sanitized
+sign-in handoff and shared run/update exclusion without installing or logging in.
+
+The reprocessing preview passed 25 HTTP/disposable-Mongo tests and an independent
+25-test rerun, including 200-member metadata-only prior comparisons and source
+publication races. Sanitized failure diagnostics passed 89 focused checks and
+an independent rerun. These additions follow the full integration run above.
+After the shared source-read refactor, 266 corpus, batch, acceptance, extraction
+and export regression checks passed; four optional external-store checks were
+skipped in that focused command. The earlier full integration run included those stores.
+
+Strict Windows/Linux checking covers 299 application/script files. Lint,
+complexity, generated API drift and frontend type/lint checks pass. The earlier
+frontend production build and four usage-panel checks remain recorded in the
+archive; no UI behavior changed in this slice. The isolated-source backend wheel
+contains exactly the 264 current modules, excluding retired files from stale output.
 No paid completion or original-corpus write was made. GitHub Actions could not
 start because of account billing/spending limits. These local engineering checks
 are neither scientific approval nor successful cloud CI.
 
 The existing local application at `http://127.0.0.1:3012/app` was refreshed with
 the pinned dependencies, preserving accounts and data. Authenticated login,
-workflow-stage discovery, the Core closure/module byte checks and the output-choice
-API pass. This smoke check requested neither a model catalogue nor a completion.
+workflow-stage discovery, the Core closure/module byte checks and the mounted
+reprocessing API pass. This smoke check requested neither a model catalogue nor a completion.
 
 ## Remaining implementation and release boundaries
 
@@ -121,12 +166,20 @@ API pass. This smoke check requested neither a model catalogue nor a completion.
   platform verification remain. API-key access is available separately.
   Discovery or a signed-in account alone cannot establish readiness.
 - **Session optimisation (WP14):** full-transcript execution and retained native
-  provider state are supported. Cross-attempt provider session reuse still needs a
-  real supported adapter and explicit retention policy; an unused DMW cursor store
-  would not deliver that capability.
-- **Distribution (WP19):** signed installers, autostart/update/uninstall and guided
-  provider sign-in are not delivered. Signing identities, a supported OS matrix and
-  observed installation/recovery tests are required in addition to implementation.
+  provider state are supported. Explicit OpenAI Responses retention now reuses a
+  verified cursor inside the existing stage loop. Full messages remain the
+  authority, and new stages/follow-ups reset the cursor. Missing retained state
+  falls back before submission; uncertain submissions never retry automatically.
+  Offline tests prove smaller submitted payloads. Real usage/cost comparison
+  remains; provider retention does not imply lower billing.
+- **Distribution (WP19):** Connect now shares one non-secret configuration and
+  run/update lease, has current-user startup registration, and builds a native
+  Windows development MSI from the frozen lock. Explicit GTA-owned sign-in and
+  verified Windows installer handoff are implemented. Gemini sign-in and macOS
+  update remain manual; development builds have no signed-update trust policy.
+  These are not signed distribution or clean-machine installation proof. A
+  redistribution license, signing identities, supported OS matrix and observed
+  installation/recovery tests remain required.
 - **Deferred interface (D7):** graph editing and run/batch actions from the Pipelines
   tab remain for the agreed frontend user-story work. Backend availability is not a
   claim that those controls already exist.
