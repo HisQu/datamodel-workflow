@@ -4,6 +4,8 @@ This is the current status page. The [overall plan](refactor_plan.md) defines in
 the workpackages define contracts, and [architecture alignment](ArchitectureAlignment.md)
 defines ownership. Dated receipts remain in the [archive](archive/RefactorCompletionEvidence-2026-09-29.md).
 The [independent review](ReviewFeedback-2026-09-30.md) is preserved unchanged.
+The [review work order](ReviewSummary-2026-09-30.md) owns Johannes's latest
+decisions and priorities; this page records implementation status against them.
 
 DMW lets researchers build and revise a datamodel alongside their sources, then use
 the reviewed model for extraction and integration. Annotation, questions, modelling,
@@ -20,7 +22,7 @@ it does not approve that result.
 | D4 | Publish a reviewed model, batch-extract and export checked data | Immutable release decisions, prospective corpus acceptance, recoverable batch work and accepted export are implemented. The complete HTTP/worker/review path passes a second-domain engineering trial; a real Core pilot still needs scientific approval. |
 | D5 | Connect personal API keys and local providers | Personal keys, routing and usage guards are implemented. Restricted Claude, Codex and Gemini CLI adapters are integrated. Codex uses ChatGPT sign-in through App Server; Antigravity is a separate unfinished native integration. Windows development packaging works; real profile/application acceptance and signed distribution remain open. |
 | D6 | Verify generalisation and retire replaced code | Old NER/OPA/haiu execution dependencies are removed. A second-domain engineering test exercises the same modules; real scientific quality/cost comparisons remain. |
-| D7 | Use a visual pipeline laboratory notebook | Dedicated Pipelines tab, shared recipe workspace and XYFlow overview are implemented. Full drag/wire graph authoring, execution/batch actions from the tab, frozen historical graph display and broad filters remain open. |
+| D7 | Use a visual pipeline laboratory notebook | Dedicated Pipelines tab and XYFlow overview are placeholders for backend testing. Further graph/interface work is deferred to Johannes's frontend rework. |
 
 ## Current review cleanup
 
@@ -28,20 +30,19 @@ No new narrow workflow variants are being added. These fixes belong to the exist
 deliveries, chiefly D2/D4/D6; they do not create another workpackage series.
 
 - [x] **Q7/Q11:** automatic strict application/script checking; typed retained backend modules; ontology routes split without losing endpoints.
-- [x] **Q3:** thread API contracts generated from FastAPI; frontend lint and contract-drift checks in CI. The earlier frontend already had CRA ESLint configuration.
+- [ ] **Q3:** generated thread-envelope contracts, frontend lint and drift checks are implemented. Typed event/preview responses and replacing their handwritten payload interfaces remain under N3. The earlier frontend already had CRA ESLint configuration.
 - [x] **Q8/Q9/Q10:** recipe text owns correction, finish, interpretation and schema instructions; code supplies selected facts and enforces output/access contracts. GTA owns provider capabilities; shared run limits distinguish workflow policy from engine capacity.
-- [x] **P1/P4/Q4:** new attempts freeze resolved steps, formatted static inputs and prompt components, bound to the exact input and checkpoint. Extraction records its initial message bytes. Shared blocks are pinned by source/hash; one authoring format and a read-only history codec preserve earlier evidence.
+- [x] **P1/P4:** new attempts freeze resolved steps, formatted static inputs and prompt components, bound to the exact input and checkpoint. Extraction records its initial message bytes. Shared blocks are pinned by source/hash. The old-format history decision remains under N5/Q4.
 - [x] **P5:** CQ and saved-stage reuse share verification. Public accepted examples retain their different visibility and eligibility rules.
-- [x] **Q1/Q2:** typed stored envelopes, explicit public response fields and classified errors pass privacy, corruption and worker/review regression checks. Unexpected failures are sanitized server errors.
-- [x] **P2/P3:** common symbolic provenance covers modelling, annotation, extraction, CQ decisions, source corrections and imports. Frozen recipes are plans; unknown historical actors/times stay unknown.
-- [x] **Q5/Q6:** the reported input, snapshot, prompt, reuse, execution, import and publication hotspots are below the complexity threshold; shared scope and limits rules have one owner.
-- [x] **Q6:** the ratchet checks router assembly and each endpoint separately; inline `noqa` cannot bypass it. Six reviewed catch allowances cover process, queue and HTTP failure boundaries, with no complexity/branch/statement allowances.
-- [x] **Q12:** all exception-regex assertions are replaced by codes, typed findings or state/identity checks. Positive controls reject unconditional-failure mutations; unused auth fakes are deleted.
+- [ ] **Q1/Q2:** typed core envelopes, explicit public thread fields and sanitized unexpected failures are implemented. Rule-level error codes and typed item payloads remain under N2/N3.
+- [x] **P3:** common symbolic provenance covers modelling, annotation, extraction, CQ decisions, source corrections and imports. Frozen recipes are plans; unknown historical actors/times stay unknown. P2's FCO mapping is deferred to Lotta.
+- [x] **Q6:** reported hotspots are below the complexity threshold; shared scope and limits have one owner. The ratchet checks router assembly and each endpoint; inline `noqa` cannot bypass it. Six reviewed catch allowances cover failure boundaries. Q5's recurring parameter/input groups remain open.
+- [ ] **Q12:** message-regex assertions and unused auth fakes were removed. N4 still requires precise rule-code assertions so a rejection for the wrong reason fails the test.
 - [x] **Q13/S4:** one current status page and an ordered review guide with verification receipts in [PR183](https://github.com/HisQu/datamodel-workflow/pull/183).
 - [x] **P1/S1 tooling:** evaluation verifies the recorded workflow identity and frozen steps, including the source pin, rather than parsing the current recipe.
 
-The [follow-up review](ReviewFollowUp-2026-09-30.md) is preserved unchanged and
-sets the cleanup order after this delivery slice. Its diagnostic-loss finding
+The [follow-up review](ReviewFollowUp-2026-09-30.md) is preserved unchanged as
+evidence; the newer work order sets the execution order. Its diagnostic-loss finding
 **N1** is fixed: HTTP and worker failures share bounded file/line/function and
 exception-type diagnostics, correlated with the existing error/attempt identity.
 Messages, source lines, locals and provider payloads are excluded. Independent
@@ -54,7 +55,21 @@ history contract (**N5**) before removing its codec or data; do not reset histor
 implicitly. Formatting, repeated parameter groups and shared private helpers
 (**N8–N10**) belong to focused cleanup, not another workflow variant. Real-result
 evaluation and a working cloud CI run remain necessary before release; local test
-counts do not replace either. Further feature expansion waits for this review.
+counts do not replace either. Finish the existing D2–D6 implementation contracts
+before Johannes's manual real-model evaluation. The agent makes no paid or
+subscription model calls; D7 and additional capabilities remain deferred.
+
+**CI review receipt:** the cost-control workflow is committed separately and passes
+actionlint 1.7.12, including its dynamic OS matrix and concurrency expressions.
+Routine PR/dev checks use Linux; manual dispatch and main pushes also use Windows.
+The intended head needs a manual Windows run before the final main merge. Markdown
+filters examine the complete PR diff, so a Markdown-only update on this existing
+code-changing PR still triggers CI. The reported 19 minutes is an estimate, not
+observed billing. GitHub's [current paid rates](https://docs.github.com/en/billing/reference/actions-runner-pricing)
+are $0.006/min for Linux and $0.010/min for Windows. The latest pre-change run
+`36746622786` had zero runner time and the billing/payment-limit annotation;
+that message does not establish the organisation's exact quota or reset date.
+No billing settings were changed.
 
 ## Modular backend completion slice
 
@@ -229,22 +244,31 @@ acceptance gate. This is not a claim of zero maintenance debt.
 
 ## Human and external review
 
-1. **Scientific quality (S1):** review approximately ten real RG results, expected CQ
-   answers and SHACL requirements; compare full/ranked context quality and tokens.
+1. **Scientific quality (S1):** Johannes reviews approximately ten real RG results after
+   implementation, including expected CQ answers and SHACL requirements, and
+   compares full/ranked context quality and tokens.
    Structural tests cannot approve historical meaning.
-2. **Ontology mapping (P2):** agree the public provenance namespace and FCO
-   extraction/provenance terms with the ontology owner. The implementation currently
-   uses PROV-O and stable URN identifiers; that is not an approved public mapping.
-3. **Dependencies (S3):** maintainers review the GTA, Embedding and MongoDBAPI PRs
-   before release depends on their default branches. Development uses exact tested pins.
-4. **Interface (S6):** Johannes and Patrick review the integrated surfaces. Original
-   dialog functionality remains the minimum capability contract.
+2. **Ontology mapping (P2):** Lotta owns the FCO/provenance mapping and adjusts it
+   after DMW's implementation is complete. Current PROV-O/URN projection remains
+   the development contract; public ontology mapping is deferred.
+3. **Final review and dependencies (S3/S4):** Johannes and Patrick review the completed
+   refactor as one increment. The dependency branches retain exact tested pins
+   until that review; upstream merges precede the final DMW re-pin.
+4. **Interface (S6):** current surfaces are placeholders for backend verification.
+   Original dialog capabilities remain backend requirements; further UI design
+   waits for Johannes's frontend rework and does not block backend completion.
 5. **Release infrastructure:** provide a dedicated read-only original-Mongo account
    and accepted RDF-store/provider deployment settings before release.
 
-These decisions do not block independent cleanup. Finish this review slice, exercise
-the whole research/review/extraction path, close D2–D6 against their existing contracts,
-then co-design D7. Do not close a delivery from test counts alone.
+The old local test-history deletion decision remains open. The fixed local database
+contains 29 threads and two user accounts; a whole-database reset would also remove
+unrelated corpus/configuration state. Prefer an archive and a scoped removal of
+obsolete workflow data, with users, credentials and corpus retained. No data has
+been deleted. Review the remaining old-format consumers before removing their codec.
+
+Continue D2–D6 against their existing contracts and verification gates. Manual
+real-model evaluation and D7 follow implementation. Do not close a delivery from
+test counts alone.
 
 <a id="d4--release-extract-in-batches-and-export"></a>
 Earlier D4 details: [release, extraction and export evidence](archive/RefactorCompletionEvidence-2026-09-29.md#d4--release-extract-in-batches-and-export).
