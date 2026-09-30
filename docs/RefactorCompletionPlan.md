@@ -40,13 +40,14 @@ deliveries, chiefly D2/D4/D6; they do not create another workpackage series.
 - [x] **Q13/S4:** one current status page and an ordered review guide with receipts and line accounting in [PR183](https://github.com/HisQu/datamodel-workflow/pull/183).
 - [x] **P1/S1 tooling:** evaluation verifies the recorded workflow identity and frozen steps, including the source pin, rather than parsing the current recipe.
 
-The last complete offline run passed 1,348 tests. The Mongo run found an intermittent
-Windows handle failure: the shared start/close race is reproduced and repaired;
-84 related checks and nine batch/access integration checks pass. Final whole-suite
-runs are in progress. Strict Windows/Linux types cover all 263 application/script
-files; lint, the ratchet and API schema drift pass. Earlier unchanged frontend
-checks passed 417 tests, lint, types and build; 19 local-client and two Fuseki/SHACL
-tests also passed. Software checks do not establish scientific acceptance.
+Final software checks pass: 1,358 offline tests, 317 disposable-Mongo tests, two
+live Fuseki/SHACL tests, 417 frontend tests and 19 local-client tests. Strict
+Windows/Linux types cover all 263 application/script files; lint, the ratchet,
+API schema drift and frontend build pass. The shared Windows handle race is
+reproduced and repaired without serialising validation work. The maintained app
+is refreshed and its authentication, recipe and snapshot read checks pass.
+Exact code/CI receipts are in PR183. These checks do not establish scientific
+acceptance, and the interface still needs human review.
 
 **Retained test choices (Q7/Q12):** tests are linted and behavior-checked, not all
 strictly typed. The evaluation-baseline checklist still tests diagnostic strings;
