@@ -67,7 +67,6 @@ def remote(monkeypatch):
 
     monkeypatch.setattr(github_io, "_get_github_headers", lambda: {"Authorization": "test"})
     monkeypatch.setattr(github_io.requests, "request", request)
-    monkeypatch.setattr(github_io.requests, "post", lambda url, **kw: request("POST", url, **kw))
     monkeypatch.setattr(github_io, "_invalidate_cache_urls", lambda *a, **kw: None)
     return state
 
@@ -196,6 +195,24 @@ def test_tag_retry_only_accepts_the_exact_commit(remote, existing_sha):
     if existing_sha == "release":
         github_io.create_tag_ref("repo", "main_v2.0.0", "release")
     else:
-        with pytest.raises(requests.HTTPError):
+        with pytest.raises(github_io.GitHubPublicationConflictError):
             github_io.create_tag_ref("repo", "main_v2.0.0", "release")
     assert remote.tags["main_v2.0.0"] == existing_sha
+
+
+@pytest.mark.asyncio
+async def test_late_tag_conflict_keeps_both_snapshots_and_reports_conflict(monkeypatch, remote, release):
+    create_tag = ontology.create_tag_ref
+
+    def competing_tag(repo, name, commit):
+        remote.tags[name] = "competing-release"
+        create_tag(repo, name, commit)
+
+    monkeypatch.setattr(ontology, "create_tag_ref", competing_tag)
+    with pytest.raises(HTTPException) as exc:
+        await publish(release)
+    assert exc.value.status_code == 409
+    assert remote.head == "release"
+    assert len(remote.tree) == 16
+    assert remote.tags == {"main_v2.0.0": "competing-release"}
+    ontology.branch_storage.update_branch_latest_version.assert_not_awaited()

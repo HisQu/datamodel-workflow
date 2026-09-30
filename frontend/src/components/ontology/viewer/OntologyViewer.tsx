@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import { ExclamationCircleIcon } from "@heroicons/react/20/solid";
 import AppButton from "../../ui/AppButton";
 import StatusMessage from "../../ui/StatusMessage";
 import { classNames } from "../../ui/classNames";
@@ -29,6 +30,14 @@ interface OntologyViewerProps {
   rawTtl?: string;
   rawEditable?: boolean;
   rawValue?: string;
+  rawPanelHeight?: string | number;
+  title?: string;
+  sourceLabel?: string;
+  compact?: boolean;
+  highlightedEntityIris?: readonly string[] | ReadonlySet<string>;
+  highlightedEntityTitle?: string;
+  hideDisplayModeControls?: boolean;
+  headerActions?: React.ReactNode;
   displayMode: OntologyDisplayMode;
   entityType: OntologyViewerPane;
   selectedEntityIri: string | null;
@@ -53,6 +62,14 @@ export default function OntologyViewer({
   rawTtl,
   rawEditable = false,
   rawValue,
+  rawPanelHeight,
+  title,
+  sourceLabel,
+  compact = false,
+  highlightedEntityIris,
+  highlightedEntityTitle,
+  hideDisplayModeControls = false,
+  headerActions,
   displayMode,
   entityType,
   selectedEntityIri,
@@ -70,6 +87,10 @@ export default function OntologyViewer({
   const activeEntitiesByIri = useMemo(
     () => new Map(entities.map((entity) => [entity.iri, entity])),
     [entities]
+  );
+  const highlightedIris = useMemo(
+    () => new Set(highlightedEntityIris ? Array.from(highlightedEntityIris) : []),
+    [highlightedEntityIris]
   );
   const { entitiesByIri, entityTypeByIri } = useMemo(
     () => buildOntologyEntityIndexes(model),
@@ -125,36 +146,58 @@ export default function OntologyViewer({
     }
     onSelectEntity(iri, relatedEntityType);
   };
+  const resolvedTitle = title || t("ontologyViewer.title");
+  const resolvedSourceLabel =
+    sourceLabel ||
+    t("ontologyViewer.source", {
+      branch: model.source.branch,
+      version: model.source.version,
+    });
+  const resolvedRawPanelHeight = rawPanelHeight ?? (compact ? 420 : 560);
+  const hasHighlightedEntities = (nextEntityType: OntologyViewerPane): boolean =>
+    nextEntityType !== "relations" &&
+    model.entitiesByType[nextEntityType].some((entity) =>
+      highlightedIris.has(entity.iri)
+    );
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="app-title text-xl font-semibold">{t("ontologyViewer.title")}</h2>
-          <p className="app-text-muted mt-1 text-sm">
-            {t("ontologyViewer.source", {
-              branch: model.source.branch,
-              version: model.source.version,
-            })}
+          <h2
+            className={classNames(
+              "app-title font-semibold",
+              compact ? "text-base" : "text-xl"
+            )}
+          >
+            {resolvedTitle}
+          </h2>
+          <p className={classNames("app-text-muted mt-1", compact ? "text-xs" : "text-sm")}>
+            {resolvedSourceLabel}
           </p>
         </div>
-        <div className="flex gap-2">
-          <AppButton
-            type="button"
-            variant={displayMode === "structured" ? "primary" : "secondary"}
-            size="sm"
-            onClick={() => onDisplayModeChange("structured")}
-          >
-            {t("ontologyViewer.structured")}
-          </AppButton>
-          <AppButton
-            type="button"
-            variant={displayMode === "raw" ? "primary" : "secondary"}
-            size="sm"
-            onClick={() => onDisplayModeChange("raw")}
-          >
-            {t("ontologyViewer.raw")}
-          </AppButton>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {!hideDisplayModeControls ? (
+            <>
+              <AppButton
+                type="button"
+                variant={displayMode === "structured" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => onDisplayModeChange("structured")}
+              >
+                {t("ontologyViewer.structured")}
+              </AppButton>
+              <AppButton
+                type="button"
+                variant={displayMode === "raw" ? "primary" : "secondary"}
+                size="sm"
+                onClick={() => onDisplayModeChange("raw")}
+              >
+                {t("ontologyViewer.raw")}
+              </AppButton>
+            </>
+          ) : null}
+          {headerActions}
         </div>
       </div>
 
@@ -174,6 +217,8 @@ export default function OntologyViewer({
           rawEditable={rawEditable}
           rawValue={rawValue}
           onRawChange={onRawChange}
+          className={compact ? "min-h-[420px]" : "min-h-[560px]"}
+          height={resolvedRawPanelHeight}
         />
       ) : (
         <div className="space-y-4">
@@ -186,7 +231,14 @@ export default function OntologyViewer({
                 size="sm"
                 onClick={() => onEntityTypeChange(nextEntityType)}
               >
-                {t(ENTITY_TYPE_LABEL_KEYS[nextEntityType])}
+                <span>{t(ENTITY_TYPE_LABEL_KEYS[nextEntityType])}</span>
+                {hasHighlightedEntities(nextEntityType) ? (
+                  <ExclamationCircleIcon
+                    className="app-warning-highlight-text h-4 w-4 flex-shrink-0"
+                    aria-label={highlightedEntityTitle}
+                    title={highlightedEntityTitle}
+                  />
+                ) : null}
               </AppButton>
             ))}
           </div>
@@ -198,9 +250,13 @@ export default function OntologyViewer({
             minLeftWidth={14}
             maxLeftWidth={80}
             minLeftPaneSize="220px"
-            leftPaneClassName="app-code-panel max-h-[680px] overflow-auto p-3"
+            leftPaneClassName={classNames(
+              "app-code-panel overflow-auto p-3",
+              compact ? "max-h-[520px]" : "max-h-[680px]"
+            )}
             rightPaneClassName={classNames(
-              "max-h-[680px] overflow-auto border-t border-[var(--app-border)] pt-4 lg:border-t-0 lg:pl-4 lg:pr-2 lg:pt-0",
+              "overflow-auto border-t border-[var(--app-border)] pt-4 lg:border-t-0 lg:pl-4 lg:pr-2 lg:pt-0",
+              compact ? "max-h-[520px]" : "max-h-[680px]",
               !selectedEntity && "lg:pl-4"
             )}
             left={
@@ -219,6 +275,8 @@ export default function OntologyViewer({
                   entities={entities}
                   entityType={entityType}
                   selectedIri={selectedEntity?.iri || null}
+                  highlightedIris={highlightedIris}
+                  highlightedTitle={highlightedEntityTitle}
                   storageKey={`${storageScope}:${entityType}:expanded`}
                   onSelect={onSelectEntity}
                   t={t}

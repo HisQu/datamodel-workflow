@@ -226,33 +226,163 @@ After a successful upload, the viewer:
 
 This keeps the imported ontology visible immediately after upload.
 
-## Review Integration (TODO)
+## Review Integration Plan
 
 The next major reuse target is ontology generation review. After generation, the
 user lands in `OntologyReviewPanel`, which currently shows raw generated TBox
 and ABox content plus `OntologyMergeEntityCard` rows for merge decisions.
 
-The intended direction is to embed `OntologyViewer` there as a snippet viewer.
+The intended direction is to embed `OntologyViewer` there as a generated-snippet
+viewer while keeping merge decisions in the existing review cards. The snippet
+viewer should make the generated TBox inspectable in the same structured way as
+the full ontology browser, but it should not replace the source-vs-target merge
+UI.
 
-Recommended future shape:
+Agreed scope for the first review integration:
 
-1. Extend the merge-review backend response with a `snippet_viewer_model`.
-2. Build that model from the generated TBox snippet using the existing ontology
-   viewer model builder.
-3. Prefer sharing the merge-review Turtle parsing/prefix-repair path, or let the
-   viewer builder accept an already parsed RDFLib graph, so generated snippets
-   that rely on base ontology prefixes parse consistently.
-4. Render `OntologyViewer` inside `OntologyReviewPanel` with local state for
-   display mode, entity type, and selected entity.
-5. Pass `rawTtl={data.tbox}` for technical inspection.
-6. Keep save/apply/retry/reject behavior owned by `OntologyReviewDialog` and
-   `OntologyReviewPanel`; the viewer should only inspect content and report raw
-   edits if editing is explicitly enabled later.
+- The backend extends the merge-review response with `snippet_viewer_model`.
+- The model represents only the generated TBox snippet, not the complete target
+  ontology.
+- The ABox stays outside the structured viewer for now and remains editable as
+  raw TTL through `TtlMonacoEditor`.
+- The generated TBox is editable from the raw TTL mode in the review flow. Saving
+  a TBox edit keeps the current behavior: persist, reload the merge review, and
+  recalculate decisions and match candidates.
+- `OntologyMergeEntityCard` remains the source-vs-target decision surface for
+  candidate ranking, add/merge/reject decisions, target selection, and
+  field-level merge choices.
+- If it stays small, selecting an entity in the snippet viewer should scroll to
+  the corresponding merge decision card.
+- If it stays small, unresolved source entities should be visibly marked in the
+  snippet viewer.
 
-The review integration may need a compact or embedded visual mode for
-`OntologyViewer`, because the current component was designed for a full
-workspace. That should be a presentation prop rather than a second viewer
-implementation.
+### Backend Shape
+
+The merge-review backend should reuse the existing viewer extraction logic in:
+
+```text
+src/datamodel_workflow/services/ontology_viewer.py
+```
+
+The response shape becomes:
+
+```ts
+interface OntologyMergeReviewData {
+  // existing fields...
+  snippet_viewer_model?: OntologyViewerModel;
+}
+```
+
+`build_merge_review` already parses the generated TBox with the target ontology
+graph as parsing context:
+
+```text
+snippet_graph = _parse_turtle(snippet_ttl, base_graph=target_context.graph)
+```
+
+The viewer model should be built from that same parsed graph or through a shared
+parse path. This avoids having the merge cards and the snippet viewer disagree
+when generated snippets depend on prefixes or context supplied by the target
+ontology. A practical implementation is to split `build_ontology_viewer_model`
+into:
+
+- a public TTL-based wrapper for the full ontology viewer route
+- a graph-based builder that accepts an RDFLib graph, raw TTL hash/source
+  metadata, branch, and version labels
+
+The TTL-based wrapper can keep the existing cache-by-TTL behavior. The review
+path can either use the same cache key based on the generated TBox content or
+skip caching initially; correctness and shared parsing behavior matter more than
+micro-optimizing the review request.
+
+Suggested review source metadata:
+
+```text
+branch: active branch slug
+version: generated ontology version or "review:<regest_id>:<version>"
+classification: "explicit_normalized"
+warnings: viewer extraction warnings
+```
+
+### Frontend Shape
+
+`OntologyReviewDialog` should continue to own loading, save, publish, reject,
+retry, and cleanup behavior. The refactor should avoid adding more presentation
+state there beyond passing saved review data and callbacks downward.
+
+`OntologyReviewPanel` should own review-local viewer state:
+
+- display mode: `structured | raw`
+- active entity pane
+- selected entity IRI
+
+A small wrapper component can keep the review-specific wiring out of both the
+dialog and the generic viewer:
+
+```text
+frontend/src/components/ontology/review/OntologyReviewSnippetViewer.tsx
+```
+
+Responsibilities:
+
+- render `OntologyViewer` with `data.snippet_viewer_model`
+- pass `rawTtl={editingTbox ? tboxDraft : data.tbox}`
+- enable raw editing only in review mode
+- call the existing TBox draft callback when the raw editor changes
+- keep save/cancel controls in the review flow, wired to the existing TBox save
+  and cancel callbacks
+- expose `onSelectEntity` so the review panel can scroll to a matching
+  `OntologyMergeEntityCard`
+- pass unresolved source IRIs to the viewer once the highlight API exists
+
+The ABox should be rendered separately with `TtlMonacoEditor`, using the
+existing `editingAbox`, `aboxDraft`, and save/cancel flow.
+
+### Generic Viewer Changes
+
+The reusable `OntologyViewer` may need a few generic props rather than a
+review-specific fork:
+
+- `title?: string`
+- `sourceLabel?: string`
+- `compact?: boolean`
+- `rawEditable?: boolean`
+- `rawValue?: string`
+- `onRawChange?: (value: string) => void`
+- `highlightedEntityIris?: Set<string> | string[]`
+- `highlightToneByIri?: Record<string, "warning" | "success" | "danger">`
+
+The raw panel should use `TtlMonacoEditor` so the same Turtle editor is used for
+review TBox and ABox editing. The full ontology browser should keep passing
+`rawEditable={false}`.
+
+Highlighting unresolved entities is best implemented in the generic hierarchy
+tree as an optional visual state for entity IRIs. The merge-review wrapper can
+derive unresolved IRIs from:
+
+```text
+data.rows where !isDecisionComplete(decisions[row.source.iri])
+```
+
+### Interaction Flow
+
+1. User opens ontology review.
+2. Backend returns merge rows plus `snippet_viewer_model`.
+3. Review panel shows the generated TBox in `OntologyViewer`.
+4. Raw TBox mode uses Monaco and can enter edit mode.
+5. Saving TBox calls the existing PATCH endpoint, reloads merge review, rebuilds
+   the viewer model, and resets decisions from the refreshed rows.
+6. ABox is edited in a separate Monaco panel and saved through the existing ABox
+   PATCH endpoint.
+7. Merge cards continue to drive add/merge/reject decisions.
+8. Selecting a source entity in the viewer scrolls to the matching card when the
+   selected IRI exists in `data.rows`.
+9. Unresolved source entities are highlighted in the viewer when that can be
+   added without complicating the generic viewer API.
+
+This keeps the first integration useful without committing to an ABox/instance
+viewer yet. A future iteration can add an "Instances" pane to the viewer model
+if ABox inspection needs to become structured.
 
 
 

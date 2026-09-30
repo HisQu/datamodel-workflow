@@ -57,7 +57,7 @@ from ..github_io import (
     create_tag_ref,
     get_changelog_entry_for_tag,
     get_head_commit_sha,
-    get_tag_commit_sha,
+    get_tag_ref_sha,
 )
 from ..generation_placeholders import clear_generation_placeholder_fields
 from ..generation_dependencies import build_ontology_dependency
@@ -784,7 +784,7 @@ async def _write_ontology_file_release_to_github(
     expected_head = expected_head or get_head_commit_sha(
         ONTOLOGY_REPO_NAME, branch_context.github_branch, fresh=True
     )
-    if get_tag_commit_sha(ONTOLOGY_REPO_NAME, tag_name) is not None:
+    if get_tag_ref_sha(ONTOLOGY_REPO_NAME, tag_name) is not None:
         raise HTTPException(status_code=409, detail=f"Ontology release {tag_name} already exists.")
 
     logger.info("Processing ontology file set for version %s...", ver)
@@ -851,10 +851,10 @@ async def _write_ontology_file_release_to_github(
             ONTOLOGY_REPO_NAME, files, f"{prefix} release ontology {ver}",
             branch=branch_context.github_branch, expected_head=expected_head,
         )
+        create_tag_ref(ONTOLOGY_REPO_NAME, tag_name, commit_sha)
     except GitHubPublicationConflictError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
-    create_tag_ref(ONTOLOGY_REPO_NAME, tag_name, commit_sha)
     if update_latest_version:
         await branch_storage.update_branch_latest_version(branch_context.branch_slug, ver)
 
@@ -2262,6 +2262,7 @@ def create_ontology_router(
                 target_ontology_version=request.target_ontology_version,
                 generated_data=generated_payload.model_dump(),
                 target_context=target_context,
+                branch=branch_context.branch_slug,
             )
             return {"success": True, "data": data}
         except HTTPException:

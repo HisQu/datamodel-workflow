@@ -473,7 +473,8 @@ def get_head_commit_sha(repo_name: str, branch: str = "main", *, fresh: bool = F
     return response.json()["object"]["sha"]
 
 
-def get_tag_commit_sha(repo_name: str, tag_name: str) -> str | None:
+def get_tag_ref_sha(repo_name: str, tag_name: str) -> str | None:
+    """Read the exact tag object identity; annotated tags are not peeled."""
     try:
         return _git_request(repo_name, "GET", f"ref/tags/{quote(tag_name, safe='')}")["object"]["sha"]
     except requests.HTTPError as exc:
@@ -507,15 +508,20 @@ def delete_branch_ref(repo_name: str, branch_name: str) -> None:
 
 def create_tag_ref(repo_name: str, tag_name: str, commit_sha: str) -> None:
     try:
-        requests.post(
-            f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs",
-            headers=_get_github_headers(),
+        _git_request(
+            repo_name, "POST", "refs",
             json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
-        ).raise_for_status()
+        )
     except requests.HTTPError as exc:
-        if (exc.response is None or exc.response.status_code != 422
-                or get_tag_commit_sha(repo_name, tag_name) != commit_sha):
+        if exc.response is None or exc.response.status_code != 422:
             raise
+        existing_sha = get_tag_ref_sha(repo_name, tag_name)
+        if existing_sha != commit_sha:
+            if existing_sha is None:
+                raise
+            raise GitHubPublicationConflictError(
+                f"Release tag {tag_name} already points to another object."
+            ) from exc
     _invalidate_cache_urls(repo_name, [], tag_name=tag_name)
 
 

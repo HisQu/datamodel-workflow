@@ -6,6 +6,8 @@ interface OntologyRawPanelProps {
   rawEditable?: boolean;
   rawValue?: string;
   onRawChange?: (nextValue: string) => void;
+  className?: string;
+  height?: string | number;
 }
 
 export default function OntologyRawPanel({
@@ -13,6 +15,8 @@ export default function OntologyRawPanel({
   rawEditable = false,
   rawValue,
   onRawChange,
+  className = "min-h-[560px]",
+  height = 560,
 }: OntologyRawPanelProps) {
   return (
     <TtlMonacoEditor
@@ -20,8 +24,8 @@ export default function OntologyRawPanel({
       rawEditable={rawEditable}
       rawValue={rawValue}
       onRawChange={onRawChange}
-      className="min-h-[560px]"
-      height={560}
+      className={className}
+      height={height}
     />
   );
 }

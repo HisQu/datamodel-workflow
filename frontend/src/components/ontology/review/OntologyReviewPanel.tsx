@@ -1,4 +1,7 @@
-import { ArrowRightEndOnRectangleIcon } from "@heroicons/react/24/outline";
+import {
+  ArrowRightEndOnRectangleIcon,
+  PencilIcon,
+} from "@heroicons/react/24/outline";
 import React, { useRef } from "react";
 import {
   OntologyMergeConflict,
@@ -12,7 +15,9 @@ import ExpandableSection from "../../ui/ExpandableSection";
 import MarkdownRenderer from "../../ui/MarkdownRenderer";
 import StatusMessage from "../../ui/StatusMessage";
 import ContextFallbackDetails, { getContextFallbackReport } from "../ContextFallbackDetails";
+import TtlMonacoEditor from "../TtlMonacoEditor";
 import OntologyMergeEntityCard from "./OntologyMergeEntityCard";
+import OntologyReviewSnippetViewer from "./OntologyReviewSnippetViewer";
 import { isDecisionComplete } from "./ontologyMergeDecisionState";
 
 interface ExpandedSections {
@@ -60,8 +65,6 @@ interface OntologyReviewPanelProps {
 }
 
 const MARKDOWN_PANEL_CLASS = "app-markdown-panel prose prose-sm max-w-none break-words";
-const CODE_PANEL_CLASS =
-  "app-code-panel max-h-[65vh] overflow-auto whitespace-pre-wrap p-3 font-mono text-xs";
 
 export default function OntologyReviewPanel({
   t,
@@ -129,9 +132,16 @@ export default function OntologyReviewPanel({
     });
   };
 
+  const scrollToDecisionCard = (sourceIri: string) => {
+    decisionCardRefs.current[sourceIri]?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
+
   return (
     <>
-      <div className="flex-1 space-y-6 overflow-y-auto px-6 py-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4">
         {reviewLoadError ? (
           <StatusMessage tone="error" title={t("ontologyReview.loadErrorTitle")}>
             {reviewLoadError}
@@ -170,295 +180,261 @@ export default function OntologyReviewPanel({
               </StatusMessage>
             ) : null}
 
-            {data.prompts.system || data.prompts.user ? (
-              <ExpandableSection
-                title={t("ontologyReview.debugPrompts")}
-                expanded={expandedSections.prompts}
-                onToggle={() => onToggleSection("prompts")}
-                persistAfterFirstExpand={true}
-              >
-                <div className="app-card-muted space-y-5 p-4">
-                  <PromptBlock
-                    title={t("ontologyReview.systemPrompt")}
-                    content={data.prompts.system}
-                  />
-                  <PromptBlock
-                    title={t("ontologyReview.userPrompt")}
-                    content={data.prompts.user}
-                  />
-                </div>
-              </ExpandableSection>
-            ) : null}
-
-            <ExpandableSection
-              title={t("ontologyReview.explanation")}
-              expanded={expandedSections.explanation}
-              onToggle={() => onToggleSection("explanation")}
-              persistAfterFirstExpand={true}
-            >
-              <MarkdownRenderer
-                content={data.explanation}
-                collapsibleHeadings={true}
-                className={`${MARKDOWN_PANEL_CLASS} max-h-[65vh] overflow-auto text-sm`}
-              />
-            </ExpandableSection>
-
-            <ExpandableSection
-              title={t("ontologyReview.tboxSchema")}
-              expanded={expandedSections.tbox}
-              onToggle={() => onToggleSection("tbox")}
-              persistAfterFirstExpand={true}
-              headerActions={
-                editingTbox ? (
-                  <span className="app-chip app-chip-warning">
-                    {t("ontologyReview.merge.editingTbox")}
-                  </span>
-                ) : (
-                  <AppButton
-                    type="button"
-                    size="xs"
-                    variant="ghost"
-                    onClick={onStartTboxEdit}
-                    disabled={submitting || savingTbox || editingAbox || savingAbox}
+            <div className="flex flex-col gap-4">
+              <div className="min-h-[18rem] max-h-[52vh] space-y-4 overflow-y-auto pr-2">
+                {data.prompts.system || data.prompts.user ? (
+                  <ExpandableSection
+                    title={t("ontologyReview.debugPrompts")}
+                    expanded={expandedSections.prompts}
+                    onToggle={() => onToggleSection("prompts")}
+                    persistAfterFirstExpand={true}
                   >
-                    {t("common.edit")}
-                  </AppButton>
-                )
-              }
-            >
-              {editingTbox ? (
-                <div className="space-y-3">
-                  <textarea
-                    value={tboxDraft}
-                    onChange={(event) => onTboxDraftChange(event.target.value)}
-                    disabled={savingTbox}
-                    spellCheck={false}
-                    aria-label={t("ontologyReview.merge.editTbox")}
-                    className="app-input min-h-[45vh] w-full resize-y whitespace-pre font-mono text-xs"
+                    <div className="app-card-muted space-y-5 p-4">
+                      <PromptBlock
+                        title={t("ontologyReview.systemPrompt")}
+                        content={data.prompts.system}
+                      />
+                      <PromptBlock
+                        title={t("ontologyReview.userPrompt")}
+                        content={data.prompts.user}
+                      />
+                    </div>
+                  </ExpandableSection>
+                ) : null}
+
+                <ExpandableSection
+                  title={t("ontologyReview.explanation")}
+                  expanded={expandedSections.explanation}
+                  onToggle={() => onToggleSection("explanation")}
+                  persistAfterFirstExpand={true}
+                >
+                  <MarkdownRenderer
+                    content={data.explanation}
+                    collapsibleHeadings={true}
+                    className={`${MARKDOWN_PANEL_CLASS} max-h-[45vh] overflow-auto text-sm`}
                   />
-                  {tboxEditError ? (
-                    <StatusMessage
-                      tone="error"
-                      title={t("ontologyReview.merge.tboxEditError")}
-                    >
-                      {tboxEditError}
-                    </StatusMessage>
-                  ) : null}
-                  <div className="flex justify-end gap-2">
-                    <AppButton
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                    onClick={onCancelTboxEdit}
-                      disabled={savingTbox}
-                    >
-                      {t("common.cancel")}
-                    </AppButton>
-                    <AppButton
-                      type="button"
-                      size="sm"
-                      variant="primary"
-                      onClick={onSaveTbox}
-                      disabled={savingTbox || !tboxDraft.trim()}
-                    >
-                      {savingTbox
-                        ? t("ontologyReview.merge.savingTbox")
-                        : t("ontologyReview.merge.saveTbox")}
-                    </AppButton>
+                </ExpandableSection>
+
+                <section className="app-card overflow-hidden">
+                  <div className="app-surface-muted flex items-center justify-between p-4">
+                    <h2 className="app-modal-title text-sm font-semibold">
+                      {t("ontologyReview.tboxSchema")}
+                    </h2>
                   </div>
-                </div>
-              ) : (
-                <pre className={CODE_PANEL_CLASS}>{data.tbox}</pre>
-              )}
-            </ExpandableSection>
-
-            <ExpandableSection
-              title={t("ontologyReview.aboxInstances")}
-              expanded={expandedSections.abox}
-              onToggle={() => onToggleSection("abox")}
-              persistAfterFirstExpand={true}
-              headerActions={
-                editingAbox ? (
-                  <span className="app-chip app-chip-warning">
-                    {t("ontologyReview.merge.editingAbox")}
-                  </span>
-                ) : (
-                  <AppButton
-                    type="button"
-                    size="xs"
-                    variant="ghost"
-                    onClick={onStartAboxEdit}
-                    disabled={submitting || savingAbox || editingTbox || savingTbox}
-                  >
-                    {t("common.edit")}
-                  </AppButton>
-                )
-              }
-            >
-              {editingAbox ? (
-                <div className="space-y-3">
-                  <textarea
-                    value={aboxDraft}
-                    onChange={(event) => onAboxDraftChange(event.target.value)}
-                    disabled={savingAbox}
-                    spellCheck={false}
-                    aria-label={t("ontologyReview.merge.editAbox")}
-                    className="app-input min-h-[45vh] w-full resize-y whitespace-pre font-mono text-xs"
-                  />
-                  {aboxEditError ? (
-                    <StatusMessage
-                      tone="error"
-                      title={t("ontologyReview.merge.aboxEditError")}
-                    >
-                      {aboxEditError}
-                    </StatusMessage>
-                  ) : null}
-                  <div className="flex justify-end gap-2">
-                    <AppButton
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      onClick={onCancelAboxEdit}
-                      disabled={savingAbox}
-                    >
-                      {t("common.cancel")}
-                    </AppButton>
-                    <AppButton
-                      type="button"
-                      size="sm"
-                      variant="primary"
-                      onClick={onSaveAbox}
-                      disabled={savingAbox || !aboxDraft.trim()}
-                    >
-                      {savingAbox
-                        ? t("ontologyReview.merge.savingAbox")
-                        : t("ontologyReview.merge.saveAbox")}
-                    </AppButton>
-                  </div>
-                </div>
-              ) : (
-                <pre className={CODE_PANEL_CLASS}>{data.abox}</pre>
-              )}
-            </ExpandableSection>
-
-            <section className="flex h-[calc(92vh-11rem)] min-h-[28rem] flex-col space-y-3">
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="app-title text-base font-semibold">
-                    {t("ontologyReview.merge.title")}
-                  </h2>
-                  <span
-                    className={`app-chip inline-flex min-w-48 justify-center px-3 py-0 ${
-                      unresolvedCount
-                        ? "app-chip-warning"
-                        : "app-chip-success"
-                    }`}
-                  >
-                    {t("ontologyReview.merge.openDecisions", {
-                      count: unresolvedCount,
-                    })}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="app-text-muted text-xs">
-                    {t("ontologyReview.merge.summary", {
-                      count: data.review_entity_count,
-                      version: data.target_ontology_version,
-                    })}
-                  </p>
-                  {unresolvedCount && !editingTbox && !editingAbox ? (
-                    <button
-                      type="button"
-                      onClick={jumpToNextUnresolved}
-                      aria-label={t("ontologyReview.merge.jumpToNextUnresolved")}
-                      title={t("ontologyReview.merge.jumpToNextUnresolved")}
-                      className="app-action-link inline-flex items-center gap-1 text-xs"
-                    >
-                      <span>{t("ontologyReview.merge.goToNext")}</span>
-                      <ArrowRightEndOnRectangleIcon className="h-4 w-4" />
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-
-              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain pr-2">
-                {data.rows.map((row) => (
-                  <div
-                    key={row.source.iri}
-                    ref={(element) => {
-                      decisionCardRefs.current[row.source.iri] = element;
-                    }}
-                    className="scroll-mt-2"
-                  >
-                    <OntologyMergeEntityCard
-                      row={row}
-                      decision={decisions[row.source.iri]}
-                      targetDocuments={targetDocuments}
-                      disabled={
-                        submitting ||
-                        editingTbox ||
-                        savingTbox ||
-                        editingAbox ||
-                        savingAbox
-                      }
+                  <div className="app-divider-top app-surface p-4">
+                    <OntologyReviewSnippetViewer
+                      data={data}
+                      decisions={decisions}
+                      editingTbox={editingTbox}
+                      savingTbox={savingTbox}
+                      tboxDraft={tboxDraft}
+                      tboxEditError={tboxEditError}
+                      disabled={submitting || savingTbox || editingAbox || savingAbox}
                       t={t}
-                      onDecisionChange={(decision) =>
-                        onDecisionChange(row.source.iri, decision)
-                      }
+                      onStartTboxEdit={onStartTboxEdit}
+                      onTboxDraftChange={onTboxDraftChange}
+                      onCancelTboxEdit={onCancelTboxEdit}
+                      onSaveTbox={onSaveTbox}
+                      onSelectSourceEntity={scrollToDecisionCard}
                     />
                   </div>
-                ))}
-              </div>
-            </section>
-          </>
-        ) : null}
+                </section>
 
-        {conflicts.length ? (
-          <section className="app-card app-warning-highlight space-y-3 p-4">
-            <div>
-              <h2 className="app-title text-base font-semibold">
-                {t("ontologyReview.merge.conflictsTitle")}
-              </h2>
-              <p className="app-text-muted mt-1 text-xs">
-                {t("ontologyReview.merge.conflictsHint", {
-                  count: conflicts.length,
-                })}
-              </p>
-            </div>
-            <div className="space-y-3">
-              {conflicts.map((conflict) => (
-                <article key={conflict.conflict_id} className="app-card-muted space-y-2 p-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="app-chip app-chip-warning">{conflict.kind}</span>
-                    {conflict.blocking ? (
-                      <span className="app-chip app-chip-danger">
-                        {t("ontologyReview.merge.blocking")}
-                      </span>
+                <ExpandableSection
+                  title={t("ontologyReview.aboxInstances")}
+                  expanded={expandedSections.abox}
+                  onToggle={() => onToggleSection("abox")}
+                  persistAfterFirstExpand={true}
+                  headerActions={
+                    editingAbox ? (
+                      <span></span>
+                    ) : (
+                      <AppButton
+                        type="button"
+                        size="xs"
+                        variant="ghost"
+                        onClick={onStartAboxEdit}
+                        disabled={submitting || savingAbox || editingTbox || savingTbox}
+                        className="h-7 w-7 p-0"
+                        aria-label={t("common.edit")}
+                        title={t("common.edit")}
+                      >
+                        <PencilIcon className="h-4 w-4" aria-hidden="true" />
+                      </AppButton>
+                    )
+                  }
+                >
+                  {editingAbox ? (
+                    <div className="space-y-3">
+                      <TtlMonacoEditor
+                        rawTtl={data.abox}
+                        rawEditable={!savingAbox}
+                        rawValue={aboxDraft}
+                        onRawChange={onAboxDraftChange}
+                        className="min-h-[45vh]"
+                        height="45vh"
+                      />
+                      {aboxEditError ? (
+                        <StatusMessage
+                          tone="error"
+                          title={t("ontologyReview.merge.aboxEditError")}
+                        >
+                          {aboxEditError}
+                        </StatusMessage>
+                      ) : null}
+                      <div className="flex justify-end gap-2">
+                        <AppButton
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={onCancelAboxEdit}
+                          disabled={savingAbox}
+                        >
+                          {t("common.cancel")}
+                        </AppButton>
+                        <AppButton
+                          type="button"
+                          size="sm"
+                          variant="primary"
+                          onClick={onSaveAbox}
+                          disabled={savingAbox || !aboxDraft.trim()}
+                        >
+                          {savingAbox
+                            ? t("ontologyReview.merge.savingAbox")
+                            : t("ontologyReview.merge.saveAbox")}
+                        </AppButton>
+                      </div>
+                    </div>
+                  ) : (
+                    <TtlMonacoEditor
+                      rawTtl={data.abox}
+                      rawEditable={false}
+                      className="min-h-[420px]"
+                      height={420}
+                    />
+                  )}
+                </ExpandableSection>
+              </div>
+
+              <section className="flex min-h-[18rem] max-h-[52vh] flex-col space-y-3 overflow-hidden">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="app-title text-base font-semibold">
+                      {t("ontologyReview.merge.title")}
+                    </h2>
+                    <span
+                      className={`app-chip inline-flex min-w-48 justify-center px-3 py-0 ${
+                        unresolvedCount
+                          ? "app-chip-warning"
+                          : "app-chip-success"
+                      }`}
+                    >
+                      {t("ontologyReview.merge.openDecisions", {
+                        count: unresolvedCount,
+                      })}
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="app-text-muted text-xs">
+                      {t("ontologyReview.merge.summary", {
+                        count: data.review_entity_count,
+                        version: data.target_ontology_version,
+                      })}
+                    </p>
+                    {unresolvedCount && !editingTbox && !editingAbox ? (
+                      <button
+                        type="button"
+                        onClick={jumpToNextUnresolved}
+                        aria-label={t("ontologyReview.merge.jumpToNextUnresolved")}
+                        title={t("ontologyReview.merge.jumpToNextUnresolved")}
+                        className="app-action-link inline-flex items-center gap-1 text-xs"
+                      >
+                        <span>{t("ontologyReview.merge.goToNext")}</span>
+                        <ArrowRightEndOnRectangleIcon className="h-4 w-4" />
+                      </button>
                     ) : null}
                   </div>
-                  <p className="app-text text-sm">{conflict.message}</p>
-                  <p className="app-text-muted break-all font-mono text-xs">
-                    {conflict.unresolved_iri}
-                  </p>
-                  <div className="space-y-1">
-                    {conflict.affected_triples.map((triple, index) => (
-                      <pre
-                        key={`${conflict.conflict_id}-${index}`}
-                        className="app-code-panel overflow-auto whitespace-pre-wrap p-2 text-[11px]"
-                      >
-                        {`${triple.subject} ${triple.predicate} ${triple.object}`}
-                      </pre>
-                    ))}
-                  </div>
-                  <ul className="list-disc space-y-1 pl-5 text-xs">
-                    {conflict.resolution_options.map((option) => (
-                      <li key={option}>{option}</li>
-                    ))}
-                  </ul>
-                </article>
-              ))}
+                </div>
+
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-2">
+                  {conflicts.length ? (
+                    <section className="app-card app-warning-highlight space-y-3 p-4">
+                      <div>
+                        <h2 className="app-title text-base font-semibold">
+                          {t("ontologyReview.merge.conflictsTitle")}
+                        </h2>
+                        <p className="app-text-muted mt-1 text-xs">
+                          {t("ontologyReview.merge.conflictsHint", {
+                            count: conflicts.length,
+                          })}
+                        </p>
+                      </div>
+                      <div className="space-y-3">
+                        {conflicts.map((conflict) => (
+                          <article key={conflict.conflict_id} className="app-card-muted space-y-2 p-3">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="app-chip app-chip-warning">{conflict.kind}</span>
+                              {conflict.blocking ? (
+                                <span className="app-chip app-chip-danger">
+                                  {t("ontologyReview.merge.blocking")}
+                                </span>
+                              ) : null}
+                            </div>
+                            <p className="app-text text-sm">{conflict.message}</p>
+                            <p className="app-text-muted break-all font-mono text-xs">
+                              {conflict.unresolved_iri}
+                            </p>
+                            <div className="space-y-1">
+                              {conflict.affected_triples.map((triple, index) => (
+                                <pre
+                                  key={`${conflict.conflict_id}-${index}`}
+                                  className="app-code-panel overflow-auto whitespace-pre-wrap p-2 text-[11px]"
+                                >
+                                  {`${triple.subject} ${triple.predicate} ${triple.object}`}
+                                </pre>
+                              ))}
+                            </div>
+                            <ul className="list-disc space-y-1 pl-5 text-xs">
+                              {conflict.resolution_options.map((option) => (
+                                <li key={option}>{option}</li>
+                              ))}
+                            </ul>
+                          </article>
+                        ))}
+                      </div>
+                    </section>
+                  ) : null}
+
+                  {data.rows.map((row) => (
+                    <div
+                      key={row.source.iri}
+                      ref={(element) => {
+                        decisionCardRefs.current[row.source.iri] = element;
+                      }}
+                      className="scroll-mt-2"
+                    >
+                      <OntologyMergeEntityCard
+                        row={row}
+                      decision={decisions[row.source.iri]}
+                      targetDocuments={targetDocuments}
+                        disabled={
+                          submitting ||
+                          editingTbox ||
+                          savingTbox ||
+                          editingAbox ||
+                          savingAbox
+                        }
+                        t={t}
+                        onDecisionChange={(decision) =>
+                          onDecisionChange(row.source.iri, decision)
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              </section>
             </div>
-          </section>
+          </>
         ) : null}
 
       </div>

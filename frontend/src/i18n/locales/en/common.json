@@ -723,6 +723,7 @@
       "rankedCandidates": "Ranked candidates ({{count}})",
       "unresolved": "Unresolved: {{count}}",
       "openDecisions": "Open decisions: {{count}}",
+      "openDecisionWarning": "Open merge decision. Resolve this entity in the decision list to remove the warning.",
       "goToNext": "Go to next",
       "jumpToNextUnresolved": "Jump to next unresolved decision",
       "readOnly": "Read-only source",

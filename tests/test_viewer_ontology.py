@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
 import pytest
+from rdflib import Graph
 
 from src.datamodel_workflow.ontology_file_manifest import ontology_file_manifest
 from src.datamodel_workflow.ontology_refs import ttl_sha256
@@ -180,6 +181,42 @@ def test_build_viewer_model_uses_parent_usage_hint_for_subproperty_type():
     assert name in data_properties
     assert data_properties[birth_name]["parents"] == [name]
     assert birth_name not in object_properties
+
+
+def test_build_viewer_model_from_graph_matches_ttl_builder():
+    ttl = (
+        PREFIXES
+        + """
+        :Person a owl:Class ;
+            rdfs:label "Person"@en .
+        :Place a owl:Class .
+        :locatedIn a owl:ObjectProperty ;
+            rdfs:domain :Person ;
+            rdfs:range :Place .
+        """
+    )
+    graph = Graph().parse(data=ttl, format="turtle")
+
+    from_graph = ontology_viewer.build_ontology_viewer_model_from_graph(
+        graph=graph,
+        ttl_content=ttl,
+        branch="review-branch",
+        version="review:10300057:1.0.0",
+    )
+    from_ttl = ontology_viewer.build_ontology_viewer_model(
+        ttl_content=ttl,
+        branch="review-branch",
+        version="review:10300057:1.0.0",
+    )
+
+    assert from_graph == from_ttl
+    assert from_graph["source"] == {
+        "branch": "review-branch",
+        "version": "review:10300057:1.0.0",
+        "ttlSha256": ttl_sha256(ttl),
+        "classification": "explicit_normalized",
+        "warnings": [],
+    }
 
 
 def test_ontology_router_registers_viewer_endpoint():

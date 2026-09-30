@@ -1,5 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDownIcon, ChevronRightIcon } from "@heroicons/react/20/solid";
+import {
+  ChevronDownIcon,
+  ChevronRightIcon,
+  ExclamationCircleIcon,
+} from "@heroicons/react/20/solid";
 import {
   OntologyEntity,
   OntologyEntityType,
@@ -12,6 +16,8 @@ interface OntologyHierarchyTreeProps {
   entities: OntologyEntity[];
   entityType: OntologyEntityType;
   selectedIri: string | null;
+  highlightedIris?: ReadonlySet<string>;
+  highlightedTitle?: string;
   storageKey: string;
   onSelect: (iri: string) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -21,11 +27,14 @@ export default function OntologyHierarchyTree({
   entities,
   entityType,
   selectedIri,
+  highlightedIris,
+  highlightedTitle,
   storageKey,
   onSelect,
   t,
 }: OntologyHierarchyTreeProps) {
   const selectedNodeRef = useRef<HTMLButtonElement | null>(null);
+  const revealedHighlightedPathsRef = useRef<string | null>(null);
   const entitiesByIri = useMemo(
     () => new Map(entities.map((entity) => [entity.iri, entity])),
     [entities]
@@ -97,6 +106,52 @@ export default function OntologyHierarchyTree({
     });
   }, [entitiesByIri, entityType, selectedIri]);
 
+  const highlightedPathSignature = useMemo(() => {
+    if (!highlightedIris?.size) {
+      return "";
+    }
+    return Array.from(highlightedIris)
+      .filter((iri) => entitiesByIri.has(iri))
+      .sort()
+      .join("|");
+  }, [entitiesByIri, highlightedIris]);
+
+  useEffect(() => {
+    if (!highlightedPathSignature) {
+      revealedHighlightedPathsRef.current = null;
+      return;
+    }
+    if (revealedHighlightedPathsRef.current === highlightedPathSignature) {
+      return;
+    }
+
+    setExpanded((previous) => {
+      const next = new Set(previous);
+      const visitParents = (iri: string, visited: Set<string>) => {
+        const entity = entitiesByIri.get(iri);
+        if (!entity) {
+          return;
+        }
+
+        entity.parents.forEach((parentIri) => {
+          if (visited.has(parentIri)) {
+            return;
+          }
+          visited.add(parentIri);
+          next.add(parentIri);
+          visitParents(parentIri, visited);
+        });
+      };
+
+      next.add(ONTOLOGY_ROOT_IRIS[entityType]);
+      highlightedPathSignature.split("|").forEach((iri) => {
+        visitParents(iri, new Set([iri]));
+      });
+      return next;
+    });
+    revealedHighlightedPathsRef.current = highlightedPathSignature;
+  }, [entitiesByIri, entityType, highlightedPathSignature]);
+
   useEffect(() => {
     if (!selectedIri || !selectedNodeRef.current) {
       return;
@@ -129,6 +184,7 @@ export default function OntologyHierarchyTree({
     const hasChildren = childEntities.length > 0;
     const isExpanded = expanded.has(entity.iri);
     const isSelected = selectedIri === entity.iri;
+    const isHighlighted = Boolean(highlightedIris?.has(entity.iri));
 
     return (
       <li key={entity.iri}>
@@ -158,15 +214,22 @@ export default function OntologyHierarchyTree({
             ref={isSelected ? selectedNodeRef : undefined}
             className={classNames(
               "min-w-0 flex-1 rounded px-2 py-1 text-left text-sm",
-              isSelected
-                ? "font-medium"
-                : "app-action-link"
+              isSelected ? "font-medium" : "app-action-link"
             )}
             style={isSelected ? { background: "var(--app-accent-soft)", color: "var(--app-text)" } : undefined}
             title={entity.iri}
             onClick={() => onSelect(entity.iri)}
           >
-            <span className="block truncate">{entityDisplayName(entity)}</span>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate">{entityDisplayName(entity)}</span>
+              {isHighlighted ? (
+                <ExclamationCircleIcon
+                  className="app-warning-highlight-text h-4 w-4 flex-shrink-0"
+                  aria-label={highlightedTitle}
+                  title={highlightedTitle}
+                />
+              ) : null}
+            </span>
           </button>
         </div>
         {hasChildren && isExpanded ? (
