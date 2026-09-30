@@ -5,6 +5,12 @@ import sys
 from pathlib import Path
 import pytest
 from dmw_connect import __main__ as cli
+from dmw_connect.lifecycle import RunnerLease
+
+
+@pytest.fixture(autouse=True)
+def isolated_runner_lease(monkeypatch, tmp_path):
+    monkeypatch.setattr(cli, "RunnerLease", lambda: RunnerLease(tmp_path / "runner.lock"))
 
 
 def test_status_rechecks_without_pairing_or_keyring(monkeypatch, capsys) -> None:

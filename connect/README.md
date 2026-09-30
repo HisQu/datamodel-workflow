@@ -75,8 +75,9 @@ codex login status
 Complete the provider's ChatGPT browser sign-in. This follows the official
 [Codex authentication instructions](https://learn.chatgpt.com/docs/auth);
 [CODEX_HOME selects Codex's state directory](https://learn.chatgpt.com/docs/config-file/config-advanced).
-Connect does not start login, read or copy authentication files, or accept provider
-credentials from the website. Keep provider authentication in the dedicated
+Connect `run` and `status` never start login; explicit `sign-in` delegates only
+GTA's fixed native auth plan. Connect reads or copies no authentication files and
+accepts no provider credentials from the website. Keep authentication in the dedicated
 profile; do not copy credentials from your default home.
 
 Use that same directory for both commands:
@@ -116,8 +117,8 @@ Select **Sign in with Google**, complete the provider's browser sign-in and exit
 the CLI. The official [Gemini authentication guide](https://geminicli.com/docs/get-started/authentication/)
 describes this flow; [GEMINI_CLI_HOME selects the parent of `.gemini`](https://geminicli.com/docs/reference/configuration/#environment-variables-and-env-files).
 Keep this dedicated profile for GTA's managed settings and provider-owned
-authentication. Connect does not initiate login or read or copy authentication
-files. A missing sign-in, unsupported installation or failed probe cannot grant
+authentication. Connect reads or copies no authentication files; its explicit
+`sign-in` action delegates supported native auth commands to GTA. A missing sign-in, unsupported installation or failed probe cannot grant
 readiness.
 
 Use the same three paths for the local recheck and outbound connection:
@@ -132,3 +133,111 @@ parameters. Codex and Gemini options can be supplied together; each retains its
 own profile. Status reports only GTA's non-secret observations, without profile
 paths. No provider installation, login or model request is performed by the
 offline Connect tests.
+
+## Native development packages
+
+The maintained [Briefcase console application](https://briefcase.beeware.org/en/stable/how-to/building/cli-apps/)
+wraps this same CLI. Windows produces a per-user MSI without a launcher installer;
+macOS produces a host-architecture PKG. Build on the target OS with Python 3.12:
+
+```powershell
+$env:UV_PROJECT_ENVIRONMENT = Join-Path (Get-Location) '.local/packaging-tools'
+uv sync --project connect --frozen --group packaging --no-default-groups --python 3.12
+uv run --project connect --no-sync python connect/packaging/build.py
+```
+
+Run these commands from the repository root. On macOS set
+`UV_PROJECT_ENVIRONMENT="$PWD/.local/packaging-tools"` instead. The build exports
+the companion's frozen `uv.lock`, builds its exact runtime wheels, and supplies
+only those wheels to Briefcase with dependency resolution disabled. Registry
+wheel SHA-256 values must match the existing lock; registry source builds fail
+this check rather than silently bypassing it. GTA is built from the exact Git
+revision exported by that lock. It runs the
+bundled `--help` before packaging; it never pairs, probes providers, installs the
+package, or enables startup. Artifacts are in `connect/dist/`; generated build
+trees and wheels are ignored. The manual `connect-release` workflow uses the
+existing read-only GitHub App dependency authentication and builds on both OSes.
+
+Windows packages are unsigned; macOS development packages use ad-hoc application
+signing with installer signing and notarization disabled. These artifacts are
+for authorized development testing. `LicenseRef-Unspecified` and the included
+development notice grant no redistribution rights. `--release` and the workflow
+public-release option stop before dependency authentication or building. Public
+distribution remains blocked until the maintainer supplies a license, signing
+identities and independently verified Windows signatures/macOS notarization,
+and native install/upgrade/uninstall acceptance on supported architectures.
+No signed release or macOS execution has been demonstrated locally.
+
+The packaged Windows command is `dmw-connect.exe`; macOS's native executable is
+`DMW Connect.app/Contents/MacOS/DMW Connect`. Use the existing `pair`, `configure`,
+`run` and `status` commands. Login startup remains an explicit user action.
+Windows uninstall invokes only `startup disable` before removal; on macOS run
+`startup disable` before removing the package. This removes the DMW registration,
+not provider profiles or keyring credentials. Updating uses the OS installer;
+there is no custom updater or silent provider installation.
+
+## Explicit local setup actions
+
+Save the website origin and selected provider paths once in non-secret local
+configuration. Commands consume this file only when `--config` is supplied;
+direct `run`/`status` options remain available. For example, on Windows:
+
+```powershell
+$config = Join-Path $env:LOCALAPPDATA 'DMWConnect/config.json'
+dmw-connect --server https://your-dmw-site.example --config $config configure --codex-home 'C:/Users/you/AppData/Local/DMWConnect/Codex'
+dmw-connect --config $config sign-in openai
+dmw-connect --config $config status
+dmw-connect --config $config pair --label 'My computer'
+dmw-connect --config $config run
+```
+
+`sign-in` executes only GTA's verified provider-owned plan in the visible terminal,
+with no auth-output capture. Codex uses its selected dedicated profile and forced
+ChatGPT sign-in; Claude uses its native subscription-auth command. Gemini returns
+manual guidance and the concrete dedicated `state_home` to select as
+`GEMINI_CLI_HOME`; Connect does not launch its interactive REPL. A native auth
+process exit does not prove sign-in or completion readiness. Run `status` as a
+separate read-only recheck afterward. Unknown installations remain blocked or
+manual; Connect never installs or updates provider CLIs.
+
+For a packaged application, login startup is explicit and applies at the next
+login; it does not launch a second runner immediately:
+
+```powershell
+dmw-connect --config $config startup enable
+dmw-connect --config $config startup status
+dmw-connect startup disable
+```
+
+Source-checkout Python executables cannot enable startup. Disable removes only
+the installed executable's owned registration without reading configuration or
+keyring data. Existing running work, pairing credentials and provider profiles
+are preserved. macOS uses the corresponding native executable and per-user
+LaunchAgent; native macOS installation/startup acceptance remains pending.
+
+Future signed Windows releases may hand an explicitly selected MSI to Windows
+Installer:
+
+```powershell
+dmw-connect update --package 'C:/Downloads/DMW-Connect.msi' --sha256 '<release MSI SHA-256>' --version '0.2.0'
+```
+
+Development builds have no shipped trusted release policy, so this command stops
+before reading the selected asset or invoking native verification/install tools.
+A future signed build must include its fixed product identity and trusted
+publisher certificate hashes in `dmw_connect/release-policy.json`; user
+configuration and the selected artifact cannot supply this trust. The handoff
+checks the selected hash, native Authenticode trust, publisher and MSI product
+identity/version against the same staged bytes, protected from writing/deletion
+through installer exit. Windows Installer owns upgrade/downgrade rules and UI;
+there is no download service, self replacement or mutable version store.
+
+Run, sign-in and installer handoff share one local OS lease. Stop the runner
+before sign-in or update; active work is never silently interrupted. During a
+native handoff, terminal interrupts leave Connect waiting for the native action
+to finish or be cancelled in its UI. An installer receipt reports only its exit
+code and handoff/restart/cancellation or unknown outcome. It does not prove which
+version is now running or that rollback succeeded; follow native restart prompts
+and recheck afterward. macOS updates remain manual pending signed/notarized
+native acceptance. These tests/builds perform no installation, sign-in or
+persistent startup registration on the developer's machine.

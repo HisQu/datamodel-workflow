@@ -7,7 +7,7 @@ import math
 from collections.abc import Callable, Coroutine
 from contextlib import suppress
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypedDict
 
 if TYPE_CHECKING:
     from gta.completion.local import CodexLocalProfile, GeminiLocalProfile
@@ -16,6 +16,14 @@ _PROBE_CLOSE_SECONDS = 2.0
 DEFAULT_PROBE_TIMEOUT_SECONDS = 90.0
 _MAX_ADVERTISED_MODELS = 100
 _MAX_MODEL_FIELD_LENGTH = 160
+
+
+class ProfileOptions(TypedDict):
+    codex_home: Path | None
+    codex_native_executable: Path | None
+    gemini_home: Path | None
+    gemini_cli_bundle: Path | None
+    gemini_node_executable: Path | None
 
 
 def codex_profile(

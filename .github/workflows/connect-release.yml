@@ -1,0 +1,61 @@
+name: Connect native development packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      public-release:
+        description: Check public-release readiness (blocked until licensing/signing acceptance)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  native-package:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.10"
+      - name: Stop unapproved public distribution
+        if: inputs.public-release
+        run: python connect/packaging/build.py --release
+      - name: Resolve existing dependency repository scope
+        id: dependencies
+        shell: bash
+        env:
+          DEPENDENCY_OWNER: ${{ github.repository_owner }}
+        run: python scripts/test_dependencies.py --github-owner "$DEPENDENCY_OWNER" >> "$GITHUB_OUTPUT"
+      - name: Create existing temporary read-only dependency token
+        id: auth
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1
+        with:
+          app-id: ${{ vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.dependencies.outputs.repositories }}
+          permission-contents: read
+      - name: Sync frozen packaging tools and build native development package
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.auth.outputs.token }}
+          UV_PROJECT_ENVIRONMENT: ${{ github.workspace }}/.local/packaging-tools
+        run: |
+          gh auth setup-git --hostname github.com
+          python -m pip install uv==0.9.17
+          uv sync --project connect --frozen --group packaging --no-default-groups --python 3.12
+          uv run --project connect --no-sync python connect/packaging/build.py
+      - name: Upload development artifact (not a public release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: DEV-UNSIGNED-connect-${{ matrix.os }}
+          path: connect/dist/*
+          if-no-files-found: error
+          retention-days: 7

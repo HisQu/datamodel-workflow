@@ -17,12 +17,43 @@ dependencies = [
 dmw-connect = "dmw_connect.__main__:main"
 
 [project.optional-dependencies]
-local = ["gta[local] @ git+https://github.com/HisQu/GTA.git@8d699a188eb50de2f303254fb43e6295350cd4db"]
+local = ["gta[local] @ git+https://github.com/HisQu/GTA.git@3c28ed1e8eb1da8b18bd80f7be287bcdb5758441"]
 test = ["pytest>=8,<10", "pytest-asyncio>=0.24,<2", "fastapi>=0.100", "uvicorn>=0.22"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+dmw_connect = ["release-policy.json"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+
+[dependency-groups]
+packaging = ["briefcase==0.4.5", "pip>=24.3", "setuptools>=61", "wheel>=0.37"]
+
+[tool.briefcase]
+project_name = "DMW Connect"
+bundle = "de.hisqu"
+author = "HisQu"
+url = "https://github.com/HisQu/datamodel-workflow"
+# This is explicitly not a grant of redistribution rights.
+license = "LicenseRef-Unspecified"
+license-files = ["packaging/DEVELOPMENT-NOTICE.txt"]
+
+[tool.briefcase.app.dmw-connect]
+formal_name = "DMW Connect"
+sources = ["src/dmw_connect"]
+console_app = true
+# packaging/build.py supplies only wheels exported from the frozen uv.lock.
+requires = []
+requirement_installer_args = ["--no-index", "--no-deps"]
+
+[tool.briefcase.app.dmw-connect.windows]
+system_installer = false
+install_launcher = false
+pre_uninstall_script = "packaging/pre-uninstall.bat"
+
+[tool.briefcase.app.dmw-connect.macOS]
+universal_build = false

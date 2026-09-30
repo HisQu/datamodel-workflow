@@ -1,0 +1,8 @@
+DMW Connect development packaging notice
+
+LicenseRef-Unspecified is metadata indicating that the project has not supplied
+a redistribution license. This notice is not a license and grants no rights.
+Unsigned development artifacts are for authorized local testing only.
+Public distribution requires an explicit maintainer licensing decision and the
+appropriate verified signing/notarization identities. Third-party dependencies
+retain their respective license terms and notices.

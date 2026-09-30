@@ -2,8 +2,6 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
-Historical implementation note (not current status): profile pairing/status and source-built Claude client exercised; signed installation and guided provider setup remain open. Updated 2026-09-28.
 Owner: Runner release owner and frontend owner.
 Original plan mapping: **distribution/UX portion of WP11**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -11,7 +9,30 @@ Non-technical users can install, pair, sign in, test and recover their personal 
 
 The guided setup follows [ProviderOwnership](workpackage3/ProviderOwnership.md) and the WP18 technical and release gates. Show provider-specific login only for a verified, enabled local provider path; a subscription login is not an API key. The official SDK plus stock Claude Code path has completed bounded local requests, while product deployment terms still need review. Present the observed technical path accurately without calling it one-click setup or release acceptance.
 
-The existing profile can create a one-time pairing code, refresh owner-scoped device and provider status, and revoke a paired device. The shared model picker shows only online, server-ready local runner/model entries. A locally paired client is online/ready, and the shared catalogue returned five SDK-advertised Claude entries with `local` connection mode. A neutral website-to-Claude request succeeded with reported usage. One fictional saved-draft extraction reached Claude, but its fenced JSON failed live decoding; an offline replay passed after the decoder fix. No complete DMW modelling workflow or successful reviewed live pilot is established. **Install** and **Sign in** remain guidance: there is no signed installer, provider authentication action or one-click setup. A source checkout can be run using [DMW Connect's build commands](../connect/README.md). This bounded UI does not meet W19-AC1 or W19-AC3. See [local acceptance](archive/RefactorLocalAcceptance-2026-09-30.md#local-runner-and-personal-connection-check).
+The existing profile pairs, inspects and revokes an owner-scoped runner. The shared
+model picker lists only online, server-ready entries. Earlier bounded Claude calls
+are recorded in [local acceptance](archive/RefactorLocalAcceptance-2026-09-30.md#local-runner-and-personal-connection-check);
+they do not establish a reviewed scientific workflow or clean-machine installation.
+
+Connect now has one non-secret configuration, current-user startup registration,
+and an OS lease shared by running work and installer handoff. Development packaging
+uses the frozen dependency lock and the existing GitHub App for private dependency
+access. A native Windows MSI was built and inspected without installing it. These
+are implementation and build checks; signed distribution, native macOS acceptance
+and the terminal-free profile journey remain open. Development metadata grants no
+redistribution rights. The [Connect guide](../connect/README.md) is the command-level
+setup contract; the profile must consume its observed results rather than duplicate
+provider detection or maintain a second readiness state.
+
+The local CLI consumes GTA's exact sign-in plan and returns its native exit status;
+rechecking authentication remains separate. Gemini currently supplies manual
+dedicated-profile instructions. Run, sign-in and update share the same OS lease.
+Windows update handoff checks a user-selected MSI's hash, trusted publisher and
+product/version while holding the staged file read-only through native installer
+exit. Development builds contain no release trust policy, so update stops before
+reading an asset. There is no downloader, provider-CLI updater or fabricated
+installed-version state. Native signed install/recovery and macOS update remain
+acceptance and release work.
 
 The target is a short guided flow, not a promise that every OS and provider can
 be installed silently. The profile presents four distinct actions: **Install
@@ -30,17 +51,24 @@ Relevant findings: **R13, R14** in the [implementation review](archive/Implement
 
 ## Code and test entry points
 
-Existing code links identify the profile slice; the packaging and release steps below are still proposed.
+The frontend owns presentation; Connect owns configuration and OS lifecycle; GTA
+owns provider detection, capabilities and exact sign-in commands.
 
 - [Profile.tsx](../frontend/src/components/auth/Profile.tsx) — Setup and connection status.
 - [LocalRunnerPanel.tsx](../frontend/src/components/auth/LocalRunnerPanel.tsx) — Pair, status and revoke controls.
 - [GenerationModelPicker.tsx](../frontend/src/components/threads/GenerationModelPicker.tsx) — Server-ready local model selection.
-- [DMW Connect source build](../connect/README.md) — Current technical setup, not a signed installer.
+- [DMW Connect setup and development packaging](../connect/README.md) — Local command and packaging contract.
+- [config.py](../connect/src/dmw_connect/config.py) — Non-secret user configuration; credentials remain in the existing keyring/provider profile.
+- [lifecycle.py](../connect/src/dmw_connect/lifecycle.py) — Current-user startup and one run/update lease.
+- [setup.py](../connect/src/dmw_connect/setup.py) — Explicit consumption of GTA-owned sign-in plans; process exit is not authentication success.
+- [updates.py](../connect/src/dmw_connect/updates.py) and [windows_installer.py](../connect/src/dmw_connect/windows_installer.py) — Shipped trust policy and native Windows installer boundary.
+- [build.py](../connect/packaging/build.py) — Frozen runtime wheels and native development package build.
+- [Configuration tests](../connect/tests/test_configuration.py), [lifecycle tests](../connect/tests/test_lifecycle.py) and [packaging tests](../connect/tests/test_native_packaging.py) — Behavioral checks at those boundaries.
 - [StatusMessage.tsx](../frontend/src/components/ui/StatusMessage.tsx) — Existing plain-language feedback.
 - [AppButton.tsx](../frontend/src/components/ui/AppButton.tsx) — Existing controls.
 - [common.json](../frontend/src/i18n/locales/en/common.json) — English help/errors.
 - [common.json](../frontend/src/i18n/locales/de/common.json) — German help/errors.
-- [python-ci.yml](../.github/workflows/python-ci.yml) — Existing CI; add a separate runner release workflow.
+- [connect-release.yml](../.github/workflows/connect-release.yml) — Explicitly requested native development builds; public release is gated separately.
 
 ## Implementation steps
 

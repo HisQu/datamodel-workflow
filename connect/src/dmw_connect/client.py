@@ -20,7 +20,7 @@ from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidMessage, InvalidStatus
 
 from .dispatch import Dispatch, failure, parse_dispatch, run_dispatch
-from .providers import ProviderReporter, probe_observations, validate_gemini_profile_paths
+from .providers import ProfileOptions, ProviderReporter, probe_observations, validate_gemini_profile_paths
 
 _LOG = logging.getLogger("dmw_connect")
 
@@ -45,11 +45,29 @@ class ConnectionOptions:
     gemini_node_executable: Path | None = None
 
     def __post_init__(self) -> None:
+        intervals = (
+            self.heartbeat_seconds, self.handshake_timeout,
+            self.acknowledgement_timeout, self.maximum_reconnect_seconds,
+        )
+        if any(type(value) not in {int, float} or not math.isfinite(value) or value <= 0 for value in intervals):
+            raise ValueError("Connection intervals must be positive and finite")
+        if type(self.maximum_frame_bytes) is not int or self.maximum_frame_bytes < 4096:
+            raise ValueError("Maximum frame budget must be at least 4096 bytes")
         if self.codex_native_executable is not None and self.codex_home is None:
             raise ValueError("A Codex executable requires a dedicated Codex home")
         validate_gemini_profile_paths(
             self.gemini_home, self.gemini_cli_bundle, self.gemini_node_executable,
         )
+
+    def provider_options(self) -> ProfileOptions:
+        """Pass the same explicitly selected profiles to probe and dispatch."""
+        return {
+            "codex_home": self.codex_home,
+            "codex_native_executable": self.codex_native_executable,
+            "gemini_home": self.gemini_home,
+            "gemini_cli_bundle": self.gemini_cli_bundle,
+            "gemini_node_executable": self.gemini_node_executable,
+        }
 
 
 class RevokedError(Exception):
@@ -144,36 +162,8 @@ async def connect_once(
 ) -> None:
     """Authenticate, report only verified capabilities, and wait for revocation."""
     options = options or ConnectionOptions()
-    if not math.isfinite(options.heartbeat_seconds) or options.heartbeat_seconds <= 0:
-        raise ValueError("Heartbeat interval must be positive and finite")
-    if (
-        not math.isfinite(options.handshake_timeout)
-        or options.handshake_timeout <= 0
-        or not math.isfinite(options.acknowledgement_timeout)
-        or options.acknowledgement_timeout <= 0
-    ):
-        raise ValueError("Timeouts must be positive")
-    if (
-        type(options.maximum_frame_bytes) is not int
-        or options.maximum_frame_bytes < 4096
-    ):
-        raise ValueError("Maximum frame budget must be at least 4096 bytes")
-    executor = executor or partial(
-        run_dispatch,
-        codex_home=options.codex_home,
-        codex_native_executable=options.codex_native_executable,
-        gemini_home=options.gemini_home,
-        gemini_cli_bundle=options.gemini_cli_bundle,
-        gemini_node_executable=options.gemini_node_executable,
-    )
-    reporter = ProviderReporter(partial(
-        probe_observations,
-        codex_home=options.codex_home,
-        codex_native_executable=options.codex_native_executable,
-        gemini_home=options.gemini_home,
-        gemini_cli_bundle=options.gemini_cli_bundle,
-        gemini_node_executable=options.gemini_node_executable,
-    ))
+    executor = executor or partial(run_dispatch, **options.provider_options())
+    reporter = ProviderReporter(partial(probe_observations, **options.provider_options()))
     authenticated = False
     try:
         async with _NoRedirectConnect(
@@ -376,11 +366,6 @@ async def serve(
     """Reconnect on transport loss; policy rejection requires a fresh pairing."""
     options = options or ConnectionOptions()
     server_origin(origin)
-    if (
-        not math.isfinite(options.maximum_reconnect_seconds)
-        or options.maximum_reconnect_seconds <= 0
-    ):
-        raise ValueError("Maximum reconnect delay must be positive")
     failures = 0
     while True:
         try:
