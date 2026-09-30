@@ -2937,7 +2937,7 @@ export interface operations {
         parameters: {
             query?: {
                 after_sequence?: number;
-                kind?: ("cqs" | "plan" | "tbox" | "abox" | "shacl" | "model" | "verification" | "assessment") | null;
+                kind?: ("annotations" | "cqs" | "plan" | "tbox" | "abox" | "shacl" | "model" | "verification" | "assessment") | null;
                 limit?: number;
             };
             header?: {

@@ -320,7 +320,7 @@ async def review_modelling(
     content = item.body["content"]
     prepared = prepared_run(thread.require_work().prepared)
     kind = content.get("kind")
-    if kind not in {"datamodel", "cqs", "tbox", "abox", "shacl", "verification", "assessment"}:
+    if kind not in {"datamodel", "cqs", "plan", "tbox", "abox", "shacl", "verification", "assessment"}:
         raise IntegrityViolation("saved draft is not a modelling proposal")
     review_kind: Literal["model_review", "cq_review", "artifact_review"] = ("model_review" if kind == "datamodel" else
                    "cq_review" if kind == "cqs" else "artifact_review")

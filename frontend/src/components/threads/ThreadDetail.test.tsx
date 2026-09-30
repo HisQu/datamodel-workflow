@@ -588,6 +588,23 @@ test.each([
   expect(screen.queryByRole("button", { name: "threads.tryExtractionDraft" })).toBeNull();
 });
 
+test("a standalone plan uses artifact review controls and displays its questions", () => {
+  const planThread: Thread = { ...thread("A", "plan-draft"), task: "datamodel", status: "needs_review" };
+  const history: ThreadItem[] = [{ item_id: "plan-draft", sequence: 1, type: "draft", created_at: "",
+    body: { revision: 1, content: { kind: "plan", schema_version: 1, selected_artifact_stage_id: "plan-final",
+      report: { valid: true, issues: [] }, stages: [{ stage_id: "plan-final", proposal_kind: "plan",
+        report: { valid: true, issues: [] }, proposal: { questions: [{ id: "q1", question: "What happened?", rationale: "Identify the event expressed in the source." }],
+          unresolved: ["Date needs review"] } }] } } }];
+  const onReviewModel = jest.fn(async () => {});
+  render(<ThreadDetail {...actions} thread={planThread} items={history} onReviewModel={onReviewModel} />);
+  expect(screen.getByRole("region", { name: "threads.artifactDraftReview" })).toBeTruthy();
+  expect(screen.getByText("What happened?")).toBeTruthy();
+  expect(screen.getByText("Date needs review")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "threads.markReviewed" }));
+  expect(onReviewModel).toHaveBeenCalledWith("reviewed");
+  expect(screen.queryByRole("button", { name: "threads.tryExtractionDraft" })).toBeNull();
+});
+
 test("an invalid artifact offers changes but cannot be marked reviewed", () => {
   const modelThread: Thread = { ...thread("A", "invalid-artifact"), task: "datamodel", status: "needs_input" };
   const history: ThreadItem[] = [{ item_id: "invalid-artifact", sequence: 1, type: "draft", created_at: "",

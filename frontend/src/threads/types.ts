@@ -1,4 +1,4 @@
-import type { components } from "./api.generated";
+import type { components, operations } from "./api.generated";
 import { DocumentRef } from "../types/documentRef";
 import { discoveredSourceDocuments } from "./search";
 export type { DocumentRef } from "../types/documentRef";
@@ -45,9 +45,12 @@ export type AnnotationEntity = Wire["AnnotationEntity"];
 
 export type AnnotationDraft = Wire["AnnotationDraft"];
 
-export type ArtifactKind = "tbox" | "abox" | "shacl";
+export type ArtifactKind = "plan" | "tbox" | "abox" | "shacl";
 export type ReportKind = "verification" | "assessment";
 export type ReviewArtifactKind = ArtifactKind | ReportKind;
+export type SavedArtifactKind = NonNullable<NonNullable<
+  operations["saved_artifacts_api_threads__thread_id__saved_artifacts_get"]["parameters"]["query"]
+>["kind"]>;
 
 export interface DatamodelDraft {
   kind: "datamodel" | "cqs" | ReviewArtifactKind;
@@ -115,10 +118,10 @@ export interface SelectedAnnotationRef { source_id: string; document: DocumentRe
   accepted_revision: number; content_sha256: string }
 export type SavedArtifactSelector = Wire["SavedArtifactSelector"];
 export interface SavedArtifactCandidate {
-  selector: SavedArtifactSelector; kind: string; source_type: "draft" | "stage_checkpoint";
+  selector: SavedArtifactSelector; kind: SavedArtifactKind; source_type: "draft" | "stage_checkpoint";
   created_at?: string; draft_revision?: number; summary: string;
 }
-export interface SelectedArtifactInput { alias: string; kind: string; origin: SavedArtifactSelector & {
+export interface SelectedArtifactInput { alias: string; kind: SavedArtifactKind; origin: SavedArtifactSelector & {
   attempt_id?: string; created_at?: string; draft_revision?: number } }
 export type CQDecisionAction = CQDecisionRequest["action"];
 export type CQDecisionSource = CQSourceSelection["source"];
@@ -287,7 +290,7 @@ export interface AnnotationDraftContent {
 export type ThreadDraftContent = AnnotationDraftContent | DatamodelDraft | ExtractionDraft;
 
 export function isArtifactKind(kind: unknown): kind is ArtifactKind {
-  return kind === "tbox" || kind === "abox" || kind === "shacl";
+  return kind === "plan" || kind === "tbox" || kind === "abox" || kind === "shacl";
 }
 
 export function isReviewArtifactKind(kind: unknown): kind is ReviewArtifactKind {

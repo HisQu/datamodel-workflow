@@ -15,7 +15,7 @@ it does not approve that result.
 | Delivery | Researcher outcome | State |
 | --- | --- | --- |
 | D1 | Generate, correct and review in private threads | Scripted end-to-end proof and feedback regression checks pass; real-result review remains. |
-| D2 | Compose workflows, prompts, materials and reusable results | Shared recipe, prompt and reuse paths are implemented; frozen prompt inputs and replay are verified. Scientific NER/OPA parity and remaining adoption capabilities need review. |
+| D2 | Compose workflows, prompts, materials and reusable results | Shared recipe, prompt and reuse paths are implemented, including independent plans and complete private annotation collections; frozen prompt inputs and replay are verified. Scientific NER/OPA parity and remaining adoption capabilities need review. |
 | D3 | Import, correct and integrate a corpus | Revision/import contracts exist; semantic mapping and an external-corpus trial remain. |
 | D4 | Publish a reviewed model, batch-extract and export checked data | Publication/extraction paths and recorded provenance exist; reviewed release/export acceptance remains. |
 | D5 | Connect personal API keys and local providers | API/Claude paths exist; deployed-site/local-provider acceptance and remaining installers need completion. |
@@ -40,15 +40,26 @@ deliveries, chiefly D2/D4/D6; they do not create another workpackage series.
 - [x] **Q13/S4:** one current status page and an ordered review guide with receipts and line accounting in [PR183](https://github.com/HisQu/datamodel-workflow/pull/183).
 - [x] **P1/S1 tooling:** evaluation verifies the recorded workflow identity and frozen steps, including the source pin, rather than parsing the current recipe.
 
-Final software checks pass: 1,374 offline tests, 317 disposable-Mongo tests, two
-live Fuseki/SHACL tests and 429 frontend tests. The unchanged local-client slice
-retains its earlier 19-test receipt. Strict
+Latest software checks pass: 1,383 offline tests, 28 focused disposable-Mongo tests
+and 431 frontend tests. The Mongo cohort covers independent plan correction/reuse,
+complete private annotation reuse and existing saved-result/modelling paths.
+The earlier complete Mongo run at `f02902c` passed 317 tests; the unchanged
+Fuseki/SHACL and local-client slices retain their two- and 19-test receipts. Strict
 Windows/Linux types cover all 263 application/script files; lint, the ratchet,
 API schema drift and frontend build pass. The shared Windows handle race is
 reproduced and repaired without serialising validation work. The maintained app
 uses exact Git pins for prompt defaults; local refresh/read and code/CI receipts
-are recorded in PR183. These checks do not establish scientific
+are recorded in PR183. CI passed at `f02902c`; subsequent GitHub jobs could not
+start because of the account billing/spending limit. Local checks are not presented
+as a successful cloud run. These checks do not establish scientific
 acceptance, and the interface still needs human review.
+
+Independent plans use the existing result, review and correction contracts; they
+cannot authorize extraction or publication. A private annotation stage is reusable
+only as its complete ordered source collection, bound to the original completion
+event and hash. Saved-result lookup rechecks exact sources, snapshot and current
+access. Listing uses already-audited projections; it does not repeat provider calls
+or evidence discovery. These capabilities belong to D2, not separate executors.
 
 Old completed history remains readable. Older modelling/extraction attempts without
 the frozen prompt facts need a fresh prepare. Saved personal recipes using the retired

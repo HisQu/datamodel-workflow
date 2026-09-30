@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass
 from collections.abc import Iterable
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 from gta.completion import Message, Usage
 from ontology_merging.patch import PatchPlan
@@ -19,14 +19,15 @@ from .candidate import CandidateArtifacts
 from .context import AnnotationDraft, FrozenModel, GenerationTurn, ValidationReport
 from .modelling_checks import CandidateCheck
 from .modelling_inputs import (
-    ModellingEvidenceRun, PreparedModellingRun, evidence_sources, prepared_prompt_set, prepared_workflow,
+    ArtifactProposal, ModellingEvidenceRun, PreparedModellingRun, evidence_sources, prepared_prompt_set, prepared_workflow,
 )
 from .modelling_results import ModellingResult, ModellingStageResult
 from .pipelines import (
+    INDEPENDENT_ARTIFACT_PARSERS,
     terminal_artifact_stage_id,
     terminal_cq_stage_id, terminal_model_stage_ids,
 )
-from .saved_artifacts import bound_proposal
+from .saved_artifacts import SAVED_PROPOSAL_TYPES, bound_proposal
 from .search import SearchSession, parse_corpus_search_transcript
 from .stages.modelling import CQProposal, ModelProposal, PlanProposal, ProposedQuestion, SourceDocument
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
@@ -97,7 +98,7 @@ class CQChange(FrozenModel):
 
 
 class ModellingOutput(FrozenModel):
-    kind: Literal["datamodel", "cqs", "tbox", "abox", "shacl", "verification", "assessment"] = "datamodel"
+    kind: Literal["datamodel", "cqs", "plan", "tbox", "abox", "shacl", "verification", "assessment"] = "datamodel"
     schema_version: Literal[1] = 1
     status: Literal["proposed", "needs_review"]
     input_sha256: str
@@ -206,21 +207,12 @@ def selected_cq_proposal(
 
 def selected_artifact_proposal(
     prepared: PreparedModellingRun, output: ModellingOutput,
-) -> TBoxProposal | ABoxProposal | SHACLProposal | VerificationArtifact | AssessedArtifact | None:
+) -> ArtifactProposal | None:
     """Read a valid independent artifact bound to exact frozen inputs and recipe."""
-    if output.kind not in {"tbox", "abox", "shacl", "verification", "assessment"}:
+    if output.kind not in INDEPENDENT_ARTIFACT_PARSERS:
         raise ValueError("saved output is not an independent artifact proposal")
-    parser_kind: Literal["tbox", "abox", "shacl", "verify_abox", "ai_review"]
-    if output.kind == "verification":
-        parser_kind = "verify_abox"
-    elif output.kind == "assessment":
-        parser_kind = "ai_review"
-    elif output.kind == "tbox":
-        parser_kind = "tbox"
-    elif output.kind == "abox":
-        parser_kind = "abox"
-    else:
-        parser_kind = "shacl"
+    artifact_kind = output.kind
+    parser_kind = INDEPENDENT_ARTIFACT_PARSERS[artifact_kind]
     stage_id = terminal_artifact_stage_id(prepared_workflow(prepared), parser_kind)
     if (output.selected_artifact_stage_id != stage_id
             or any(value is not None for value in (
@@ -231,11 +223,8 @@ def selected_artifact_proposal(
     stage = _valid_terminal_stage(prepared, output, stage_id)
     if stage is None:
         return None
-    expected = {
-        "tbox": TBoxProposal, "abox": ABoxProposal, "shacl": SHACLProposal,
-        "verification": VerificationArtifact, "assessment": AssessedArtifact,
-    }[output.kind]
-    return stage.proposal if isinstance(stage.proposal, expected) else None
+    expected = SAVED_PROPOSAL_TYPES[artifact_kind]
+    return cast(ArtifactProposal, stage.proposal) if isinstance(stage.proposal, expected) else None
 
 
 def _valid_terminal_stage(
@@ -474,7 +463,7 @@ def _bound_question_stage(
 
 def _cq_changes(prepared: PreparedModellingRun, result: ModellingResult) -> tuple[CQChange, ...]:
     prior = prepared.inputs.prior_proposal
-    prior_questions = prior.cqs if prior and prior.cqs is not None else prior.plan if prior else None
+    prior_questions = prior.question_proposal if prior else None
     if prior_questions is None:
         return ()
     selected = _bound_question_stage(prepared)
@@ -518,24 +507,9 @@ def encode_modelling_result(prepared: PreparedModellingRun, result: ModellingRes
     prompt_set = prepared_prompt_set(prepared)
     terminal_kind = prompt_set.stages[-1].parser
     cq_only = prompt_set.schema_version == 2 and terminal_kind == "cq"
-    artifact_kind: Literal["tbox", "abox", "shacl", "verification", "assessment"] | None = None
-    artifact_parser: Literal["tbox", "abox", "shacl", "verify_abox", "ai_review"] | None = None
-    if prompt_set.schema_version == 2:
-        if terminal_kind == "tbox":
-            artifact_kind = "tbox"
-            artifact_parser = "tbox"
-        elif terminal_kind == "abox":
-            artifact_kind = "abox"
-            artifact_parser = "abox"
-        elif terminal_kind == "shacl":
-            artifact_kind = "shacl"
-            artifact_parser = "shacl"
-        elif terminal_kind == "verify_abox":
-            artifact_kind = "verification"
-            artifact_parser = "verify_abox"
-        elif terminal_kind == "ai_review":
-            artifact_kind = "assessment"
-            artifact_parser = "ai_review"
+    artifact_kind = next((kind for kind, parser in INDEPENDENT_ARTIFACT_PARSERS.items()
+                          if prompt_set.schema_version == 2 and terminal_kind == parser), None)
+    artifact_parser = INDEPENDENT_ARTIFACT_PARSERS[artifact_kind] if artifact_kind is not None else None
     artifact_only = artifact_kind is not None
     cq_id = terminal_cq_stage_id(prepared_workflow(prepared)) if cq_only else None
     artifact_id = (terminal_artifact_stage_id(prepared_workflow(prepared), artifact_parser)

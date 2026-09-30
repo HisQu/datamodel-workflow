@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Self
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 
 from ..content_hash import json_sha256
 from ..text_references import DocumentRef
-from .context import FrozenModel
+from .context import AnnotationDraft, FrozenModel
 from .prompts import SAVED_ARTIFACT_KINDS as SAVED_ARTIFACT_KINDS
 from .prompts import SavedArtifactKind as SavedArtifactKind
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
@@ -21,12 +21,57 @@ from .stages.modelling import CQProposal, ModelProposal, PlanProposal
 from .verification import VerificationArtifact
 
 
+class SourceAnnotation(FrozenModel):
+    """One annotation in the exact ordered collection consumed by later stages."""
+
+    source_id: str = Field(pattern=r"^[a-zA-Z0-9_.-]{1,120}$")
+    document: DocumentRef
+    annotation: AnnotationDraft
+
+
+class AnnotationCollection(RootModel[tuple[SourceAnnotation, ...]]):
+    """Typed annotation collection with the existing JSON-array binding shape."""
+
+    model_config = ConfigDict(frozen=True, strict=True)
+    root: tuple[SourceAnnotation, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def distinct_sources(self) -> Self:
+        if (len({item.source_id for item in self.root}) != len(self.root)
+                or len({item.document for item in self.root}) != len(self.root)):
+            raise ValueError("annotation collection sources must be distinct")
+        return self
+
+
+def annotation_collection(
+    rows: Iterable[tuple[str, DocumentRef, AnnotationDraft]],
+) -> AnnotationCollection:
+    """Use one ordered annotation binding for accepted, generated and saved inputs."""
+    return AnnotationCollection(tuple(SourceAnnotation(
+        source_id=source_id, document=document, annotation=draft,
+    ) for source_id, document, draft in rows))
+
+
+_SAVED_KINDS = {"annotation": "annotations", "cq": "cqs"}
+
+
+def saved_artifact_kind(proposal_kind: str) -> str:
+    """Translate durable producer kinds into the recipe's semantic artifact kinds."""
+    return _SAVED_KINDS.get(proposal_kind, proposal_kind)
+
+
+def saved_proposal_kind(kind: str) -> str:
+    """Return the durable kind expected when resolving one semantic saved input."""
+    return next((producer for producer, saved in _SAVED_KINDS.items() if saved == kind), kind)
+
+
 SavedProposal = (
     CQProposal | PlanProposal | TBoxProposal | ABoxProposal | SHACLProposal
-    | ModelProposal | VerificationArtifact | AssessedArtifact
+    | ModelProposal | VerificationArtifact | AssessedArtifact | AnnotationCollection
 )
 
 SAVED_PROPOSAL_TYPES: dict[SavedArtifactKind, type[SavedProposal]] = {
+    "annotations": AnnotationCollection,
     "cqs": CQProposal, "plan": PlanProposal, "tbox": TBoxProposal,
     "abox": ABoxProposal, "shacl": SHACLProposal, "model": ModelProposal,
     "verification": VerificationArtifact, "assessment": AssessedArtifact,

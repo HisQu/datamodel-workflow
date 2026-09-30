@@ -9,10 +9,13 @@ from __future__ import annotations
 from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 
 import json
-from typing import Any, Literal, cast
+from typing import Any, cast
 from collections.abc import Sequence
 
-from ..generation.pipelines import terminal_artifact_stage_id, terminal_model_stage_ids
+from ..generation.pipelines import (
+    INDEPENDENT_ARTIFACT_PARSERS, IndependentArtifactKind,
+    terminal_artifact_stage_id, terminal_model_stage_ids,
+)
 from .history import audit_modelling_run
 from .context_items import ContextAuditFacts
 from .models import Attempt
@@ -95,15 +98,14 @@ def _instruction_context(
 def _draft_stage_selection(
     content: dict[str, Any] | None, draft: ContextAuditFacts | None,
     by_id: dict[str, ContextAuditFacts],
-) -> tuple[tuple[str, str] | None, str | None, str | None,
-           Literal["tbox", "abox", "shacl", "verification", "assessment"] | None]:
+) -> tuple[tuple[str, str] | None, str | None, str | None, IndependentArtifactKind | None]:
     """Check terminal selection against recorded facts, never the live recipe resolver."""
     selection: tuple[str, str] | None = None
     selected_cq_id: str | None = None
     selected_artifact_id: str | None = None
-    artifact_kind: Literal["tbox", "abox", "shacl", "verification", "assessment"] | None = None
+    artifact_kind: IndependentArtifactKind | None = None
     if content and draft and content.get("kind") in {
-        "datamodel", "cqs", "tbox", "abox", "shacl", "verification", "assessment",
+        "datamodel", "cqs", *INDEPENDENT_ARTIFACT_PARSERS,
     }:
         selected_attempt_id = draft.body.get("attempt_id")
         selected_attempt = by_id.get(selected_attempt_id) if isinstance(selected_attempt_id, str) else None
@@ -120,13 +122,10 @@ def _draft_stage_selection(
                 selected_cq_id = content.get("selected_cq_stage_id")
                 if workflow is not None and selected_cq_id != terminal_artifact_stage_id(workflow, "cq"):
                     raise IntegrityViolation("CQ draft differs from its frozen terminal stage")
-            elif content.get("kind") in {"tbox", "abox", "shacl", "verification", "assessment"}:
+            elif content.get("kind") in INDEPENDENT_ARTIFACT_PARSERS:
                 artifact_kind = content["kind"]
                 selected_artifact_id = content.get("selected_artifact_stage_id")
-                terminal_kind: Literal["tbox", "abox", "shacl", "verify_abox", "ai_review"] = (
-                    "verify_abox" if artifact_kind == "verification" else
-                    "ai_review" if artifact_kind == "assessment" else artifact_kind
-                )
+                terminal_kind = INDEPENDENT_ARTIFACT_PARSERS[artifact_kind]
                 if (workflow is not None
                         and selected_artifact_id != terminal_artifact_stage_id(workflow, terminal_kind)):
                     raise IntegrityViolation("artifact draft differs from its frozen terminal stage")
@@ -172,6 +171,15 @@ def _draft_proposals(
         raise IntegrityViolation("artifact draft lacks its bound terminal proposal")
     return {"plan": plan, "model": model, "cqs": cqs,
             "artifact_kind": artifact_kind, "artifact": artifact}
+
+
+def _question_proposal(proposals: dict[str, Any] | None) -> dict[str, Any] | None:
+    """Project questions without duplicating an independent plan in saved context."""
+    if not proposals:
+        return None
+    return cast(dict[str, Any] | None, proposals.get("cqs") or proposals.get("plan") or (
+        proposals.get("artifact") if proposals.get("artifact_kind") == "plan" else None
+    ))
 
 
 def carry_forward(
@@ -257,7 +265,7 @@ def carry_forward(
                            "artifact_kind": frozen_prior.get("artifact_kind"),
                            "artifact": frozen_prior.get("artifact"),
                            "review": None}
-    question_plan = cqs or plan or (prior_draft or {}).get("cqs") or (prior_draft or {}).get("plan")
+    question_plan = _question_proposal(proposals) or _question_proposal(prior_draft)
     question_model = None if cqs or artifact_kind else model or (prior_draft or {}).get("model")
     questions = question_plan.get("questions", ()) if question_plan else ()
     query_ids = ({query["question_id"] for query in question_model.get("queries", ())}

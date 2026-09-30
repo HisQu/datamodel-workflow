@@ -10,6 +10,7 @@ from gta.completion import CompletionResponse, CompletionService, Message, MockA
 from datamodel_workflow.errors import InvalidRequest
 from datamodel_workflow.content_hash import json_sha256, utf8_sha256
 from datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
+from datamodel_workflow.generation.context import AnnotationDraft
 from datamodel_workflow.generation.modelling_output import (
     bound_model_plan, encode_modelling_result, selected_proposals,
 )
@@ -18,7 +19,7 @@ from datamodel_workflow.generation.modelling_checkpoint import ModellingCheckpoi
 from datamodel_workflow.generation.pipelines import resolve_installed_pipeline
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt, parse_prompt_set
 from datamodel_workflow.generation.saved_artifacts import (
-    SavedArtifactOrigin, SelectedSavedArtifact, bound_artifact_ref, bound_proposal,
+    SavedArtifactOrigin, SelectedSavedArtifact, annotation_collection, bound_artifact_ref, bound_proposal,
 )
 from datamodel_workflow.generation.stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from datamodel_workflow.generation.stages.assessments import (
@@ -142,9 +143,13 @@ def _selection(kind, proposal, *, attempt="original-attempt"):
     )
 
 
-@pytest.mark.parametrize("kind", ["cqs", "plan", "tbox", "abox", "shacl", "model", "verification", "assessment"])
+@pytest.mark.parametrize("kind", ["annotations", "cqs", "plan", "tbox", "abox", "shacl", "model", "verification", "assessment"])
 def test_every_saved_kind_roundtrips_as_a_typed_exact_value(kind, saved_parts):
     proposals = {
+        "annotations": annotation_collection(
+            (source.source_id, source.document, AnnotationDraft(header=(), subentries=()))
+            for source in modelling_inputs().sources
+        ),
         **saved_parts, "plan": _plan_selection().proposal,
         "cqs": CQProposal(questions=_plan_selection().proposal.questions),
         "model": ModelProposal.model_validate_json(model_response()),
@@ -160,6 +165,12 @@ def test_every_saved_kind_roundtrips_as_a_typed_exact_value(kind, saved_parts):
     ref = bound_artifact_ref((selected,), f"external.saved_{kind}", kind, selected.proposal)
     assert ref.producer_id == kind and ref.origin == selected.origin
     assert bound_proposal((restored,), f"external.saved_{kind}", {}) == selected.proposal
+    if kind == "annotations":
+        expected = [{"source_id": source.source_id, "document": source.document.model_dump(mode="json"),
+                     "annotation": {"header": [], "subentries": []}}
+                    for source in modelling_inputs().sources]
+        assert json.loads(selected.proposal.model_dump_json()) == expected
+        assert selected.origin.sha256 == json_sha256(expected)
 
 
 def test_saved_verifier_matches_only_its_original_attempt_or_exact_external_refs(saved_parts):

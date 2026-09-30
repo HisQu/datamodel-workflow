@@ -2,6 +2,7 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import { DatamodelDraft, DraftReviewDecision, isArtifactKind, selectedArtifactStage } from "../../threads/types";
 import { CodeDetails, DraftCheckStatus, SourceEvidenceList } from "./DraftReviewDetails";
+import CQProposalDetails from "./CQProposalDetails";
 
 interface Props {
   content: DatamodelDraft;
@@ -14,13 +15,14 @@ interface Props {
 type ArtifactProposal = NonNullable<NonNullable<DatamodelDraft["stages"]>[number]["proposal"]>;
 
 export function ArtifactProposalDetails({ kind, proposal, sourceDocuments = {}, onOpenDocument }: {
-  kind: "tbox" | "abox" | "shacl";
+  kind: "plan" | "tbox" | "abox" | "shacl";
   proposal?: ArtifactProposal | null;
   sourceDocuments?: Record<string, string>;
   onOpenDocument?: (documentId: string) => void;
 }) {
   const { t } = useTranslation();
   return <>
+    {kind === "plan" && <CQProposalDetails questions={proposal?.questions} unresolved={proposal?.unresolved} />}
     {kind === "tbox" && <>
       <CodeDetails title={t("threads.proposedTbox")} content={proposal?.tbox} />
       <CodeDetails title={t("threads.ontologyRemovals")} content={proposal?.tbox_removals_nt} />

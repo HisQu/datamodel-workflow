@@ -478,7 +478,7 @@
     "humanModelParentHash": "Hash der vorherigen Ausgabe",
     "cqDraftReview": "Fragenvorschlag",
     "artifactDraftReview": "Vorschlag: {{kind}}",
-    "artifactKind": { "tbox": "Ontologie", "abox": "Beispieldaten", "shacl": "SHACL-Shapes", "verification": "ABox-Prüfung", "assessment": "KI-Bewertung" },
+    "artifactKind": { "plan": "Forschungsplan", "tbox": "Ontologie", "abox": "Beispieldaten", "shacl": "SHACL-Shapes", "verification": "ABox-Prüfung", "assessment": "KI-Bewertung" },
     "artifactProposalNotice": "Dieses Artefakt ist ein eigenständiger Vorschlag. Die Prüfung gilt nur für diesen gespeicherten Entwurf.",
     "artifactChecksPassed": "Artefaktprüfungen bestanden. Eine menschliche Prüfung steht noch aus.",
     "artifactChecksNeedWork": "Artefaktprüfungen zeigen Probleme oder sind unvollständig.",

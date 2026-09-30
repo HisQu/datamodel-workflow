@@ -13,12 +13,15 @@ from collections.abc import Collection
 from ..content_hash import json_sha256
 from ..corpus.models import CorpusReadAccessDenied
 from ..generation.modelling import PreparedModellingRun
-from ..generation.modelling_inputs import evidence_sources, require_evidence_scope, require_prepared_identity, prepared_workflow
+from ..generation.modelling_inputs import evidence_sources, require_evidence_scope, prepared_workflow
 from ..generation.modelling_output import (
     DurableStage, ModellingOutput, SelectedProposals, discovered_documents, discovered_sources, selected_proposals,
 )
 from ..generation.stages.modelling import SourceDocument
-from ..generation.saved_artifacts import SAVED_PROPOSAL_TYPES, SavedArtifactKind
+from ..generation.context import AnnotationDraft
+from ..generation.saved_artifacts import (
+    SAVED_PROPOSAL_TYPES, SavedArtifactKind, SavedProposal, annotation_collection, saved_artifact_kind,
+)
 from ..text_references import DocumentRef
 from .models import ModellingDraftRef, ThreadScope
 from .prepared import CheckFrozenSources, prepared_evidence_documents
@@ -54,8 +57,46 @@ def processing_prepared(saved: SavedModellingDraft) -> PreparedModellingRun:
 class VerifiedReusableStage:
     stage: DurableStage
     index: int
+    proposal: SavedProposal
     evidence_documents: tuple[DocumentRef, ...]
     evidence_sources: tuple[SourceDocument, ...]
+
+
+def reusable_stage_proposal(
+    prepared: PreparedModellingRun, stages: tuple[DurableStage, ...], stage_id: str,
+    *, expected_kinds: Collection[str],
+) -> tuple[int, SavedProposal]:
+    """Project one complete typed stage from already verified frozen producer facts."""
+    workflow = prepared.resolved_workflow
+    if workflow is None:
+        raise IntegrityViolation("saved stage lacks its verified frozen workflow")
+    matching = [(index, stage) for index, stage in enumerate(stages) if stage.stage_id == stage_id]
+    if not matching:
+        raise InvalidRequest("saved draft does not contain the selected stage")
+    declared = workflow.proposal_kinds.get(stage_id)
+    if declared not in expected_kinds or any(
+        not stage.report.valid or stage.proposal is None for _, stage in matching
+    ):
+        raise InvalidRequest("select a technically valid saved stage of the requested kind")
+    if any(stage.proposal_kind != declared for _, stage in matching):
+        raise IntegrityViolation("saved stage differs from its frozen declared kind")
+    if declared == "annotation":
+        if tuple(stage.source_id for _, stage in matching) != tuple(
+            source.source_id for source in prepared.inputs.sources
+        ):
+            raise InvalidRequest("select a complete annotation stage in its exact source order")
+        rows = []
+        for source, (_, stage) in zip(prepared.inputs.sources, matching, strict=True):
+            if not isinstance(stage.proposal, AnnotationDraft):
+                raise IntegrityViolation("saved annotation payload differs from its frozen declared kind")
+            rows.append((source.source_id, source.document, stage.proposal))
+        return matching[-1][0], annotation_collection(rows)
+    index, stage = matching[0]
+    kind = cast(SavedArtifactKind, saved_artifact_kind(declared or ""))
+    proposal_type = SAVED_PROPOSAL_TYPES.get(kind)
+    if proposal_type is None or not isinstance(stage.proposal, proposal_type):
+        raise IntegrityViolation("saved stage payload differs from its frozen declared kind")
+    return index, cast(SavedProposal, stage.proposal)
 
 
 def verified_reusable_stage(
@@ -63,22 +104,11 @@ def verified_reusable_stage(
     *, expected_kinds: Collection[str],
 ) -> VerifiedReusableStage:
     """Verify frozen producer facts; each caller owns access and reuse policy."""
-    require_prepared_identity(prepared)
-    workflow = prepared_workflow(prepared)
+    prepared_workflow(prepared)
     if output.input_sha256 != prepared.input_sha256 or output.prompt_sha256 != prepared.prompt_sha256:
         raise IntegrityViolation("saved stage output differs from its frozen producer")
-    index = next((index for index, stage in enumerate(output.stages) if stage.stage_id == stage_id), None)
-    if index is None:
-        raise InvalidRequest("saved draft does not contain the selected stage")
+    index, proposal = reusable_stage_proposal(prepared, output.stages, stage_id, expected_kinds=expected_kinds)
     stage = output.stages[index]
-    if workflow.proposal_kinds.get(stage_id) != stage.proposal_kind:
-        raise IntegrityViolation("saved stage differs from its frozen declared kind")
-    if stage.proposal_kind not in expected_kinds or not stage.report.valid or stage.proposal is None:
-        raise InvalidRequest("select a technically valid saved stage of the requested kind")
-    kind = cast(SavedArtifactKind, "cqs" if stage.proposal_kind == "cq" else stage.proposal_kind)
-    proposal_type = SAVED_PROPOSAL_TYPES.get(kind)
-    if proposal_type is None or not isinstance(stage.proposal, proposal_type):
-        raise IntegrityViolation("saved stage payload differs from its frozen declared kind")
     with stored_data_errors():
         sources = evidence_sources(prepared.inputs, discovered_sources(prepared, output.stages[:index + 1]))
         references = tuple(dict.fromkeys((*prepared_evidence_documents(prepared),
@@ -86,7 +116,7 @@ def verified_reusable_stage(
         require_evidence_scope(references, project_id=prepared.inputs.project_id,
                                corpus_id=prepared.inputs.sources[0].document.corpus_id,
                                label="saved stage")
-    return VerifiedReusableStage(stage, index, references, sources)
+    return VerifiedReusableStage(stage, index, proposal, references, sources)
 
 
 def verified_saved_output(

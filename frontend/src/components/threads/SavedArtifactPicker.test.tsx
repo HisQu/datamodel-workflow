@@ -85,3 +85,14 @@ test("candidate and selected labels show stage, source type and recorded revisio
   expect(screen.getByText((_, element) => element?.className === "threads-hint" &&
     element.textContent?.startsWith(label) === true)).toBeTruthy();
 });
+
+test("browses a saved annotation through the same kind-filtered picker", async () => {
+  const annotation: SavedArtifactCandidate = { ...candidate, kind: "annotations", summary: "annotations: source" };
+  const get = jest.fn((path: string) => Promise.resolve(path.startsWith("/api/threads?") ? [] :
+    { items: [annotation], next_after_sequence: null }));
+  render(<SavedArtifactPicker api={{ get } as unknown as ApiClient} thread={thread} alias="annotations"
+    kind="annotations" busy={false} value={null} onChange={jest.fn()} />);
+  openChoices();
+  expect(await screen.findByRole("button", { name: /research-plan/ })).toBeTruthy();
+  expect(get).toHaveBeenCalledWith("/api/threads/current/saved-artifacts?kind=annotations&after_sequence=0&limit=50");
+});

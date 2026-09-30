@@ -22,7 +22,7 @@ from .prompts import (
     empty_example_text, render_messages,
     stage_placeholders,
 )
-from .saved_artifacts import external_producer
+from .saved_artifacts import AnnotationCollection, annotation_collection, external_producer
 from .stages.artifacts import ABoxProposal, ModelCompletionProposal, SHACLProposal, TBoxProposal
 from .stages.assessments import AssessmentProposal
 from .stages.modelling import CQProposal, ModelProposal, PlanProposal, SourceDocument
@@ -221,13 +221,14 @@ def _initial_artifacts(
     if inputs.selected_cqs is not None:
         artifacts[PREPARED_CQS] = inputs.selected_cqs.proposal
     if inputs.selected_annotations:
-        artifacts[PREPARED_ANNOTATIONS] = [{
-            "source_id": item.source_id,
-            "document": item.document.model_dump(mode="json"),
-            "annotation": item.draft.model_dump(mode="json"),
-        } for item in inputs.selected_annotations]
+        artifacts[PREPARED_ANNOTATIONS] = annotation_collection(
+            (item.source_id, item.document, item.draft) for item in inputs.selected_annotations
+        ).model_dump(mode="json")
     for item in inputs.selected_artifacts:
-        artifacts[external_producer(item.alias)] = item.proposal
+        artifacts[external_producer(item.alias)] = (
+            item.proposal.model_dump(mode="json") if isinstance(item.proposal, AnnotationCollection)
+            else item.proposal
+        )
     return artifacts
 
 
@@ -254,16 +255,12 @@ def remember_modelling_result(
         source_results = [item for item in results if item.stage_id == stage.id]
         if len(source_results) < len(prepared.inputs.sources):
             return None
-        annotations: list[dict[str, object]] = []
+        annotation_rows = []
         for source, item in zip(prepared.inputs.sources, source_results, strict=True):
             if item.source_id != source.source_id or not isinstance(item.proposal, AnnotationDraft):
                 raise ValueError("completed annotation source differs from frozen order")
-            annotations.append({
-                "source_id": source.source_id,
-                "document": source.document.model_dump(mode="json"),
-                "annotation": item.proposal.model_dump(mode="json"),
-            })
-        output = annotations
+            annotation_rows.append((source.source_id, source.document, item.proposal))
+        output = annotation_collection(annotation_rows).model_dump(mode="json")
     else:
         if isinstance(result.proposal, AnnotationDraft):
             raise ValueError("non-annotation stage returned an annotation draft")

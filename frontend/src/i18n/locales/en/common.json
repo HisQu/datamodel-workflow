@@ -478,7 +478,7 @@
     "humanModelParentHash": "Previous output hash",
     "cqDraftReview": "Question proposal",
     "artifactDraftReview": "{{kind}} proposal",
-    "artifactKind": { "tbox": "Ontology", "abox": "Example data", "shacl": "SHACL shapes", "verification": "ABox verification", "assessment": "AI assessment" },
+    "artifactKind": { "plan": "Research plan", "tbox": "Ontology", "abox": "Example data", "shacl": "SHACL shapes", "verification": "ABox verification", "assessment": "AI assessment" },
     "artifactProposalNotice": "This artifact is an independent proposal. Review applies only to this saved draft.",
     "artifactChecksPassed": "Artifact checks passed. Human review is still needed.",
     "artifactChecksNeedWork": "Artifact checks found issues or are incomplete.",

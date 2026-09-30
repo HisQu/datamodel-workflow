@@ -9,7 +9,6 @@ import asyncio
 import json
 from dataclasses import dataclass
 from datetime import UTC
-from typing import cast
 
 from pydantic import Field
 
@@ -21,18 +20,18 @@ from ..generation.modelling_checkpoint import (
 from ..generation.modelling_inputs import PreparedModellingRun, evidence_sources, require_prepared_identity
 from ..generation.modelling_output import DurableStage, discovered_sources
 from ..generation.saved_artifacts import (
-    SAVED_ARTIFACT_KINDS, SavedArtifactKind, SavedArtifactOrigin, SavedProposal, SelectedSavedArtifact,
+    AnnotationCollection, SAVED_ARTIFACT_KINDS, SavedArtifactKind, SavedArtifactOrigin,
+    SavedProposal, SelectedSavedArtifact, saved_artifact_kind, saved_proposal_kind,
 )
 from ..generation.stages.modelling import SourceDocument
 from ..text_references import DocumentRef, TextSha256
-from .modelling_drafts import load_saved_modelling_audit, processing_prepared, verified_reusable_stage
+from .modelling_drafts import (
+    load_saved_modelling_audit, processing_prepared, reusable_stage_proposal, verified_reusable_stage,
+)
 from .models import FrozenModel, ModellingDraftRef, ThreadScope
 from .prepared import CheckFrozenSources, prepared_evidence_documents, prepared_run
 from .repository import ThreadRepository
 from .records import ThreadItemRecord
-
-
-_PARSER_KIND = {"cq": "cqs", "verify_abox": "verification", "ai_review": "assessment"}
 
 
 class SavedArtifactSelector(FrozenModel):
@@ -48,10 +47,6 @@ class ResolvedSavedArtifact:
 
     selected: SelectedSavedArtifact
     evidence_sources: tuple[SourceDocument, ...]
-
-
-def _kind(parser: str) -> str:
-    return _PARSER_KIND.get(parser, parser)
 
 
 def _created_at(item: ThreadItemRecord) -> str | None:
@@ -106,15 +101,33 @@ def _restore_saved_prefix(
 
 async def _checkpoint_stage(
     repository: ThreadRepository, scope: ThreadScope, item: ThreadItemRecord, branch: str,
-) -> tuple[PreparedModellingRun, DurableStage, tuple[DocumentRef, ...], tuple[SourceDocument, ...], str]:
-    prepared, leaves, _restored = await _verified_checkpoint_prefix(
+) -> tuple[PreparedModellingRun, DurableStage, SavedProposal, tuple[DocumentRef, ...], tuple[SourceDocument, ...], str]:
+    prepared, leaves, restored = await _verified_checkpoint_prefix(
         repository, scope, item, branch, through_ordinal=item.body["ordinal"],
     )
     stage = _verified_checkpoint_stage(item, leaves)
+    proposal = _checkpoint_proposal(prepared, leaves, item.body["ordinal"], restored)
     references, sources = await asyncio.to_thread(
         _saved_evidence, prepared, tuple(leaf.stage for leaf in leaves),
     )
-    return prepared, stage, references, sources, item.body["run_id"]
+    return prepared, stage, proposal, references, sources, item.body["run_id"]
+
+
+def _checkpoint_proposal(
+    prepared: PreparedModellingRun, leaves: tuple[ModellingCheckpoint, ...],
+    ordinal: int, restored: CheckpointResume,
+) -> SavedProposal:
+    stage = leaves[ordinal].stage
+    index, proposal = reusable_stage_proposal(
+        prepared, tuple(leaf.stage for leaf in leaves[:ordinal + 1]), stage.stage_id,
+        expected_kinds={stage.proposal_kind or ""},
+    )
+    if index != ordinal:
+        raise InvalidRequest("select the checkpoint completing the annotation stage")
+    if isinstance(proposal, AnnotationCollection):
+        # Replay already constructs the exact collection consumed by later stages.
+        return AnnotationCollection.model_validate_json(json.dumps(restored.artifacts[stage.stage_id]))
+    return proposal
 
 
 def _verified_checkpoint_stage(
@@ -168,22 +181,22 @@ async def resolve_saved_artifact(
         )
         prepared, output = processing_prepared(loaded), loaded.output
         verified = await asyncio.to_thread(verified_reusable_stage, prepared, output, selector.stage_id,
-                                          expected_kinds={"cq" if kind == "cqs" else kind})
+                                          expected_kinds={saved_proposal_kind(kind)})
         stage, references, sources = verified.stage, verified.evidence_documents, verified.evidence_sources
+        proposal = verified.proposal
         attempt_id = loaded.attempt.item_id
         draft_revision = item.body["revision"]
     else:
-        prepared, stage, references, sources, attempt_id = await _checkpoint_stage(
+        prepared, stage, proposal, references, sources, attempt_id = await _checkpoint_stage(
             repository, scope, item, branch,
         )
         if (stage.stage_id != selector.stage_id or not stage.report.valid or stage.proposal is None
-                or _kind(stage.proposal_kind or "") != kind):
+                or saved_artifact_kind(stage.proposal_kind or "") != kind):
             raise InvalidRequest("saved stage does not provide the selected valid artifact kind")
         draft_revision = None
     if (prepared.inputs.snapshot.closure_sha256 != snapshot_sha256
             or tuple(source.document for source in prepared.inputs.sources) != primary_sources):
         raise InvalidRequest("saved artifact differs from selected snapshot or exact primary sources")
-    proposal = cast(SavedProposal, stage.proposal)
     actual_hash = json_sha256(proposal.model_dump(mode="json"))
     if actual_hash != selector.sha256:
         raise InvalidRequest("saved artifact differs from its selected content hash")
@@ -245,30 +258,45 @@ async def saved_artifact_candidates(
                 ), branch,
             )
             try:
-                processing_prepared(loaded)
+                prepared = processing_prepared(loaded)
             except InvalidRequest:
                 continue
             stages = loaded.output.stages
+            stage_ids = tuple(dict.fromkeys(stage.stage_id for stage in stages))
+            proposals = []
+            for stage_id in stage_ids:
+                try:
+                    index, proposal = reusable_stage_proposal(
+                        prepared, stages, stage_id,
+                        expected_kinds={saved_proposal_kind(value) for value in SAVED_ARTIFACT_KINDS},
+                    )
+                except InvalidRequest:
+                    continue
+                proposals.append((stages[index], proposal))
         else:
             if item.body["run_id"] not in verified_prefixes:
                 continue
-            _, leaves, _ = verified_prefixes[item.body["run_id"]]
-            stages = (_verified_checkpoint_stage(item, leaves),)
-        for stage in stages:
-            if (stage is None or not stage.report.valid or stage.proposal is None
-                    or _kind(stage.proposal_kind or "") not in SAVED_ARTIFACT_KINDS
-                    or kind is not None and _kind(stage.proposal_kind or "") != kind):
+            prepared, leaves, restored = verified_prefixes[item.body["run_id"]]
+            stage = _verified_checkpoint_stage(item, leaves)
+            try:
+                proposal = _checkpoint_proposal(prepared, leaves, item.body["ordinal"], restored)
+            except InvalidRequest:
+                continue
+            proposals = [(stage, proposal)]
+        for stage, proposal in proposals:
+            artifact_kind = saved_artifact_kind(stage.proposal_kind or "")
+            if artifact_kind not in SAVED_ARTIFACT_KINDS or kind is not None and artifact_kind != kind:
                 continue
             candidates.append({
                 "selector": SavedArtifactSelector(
                     thread_id=thread_id, item_id=item.item_id,
                     stage_id=stage.stage_id,
-                    sha256=json_sha256(stage.proposal.model_dump(mode="json")),
+                    sha256=json_sha256(proposal.model_dump(mode="json")),
                 ).model_dump(mode="json"),
-                "kind": _kind(stage.proposal_kind or ""), "source_type": item.type,
+                "kind": artifact_kind, "source_type": item.type,
                 **({"created_at": at} if (at := _created_at(item)) is not None else {}),
                 **({"draft_revision": item.body["revision"]} if item.type == "draft" else {}),
-                "summary": f"{_kind(stage.proposal_kind or '')}: {stage.stage_id}",
+                "summary": f"{artifact_kind}: {stage.stage_id}",
             })
     return {"items": candidates,
             "next_after_sequence": page[-1].sequence if len(rows) > limit else None}

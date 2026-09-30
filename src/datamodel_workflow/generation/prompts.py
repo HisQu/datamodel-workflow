@@ -40,7 +40,7 @@ _SET_ID = re.compile(r"[a-z][a-z0-9_-]{0,79}\Z")
 PREPARED_CQS = "prepared.cqs"
 PREPARED_ANNOTATIONS = "prepared.annotations"
 SavedArtifactKind = Literal[
-    "cqs", "plan", "tbox", "abox", "shacl", "model", "verification", "assessment",
+    "annotations", "cqs", "plan", "tbox", "abox", "shacl", "model", "verification", "assessment",
 ]
 SAVED_ARTIFACT_KINDS = frozenset(get_args(SavedArtifactKind))
 PREPARED_INPUTS = {

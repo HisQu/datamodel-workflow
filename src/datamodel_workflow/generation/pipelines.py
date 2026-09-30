@@ -46,6 +46,13 @@ _ASSESSMENT_TARGET_PORTS = frozenset({
     "annotations", "cqs", "plan", "tbox", "abox", "shacl", "model",
 })
 
+IndependentArtifactKind = Literal["plan", "tbox", "abox", "shacl", "verification", "assessment"]
+IndependentArtifactParser = Literal["plan", "tbox", "abox", "shacl", "verify_abox", "ai_review"]
+INDEPENDENT_ARTIFACT_PARSERS: dict[IndependentArtifactKind, IndependentArtifactParser] = {
+    "plan": "plan", "tbox": "tbox", "abox": "abox", "shacl": "shacl",
+    "verification": "verify_abox", "assessment": "ai_review",
+}
+
 
 def stage_output_kind(stage: PromptStage) -> str:
     """Return the semantic type emitted by an installed composable stage."""
@@ -133,7 +140,7 @@ def terminal_cq_stage_id(prompt_yaml: str | ResolvedModellingWorkflow) -> str:
 
 def terminal_artifact_stage_id(
     prompt_yaml: str | ResolvedModellingWorkflow,
-    kind: Literal["cq", "tbox", "abox", "shacl", "verify_abox", "ai_review"],
+    kind: Literal["cq", "plan", "tbox", "abox", "shacl", "verify_abox", "ai_review"],
 ) -> str:
     """Select one independent artifact through the frozen terminal binding."""
     _, stages = _terminal_recipe(prompt_yaml)
@@ -192,7 +199,7 @@ def _require_stage_prompt(prompt_set: PromptSet, stage: PromptStage) -> None:
 def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ...]:
     if task != "datamodel":
         raise ValueError("typed composition currently produces a reviewed datamodel proposal")
-    if prompt_set.stages[-1].parser not in {"model", "cq", "tbox", "abox", "shacl", "verify_abox", "ai_review"}:
+    if prompt_set.stages[-1].parser not in {"model", "cq", *INDEPENDENT_ARTIFACT_PARSERS.values()}:
         raise ValueError("datamodel composition must end with an installed proposal")
     prior: dict[str, str] = {}
     resolved: list[PromptStage] = []

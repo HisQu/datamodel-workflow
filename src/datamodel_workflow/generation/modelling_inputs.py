@@ -38,8 +38,8 @@ from .verification import VerificationArtifact
 MAX_MODELLING_INSTRUCTION_CHARACTERS = 16_000
 MAX_MODELLING_SOURCE_CHARACTERS = 500_000
 
-ArtifactProposal = TBoxProposal | ABoxProposal | SHACLProposal | VerificationArtifact | AssessedArtifact
-StageProposal = CQProposal | PlanProposal | ModelProposal | ArtifactProposal
+ArtifactProposal = PlanProposal | TBoxProposal | ABoxProposal | SHACLProposal | VerificationArtifact | AssessedArtifact
+StageProposal = CQProposal | ModelProposal | ArtifactProposal
 
 
 class ModellingEvidenceInputs(Protocol):
@@ -87,7 +87,7 @@ class PriorModellingProposal(FrozenModel):
     cqs: CQProposal | None = Field(default=None, exclude_if=lambda value: value is None)
     plan: PlanProposal | None = None
     model: ModelProposal | None = None
-    artifact_kind: Literal["tbox", "abox", "shacl", "verification", "assessment"] | None = Field(
+    artifact_kind: Literal["plan", "tbox", "abox", "shacl", "verification", "assessment"] | None = Field(
         default=None, exclude_if=lambda value: value is None,
     )
     artifact: ArtifactProposal | None = Field(default=None, exclude_if=lambda value: value is None)
@@ -95,11 +95,21 @@ class PriorModellingProposal(FrozenModel):
         default=(), exclude_if=lambda value: not value,
     )
 
+    @property
+    def question_proposal(self) -> CQProposal | PlanProposal | None:
+        """Read questions from the original model/CQ or independent plan payload."""
+        if self.cqs is not None:
+            return self.cqs
+        if self.plan is not None:
+            return self.plan
+        return self.artifact if isinstance(self.artifact, PlanProposal) else None
+
     @model_validator(mode="after")
     def exact_artifact_type(self) -> Self:
         if len(set(self.evidence_documents)) != len(self.evidence_documents):
             raise ValueError("prior modelling evidence documents must be distinct")
         kinds = {
+            "plan": PlanProposal,
             "tbox": TBoxProposal, "abox": ABoxProposal, "shacl": SHACLProposal,
             "verification": VerificationArtifact, "assessment": AssessedArtifact,
         }
