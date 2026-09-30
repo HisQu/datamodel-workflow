@@ -502,7 +502,7 @@ requires-dist = [
     { name = "gta", extras = ["anthropic"], git = "https://github.com/HisQu/GTA.git?rev=d76897a8fb8b1fa58aed6635f919a36190912619" },
     { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=991f38ee3cfea14a8d908a64d53f6e4374374a0b" },
     { name = "mypy", marker = "extra == 'dev'" },
-    { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661" },
+    { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=130ca9bf26565f30344ff844e1ff48052997a8fe" },
     { name = "pillow", specifier = "==12.3.0" },
     { name = "pydantic", extras = ["email"], specifier = ">=2.13.4,<3" },
     { name = "pydantic-settings", specifier = ">=2,<3" },
@@ -517,7 +517,7 @@ requires-dist = [
     { name = "rdflib", specifier = ">=7.0,<8.0" },
     { name = "requests", specifier = ">=2.0" },
     { name = "resend" },
-    { name = "rg-ontology-processor", git = "https://github.com/HisQu/Ontology-Development.git?rev=f81074ae75815e36cf5f51fe2431e7eb994f7cad" },
+    { name = "rg-ontology-processor", git = "https://github.com/HisQu/Ontology-Development.git?rev=bac6f18d6541c2a958fb75dcd046f9e3daa284d0" },
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "urllib3", specifier = ">=2,<3" },
     { name = "uv" },
@@ -1146,7 +1146,7 @@ wheels = [
 [[package]]
 name = "ontology-merging"
 version = "0.1.0"
-source = { git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661#d9893887a11f269b5c4b7e323c2e5fad98ba5661" }
+source = { git = "https://github.com/HisQu/ontology-merging.git?rev=130ca9bf26565f30344ff844e1ff48052997a8fe#130ca9bf26565f30344ff844e1ff48052997a8fe" }
 dependencies = [
     { name = "pyyaml" },
     { name = "rapidfuzz" },
@@ -1916,7 +1916,7 @@ wheels = [
 [[package]]
 name = "rg-ontology-processor"
 version = "0.1.0"
-source = { git = "https://github.com/HisQu/Ontology-Development.git?rev=f81074ae75815e36cf5f51fe2431e7eb994f7cad#f81074ae75815e36cf5f51fe2431e7eb994f7cad" }
+source = { git = "https://github.com/HisQu/Ontology-Development.git?rev=bac6f18d6541c2a958fb75dcd046f9e3daa284d0#bac6f18d6541c2a958fb75dcd046f9e3daa284d0" }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "openpyxl" },

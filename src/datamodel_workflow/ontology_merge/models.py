@@ -1,21 +1,49 @@
 """Shared merge review values and errors, without I/O."""
 
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 from rdflib import Graph
-from ontology_merging.model import OntologyEntitySet
+from ontology_merging.model import OntologyEntitySet, OntologyDocument, OperationScope
 
 
-class MergeReviewError(ValueError):
+from ..errors import InvalidRequest
+
+
+class MergeReviewError(InvalidRequest):
     pass
 
 
 @dataclass(frozen=True, slots=True)
 class TargetOntologyContext:
     version: str
+    document: OntologyDocument
     graph: Graph
     entities: OntologyEntitySet
+    default_document_id: str
+    operation_scope: OperationScope = field(default_factory=OperationScope)
+    owned_document_ids: tuple[str, ...] | None = None
+
+    def __post_init__(self) -> None:
+        owners = self.writable_document_ids()
+        if (not owners or len(owners) != len(set(owners))
+            or not set(owners) <= set(self.document.document_ids())
+            or self.default_document_id not in owners):
+            raise MergeReviewError("Writable target documents must be unique members of the selected ontology.")
+        if self.graph is not self.document.combined_graph:
+            raise MergeReviewError("Target graph must be the selected ontology document's combined graph.")
+
+    def writable_entities(self) -> OntologyEntitySet:
+        owners = set(self.writable_document_ids())
+        return OntologyEntitySet(source_path=self.entities.source_path, entities=tuple(
+            entity for entity in self.entities.entities
+            if self.document.entity_definitions.get(entity.iri, frozenset())
+            and self.document.entity_definitions[entity.iri] <= owners
+            and self.operation_scope.includes(entity.iri)
+        ))
+
+    def writable_document_ids(self) -> tuple[str, ...]:
+        return self.document.document_ids() if self.owned_document_ids is None else self.owned_document_ids
 
 
 @dataclass(frozen=True, slots=True)

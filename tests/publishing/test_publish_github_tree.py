@@ -9,6 +9,7 @@ import pytest
 from datamodel_workflow.errors import InvalidRequest
 
 from datamodel_workflow.publishing.github import GitHubPublisher
+from datamodel_workflow import github_io
 from tests.support.publication import real_release_bundle
 
 
@@ -23,7 +24,8 @@ def test_new_owned_source_collision_fails_before_git_write(monkeypatch) -> None:
     )
     requests: list[tuple[str, str]] = []
 
-    def request(_self, method: str, path: str, **_kwargs):
+    def request(_repo, method: str, path: str, **_kwargs):
+        path = "/" + path.lstrip("/")
         requests.append((method, path))
         if path.startswith("/commits/"):
             return {"tree": {"sha": "b" * 40}}
@@ -32,7 +34,7 @@ def test_new_owned_source_collision_fails_before_git_write(monkeypatch) -> None:
                     "truncated": False}
         pytest.fail("Git write began before the new path was checked")
 
-    monkeypatch.setattr(GitHubPublisher, "_request", request)
+    monkeypatch.setattr(github_io, "git_request", request)
     with pytest.raises(InvalidRequest) as failure:
         GitHubPublisher("HisQu/test").commit(candidate, {"new-shapes.ttl": b"new shape"},
                                              "2026-01-01T00:00:00Z")
@@ -44,7 +46,8 @@ def test_existing_tracked_source_does_not_require_new_path_scan(monkeypatch) -> 
     candidate, _ = real_release_bundle()
     requests: list[tuple[str, str]] = []
 
-    def request(_self, method: str, path: str, **_kwargs):
+    def request(_repo, method: str, path: str, **_kwargs):
+        path = "/" + path.lstrip("/")
         requests.append((method, path))
         if path.startswith("/commits/") and method == "GET":
             return {"tree": {"sha": "b" * 40}}
@@ -56,10 +59,30 @@ def test_existing_tracked_source_does_not_require_new_path_scan(monkeypatch) -> 
             return {"sha": "e" * 40}
         pytest.fail(f"unexpected Git request: {method} {path}")
 
-    monkeypatch.setattr(GitHubPublisher, "_request", request)
+    monkeypatch.setattr(github_io, "git_request", request)
     result = GitHubPublisher("HisQu/test").commit(
         candidate, {"own.ttl": candidate.source_files["own.ttl"]},
         "2026-01-01T00:00:00Z",
     )
     assert result == "e" * 40
     assert not any(path.startswith("/trees/") for _, path in requests)
+
+
+@pytest.mark.parametrize("operation", ["head", "commit", "advance", "tag", "create_tag"])
+def test_bound_publisher_rejects_other_repository_before_io(monkeypatch, operation) -> None:
+    def unexpected(*args, **kwargs):
+        pytest.fail("Mismatched repository reached the Git transport")
+
+    monkeypatch.setattr(github_io, "git_request", unexpected)
+    publisher = GitHubPublisher("HisQu/test")
+    candidate, _ = real_release_bundle()
+    actions = {
+        "head": lambda: publisher.head("HisQu/other", "main"),
+        "commit": lambda: publisher.commit(replace(candidate, repository="HisQu/other"),
+                                            {"own.ttl": b"content"}, "2026-01-01T00:00:00Z"),
+        "advance": lambda: publisher.advance("HisQu/other", "main", "commit"),
+        "tag": lambda: publisher.tag("HisQu/other", "v1"),
+        "create_tag": lambda: publisher.create_tag("HisQu/other", "v1", "commit"),
+    }
+    with pytest.raises(InvalidRequest, match="repository differs"):
+        actions[operation]()

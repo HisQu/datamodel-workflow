@@ -34,9 +34,9 @@ dependencies = [
     "uv",
     "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@991f38ee3cfea14a8d908a64d53f6e4374374a0b",
     "gta[anthropic] @ git+https://github.com/HisQu/GTA.git@d76897a8fb8b1fa58aed6635f919a36190912619",
-    "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@f81074ae75815e36cf5f51fe2431e7eb994f7cad",
+    "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@bac6f18d6541c2a958fb75dcd046f9e3daa284d0",
     "embedding @ git+https://github.com/HisQu/Embedding.git@22cc250dd4d81fdbd8792136f711e0a1398031ca",
-    "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d9893887a11f269b5c4b7e323c2e5fad98ba5661",
+    "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@130ca9bf26565f30344ff844e1ff48052997a8fe",
 ]
 
 [project.scripts]
@@ -58,6 +58,7 @@ where = ["src"]
 include = ["*"]
 
 [tool.setuptools.package-data]
+"datamodel_workflow" = ["ontology_file_manifest.json"]
 "datamodel_workflow.generation" = ["prompt_sets/*.yaml"]
 
 [dependency-groups]

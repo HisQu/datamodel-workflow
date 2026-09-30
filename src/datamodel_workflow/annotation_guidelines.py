@@ -1,35 +1,33 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping, Sequence
 
-from rg_ontology_processor.generate_annotation_guidelines import (
-    generate_guidelines_from_string,
-    generate_guidelines_with_annotation_labels,
-)
+from rg_ontology_processor.generate_annotation_guidelines import generate_guidelines_from_contents
 
 LABEL_HEADING_RE = re.compile(r"^\s*####\s+Label:\s*\S+", re.IGNORECASE | re.MULTILINE)
 
 
 def generate_annotation_guidelines(
-    ttl_content: str,
+    ttl_content: Mapping[str, str] | Sequence[str] | str,
     annotation_label_classes_content: str | None = None,
     *,
     intro: str | None = None,
     outro: str | None = None,
     definition_predicates: tuple[str, ...] | None = None,
 ) -> str:
-    """Render selected labels with their exact class identity, when provided."""
-    guidelines: str
-    if annotation_label_classes_content is None:
-        if intro is not None or outro is not None or definition_predicates is not None:
-            raise ValueError("Custom guideline options require a class list")
-        guidelines = generate_guidelines_from_string(ttl_content)
-    else:
-        guidelines = generate_guidelines_with_annotation_labels(
-            ttl_content, annotation_label_classes_content,
-            intro=intro, outro=outro,
-            definition_predicates=definition_predicates,
-        )
+    """Render the authored selection across modules with its exact class identity."""
+    if annotation_label_classes_content is None and (
+        intro is not None or outro is not None or definition_predicates is not None
+    ):
+        raise ValueError("Custom guideline options require a class list")
+    contents = [ttl_content] if isinstance(ttl_content, str) else ttl_content
+    guidelines = generate_guidelines_from_contents(
+        contents, annotation_label_classes_content=annotation_label_classes_content,
+        intro=intro, outro=outro, definition_predicates=definition_predicates,
+    )
+    if not isinstance(guidelines, str):
+        raise TypeError("The guideline renderer must return text.")
     if LABEL_HEADING_RE.search(guidelines or ""):
         return guidelines
     raise ValueError("Generated annotation guidelines contain no label headings.")

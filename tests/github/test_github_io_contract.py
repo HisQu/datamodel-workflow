@@ -2,6 +2,7 @@ import pytest
 from types import SimpleNamespace
 
 import datamodel_workflow.github_io as github_io
+from datamodel_workflow.ontology_file_manifest import generation_context_entry
 
 
 @pytest.fixture(autouse=True)
@@ -43,7 +44,7 @@ def test_get_processed_ontology_content_uses_branch_scoped_tag(monkeypatch):
 
     assert content == "ttl-content"
     assert captured["repo_name"] == github_io.ONTOLOGY_REPO_NAME
-    assert captured["file_path"] == github_io.ONTOLOGY_TTL_PROCESSED
+    assert captured["file_path"] == generation_context_entry().processed_path
     assert captured["tag"] == "main_v1.5.8"
 
 
@@ -215,13 +216,16 @@ def test_create_branch_ref_posts_head_ref(monkeypatch):
         def raise_for_status(self):
             return None
 
-    def _fake_post(url, headers, json):
+        def json(self):
+            return {}
+
+    def _fake_request(method, url, *, headers, timeout, json):
         captured["url"] = url
         captured["json"] = json
         return _Response()
 
     monkeypatch.setattr(github_io, "get_head_commit_sha", _fake_get_head)
-    monkeypatch.setattr(github_io.requests, "post", _fake_post)
+    monkeypatch.setattr(github_io.requests, "request", _fake_request)
     monkeypatch.setattr(
         github_io, "invalidate_snapshot_refs", lambda *_args, **_kwargs: None
     )
@@ -252,7 +256,10 @@ def test_create_tag_ref_invalidates_tag_cache(monkeypatch):
         def raise_for_status(self):
             return None
 
-    def _fake_post(url, headers, json):
+        def json(self):
+            return {}
+
+    def _fake_request(method, url, *, headers, timeout, json):
         captured["url"] = url
         captured["json"] = json
         return _Response()
@@ -264,7 +271,7 @@ def test_create_tag_ref_invalidates_tag_cache(monkeypatch):
             "branch": branch,
         }
 
-    monkeypatch.setattr(github_io.requests, "post", _fake_post)
+    monkeypatch.setattr(github_io.requests, "request", _fake_request)
     monkeypatch.setattr(github_io, "invalidate_snapshot_refs", _fake_invalidate)
 
     github_io.create_tag_ref(github_io.ONTOLOGY_REPO_NAME, "analysis_v0.1.0", "sha")

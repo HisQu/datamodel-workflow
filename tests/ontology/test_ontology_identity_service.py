@@ -6,6 +6,7 @@ import pytest
 from unittest.mock import Mock
 
 from datamodel_workflow.services import ontology_identity
+from datamodel_workflow.errors import ResourceNotFound
 
 
 @pytest.mark.asyncio
@@ -17,7 +18,7 @@ async def test_resolve_tag_ontology_identity_rejects_empty_ttl(monkeypatch):
     fetched = Mock(return_value=("   ", "a" * 40, "b" * 40))
     monkeypatch.setattr(ontology_identity, "_get_file_from_ref", fetched)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ResourceNotFound):
         await ontology_identity.resolve_tag_ontology_identity(
             ontology_version="1.2.3",
             branch_context=branch_context,

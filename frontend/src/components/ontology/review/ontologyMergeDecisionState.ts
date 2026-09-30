@@ -2,6 +2,7 @@ import {
   OntologyMergeDecisionPayload,
   OntologyMergeDecisionState,
   OntologyMergeFieldAction,
+  OntologyMergeTargetDocument,
   OntologyMergeReviewRow,
 } from "../../../types/ontologyMergeReview";
 
@@ -27,30 +28,38 @@ export function buildMergeFieldsForTarget(
 }
 
 export function buildInitialDecision(
-  row: OntologyMergeReviewRow
+  row: OntologyMergeReviewRow,
+  targetDocuments: OntologyMergeTargetDocument[] = []
 ): OntologyMergeDecisionState {
   const suggestedOperation =
     row.suggestion.operation === "review" ? "" : row.suggestion.operation;
   const targetIri =
     suggestedOperation === "merge" ? row.suggestion.target_iri || "" : "";
+  const targetDocument =
+    suggestedOperation === "add" ? targetDocuments[0]?.id || "" : "";
   return {
     operation: suggestedOperation,
     target_iri: targetIri,
+    target_document: targetDocument,
     fields: buildMergeFieldsForTarget(row, targetIri),
   };
 }
 
 export function buildInitialDecisionMap(
-  rows: OntologyMergeReviewRow[]
+  rows: OntologyMergeReviewRow[],
+  targetDocuments: OntologyMergeTargetDocument[] = []
 ): Record<string, OntologyMergeDecisionState> {
   return Object.fromEntries(
-    rows.map((row) => [row.source.iri, buildInitialDecision(row)])
+    rows.map((row) => [row.source.iri, buildInitialDecision(row, targetDocuments)])
   );
 }
 
 export function isDecisionComplete(decision: OntologyMergeDecisionState | undefined): boolean {
   if (!decision?.operation) {
     return false;
+  }
+  if (decision.operation === "add") {
+    return Boolean(decision.target_document);
   }
   if (decision.operation !== "merge") {
     return true;
@@ -87,10 +96,14 @@ export function buildDecisionPayloads(
         fields,
       };
     }
-    // on add or reject just send source and operation 
-    return {
+    // on add or reject just send source and operation; add may carry a target document
+    const payload: OntologyMergeDecisionPayload = {
       operation: decision.operation as "add" | "reject",
       source_iri: row.source.iri,
     };
+    if (decision.operation === "add" && decision.target_document) {
+      payload.target_document = decision.target_document;
+    }
+    return payload;
   });
 }

@@ -67,10 +67,17 @@ export interface OntologyMergeReviewRow {
   candidates: OntologyMergeCandidate[];
 }
 
+export interface OntologyMergeTargetDocument {
+  id: string;
+  label: string;
+  filename: string;
+}
+
 export interface OntologyMergeReviewData {
   regest_id: string;
   version: string;
   target_ontology_version: string;
+  target_documents: OntologyMergeTargetDocument[];
   explanation: string;
   prompts: { system: string; user: string };
   promptTokenReport?: Record<string, unknown>;
@@ -123,11 +130,13 @@ export interface OntologyMergeReviewData {
 // {
 //   operation: "add" | "merge" | "reject" | "",
 //   target_iri: string,
-//   fields: Record<predicateIri, "add" | "replace" | "reject">
+//   target_document?: string, // add only; merge updates all target documents containing the entity
+//   fields: Record<predicateIri, "add" | "replace" | "reject"> // merge only
 // }
 export interface OntologyMergeDecisionState {
   operation: OntologyMergeOperation | "";
   target_iri: string;
+  target_document?: string;
   fields: Record<string, OntologyMergeFieldAction>;
 }
 
@@ -135,6 +144,7 @@ export interface OntologyMergeDecisionPayload {
   operation: OntologyMergeOperation;
   source_iri: string;
   target_iri?: string;
+  target_document?: string;
   fields?: Record<string, OntologyMergeFieldAction>;
 }
 
@@ -173,6 +183,7 @@ export interface OntologyMergePrepareResponse {
   conflicts: OntologyMergeConflict[];
   decisions_path?: string;
   merged_ontology_ttl?: string;
+  merged_ontology_files?: Record<string, string>;
   merged_ontology_path?: string;
   edited_snippet_tbox?: string;
   edited_snippet_abox?: string;

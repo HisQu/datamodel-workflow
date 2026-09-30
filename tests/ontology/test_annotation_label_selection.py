@@ -1,0 +1,59 @@
+"""Label options and authored selections are separate ontology contracts."""
+
+import pytest
+
+from datamodel_workflow.annotation_labels import (
+    extract_annotation_label_options, resolve_annotation_label_selection,
+)
+from datamodel_workflow.errors import InvalidRequest
+
+
+def _documents():
+    prefix = (
+        '@prefix owl: <http://www.w3.org/2002/07/owl#> . '
+        '@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . '
+    )
+    return {
+        "one": prefix + '@prefix : <https://example.org/one#> . '
+            ':Person a owl:Class ; rdfs:label "Personne"@fr, "Person"@en-GB . '
+            ':Shared a owl:Class . :Fallback a owl:Class .',
+        "two": prefix + '@prefix : <https://example.org/two/> . '
+            ':Document a owl:Class ; rdfs:label "Document"@en . :Shared a owl:Class .',
+    }
+
+
+def test_options_preserve_document_iris_and_exclude_ambiguous_local_names():
+    assert extract_annotation_label_options(_documents()) == [
+        {"id": "Document", "label": "Document", "iri": "https://example.org/two/Document"},
+        {"id": "Fallback", "label": "Fallback", "iri": "https://example.org/one#Fallback"},
+        {"id": "Person", "label": "Person", "iri": "https://example.org/one#Person"},
+    ]
+    assert extract_annotation_label_options(list(_documents().values())) == extract_annotation_label_options(_documents())
+
+
+def test_authored_selection_preserves_order_and_deduplicates_without_selecting_all():
+    assert resolve_annotation_label_selection(_documents(), ["Person", "Document", "Person"]) == (
+        ["Person", "Document"], "Person\nDocument\n",
+    )
+
+
+def test_carry_forward_retains_only_authored_resolving_labels():
+    assert resolve_annotation_label_selection(
+        _documents(), None, existing_content="Person Shared Missing Document Person",
+    ) == (["Person", "Document"], "Person\nDocument\n")
+
+
+@pytest.mark.parametrize("selection", [[], ["Missing"], ["Shared"], [" Person"], [""], "Person"])
+def test_invalid_selection_is_intentional_rejection_with_positive_control(selection):
+    with pytest.raises(InvalidRequest) as failure:
+        resolve_annotation_label_selection(_documents(), selection)
+    assert failure.value.code == "invalid_request"
+    assert resolve_annotation_label_selection(_documents(), ["Person"])[0] == ["Person"]
+
+
+@pytest.mark.parametrize("existing", [None, "Missing Shared"])
+def test_absent_or_obsolete_policy_never_selects_all_options(existing):
+    with pytest.raises(InvalidRequest) as failure:
+        resolve_annotation_label_selection(_documents(), None, existing_content=existing)
+    assert failure.value.code == "invalid_request"
+    assert resolve_annotation_label_selection(_documents(), None, existing_content="Person")[0] == ["Person"]

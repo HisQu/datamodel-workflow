@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from datamodel_workflow import annotation_labels
 from datamodel_workflow import github_io
 from datamodel_workflow.auth import get_current_user
-from datamodel_workflow.github_errors import MovedReleaseTagError
+from datamodel_workflow.github_errors import GitHubFileNotFoundError, MovedReleaseTagError
 from datamodel_workflow.routes import github_annotation
 from datamodel_workflow.errors import IntegrityViolation
 
@@ -39,6 +39,7 @@ def test_label_source_reports_distinct_commit_and_blob(monkeypatch):
         ref_type="tag", ref_name="other_v1.2.3"
     )
     assert payload["labels"] == ["Person", "Ort", "Patrozinium"]
+    assert payload["content"] == "Person Ort\nPatrozinium"
     assert payload["source"] == {
         "repo": f"{github_io.REPO_OWNER}/{github_io.ONTOLOGY_REPO_NAME}",
         "path": annotation_labels.ANNOTATION_RELEVANT_LABELS_PATH,
@@ -130,6 +131,77 @@ def test_missing_versioned_label_file_does_not_fallback_to_main(monkeypatch):
     assert "other_v1.2.3" in response.json()["detail"]
     assert "no annotation label list" in response.json()["detail"]
     assert calls == [("tag", "other_v1.2.3")]
+
+
+def test_historical_label_display_reports_absence_without_using_current_policy(monkeypatch):
+    async def resolve(_branch):
+        return SimpleNamespace(branch_slug="other", github_branch="other")
+
+    calls = []
+
+    def fetch(*, ref_type, ref_name):
+        calls.append((ref_type, ref_name))
+        raise GitHubFileNotFoundError("No file at selected revision")
+
+    monkeypatch.setattr(github_annotation.branch_storage, "resolve_branch_context", resolve)
+    monkeypatch.setattr(github_annotation, "get_relevant_annotation_labels_from_github", fetch)
+    response = _client().get(
+        "/api/github_annotation/labels", params={"branch": "other", "ontology_version": "1.2.3"},
+    )
+    assert response.status_code == 200
+    assert response.json()["available"] is False
+    assert response.json()["labels"] == []
+    assert response.json()["source"]["ref"] == "other_v1.2.3"
+    assert "commit_sha" not in response.json()["source"]
+    assert calls == [("tag", "other_v1.2.3")]
+
+
+def test_historical_label_display_keeps_pinned_identity_and_rejects_mixed_refs(monkeypatch):
+    async def resolve(_branch):
+        return SimpleNamespace(branch_slug="other", github_branch="other")
+
+    calls = []
+
+    def fetch(*, ref_type, ref_name):
+        calls.append((ref_type, ref_name))
+        return {"labels": ["Person"], "content": "Person\n", "source": {
+            "commit_sha": "a" * 40, "blob_sha": "b" * 40,
+        }}
+
+    monkeypatch.setattr(github_annotation.branch_storage, "resolve_branch_context", resolve)
+    monkeypatch.setattr(github_annotation, "get_relevant_annotation_labels_from_github", fetch)
+    client = _client()
+    response = client.get(
+        "/api/github_annotation/labels", params={"branch": "other", "ontology_version": "1.2.3"},
+    )
+    assert response.status_code == 200
+    assert response.json()["available"] is True
+    assert response.json()["source"]["commit_sha"] == "a" * 40
+    assert response.json()["source"]["blob_sha"] == "b" * 40
+    assert client.get("/api/github_annotation/labels", params={
+        "ontology_version": "1.2.3", "version": "1.2.3",
+    }).status_code == 400
+    assert client.get("/api/github_annotation/labels", params={
+        "ontology_version": "1.2.3", "ref_type": "commit", "ref_name": "a" * 40,
+    }).status_code == 400
+    assert calls == [("tag", "other_v1.2.3")]
+
+
+@pytest.mark.parametrize("error,status,code", [
+    (github_annotation.branch_storage.BranchValidationError, 422, "invalid_request"),
+    (github_annotation.branch_storage.BranchNotFoundError, 404, "not_found"),
+])
+def test_historical_label_branch_errors_use_domain_contract(monkeypatch, error, status, code):
+    async def resolve(_branch):
+        raise error("private branch lookup")
+
+    monkeypatch.setattr(github_annotation.branch_storage, "resolve_branch_context", resolve)
+    response = _client().get("/api/github_annotation/labels", params={
+        "branch": "unavailable", "ontology_version": "1.2.3",
+    })
+    assert response.status_code == status
+    assert response.json()["detail"]["code"] == code
+    assert "private branch lookup" not in response.text
 
 
 def test_guideline_route_reports_commit_not_blob(monkeypatch):

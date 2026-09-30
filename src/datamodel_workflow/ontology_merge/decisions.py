@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 from typing import Any, Iterable
+import re
 from rdflib import Graph, URIRef
-from rdflib.namespace import RDF
+from rdflib.namespace import RDF, RDFS, SKOS, OWL, XSD
 from ontology_merging.matching import are_compatible_types
-from ontology_merging.model import EntityRecord, OntologyEntitySet
-from ontology_merging.ontology_io import extract_entities
+from ontology_merging.model import EntityRecord, OntologyEntitySet, OntologyDocument
+from ontology_merging.ontology_io import extract_document_entities, extract_entities
 from ontology_merging.operations import (
     AddEntityOperation,
     MergeEntityOperation,
@@ -17,6 +18,7 @@ from ontology_merging.operations import (
 )
 from ontology_merging.patch import PatchPlanner
 from .models import MergeReviewError, TargetOntologyContext
+from ..ontology_file_manifest import manifest_by_id
 
 NON_MERGE_FIELD_PREDICATES = {str(RDF.type)}
 
@@ -24,7 +26,7 @@ NON_MERGE_FIELD_PREDICATES = {str(RDF.type)}
 def parse_and_validate_decisions(
     *,
     decisions: Iterable[dict[str, Any]],
-    snippet_graph: Graph,
+    snippet_document: OntologyDocument,
     target_context: TargetOntologyContext,
 ) -> tuple[tuple[UserDecision, ...], list[dict[str, Any]]]:
     """
@@ -33,23 +35,25 @@ def parse_and_validate_decisions(
 
     Returns a tuple of parsed UserDecision objects and a list of normalized decision dicts for debugging.
     """
-    snippet_entities = extract_entities(snippet_graph)
+    snippet_graph = snippet_document.combined_graph
+    snippet_entities = extract_document_entities(snippet_document, operation_scope=target_context.operation_scope)
     source_by_iri = snippet_entities.by_iri()
-    expected_sources = _review_source_iris(snippet_graph)
-    target_by_iri = target_context.entities.by_iri()
+    expected_sources = {entity.iri for entity in _review_entities(snippet_graph, snippet_entities)}
+    target_by_iri = target_context.writable_entities().by_iri()
 
     decision_list = list(decisions)
     seen_sources: set[str] = set()
     parsed: list[UserDecision] = []
     normalized: list[dict[str, Any]] = []
     planner = PatchPlanner(
-        target_graph=target_context.graph,
-        snippet_graph=snippet_graph,
+        target_document=target_context.document,
+        snippet_document=snippet_document,
+        operation_scope=target_context.operation_scope,
     )
 
     for raw_decision in decision_list:
         decision_json: dict[str, Any]
-        source_iri = str(raw_decision.get("source_iri") or "").strip()
+        source_iri = _expand_identifier(raw_decision.get("source_iri"), snippet_graph, label="source_iri")
         # every labeled review entity has exactly one decision
         if source_iri in seen_sources:
             raise MergeReviewError(
@@ -63,8 +67,12 @@ def parse_and_validate_decisions(
         note = str(raw_decision.get("note") or "")
         # on add we only need source_iri and operation
         if operation_name == "add":
-            operation = AddEntityOperation(source_iri=source_iri)
-            decision_json = {"operation": "add", "source_iri": source_iri}
+            existing_owners = target_context.document.entity_definitions.get(source_iri, frozenset())
+            if not existing_owners <= set(target_context.writable_document_ids()):
+                raise MergeReviewError("ADD cannot redefine an entity from a read-only ontology document.")
+            target_document = _resolve_target_document_id(raw_decision.get("target_document"), target_context)
+            operation = AddEntityOperation(source_iri=source_iri, target_document=target_document)
+            decision_json = {"operation": "add", "source_iri": source_iri, "target_document": target_document}
 
         # same on reject
         elif operation_name == "reject":
@@ -75,6 +83,8 @@ def parse_and_validate_decisions(
         elif operation_name == "merge":
             operation, decision_json = _parse_merge_decision(
                 raw_decision, source_by_iri[source_iri], target_by_iri, planner,
+                target_context,
+                snippet_graph, target_context.graph,
             )
         else:
             raise MergeReviewError(
@@ -103,13 +113,19 @@ def _parse_merge_decision(
     source: EntityRecord,
     targets: dict[str, EntityRecord],
     planner: PatchPlanner,
+    target_context: TargetOntologyContext,
+    snippet_graph: Graph,
+    target_graph: Graph,
 ) -> tuple[MergeEntityOperation, dict[str, Any]]:
     """Validate the selected target and field actions for one merge operation."""
     source_iri = source.iri
-    target_iri = str(raw_decision.get("target_iri") or "").strip()
+    target_iri = _expand_identifier(raw_decision.get("target_iri"), target_graph, label="target_iri")
     target = targets.get(target_iri)
     if target is None:
         raise MergeReviewError(f"Unknown merge target IRI: {target_iri}")
+    owners = target_context.document.entity_definitions.get(target_iri, frozenset())
+    if not owners or not owners <= set(target_context.writable_document_ids()):
+        raise MergeReviewError("Merge target is defined in a read-only ontology document.")
     if not are_compatible_types(source.entity_type, target.entity_type):
         raise MergeReviewError(
             f"Incompatible merge entity types: {source.entity_type.value} -> "
@@ -124,7 +140,7 @@ def _parse_merge_decision(
         target_iri=target_iri,
     )
     field_actions = _parse_merge_field_decisions(
-        raw_fields,
+        {_expand_identifier(key, snippet_graph, label="field predicate"): action for key, action in raw_fields.items()},
         same_fields=comparison.same_fields,
         different_fields=comparison.different_fields,
     )
@@ -222,3 +238,90 @@ def _parse_merge_field_decisions(
     return tuple(
         sorted(decisions_by_predicate.values(), key=lambda item: item.predicate_iri)
     )
+
+
+def _expand_identifier(raw_value: Any, graph: Graph, *, label: str) -> str:
+    value = str(raw_value or "").strip()
+    if not value:
+        raise MergeReviewError(f"{label} must be a non-empty string.")
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", value) or value.startswith("urn:"):
+        return value
+    if ":" not in value:
+        return value
+    prefix, local_name = value.split(":", maxsplit=1)
+    namespace = _namespace_prefixes_from_graph(graph).get(prefix)
+    if namespace is None:
+        raise MergeReviewError(f"Unknown prefix {prefix!r} in {label}: {value}")
+    return namespace + local_name
+
+def _resolve_target_document_id(
+    raw_value: Any,
+    target_context: TargetOntologyContext,
+) -> str:
+    value = str(raw_value or target_context.default_document_id).strip()
+    if not value:
+        value = target_context.default_document_id
+    normalized_value = value.replace("\\", "/").strip("/")
+    document_ids = target_context.writable_document_ids()
+    aliases: dict[str, str] = {}
+    manifest = manifest_by_id()
+
+    def add_alias(alias: str, document_id: str) -> None:
+        normalized_alias = alias.replace("\\", "/").strip("/")
+        if normalized_alias:
+            aliases[normalized_alias] = document_id
+
+    for document_id in document_ids:
+        add_alias(document_id, document_id)
+        default_filename = (
+            document_id if document_id.endswith(".ttl") else f"{document_id}.ttl"
+        )
+        for alias in (
+            default_filename,
+            f"data/{default_filename}",
+            f"files/raw/{default_filename}",
+            f"files/processed/{default_filename}",
+        ):
+            add_alias(alias, document_id)
+
+        entry = manifest.get(document_id)
+        if entry is not None:
+            for alias in (
+                entry.filename,
+                entry.raw_path,
+                entry.processed_path,
+                f"data/{entry.filename}",
+            ):
+                add_alias(alias, document_id)
+
+    if normalized_value in aliases:
+        return aliases[normalized_value]
+
+    suffix_matches = {
+        document_id
+        for alias, document_id in aliases.items()
+        if normalized_value.endswith(f"/{alias}")
+    }
+    if len(suffix_matches) == 1:
+        return suffix_matches.pop()
+
+    raise MergeReviewError(f"Unknown add target document: {value}")
+
+
+def _namespace_prefixes_from_graph(base_graph: Graph | None) -> dict[str, str]:
+    prefixes: dict[str, str] = {
+        "": "https://hisqu.de/rgo#",
+        "rgo": "https://hisqu.de/rgo#",
+        "fco": "https://hisqu.de/fco#",
+        "obo": "http://purl.obolibrary.org/obo/",
+        "owl": str(OWL),
+        "rdf": str(RDF),
+        "rdfs": str(RDFS),
+        "skos": str(SKOS),
+        "xsd": str(XSD),
+    }
+    if base_graph is None:
+        return prefixes
+    for prefix, namespace in base_graph.namespace_manager.namespaces():
+        prefixes[str(prefix or "")] = str(namespace)
+    return prefixes

@@ -203,7 +203,7 @@ numpy==2.5.1
     # via
     #   -c .local/test-constraints.txt
     #   pandas
-ontology-merging @ git+https://github.com/HisQu/ontology-merging.git@d9893887a11f269b5c4b7e323c2e5fad98ba5661
+ontology-merging @ git+https://github.com/HisQu/ontology-merging.git@130ca9bf26565f30344ff844e1ff48052997a8fe
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in
@@ -379,7 +379,7 @@ resend==2.33.0
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in
-rg-ontology-processor @ git+https://github.com/HisQu/Ontology-Development.git@f81074ae75815e36cf5f51fe2431e7eb994f7cad
+rg-ontology-processor @ git+https://github.com/HisQu/Ontology-Development.git@bac6f18d6541c2a958fb75dcd046f9e3daa284d0
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in

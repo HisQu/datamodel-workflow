@@ -2,6 +2,9 @@
 from datamodel_workflow.api_models import OntologyReviewResponse
 from datamodel_workflow.api_models import OntologyBranchCreateRequest
 from datamodel_workflow.api_models import OntologyUploadRequest
+from datamodel_workflow.api_models import OntologyMergeDecision, OntologyMergePublishRequest
+import pytest
+from pydantic import ValidationError
 from datamodel_workflow.ontology_refs import build_ontology_ref, ttl_sha256
 from datamodel_workflow.routes.ontology_review import (
     _build_generated_data_from_ontology_entry,
@@ -13,24 +16,55 @@ import datamodel_workflow.routes.ontology_review as ontology_routes
 def test_ontology_upload_request_uses_identity_as_write_target():
     request = OntologyUploadRequest(
         ontology_identity={"branch": "feature_foo", "version": "2.0.0"},
-        ttl_content="ttl",
+        ontology_files=[{"id": "rgo_core", "ttl_content": "ttl"}],
+        annotation_labels=["Person"],
         changelog_entry="Release",
     )
 
     assert request.branch == "feature_foo"
     assert request.version == "2.0.0"
+    assert request.annotation_labels == ["Person"]
 
 
 
 def test_legacy_branch_create_request_keeps_canonical_default_version():
     request = OntologyBranchCreateRequest(
         branch_slug="feature_foo",
-        ttl_content="ttl",
+        ontology_files=[{"id": "rgo_core", "ttl_content": "ttl"}],
         changelog_entry="Initial branch",
     )
 
     assert request.ontology_identity.branch == "feature_foo"
     assert request.ontology_identity.version == "0.1.0"
+    assert request.annotation_labels is None
+
+
+@pytest.mark.parametrize("operation", ["merge", "reject"])
+def test_merge_document_choice_belongs_only_to_add_decisions(operation):
+    with pytest.raises(ValidationError) as failure:
+        OntologyMergeDecision(
+            operation=operation, source_iri="https://example.org/Source",
+            target_iri="https://example.org/Target" if operation == "merge" else None,
+            target_document="data/rgo_core.ttl",
+        )
+    assert failure.value.errors()[0]["type"] == "value_error"
+    assert OntologyMergeDecision(
+        operation="add", source_iri="https://example.org/Source", target_document="data/rgo_core.ttl",
+    ).target_document == "data/rgo_core.ttl"
+
+
+def test_merge_publish_separates_source_version_from_target_release_and_file_set():
+    request = OntologyMergePublishRequest(
+        regest_id="r1", version="1.5.8", branch="feature_foo",
+        ontology_identity={"branch": "feature_foo", "version": "1.5.9"},
+        ontology_files=[{"id": "rgo_core", "ttl_content": "ttl"}],
+        annotation_labels=["Person"], changelog_entry="Merge review", tbox="", abox="",
+    )
+    assert request.version == "1.5.8"
+    assert request.ontology_identity.version == "1.5.9"
+    assert request.ontology_files[0].id == "rgo_core"
+    assert request.annotation_labels == ["Person"]
+    assert request.ttl_content is None
 
 
 def test_ttl_sha256_is_stable_for_exact_payload():

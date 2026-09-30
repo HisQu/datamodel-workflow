@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 from datamodel_workflow.auth import get_authorized_user, get_current_user
 from datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
 from datamodel_workflow.github_errors import MovedReleaseTagError
+from datamodel_workflow.ontology_file_manifest import generation_context_entry
 from datamodel_workflow.ontology_refs import ttl_sha256
 from datamodel_workflow.routes import ontology_reads as ontology_routes
 from datamodel_workflow.routes.ontology import create_ontology_router
@@ -119,9 +120,9 @@ def test_get_ontology_files_legacy_tag_route_uses_ref_payload(monkeypatch):
 
     def _fake_get_file_from_ref(repo_name, file_path, *, ref_type, ref_name):
         assert repo_name == ontology_routes.ONTOLOGY_REPO_NAME
-        assert ref_type == ("tag" if file_path == ONTOLOGY_TTL_RAW else "commit")
-        assert ref_name == ("feature_foo_v1.2.3" if file_path == ONTOLOGY_TTL_RAW else "a" * 40)
-        content = "RAW_TTL" if file_path == ONTOLOGY_TTL_RAW else "PROCESSED_TTL"
+        assert ref_type == ("tag" if file_path == generation_context_entry().raw_path else "commit")
+        assert ref_name == ("feature_foo_v1.2.3" if file_path == generation_context_entry().raw_path else "a" * 40)
+        content = "RAW_TTL" if file_path == generation_context_entry().raw_path else "PROCESSED_TTL"
         return content, "a" * 40, f"blob-{file_path}"
 
     monkeypatch.setattr(
@@ -152,7 +153,7 @@ def test_get_ontology_files_legacy_tag_route_uses_ref_payload(monkeypatch):
     assert payload["base_ref_name"] == "feature_foo"
     assert payload["changelog_entry"] == "changes for feature_foo_v1.2.3"
     assert payload["files"]["ttl_processed"]["blob_sha"] == (
-        f"blob-{ONTOLOGY_TTL_PROCESSED}"
+        f"blob-{generation_context_entry().processed_path}"
     )
     assert payload["ontology_ref"]["ref_name"] == "feature_foo_v1.2.3"
     assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256("PROCESSED_TTL")

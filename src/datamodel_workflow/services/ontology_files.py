@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import logging
 from typing import Any, Protocol
+from dataclasses import dataclass
 
-from requests import RequestException
+from requests import RequestException, HTTPError
 
-from ..github_errors import MovedReleaseTagError
+from ..errors import IntegrityViolation, ResourceNotFound
+from ..ontology_file_manifest import OntologyFileManifestEntry, ontology_file_manifest
+from ..github_errors import MovedReleaseTagError, GitHubFileNotFoundError
 from ..ontology_refs import build_ontology_ref, ttl_sha256
 from ..content_hash import utf8_sha256
 from ..application_settings import ApplicationSettings
@@ -130,3 +133,50 @@ def build_ontology_files_response(
         "files": files,
         "ontology_ref": ontology_ref,
     }
+
+
+@dataclass(frozen=True, slots=True)
+class OntologyModuleFiles:
+    entry: OntologyFileManifestEntry
+    processed_ttl: str
+    raw_ttl: str | None
+    commit_sha: str
+    blob_sha: str | None
+
+
+def read_manifest_modules(
+    *, repository: str, selector: DatamodelSelector, fetch_file: SourceFileReader,
+    include_raw: bool = False,
+) -> tuple[OntologyModuleFiles, ...]:
+    """Read the retained RG manifest once at one immutable repository commit."""
+    pinned_commit = selector.ref_name if selector.ref_type == "commit" else None
+    modules: list[OntologyModuleFiles] = []
+    for entry in ontology_file_manifest():
+        try:
+            processed, commit, blob = fetch_file(
+                repository, entry.processed_path,
+                ref_type="commit" if pinned_commit else selector.ref_type,
+                ref_name=pinned_commit or selector.ref_name,
+            )
+            if not commit or (pinned_commit and commit != pinned_commit):
+                raise IntegrityViolation("Ontology modules must resolve to one commit.")
+            pinned_commit = commit
+            raw = None
+            if include_raw:
+                raw, raw_commit, _ = fetch_file(
+                    repository, entry.raw_path, ref_type="commit", ref_name=commit,
+                )
+                if raw_commit != commit:
+                    raise IntegrityViolation("Ontology modules must resolve to one commit.")
+        except MovedReleaseTagError:
+            raise
+        except GitHubFileNotFoundError:
+            raise ResourceNotFound(f"Ontology file {entry.filename} is unavailable.") from None
+        except HTTPError as error:
+            if error.response is not None and error.response.status_code == 404:
+                raise ResourceNotFound(f"Ontology file {entry.filename} is unavailable.") from None
+            raise
+        if not processed.strip():
+            raise ResourceNotFound(f"Processed ontology file {entry.filename} is empty.")
+        modules.append(OntologyModuleFiles(entry, processed, raw, commit, blob))
+    return tuple(modules)

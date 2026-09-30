@@ -54,6 +54,7 @@ const params = {
   displayModeFromUrl: null,
   entityTypeFromUrl: null,
   selectedEntityIriFromUrl: null,
+  fileIdFromUrl: null,
   onViewerParamsChange: jest.fn(),
 };
 

@@ -10,19 +10,58 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from ..auth import get_current_user
 from .. import branch_storage
 from ..annotation_labels import get_relevant_annotation_labels_from_github
-from ..github_errors import MovedReleaseTagError
+from ..errors import InvalidRequest, ResourceNotFound
+from ..github_errors import GitHubFileNotFoundError, MovedReleaseTagError
 from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
     ONTOLOGY_REPO_NAME,
+    REPO_OWNER,
     _get_file_from_ref,
     _get_github_tags,
     build_scoped_tag_name,
     get_changelog_entry_for_tag,
 )
 from ..i18n import tr as _tr
+from ..ontology_defaults import ANNOTATION_RELEVANT_LABELS_PATH
 from .error_contracts import domain_errors
 
 logger = logging.getLogger(__name__)
+
+
+async def _selected_label_ref(
+    branch: str, version: str | None,
+    ref_type: Literal["branch", "tag", "commit"] | None,
+    ref_name: str | None,
+) -> tuple[Literal["branch", "tag", "commit"], str]:
+    if ref_type is not None or ref_name is not None:
+        if version is not None or ref_type is None or not ref_name:
+            raise HTTPException(400, detail="Supply either a guideline version or a complete explicit ref.")
+        return ref_type, ref_name
+    if version is None and branch == branch_storage.MAIN_BRANCH:
+        return "branch", branch
+    try:
+        context = await branch_storage.resolve_branch_context(branch)
+    except branch_storage.BranchValidationError:
+        raise InvalidRequest("Select a valid ontology branch.") from None
+    except branch_storage.BranchNotFoundError:
+        raise ResourceNotFound("Ontology branch was not found.") from None
+    if version is None:
+        return "branch", context.github_branch
+    try:
+        return "tag", build_scoped_tag_name(context.branch_slug, version)
+    except ValueError:
+        raise HTTPException(400, detail={"code": "invalid_release_ref",
+            "message": "Select a valid release version for this branch."}) from None
+
+
+def _unavailable_label_payload(ref_name: str) -> dict[str, object]:
+    return {
+        "success": True, "available": False, "labels": [], "version": ref_name,
+        "source": {
+            "repo": f"{REPO_OWNER}/{ONTOLOGY_REPO_NAME}",
+            "path": ANNOTATION_RELEVANT_LABELS_PATH, "ref": ref_name, "ref_type": "tag",
+        },
+    }
 
 
 def create_github_annotation_router() -> APIRouter:
@@ -33,54 +72,38 @@ def create_github_annotation_router() -> APIRouter:
         request: Request,
         branch: str = branch_storage.MAIN_BRANCH,
         version: str | None = None,
+        ontology_version: str | None = None,
         ref_type: Literal["branch", "tag", "commit"] | None = None,
         ref_name: str | None = None,
         current_user: object = Depends(get_current_user),
     ) -> dict[str, object]:
-        """Get annotation labels used by the annotation editor."""
+        """Read the authored label selection at the requested source revision."""
         label_ref_name = branch
         with domain_errors():
             try:
-                if ref_type is not None or ref_name is not None:
-                    if version is not None or ref_type is None or not ref_name:
-                        raise HTTPException(
-                            status_code=400,
-                            detail="Supply either a guideline version or a complete explicit ref.",
-                        )
-                    label_ref_name = ref_name
-                    label_payload = await asyncio.to_thread(
-                        get_relevant_annotation_labels_from_github,
-                        ref_type=ref_type, ref_name=ref_name,
-                    )
-                elif version is None and branch == branch_storage.MAIN_BRANCH:
-                    label_payload = await asyncio.to_thread(
-                        get_relevant_annotation_labels_from_github
-                    )
-                else:
-                    branch_context = await branch_storage.resolve_branch_context(branch)
-                    if version is None:
-                        selected_ref_type: Literal["branch", "tag"] = "branch"
-                        selected_ref_name = branch_context.github_branch
-                    else:
-                        selected_ref_type = "tag"
-                        try:
-                            selected_ref_name = build_scoped_tag_name(branch_context.branch_slug, version)
-                        except ValueError:
-                            raise HTTPException(400, detail={"code": "invalid_release_ref",
-                                "message": "Select a valid release version for this branch."}) from None
-                    label_ref_name = selected_ref_name
-                    label_payload = await asyncio.to_thread(
-                        get_relevant_annotation_labels_from_github,
-                        ref_type=selected_ref_type, ref_name=selected_ref_name,
-                    )
+                if version is not None and ontology_version is not None:
+                    raise HTTPException(400, detail="Supply a single annotation label version.")
+                selected_ref_type, label_ref_name = await _selected_label_ref(
+                    branch, version if version is not None else ontology_version, ref_type, ref_name,
+                )
+                label_payload = await asyncio.to_thread(
+                    get_relevant_annotation_labels_from_github,
+                    ref_type=selected_ref_type, ref_name=label_ref_name,
+                )
                 return {
                     "success": True,
+                    "available": True,
                     **label_payload,
                 }
             except MovedReleaseTagError:
                 raise HTTPException(409, detail="Release tag moved; select its recorded commit.") from None
             except requests.RequestException as exc:
-                if isinstance(exc, requests.HTTPError) and exc.response is not None and exc.response.status_code == 404:
+                missing = isinstance(exc, GitHubFileNotFoundError) or (
+                    isinstance(exc, requests.HTTPError) and exc.response is not None and exc.response.status_code == 404
+                )
+                if missing and ontology_version is not None:
+                    return _unavailable_label_payload(label_ref_name)
+                if missing:
                     raise HTTPException(
                         status_code=404,
                         detail=_tr(

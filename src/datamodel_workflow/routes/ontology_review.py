@@ -11,6 +11,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from MongoDBAPI.annotated import get_collection
 
 from .. import branch_storage
+from ..errors import InvalidRequest
+from MongoDBAPI.ontologies import OntologyCreate
 from ..api_models import (
     OntologyAcceptRequest,
     OntologyRejectRequest,
@@ -143,9 +145,12 @@ async def _persist_ontology_updates(
     regest_id: str,
     lookup_version: str,
     updates: dict[str, Any],
-    result_version: str | None = None,
 ) -> Any | None:
-    """Write ontology fields and load the resulting version for the caller."""
+    """Persist ontology updates and verify the expected field values."""
+    if "version" in updates:
+        raise InvalidRequest(
+            "Ontology versions are immutable; insert a new ontology document instead."
+        )
     persisted_updates = dict(updates)
     updated = await branch_storage.update_ontology(
         branch_context,
@@ -156,9 +161,7 @@ async def _persist_ontology_updates(
     if not updated:
         return None
 
-    verification_version = result_version or str(
-        persisted_updates.get("version") or lookup_version
-    )
+    verification_version = lookup_version
     persisted = await branch_storage.get_ontology_by_id_and_version(
         branch_context, regest_id, verification_version
     )
@@ -173,161 +176,219 @@ async def _persist_ontology_updates(
     return persisted
 
 
-def create_ontology_review_router() -> APIRouter:
-    router = APIRouter()
+async def review_ontology(
+    request: OntologyReviewRequest,
+    http_request: Request,
+    current_user: dict[str, Any] = Depends(get_authorized_user),
+) -> OntologyReviewResponse:
+    """Fetch generated ontology for review before accepting/rejecting."""
+    try:
+        branch_context = await branch_storage.resolve_branch_context(request.branch)
+        # Fetch the ontology from database
+        ontology_entry = await branch_storage.get_ontology_by_id_and_version(
+            branch_context, request.regest_id, request.version
+        )
 
-    @router.post("/api/ontology/review", response_model=OntologyReviewResponse)
-    async def review_ontology(
-        request: OntologyReviewRequest,
-        http_request: Request,
-        current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> OntologyReviewResponse:
-        """Fetch generated ontology for review before accepting/rejecting."""
-        try:
-            branch_context = await branch_storage.resolve_branch_context(request.branch)
-            # Fetch the ontology from database
-            ontology_entry = await branch_storage.get_ontology_by_id_and_version(
-                branch_context, request.regest_id, request.version
-            )
-
-            if not ontology_entry:
-                raise HTTPException(
-                    status_code=404,
-                    detail=_tr(
-                        http_request,
-                        "ontology.not_found_for_version",
-                        regest_id=request.regest_id,
-                        version=request.version,
-                    ),
-                )
-
-            generated_payload = _build_generated_data_from_ontology_entry(
-                ontology_entry
-            )
-
-            # Return shared contract shape used by progress terminal payload.
-            return OntologyReviewResponse(success=True, data=generated_payload)
-
-        except HTTPException:
-            raise
-        except Exception:
-            with domain_errors():
-                raise
-
-    @router.post("/api/ontology/reject")
-    async def reject_ontology(
-        request: OntologyRejectRequest,
-        http_request: Request,
-        current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, bool | str]:
-        """Reject generated ontology (allowed for permission_level >= 1)."""
-        try:
-            return await _reject_ontology_impl(request, http_request)
-        except HTTPException:
-            raise
-        except Exception:
-            with domain_errors():
-                raise
-
-    @router.post("/api/ontology/delete")
-    async def delete_ontology(
-        request: OntologyRejectRequest,
-        http_request: Request,
-        current_user: dict[str, Any] = Depends(get_authorized_root_user),
-    ) -> dict[str, bool | str]:
-        """Delete ontology entry (allowed for root users only)."""
-        try:
-            return await _reject_ontology_impl(request, http_request)
-        except HTTPException:
-            raise
-        except Exception:
-            with domain_errors():
-                raise
-
-    @router.post("/api/ontology/accept")
-    async def accept_ontology(
-        request: OntologyAcceptRequest,
-        http_request: Request,
-        current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, object]:
-        """Accept and finalize the generated ontology by updating it with edited content."""
-        try:
-            branch_context = await branch_storage.resolve_branch_context(request.branch)
-            annotation_version = (request.annotation_version or "").strip()
-            annotation = None
-            if annotation_version:
-                annotation = (
-                    await branch_storage.get_annotated_regest_by_id_and_version(
-                        branch_context,
-                        request.regest_id,
-                        annotation_version,
-                    )
-                )
-                if not annotation:
-                    logger.warning(
-                        "Annotation not found for linking: %s v%s",
-                        request.regest_id,
-                        annotation_version,
-                    )
-
-            # Update ontology with final edited content
-            ontology_updates: dict[str, Any] = {
-                "explanation": request.explanation,
-                "tbox": request.tbox,
-                "abox": request.abox,
-                **clear_generation_placeholder_fields(),
-            }
-
-            if annotation:
-                ontology_updates["annotations"] = [
-                    {"annotations_collection_id": annotation.mongo_id}
-                ]
-
-            success = await branch_storage.update_ontology(
-                branch_context, request.regest_id, request.version, ontology_updates
-            )
-
-            if not success:
-                raise HTTPException(
-                    status_code=400,
-                    detail=_tr(
-                        http_request,
-                        "ontology.failed_update_for_version",
-                        regest_id=request.regest_id,
-                        version=request.version,
-                    ),
-                )
-
-            # Create bidirectional link in annotation entry
-            if annotation:
-                ontology_entry = await branch_storage.get_ontology_by_id_and_version(
-                    branch_context, request.regest_id, request.version
-                )
-                if ontology_entry:
-                    annotation_updates = {
-                        "ontology": {"ontology_collection_id": ontology_entry.mongo_id}
-                    }
-                    await branch_storage.update_annotated_regest(
-                        branch_context,
-                        request.regest_id,
-                        annotation_version,
-                        annotation_updates,
-                    )
-
-            return {
-                "success": True,
-                "message": _tr(
+        if not ontology_entry:
+            raise HTTPException(
+                status_code=404,
+                detail=_tr(
                     http_request,
-                    "ontology.accepted_saved",
+                    "ontology.not_found_for_version",
                     regest_id=request.regest_id,
                     version=request.version,
                 ),
-            }
+            )
 
-        except HTTPException:
+        generated_payload = _build_generated_data_from_ontology_entry(
+            ontology_entry
+        )
+
+        # Return shared contract shape used by progress terminal payload.
+        return OntologyReviewResponse(success=True, data=generated_payload)
+
+    except HTTPException:
+        raise
+    except Exception:
+        with domain_errors():
             raise
-        except Exception:
-            with domain_errors():
-                raise
 
+
+async def reject_ontology(
+    request: OntologyRejectRequest,
+    http_request: Request,
+    current_user: dict[str, Any] = Depends(get_authorized_user),
+) -> dict[str, bool | str]:
+    """Reject generated ontology (allowed for permission_level >= 1)."""
+    try:
+        return await _reject_ontology_impl(request, http_request)
+    except HTTPException:
+        raise
+    except Exception:
+        with domain_errors():
+            raise
+
+
+async def delete_ontology(
+    request: OntologyRejectRequest,
+    http_request: Request,
+    current_user: dict[str, Any] = Depends(get_authorized_root_user),
+) -> dict[str, bool | str]:
+    """Delete ontology entry (allowed for root users only)."""
+    try:
+        return await _reject_ontology_impl(request, http_request)
+    except HTTPException:
+        raise
+    except Exception:
+        with domain_errors():
+            raise
+
+
+async def accept_ontology(
+    request: OntologyAcceptRequest,
+    http_request: Request,
+    current_user: dict[str, Any] = Depends(get_authorized_user),
+) -> dict[str, object]:
+    """Accept and finalize the generated ontology by updating it with edited content."""
+    try:
+        branch_context = await branch_storage.resolve_branch_context(request.branch)
+        annotation_version = (request.annotation_version or "").strip()
+        annotation = None
+        if annotation_version:
+            annotation = (
+                await branch_storage.get_annotated_regest_by_id_and_version(
+                    branch_context,
+                    request.regest_id,
+                    annotation_version,
+                )
+            )
+            if not annotation:
+                logger.warning(
+                    "Annotation not found for linking: %s v%s",
+                    request.regest_id,
+                    annotation_version,
+                )
+
+        # Update ontology with final edited content
+        ontology_updates: dict[str, Any] = {
+            "explanation": request.explanation,
+            "tbox": request.tbox,
+            "abox": request.abox,
+            **clear_generation_placeholder_fields(),
+        }
+
+        if annotation:
+            ontology_updates["annotations"] = [
+                {"annotations_collection_id": annotation.mongo_id}
+            ]
+
+        success = await branch_storage.update_ontology(
+            branch_context, request.regest_id, request.version, ontology_updates
+        )
+
+        if not success:
+            raise HTTPException(
+                status_code=400,
+                detail=_tr(
+                    http_request,
+                    "ontology.failed_update_for_version",
+                    regest_id=request.regest_id,
+                    version=request.version,
+                ),
+            )
+
+        # Create bidirectional link in annotation entry
+        if annotation:
+            ontology_entry = await branch_storage.get_ontology_by_id_and_version(
+                branch_context, request.regest_id, request.version
+            )
+            if ontology_entry:
+                annotation_updates = {
+                    "ontology": {"ontology_collection_id": ontology_entry.mongo_id}
+                }
+                await branch_storage.update_annotated_regest(
+                    branch_context,
+                    request.regest_id,
+                    annotation_version,
+                    annotation_updates,
+                )
+
+        return {
+            "success": True,
+            "message": _tr(
+                http_request,
+                "ontology.accepted_saved",
+                regest_id=request.regest_id,
+                version=request.version,
+            ),
+        }
+
+    except HTTPException:
+        raise
+    except Exception:
+        with domain_errors():
+            raise
+
+
+
+def create_ontology_review_router() -> APIRouter:
+    router = APIRouter()
+    router.post("/api/ontology/review", response_model=OntologyReviewResponse)(review_ontology)
+    router.post("/api/ontology/reject")(reject_ontology)
+    router.post("/api/ontology/delete")(delete_ontology)
+    router.post("/api/ontology/accept")(accept_ontology)
     return router
+
+def _build_published_ontology_create(
+    *,
+    source_ontology: Any,
+    published_version: str,
+    tbox: str,
+    abox: str,
+    annotations: list[dict[str, Any]] | None = None,
+) -> OntologyCreate:
+    """Copy a generated snippet into an immutable, newly published version."""
+    payload = source_ontology.model_dump(
+        exclude={"mongo_id", "created_at"},
+        by_alias=False,
+    )
+    payload.update(
+        {
+            "version": published_version,
+            "ontology_name": (
+                f"Ontology for Regest {source_ontology.regest_id} v{published_version}"
+            ),
+            "tbox": tbox,
+            "abox": abox,
+            **clear_generation_placeholder_fields(),
+        }
+    )
+    if annotations is not None:
+        payload["annotations"] = annotations
+    return OntologyCreate.model_validate(payload)
+
+async def _create_published_ontology_version(
+    *,
+    branch_context: branch_storage.BranchContext,
+    source_ontology: Any,
+    published_version: str,
+    tbox: str,
+    abox: str,
+    annotations: list[dict[str, Any]] | None = None,
+) -> Any | None:
+    """Insert and verify a new ontology version without altering its source."""
+    ontology_data = _build_published_ontology_create(
+        source_ontology=source_ontology,
+        published_version=published_version,
+        tbox=tbox,
+        abox=abox,
+        annotations=annotations,
+    )
+    created_id = await branch_storage.add_ontology(branch_context, ontology_data)
+    if not created_id:
+        return None
+    return await branch_storage.get_ontology_by_id_and_version(
+        branch_context,
+        ontology_data.regest_id,
+        published_version,
+    )

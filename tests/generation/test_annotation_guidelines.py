@@ -137,3 +137,40 @@ def test_generate_annotation_guidelines_preserves_legacy_marked_labels():
     guidelines = generate_annotation_guidelines(ttl_content)
     assert "#### Label: Person" in guidelines
     assert "Class IRI:" not in guidelines
+
+
+@pytest.mark.parametrize("as_mapping", [True, False])
+def test_multifile_guidelines_preserve_selected_iri_and_authored_options(as_mapping):
+    prefix = "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
+    contents = {
+        "core": prefix + '@prefix : <https://example.org/core#> .\n'
+            ':Agent a owl:Class ; <https://example.org/definition> "Core agent."@en .',
+        "domain": prefix + '@prefix : <https://example.org/domain/> .\n'
+            ':Agent a owl:Class . :Document a owl:Class .',
+    }
+    guidelines = generate_annotation_guidelines(
+        contents if as_mapping else list(contents.values()),
+        "https://example.org/core#Agent https://example.org/domain/Document",
+        intro="Authored multi-file scope", outro="Authored decisions",
+        definition_predicates=("https://example.org/definition",),
+    )
+    assert "Class IRI:** `https://example.org/core#Agent`" in guidelines
+    assert "Class IRI:** `https://example.org/domain/Document`" in guidelines
+    assert "https://example.org/domain/Agent" not in guidelines
+    assert "Core agent." in guidelines
+    assert "Authored multi-file scope" in guidelines
+    assert "Authored decisions" in guidelines
+
+
+def test_multifile_default_selection_uses_only_explicit_annotation_markings():
+    contents = [
+        '@prefix : <http://hisqu.de/rg_ontology/ontology/> . '
+        '@prefix owl: <http://www.w3.org/2002/07/owl#> . '
+        ':Person a owl:Class ; :AnnotationLabel true .',
+        '@prefix : <http://hisqu.de/rg_ontology/ontology/> . '
+        '@prefix owl: <http://www.w3.org/2002/07/owl#> . '
+        ':Place a owl:Class .',
+    ]
+    guidelines = generate_annotation_guidelines(contents)
+    assert "#### Label: Person" in guidelines
+    assert "#### Label: Place" not in guidelines

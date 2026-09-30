@@ -83,27 +83,53 @@ def _patch_summary_to_json(patch_plan: Any) -> dict[str, Any]:
     Convenience function to generate a json-summary including changes,
     decisions and mappings for debugging
     """
+    staged_additions = patch_plan.all_staged_additions()
+    staged_removals = patch_plan.all_staged_removals()
     return {
         "applied_decision_count": patch_plan.applied_decision_count,
         "entity_mappings": dict(sorted(patch_plan.entity_mappings.items())),
         "added_entities": sorted(patch_plan.added_entities),
         "rejected_entities": sorted(patch_plan.rejected_entities),
-        "staged_additions_count": len(patch_plan.staged_additions),
-        "staged_removals_count": len(patch_plan.staged_removals),
+        "staged_additions_count": len(staged_additions),
+        "staged_removals_count": len(staged_removals),
         "staged_additions": [
             _plain_triple_to_json(triple)
             for triple in sorted(
-                patch_plan.staged_additions,
+                staged_additions,
                 key=lambda item: tuple(str(part) for part in item),
             )
         ],
         "staged_removals": [
             _plain_triple_to_json(triple)
             for triple in sorted(
-                patch_plan.staged_removals,
+                staged_removals,
                 key=lambda item: tuple(str(part) for part in item),
             )
         ],
+        "staged_additions_by_document": {
+            document_id: [
+                _plain_triple_to_json(triple)
+                for triple in sorted(
+                    triples,
+                    key=lambda item: tuple(str(part) for part in item),
+                )
+            ]
+            for document_id, triples in sorted(
+                patch_plan.staged_additions_by_document.items()
+            )
+        },
+        "staged_removals_by_document": {
+            document_id: [
+                _plain_triple_to_json(triple)
+                for triple in sorted(
+                    triples,
+                    key=lambda item: tuple(str(part) for part in item),
+                )
+            ]
+            for document_id, triples in sorted(
+                patch_plan.staged_removals_by_document.items()
+            )
+        },
     }
 
 

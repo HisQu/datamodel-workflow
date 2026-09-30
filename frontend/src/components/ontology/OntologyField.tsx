@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { IOntology } from "../../types/regestTypes";
 import { WorkflowDialogState } from "../../types/workflowTypes";
 import OntologyReviewDialog from "./OntologyReviewDialog";
@@ -7,12 +7,14 @@ import ActionBar from "../ui/ActionBar";
 import AppButton from "../ui/AppButton";
 import OntologyContentView from "./OntologyContentView";
 import StatusMessage from "../ui/StatusMessage";
+import AnnotationLabelViewerDialog from "./AnnotationLabelViewerDialog";
 
 interface OntologyFieldProps {
   ontology?: IOntology;
   generationPlaceholder?: boolean;
   regestId?: string;
   annotationVersion?: string;
+  currentOntologyVersion?: string;
   onCreateModelThread: () => void;
   onDataUpdate?: () => Promise<void>;
   dialogState?: WorkflowDialogState;
@@ -28,6 +30,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   generationPlaceholder = false,
   regestId,
   annotationVersion,
+  currentOntologyVersion = "",
   onCreateModelThread,
   onDataUpdate,
   dialogState = "none",
@@ -35,6 +38,7 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
   onDialogStateChange,
 }) => {
   const { t, i18n } = useTranslation();
+  const [labelViewerOpen, setLabelViewerOpen] = useState(false);
 
   const reviewDialogOpen = dialogState === "ontology-review" && Boolean(ontologyReviewVersionFromUrl);
 
@@ -69,6 +73,14 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
               {t("ontologyField.generate")}
             </AppButton>
           ) : null}
+          <AppButton
+            type="button"
+            onClick={() => setLabelViewerOpen(true)}
+            variant="secondary"
+            size="sm"
+          >
+            {t("annotationLabelViewer.button")}
+          </AppButton>
         </ActionBar>
       </div>
 
@@ -83,6 +95,12 @@ const OntologyField: React.FC<OntologyFieldProps> = ({
       {ontology && ontology.tbox && ontology.tbox.length > 1 ? (
         <OntologyContentView ontology={ontology} t={t} />
       ) : null}
+
+      <AnnotationLabelViewerDialog
+        isOpen={labelViewerOpen}
+        defaultOntologyVersion={ontology?.version || currentOntologyVersion}
+        onClose={() => setLabelViewerOpen(false)}
+      />
 
       <OntologyReviewDialog
         isOpen={reviewDialogOpen}

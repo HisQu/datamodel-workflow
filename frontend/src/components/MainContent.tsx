@@ -120,6 +120,11 @@ const MainContent: React.FC<MainContentProps> = ({
           regestId={originalRegestId}
           onCreateModelThread={() => onOpenThreads(originalRegestId, true, "datamodel")}
           annotationVersion={regesta.annotation_guideline_delta?.version}
+          currentOntologyVersion={
+            regesta.ontology?.version ||
+            regestId.match(/_ont_(.+?)_ann_/)?.[1] ||
+            ""
+          }
           onDataUpdate={onDataUpdate}
           dialogState={dialogState}
           ontologyReviewVersionFromUrl={ontologyReviewVersionFromUrl}

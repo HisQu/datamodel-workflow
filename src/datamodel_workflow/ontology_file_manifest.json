@@ -1,0 +1,52 @@
+{
+  "files": [
+    {
+      "id": "rgo_core",
+      "label": "RGO Core",
+      "filename": "rgo_core.ttl",
+      "raw_path": "files/raw/rgo_core.ttl",
+      "processed_path": "files/processed/rgo_core.ttl",
+      "generation_context": true
+    },
+    {
+      "id": "rgo_geo",
+      "label": "RGO Geography",
+      "filename": "rgo_geo.ttl",
+      "raw_path": "files/raw/rgo_geo.ttl",
+      "processed_path": "files/processed/rgo_geo.ttl",
+      "generation_context": false
+    },
+    {
+      "id": "rgo_events",
+      "label": "RGO Events",
+      "filename": "rgo_events.ttl",
+      "raw_path": "files/raw/rgo_events.ttl",
+      "processed_path": "files/processed/rgo_events.ttl",
+      "generation_context": false
+    },
+    {
+      "id": "rgo_bibliography",
+      "label": "RGO Bibliography",
+      "filename": "rgo_bibliography.ttl",
+      "raw_path": "files/raw/rgo_bibliography.ttl",
+      "processed_path": "files/processed/rgo_bibliography.ttl",
+      "generation_context": false
+    },
+    {
+      "id": "fco",
+      "label": "FCO",
+      "filename": "fco.ttl",
+      "raw_path": "files/raw/fco.ttl",
+      "processed_path": "files/processed/fco.ttl",
+      "generation_context": false
+    },
+    {
+      "id": "fco_extraction",
+      "label": "FCO Extraction",
+      "filename": "fco_extraction.ttl",
+      "raw_path": "files/raw/fco_extraction.ttl",
+      "processed_path": "files/processed/fco_extraction.ttl",
+      "generation_context": false
+    }
+  ]
+}

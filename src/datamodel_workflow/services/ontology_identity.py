@@ -3,8 +3,9 @@ from __future__ import annotations
 import asyncio
 
 from .. import branch_storage
+from ..errors import InvalidRequest, ResourceNotFound
+from ..ontology_file_manifest import generation_context_entry
 from ..github_io import (
-    ONTOLOGY_TTL_PROCESSED,
     ONTOLOGY_REPO_NAME,
     _get_file_from_ref,
     build_scoped_tag_name,
@@ -28,7 +29,7 @@ def build_tag_ontology_ref(
         ref_name=build_scoped_tag_name(branch_context.branch_slug, ontology_version),
         ttl_content=ttl_content,
         base_ref_name=branch_context.github_branch,
-        file_path=ONTOLOGY_TTL_PROCESSED,
+        file_path=generation_context_entry().processed_path,
         commit_sha=commit_sha,
     )
 
@@ -42,7 +43,7 @@ async def resolve_tag_ontology_identity(
 ) -> OntologyIdentity:
     if ontology_identity is None:
         if ontology_version is None:
-            raise ValueError("An ontology identity or ontology version is required.")
+            raise InvalidRequest("An ontology identity or ontology version is required.")
         ontology_identity = OntologyVersionIdentity(
             branch=branch
             or (branch_context.branch_slug if branch_context is not None else "main"),
@@ -52,21 +53,21 @@ async def resolve_tag_ontology_identity(
         branch is not None
         and branch_storage.normalize_branch_slug(branch) != ontology_identity.branch
     ):
-        raise ValueError("Branch conflicts with the supplied ontology identity.")
+        raise InvalidRequest("Branch conflicts with the supplied ontology identity.")
     if branch_context is None:
         branch_context = await branch_storage.resolve_branch_context(
             ontology_identity.branch
         )
     if branch_context.branch_slug != ontology_identity.branch:
-        raise ValueError(
+        raise InvalidRequest(
             "Branch context conflicts with the supplied ontology identity."
         )
     ttl_content, commit_sha, _ = await asyncio.to_thread(
-        _get_file_from_ref, ONTOLOGY_REPO_NAME, ONTOLOGY_TTL_PROCESSED,
+        _get_file_from_ref, ONTOLOGY_REPO_NAME, generation_context_entry().processed_path,
         ref_type="tag", ref_name=ontology_identity.tag_name,
     )
     if not ttl_content.strip():
-        raise ValueError(
+        raise ResourceNotFound(
             "Resolved ontology content is empty for "
             f"branch={ontology_identity.branch!r} "
             f"version={ontology_identity.version!r}."

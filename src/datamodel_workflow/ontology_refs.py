@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from typing import Literal, Optional
 
-from pydantic import BaseModel, field_validator, model_validator
+from .ontology_file_manifest import generation_context_entry
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from .content_hash import utf8_sha256
 from .ontology_defaults import (
     DEFAULT_ONTOLOGY_FAMILY_ID as DEFAULT_ONTOLOGY_FAMILY_ID,
-    ONTOLOGY_TTL_PROCESSED,
 )
 from .ontology_versions import (
     build_scoped_tag_name,
@@ -43,7 +43,7 @@ class OntologyRef(BaseModel):
     ref_name: str
     base_ref_name: Optional[str] = None
     commit_sha: Optional[str] = None
-    file_path: str = ONTOLOGY_TTL_PROCESSED
+    file_path: str = Field(default_factory=lambda: generation_context_entry().processed_path)
     ttl_sha256: Optional[str] = None
     ontology_family_id: str = DEFAULT_ONTOLOGY_FAMILY_ID
 
@@ -91,7 +91,7 @@ def build_ontology_ref(
     base_ref_name: Optional[str] = None,
     commit_sha: Optional[str] = None,
     repo_name: Optional[str] = None,
-    file_path: str = ONTOLOGY_TTL_PROCESSED,
+    file_path: str | None = None,
     ontology_family_id: str = DEFAULT_ONTOLOGY_FAMILY_ID,
 ) -> OntologyRef:
     if not repo_name:
@@ -109,7 +109,7 @@ def build_ontology_ref(
         ref_name=ref_name,
         base_ref_name=base_ref_name,
         commit_sha=commit_sha,
-        file_path=file_path,
+        file_path=file_path or generation_context_entry().processed_path,
         ttl_sha256=ttl_sha256(ttl_content),
         ontology_family_id=ontology_family_id,
     )

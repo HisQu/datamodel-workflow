@@ -38,6 +38,7 @@ Viewer navigation state is shareable through URL parameters:
 ```text
 view=ontology
 ontology_viewer_version=v1.2.0
+ontology_file=rgo_geo
 ontology_display=structured|raw
 ontology_entity_type=classes|objectProperties|dataProperties|annotationProperties
 ontology_entity_iri=...

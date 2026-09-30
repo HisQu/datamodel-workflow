@@ -57,7 +57,7 @@ test.each([true, false])("TBox draft freezes during save and can resume after a 
   const data: OntologyMergeReviewData = {
     regest_id: "10300001", version: "1.0.0", target_ontology_version: "1.0.0",
     explanation: "", prompts: { system: "", user: "" }, tbox: "Stored TBox", abox: "",
-    rows: [], review_entity_count: 0, broad_snippet_entity_count: 0,
+    rows: [], target_documents: [], review_entity_count: 0, broad_snippet_entity_count: 0,
     snippet_viewer_model: withModel ? model : undefined,
   };
   const render = (editing: boolean, saving: boolean) => act(() => root.render(

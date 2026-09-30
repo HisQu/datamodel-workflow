@@ -26,7 +26,7 @@ interface UseGithubTagsResult {
   tags: GitHubTag[];
   loading: boolean;
   error: string | null;
-  reload: () => Promise<void>;
+  reload: () => Promise<GitHubTag[] | null>;
 }
 
 export function normalizeTagVersion(tagName: string): string {
@@ -51,6 +51,7 @@ export function useGithubTags({
       );
       if (response?.success && Array.isArray(response.tags)) {
         setTags(response.tags);
+        return response.tags;
       } else {
         setError(response?.message || "Failed to load tags.");
       }
@@ -59,6 +60,7 @@ export function useGithubTags({
     } finally {
       setLoading(false);
     }
+    return null;
   }, [api, branch, kind]);
 
   return {

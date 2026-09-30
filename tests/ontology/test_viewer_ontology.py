@@ -3,10 +3,12 @@ from types import SimpleNamespace
 import pytest
 from rdflib import Graph
 
-from datamodel_workflow.github_io import ONTOLOGY_TTL_RAW
+from datamodel_workflow.ontology_file_manifest import ontology_file_manifest
 from datamodel_workflow.ontology_refs import ttl_sha256
 from datamodel_workflow.routes import ontology_reads as ontology_routes
-from datamodel_workflow.routes.ontology import create_ontology_router
+from datamodel_workflow.routes.ontology_reads import create_ontology_reads_router
+from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.services.ontology_files import OntologyModuleFiles
 from datamodel_workflow.services import ontology_viewer
 
 
@@ -220,15 +222,17 @@ def test_build_viewer_model_from_graph_matches_ttl_builder():
 
 
 def test_ontology_router_registers_viewer_endpoint():
-    from fastapi import FastAPI
+    router = create_ontology_reads_router(ApplicationSettings())
 
-    app = FastAPI()
-    app.include_router(create_ontology_router())
-    assert "get" in app.openapi()["paths"]["/api/github_ontology/viewer/{tag}"]
+    assert any(
+        getattr(route, "path", None) == "/api/github_ontology/viewer/{tag}"
+        and "GET" in getattr(route, "methods", set())
+        for route in router.routes
+    )
 
 
 @pytest.mark.asyncio
-async def test_build_ontology_viewer_response_returns_scoped_tag_model_and_raw_ttl(monkeypatch):
+async def test_build_ontology_viewer_response_returns_scoped_tag_file_models(monkeypatch):
     ontology_viewer.clear_viewer_cache()
 
     async def _fake_resolve_branch_context(branch):
@@ -239,9 +243,9 @@ async def test_build_ontology_viewer_response_returns_scoped_tag_model_and_raw_t
 
     def _fake_get_file_from_ref(repo_name, file_path, *, ref_type, ref_name):
         assert repo_name == ontology_routes.ONTOLOGY_REPO_NAME
-        assert ref_type == ("tag" if file_path == ONTOLOGY_TTL_RAW else "commit")
-        assert ref_name == ("feature_foo_v1.2.3" if file_path == ONTOLOGY_TTL_RAW else "a" * 40)
-        content = "RAW_TTL" if file_path == ONTOLOGY_TTL_RAW else processed_ttl
+        assert ref_type == ("tag" if file_path == ontology_file_manifest()[0].processed_path else "commit")
+        assert ref_name == ("feature_foo_v1.2.3" if ref_type == "tag" else "a" * 40)
+        content = "RAW_TTL" if "/raw/" in file_path else processed_ttl
         return content, "a" * 40, f"blob-{file_path}"
 
     monkeypatch.setattr(
@@ -262,18 +266,25 @@ async def test_build_ontology_viewer_response_returns_scoped_tag_model_and_raw_t
 
     assert payload["success"] is True
     assert payload["version"] == "feature_foo_v1.2.3"
-    assert payload["raw_ttl"] == processed_ttl
-    assert payload["model"]["source"] == {
+    assert [file["id"] for file in payload["files"]] == [
+        entry.id for entry in ontology_file_manifest()
+    ]
+    first_file = payload["files"][0]
+    assert first_file["raw_ttl"] == "RAW_TTL"
+    assert first_file["model"]["source"] == {
         "branch": "feature_foo",
-        "version": "feature_foo_v1.2.3",
+        "version": "feature_foo_v1.2.3:rgo_core",
         "ttlSha256": ttl_sha256(processed_ttl),
         "classification": "explicit_normalized",
         "warnings": [],
     }
     assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256(processed_ttl)
+    assert payload["ontology_ref"]["file_path"] == "files/processed/rgo_core.ttl"
     assert "http://example.org/Person" in _entities_by_iri(
-        payload["model"], "classes"
+        first_file["model"], "classes"
     )
+
+
 
 
 @pytest.mark.asyncio
@@ -289,15 +300,74 @@ async def test_viewer_fetch_and_graph_build_run_off_event_loop(monkeypatch):
 
     def files(**kwargs):
         off_loop()
-        return {"files": {"ttl_processed": {"content": "<urn:a> <urn:b> <urn:c> ."}},
-                "ontology_ref": None}
+        return tuple(OntologyModuleFiles(entry, "<urn:a> <urn:b> <urn:c> .", "RAW", "a" * 40, "blob") for entry in ontology_file_manifest())
 
     def model(**kwargs):
         off_loop()
         return {"source": {"warnings": []}}
 
     monkeypatch.setattr(ontology_routes.branch_storage, "resolve_branch_context", branch_context)
-    monkeypatch.setattr(ontology_routes, "_build_ontology_files_response", files)
+    monkeypatch.setattr(ontology_routes, "read_manifest_modules", files)
     monkeypatch.setattr(ontology_routes.ontology_viewer, "build_ontology_viewer_model", model)
     result = await ontology_routes._build_ontology_viewer_response(tag="v1.2.3", branch="main")
-    assert result["model"] == {"source": {"warnings": []}}
+    assert result["files"][0]["model"] == {"source": {"warnings": []}}
+
+
+def test_manifest_reader_pins_all_modules_and_raw_files_to_one_commit():
+    from datamodel_workflow.services.ontology_files import read_manifest_modules
+    from datamodel_workflow.projects.context import DatamodelSelector
+    observed = []
+    def fetch(repo, path, *, ref_type, ref_name):
+        observed.append((path, ref_type, ref_name))
+        return "<urn:a> <urn:b> <urn:c> .", "a" * 40, "blob"
+    modules = read_manifest_modules(repository="Ontology-Development",
+        selector=DatamodelSelector(ref_type="tag", ref_name="feature_v1.0.0"), fetch_file=fetch, include_raw=True)
+    entries = ontology_file_manifest()
+    assert [module.entry.id for module in modules] == [entry.id for entry in entries]
+    assert observed[0] == (entries[0].processed_path, "tag", "feature_v1.0.0")
+    assert observed[1:] == [(path, "commit", "a" * 40) for entry in entries for path in (entry.processed_path, entry.raw_path)][1:]
+    assert {module.commit_sha for module in modules} == {"a" * 40}
+
+
+@pytest.mark.parametrize("failure", ["missing", "empty", "different_commit"])
+def test_manifest_reader_rejects_incomplete_or_mixed_release(failure):
+    from datamodel_workflow.github_errors import GitHubFileNotFoundError
+    from datamodel_workflow.errors import IntegrityViolation, ResourceNotFound
+    from datamodel_workflow.services.ontology_files import read_manifest_modules
+    from datamodel_workflow.projects.context import DatamodelSelector
+    entries = ontology_file_manifest()
+    def fetch(repo, path, *, ref_type, ref_name):
+        if path == entries[1].processed_path:
+            if failure == "missing":
+                raise GitHubFileNotFoundError("missing")
+            if failure == "empty":
+                return " ", "a" * 40, "blob"
+            return "TTL", "b" * 40, "blob"
+        return "TTL", "a" * 40, "blob"
+    with pytest.raises(IntegrityViolation if failure == "different_commit" else ResourceNotFound):
+        read_manifest_modules(repository="Ontology-Development", selector=DatamodelSelector(ref_type="tag", ref_name="main_v1.0.0"), fetch_file=fetch)
+
+
+def test_viewer_keeps_obo_definitions_for_module_entities():
+    model = ontology_viewer.build_ontology_viewer_model(ttl_content=PREFIXES +
+        ':Person a owl:Class ; <http://purl.obolibrary.org/obo/IAO_0000115> "An OBO definition"@en .',
+        branch="main", version="main_v1.0.0:fco")
+    person = _entities_by_iri(model, "classes")["http://example.org/Person"]
+    assert person["definition"] == [{"value": "An OBO definition", "language": "en"}]
+
+
+@pytest.mark.parametrize("status", [None, 502])
+def test_manifest_reader_preserves_transport_failure(status):
+    from requests import HTTPError, Timeout, Response
+    from datamodel_workflow.services.ontology_files import read_manifest_modules
+    from datamodel_workflow.projects.context import DatamodelSelector
+    error = Timeout("source timed out")
+    if status is not None:
+        response = Response()
+        response.status_code = status
+        error = HTTPError(response=response)
+    def fetch(*args, **kwargs):
+        raise error
+    with pytest.raises(type(error)) as caught:
+        read_manifest_modules(repository="Ontology-Development", selector=DatamodelSelector(ref_type="tag", ref_name="main_v1.0.0"), fetch_file=fetch)
+    assert caught.value is error

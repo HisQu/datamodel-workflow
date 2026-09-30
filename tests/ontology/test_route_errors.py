@@ -28,7 +28,7 @@ def test_unexpected_ontology_fault_uses_safe_correlated_error(monkeypatch, caplo
         monkeypatch.setattr(ontology_publication, "_upload_ontology_files_to_github", broken)
         app.include_router(ontology_publication.create_ontology_publication_router(ApplicationSettings()))
         path = "/api/github_ontology/upload"
-        payload = {"version": "1.0.0", "ttl_content": "", "changelog_entry": "test"}
+        payload = {"version": "1.0.0", "ontology_files": [], "changelog_entry": "test"}
     with TestClient(app) as client:
         response = client.post(path, json=payload)
     assert response.status_code == 500
@@ -87,7 +87,7 @@ def test_branch_creation_preserves_502_only_for_upstream_failure(monkeypatch, ca
     app.include_router(ontology_branches.create_ontology_branches_router(ApplicationSettings()))
     with TestClient(app) as client:
         response = client.post("/api/github_ontology/branches", json={
-            "branch_slug": "proposal", "version": "1.0.0", "ttl_content": "",
+            "branch_slug": "proposal", "version": "1.0.0", "ontology_files": [],
             "changelog_entry": "Create branch.",
         })
     assert response.status_code == (502 if upstream else 500)
