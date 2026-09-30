@@ -40,19 +40,19 @@ deliveries, chiefly D2/D4/D6; they do not create another workpackage series.
 - [x] **Q13/S4:** one current status page and an ordered review guide with receipts and line accounting in [PR183](https://github.com/HisQu/datamodel-workflow/pull/183).
 - [x] **P1/S1 tooling:** evaluation verifies the recorded workflow identity and frozen steps, including the source pin, rather than parsing the current recipe.
 
-Latest software checks pass: 1,383 offline tests, 28 focused disposable-Mongo tests
-and 431 frontend tests. The Mongo cohort covers independent plan correction/reuse,
-complete private annotation reuse and existing saved-result/modelling paths.
-The earlier complete Mongo run at `f02902c` passed 317 tests; the unchanged
-Fuseki/SHACL and local-client slices retain their two- and 19-test receipts. Strict
-Windows/Linux types cover all 263 application/script files; lint, the ratchet,
-API schema drift and frontend build pass. The shared Windows handle race is
-reproduced and repaired without serialising validation work. The maintained app
-uses exact Git pins for prompt defaults; local refresh/read and code/CI receipts
-are recorded in PR183. CI passed at `f02902c`; subsequent GitHub jobs could not
-start because of the account billing/spending limit. Local checks are not presented
-as a successful cloud run. These checks do not establish scientific
-acceptance, and the interface still needs human review.
+Integration checks at code commit `f4676d0` pass: 1,487 offline backend tests,
+329 disposable-Mongo tests, and 438 frontend tests across 85 suites. Two Fuseki
+tests were skipped because this run did not configure that separate service;
+the unchanged Fuseki/SHACL and local-client slices retain their earlier two- and
+19-test receipts. Strict Windows/Linux types cover all 265 application/script
+files; Python/frontend lint, the complexity ratchet, API schema drift, production
+frontend build and Python wheel build pass. The installed dependency pins are
+the tested commits, including the combined ontology processor. Its focused tests
+and independent repeatability checks cover shared anonymous RDF structures and
+identifier collisions. Local refresh/read and cloud CI receipts are recorded in
+PR183. CI passed at `f02902c`; subsequent GitHub jobs could not start because of
+the account billing/spending limit. Local passes are not a successful cloud run.
+These checks do not establish scientific acceptance; interface review remains.
 
 Independent plans use the existing result, review and correction contracts; they
 cannot authorize extraction or publication. A private annotation stage is reusable
@@ -63,12 +63,21 @@ or evidence discovery. These capabilities belong to D2, not separate executors.
 
 Patrick's [merge viewer #185](https://github.com/HisQu/datamodel-workflow/pull/185)
 and [Core workflow #184](https://github.com/HisQu/datamodel-workflow/pull/184) are
-merged into `dev`, in that order. The combined changes pass 104 targeted backend
-tests, six frontend tests and TypeScript checking. Review fixes protect in-flight
-edits, publish the module set in one commit and preserve competing release tags.
-This refactor branch still needs integration with that new `dev` baseline: the
-merge inventory has 25 conflicting paths. Map publication, labels and viewer
-contracts to the current module owners, then rerun the refactor's gates.
+merged into `dev`, in that order, and integrated here. Module-aware viewing and
+review retain the current snapshot and workflow owners. Both publication paths
+share one Git transport; selected-label guidelines share the processor renderer.
+The pinned processor combines module processing with exact class selection and
+rejects identifier collisions before producing reproducible release files.
+The generation adapter uses the updated per-document patch contract without
+changing saved workflow facts or granting writes to imported ontologies.
+
+Lotta's `feature/factoid_extraction` is integrated through the shared symbolic
+provenance exporter. Recorded assertions receive exact source-revision links and
+position selectors when their evidence validates; unsupported claims remain
+unverified. The standalone heuristic script is superseded by this existing
+application boundary. [Assertion provenance](workpackage20/AssertionProvenance.md)
+documents the mapping and retained contribution. Public namespace/FCO agreement
+and scientific acceptance remain open.
 
 Old completed history remains readable. Older modelling/extraction attempts without
 the frozen prompt facts need a fresh prepare. Saved personal recipes using the retired
