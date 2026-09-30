@@ -4,6 +4,8 @@ from fastapi import HTTPException
 from src.datamodel_workflow.api_models import OntologyReviewResponse
 from src.datamodel_workflow.api_models import OntologyGenerateRequest
 from src.datamodel_workflow.api_models import OntologyBranchCreateRequest
+from src.datamodel_workflow.api_models import OntologyMergeDecision
+from src.datamodel_workflow.api_models import OntologyMergePublishRequest
 from src.datamodel_workflow.api_models import OntologyUploadRequest
 from src.datamodel_workflow.api_models import E2EOntologyConfig
 from src.datamodel_workflow.ontology_contracts import (
@@ -13,6 +15,7 @@ from src.datamodel_workflow.ontology_contracts import (
     build_ontology_generation_request_data,
     normalize_ontology_generation_payload,
 )
+from src.datamodel_workflow.ontology_file_manifest import generation_context_entry
 from src.datamodel_workflow.ontology_refs import build_ontology_ref, ttl_sha256
 from src.datamodel_workflow.settings import DEFAULT_ONTOLOGY_MODEL_NAME
 from src.datamodel_workflow.routes.ontology import (
@@ -94,7 +97,7 @@ def test_ontology_generate_request_rejects_conflicting_loose_identity():
 def test_ontology_upload_request_uses_identity_as_write_target():
     request = OntologyUploadRequest(
         ontology_identity={"branch": "feature_foo", "version": "2.0.0"},
-        ttl_content="ttl",
+        ontology_files=[{"id": "rgo_core", "ttl_content": "ttl"}],
         changelog_entry="Release",
     )
 
@@ -102,11 +105,39 @@ def test_ontology_upload_request_uses_identity_as_write_target():
     assert request.version == "2.0.0"
 
 
+def test_ontology_merge_decision_accepts_add_target_document():
+    request = OntologyMergeDecision(
+        operation="add",
+        source_iri="rgo:MandateFactoid",
+        target_document="data/rgo_core.ttl",
+    )
 
-def test_legacy_branch_create_request_keeps_canonical_default_version():
+    assert request.target_document == "data/rgo_core.ttl"
+
+
+def test_ontology_merge_publish_request_accepts_file_set():
+    request = OntologyMergePublishRequest(
+        regest_id="10100011",
+        version="1.5.8",
+        branch="feature_foo",
+        ontology_identity={"branch": "feature_foo", "version": "1.5.9"},
+        ontology_files=[
+            {"id": "rgo_core", "ttl_content": "@prefix : <https://hisqu.de/rgo#> ."}
+        ],
+        changelog_entry="Merge review",
+        tbox="@prefix : <https://hisqu.de/rgo#> .",
+        abox="@prefix : <https://hisqu.de/rgo#> .",
+    )
+
+    assert request.ontology_files[0].id == "rgo_core"
+    assert request.ttl_content is None
+
+
+
+def test_branch_create_request_keeps_canonical_default_version():
     request = OntologyBranchCreateRequest(
         branch_slug="feature_foo",
-        ttl_content="ttl",
+        ontology_files=[{"id": "rgo_core", "ttl_content": "ttl"}],
         changelog_entry="Initial branch",
     )
 
@@ -265,7 +296,7 @@ def test_normalize_payload_keeps_nested_prompts_for_result_shape():
                     "repo": "HisQu/Ontology-Development",
                     "ref_type": "branch",
                     "ref_name": "feature/foo",
-                    "file_path": "files/processed/rg_ontology.ttl",
+                    "file_path": generation_context_entry().processed_path,
                     "ttl_sha256": ttl_sha256("ttl"),
                     "ontology_family_id": "HisQu/Ontology-Development",
                 },
@@ -360,7 +391,7 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
             "repo": "HisQu/Ontology-Development",
             "ref_type": "tag",
             "ref_name": "main_v1.0.0",
-            "file_path": "files/processed/rg_ontology.ttl",
+            "file_path": generation_context_entry().processed_path,
             "ttl_sha256": ttl_sha256("ttl"),
             "ontology_family_id": "HisQu/Ontology-Development",
         }

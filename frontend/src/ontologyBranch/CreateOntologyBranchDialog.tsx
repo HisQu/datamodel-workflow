@@ -9,13 +9,19 @@ import {
   FORM_LABEL_CLASS,
   FORM_LABEL_WITH_SPACING_CLASS,
 } from "../components/ui/formStyles";
-import OntologyImportDialog from "../components/ontology/OntologyImportDialog";
+import OntologyImportDialog, {
+  OntologyImportFileSelection,
+} from "../components/ontology/OntologyImportDialog";
+import AnnotationLabelEditorDialog, {
+  OntologyLabelFileContent,
+} from "../components/ontology/AnnotationLabelEditorDialog";
 import VersionBumpDialog from "../components/VersionBump";
 import { useOntologyBranch } from "./OntologyBranchContext";
+import { useOntologyFileManifest } from "../hooks/useOntologyFileManifest";
 import { calculateNextVersion, formatVersionWithoutPrefix } from "../utils/versionUtils";
 import { ontologyVersionIdentity } from "../types/ontologyContracts";
 
-type Step = "details" | "ontology" | "changelog";
+type Step = "details" | "ontology" | "labels" | "changelog";
 
 interface CreateOntologyBranchDialogProps {
   isOpen: boolean;
@@ -43,13 +49,18 @@ export default function CreateOntologyBranchDialog({
   const { fetchJSON } = useAuth();
   const api = createApiClient(fetchJSON);
   const { branches, refreshBranches, setActiveBranch } = useOntologyBranch();
+  const {
+    files: manifestFiles,
+    loading: manifestLoading,
+    error: manifestError,
+  } = useOntologyFileManifest(api);
 
   const [step, setStep] = useState<Step>("details");
   const [branchName, setBranchName] = useState("");
   const [branchSlug, setBranchSlug] = useState("");
   const [slugTouched, setSlugTouched] = useState(false);
-  const [ttlFile, setTtlFile] = useState<File | null>(null);
-  const [ttlContent, setTtlContent] = useState("");
+  const [ontologyFiles, setOntologyFiles] = useState<OntologyImportFileSelection[]>([]);
+  const [annotationLabels, setAnnotationLabels] = useState<string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const branchExists = useMemo(
@@ -58,14 +69,36 @@ export default function CreateOntologyBranchDialog({
   );
   const slugValid = isValidBranchSlug(branchSlug);
   const canContinueDetails = Boolean(branchName.trim()) && slugValid && !branchExists;
+  const manifestByFilename = useMemo(
+    () => new Map(manifestFiles.map((file) => [file.filename, file])),
+    [manifestFiles]
+  );
+  const selectedFileIds = useMemo(
+    () => new Set(ontologyFiles.filter((file) => file.known).map((file) => file.id)),
+    [ontologyFiles]
+  );
+  const canContinueOntology =
+    manifestFiles.length > 0 &&
+    ontologyFiles.length > 0 &&
+    !manifestLoading &&
+    !manifestError &&
+    ontologyFiles.every((file) => file.known && file.ttlContent.trim()) &&
+    manifestFiles.every((file) => selectedFileIds.has(file.id));
+  const labelFiles = useMemo<OntologyLabelFileContent[]>(
+    () =>
+      ontologyFiles
+        .filter((file) => file.known)
+        .map((file) => ({ id: file.id, ttl_content: file.ttlContent })),
+    [ontologyFiles]
+  );
 
   const resetAndClose = () => {
     setStep("details");
     setBranchName("");
     setBranchSlug("");
     setSlugTouched(false);
-    setTtlFile(null);
-    setTtlContent("");
+    setOntologyFiles([]);
+    setAnnotationLabels(null);
     setError(null);
     onClose();
   };
@@ -77,23 +110,41 @@ export default function CreateOntologyBranchDialog({
     }
   };
 
-  const handleFileRead = (file: File) => {
-    setTtlFile(file);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setTtlContent((event.target?.result as string) || "");
-    };
-    reader.readAsText(file);
-  };
-
-  const clearFile = () => {
-    setTtlFile(null);
-    setTtlContent("");
+  const handleFileRead = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList).filter((file) => file.name.endsWith(".ttl"));
+    const selections = await Promise.all(
+      files.map(
+        (file) =>
+          new Promise<OntologyImportFileSelection>((resolve) => {
+            const manifestFile = manifestByFilename.get(file.name);
+            const reader = new FileReader();
+            reader.onload = (event) => {
+              resolve({
+                id: manifestFile?.id || `unknown:${file.name}`,
+                filename: file.name,
+                ttlContent: (event.target?.result as string) || "",
+                known: Boolean(manifestFile),
+                label: manifestFile?.label,
+              });
+            };
+            reader.readAsText(file);
+          })
+      )
+    );
+    setOntologyFiles((previous) => {
+      const byId = new Map(previous.map((file) => [file.id, file]));
+      selections.forEach((file) => byId.set(file.id, file));
+      return Array.from(byId.values());
+    });
   };
 
   const createBranch = async (versionType: "major" | "minor" | "patch", changelog: string) => {
-    if (!ttlContent.trim()) {
+    if (!canContinueOntology) {
       setError(t("ontologyBranch.errors.ttlRequired"));
+      return false;
+    }
+    if (!annotationLabels?.length) {
+      setError(t("annotationLabelEditor.emptySelection"));
       return false;
     }
 
@@ -110,7 +161,13 @@ export default function CreateOntologyBranchDialog({
       }>("/api/github_ontology/branches", {
         ontology_identity: ontologyVersionIdentity(branchSlug, version),
         branch_name: branchName,
-        ttl_content: ttlContent,
+        ontology_files: ontologyFiles
+          .filter((file) => file.known)
+          .map((file) => ({
+            id: file.id,
+            ttl_content: file.ttlContent,
+          })),
+        annotation_labels: annotationLabels,
         changelog_entry: changelog,
       });
 
@@ -142,14 +199,16 @@ export default function CreateOntologyBranchDialog({
         isOpen={true}
         title={t("ontologyBranch.importTitle")}
         actionLabel={t("ontologyBranch.continue")}
-        ttlFile={ttlFile}
-        ttlContent={ttlContent}
-        canPushToGithub={Boolean(ttlFile && ttlContent.trim())}
+        manifestFiles={manifestFiles}
+        selectedFiles={ontologyFiles}
+        manifestLoading={manifestLoading}
+        manifestError={manifestError}
+        canPushToGithub={canContinueOntology}
         onClose={() => setStep("details")}
         onFileInputChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) {
-            handleFileRead(file);
+          const files = event.target.files;
+          if (files) {
+            void handleFileRead(files);
           }
         }}
         onDragOver={(event) => {
@@ -159,14 +218,32 @@ export default function CreateOntologyBranchDialog({
         onDrop={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          const file = event.dataTransfer.files?.[0];
-          if (file && file.name.endsWith(".ttl")) {
-            handleFileRead(file);
+          const files = event.dataTransfer.files;
+          if (files?.length) {
+            void handleFileRead(files);
           }
         }}
-        onRemoveFile={clearFile}
-        onPushToGithub={() => setStep("changelog")}
+        onRemoveFile={(id) =>
+          setOntologyFiles((previous) => previous.filter((file) => file.id !== id))
+        }
+        onPushToGithub={() => setStep("labels")}
         t={t}
+      />
+    );
+  }
+
+  if (step === "labels") {
+    return (
+      <AnnotationLabelEditorDialog
+        isOpen={true}
+        branch="main"
+        ontologyFiles={labelFiles}
+        initialSelection={annotationLabels}
+        onClose={() => setStep("ontology")}
+        onSubmit={(labels) => {
+          setAnnotationLabels(labels);
+          setStep("changelog");
+        }}
       />
     );
   }
@@ -177,7 +254,7 @@ export default function CreateOntologyBranchDialog({
         <VersionBumpDialog
           isOpen={true}
           currentVersion="v0.0.0"
-          onClose={() => setStep("ontology")}
+          onClose={() => setStep("labels")}
           onSubmit={createBranch}
         />
         {error ? (

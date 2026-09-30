@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+from collections.abc import Mapping
 import logging
 import os
 import re
@@ -9,22 +10,33 @@ from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
 from typing import Literal, Optional
+from urllib.parse import quote
 
 from jose import jwt
 import requests
 import requests_cache
 
+from .ontology_file_manifest import generation_context_entry
+
 logger = logging.getLogger(__name__)
 
 GITHUB_API_URL = "https://api.github.com"
+
+
+class GitHubFileNotFoundError(requests.RequestException):
+    """Raised when a requested file does not exist at a GitHub tag."""
+
+
+class GitHubPublicationConflictError(requests.RequestException):
+    """Publication would overwrite a changed branch or an existing release."""
+
+
 
 REPO_OWNER = "HisQu"
 VERSION_FILE = "VERSION"
 CHANGELOG_FILE = "CHANGELOG.md"
 
 ONTOLOGY_REPO_NAME = os.getenv("GITHUB_ONTOLOGY_REPO_NAME", "Ontology-Development")
-ONTOLOGY_TTL_RAW = "files/raw/rg_ontology.ttl"
-ONTOLOGY_TTL_PROCESSED = "files/processed/rg_ontology.ttl"
 ANNOTATION_GUIDELINES_PATH = "files/guidelines/rg_annotation_guidelines.md"
 ANNOTATION_RELEVANT_LABELS_PATH = "files/guidelines/relevant-labels.md"
 
@@ -199,6 +211,64 @@ def _put_github_file(
     ).raise_for_status()
 
 
+def _git_request(repo_name: str, method: str, path: str, **kwargs) -> dict:
+    response = requests.request(
+        method,
+        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/{path}",
+        headers=_get_github_headers(),
+        timeout=30,
+        **kwargs,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
+def commit_github_files(
+    repo_name: str,
+    files: Mapping[str, str],
+    message: str,
+    *,
+    branch: str,
+    expected_head: str,
+) -> str:
+    """Publish one complete file set without overwriting concurrent commits."""
+    if not branch.strip() or not expected_head or not files:
+        raise ValueError("Batch publication requires a branch, base commit, and files.")
+    for path in files:
+        if not path or path.startswith("/") or ".." in path.split("/"):
+            raise ValueError(f"Invalid publication path: {path}")
+    parent = _git_request(repo_name, "GET", f"commits/{expected_head}")
+    entries = []
+    for path, content in sorted(files.items()):
+        blob = _git_request(repo_name, "POST", "blobs", json={
+            "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
+            "encoding": "base64",
+        })
+        entries.append({"path": path, "mode": "100644", "type": "blob", "sha": blob["sha"]})
+    tree = _git_request(repo_name, "POST", "trees", json={
+        "base_tree": parent["tree"]["sha"], "tree": entries,
+    })
+    commit = _git_request(repo_name, "POST", "commits", json={
+        "message": message, "tree": tree["sha"], "parents": [expected_head],
+        "committer": COMMITTER,
+    })["sha"]
+    if get_head_commit_sha(repo_name, branch, fresh=True) != expected_head:
+        raise GitHubPublicationConflictError("Ontology branch changed; reload before publishing.")
+    try:
+        # A concurrent child of expected_head is not an ancestor of this commit,
+        # so GitHub rejects it even if it arrives after the fresh head check.
+        _git_request(repo_name, "PATCH", f"refs/heads/{quote(branch, safe='/')}",
+                     json={"sha": commit, "force": False})
+    except requests.HTTPError as exc:
+        if exc.response is not None and exc.response.status_code in (409, 422):
+            raise GitHubPublicationConflictError(
+                "Ontology branch changed or cannot be advanced; reload before publishing."
+            ) from exc
+        raise
+    _invalidate_cache_urls(repo_name, list(files), branch=branch)
+    return commit
+
+
 def normalize_ontology_version(branch_slug: str, version: str) -> str:
     """Return a bare SemVer and reject tags scoped to another branch."""
     normalized_branch = (branch_slug or "main").strip().lower()
@@ -296,7 +366,10 @@ def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, s
 
     if file_response.status_code == 404:
         logger.error("File not found at %s in tag %s", file_path, tag)
-        raise requests.RequestException(f"File {file_path} not found in tag {tag}")
+        raise GitHubFileNotFoundError(
+            f"File {file_path} not found in tag {tag}",
+            response=file_response,
+        )
 
     file_response.raise_for_status()
     file_content = file_response.json()
@@ -388,7 +461,9 @@ def _invalidate_cache_urls(
         logger.warning("Could not invalidate cache: %s", exc)
 
 
-def get_head_commit_sha(repo_name: str, branch: str = "main") -> str:
+def get_head_commit_sha(repo_name: str, branch: str = "main", *, fresh: bool = False) -> str:
+    if fresh:
+        return _git_request(repo_name, "GET", f"ref/heads/{quote(branch, safe='/')}")["object"]["sha"]
     response = session.get(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/ref/heads/{branch}",
         headers=_get_github_headers(),
@@ -396,6 +471,16 @@ def get_head_commit_sha(repo_name: str, branch: str = "main") -> str:
     )
     response.raise_for_status()
     return response.json()["object"]["sha"]
+
+
+def get_tag_ref_sha(repo_name: str, tag_name: str) -> str | None:
+    """Read the exact tag object identity; annotated tags are not peeled."""
+    try:
+        return _git_request(repo_name, "GET", f"ref/tags/{quote(tag_name, safe='')}")["object"]["sha"]
+    except requests.HTTPError as exc:
+        if exc.response is not None and exc.response.status_code == 404:
+            return None
+        raise
 
 
 def create_branch_ref(
@@ -422,11 +507,21 @@ def delete_branch_ref(repo_name: str, branch_name: str) -> None:
 
 
 def create_tag_ref(repo_name: str, tag_name: str, commit_sha: str) -> None:
-    requests.post(
-        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs",
-        headers=_get_github_headers(),
-        json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
-    ).raise_for_status()
+    try:
+        _git_request(
+            repo_name, "POST", "refs",
+            json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
+        )
+    except requests.HTTPError as exc:
+        if exc.response is None or exc.response.status_code != 422:
+            raise
+        existing_sha = get_tag_ref_sha(repo_name, tag_name)
+        if existing_sha != commit_sha:
+            if existing_sha is None:
+                raise
+            raise GitHubPublicationConflictError(
+                f"Release tag {tag_name} already points to another object."
+            ) from exc
     _invalidate_cache_urls(repo_name, [], tag_name=tag_name)
 
 
@@ -442,8 +537,9 @@ def get_processed_ontology_content(
     *,
     branch_slug: str = "main",
     repo_name: str = ONTOLOGY_REPO_NAME,
-    processed_path: str = ONTOLOGY_TTL_PROCESSED,
+    processed_path: str | None = None,
 ) -> str:
+    processed_path = processed_path or generation_context_entry().processed_path
     tag_to_fetch = build_scoped_tag_name(branch_slug, ontology_version)
     fetched_content, _ = _get_file_from_tag(repo_name, processed_path, tag_to_fetch)
     return fetched_content or ""
@@ -511,7 +607,7 @@ def _get_processed_ontology_content(
     *,
     branch_slug: str = "main",
     repo_name: str = ONTOLOGY_REPO_NAME,
-    processed_path: str = ONTOLOGY_TTL_PROCESSED,
+    processed_path: str | None = None,
 ) -> str:
     # Backward-compatible helper name for existing callsites.
     return get_processed_ontology_content(

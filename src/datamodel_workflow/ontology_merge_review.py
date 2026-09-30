@@ -24,11 +24,13 @@ from ontology_merging.matching import (
 from ontology_merging.model import (
     EntityRecord,
     MergeSuggestion,
+    OntologyDocument,
     OntologyEntitySet,
+    OperationScope,
     SimilarityScore,
 )
 from ontology_merging.normalization import TextNormalizer
-from ontology_merging.ontology_io import extract_entities
+from ontology_merging.ontology_io import extract_document_entities, extract_entities
 from ontology_merging.operations import (
     AddEntityOperation,
     MergeEntityOperation,
@@ -44,10 +46,12 @@ from ontology_merging.similarity import (
 )
 from ontology_merging.workflow import evaluate_workflow
 
+from .ontology_file_manifest import manifest_by_id
 from .services.ontology_viewer import build_ontology_viewer_model_from_graph
 
 
 NON_MERGE_FIELD_PREDICATES = {str(RDF.type)}
+RGO_OPERATION_SCOPE = OperationScope(include_prefixes=("https://hisqu.de/rgo#",))
 
 
 class MergeReviewError(ValueError):
@@ -57,8 +61,10 @@ class MergeReviewError(ValueError):
 @dataclass(frozen=True, slots=True)
 class TargetOntologyContext:
     version: str
+    document: OntologyDocument
     graph: Graph
     entities: OntologyEntitySet
+    default_document_id: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,7 +86,8 @@ def clear_target_ontology_cache() -> None:
 def get_target_ontology_context(
     version: str,
     *,
-    content_loader: Callable[[str], str],
+    content_loader: Callable[[str], dict[str, str] | str],
+    cache_key: str | None = None,
 ) -> TargetOntologyContext:
     """
     Load and parse target ontology for the given version, using caching to optimize repeated access.
@@ -89,22 +96,38 @@ def get_target_ontology_context(
     normalized_version = version.strip().lstrip("v")
     if not normalized_version:
         raise MergeReviewError("target_ontology_version is required.")
+    target_cache_key = cache_key or normalized_version
 
     with _target_cache_lock:
-        cached = _target_cache.get(normalized_version)
+        cached = _target_cache.get(target_cache_key)
     if cached is not None:
         return cached
 
-    ttl_content = content_loader(normalized_version)
-    graph = _parse_turtle(ttl_content, label=f"target ontology v{normalized_version}")
+    loaded_content = content_loader(normalized_version)
+    ttl_contents = (
+        {"target": loaded_content}
+        if isinstance(loaded_content, str)
+        else dict(loaded_content)
+    )
+    if not ttl_contents:
+        raise MergeReviewError("Target ontology document set is empty.")
+    document = _build_ontology_document(
+        ttl_contents,
+        label=f"target ontology v{normalized_version}",
+    )
     context = TargetOntologyContext(
         version=normalized_version,
-        graph=graph,
-        entities=extract_entities(graph, source_path=f"ontology:v{normalized_version}"),
+        document=document,
+        graph=document.combined_graph,
+        entities=extract_document_entities(
+            document,
+            operation_scope=RGO_OPERATION_SCOPE,
+        ),
+        default_document_id=document.document_ids()[0],
     )
 
     with _target_cache_lock:
-        return _target_cache.setdefault(normalized_version, context)
+        return _target_cache.setdefault(target_cache_key, context)
 
 
 def build_merge_review(
@@ -130,20 +153,25 @@ def build_merge_review(
         )
 
     snippet_ttl = str(generated_data.get("tbox") or "")
-    snippet_graph = _parse_turtle(
-        snippet_ttl,
+    snippet_document = _build_ontology_document(
+        {"snippet": snippet_ttl},
         label="generated TBox",
         base_graph=target_context.graph,
     )
+    snippet_graph = snippet_document.combined_graph
     snippet_viewer_model = build_ontology_viewer_model_from_graph(
         graph=snippet_graph,
         ttl_content=snippet_ttl,
         branch=branch,
         version=f"review:{regest_id}:{version}",
     )
-    broad_snippet_entities = extract_entities(
-        snippet_graph,
+    broad_snippet_entities = extract_document_entities(
+        snippet_document,
+        operation_scope=RGO_OPERATION_SCOPE,
+    )
+    broad_snippet_entities = OntologyEntitySet(
         source_path=f"regest:{regest_id}:v{version}",
+        entities=broad_snippet_entities.entities,
     )
     review_entities = _review_entities(
         snippet_graph,
@@ -173,8 +201,9 @@ def build_merge_review(
     match_by_source = {result.source_entity.iri: result for result in match_results}
     policy = DecisionPolicy()
     planner = PatchPlanner(
-        target_graph=target_context.graph,
-        snippet_graph=snippet_graph,
+        target_document=target_context.document,
+        snippet_document=snippet_document,
+        operation_scope=RGO_OPERATION_SCOPE,
     )
 
     rows = []
@@ -220,6 +249,7 @@ def build_merge_review(
         "regest_id": regest_id,
         "version": version,
         "target_ontology_version": target_context.version,
+        "target_documents": _target_documents_to_json(target_context),
         "explanation": str(generated_data.get("explanation") or ""),
         "prompts": {
             "system": str(prompts.get("system") or ""),
@@ -248,10 +278,14 @@ def validate_and_write_debug_decisions(
     target_context: TargetOntologyContext,
     output_dir: str | Path = "debug_output",
 ) -> tuple[str, list[dict[str, Any]]]:
-    snippet_graph = _parse_turtle(generated_tbox, label="generated TBox")
+    snippet_document = _build_ontology_document(
+        {"snippet": generated_tbox},
+        label="generated TBox",
+        base_graph=target_context.graph,
+    )
     _, normalized = parse_and_validate_decisions(
         decisions=decisions,
-        snippet_graph=snippet_graph,
+        snippet_document=snippet_document,
         target_context=target_context,
     )
     output_path = _write_decision_json(
@@ -284,17 +318,22 @@ def evaluate_and_apply_merge(
     output_dir: str | Path = "debug_output",
 ) -> MergeApplyResult:
     """Evaluate user decisions for merge review, apply changes to target ontology if possible, and return results including any conflicts and a modified snippet graph."""
-    snippet_graph = _parse_turtle(generated_tbox, label="generated TBox")
-    snippet_entities = extract_entities(
-        snippet_graph,
-        source_path=f"regest:{regest_id}:v{version}",
+    snippet_document = _build_ontology_document(
+        {"snippet": generated_tbox},
+        label="generated TBox",
+        base_graph=target_context.graph,
+    )
+    snippet_graph = snippet_document.combined_graph
+    snippet_entities = extract_document_entities(
+        snippet_document,
+        operation_scope=RGO_OPERATION_SCOPE,
     )
 
     # validate decisions and convert to UserDecision objects, also
     # return a normalized version for debugging output
     user_decisions, normalized = parse_and_validate_decisions(
         decisions=decisions,
-        snippet_graph=snippet_graph,
+        snippet_document=snippet_document,
         target_context=target_context,
     )
 
@@ -302,11 +341,10 @@ def evaluate_and_apply_merge(
     # resulting from that changes and a modified version of the snippet (source) graph
     # with potentionally modified entities (TODO: actually implement editable annotations in the UI)
     workflow_result = evaluate_workflow(
-        target_graph=target_context.graph,
-        snippet_graph=snippet_graph,
-        target_entities=target_context.entities,
-        snippet_entities=snippet_entities,
+        target_document=target_context.document,
+        snippet_document=snippet_document,
         decisions=user_decisions,
+        operation_scope=RGO_OPERATION_SCOPE,
     )
     patch_summary = _patch_summary_to_json(workflow_result.patch_plan)
     conflicts = [
@@ -327,7 +365,7 @@ def evaluate_and_apply_merge(
 
     # write the changes to the target graph and return the modified graph as an rdf graph
     application_result = apply_patch(
-        target_graph=target_context.graph,
+        target_document=target_context.document,
         patch_plan=workflow_result.patch_plan,
         conflicts=workflow_result.conflict_report.conflicts,
     )
@@ -359,7 +397,16 @@ def evaluate_and_apply_merge(
         f"{_safe_filename_part(version)}_{artifact_id}.ttl"
     )
     # DEBUG, can be commented out if not needed
-    write_graph(graph=application_result.graph, path=merged_path)
+    merged_graph = _combined_graph_from_document_graphs(application_result.graphs)
+    write_graph(graph=merged_graph, path=merged_path)
+    merged_ontology_files = {
+        document_id: _serialize_graph(graph)
+        for document_id, graph in sorted(application_result.graphs.items())
+    }
+    default_merged_ttl = merged_ontology_files.get(
+        target_context.default_document_id,
+        _serialize_graph(merged_graph),
+    )
 
     return MergeApplyResult(
         response={
@@ -370,7 +417,8 @@ def evaluate_and_apply_merge(
             "conflicts": [],
             "decisions_path": os.path.relpath(decision_path),
             "merged_ontology_path": os.path.relpath(merged_path),
-            "merged_ontology_ttl": _serialize_graph(application_result.graph),
+            "merged_ontology_ttl": default_merged_ttl,
+            "merged_ontology_files": merged_ontology_files,
             "additions_applied": application_result.additions_applied,
             "removals_applied": application_result.removals_applied,
             "abox_dropped_triples": abox_dropped_triples,
@@ -387,7 +435,7 @@ def evaluate_and_apply_merge(
 def parse_and_validate_decisions(
     *,
     decisions: Iterable[dict[str, Any]],
-    snippet_graph: Graph,
+    snippet_document: OntologyDocument,
     target_context: TargetOntologyContext,
 ) -> tuple[tuple[UserDecision, ...], list[dict[str, Any]]]:
     """
@@ -396,9 +444,15 @@ def parse_and_validate_decisions(
 
     Returns a tuple of parsed UserDecision objects and a list of normalized decision dicts for debugging.
     """
-    snippet_entities = extract_entities(snippet_graph)
+    snippet_graph = snippet_document.combined_graph
+    snippet_entities = extract_document_entities(
+        snippet_document,
+        operation_scope=RGO_OPERATION_SCOPE,
+    )
     source_by_iri = snippet_entities.by_iri()
-    expected_sources = _review_source_iris(snippet_graph)
+    expected_sources = {
+        entity.iri for entity in _review_entities(snippet_graph, snippet_entities)
+    }
     target_by_iri = target_context.entities.by_iri()
 
     decision_list = list(decisions)
@@ -406,12 +460,17 @@ def parse_and_validate_decisions(
     parsed: list[UserDecision] = []
     normalized: list[dict[str, Any]] = []
     planner = PatchPlanner(
-        target_graph=target_context.graph,
-        snippet_graph=snippet_graph,
+        target_document=target_context.document,
+        snippet_document=snippet_document,
+        operation_scope=RGO_OPERATION_SCOPE,
     )
 
     for raw_decision in decision_list:
-        source_iri = str(raw_decision.get("source_iri") or "").strip()
+        source_iri = _expand_identifier(
+            raw_decision.get("source_iri"),
+            snippet_graph,
+            label="source_iri",
+        )
         # every labeled review entity has exactly one decision
         if source_iri in seen_sources:
             raise MergeReviewError(
@@ -425,8 +484,19 @@ def parse_and_validate_decisions(
         note = str(raw_decision.get("note") or "")
         # on add we only need source_iri and operation
         if operation_name == "add":
-            operation = AddEntityOperation(source_iri=source_iri)
-            decision_json = {"operation": "add", "source_iri": source_iri}
+            target_document = _resolve_target_document_id(
+                raw_decision.get("target_document"),
+                target_context,
+            )
+            operation = AddEntityOperation(
+                source_iri=source_iri,
+                target_document=target_document,
+            )
+            decision_json = {
+                "operation": "add",
+                "source_iri": source_iri,
+                "target_document": target_document,
+            }
 
         # same on reject
         elif operation_name == "reject":
@@ -435,7 +505,11 @@ def parse_and_validate_decisions(
 
         # merge also requires an existing target entity that is type-compatible with source
         elif operation_name == "merge":
-            target_iri = str(raw_decision.get("target_iri") or "").strip()
+            target_iri = _expand_identifier(
+                raw_decision.get("target_iri"),
+                target_context.graph,
+                label="target_iri",
+            )
             target = target_by_iri.get(target_iri)
             if target is None:
                 raise MergeReviewError(f"Unknown merge target IRI: {target_iri}")
@@ -449,12 +523,20 @@ def parse_and_validate_decisions(
             raw_fields = raw_decision.get("fields", {})
             if not isinstance(raw_fields, dict):
                 raise MergeReviewError("Merge decisions require a fields object.")
+            fields = {
+                _expand_identifier(
+                    predicate_iri,
+                    snippet_graph,
+                    label="field predicate",
+                ): raw_action
+                for predicate_iri, raw_action in raw_fields.items()
+            }
             comparison = planner.compare_merge_fields(
                 source_iri=source_iri,
                 target_iri=target_iri,
             )
             field_actions = _parse_merge_field_decisions(
-                raw_fields,
+                fields,
                 same_fields=comparison.same_fields,
                 different_fields=comparison.different_fields,
             )
@@ -523,7 +605,10 @@ def _write_decision_json(
 
 def _namespace_prefixes_from_graph(base_graph: Graph | None) -> dict[str, str]:
     prefixes: dict[str, str] = {
-        "": "http://hisqu.de/rg_ontology/ontology/",
+        "": "https://hisqu.de/rgo#",
+        "rgo": "https://hisqu.de/rgo#",
+        "fco": "https://hisqu.de/fco#",
+        "obo": "http://purl.obolibrary.org/obo/",
         "owl": str(OWL),
         "rdf": str(RDF),
         "rdfs": str(RDFS),
@@ -535,6 +620,92 @@ def _namespace_prefixes_from_graph(base_graph: Graph | None) -> dict[str, str]:
     for prefix, namespace in base_graph.namespace_manager.namespaces():
         prefixes[str(prefix or "")] = str(namespace)
     return prefixes
+
+
+def _expand_identifier(raw_value: Any, graph: Graph, *, label: str) -> str:
+    value = str(raw_value or "").strip()
+    if not value:
+        raise MergeReviewError(f"{label} must be a non-empty string.")
+    if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", value) or value.startswith("urn:"):
+        return value
+    if ":" not in value:
+        return value
+    prefix, local_name = value.split(":", maxsplit=1)
+    namespace = _namespace_prefixes_from_graph(graph).get(prefix)
+    if namespace is None:
+        raise MergeReviewError(f"Unknown prefix {prefix!r} in {label}: {value}")
+    return namespace + local_name
+
+
+def _resolve_target_document_id(
+    raw_value: Any,
+    target_context: TargetOntologyContext,
+) -> str:
+    value = str(raw_value or target_context.default_document_id).strip()
+    if not value:
+        value = target_context.default_document_id
+    normalized_value = value.replace("\\", "/").strip("/")
+    document_ids = tuple(target_context.document.document_ids())
+    aliases: dict[str, str] = {}
+    manifest = manifest_by_id()
+
+    def add_alias(alias: str, document_id: str) -> None:
+        normalized_alias = alias.replace("\\", "/").strip("/")
+        if normalized_alias:
+            aliases[normalized_alias] = document_id
+
+    for document_id in document_ids:
+        add_alias(document_id, document_id)
+        default_filename = (
+            document_id if document_id.endswith(".ttl") else f"{document_id}.ttl"
+        )
+        for alias in (
+            default_filename,
+            f"data/{default_filename}",
+            f"files/raw/{default_filename}",
+            f"files/processed/{default_filename}",
+        ):
+            add_alias(alias, document_id)
+
+        entry = manifest.get(document_id)
+        if entry is not None:
+            for alias in (
+                entry.filename,
+                entry.raw_path,
+                entry.processed_path,
+                f"data/{entry.filename}",
+            ):
+                add_alias(alias, document_id)
+
+    if normalized_value in aliases:
+        return aliases[normalized_value]
+
+    suffix_matches = {
+        document_id
+        for alias, document_id in aliases.items()
+        if normalized_value.endswith(f"/{alias}")
+    }
+    if len(suffix_matches) == 1:
+        return suffix_matches.pop()
+
+    raise MergeReviewError(f"Unknown add target document: {value}")
+
+
+def _target_documents_to_json(
+    target_context: TargetOntologyContext,
+) -> list[dict[str, str]]:
+    manifest = manifest_by_id()
+    documents = []
+    for document_id in target_context.document.document_ids():
+        entry = manifest.get(document_id)
+        documents.append(
+            {
+                "id": document_id,
+                "label": entry.label if entry is not None else document_id,
+                "filename": entry.filename if entry is not None else document_id,
+            }
+        )
+    return documents
 
 
 def _declared_prefixes(content: str) -> set[str]:
@@ -584,6 +755,47 @@ def _parse_turtle(
             except Exception:
                 pass
         raise MergeReviewError(f"Invalid Turtle in {label}: {exc}") from exc
+
+
+def _build_ontology_document(
+    documents: dict[str, str],
+    *,
+    label: str,
+    base_graph: Graph | None = None,
+) -> OntologyDocument:
+    repaired_documents: dict[str, str] = {}
+    for document_id, content in documents.items():
+        document_label = f"{label} ({document_id})"
+        if not content.strip():
+            raise MergeReviewError(f"{document_label} is empty.")
+        try:
+            Graph().parse(data=content, format="turtle")
+            repaired_documents[document_id] = content
+        except Exception as exc:
+            repaired = _repair_missing_prefixes(content, base_graph=base_graph)
+            if repaired != content:
+                try:
+                    Graph().parse(data=repaired, format="turtle")
+                    repaired_documents[document_id] = repaired
+                    continue
+                except Exception:
+                    pass
+            raise MergeReviewError(f"Invalid Turtle in {document_label}: {exc}") from exc
+
+    try:
+        return OntologyDocument.from_turtle_contents(repaired_documents)
+    except Exception as exc:
+        raise MergeReviewError(f"Invalid ontology document for {label}: {exc}") from exc
+
+
+def _combined_graph_from_document_graphs(graphs: dict[str, Graph]) -> Graph:
+    combined = Graph()
+    for graph in graphs.values():
+        for prefix, namespace in graph.namespaces():
+            combined.bind(prefix, namespace)
+        for triple in graph:
+            combined.add(triple)
+    return combined
 
 
 def _transform_generated_abox(
@@ -758,27 +970,61 @@ def _patch_summary_to_json(patch_plan: Any) -> dict[str, Any]:
     Convenience function to generate a json-summary including changes,
     decisions and mappings for debugging
     """
+    staged_additions = (
+        patch_plan.all_staged_additions()
+        if hasattr(patch_plan, "all_staged_additions")
+        else patch_plan.staged_additions
+    )
+    staged_removals = (
+        patch_plan.all_staged_removals()
+        if hasattr(patch_plan, "all_staged_removals")
+        else patch_plan.staged_removals
+    )
     return {
         "applied_decision_count": patch_plan.applied_decision_count,
         "entity_mappings": dict(sorted(patch_plan.entity_mappings.items())),
         "added_entities": sorted(patch_plan.added_entities),
         "rejected_entities": sorted(patch_plan.rejected_entities),
-        "staged_additions_count": len(patch_plan.staged_additions),
-        "staged_removals_count": len(patch_plan.staged_removals),
+        "staged_additions_count": len(staged_additions),
+        "staged_removals_count": len(staged_removals),
         "staged_additions": [
             _plain_triple_to_json(triple)
             for triple in sorted(
-                patch_plan.staged_additions,
+                staged_additions,
                 key=lambda item: tuple(str(part) for part in item),
             )
         ],
         "staged_removals": [
             _plain_triple_to_json(triple)
             for triple in sorted(
-                patch_plan.staged_removals,
+                staged_removals,
                 key=lambda item: tuple(str(part) for part in item),
             )
         ],
+        "staged_additions_by_document": {
+            document_id: [
+                _plain_triple_to_json(triple)
+                for triple in sorted(
+                    triples,
+                    key=lambda item: tuple(str(part) for part in item),
+                )
+            ]
+            for document_id, triples in sorted(
+                getattr(patch_plan, "staged_additions_by_document", {}).items()
+            )
+        },
+        "staged_removals_by_document": {
+            document_id: [
+                _plain_triple_to_json(triple)
+                for triple in sorted(
+                    triples,
+                    key=lambda item: tuple(str(part) for part in item),
+                )
+            ]
+            for document_id, triples in sorted(
+                getattr(patch_plan, "staged_removals_by_document", {}).items()
+            )
+        },
     }
 
 

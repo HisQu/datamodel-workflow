@@ -6,6 +6,7 @@ import { apiUrl } from "../../../config/api";
 import { useOntologyBranch } from "../../../ontologyBranch/OntologyBranchContext";
 import { withBranchQuery } from "../../../ontologyBranch/branchUrls";
 import { normalizeTagVersion, useGithubTags } from "../../../hooks/useGithubTags";
+import { useOntologyFileManifest } from "../../../hooks/useOntologyFileManifest";
 import { ontologyVersionIdentity } from "../../../types/ontologyContracts";
 import { ArrowDownTrayIcon } from "@heroicons/react/20/solid";
 import {
@@ -17,11 +18,17 @@ import StatusMessage from "../../ui/StatusMessage";
 import VersionSelector from "../../ui/VersionSelector";
 import LoadingIndicator from "../../ui/LoadingIndicator";
 import VersionBumpDialog from "../../VersionBump";
-import OntologyImportDialog from "../OntologyImportDialog";
+import AnnotationLabelEditorDialog, {
+  OntologyLabelFileContent,
+} from "../AnnotationLabelEditorDialog";
+import OntologyImportDialog, {
+  OntologyImportFileSelection,
+} from "../OntologyImportDialog";
 import OntologyViewer from "./OntologyViewer";
 import {
   OntologyDisplayMode,
   OntologyEntityType,
+  OntologyViewerFile,
   OntologyViewerPane,
   OntologyViewerResponse,
   isOntologyDisplayMode,
@@ -33,6 +40,7 @@ interface OntologyViewerPageProps {
   displayModeFromUrl: string | null;
   entityTypeFromUrl: string | null;
   selectedEntityIriFromUrl: string | null;
+  fileIdFromUrl: string | null;
   onViewerParamsChange: (updates: Record<string, string | null | undefined>) => void;
 }
 
@@ -46,6 +54,7 @@ export default function OntologyViewerPage({
   displayModeFromUrl,
   entityTypeFromUrl,
   selectedEntityIriFromUrl,
+  fileIdFromUrl,
   onViewerParamsChange,
 }: OntologyViewerPageProps) {
   const { t } = useTranslation();
@@ -67,6 +76,11 @@ export default function OntologyViewerPage({
     error: tagsError,
     reload: reloadTags,
   } = useGithubTags({ api, kind: "ontology", branch: activeBranch });
+  const {
+    files: manifestFiles,
+    loading: manifestLoading,
+    error: manifestError,
+  } = useOntologyFileManifest(api);
 
   const versionOptions = useMemo(
     () =>
@@ -83,9 +97,32 @@ export default function OntologyViewerPage({
   const [viewerLoading, setViewerLoading] = useState(false);
   const [viewerError, setViewerError] = useState<string | null>(null);
   const [ontologyImportOpen, setOntologyImportOpen] = useState(false);
+  const [labelEditorOpen, setLabelEditorOpen] = useState(false);
   const [versionBumpDialogOpen, setVersionBumpDialogOpen] = useState(false);
-  const [ttlContent, setTtlContent] = useState("");
-  const [ttlFile, setTtlFile] = useState<File | null>(null);
+  const [annotationLabels, setAnnotationLabels] = useState<string[] | null>(null);
+  const [ontologyFiles, setOntologyFiles] = useState<OntologyImportFileSelection[]>([]);
+  const manifestByFilename = useMemo(
+    () => new Map(manifestFiles.map((file) => [file.filename, file])),
+    [manifestFiles]
+  );
+  const selectedFileIds = useMemo(
+    () => new Set(ontologyFiles.filter((file) => file.known).map((file) => file.id)),
+    [ontologyFiles]
+  );
+  const canPushOntologyFiles =
+    manifestFiles.length > 0 &&
+    ontologyFiles.length > 0 &&
+    !manifestLoading &&
+    !manifestError &&
+    ontologyFiles.every((file) => file.known && file.ttlContent.trim()) &&
+    manifestFiles.every((file) => selectedFileIds.has(file.id));
+  const labelFiles = useMemo<OntologyLabelFileContent[]>(
+    () =>
+      ontologyFiles
+        .filter((file) => file.known)
+        .map((file) => ({ id: file.id, ttl_content: file.ttlContent })),
+    [ontologyFiles]
+  );
 
   useEffect(() => {
     void reloadTags();
@@ -106,7 +143,7 @@ export default function OntologyViewerPage({
     const requestSeq = ++requestSeqRef.current;
     const cacheKey = `${activeBranch}:${selectedVersion}`;
     const cachedResponse = VIEWER_RESPONSE_CACHE.get(cacheKey);
-    if (cachedResponse?.model) {
+    if (cachedResponse?.files?.length) {
       setViewerResponse(cachedResponse);
       setViewerError(null);
       setViewerLoading(false);
@@ -126,7 +163,7 @@ export default function OntologyViewerPage({
         if (requestSeq !== requestSeqRef.current) {
           return;
         }
-        if (!response.success || !response.model) {
+        if (!response.success || !response.files?.length) {
           throw new Error(response.error || response.message || FETCH_VIEWER_FALLBACK_ERROR);
         }
         VIEWER_RESPONSE_CACHE.set(cacheKey, response);
@@ -146,6 +183,16 @@ export default function OntologyViewerPage({
 
     void loadViewer();
   }, [activeBranch, api, selectedVersion]);
+
+  const selectedViewerFile: OntologyViewerFile | null = useMemo(() => {
+    if (!viewerResponse?.files?.length) {
+      return null;
+    }
+    return (
+      viewerResponse.files.find((file) => file.id === fileIdFromUrl) ||
+      viewerResponse.files[0]
+    );
+  }, [fileIdFromUrl, viewerResponse]);
 
   const updateDisplayMode = useCallback(
     (mode: OntologyDisplayMode) => {
@@ -175,29 +222,54 @@ export default function OntologyViewerPage({
   );
 
   const clearImportedFile = () => {
-    setTtlFile(null);
-    setTtlContent("");
+    setOntologyFiles([]);
+    setAnnotationLabels(null);
   };
 
-  const handleFileRead = (file: File) => {
-    setTtlFile(file);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      setTtlContent((event.target?.result as string) || "");
-    };
-    reader.readAsText(file);
-  };
+  const handleFileRead = useCallback(
+    async (fileList: FileList | File[]) => {
+      const files = Array.from(fileList).filter((file) => file.name.endsWith(".ttl"));
+      const selections = await Promise.all(
+        files.map(
+          (file) =>
+            new Promise<OntologyImportFileSelection>((resolve) => {
+              const manifestFile = manifestByFilename.get(file.name);
+              const reader = new FileReader();
+              reader.onload = (event) => {
+                resolve({
+                  id: manifestFile?.id || `unknown:${file.name}`,
+                  filename: file.name,
+                  ttlContent: (event.target?.result as string) || "",
+                  known: Boolean(manifestFile),
+                  label: manifestFile?.label,
+                });
+              };
+              reader.readAsText(file);
+            })
+        )
+      );
+      setOntologyFiles((previous) => {
+        const byId = new Map(previous.map((file) => [file.id, file]));
+        selections.forEach((file) => byId.set(file.id, file));
+        return Array.from(byId.values());
+      });
+    },
+    [manifestByFilename]
+  );
 
   const handleOntologyVersionSubmit = async (
     versionType: "major" | "minor" | "patch",
     commitMessage: string
   ): Promise<boolean> => {
-    if (!ttlFile) {
+    if (!ontologyFiles.length) {
       throw new Error(t("ontologyViewer.errors.noFileSelected"));
     }
 
-    if (!ttlContent.trim()) {
+    if (!canPushOntologyFiles) {
       throw new Error(t("ontologyViewer.errors.ttlEmpty"));
+    }
+    if (!annotationLabels?.length) {
+      throw new Error(t("annotationLabelEditor.emptySelection"));
     }
 
     const baseVersion = latestOntologyVersion || "0.0.0";
@@ -211,8 +283,14 @@ export default function OntologyViewerPage({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ttl_content: ttlContent,
+          ontology_files: ontologyFiles
+            .filter((file) => file.known)
+            .map((file) => ({
+              id: file.id,
+              ttl_content: file.ttlContent,
+            })),
           ontology_identity: ontologyVersionIdentity(activeBranch, nextVersion),
+          annotation_labels: annotationLabels,
           changelog_entry: commitMessage,
           commit_prefix: `[${versionType.toUpperCase()}] `,
         }),
@@ -227,6 +305,8 @@ export default function OntologyViewerPage({
 
     VIEWER_RESPONSE_CACHE.clear();
     clearImportedFile();
+    setAnnotationLabels(null);
+    setLabelEditorOpen(false);
     setVersionBumpDialogOpen(false);
     setOntologyImportOpen(false);
     await reloadTags();
@@ -283,35 +363,61 @@ export default function OntologyViewerPage({
         </StatusMessage>
       ) : null}
 
-      {!viewerLoading && viewerResponse?.model ? (
-        <OntologyViewer
-          model={viewerResponse.model}
-          rawTtl={viewerResponse.raw_ttl || ""}
-          rawEditable={false}
-          displayMode={displayMode}
-          entityType={entityType}
-          selectedEntityIri={selectedEntityIriFromUrl}
-          storageScope={`ontologyViewer:${activeBranch}:${normalizeTagVersion(selectedVersion)}`}
-          onDisplayModeChange={updateDisplayMode}
-          onEntityTypeChange={updateEntityType}
-          onSelectEntity={updateSelectedEntity}
-          t={t}
-        />
+      {!viewerLoading && selectedViewerFile ? (
+        <div className="space-y-3">
+          <div className="max-w-md px-4 sm:px-0">
+            <label htmlFor="ontology-viewer-file" className="app-label app-label-spaced">
+              {t("ontologyViewer.file")}
+            </label>
+            <select
+              id="ontology-viewer-file"
+              className="app-select"
+              value={selectedViewerFile.id}
+              onChange={(event) => {
+                onViewerParamsChange({
+                  ontology_file: event.target.value,
+                  ontology_entity_iri: null,
+                });
+              }}
+            >
+              {viewerResponse?.files?.map((file) => (
+                <option key={file.id} value={file.id}>
+                  {file.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <OntologyViewer
+            model={selectedViewerFile.model}
+            rawTtl={selectedViewerFile.raw_ttl || ""}
+            rawEditable={false}
+            displayMode={displayMode}
+            entityType={entityType}
+            selectedEntityIri={selectedEntityIriFromUrl}
+            storageScope={`ontologyViewer:${activeBranch}:${normalizeTagVersion(selectedVersion)}:${selectedViewerFile.id}`}
+            onDisplayModeChange={updateDisplayMode}
+            onEntityTypeChange={updateEntityType}
+            onSelectEntity={updateSelectedEntity}
+            t={t}
+          />
+        </div>
       ) : null}
 
       <OntologyImportDialog
         isOpen={ontologyImportOpen}
-        ttlFile={ttlFile}
-        ttlContent={ttlContent}
-        canPushToGithub={Boolean(ttlFile && ttlContent.trim())}
+        manifestFiles={manifestFiles}
+        selectedFiles={ontologyFiles}
+        manifestLoading={manifestLoading}
+        manifestError={manifestError}
+        canPushToGithub={canPushOntologyFiles}
         onClose={() => {
           setOntologyImportOpen(false);
           clearImportedFile();
         }}
         onFileInputChange={(event) => {
-          const file = event.target.files?.[0];
-          if (file) {
-            handleFileRead(file);
+          const files = event.target.files;
+          if (files) {
+            void handleFileRead(files);
           }
         }}
         onDragOver={(event) => {
@@ -321,19 +427,43 @@ export default function OntologyViewerPage({
         onDrop={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          const file = event.dataTransfer.files?.[0];
-          if (file && file.name.endsWith(".ttl")) {
-            handleFileRead(file);
+          const files = event.dataTransfer.files;
+          if (files?.length) {
+            void handleFileRead(files);
           }
         }}
-        onRemoveFile={clearImportedFile}
-        onPushToGithub={() => setVersionBumpDialogOpen(true)}
+        onRemoveFile={(id) =>
+          setOntologyFiles((previous) => previous.filter((file) => file.id !== id))
+        }
+        onPushToGithub={() => {
+          setOntologyImportOpen(false);
+          setLabelEditorOpen(true);
+        }}
         t={t}
+      />
+
+      <AnnotationLabelEditorDialog
+        isOpen={labelEditorOpen}
+        branch={activeBranch}
+        ontologyFiles={labelFiles}
+        initialSelection={annotationLabels}
+        onClose={() => {
+          setLabelEditorOpen(false);
+          setOntologyImportOpen(true);
+        }}
+        onSubmit={(labels) => {
+          setAnnotationLabels(labels);
+          setLabelEditorOpen(false);
+          setVersionBumpDialogOpen(true);
+        }}
       />
 
       <VersionBumpDialog
         isOpen={versionBumpDialogOpen}
-        onClose={() => setVersionBumpDialogOpen(false)}
+        onClose={() => {
+          setVersionBumpDialogOpen(false);
+          setLabelEditorOpen(true);
+        }}
         onSubmit={handleOntologyVersionSubmit}
         currentVersion={latestOntologyVersion || "0.0.0"}
       />

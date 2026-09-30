@@ -4,19 +4,30 @@ import ModalShell from "../ui/ModalShell";
 import AppButton from "../ui/AppButton";
 import IconButton from "../ui/IconButton";
 import TtlMonacoEditor from "./TtlMonacoEditor";
+import { OntologyManifestFile } from "../../hooks/useOntologyFileManifest";
+
+export interface OntologyImportFileSelection {
+  id: string;
+  filename: string;
+  ttlContent: string;
+  known: boolean;
+  label?: string;
+}
 
 interface OntologyImportDialogProps {
   isOpen: boolean;
   title?: string;
   actionLabel?: string;
-  ttlFile: File | null;
-  ttlContent: string;
+  manifestFiles: OntologyManifestFile[];
+  selectedFiles: OntologyImportFileSelection[];
+  manifestLoading?: boolean;
+  manifestError?: string | null;
   canPushToGithub: boolean;
   onClose: () => void;
   onFileInputChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onDragOver: (event: React.DragEvent) => void;
   onDrop: (event: React.DragEvent) => void;
-  onRemoveFile: () => void;
+  onRemoveFile: (id: string) => void;
   onPushToGithub: () => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }
@@ -25,8 +36,10 @@ export default function OntologyImportDialog({
   isOpen,
   title,
   actionLabel,
-  ttlFile,
-  ttlContent,
+  manifestFiles,
+  selectedFiles,
+  manifestLoading = false,
+  manifestError = null,
   canPushToGithub,
   onClose,
   onFileInputChange,
@@ -40,6 +53,11 @@ export default function OntologyImportDialog({
     return null;
   }
 
+  const selectedById = new Map(selectedFiles.map((file) => [file.id, file]));
+  const missingFiles = manifestFiles.filter((file) => !selectedById.has(file.id));
+  const unknownFiles = selectedFiles.filter((file) => !file.known);
+  const previewFile = selectedFiles.find((file) => file.known) || selectedFiles[0];
+
   return (
     <ModalShell
       title={title || t("ontologyViewer.importTitle")}
@@ -51,7 +69,7 @@ export default function OntologyImportDialog({
           <AppButton type="button" onClick={onClose} variant="secondary">
             {t("common.close")}
           </AppButton>
-          {ttlFile ? (
+          {selectedFiles.length ? (
             <AppButton
               type="button"
               variant="primary"
@@ -65,44 +83,93 @@ export default function OntologyImportDialog({
       }
     >
       <div>
-        <label className="app-label app-label-spaced">{t("ontologyViewer.ttlFile")}</label>
-        {!ttlFile ? (
-          <div
-            className="app-dropzone cursor-pointer p-8 text-center"
-            onDragOver={onDragOver}
-            onDrop={onDrop}
-            onClick={() => document.getElementById("ttl-file-input")?.click()}
-          >
-            <input
-              id="ttl-file-input"
-              type="file"
-              accept=".ttl"
-              onChange={onFileInputChange}
-              className="hidden"
-            />
-            <p className="app-text-muted text-sm">{t("ontologyViewer.ttlDropzone")}</p>
-            <p className="app-help-text mt-1">{t("ontologyViewer.ttlFormat")}</p>
-          </div>
-        ) : (
+        <label className="app-label app-label-spaced">{t("ontologyViewer.ttlFiles")}</label>
+        <div
+          className="app-dropzone cursor-pointer p-8 text-center"
+          onDragOver={onDragOver}
+          onDrop={onDrop}
+          onClick={() => document.getElementById("ttl-file-input")?.click()}
+        >
+          <input
+            id="ttl-file-input"
+            type="file"
+            accept=".ttl"
+            multiple
+            aria-label={t("ontologyViewer.ttlFiles")}
+            onChange={(event) => {
+              onFileInputChange(event);
+              event.target.value = "";
+            }}
+            className="hidden"
+          />
+          <p className="app-text-muted text-sm">{t("ontologyViewer.ttlFilesDropzone")}</p>
+          <p className="app-help-text mt-1">{t("ontologyViewer.ttlFormat")}</p>
+        </div>
+        {selectedFiles.length ? (
           <div className="space-y-3">
-            <div className="app-status app-status-success flex items-center justify-between p-3">
-              <span className="app-status-title text-sm">{ttlFile.name}</span>
-              <IconButton
-                type="button"
-                onClick={onRemoveFile}
-                title={t("ontologyViewer.removeFile")}
-                className="app-action-link-danger p-1 hover:bg-transparent"
-              >
-                <TrashIcon className="h-4 w-4" />
-              </IconButton>
+            <div className="space-y-2">
+              {selectedFiles.map((file) => (
+                <div
+                  key={file.id}
+                  className={`app-status flex items-center justify-between p-3 ${
+                    file.known ? "app-status-success" : "app-status-error"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <span className="app-status-title block truncate text-sm">
+                      {file.label || file.filename}
+                    </span>
+                    <span className="app-text-muted block truncate text-xs">
+                      {file.filename}
+                    </span>
+                  </div>
+                  <IconButton
+                    type="button"
+                    onClick={() => onRemoveFile(file.id)}
+                    title={t("ontologyViewer.removeFile")}
+                    className="app-action-link-danger p-1 hover:bg-transparent"
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                  </IconButton>
+                </div>
+              ))}
             </div>
-            <div>
-              <p className="app-text-muted mb-1 text-xs font-medium">{t("ontologyViewer.preview")}:</p>
-              <TtlMonacoEditor rawTtl={ttlContent} rawEditable={false} height={160} />
-            </div>
+            {missingFiles.length ? (
+              <p className="app-error-text text-sm">
+                {t("ontologyViewer.errors.missingFiles", {
+                  files: missingFiles.map((file) => file.filename).join(", "),
+                })}
+              </p>
+            ) : null}
+            {unknownFiles.length ? (
+              <p className="app-error-text text-sm">
+                {t("ontologyViewer.errors.unknownFiles", {
+                  files: unknownFiles.map((file) => file.filename).join(", "),
+                })}
+              </p>
+            ) : null}
+            {previewFile ? (
+              <div>
+                <p className="app-text-muted mb-1 text-xs font-medium">
+                  {t("ontologyViewer.preview")}:
+                </p>
+                <TtlMonacoEditor
+                  rawTtl={previewFile.ttlContent}
+                  rawEditable={false}
+                  height={160}
+                />
+              </div>
+            ) : null}
           </div>
-        )}
+        ) : null}
       </div>
+
+      {manifestLoading ? (
+        <p className="app-help-text mt-0">{t("ontologyViewer.loadingManifest")}</p>
+      ) : null}
+      {manifestError ? (
+        <p className="app-error-text mt-0">{manifestError}</p>
+      ) : null}
 
       <div className="pt-2">
         <p className="app-help-text mt-0">{t("ontologyViewer.importHint")}</p>

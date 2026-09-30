@@ -1,6 +1,7 @@
 import pytest
 
 import src.datamodel_workflow.github_io as github_io
+from src.datamodel_workflow.ontology_file_manifest import generation_context_entry
 
 
 @pytest.fixture(autouse=True)
@@ -38,7 +39,7 @@ def test_get_processed_ontology_content_uses_branch_scoped_tag(monkeypatch):
 
     assert content == "ttl-content"
     assert captured["repo_name"] == github_io.ONTOLOGY_REPO_NAME
-    assert captured["file_path"] == github_io.ONTOLOGY_TTL_PROCESSED
+    assert captured["file_path"] == generation_context_entry().processed_path
     assert captured["tag"] == "main_v1.5.8"
 
 
@@ -134,7 +135,7 @@ def test_get_file_from_ref_returns_content_commit_and_blob(monkeypatch):
 
     content, commit_sha, blob_sha = github_io._get_file_from_ref(
         github_io.ONTOLOGY_REPO_NAME,
-        github_io.ONTOLOGY_TTL_PROCESSED,
+        generation_context_entry().processed_path,
         ref_type="branch",
         ref_name="feature/foo",
     )
@@ -165,7 +166,7 @@ def test_get_file_from_ref_uses_commit_ref_as_fallback_commit_sha(monkeypatch):
 
     content, commit_sha, blob_sha = github_io._get_file_from_ref(
         github_io.ONTOLOGY_REPO_NAME,
-        github_io.ONTOLOGY_TTL_PROCESSED,
+        generation_context_entry().processed_path,
         ref_type="commit",
         ref_name="abc123",
     )
@@ -259,7 +260,12 @@ def test_create_tag_ref_invalidates_tag_cache(monkeypatch):
         def raise_for_status(self):
             return None
 
-    def _fake_post(url, headers, json):
+        def json(self):
+            return {}
+
+    def _fake_request(method, url, headers, timeout, json):
+        assert method == "POST"
+        assert timeout > 0
         captured["url"] = url
         captured["json"] = json
         return _Response()
@@ -272,7 +278,7 @@ def test_create_tag_ref_invalidates_tag_cache(monkeypatch):
             "branch": branch,
         }
 
-    monkeypatch.setattr(github_io.requests, "post", _fake_post)
+    monkeypatch.setattr(github_io.requests, "request", _fake_request)
     monkeypatch.setattr(github_io, "_invalidate_cache_urls", _fake_invalidate)
 
     github_io.create_tag_ref(github_io.ONTOLOGY_REPO_NAME, "analysis_v0.1.0", "sha")

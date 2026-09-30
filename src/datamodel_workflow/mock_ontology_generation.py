@@ -6,150 +6,122 @@ from .ontology_contracts import OntologyGeneratedData, OntologyPrompts
 
 
 MOCK_EXPLANATION_TEMPLATE = """
-Mock ontology generation for regest {regest_id} v{version}. The TBox adds a few
-activity and actor classes; the ABox instantiates a compact regest graph for
-frontend review testing.
+Mock ontology generation for regest {regest_id} v{version}. The TBox exercises
+RGO-scoped add, merge, reject, passive FCO references, and merge-mapping rewrite
+cases for frontend review testing.
 """.strip()
 
 
 MOCK_TBOX = """
-@prefix : <http://hisqu.de/rg_ontology/ontology/> .
+@prefix rgo: <https://hisqu.de/rgo#> .
+@prefix fco: <https://hisqu.de/fco#> .
+@prefix obo: <http://purl.obolibrary.org/obo/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix skos: <http://www.w3.org/2004/02/skos/core#> .
-@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
-:Hospital a owl:Class ;
-  rdfs:subClassOf :Kirchliche_Institution ;
-  :stringInRGX "domus hosp."@la ;
-  :stringInRG "dom. hosp."@la ,
-  "hosp."@la ,
-  "hosp. paup."@la ;
-  rdfs:label "Hospital"@de ;
-  skos:altLabel "Spital"@de .
+#################################################################
+# Expected state: reject
+# Reason: same IRI as an existing target entity in rgo_core.ttl.
+#################################################################
 
+rgo:Kirchliche_Institution
+    a owl:Class ;
+    rdfs:label "Kirchliche Institution"@de ;
+    obo:IAO_0000115 "Generated duplicate of the existing ecclesiastical institution class."@en .
 
 #################################################################
 # Expected state: merge
-# Grund: andere IRI, aber identisches rdfs:label zu bestehendem :Hospital.
+# Reason: generated IRI, but same labels as existing rgo:Benefice
+# in rgo_events.ttl.
 #################################################################
 
-:Hospital_Neu a owl:Class ;
-    rdfs:label "Hospital"@de ;
-    skos:definition "Neue generierte Klasse mit identischem Label zu einer bestehenden Klasse."@de ;
-    rdfs:range xsd:string ;
-    rdfs:domain owl:Thing ;
-    :stringInRGX "Stringus latinum"@la.
-
-
-#################################################################
-# Expected state: review
-# Grund: rdfs:label ist ähnlich zu Hospital, aber nicht identisch.
-# Jaro-Winkler('Hospitium', 'Hospital') liegt typischerweise im Review-Bereich.
-#################################################################
-
-:Hospitium_Test a owl:Class ;
-    rdfs:label "Hospitium"@de ;
-    skos:definition "Absichtlich ähnliches Label, um einen unsicheren Kandidaten zu erzeugen."@de .
-
+rgo:Benefice_Generated
+    a owl:Class ;
+    rdfs:subClassOf fco:ActorRole ;
+    rdfs:label "Pfründe"@de , "benefice"@en ;
+    skos:definition "Generated Definition."@en .
 
 #################################################################
 # Expected state: add
-# Grund: Label sollte keine sinnvolle lexikalische Entsprechung in der
-# Zielontologie haben.
+# Reason: useful RGO-specific specialization not present in the target.
 #################################################################
 
-:Xyzzorplonisches_Pruefkonzept a owl:Class ;
-    rdfs:label "Xyzzorplonisches Prüfkonzept"@de ;
-    skos:definition "Absichtlich künstliche Testklasse ohne erwarteten Match."@de .
+rgo:MandateFactoid
+    a owl:Class ;
+    rdfs:subClassOf fco:Factoid ;
+    rdfs:label "Mandatsfaktoid"@de , "Mandate factoid"@en ;
+    skos:definition "A source-near factoid describing a papal mandate recorded in an RG entry."@en .
 
 #################################################################
-# Additional workflow test entities
+# Expected state: add
+# Reason: demonstrates reference rewriting from Benefice_Generated
+# to rgo:Benefice during planning.
 #################################################################
 
-:Neue_Unterklasse_von_Hospital a owl:Class ;
-  rdfs:subClassOf :Hospital_Neu ;
-  rdfs:label "Neue Unterklasse von Hospital"@de ;
-  skos:definition "Testklasse, deren Superklasse durch ein Merge-Mapping umgeschrieben werden soll."@de .
+rgo:BeneficeConflictDossier
+    a owl:Class ;
+    rdfs:subClassOf rgo:Benefice_Generated ;
+    rdfs:label "Widerspruchsdossier"@de , "Contradiction dossier"@en ;
+    skos:definition "A dossier collecting competing claims about the same benefice."@en .
 
+#################################################################
+# Expected state: add
+# Reason: references imported/passive vocabulary that should not create
+# dangling-reference errors when the operation scope only includes RGO.
+#################################################################
 
-:hat_Amt_Neu a owl:ObjectProperty ;
-  rdfs:subPropertyOf owl:topObjectProperty ;
-  rdfs:domain :Hospital_Neu ;
-  rdfs:range :Amt ;
-  rdfs:label "hat Amt"@de ;
-  skos:definition "Testproperty, deren Domain durch ein Merge-Mapping umgeschrieben werden soll."@de .
+rgo:SourceCitationFactoid
+    a owl:Class ;
+    rdfs:subClassOf fco:Factoid ;
+    rdfs:label "Quellenzitat-Faktoid"@de , "Source citation factoid"@en ;
+    skos:definition "A factoid centered on citation and source-location evidence."@en .
 
+#################################################################
+# Expected state: merge
+# Reason: nearly identical to existing rgo:ProvisionEvent in rgo_events.ttl
+#################################################################
 
-:Konflikt_Mit_Pending_Parent a owl:Class ;
-  rdfs:subClassOf :Unresolved_TBox_Entitaet ;
-  rdfs:label "Konflikt mit pending Parent"@de ;
-  skos:definition "Diese Klasse erzeugt einen Dangling-Reference-Konflikt, wenn die referenzierte Superklasse nicht entschieden wurde."@de .
+rgo:ProvisionEvent
+    a owl:Class ;
+    rdfs:subClassOf fco:Event ;
+    rdfs:label "Provisionev"@de , "papal provisions"@en ;
+    skos:definition "A papal provision event, in which a cleric is appointed to a benefice"@en .
 
+#################################################################
+# Expected state: add
+# Reason: exact match with existing obo:IAO_0000115 in rgo_core.ttl. When
+# only the RGO namespace is editable, this should not match OBO and should
+# instead search similarity with the RGO labels.
+#################################################################
 
-:Unresolved_TBox_Entitaet a owl:Class ;
-  rdfs:label "Unresolved TBox Entität"@de ;
-  skos:definition "Diese Klasse bleibt absichtlich ohne UserDecision."@de .
-
-
-:Konflikt_Mit_Rejected_Parent a owl:Class ;
-  rdfs:subClassOf :Hospitium_Test ;
-  rdfs:label "Konflikt mit rejected Parent"@de ;
-  skos:definition "Diese Klasse erzeugt einen Dangling-Reference-Konflikt, wenn die referenzierte Superklasse rejected wurde."@de .
-
-:TestLiteral a xsd:string ;
-  rdfs:label "Test Literal"@de ;
-  skos:definition "Ein Testliteral, um zu überprüfen, dass Literale korrekt ignoriert werden."@de .
+rgo:ThisShouldNotMatchWithDefinition
+    a owl:AnnotationProperty ;
+    rdfs:label "Definition"@de , "definition"@en .
 """.strip()
 
 
 MOCK_ABOX_TEMPLATE = """
-@prefix : <http://hisqu.de/rg_ontology/ontology/> .
-@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
-@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix rgo: <https://hisqu.de/rgo#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
 
-:{local_id}_hospital_main a :Hospital ;
-    rdfs:label "Hospital Beispielinstanz"@de ;
-    :stringInRG "hosp."@la ;
-    :stringInRGX "domus hosp."@la ;
-    skos:editorialNote "ABox-Testinstanz für die bestehende Klasse :Hospital."@de .
+rgo:{local_id}_benefice_generated_main a rgo:Benefice_Generated ;
+    rdfs:label "Generated benefice example"@en ;
+    skos:editorialNote "ABox instance whose class should be rewritten to rgo:Benefice after merge."@en .
 
-:{local_id}_hospital_neu_main a :Hospital_Neu ;
-    rdfs:label "Hospital Neu Beispielinstanz"@de ;
-    :stringInRGX "Stringus latinum"@la ;
-    skos:editorialNote "ABox-Testinstanz für :Hospital_Neu. Diese Klasse sollte im Workflow mit :Hospital gemerged werden."@de .
+rgo:{local_id}_mandate_factoid_main a rgo:MandateFactoid ;
+    rdfs:label "Mandate factoid example"@en ;
+    skos:editorialNote "ABox instance for an added RGO factoid specialization."@en .
 
-:{local_id}_hospitium_test_main a :Hospitium_Test ;
-    rdfs:label "Hospitium Beispielinstanz"@de ;
-    skos:editorialNote "ABox-Testinstanz für den Review-Kandidaten :Hospitium_Test."@de .
+rgo:{local_id}_benefice_conflict_dossier_main a rgo:BeneficeConflictDossier ;
+    rdfs:label "Contradiction dossier example"@en ;
+    skos:editorialNote "ABox instance for an added class whose superclass is merge-rewritten."@en .
 
-:{local_id}_xyzzorplonisches_pruefkonzept_main a :Xyzzorplonisches_Pruefkonzept ;
-    rdfs:label "Xyzzorplonisches Prüfkonzept Beispielinstanz"@de ;
-    skos:editorialNote "ABox-Testinstanz für eine neu hinzuzufügende Klasse ohne erwarteten Match."@de .
-
-:{local_id}_neue_unterklasse_von_hospital_main a :Neue_Unterklasse_von_Hospital ;
-    rdfs:label "Neue Unterklasse von Hospital Beispielinstanz"@de ;
-    skos:editorialNote "ABox-Testinstanz für eine Klasse, deren Superklasse durch ein Merge-Mapping umgeschrieben werden soll."@de .
-
-:{local_id}_amt_main a :Amt ;
-    rdfs:label "Beispielamt"@de ;
-    skos:editorialNote "ABox-Testinstanz für den Range von :hat_Amt_Neu."@de .
-
-:{local_id}_hospital_neu_main :hat_Amt_Neu :{local_id}_amt_main .
-
-:{local_id}_konflikt_pending_parent_main a :Konflikt_Mit_Pending_Parent ;
-    rdfs:label "Konflikt mit pending Parent Beispielinstanz"@de ;
-    skos:editorialNote "ABox-Testinstanz für eine Klasse mit potenziell unresolved Superklasse."@de .
-
-:{local_id}_unresolved_tbox_entitaet_main a :Unresolved_TBox_Entitaet ;
-    rdfs:label "Unresolved TBox Entität Beispielinstanz"@de ;
-    skos:editorialNote "ABox-Testinstanz für eine absichtlich unresolved TBox-Entität."@de .
-
-:{local_id}_konflikt_rejected_parent_main a :Konflikt_Mit_Rejected_Parent ;
-    rdfs:label "Konflikt mit rejected Parent Beispielinstanz"@de ;
-    skos:editorialNote "ABox-Testinstanz für eine Klasse mit potenziell rejected Superklasse."@de .
-    """.strip()
+rgo:{local_id}_source_citation_factoid_main a rgo:SourceCitationFactoid ;
+    rdfs:label "Source citation factoid example"@en ;
+    skos:editorialNote "ABox instance for a passive-FCO-reference add operation."@en .
+""".strip()
 
 
 MOCK_PROMPTS = OntologyPrompts(

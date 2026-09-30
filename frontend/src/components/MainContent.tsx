@@ -105,6 +105,11 @@ const MainContent: React.FC<MainContentProps> = ({
           generationPlaceholder={Boolean(regesta.ontology?.generation_placeholder)}
           regestId={originalRegestId}
           annotationVersion={regesta.annotation_guideline_delta?.version}
+          currentOntologyVersion={
+            regesta.ontology?.version ||
+            regestId.match(/_ont_(.+?)_ann_/)?.[1] ||
+            ""
+          }
           onDataUpdate={onDataUpdate}
           dialogState={dialogState}
           ontologyReviewVersionFromUrl={ontologyReviewVersionFromUrl}

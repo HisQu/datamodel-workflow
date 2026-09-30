@@ -40,6 +40,7 @@ test.each([true, false])(
       tbox: "original draft",
       abox: "",
       rows: [],
+      target_documents: [],
       review_entity_count: 0,
       broad_snippet_entity_count: 0,
       snippet_viewer_model: hasViewerModel

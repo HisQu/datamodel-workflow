@@ -37,11 +37,23 @@ export interface OntologyViewerModel {
   entitiesByType: Record<OntologyEntityType, OntologyEntity[]>;
 }
 
+export interface OntologyViewerFile {
+  id: string;
+  label: string;
+  filename: string;
+  raw_path: string;
+  processed_path: string;
+  raw_ttl: string;
+  processed_ttl_sha256?: string;
+  blob_sha?: string;
+  commit_sha?: string | null;
+  model: OntologyViewerModel;
+}
+
 export interface OntologyViewerResponse {
   success?: boolean;
   version?: string;
-  model?: OntologyViewerModel;
-  raw_ttl?: string;
+  files?: OntologyViewerFile[];
   ontology_ref?: unknown;
   error?: string;
   message?: string;

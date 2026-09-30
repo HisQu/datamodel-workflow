@@ -145,9 +145,15 @@ class AnnotationRejectRequest(BaseModel):
     branch: str = "main"
 
 
+class OntologyFileUpload(BaseModel):
+    id: str
+    ttl_content: str
+
+
 class OntologyUploadRequest(BaseModel):
     ontology_identity: OntologyVersionIdentity
-    ttl_content: str
+    ontology_files: list[OntologyFileUpload]
+    annotation_labels: Optional[list[str]] = None
     version: str
     changelog_entry: str
     branch: str = "main"
@@ -168,7 +174,8 @@ class OntologyBranchCreateRequest(BaseModel):
     branch_slug: str
     branch_name: Optional[str] = None
     version: str = "0.1.0"
-    ttl_content: str
+    ontology_files: list[OntologyFileUpload]
+    annotation_labels: Optional[list[str]] = None
     changelog_entry: str
 
     @model_validator(mode="before")
@@ -217,6 +224,11 @@ class OntologyBranchImportRequest(BaseModel):
         if not self.import_all and not self.regest_ids:
             raise ValueError("Provide regest_ids or set import_all to true.")
         return self
+
+
+class OntologyLabelOptionsRequest(BaseModel):
+    branch: str = "main"
+    ontology_files: list[OntologyFileUpload]
 
 
 class OntologyGenerateRequest(OntologyContextIdentityRequest):
@@ -363,6 +375,7 @@ class OntologyMergeDecision(BaseModel):
     operation: Literal["add", "merge", "reject"]
     source_iri: str
     target_iri: Optional[str] = None
+    target_document: Optional[str] = None
     fields: Optional[dict[str, Literal["add", "replace", "reject"]]] = None
     note: str = ""
 
@@ -371,8 +384,12 @@ class OntologyMergeDecision(BaseModel):
         if self.operation == "merge":
             if not self.target_iri:
                 raise ValueError("Merge decisions require target_iri.")
+            if self.target_document is not None:
+                raise ValueError("Only add decisions may contain target_document.")
         elif self.target_iri is not None or self.fields is not None:
             raise ValueError("Only merge decisions may contain target_iri or fields.")
+        elif self.operation != "add" and self.target_document is not None:
+            raise ValueError("Only add decisions may contain target_document.")
         return self
 
 
@@ -390,7 +407,9 @@ class OntologyMergePublishRequest(BaseModel):
     version: str
     branch: str = "main"
     ontology_identity: OntologyVersionIdentity
-    ttl_content: str
+    ontology_files: list[OntologyFileUpload] = Field(default_factory=list)
+    annotation_labels: Optional[list[str]] = None
+    ttl_content: Optional[str] = None
     changelog_entry: str
     commit_prefix: Optional[str] = None
     annotation_version: Optional[str] = None

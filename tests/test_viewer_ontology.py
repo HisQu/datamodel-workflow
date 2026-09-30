@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import pytest
 from rdflib import Graph
 
-from src.datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
+from src.datamodel_workflow.ontology_file_manifest import ontology_file_manifest
 from src.datamodel_workflow.ontology_refs import ttl_sha256
 from src.datamodel_workflow.routes import ontology as ontology_routes
 from src.datamodel_workflow.routes.ontology import create_ontology_router
@@ -230,7 +230,7 @@ def test_ontology_router_registers_viewer_endpoint():
 
 
 @pytest.mark.asyncio
-async def test_build_ontology_viewer_response_returns_scoped_tag_model_and_raw_ttl(monkeypatch):
+async def test_build_ontology_viewer_response_returns_scoped_tag_file_models(monkeypatch):
     ontology_viewer.clear_viewer_cache()
 
     async def _fake_resolve_branch_context(branch):
@@ -243,7 +243,7 @@ async def test_build_ontology_viewer_response_returns_scoped_tag_model_and_raw_t
         assert repo_name == ontology_routes.ONTOLOGY_REPO_NAME
         assert ref_type == "tag"
         assert ref_name == "feature_foo_v1.2.3"
-        content = "RAW_TTL" if file_path == ONTOLOGY_TTL_RAW else processed_ttl
+        content = "RAW_TTL" if "/raw/" in file_path else processed_ttl
         return content, f"commit-{file_path}", f"blob-{file_path}"
 
     monkeypatch.setattr(
@@ -264,15 +264,20 @@ async def test_build_ontology_viewer_response_returns_scoped_tag_model_and_raw_t
 
     assert payload["success"] is True
     assert payload["version"] == "feature_foo_v1.2.3"
-    assert payload["raw_ttl"] == processed_ttl
-    assert payload["model"]["source"] == {
+    assert [file["id"] for file in payload["files"]] == [
+        entry.id for entry in ontology_file_manifest()
+    ]
+    first_file = payload["files"][0]
+    assert first_file["raw_ttl"] == "RAW_TTL"
+    assert first_file["model"]["source"] == {
         "branch": "feature_foo",
-        "version": "feature_foo_v1.2.3",
+        "version": "feature_foo_v1.2.3:rgo_core",
         "ttlSha256": ttl_sha256(processed_ttl),
         "classification": "explicit_normalized",
         "warnings": [],
     }
     assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256(processed_ttl)
+    assert payload["ontology_ref"]["file_path"] == "files/processed/rgo_core.ttl"
     assert "http://example.org/Person" in _entities_by_iri(
-        payload["model"], "classes"
+        first_file["model"], "classes"
     )
