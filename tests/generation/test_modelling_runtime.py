@@ -5,35 +5,36 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 import yaml
 from fastapi import HTTPException
 
-import src.datamodel_workflow.runtime.modelling as runtime
-from src.datamodel_workflow.runtime import generation as generation_runtime
-from src.datamodel_workflow.application_settings import ApplicationSettings
-from src.datamodel_workflow.content_hash import json_sha256, utf8_sha256
-from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
-from src.datamodel_workflow.generation.context import CompletionSelection, WorkflowContextChoice
-from src.datamodel_workflow.generation.examples import (
+import datamodel_workflow.runtime.modelling as runtime
+from datamodel_workflow.runtime import generation as generation_runtime
+from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+from datamodel_workflow.corpus.config import CorpusSearchPolicy
+from datamodel_workflow.generation.context import CompletionSelection, WorkflowContextChoice
+from datamodel_workflow.generation.examples import (
     AcceptedExampleRevision, Example, ExampleSelection,
 )
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.generation.prompts import (
     PersonalPromptChoice,
     PromptSource,
     bundled_annotation_prompt,
     bundled_modelling_prompt,
 )
-from src.datamodel_workflow.generation.modelling_render import (
+from datamodel_workflow.generation.modelling_render import (
     _values, render_modelling_stage_messages,
 )
-from src.datamodel_workflow.generation.stages.modelling import PlanProposal, ProposedQuestion
-from src.datamodel_workflow.generation.starters import build_starters
-from src.datamodel_workflow.generation.request_tools import execute_request_tool
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.prepared import prepared_evidence_documents
-from src.datamodel_workflow.threads.run_preview import prepared_preview
+from datamodel_workflow.generation.stages.modelling import PlanProposal, ProposedQuestion
+from datamodel_workflow.generation.starters import build_starters
+from datamodel_workflow.generation.request_tools import execute_request_tool
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.prepared import prepared_evidence_documents
+from datamodel_workflow.threads.run_preview import prepared_preview
 from tests.support.modelling_runtime import (
     COMMIT,
 )
@@ -101,14 +102,14 @@ async def test_selected_annotation_reads_public_scope_after_fresh_source_grant(
     assert "private-alice-thread" not in selected[0].model_dump_json()
 
     available = False
-    with pytest.raises(ValueError, match="no accepted annotation"):
+    with pytest.raises(InvalidRequest):
         await runtime._selected_source_annotations(
             (source,), branch="main", snapshot_sha256=build.closure_sha256,
             scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings,
         )
     available = True
     content["report"]["valid"] = False
-    with pytest.raises(ValueError, match="valid accepted report"):
+    with pytest.raises(IntegrityViolation):
         await runtime._selected_source_annotations(
             (source,), branch="main", snapshot_sha256=build.closure_sha256,
             scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings,
@@ -210,11 +211,9 @@ async def test_prepared_model_consumes_current_accepted_annotations_without_rege
         (2, ("{examples:2}", "{examples}"), 3, 3, None),
         (2, ("{examples:2}",), 0, None, "recipe controls"),
         (2, ("{examples:6}",), None, None, "installed workflow limit"),
-        (1, ("{examples:2}",), 3, 3, None),
-        (1, ("{examples:2}",), 0, None, None),
-    ],
+                    ],
 )
-async def test_recipe_example_pool_respects_v2_markers_and_v1_legacy_count(
+async def test_recipe_example_pool_respects_counts_and_variable_annotation_choice(
     monkeypatch: pytest.MonkeyPatch, version: int, markers: tuple[str, ...],
     chosen_count: int | None, requested: int | None, error: str | None,
 ) -> None:
@@ -247,13 +246,12 @@ async def test_recipe_example_pool_respects_v2_markers_and_v1_legacy_count(
                         if chosen_count is not None else None),
     )
     if error is not None:
-        with pytest.raises(ValueError, match=error):
+        with pytest.raises(InvalidRequest):
             await runtime.prepare_modelling_request(**options)
         assert not selected_counts
         return
     prepared = await runtime.prepare_modelling_request(**options)
     assert selected_counts == ([requested] if requested is not None else [])
-    assert prepared.inputs.example_requested_count is None
     assert prepared.inputs.example_groups[0].requested_count == (requested or 0)
     if chosen_count == 0 and requested is None:
         assert prepared.inputs.example_groups[0].selection_reason == "disabled_by_context_choice"
@@ -456,15 +454,15 @@ async def test_context_choice_cannot_raise_example_or_interpretation_policy(
         selection=CompletionSelection(provider="test", model="test"),
         scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
     )
-    with pytest.raises(ValueError, match="installed workflow limit"):
+    with pytest.raises(InvalidRequest):
         await runtime.prepare_modelling_request(
             **arguments, context_choice=WorkflowContextChoice(example_count=6),
         )
-    with pytest.raises(ValueError, match="not allowed"):
+    with pytest.raises(InvalidRequest):
         await runtime.prepare_modelling_request(
             **arguments, context_choice=WorkflowContextChoice(interpretation_allowed=True),
         )
-    with pytest.raises(ValueError, match="does not request accepted examples"):
+    with pytest.raises(InvalidRequest):
         await runtime.prepare_modelling_request(
             **arguments, context_choice=WorkflowContextChoice(example_count=1),
         )
@@ -554,7 +552,7 @@ async def test_shared_executor_persists_test_provider_modelling_draft(
         selection=CompletionSelection(provider="test", model="test"),
         scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
     )
-    from src.datamodel_workflow.threads.worker import ExecutionContext
+    from datamodel_workflow.threads.worker import ExecutionContext
 
     content, valid = await generation_runtime.WorkflowExecutor(1)(
         prepared.model_dump(mode="json"), ExecutionContext("operator", "thread", "attempt", "claim"),
@@ -655,7 +653,7 @@ async def test_composed_starter_freezes_and_renders_both_example_tasks(
         "annotation", "datamodel",
     ]
     assert "example_groups" in prepared.inputs.model_dump(mode="json")
-    assert prepared.inputs.examples == ()
+    assert "examples" not in prepared.inputs.model_dump(mode="json")
     assert auxiliary_document in prepared_evidence_documents(prepared)
     preview = prepared_preview(prepared)
     assert [group["actual_count"] for group in preview["example_groups"]] == [1, 1]

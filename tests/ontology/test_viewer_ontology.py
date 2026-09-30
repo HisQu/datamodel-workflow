@@ -3,11 +3,11 @@ from types import SimpleNamespace
 import pytest
 from rdflib import Graph
 
-from src.datamodel_workflow.github_io import ONTOLOGY_TTL_RAW
-from src.datamodel_workflow.ontology_refs import ttl_sha256
-from src.datamodel_workflow.routes import ontology as ontology_routes
-from src.datamodel_workflow.routes.ontology import create_ontology_router
-from src.datamodel_workflow.services import ontology_viewer
+from datamodel_workflow.github_io import ONTOLOGY_TTL_RAW
+from datamodel_workflow.ontology_refs import ttl_sha256
+from datamodel_workflow.routes import ontology_reads as ontology_routes
+from datamodel_workflow.routes.ontology import create_ontology_router
+from datamodel_workflow.services import ontology_viewer
 
 
 PREFIXES = """
@@ -220,13 +220,11 @@ def test_build_viewer_model_from_graph_matches_ttl_builder():
 
 
 def test_ontology_router_registers_viewer_endpoint():
-    router = create_ontology_router()
+    from fastapi import FastAPI
 
-    assert any(
-        getattr(route, "path", None) == "/api/github_ontology/viewer/{tag}"
-        and "GET" in getattr(route, "methods", set())
-        for route in router.routes
-    )
+    app = FastAPI()
+    app.include_router(create_ontology_router())
+    assert "get" in app.openapi()["paths"]["/api/github_ontology/viewer/{tag}"]
 
 
 @pytest.mark.asyncio

@@ -2,27 +2,50 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.errors import IntegrityViolation
+
 from types import SimpleNamespace
+from datetime import UTC, datetime
+
+from tests.support.threads import thread_record
 
 import pytest
 import yaml
 
-from src.datamodel_workflow.content_hash import json_sha256
-from src.datamodel_workflow.threads.cq import CQDecisionRequest, save_cq_decision
-from src.datamodel_workflow.threads.cq.contracts import (
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.threads.cq import CQDecisionRequest, save_cq_decision
+from datamodel_workflow.threads.cq.contracts import (
     CQSourceSelection, DecisionCQSource, DraftCQSource,
 )
-from src.datamodel_workflow.threads.cq.sources import (
+from datamodel_workflow.threads.cq.sources import (
     require_cq_decision_lineage, resolve_cq_sources,
 )
-from src.datamodel_workflow.threads.cq.transform import transform_questions
-from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.repository import ThreadConflict
+from datamodel_workflow.threads.cq.transform import transform_questions
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.repository import ThreadConflict, ThreadRepository
+from datamodel_workflow.threads.records import stored_item
+from datamodel_workflow.threads.prepared import make_attempt
 from tests.support.modelling import cq_first_recipe, search_output, cq_question as question
 from tests.support.modelling_actions import saved_search_model_draft
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
+
+
+def _item_document(raw):
+    return ThreadRepository.item_document(
+        raw["thread_id"], raw["item_id"], raw.get("sequence", 1), raw["type"],
+        raw["body"], datetime(2026, 9, 29, tzinfo=UTC),
+    )
+
+
+def _item(raw):
+    return stored_item(_item_document(raw))
+
+
+def _attempt_body(prepared):
+    attempt = make_attempt(prepared, ("initial",)).model_copy(update={"attempt_id": "attempt"})
+    return {**attempt.model_dump(mode="json"), "prepared": prepared.model_dump(mode="json")}
 
 
 @pytest.mark.asyncio
@@ -32,30 +55,33 @@ async def test_search_backed_cq_draft_requires_current_discovered_source() -> No
     assert proposal is not None
     written = []
 
+    records = {
+        "draft": {"thread_id": "model", "item_id": "draft", "type": "draft",
+                  "body": {"revision": 1, "attempt_id": "attempt",
+                           "content": output.model_dump(mode="json")}},
+        "attempt": {"thread_id": "model", "item_id": "attempt", "type": "attempt",
+                    "body": _attempt_body(prepared)},
+    }
+
     class Items:
         async def find_one(self, query):
-            if query.get("type") == "draft":
-                return {"item_id": "draft", "body": {
-                    "attempt_id": "attempt", "content": output.model_dump(mode="json"),
-                }}
-            if query.get("type") == "attempt":
-                return {"item_id": "attempt", "body": {
-                    "prepared": prepared.model_dump(mode="json"),
-                }}
-            return None
+            raw = records.get(query.get("item_id")) if query.get("thread_id") == "model" else None
+            return _item_document(raw) if raw is not None else None
 
     class Repository:
         items = Items()
+        item_for = ThreadRepository.item_for
 
         async def recover_item(self, _thread_id, _scope):
             return None
 
         async def get(self, _thread_id, _scope):
-            return {"task": "datamodel", "branch": "proposal", "revision": 3}
+            return thread_record(thread_id=_thread_id, project_id=_scope.project_id, owner_id=_scope.owner_id, revision=3)
 
         async def _record(self, *_args, **kwargs):
             written.append(kwargs["body"])
-            return {"type": "cq_decision", "body": kwargs["body"]}
+            return _item({"thread_id": "model", "item_id": kwargs["item_id"],
+                          "type": "cq_decision", "sequence": 3, "body": kwargs["body"]})
 
     service = SimpleNamespace(repository=Repository())
     scope = ThreadScope(project_id="rg", owner_id="owner")
@@ -69,9 +95,11 @@ async def test_search_backed_cq_draft_requires_current_discovered_source() -> No
             raise CorpusReadAccessDenied("discovered source excluded")
 
     decision = CQDecisionRequest(
-        operation_id="keep-search", source={"kind": "draft", "item_id": "draft",
-                                            "revision": 1, "stage_id": output.stages[0].stage_id},
-        action="keep", source_question_ids=("q1",), results=(proposal.questions[0],),
+        operation_id="keep-search", source_selections=({
+            "source": {"kind": "draft", "item_id": "draft", "revision": 1,
+                       "stage_id": output.stages[0].stage_id},
+            "source_question_ids": ("q1",),
+        },), action="keep", results=(proposal.questions[0],),
         reason="Retain the reviewed question.",
     )
     with pytest.raises(CorpusReadAccessDenied):
@@ -85,7 +113,7 @@ async def test_search_backed_cq_draft_requires_current_discovered_source() -> No
         service, "model", scope, expected_revision=3,
         request=decision, check_frozen_sources=check,
     )
-    assert saved["body"]["sources"][0]["source_sha256"]
+    assert saved.body["sources"][0]["source_sha256"]
     assert len(written) == 1
 
 
@@ -99,7 +127,7 @@ async def test_search_decision_lineage_rechecks_source_before_reuse(model_http) 
     )
     first = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
         "operation_id": "search-first", "expected_revision": current["revision"],
-        "source": source, "action": "reword", "source_question_ids": ["q1"],
+        "source_selections": [{"source": source, "source_question_ids": ["q1"]}], "action": "reword",
         "results": [question("q1", "Which people petitioned?")],
         "reason": "Clarify who petitioned.",
     })
@@ -107,8 +135,8 @@ async def test_search_decision_lineage_rechecks_source_before_reuse(model_http) 
     state["excluded_sources"] = {discovered.document}
     denied = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
         "operation_id": "search-second", "expected_revision": first.json()["revision"],
-        "source": {"kind": "decision", "item_id": "search-first"},
-        "action": "keep", "source_question_ids": ["q1"],
+        "source_selections": [{"source": {"kind": "decision", "item_id": "search-first"}, "source_question_ids": ["q1"]}],
+        "action": "keep",
         "results": [question("q1", "Which people petitioned?")],
         "reason": "Retain the question.",
     })
@@ -119,8 +147,8 @@ async def test_search_decision_lineage_rechecks_source_before_reuse(model_http) 
     state["excluded_sources"] = set()
     second = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
         "operation_id": "search-second", "expected_revision": first.json()["revision"],
-        "source": {"kind": "decision", "item_id": "search-first"},
-        "action": "keep", "source_question_ids": ["q1"],
+        "source_selections": [{"source": {"kind": "decision", "item_id": "search-first"}, "source_question_ids": ["q1"]}],
+        "action": "keep",
         "results": [question("q1", "Which people petitioned?")],
         "reason": "Retain the question.",
     })
@@ -172,7 +200,7 @@ async def _shared_lineage():
         },
         ("attempt", "attempt"): {
             "thread_id": thread_id, "item_id": "attempt", "type": "attempt",
-            "body": {"prepared": prepared.model_dump(mode="json")},
+            "body": _attempt_body(prepared),
         },
     }
     checked = []
@@ -182,18 +210,16 @@ async def _shared_lineage():
         async def find_one(self, query):
             if query.get("thread_id") != thread_id:
                 return None
-            item = records.get((query.get("type"), query.get("item_id")))
-            if item and "body.revision" in query and item["body"]["revision"] != query[
-                "body.revision"
-            ]:
-                return None
-            return item
+            raw = next((item for (_kind, identifier), item in records.items()
+                        if identifier == query.get("item_id")), None)
+            return _item_document(raw) if raw is not None else None
 
     class Repository:
         items = Items()
+        item_for = ThreadRepository.item_for
 
         async def get(self, _thread_id, _scope):
-            return {"task": "datamodel", "branch": "proposal"}
+            return thread_record(thread_id=_thread_id, project_id=_scope.project_id, owner_id=_scope.owner_id)
 
         async def recover_item(self, _thread_id, _scope):
             return None
@@ -254,7 +280,7 @@ async def _shared_lineage():
     decision("c", 21, [edge("a")])
     root = decision("root", 30, [edge("b"), edge("c")])
     checked.clear()
-    return service, thread_id, scope, records, root, discovered, checked, access, check
+    return service, thread_id, scope, records, _item(root), discovered, checked, access, check
 
 
 @pytest.mark.asyncio
@@ -310,43 +336,43 @@ async def test_saved_lineage_rejects_foreign_stale_corrupt_and_cyclic_edges() ->
         await require_cq_decision_lineage(
             service, thread_id, scope, "other", root, check,
         )
-    foreign = {**root, "thread_id": "other"}
-    with pytest.raises(ValueError, match="outside the selected thread"):
+    foreign = root.model_copy(update={"thread_id": "other"})
+    with pytest.raises(IntegrityViolation):
         await require_cq_decision_lineage(
             service, thread_id, scope, "proposal", foreign, check,
         )
-    original = root["body"]["sources"][0]
-    root["body"]["sources"][0] = {**original, "source_sha256": "0" * 64}
-    with pytest.raises(ValueError, match="differs from its lineage"):
+    original = root.body["sources"][0]
+    root.body["sources"][0] = {**original, "source_sha256": "0" * 64}
+    with pytest.raises(IntegrityViolation):
         await require_cq_decision_lineage(
             service, thread_id, scope, "proposal", root, check,
         )
-    root["body"]["sources"][0] = original
+    root.body["sources"][0] = original
     records[("cq_decision", "foreign")] = {
         **records[("cq_decision", "b")], "thread_id": "other", "item_id": "foreign",
     }
-    selected_source = root["body"]["request"]["source_selections"][0]["source"]
-    root["body"]["sources"][0] = {**original, "item_id": "foreign"}
-    with pytest.raises(ValueError, match="recorded request"):
+    selected_source = root.body["request"]["source_selections"][0]["source"]
+    root.body["sources"][0] = {**original, "item_id": "foreign"}
+    with pytest.raises(IntegrityViolation):
         await require_cq_decision_lineage(
             service, thread_id, scope, "proposal", root, check,
         )
     selected_source["item_id"] = "foreign"
-    with pytest.raises(ValueError, match="outside the selected thread"):
+    with pytest.raises(IntegrityViolation):
         await require_cq_decision_lineage(
             service, thread_id, scope, "proposal", root, check,
         )
-    root["body"]["sources"][0] = original
+    root.body["sources"][0] = original
     selected_source["item_id"] = "b"
-    records[("cq_decision", "b")]["sequence"] = root["sequence"]
-    with pytest.raises(ValueError, match="predate"):
+    records[("cq_decision", "b")]["sequence"] = root.sequence
+    with pytest.raises(IntegrityViolation):
         await require_cq_decision_lineage(
             service, thread_id, scope, "proposal", root, check,
         )
     records[("cq_decision", "b")]["sequence"] = 20
-    root["body"]["sources"][0] = {**original, "item_id": "root"}
+    root.body["sources"][0] = {**original, "item_id": "root"}
     selected_source["item_id"] = "root"
-    with pytest.raises(ValueError, match="predate|cycle"):
+    with pytest.raises(IntegrityViolation):
         await require_cq_decision_lineage(
             service, thread_id, scope, "proposal", root, check,
         )

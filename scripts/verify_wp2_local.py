@@ -7,15 +7,16 @@ import json
 from datetime import datetime, timezone
 import secrets
 import sys
+from pathlib import Path
+from typing import Any
 
 import requests
 import yaml
 from rdflib import Graph
 
-try:
-    from .local_wp2 import API, RUNTIME, UI
-except ImportError:
-    from local_wp2 import API, RUNTIME, UI
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.local_wp2 import API, RUNTIME, UI  # noqa: E402
 
 
 LOGIN = RUNTIME / "login.json"
@@ -29,8 +30,8 @@ def require(condition: bool, message: str) -> None:
 
 
 def request(
-    session: requests.Session, method: str, path: str, expected: int = 200, **kwargs
-):
+    session: requests.Session, method: str, path: str, expected: int = 200, **kwargs: Any
+) -> dict[str, Any]:
     response = session.request(
         method, API + path, timeout=90, allow_redirects=False, **kwargs
     )
@@ -38,7 +39,8 @@ def request(
         response.status_code == expected,
         f"{method} {path}: expected HTTP {expected}, got {response.status_code}. See backend logs.",
     )
-    return response.json()
+    payload: dict[str, Any] = response.json()
+    return payload
 
 
 def login(session: requests.Session) -> None:
@@ -73,7 +75,7 @@ def login(session: requests.Session) -> None:
     session.headers["Authorization"] = "Bearer " + token["access_token"]
 
 
-def source_hashes(payload: dict) -> dict[str, str]:
+def source_hashes(payload: dict[str, Any]) -> dict[str, str]:
     """A successful partial response is insufficient: both exact files must exist."""
     hashes = {}
     for name, path in (
@@ -113,7 +115,7 @@ def read_source(
     return source_hashes(payload)
 
 
-def verify_core_preview(session: requests.Session) -> dict:
+def verify_core_preview(session: requests.Session) -> dict[str, Any]:
     profile = yaml.safe_load((RUNTIME / "project.yaml").read_text(encoding="utf-8"))
     if not profile.get("snapshot_catalog"):
         return {"enabled": False}
@@ -165,7 +167,7 @@ def verify_core_preview(session: requests.Session) -> dict:
     }
 
 
-def verify_corpus(session: requests.Session) -> dict:
+def verify_corpus(session: requests.Session) -> dict[str, Any]:
     manifest = RUNTIME / "seed-report.json"
     if not manifest.exists():
         return {"seeded": False}
@@ -174,7 +176,7 @@ def verify_corpus(session: requests.Session) -> dict:
         session, "GET", "/api/regests/random", params={"seed": 0, "branch": "main"}
     )
     require(
-        random.get("success") and bool(random.get("data", {}).get("full_text")),
+        bool(random.get("success")) and bool(random.get("data", {}).get("full_text")),
         "Random selection did not return usable local text.",
     )
     require(
@@ -221,7 +223,7 @@ def verify_corpus(session: requests.Session) -> dict:
     }
 
 
-def verify(session: requests.Session) -> dict:
+def verify(session: requests.Session) -> dict[str, Any]:
     frontend = session.get(
         UI + "/login",
         timeout=30,

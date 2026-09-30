@@ -80,9 +80,12 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
         <option value="">{t("threads.cqRunNoSelection")}</option>
         {decisions.map(item => {
           const decision = item.body as unknown as CQDecisionBody;
+          const recordedDate = item.created_at ? new Date(item.created_at) : null;
+          const date = recordedDate && !Number.isNaN(recordedDate.getTime()) ?
+            recordedDate.toLocaleDateString() : null;
           return <option key={item.item_id} value={item.item_id} disabled={!decision.result.questions.length}>
-            {t("threads.cqRunOption", { count: decision.result.questions.length,
-              date: new Date(item.created_at).toLocaleDateString(), reason: decision.request.reason })}
+            {t(date ? "threads.cqRunOption" : "threads.cqRunOptionUndated", {
+              count: decision.result.questions.length, date, reason: decision.request.reason })}
           </option>;
         })}
       </select>

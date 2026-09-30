@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, InvalidRequest
+
 from typing import Any
 
 from gta.completion import Message, estimate_tokens
@@ -9,10 +11,9 @@ from gta.completion import Message, estimate_tokens
 from ..content_hash import json_sha256
 from ..generation.context import PreparedRun, prepared_example_sources
 from ..generation.execution import estimated_request_tokens
+from ..generation.modelling_inputs import prepared_prompt_set
 from ..generation.modelling import PreparedModellingRun, renderable_modelling_stage_messages
-from ..generation.modelling_inputs import effective_example_groups, evidence_sources
-from ..generation.pipelines import resolve_installed_pipeline
-from ..generation.prompts import prepare_prompt
+from ..generation.modelling_inputs import evidence_sources
 from ..generation.request_tools import tool_definitions
 from .prepared import PreparedWork, prepared_payload
 
@@ -24,13 +25,13 @@ def prepared_input_sha256(prepared: PreparedWork) -> str:
 
 def _messages(messages: tuple[Message, ...]) -> list[dict[str, str]]:
     if any(item.content is None for item in messages):
-        raise ValueError("initial prompt message has no text content")
+        raise IntegrityViolation("initial prompt message has no text content")
     return [{"role": item.role, "content": item.content or ""} for item in messages]
 
 
 def _stage_previews(prepared: PreparedModellingRun) -> list[dict[str, Any]]:
-    prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
-    stages = resolve_installed_pipeline(prompt_set, "datamodel")
+    prompt_set = prepared_prompt_set(prepared)
+    stages = prompt_set.stages
     by_id = {stage.id: stage for stage in stages}
     calls: dict[str, list[dict[str, Any]]] = {}
     for stage_id, source_id, messages in renderable_modelling_stage_messages(prepared):
@@ -41,7 +42,7 @@ def _stage_previews(prepared: PreparedModellingRun) -> list[dict[str, Any]]:
             ),
         )
         if request_tokens + prepared.inputs.max_output_tokens > prepared.inputs.request_token_budget:
-            raise ValueError("prepared request exceeds estimated token budget before its first call")
+            raise InvalidRequest("prepared request exceeds estimated token budget before its first call")
         calls.setdefault(stage_id, []).append({
             "source_id": source_id, "messages": _messages(messages),
             "estimated_prompt_tokens": estimate_tokens(messages).tokens,
@@ -93,9 +94,9 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
             },
             "stages": [stage],
         }
-    prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
+    prompt_set = prepared_prompt_set(prepared)
     inputs = prepared.inputs
-    groups = effective_example_groups(inputs)
+    groups = inputs.example_groups
     selected_examples = tuple(example for group in groups for example in group.examples)
     view = {
         "task": "datamodel", "prepared_input_sha256": prepared_input_sha256(prepared),
@@ -114,13 +115,12 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
         "examples": [item.document.model_dump(mode="json") for item in selected_examples],
         "example_requested_count": (
             sum(group.requested_count or 0 for group in groups)
-            if inputs.example_groups else inputs.example_requested_count
         ),
         "example_actual_count": len(selected_examples),
         "example_sources": [item.model_dump(mode="json") for item in
                             prepared_example_sources(selected_examples)],
-        "example_selection_reason": inputs.example_selection_reason,
-        "example_selection_warnings": list(inputs.example_selection_warnings or ()),
+        "example_selection_reason": "; ".join(f"{group.task}: {group.selection_reason}" for group in groups) or None,
+        "example_selection_warnings": [warning for group in groups for warning in group.selection_warnings],
         "context": {
             "identity_sha256": inputs.index_identity_sha256,
             "knowledge_mode": (inputs.context_choice.knowledge_mode

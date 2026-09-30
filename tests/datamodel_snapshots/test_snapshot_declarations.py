@@ -2,7 +2,7 @@
 
 import pytest
 
-from src.datamodel_workflow.datamodel_snapshots import (
+from datamodel_workflow.datamodel_snapshots import (
     ModuleSource,
     PinnedSource,
     SnapshotBuildError,

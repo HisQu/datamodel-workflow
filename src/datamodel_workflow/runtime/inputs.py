@@ -11,6 +11,7 @@ from typing import Any
 from fastapi import HTTPException
 
 from ..content_hash import utf8_sha256
+from ..errors import InvalidRequest, ResourceNotFound
 from ..generation.stages.modelling import SourceDocument
 from ..application_settings import ApplicationSettings, load_application_settings
 from ..corpus.models import CorpusReadAccessDenied, CorpusScope
@@ -94,7 +95,7 @@ class CurrentCorpusAccess:
                 selected, _current, _original, activated = await repository.source_view(
                     scope, reference.document_id, reference.revision,
                 )
-            except LookupError:
+            except ResourceNotFound:
                 continue
             if activated and selected.document == reference:
                 visible_refs.add(reference)
@@ -125,10 +126,7 @@ class CurrentCorpusAccess:
 def _runtime_corpus_source(
     settings: ApplicationSettings, database: Any,
 ) -> CorpusService:
-    try:
-        return installed_corpus_source(settings.project, database)
-    except ValueError as error:
-        raise HTTPException(409, str(error)) from error
+    return installed_corpus_source(settings.project, database)
 
 
 async def load_thread_document(
@@ -145,12 +143,12 @@ async def load_thread_documents(
     document_ids = tuple(normalize_source_document_id(settings.project, identifier)
                          for identifier in document_ids)
     if not 1 <= len(document_ids) <= 20 or len(set(document_ids)) != len(document_ids):
-        raise ValueError("select one to twenty distinct source documents")
+        raise InvalidRequest("select one to twenty distinct source documents")
     if scope.project_id != settings.project.project_id:
         raise HTTPException(403, "Project access denied")
     if not settings.project.corpus_policy.allows_read(scope.owner_id):
         raise HTTPException(403, "Corpus read access denied")
-    from MongoDBAPI.database_connector import get_db  # type: ignore[import-untyped]
+    from MongoDBAPI.database_connector import get_db
 
     database = await get_db(os.environ.get("MONGO_DB", "UserData"))
     source = _runtime_corpus_source(settings, database)
@@ -160,7 +158,7 @@ async def load_thread_documents(
         max_characters=settings.workflow.max_source_characters,
     )
     if len(loaded) != len(document_ids):
-        raise LookupError("source document not found")
+        raise ResourceNotFound("source document not found")
     return tuple(loaded[identifier] for identifier in document_ids)
 
 
@@ -200,20 +198,20 @@ async def load_reference_materials(
         if (reference.project_id, reference.corpus_id) != (
             corpus_scope.project_id, corpus_scope.corpus_id
         ):
-            raise ValueError("prompt material is outside the selected corpus")
+            raise InvalidRequest("prompt material is outside the selected corpus")
         if reference in selected:
             continue
         if reference.document_id not in visible:
-            raise ValueError("prompt material is no longer visible")
+            raise InvalidRequest("prompt material is no longer visible")
         try:
             revision, _current, _original, activated = await repository.source_view(
                 corpus_scope, reference.document_id, reference.revision,
             )
-        except LookupError as error:
-            raise ValueError("prompt material is not a visible source revision") from error
+        except ResourceNotFound:
+            raise InvalidRequest("prompt material is not a visible source revision") from None
         if (not activated or revision.document != reference
                 or len(revision.text) > settings.workflow.max_source_characters):
-            raise ValueError("prompt material differs from its published exact revision")
+            raise InvalidRequest("prompt material differs from its published exact revision")
         extras.append(source_document(reference, revision.sections))
         selected.add(reference)
     return tuple(extras)
@@ -249,6 +247,31 @@ def _merge_example_selections(
     )
 
 
+def _require_example_queries(
+    queries: tuple[tuple[DocumentRef, str], ...],
+    requests: tuple[WorkflowExampleRequest, ...],
+    scope: ThreadScope,
+    settings: ApplicationSettings,
+) -> None:
+    """Validate bounded example requests and their exact corpus evidence before retrieval."""
+    if not 1 <= len(queries) <= 20:
+        raise InvalidRequest("select one to twenty example queries")
+    if scope.project_id != settings.project.project_id:
+        raise HTTPException(403, "Project access denied")
+    if (not requests or len({request.task for request in requests}) != len(requests)
+            or sum(request.count for request in requests) > settings.workflow.max_examples
+            or any(not 1 <= request.count <= settings.workflow.max_examples
+                   for request in requests)):
+        raise InvalidRequest("example count exceeds installed workflow limit")
+    for document, text in queries:
+        if (document.project_id != scope.project_id
+                or document.corpus_id != settings.project.corpus_id):
+            raise HTTPException(403, "Example query is outside the project corpus")
+        require_document_text(document, text)
+    if not settings.project.corpus_policy.allows_read(scope.owner_id):
+        raise HTTPException(403, "Corpus read access denied")
+
+
 async def load_workflow_examples(
     *,
     queries: tuple[tuple[DocumentRef, str], ...],
@@ -259,22 +282,7 @@ async def load_workflow_examples(
     settings: ApplicationSettings,
 ) -> dict[ExampleTask, ExampleSelection]:
     """Select requested task groups with one index, store, and current-source cache."""
-    if not 1 <= len(queries) <= 20:
-        raise ValueError("select one to twenty example queries")
-    if scope.project_id != settings.project.project_id:
-        raise HTTPException(403, "Project access denied")
-    if (not requests or len({request.task for request in requests}) != len(requests)
-            or sum(request.count for request in requests) > settings.workflow.max_examples
-            or any(not 1 <= request.count <= settings.workflow.max_examples
-                   for request in requests)):
-        raise ValueError("example count exceeds installed workflow limit")
-    for document, text in queries:
-        if (document.project_id != scope.project_id
-                or document.corpus_id != settings.project.corpus_id):
-            raise HTTPException(403, "Example query is outside the project corpus")
-        require_document_text(document, text)
-    if not settings.project.corpus_policy.allows_read(scope.owner_id):
-        raise HTTPException(403, "Corpus read access denied")
+    _require_example_queries(queries, requests, scope, settings)
     # Re-read the live grant before any accepted record or index is exposed.
     access = CurrentCorpusAccess(settings.project, os.environ)
     access.require_read(scope.owner_id, scope.project_id, settings.project.corpus_id)
@@ -370,7 +378,7 @@ def source_document(
             ))
         offset += len(part) + 1
     if not segments:
-        raise ValueError(f"selected source has no text: {document.document_id}")
+        raise InvalidRequest(f"selected source has no text: {document.document_id}")
     return SourceDocument(
         source_id=source_id, document=document, text=text, segments=tuple(segments),
     )

@@ -5,14 +5,14 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.datamodel_workflow.auth import get_authorized_user, get_current_user
-from src.datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
-from src.datamodel_workflow.github_errors import MovedReleaseTagError
-from src.datamodel_workflow.ontology_refs import ttl_sha256
-from src.datamodel_workflow.routes import ontology as ontology_routes
-from src.datamodel_workflow.routes.ontology import create_ontology_router
-from src.datamodel_workflow.application_settings import ApplicationSettings
-from src.datamodel_workflow.projects.config import DatamodelSourceConfig, ProjectConfig
+from datamodel_workflow.auth import get_authorized_user, get_current_user
+from datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
+from datamodel_workflow.github_errors import MovedReleaseTagError
+from datamodel_workflow.ontology_refs import ttl_sha256
+from datamodel_workflow.routes import ontology_reads as ontology_routes
+from datamodel_workflow.routes.ontology import create_ontology_router
+from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.projects.config import DatamodelSourceConfig, ProjectConfig
 
 
 def _build_test_client(settings: ApplicationSettings | None = None) -> TestClient:

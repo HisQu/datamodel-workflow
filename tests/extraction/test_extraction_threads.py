@@ -9,28 +9,30 @@ from unittest.mock import AsyncMock
 import pytest
 from gta.completion.errors import RateLimitedError
 
-from src.datamodel_workflow.extraction.candidate import prepare_candidate
-from src.datamodel_workflow.extraction.prepared import prepare_extraction
-from src.datamodel_workflow.generation.context import (
+from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.extraction.candidate import prepare_candidate
+from datamodel_workflow.extraction.prepared import prepare_extraction
+from datamodel_workflow.generation.context import (
     AnnotationDraft,
     CompletionSelection,
 )
-from src.datamodel_workflow.runtime.generation import WorkflowExecutor
-from src.datamodel_workflow.threads.acceptance import (
+from datamodel_workflow.runtime.generation import WorkflowExecutor
+from datamodel_workflow.threads.acceptance import (
     AcceptanceConflict,
     AcceptanceService,
 )
-from src.datamodel_workflow.threads.models import (
+from datamodel_workflow.threads.models import (
     AcceptCommand,
     ThreadCreate,
     ThreadScope,
 )
-from src.datamodel_workflow.threads.prepared import prepared_run
-from src.datamodel_workflow.threads.config import WorkerPolicy
-from src.datamodel_workflow.threads.queue import ThreadQueue
-from src.datamodel_workflow.threads.repository import ThreadConflict, ThreadRepository
-from src.datamodel_workflow.threads.service import ThreadService
-from src.datamodel_workflow.threads.worker import ThreadWorker
+from datamodel_workflow.threads.prepared import prepared_run
+from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.queue import ThreadQueue, queued_work, now_utc
+from tests.support.threads import thread_record
+from datamodel_workflow.threads.repository import ThreadConflict, ThreadRepository
+from datamodel_workflow.threads.service import ThreadService
+from datamodel_workflow.threads.worker import ThreadWorker
 from tests.support.extraction import (
     PROMPT,
     SOURCE,
@@ -69,14 +71,14 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
         initial_message=prepared.intent, initial_status="needs_input",
     ))
     queued = await service.run_prepared(
-        "extract-one", SCOPE, prepared, thread["revision"],
+        "extract-one", SCOPE, prepared, thread.revision,
     )
-    stored = prepared_run(queued["work"]["prepared"])
+    stored = prepared_run(queued.work.prepared)
     assert stored == prepared
     assert stored.candidate.candidate_sha256 == prepared.candidate.candidate_sha256
     assert stored.source.document == prepared.source.document
     attempt = await repository.items.find_one({
-        "thread_id": "extract-one", "item_id": queued["current_attempt_id"],
+        "thread_id": "extract-one", "item_id": queued.current_attempt_id,
     })
     assert attempt is not None
     assert attempt["body"]["documents"] == [prepared.source.document.model_dump(mode="json")]
@@ -89,9 +91,9 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
     await worker.recover()
     await worker.run(stop=asyncio.Event(), until_idle=True)
     finished = await repository.get("extract-one", SCOPE)
-    assert finished["status"] == "needs_input"
+    assert finished.status == "needs_input"
     draft = await repository.items.find_one({
-        "thread_id": "extract-one", "item_id": finished["current_draft"]["item_id"],
+        "thread_id": "extract-one", "item_id": finished.current_draft.item_id,
     })
     assert draft is not None
     content = draft["body"]["content"]
@@ -103,14 +105,14 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
     with pytest.raises(ThreadConflict, match="cannot be edited as an annotation"):
         await service.edit(
             "extract-one", SCOPE, draft=AnnotationDraft(header=(), subentries=()),
-            expected_revision=finished["revision"],
+            expected_revision=finished.revision,
         )
     with pytest.raises(ThreadConflict, match="cannot be copied as an annotation"):
         await service.copy("extract-one", SCOPE, new_thread_id="copy", branch="main")
     with pytest.raises(AcceptanceConflict, match="only annotation"):
         await acceptance.accept(AcceptCommand(
             **SCOPE.model_dump(), operation_id="extract-accept",
-            thread_id="extract-one", draft_item_id=finished["current_draft"]["item_id"],
+            thread_id="extract-one", draft_item_id=finished.current_draft.item_id,
             draft_revision=1, expected_accepted_revision=0,
             document=prepared.source.document,
         ))
@@ -119,20 +121,20 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
     with pytest.raises(ThreadConflict, match="frozen prepared run"):
         await service.retry(
             "extract-one", SCOPE, prepared.model_copy(update={"intent": "different"}),
-            finished["revision"],
+            finished.revision,
         )
-    with pytest.raises(LookupError):
+    with pytest.raises(ResourceNotFound):
         await service.retry(
             "extract-one", ThreadScope(project_id="test", owner_id="other"),
-            prepared, finished["revision"],
+            prepared, finished.revision,
         )
     retried = await service.retry(
-        "extract-one", SCOPE, prepared, finished["revision"],
+        "extract-one", SCOPE, prepared, finished.revision,
     )
-    assert retried["status"] == "queued"
-    assert prepared_run(retried["work"]["prepared"]) == prepared
+    assert retried.status == "queued"
+    assert prepared_run(retried.work.prepared) == prepared
     with pytest.raises(ThreadConflict):
-        await service.retry("extract-one", SCOPE, prepared, finished["revision"])
+        await service.retry("extract-one", SCOPE, prepared, finished.revision)
 
 
 @pytest.mark.asyncio
@@ -140,16 +142,19 @@ async def test_extraction_rate_limit_never_auto_replays_partially_spent_run() ->
     async def rate_limited(_payload: dict[str, object], _owner_id: str):
         raise RateLimitedError(retry_after=1.0)
 
+    work = queued_work({"kind": "extraction"}, POLICY, now_utc())
+    work["token"] = "claim"
+    claimed = thread_record(
+        thread_id="thread", project_id="test", owner_id="owner", task="extraction",
+        documents=(extraction_source().document,), status="running", current_attempt_id="attempt", work=work,
+    )
     queue = SimpleNamespace(
         fail=AsyncMock(return_value=True), defer=AsyncMock(),
-        repository=SimpleNamespace(get=AsyncMock()),
+        checkpoints=AsyncMock(return_value=()),
+        repository=SimpleNamespace(get=AsyncMock(return_value=claimed)),
     )
     worker = ThreadWorker(queue, rate_limited, policy=POLICY)
-    await worker._execute({
-        "_id": "thread", "current_attempt_id": "attempt",
-        "owner_id": "owner",
-        "work": {"prepared": {"kind": "extraction"}, "token": "claim"},
-    })
+    await worker._execute(claimed)
     queue.fail.assert_awaited_once()
     assert queue.fail.await_args.args[1] == "rate_limited_model_run"
     queue.defer.assert_not_awaited()

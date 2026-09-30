@@ -10,20 +10,20 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
 
-from src.datamodel_workflow.auth import get_current_user
-from src.datamodel_workflow.routes import validation as validation_route
-from src.datamodel_workflow.routes.validation import (
+from datamodel_workflow.auth import get_current_user
+from datamodel_workflow.routes import validation as validation_route
+from datamodel_workflow.routes.validation import (
     IntegrationCheckRequest,
     create_validation_router,
 )
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.validation.datasets import (
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.validation.datasets import (
     DatasetMember,
     dataset_manifest_sha256,
     member_fingerprint,
 )
-from src.datamodel_workflow.validation.identity import digest
-from src.datamodel_workflow.validation.models import RdfInput
+from datamodel_workflow.validation.identity import digest
+from datamodel_workflow.validation.models import RdfInput
 
 
 def _payload(path: str, text: str) -> dict[str, str]:
@@ -60,7 +60,7 @@ def test_draft_route_uses_shared_checker_without_claiming_verified_source():
     payload["abox"]["sha256"] = "0" * 64
     bad = client.post("/api/validation/check", json=payload)
     assert bad.status_code == 422
-    assert "SHA-256 mismatch" in bad.json()["detail"]
+    assert bad.json()["detail"]["code"] == "invalid_request"
 
     payload["abox"]["sha256"] = digest(payload["abox"]["content"].encode())
     payload["accepted_examples"] = [{"fixture_id": "untrusted"}]
@@ -78,6 +78,26 @@ def test_draft_route_uses_shared_checker_without_claiming_verified_source():
         for index in range(101)
     ]
     assert client.post("/api/validation/check", json=payload).status_code == 422
+
+
+def test_checker_bug_is_a_private_server_failure(monkeypatch, caplog):
+    app = FastAPI()
+    app.include_router(create_validation_router())
+    app.dependency_overrides[get_current_user] = lambda: {"_id": "reviewer"}
+
+    def fail(_candidate):
+        raise ValueError("private worker detail: credential-and-source-text")
+
+    monkeypatch.setattr(validation_route, "run_check", fail)
+    response = TestClient(app).post("/api/validation/check", json={
+        "closure_sha256": "a" * 64,
+        "modules": [_payload("core.ttl", "")],
+        "abox": _payload("data.ttl", ""),
+    })
+    assert response.status_code == 500
+    assert response.json()["detail"]["code"] == "internal_error"
+    assert response.json()["detail"]["error_id"] in caplog.text
+    assert "credential-and-source-text" not in response.text + caplog.text
 
 
 def _member(identifier: str, rdf: str) -> tuple[dict[str, object], DatasetMember]:

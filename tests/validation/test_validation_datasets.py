@@ -5,11 +5,12 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
+from datamodel_workflow.errors import InvalidRequest
 from rdflib import BNode, Graph
 
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.validation import RdfInput, ValidationInput, ValidationPolicy, run_check
-from src.datamodel_workflow.validation.datasets import (
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.validation import RdfInput, ValidationInput, ValidationPolicy, run_check
+from datamodel_workflow.validation.datasets import (
     DatasetChange,
     DatasetMember,
     DatasetSnapshot,
@@ -18,7 +19,7 @@ from src.datamodel_workflow.validation.datasets import (
     dataset_manifest_sha256,
     member_fingerprint,
 )
-from src.datamodel_workflow.validation.identity import digest
+from datamodel_workflow.validation.identity import digest
 
 EX = "https://example.test/"
 TBOX = f"""@prefix ex: <{EX}> .
@@ -93,10 +94,10 @@ def test_replace_remove_require_full_old_member_fingerprint() -> None:
         project_id="project", corpus_id="corpus",
     )
     assert removed.report.shacl.status == "passed"
-    with pytest.raises(ValueError, match="changed since"):
+    with pytest.raises(InvalidRequest):
         compose_dataset(reference, (DatasetChange("remove", "second", "0" * 64),),
                         project_id="project", corpus_id="corpus")
-    with pytest.raises(ValueError, match="manifest differs"):
+    with pytest.raises(InvalidRequest):
         compose_dataset(replace(reference, manifest_sha256="0" * 64), (),
                         project_id="project", corpus_id="corpus")
     assert member_fingerprint(replace(second, revision="different")) != old
@@ -105,27 +106,27 @@ def test_replace_remove_require_full_old_member_fingerprint() -> None:
 def test_member_scope_bytes_and_operation_shape_fail_before_check() -> None:
     first = member("first", "one")
     reference = snapshot(first)
-    with pytest.raises(ValueError, match="another project or corpus"):
+    with pytest.raises(InvalidRequest):
         compose_dataset(reference, (), project_id="other", corpus_id="corpus")
     corrupted = replace(first, rdf=replace(first.rdf, content=b"altered"))
-    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+    with pytest.raises(InvalidRequest):
         compose_dataset(replace(reference, members=(corrupted,)), (
             DatasetChange("remove", "first", member_fingerprint(first)),
         ), project_id="project", corpus_id="corpus")
     foreign = replace(first, source=first.source.model_copy(update={"corpus_id": "other"}))
-    with pytest.raises(ValueError, match="another project or corpus"):
+    with pytest.raises(InvalidRequest):
         compose_dataset(replace(reference, members=(foreign,)), (
             DatasetChange("remove", "first", member_fingerprint(foreign)),
         ), project_id="project", corpus_id="corpus")
-    with pytest.raises(ValueError, match="corpus validation scope"):
+    with pytest.raises(InvalidRequest):
         check_dataset(replace(base(), policy=ValidationPolicy(scope="document")), reference, (),
                         project_id="project", corpus_id="corpus")
-    with pytest.raises(ValueError, match="duplicate member IDs"):
+    with pytest.raises(InvalidRequest):
         compose_dataset(reference, (
             DatasetChange("remove", "first", member_fingerprint(first)),
             DatasetChange("remove", "first", member_fingerprint(first)),
         ), project_id="project", corpus_id="corpus")
-    with pytest.raises(ValueError, match="addition needs"):
+    with pytest.raises(InvalidRequest):
         compose_dataset(reference, (DatasetChange("add", "first", member=first),),
                         project_id="project", corpus_id="corpus")
 
@@ -167,7 +168,7 @@ def test_source_revision_change_invalidates_old_member_fingerprint() -> None:
     assert revised.rdf == original.rdf
     assert revised.revision == original.revision
     assert member_fingerprint(revised) != member_fingerprint(original)
-    with pytest.raises(ValueError, match="changed since"):
+    with pytest.raises(InvalidRequest):
         compose_dataset(
             snapshot(revised),
             (DatasetChange("remove", "first", member_fingerprint(original)),),

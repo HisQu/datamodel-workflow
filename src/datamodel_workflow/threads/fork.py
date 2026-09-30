@@ -2,39 +2,47 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation
+
 from typing import Any
 
 from .models import ThreadCreate, ThreadScope
-from .repository import MongoDocument, ThreadConflict
+from .records import ContinuationPointer, ThreadItemRecord, ThreadRecord
+from .repository import ThreadRevisionConflict
+from .repository import ThreadConflict
 from .service import ThreadService
 
 
+def _carry_context(target: ThreadRecord, carried: ThreadItemRecord | None) -> dict[str, Any]:
+    """Read recorded carry context, or its reserved pre-completion value."""
+    if carried is not None and carried.type != "carry_forward":
+        raise IntegrityViolation("linked thread carry item has an unexpected type")
+    saved = carried.body["context"] if carried is not None else target.continuation_pending
+    if saved is None:
+        raise ThreadConflict("linked thread audit is incomplete", target)
+    return saved
+
+
 async def fork_thread(
-    service: ThreadService, source: MongoDocument, scope: ThreadScope, *,
+    service: ThreadService, source: ThreadRecord, scope: ThreadScope, *,
     source_revision: int, new_thread_id: str, request: ThreadCreate | None,
     context: dict[str, Any] | None,
     exception_identity: dict[str, object] | None = None,
-) -> MongoDocument:
+) -> ThreadRecord:
     """Create a dormant target, reserve its link item, then expose it for input."""
     repository = service.repository
     carry_id = f"{new_thread_id}:carry"
-    origin = {"thread_id": source["_id"], "revision": source_revision}
+    origin = {"thread_id": source.thread_id, "revision": source_revision}
 
-    async def existing_context() -> tuple[MongoDocument | None, dict[str, Any] | None, bool]:
-        target = await repository.threads.find_one(repository._scope(new_thread_id, scope))
-        if target is None:
+    async def existing_context() -> tuple[ThreadRecord | None, dict[str, Any] | None, bool]:
+        if await repository.threads.find_one(repository._scope(new_thread_id, scope)) is None:
             return None, None, False
         await repository.recover_item(new_thread_id, scope)
         target = await repository.get(new_thread_id, scope)
-        if target.get("continuation_source") != origin:
+        if target.continuation_source != ContinuationPointer(thread_id=source.thread_id, revision=source_revision):
             raise ThreadConflict("new thread ID belongs to another source", target)
-        carried = await repository.items.find_one({
-            "thread_id": new_thread_id, "item_id": carry_id, "type": "carry_forward",
-        })
-        saved = (carried["body"]["context"] if carried is not None
-                 else target.get("continuation_pending"))
-        if saved is None:
-            raise ThreadConflict("linked thread audit is incomplete", target)
+        carried = await repository.item_for(target, carry_id)
+        saved = _carry_context(target, carried)
         if exception_identity is not None and any(
             saved.get("extraction_exception", {}).get(key) != value
             for key, value in exception_identity.items()
@@ -42,8 +50,8 @@ async def fork_thread(
             raise ThreadConflict("new thread ID belongs to another exception", target)
         return target, saved, carried is not None
 
-    async def completed(target: MongoDocument) -> MongoDocument:
-        if target.get("continuation_pending") is not None:
+    async def completed(target: ThreadRecord) -> ThreadRecord:
+        if target.continuation_pending is not None:
             await repository.threads.update_one(
                 repository._scope(new_thread_id, scope),
                 {"$unset": {"continuation_pending": ""}},
@@ -55,14 +63,14 @@ async def fork_thread(
         assert target is not None
         return await completed(target)
     if target is None:
-        if source["revision"] != source_revision:
-            raise ThreadConflict("stale thread revision", source)
-        if source["status"] in {"queued", "running"}:
+        if source.revision != source_revision:
+            raise ThreadRevisionConflict("stale thread revision", source)
+        if source.status in {"queued", "running"}:
             raise ThreadConflict("finish the current attempt before continuing", source)
         if request is None or context is None:
-            raise ValueError("linked thread context is missing")
+            raise IntegrityViolation("linked thread context is missing")
         await repository.create(
-            request, continuation=(source["_id"], source_revision, context),
+            request, continuation=(source.thread_id, source_revision, context),
         )
         # Another request may have won insertion. Validate its exact saved identity.
         target, saved, carried = await existing_context()
@@ -73,9 +81,9 @@ async def fork_thread(
     try:
         await repository._record(
             new_thread_id, scope, item_id=carry_id, kind="carry_forward",
-            body={"source_thread_id": source["_id"], "source_revision": source_revision,
+            body={"source_thread_id": source.thread_id, "source_revision": source_revision,
                   "context": saved},
-            expected_revision=target["revision"], changes={"status": "needs_input"},
+            expected_revision=target.revision, changes={"status": "needs_input"},
             required={"status": "queued", "continuation_source": origin},
         )
     except ThreadConflict:

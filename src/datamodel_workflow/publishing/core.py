@@ -8,9 +8,10 @@ from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from typing import Protocol
 
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 
 from ..content_hash import json_sha256
+from ..errors import IntegrityViolation, InvalidRequest
 from ..datamodel_snapshots.models import SnapshotManifest
 from ..projects.context import SourcePath
 from ..validation import ValidationInput, run_check
@@ -40,7 +41,7 @@ class PublicationCandidate:
         """Owned candidate sources absent from the exact pinned base manifest."""
         if self.validation.manifest_json is None:
             if self.validation.candidate_owned_paths:
-                raise ValueError("owned publication sources need a pinned manifest")
+                raise IntegrityViolation("owned publication sources need a pinned manifest")
             return frozenset()
         manifest = SnapshotManifest.model_validate_json(self.validation.manifest_json)
         pinned = set(manifest.ontology_source_hashes)
@@ -48,7 +49,7 @@ class PublicationCandidate:
                       for artifact in module.artifacts)
         created = frozenset(self.validation.candidate_owned_paths) - pinned
         if not created <= self.source_files.keys():
-            raise ValueError("new owned source is absent from publication files")
+            raise IntegrityViolation("new owned source is absent from publication files")
         return created
 
 
@@ -61,29 +62,34 @@ class PublicationEvidence:
     receipt: bytes
 
 
-def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
-    """Run the shared checker on the final bytes, then bind its report and outputs."""
-    files = dict(candidate.source_files)
+def _validate_publication_files(candidate: PublicationCandidate, files: Mapping[str, bytes]) -> None:
+    """Check editable/output layout and unchanged imports before running the checker."""
     if not files:
-        raise ValueError("publication needs source files")
+        raise InvalidRequest("publication needs source files")
     if set(files) & set(candidate.outputs):
-        raise ValueError("generated outputs must be separate from editable sources")
+        raise InvalidRequest("generated outputs must be separate from editable sources")
     if "publication/receipt.json" in files or "publication/receipt.json" in candidate.outputs:
-        raise ValueError("publication receipt path is reserved")
+        raise InvalidRequest("publication receipt path is reserved")
     if any(not path.startswith("generated/") for path in candidate.outputs):
-        raise ValueError("generated output paths must stay in generated/")
+        raise InvalidRequest("generated output paths must stay in generated/")
     if not candidate.expected_head or not candidate.shapes_review_revision:
-        raise ValueError("expected head and reviewed shape revision are required")
+        raise InvalidRequest("expected head and reviewed shape revision are required")
     for path, content in files.items():
         try:
             TypeAdapter(SourcePath).validate_python(path)
-        except ValueError as exc:
-            raise ValueError(f"invalid publication source path: {path}") from exc
+        except ValidationError:
+            raise InvalidRequest("invalid publication source path") from None
         if not content:
-            raise ValueError(f"invalid source path or empty content: {path}")
+            raise InvalidRequest(f"invalid source path or empty content: {path}")
     for path, expected in candidate.imported_hashes.items():
         if path not in files or digest(files[path]) != expected:
-            raise ValueError(f"imported module changed: {path}")
+            raise IntegrityViolation(f"imported module changed: {path}")
+
+
+def _checked_publication_tree(
+    candidate: PublicationCandidate, files: Mapping[str, bytes],
+) -> tuple[str, Mapping[str, str]]:
+    """Bind every checked source byte and pinned linked dependency to the source tree."""
     checked = {item.path: item.content for item in candidate.validation.modules}
     checked.update({item.path: item.content
                     for item in candidate.validation.cq_catalogues.values()})
@@ -100,15 +106,15 @@ def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
     linked_hashes = manifest.linked_source_hashes if manifest is not None else {}
     for path, content in checked.items():
         if path not in linked_hashes and (path not in files or files[path] != content):
-            raise ValueError(f"checked source differs from publication: {path}")
+            raise IntegrityViolation(f"checked source differs from publication: {path}")
     source_hash = candidate_tree_identity({
         **{path: digest(content) for path, content in files.items()}, **linked_hashes,
     })
-    if not candidate.validation.policy.require_reviewed or not candidate.validation.policy.require_shapes:
-        raise ValueError("publication requires reviewed CQ and shape checks")
-    report = run_check(candidate.validation)
-    if candidate.validation.candidate_tree_sha256 != source_hash:
-        raise ValueError("checked source-tree identity differs from publication")
+    return source_hash, linked_hashes
+
+
+def _require_publishable_report(candidate: PublicationCandidate, report: ValidationReport) -> None:
+    """Require successful reviewed outcomes for current and regression samples."""
     if report.blocking or any(getattr(report, name).status != "passed"
                               for name in ("syntax", "vocabulary", "shape_syntax",
                                            "shacl", "catalogue")):
@@ -120,15 +126,28 @@ def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
                      or cq.comparison.status in {"failed", "unavailable"}]
         failures += [f"regression:{item.fixture_id}" for item in report.regressions
                      if item.shacl.status in {"failed", "unavailable"}]
-        raise ValueError("publication checks failed: " + ", ".join(failures))
+        raise InvalidRequest("publication checks failed: " + ", ".join(failures))
     applicable_ids = {cq.cq_id for cq in applicable_cqs(candidate.validation)}
     if any(cq.execution.status != "passed" or cq.comparison.status != "passed"
            for cq in report.cqs if cq.cq_id in applicable_ids):
-        raise ValueError("all published CQ expected answers need explicit review")
+        raise InvalidRequest("all published CQ expected answers need explicit review")
     if any(item.shacl.status != "passed" or any(
         cq.execution.status != "passed" or cq.comparison.status != "passed"
         for cq in item.cqs) for item in report.regressions):
-        raise ValueError("reviewed regression example failed or is unassessed")
+        raise InvalidRequest("reviewed regression example failed or is unassessed")
+
+
+def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
+    """Run the shared checker on the final bytes, then bind its report and outputs."""
+    files = dict(candidate.source_files)
+    _validate_publication_files(candidate, files)
+    source_hash, linked_hashes = _checked_publication_tree(candidate, files)
+    if not candidate.validation.policy.require_reviewed or not candidate.validation.policy.require_shapes:
+        raise InvalidRequest("publication requires reviewed CQ and shape checks")
+    report = run_check(candidate.validation)
+    if candidate.validation.candidate_tree_sha256 != source_hash:
+        raise IntegrityViolation("checked source-tree identity differs from publication")
+    _require_publishable_report(candidate, report)
     all_files = {**files, **candidate.outputs}
     hashes = {path: digest(content) for path, content in sorted(all_files.items())}
     candidate_hash = identity({"sources": source_hash, "outputs": hashes,
@@ -190,7 +209,7 @@ async def publish(candidate: PublicationCandidate, acknowledgement_sha256: str, 
     """Persist each externally visible step; retry the same operation after failure."""
     fresh = await asyncio.to_thread(check_candidate, candidate)
     if fresh.acknowledgement_sha256 != acknowledgement_sha256:
-        raise ValueError("publication acknowledgement is stale")
+        raise InvalidRequest("publication acknowledgement is stale")
     payload = {"candidate": fresh.candidate_sha256,
                "acknowledgement": fresh.acknowledgement_sha256,
                "owner": candidate.owner_id, "project": candidate.project_id,
@@ -204,10 +223,10 @@ async def publish(candidate: PublicationCandidate, acknowledgement_sha256: str, 
     head = await asyncio.to_thread(git.head, candidate.repository, candidate.branch)
     existing_tag = await asyncio.to_thread(git.tag, candidate.repository, tag)
     if existing_tag is not None and existing_tag != commit:
-        raise ValueError("version tag already belongs to another commit")
+        raise InvalidRequest("version tag already belongs to another commit")
     if commit is None:
         if head != candidate.expected_head:
-            raise ValueError("branch moved since publication review")
+            raise InvalidRequest("branch moved since publication review")
         files = {**{path: content for path, content in candidate.source_files.items()
                     if path not in candidate.imported_hashes}, **candidate.outputs,
                  "publication/receipt.json": fresh.receipt}
@@ -217,12 +236,12 @@ async def publish(candidate: PublicationCandidate, acknowledgement_sha256: str, 
     if head == candidate.expected_head:
         await asyncio.to_thread(git.advance, candidate.repository, candidate.branch, commit)
     elif head != commit and existing_tag != commit:
-        raise ValueError("branch moved since publication review")
+        raise InvalidRequest("branch moved since publication review")
     existing_tag = await asyncio.to_thread(git.tag, candidate.repository, tag)
     if existing_tag is None:
         await asyncio.to_thread(git.create_tag, candidate.repository, tag, commit)
     elif existing_tag != commit:
-        raise ValueError("version tag points to another commit")
+        raise InvalidRequest("version tag points to another commit")
     await operations.record_tag(operation_id)
     await operations.record_latest(operation_id)
     return commit

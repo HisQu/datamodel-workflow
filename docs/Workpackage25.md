@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: implementation specification; not started. Reviewed 2026-09-22.
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): implementation specification; not started. Reviewed 2026-09-22.
 Owner: ontology tooling owner with DMW contracts owner. Johannes reviews both user
 perspectives; Patrick independently owns any interface integration.
 Original plan mapping: **optional slice of WP2/WP6/WP7/WP13**, not a renumbering.
@@ -161,7 +162,7 @@ Check/build success does not approve publication or an extraction release.
   injectable I/O boundaries; build only outputs with a current consumer.
 - **Separation of concerns first:** minimize stored state to content references and
   evidence; no second workflow engine or duplicated validation rules. Patrick owns UI.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate)
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate)
   plus the bounded pilot acceptance above; domain approval is distinct from technical success.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

@@ -26,17 +26,17 @@ test("personal model discovery is selected, paged and carries exact identity", a
   const onGenerate = jest.fn(async () => {});
   render(<GenerationModelPicker api={api} useCase="ontology" allowPersonal ownerId="owner"
     selectId="picker" buttonLabel="Run" busy={false} onGenerate={onGenerate} />);
-  await waitFor(() => expect(screen.getByRole("option", { name: /Research A/ })).toBeTruthy());
+  await screen.findByRole("option", { name: /Research A/ });
   expect(screen.getByLabelText("threads.connection")).toHaveProperty("value", "");
   expect(screen.queryByRole("option", { name: "threads.installationConnection" })).toBeNull();
   expect(get.mock.calls.some(([url]) => String(url).startsWith("/api/models/catalog"))).toBe(false);
   expect(get).not.toHaveBeenCalledWith(expect.stringContaining("connection_id=personal-a"));
   fireEvent.click(screen.getByRole("button", { name: "threads.loadMoreConnections" }));
-  await waitFor(() => expect(screen.getByRole("option", { name: /Research B/ })).toBeTruthy());
+  await screen.findByRole("option", { name: /Research B/ });
   fireEvent.change(screen.getByLabelText("threads.connection"), { target: { value: "personal-b" } });
   await waitFor(() => expect(get).toHaveBeenCalledWith(
     "/api/models/catalog?use_case=ontology&connection_id=personal-b"));
-  await waitFor(() => expect(screen.getByRole("option", { name: "Same model (openai)" })).toBeTruthy());
+  await screen.findByRole("option", { name: "Same model (openai)" });
   fireEvent.change(screen.getByLabelText("threads.model"), {
     target: { value: JSON.stringify(["api", "personal-b", "openai", "same-model"]) },
   });
@@ -97,7 +97,7 @@ test("owner switch hides old connection choices and discards a late metadata pag
     selectId="owner-picker" buttonLabel="Run" busy={false} onGenerate={async () => {}} />);
   view.rerender(<GenerationModelPicker api={api} useCase="ner" allowPersonal ownerId="new"
     selectId="owner-picker" buttonLabel="Run" busy={false} onGenerate={async () => {}} />);
-  await waitFor(() => expect(screen.getByRole("option", { name: /New owner/ })).toBeTruthy());
+  await screen.findByRole("option", { name: /New owner/ });
   finishOld({ items: [{ id: "old-owner", label: "Old owner", provider: "openai", status: "active" }], next_cursor: null });
   await waitFor(() => expect(screen.queryByRole("option", { name: /Old owner/ })).toBeNull());
 });

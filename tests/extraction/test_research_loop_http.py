@@ -9,11 +9,11 @@ import pytest
 import yaml
 from gta.completion import CompletionService, MockAdapter
 
-from src.datamodel_workflow.extraction.engine import run_extraction
-from src.datamodel_workflow.extraction.output import encode_extraction_result
-from src.datamodel_workflow.threads.prepared import prepared_run
-from src.datamodel_workflow.threads.run_preview import prepared_input_sha256
-from src.datamodel_workflow.threads.worker import ThreadWorker
+from datamodel_workflow.extraction.engine import run_extraction
+from datamodel_workflow.extraction.output import encode_extraction_result
+from datamodel_workflow.threads.prepared import prepared_run
+from datamodel_workflow.threads.run_preview import prepared_input_sha256
+from datamodel_workflow.threads.worker import ThreadWorker
 from tests.support.modelling import EX, cq_first_recipe, model_response, plan_response
 from tests.support.modelling_actions import (
     POLICY, completion_response, run_model_worker, saved_model_draft,
@@ -53,7 +53,7 @@ async def test_saved_cq_model_to_extraction_review_and_modelling_handoff(model_h
                 "rationale": "Identify named petitioners.", "scope": "document"}
     decision = await client.post(f"/api/threads/{model_id}/cq-decisions", json={
         "operation_id": "choose-named-people", "expected_revision": original["revision"],
-        "source": source, "action": "reword", "source_question_ids": ["q1"],
+        "source_selections": [{"source": source, "source_question_ids": ["q1"]}], "action": "reword",
         "results": [question], "reason": "Restrict the question to named people.",
     })
     assert decision.status_code == 200, decision.text

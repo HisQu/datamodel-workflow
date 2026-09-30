@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from ..generation.modelling_inputs import prepared_prompt_set
+from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
+
 import asyncio
 import json
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC
 from typing import cast
 
 from pydantic import Field
@@ -17,17 +20,16 @@ from ..generation.modelling_checkpoint import (
 )
 from ..generation.modelling_inputs import PreparedModellingRun, evidence_sources, require_prepared_identity
 from ..generation.modelling_output import DurableStage, discovered_sources
-from ..generation.pipelines import resolve_installed_pipeline
-from ..generation.prompts import parse_prompt_set
 from ..generation.saved_artifacts import (
     SAVED_ARTIFACT_KINDS, SavedArtifactKind, SavedArtifactOrigin, SavedProposal, SelectedSavedArtifact,
 )
 from ..generation.stages.modelling import SourceDocument
 from ..text_references import DocumentRef, TextSha256
-from .modelling_drafts import load_saved_modelling_audit
+from .modelling_drafts import load_saved_modelling_audit, processing_prepared, verified_reusable_stage
 from .models import FrozenModel, ModellingDraftRef, ThreadScope
 from .prepared import CheckFrozenSources, prepared_evidence_documents, prepared_run
-from .repository import MongoDocument, ThreadRepository
+from .repository import ThreadRepository
+from .records import ThreadItemRecord
 
 
 _PARSER_KIND = {"cq": "cqs", "verify_abox": "verification", "ai_review": "assessment"}
@@ -52,91 +54,93 @@ def _kind(parser: str) -> str:
     return _PARSER_KIND.get(parser, parser)
 
 
-def _created_at(item: MongoDocument) -> str | None:
-    value = item.get("created_at")
-    if not isinstance(value, datetime):
+def _created_at(item: ThreadItemRecord) -> str | None:
+    value = item.created_at
+    if value is None:
         return None
     return (value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)).isoformat().replace("+00:00", "Z")
 
 
 async def _verified_checkpoint_prefix(
-    repository: ThreadRepository, scope: ThreadScope, item: MongoDocument, branch: str,
+    repository: ThreadRepository, scope: ThreadScope, item: ThreadItemRecord, branch: str,
     *, through_ordinal: int,
 ) -> tuple[PreparedModellingRun, tuple[ModellingCheckpoint, ...], CheckpointResume]:
-    attempt_id = item["body"].get("run_id")
-    attempt = await repository.items.find_one({
-        "thread_id": item["thread_id"], "item_id": attempt_id,
-        "type": "attempt", "body.prepared.kind": "datamodel",
-    })
-    if attempt is None:
-        raise ValueError("saved checkpoint has no frozen modelling attempt")
-    rows = await repository.items.find({
-        "thread_id": item["thread_id"], "type": "stage_checkpoint",
-        "body.run_id": attempt_id, "body.ordinal": {"$lte": through_ordinal},
-    }).sort("sequence", 1).to_list(length=None)
+    attempt_id = item.body.get("run_id")
+    if not isinstance(attempt_id, str):
+        raise IntegrityViolation("saved checkpoint has no frozen modelling attempt identity")
+    thread = await repository.get(item.thread_id, scope)
+    attempt = await repository.item_for(thread, attempt_id)
+    if attempt is None or attempt.type != "attempt" or attempt.body["prepared"].get("kind") != "datamodel":
+        raise IntegrityViolation("saved checkpoint has no frozen modelling attempt")
+    rows = await repository.checkpoint_items(thread, attempt_id, through_ordinal=through_ordinal)
     return await asyncio.to_thread(
         _restore_saved_prefix, attempt, rows, scope.project_id, branch, through_ordinal,
     )
 
 
 def _restore_saved_prefix(
-    attempt: MongoDocument, rows: list[MongoDocument], project_id: str, branch: str,
+    attempt: ThreadItemRecord, rows: list[ThreadItemRecord], project_id: str, branch: str,
     through_ordinal: int,
 ) -> tuple[PreparedModellingRun, tuple[ModellingCheckpoint, ...], CheckpointResume]:
-    prepared = prepared_run(attempt["body"]["prepared"])
-    if (not isinstance(prepared, PreparedModellingRun)
-            or (prepared.inputs.project_id, prepared.inputs.branch) != (project_id, branch)):
-        raise ValueError("saved checkpoint is not a modelling stage")
-    require_prepared_identity(prepared)
-    attempt_id = attempt["item_id"]
-    if (not rows or len(rows) != through_ordinal + 1
-            or any(row["item_id"] != f"{attempt_id}:checkpoint:{index}"
-                   for index, row in enumerate(rows))):
-        raise ValueError("saved checkpoint is not an exact durable prefix")
-    leaves = tuple(ModellingCheckpoint.model_validate_json(json.dumps(row["body"])) for row in rows)
-    prompt = parse_prompt_set(prepared.prompt_yaml)
-    stages = resolve_installed_pipeline(prompt, "datamodel")
-    restored = restore_checkpoint_prefix(
-        prepared, prompt, stages, run_id=attempt_id, leaves=leaves,
-    )
-    return prepared, leaves, restored
+    prepared = prepared_run(attempt.body["prepared"])
+    if isinstance(prepared, PreparedModellingRun):
+        prepared_prompt_set(prepared)
+    with stored_data_errors():
+        if (not isinstance(prepared, PreparedModellingRun)
+                or (prepared.inputs.project_id, prepared.inputs.branch) != (project_id, branch)):
+            raise IntegrityViolation("saved checkpoint is not a modelling stage")
+        require_prepared_identity(prepared)
+        attempt_id = attempt.item_id
+        if (not rows or len(rows) != through_ordinal + 1
+                or any(row.item_id != f"{attempt_id}:checkpoint:{index}"
+                       for index, row in enumerate(rows))):
+            raise IntegrityViolation("saved checkpoint is not an exact durable prefix")
+        leaves = tuple(ModellingCheckpoint.model_validate_json(json.dumps(row.body)) for row in rows)
+        prompt = prepared_prompt_set(prepared)
+        stages = prompt.stages
+        restored = restore_checkpoint_prefix(
+            prepared, prompt, stages, run_id=attempt_id, leaves=leaves,
+        )
+        return prepared, leaves, restored
 
 
 async def _checkpoint_stage(
-    repository: ThreadRepository, scope: ThreadScope, item: MongoDocument, branch: str,
+    repository: ThreadRepository, scope: ThreadScope, item: ThreadItemRecord, branch: str,
 ) -> tuple[PreparedModellingRun, DurableStage, tuple[DocumentRef, ...], tuple[SourceDocument, ...], str]:
     prepared, leaves, _restored = await _verified_checkpoint_prefix(
-        repository, scope, item, branch, through_ordinal=item["body"]["ordinal"],
+        repository, scope, item, branch, through_ordinal=item.body["ordinal"],
     )
     stage = _verified_checkpoint_stage(item, leaves)
     references, sources = await asyncio.to_thread(
         _saved_evidence, prepared, tuple(leaf.stage for leaf in leaves),
     )
-    return prepared, stage, references, sources, item["body"]["run_id"]
+    return prepared, stage, references, sources, item.body["run_id"]
 
 
 def _verified_checkpoint_stage(
-    item: MongoDocument, leaves: tuple[ModellingCheckpoint, ...],
+    item: ThreadItemRecord, leaves: tuple[ModellingCheckpoint, ...],
 ) -> DurableStage:
-    ordinal: int = item["body"]["ordinal"]
-    attempt_id = item["body"]["run_id"]
-    if (ordinal >= len(leaves)
-            or leaves[ordinal].run_id != attempt_id
-            or leaves[ordinal].checkpoint_sha256 != item["body"]["checkpoint_sha256"]
-            or item["item_id"] != f"{attempt_id}:checkpoint:{ordinal}"):
-        raise ValueError("saved checkpoint differs from its verified prefix")
-    return leaves[ordinal].stage
+    with stored_data_errors():
+        ordinal: int = item.body["ordinal"]
+        attempt_id = item.body["run_id"]
+        if (ordinal >= len(leaves)
+                or leaves[ordinal].run_id != attempt_id
+                or leaves[ordinal].checkpoint_sha256 != item.body["checkpoint_sha256"]
+                or item.item_id != f"{attempt_id}:checkpoint:{ordinal}"):
+            raise IntegrityViolation("saved checkpoint differs from its verified prefix")
+        return leaves[ordinal].stage
 
 
 def _saved_evidence(
     prepared: PreparedModellingRun, stages: tuple[DurableStage, ...],
 ) -> tuple[tuple[DocumentRef, ...], tuple[SourceDocument, ...]]:
-    sources = evidence_sources(prepared.inputs, discovered_sources(prepared, stages))
-    references = tuple(dict.fromkeys((
-        *prepared_evidence_documents(prepared),
-        *(source.document for source in sources),
-    )))
-    return references, sources
+    with stored_data_errors():
+        sources = evidence_sources(prepared.inputs, discovered_sources(prepared, stages))
+        references = tuple(dict.fromkeys((
+            *prepared_evidence_documents(prepared),
+            *(source.document for source in sources),
+        )))
+        return references, sources
 
 
 async def resolve_saved_artifact(
@@ -149,49 +153,40 @@ async def resolve_saved_artifact(
     if check_frozen_sources is None:
         raise CorpusReadAccessDenied("current corpus check is unavailable")
     thread = await repository.get(selector.thread_id, scope)
-    if thread["task"] != "datamodel" or thread["branch"] != branch:
-        raise ValueError("saved artifact belongs to another task or branch")
+    if thread.task != "datamodel" or thread.branch != branch:
+        raise InvalidRequest("saved artifact belongs to another task or branch")
     await repository.recover_item(selector.thread_id, scope)
-    item = await repository.items.find_one({
-        "thread_id": selector.thread_id, "item_id": selector.item_id,
-        "type": {"$in": ["draft", "stage_checkpoint"]},
-    })
-    if item is None:
-        raise LookupError("selected saved artifact not found")
-    if item["type"] == "draft":
+    item = await repository.item_for(thread, selector.item_id)
+    if item is None or item.type not in {"draft", "stage_checkpoint"}:
+        raise ResourceNotFound("selected saved artifact not found")
+    if item.type == "draft":
         loaded = await load_saved_modelling_audit(
             repository, scope, ModellingDraftRef(
                 model_thread_id=selector.thread_id, draft_item_id=selector.item_id,
-                draft_revision=item["body"]["revision"],
+                draft_revision=item.body["revision"],
             ), branch,
         )
-        prepared, output = loaded.prepared, loaded.output
-        stage_index = next((index for index, stage in enumerate(output.stages)
-                            if stage.stage_id == selector.stage_id), None)
-        if stage_index is None:
-            raise ValueError("saved draft does not contain the selected stage")
-        stage = output.stages[stage_index]
-        references, sources = await asyncio.to_thread(
-            _saved_evidence, prepared, output.stages[:stage_index + 1],
-        )
-        attempt_id = loaded.attempt["item_id"]
-        draft_revision = item["body"]["revision"]
+        prepared, output = processing_prepared(loaded), loaded.output
+        verified = await asyncio.to_thread(verified_reusable_stage, prepared, output, selector.stage_id,
+                                          expected_kinds={"cq" if kind == "cqs" else kind})
+        stage, references, sources = verified.stage, verified.evidence_documents, verified.evidence_sources
+        attempt_id = loaded.attempt.item_id
+        draft_revision = item.body["revision"]
     else:
         prepared, stage, references, sources, attempt_id = await _checkpoint_stage(
             repository, scope, item, branch,
         )
+        if (stage.stage_id != selector.stage_id or not stage.report.valid or stage.proposal is None
+                or _kind(stage.proposal_kind or "") != kind):
+            raise InvalidRequest("saved stage does not provide the selected valid artifact kind")
         draft_revision = None
     if (prepared.inputs.snapshot.closure_sha256 != snapshot_sha256
             or tuple(source.document for source in prepared.inputs.sources) != primary_sources):
-        raise ValueError("saved artifact differs from selected snapshot or exact primary sources")
-    if (stage is None or stage.stage_id != selector.stage_id
-            or not stage.report.valid or stage.proposal is None
-            or _kind(stage.proposal_kind or "") != kind):
-        raise ValueError("saved stage does not provide the selected valid artifact kind")
+        raise InvalidRequest("saved artifact differs from selected snapshot or exact primary sources")
     proposal = cast(SavedProposal, stage.proposal)
     actual_hash = json_sha256(proposal.model_dump(mode="json"))
     if actual_hash != selector.sha256:
-        raise ValueError("saved artifact differs from its selected content hash")
+        raise InvalidRequest("saved artifact differs from its selected content hash")
     await check_frozen_sources(repository, scope, references)
     selected = SelectedSavedArtifact(
         alias=alias, kind=kind,
@@ -211,38 +206,45 @@ async def saved_artifact_candidates(
 ) -> dict[str, object]:
     """Page exact successful stage identities from one authorized source thread."""
     thread = await repository.get(thread_id, scope)
-    if thread["task"] != "datamodel" or thread["branch"] != branch:
-        raise ValueError("saved artifact source belongs to another task or branch")
+    if thread.task != "datamodel" or thread.branch != branch:
+        raise InvalidRequest("saved artifact source belongs to another task or branch")
     await repository.recover_item(thread_id, scope)
-    rows = await repository.items.find({
-        "thread_id": thread_id, "sequence": {"$gt": after_sequence},
-        "type": {"$in": ["draft", "stage_checkpoint"]},
-    }).sort("sequence", 1).limit(limit + 1).to_list(limit + 1)
+    rows = await repository.saved_artifact_items(thread, after_sequence=after_sequence, limit=limit)
     page = rows[:limit]
     candidates: list[dict[str, object]] = []
-    max_checkpoint: dict[str, MongoDocument] = {}
+    max_checkpoint: dict[str, ThreadItemRecord] = {}
     for item in page:
-        if item["type"] == "stage_checkpoint":
-            attempt_id = item["body"]["run_id"]
-            if (attempt_id not in max_checkpoint or item["body"]["ordinal"]
-                    > max_checkpoint[attempt_id]["body"]["ordinal"]):
+        if item.type == "stage_checkpoint":
+            attempt_id = item.body["run_id"]
+            if (attempt_id not in max_checkpoint or item.body["ordinal"]
+                    > max_checkpoint[attempt_id].body["ordinal"]):
                 max_checkpoint[attempt_id] = item
-    verified_prefixes = {
-        attempt_id: await _verified_checkpoint_prefix(
-            repository, scope, item, branch, through_ordinal=item["body"]["ordinal"],
-        ) for attempt_id, item in max_checkpoint.items()
-    }
+    verified_prefixes = {}
+    for attempt_id, item in max_checkpoint.items():
+        try:
+            verified_prefixes[attempt_id] = await _verified_checkpoint_prefix(
+                repository, scope, item, branch, through_ordinal=item.body["ordinal"],
+            )
+        except InvalidRequest:
+            # Old attempts remain auditable but cannot advertise unresolved reuse.
+            continue
     for item in page:
-        if item["type"] == "draft":
+        if item.type == "draft":
             loaded = await load_saved_modelling_audit(
                 repository, scope, ModellingDraftRef(
-                    model_thread_id=thread_id, draft_item_id=item["item_id"],
-                    draft_revision=item["body"]["revision"],
+                    model_thread_id=thread_id, draft_item_id=item.item_id,
+                    draft_revision=item.body["revision"],
                 ), branch,
             )
+            try:
+                processing_prepared(loaded)
+            except InvalidRequest:
+                continue
             stages = loaded.output.stages
         else:
-            _, leaves, _ = verified_prefixes[item["body"]["run_id"]]
+            if item.body["run_id"] not in verified_prefixes:
+                continue
+            _, leaves, _ = verified_prefixes[item.body["run_id"]]
             stages = (_verified_checkpoint_stage(item, leaves),)
         for stage in stages:
             if (stage is None or not stage.report.valid or stage.proposal is None
@@ -251,14 +253,14 @@ async def saved_artifact_candidates(
                 continue
             candidates.append({
                 "selector": SavedArtifactSelector(
-                    thread_id=thread_id, item_id=item["item_id"],
+                    thread_id=thread_id, item_id=item.item_id,
                     stage_id=stage.stage_id,
                     sha256=json_sha256(stage.proposal.model_dump(mode="json")),
                 ).model_dump(mode="json"),
-                "kind": _kind(stage.proposal_kind or ""), "source_type": item["type"],
+                "kind": _kind(stage.proposal_kind or ""), "source_type": item.type,
                 **({"created_at": at} if (at := _created_at(item)) is not None else {}),
-                **({"draft_revision": item["body"]["revision"]} if item["type"] == "draft" else {}),
+                **({"draft_revision": item.body["revision"]} if item.type == "draft" else {}),
                 "summary": f"{_kind(stage.proposal_kind or '')}: {stage.stage_id}",
             })
     return {"items": candidates,
-            "next_after_sequence": page[-1]["sequence"] if len(rows) > limit else None}
+            "next_after_sequence": page[-1].sequence if len(rows) > limit else None}

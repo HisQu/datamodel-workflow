@@ -26,7 +26,8 @@ from ..validation.datasets import (
     check_dataset,
     member_fingerprint,
 )
-from ..validation.identity import digest
+from ..validation.identity import digest, report_identity
+from .error_contracts import domain_errors, request_data_errors
 
 _CHECK_SLOTS = asyncio.Semaphore(2)
 _CheckResult = TypeVar("_CheckResult")
@@ -48,12 +49,11 @@ async def _checked_job(job: Callable[[], _CheckResult]) -> _CheckResult:
         _CHECK_SLOTS.release()
 
     running.add_done_callback(release_slot)
-    try:
-        return await asyncio.shield(running)
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except TimeoutError as exc:
-        raise HTTPException(status_code=503, detail="validation timed out") from exc
+    with domain_errors():
+        try:
+            return await asyncio.shield(running)
+        except TimeoutError as exc:
+            raise HTTPException(status_code=503, detail="validation timed out") from exc
 
 
 class RdfPayload(BaseModel):
@@ -193,7 +193,9 @@ def create_validation_router() -> APIRouter:
         current_user: object = Depends(get_current_user),
     ) -> dict[str, Any]:
         del current_user
-        candidate = payload.as_input(payload.abox.as_input())
+        with domain_errors(), request_data_errors("Check the supplied content hashes and validation contract."):
+            candidate = payload.as_input(payload.abox.as_input())
+            report_identity(candidate)
         report = await _checked_job(lambda: run_check(candidate))
         return {
             "kind": "draft_validation",
@@ -213,6 +215,8 @@ def create_validation_router() -> APIRouter:
         base = payload.contract.as_input(RdfInput(
             "@draft/integration-input.ttl", b"", digest(b""),
         ))
+        with domain_errors(), request_data_errors("Check the supplied content hashes and validation contract."):
+            report_identity(base)
         checked = await _checked_job(lambda: check_dataset(
             base, payload.snapshot.as_snapshot(),
             tuple(change.as_change() for change in payload.changes),

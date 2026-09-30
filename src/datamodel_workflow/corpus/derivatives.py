@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from ..errors import InvalidRequest
+
 import re
 from dataclasses import dataclass
 from datetime import datetime
 
 from ..content_hash import json_sha256, utf8_sha256
 from ..text_references import DocumentRef, SegmentRef, require_document_text, validate_text_span
-from .models import SourceRevision, valid_id
+from .models import SourceRevision, valid_request_id
 
 
 @dataclass(frozen=True)
@@ -68,7 +70,7 @@ def segment_lines(source: SourceRevision, name: str, *, max_segments: int) -> Se
     Empty lines are boundaries, not segments. Whitespace within a line is not
     trimmed or normalized. The recipe version changes if these rules change.
     """
-    valid_id(name, "derivative name")
+    valid_request_id(name, "derivative name")
     if max_segments < 1:
         raise ValueError("segment limit must be positive")
     text = source.text
@@ -79,7 +81,7 @@ def segment_lines(source: SourceRevision, name: str, *, max_segments: int) -> Se
         if start == end:
             return
         if len(segments) >= max_segments:
-            raise ValueError(f"segmentation exceeds {max_segments} segments")
+            raise InvalidRequest(f"segmentation exceeds {max_segments} segments")
         validate_text_span(text, start, end)
         part = text[start:end]
         reference = SegmentRef(document=source.document,
@@ -93,7 +95,7 @@ def segment_lines(source: SourceRevision, name: str, *, max_segments: int) -> Se
         start = separator.end()
     add(start, len(text))
     if not segments:
-        raise ValueError("segmentation requires a nonempty line")
+        raise InvalidRequest("segmentation requires a nonempty line")
     revision = json_sha256({
         "source": source.document.model_dump(),
         "recipe_kind": LINES_RECIPE.kind, "recipe_version": LINES_RECIPE.version,

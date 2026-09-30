@@ -5,12 +5,14 @@ from __future__ import annotations
 import re
 from importlib import resources
 from collections.abc import Callable, Mapping
-from typing import Literal, Self, cast, get_args
+from typing import Literal, Protocol, Self, cast, get_args
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..datamodel_snapshots.models import SourceRequest
+from ..content_hash import utf8_sha256
+from ..errors import InvalidRequest
 from ..text_references import DocumentRef
 from .examples import EXAMPLE_TASKS, ExampleTask, MAX_ACCEPTED_EXAMPLES
 
@@ -136,6 +138,26 @@ class PromptMessage(BaseModel):
     template: str = Field(min_length=1)
 
 
+class PromptBlockReference(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
+
+    source: PromptSource
+    block_id: str = Field(pattern=r"^[a-z][a-z0-9_]{0,39}$")
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class ResolvedPromptBlock(PromptBlockReference):
+    text: str = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def exact_content(self) -> Self:
+        if utf8_sha256(self.text) != self.sha256:
+            raise ValueError("resolved prompt block differs from its pinned content hash")
+        if any(source.startswith("block.") for source, _ in placeholders(self.text)):
+            raise ValueError("shared prompt blocks cannot include another block")
+        return self
+
+
 class PromptStage(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -150,6 +172,8 @@ class PromptStage(BaseModel):
         "corpus_search",
     ], ...] = ()
     messages: tuple[PromptMessage, ...] = ()
+    feedback: tuple[PromptMessage, ...] = Field(default=(), exclude_if=lambda value: not value)
+    finish: tuple[PromptMessage, ...] = Field(default=(), exclude_if=lambda value: not value)
     review_after: bool = Field(default=False, exclude_if=lambda value: value is False)
 
 
@@ -170,122 +194,157 @@ class PromptBasedOn(BaseModel):
     components: tuple[PromptBasedOnComponent, ...] = Field(min_length=1)
 
 
-class PromptSet(BaseModel):
+class PromptDefinition(BaseModel):
+    """Shared immutable field shapes for authored recipes and recorded execution facts."""
     model_config = ConfigDict(frozen=True, extra="forbid")
 
-    schema_version: Literal[1, 2]
+    schema_version: int
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
     stages: tuple[PromptStage, ...] = Field(min_length=1)
     based_on: PromptBasedOn | None = Field(default=None, exclude_if=lambda value: value is None)
     blocks: dict[str, str] = Field(default_factory=dict, exclude_if=lambda value: not value)
+    block_sources: dict[str, PromptBlockReference] = Field(default_factory=dict, exclude_if=lambda value: not value)
+    resolved_block_sources: dict[str, ResolvedPromptBlock] = Field(default_factory=dict, exclude_if=lambda value: not value)
     materials: dict[str, DocumentRef] = Field(default_factory=dict, exclude_if=lambda value: not value)
     external_inputs: dict[str, SavedArtifactKind] = Field(
         default_factory=dict, exclude_if=lambda value: not value,
     )
 
+class PromptSet(PromptDefinition):
+    schema_version: Literal[2]
+
     @model_validator(mode="after")
     def known_sources_and_dependencies(self) -> Self:
-        if self.schema_version != 2 and (self.blocks or self.materials or self.external_inputs):
-            raise ValueError("prompt blocks and materials require schema version 2")
-        if any(_COMPONENT_ID.fullmatch(alias) is None for alias in self.external_inputs):
-            raise ValueError("external inputs need bounded named aliases")
-        if any(_COMPONENT_ID.fullmatch(name) is None or not body.strip()
-               for name, body in self.blocks.items()):
-            raise ValueError("prompt blocks need named nonempty text")
-        if len(self.materials) > 20 or any(
-            _COMPONENT_ID.fullmatch(alias) is None for alias in self.materials
-        ):
-            raise ValueError("prompt materials need at most 20 named exact references")
-        for name, body in self.blocks.items():
-            for source, count in placeholders(body):
-                if source.startswith("block."):
-                    raise ValueError(f"prompt block {name} cannot include another block")
-                if not (
-                    source in _SOURCES
-                    or _typed_example_marker(source)
-                    or (source.startswith("input.") and source.count(".") == 1)
-                    or (source.startswith("material.") and source.partition(".")[2] in self.materials)
-                ):
-                    raise ValueError(f"unknown source in prompt block {name}: {source}")
-                _check_marker_count(source, count, self.schema_version)
+        _validate_prompt_blocks(self)
         previous: set[str] = set()
         used_materials: set[str] = set()
         used_external: set[str] = set()
         expanded_bytes = 0
         for stage in self.stages:
-            if stage.review_after and self.schema_version != 2:
-                raise ValueError("stage review gates require prompt schema version 2")
-            if stage.parser == "verify_abox":
-                if self.schema_version != 2 or stage.messages or stage.tools:
-                    raise ValueError("deterministic ABox verification has no messages or tools")
-            elif not stage.messages:
-                raise ValueError(f"stage {stage.id} needs prompt messages")
-            if stage.parser != stage.validator:
-                raise ValueError("stage parser and validator must have the same contract")
-            if len(set(stage.tools)) != len(stage.tools):
-                raise ValueError("stage tools must be unique")
-            if stage.id in previous:
-                raise ValueError(f"duplicate stage {stage.id}")
-            if any(dependency not in previous for dependency in stage.depends_on):
-                raise ValueError(
-                    f"stage {stage.id} depends on a later or unknown stage"
-                )
-            if self.schema_version == 1 and stage.inputs:
-                raise ValueError("typed stage inputs require prompt schema version 2")
-            if self.schema_version == 2 and stage.depends_on:
-                raise ValueError("version 2 derives dependencies from typed inputs")
-            if self.schema_version == 2 and any(
-                producer not in previous
-                and prepared_input_kind(stage.parser, port, producer) is None
-                and not (producer.startswith("external.")
-                         and producer[9:] in self.external_inputs)
-                for port, producer in stage.inputs.items()
-            ):
-                raise ValueError(f"stage {stage.id} has a later or unknown input producer")
+            _validate_stage_structure(self, stage, previous)
             used_external.update(producer[9:] for producer in stage.inputs.values()
                                  if producer.startswith("external."))
-            bound_markers: set[str] = set()
-            expanded = expanded_stage_messages(self, stage.id)
+            pending_blocks = any(source.startswith("block.") and source[6:] in self.block_sources
+                                 for message in (*stage.messages, *stage.feedback, *stage.finish)
+                                 for source, _ in placeholders(message.template))
+            expanded = expanded_stage_messages(self, stage.id, allow_unresolved=True)
+            expanded_bytes += _validate_followups(self, stage, pending_blocks)
             expanded_bytes += sum(len(message.template.encode("utf-8")) for message in expanded)
             if expanded_bytes > MAX_PROMPT_BYTES:
                 raise ValueError("expanded prompt set exceeds 128 KiB")
-            for message in expanded:
-                for source, count in placeholders(message.template):
-                    if source.startswith("stage."):
-                        if self.schema_version == 2:
-                            raise ValueError("version 2 uses typed input markers")
-                        parts = source.split(".")
-                        if (
-                            len(parts) != 3
-                            or parts[2] != "output"
-                            or parts[1] not in previous
-                            or parts[1] not in stage.depends_on
-                        ):
-                            raise ValueError(f"later or unknown stage output: {source}")
-                    elif source.startswith("input."):
-                        if self.schema_version != 2 or source.count(".") != 1:
-                            raise ValueError(f"unknown prompt source: {source}")
-                        port = source.partition(".")[2]
-                        if port not in stage.inputs:
-                            raise ValueError(f"unbound stage input: {port}")
-                        bound_markers.add(port)
-                    elif source.startswith("material."):
-                        alias = source.partition(".")[2]
-                        if self.schema_version != 2 or alias not in self.materials:
-                            raise ValueError(f"unknown prompt material: {source}")
-                        used_materials.add(alias)
-                    elif source not in _SOURCES and not _typed_example_marker(source):
-                        raise ValueError(f"unknown prompt source: {source}")
-                    _check_marker_count(source, count, self.schema_version)
-            if (self.schema_version == 2 and stage.parser != "verify_abox"
-                    and bound_markers != set(stage.inputs)):
+            bound_markers = _validate_message_markers(self, stage, expanded, used_materials)
+            if (stage.parser != "verify_abox"
+                    and not pending_blocks and bound_markers != set(stage.inputs)):
                 raise ValueError(f"stage {stage.id} has an unused typed input")
             previous.add(stage.id)
-        if used_materials != set(self.materials):
+        if not self.block_sources and used_materials != set(self.materials):
             raise ValueError("prompt has an unused material reference")
         if used_external != set(self.external_inputs):
             raise ValueError("prompt has an unused external input alias")
         return self
+
+
+def _validate_prompt_blocks(recipe: PromptSet) -> None:
+    if len(recipe.block_sources) > 20 or any(_COMPONENT_ID.fullmatch(alias) is None
+                                          for alias in recipe.block_sources):
+        raise ValueError("shared prompt blocks need at most 20 named exact references")
+    if set(recipe.blocks) & set(recipe.block_sources) or set(recipe.block_sources) & set(recipe.resolved_block_sources):
+        raise ValueError("inline and referenced prompt block aliases must not conflict")
+    if any(_COMPONENT_ID.fullmatch(alias) is None for alias in recipe.external_inputs):
+        raise ValueError("external inputs need bounded named aliases")
+    if any(_COMPONENT_ID.fullmatch(name) is None or not body.strip()
+           for name, body in recipe.blocks.items()):
+        raise ValueError("prompt blocks need named nonempty text")
+    if len(recipe.materials) > 20 or any(
+        _COMPONENT_ID.fullmatch(alias) is None for alias in recipe.materials
+    ):
+        raise ValueError("prompt materials need at most 20 named exact references")
+    for name, body in recipe.blocks.items():
+        for source, count in placeholders(body):
+            if source.startswith("block."):
+                raise ValueError(f"prompt block {name} cannot include another block")
+            if not (
+                source in _SOURCES or source == "issues"
+                or _typed_example_marker(source)
+                or (source.startswith("input.") and source.count(".") == 1)
+                or (source.startswith("material.") and source.partition(".")[2] in recipe.materials)
+            ):
+                raise ValueError(f"unknown source in prompt block {name}: {source}")
+            _check_marker_count(source, count, recipe.schema_version)
+
+
+def _validate_stage_structure(recipe: PromptSet, stage: PromptStage, previous: set[str]) -> None:
+    if stage.parser == "verify_abox":
+        if stage.messages or stage.tools or stage.feedback or stage.finish:
+            raise ValueError("deterministic ABox verification has no messages or tools")
+    elif not stage.messages:
+        raise ValueError(f"stage {stage.id} needs prompt messages")
+    if stage.parser != stage.validator:
+        raise ValueError("stage parser and validator must have the same contract")
+    if len(set(stage.tools)) != len(stage.tools):
+        raise ValueError("stage tools must be unique")
+    if stage.id in previous:
+        raise ValueError(f"duplicate stage {stage.id}")
+    if any(dependency not in previous for dependency in stage.depends_on):
+        raise ValueError(
+            f"stage {stage.id} depends on a later or unknown stage"
+        )
+    if stage.depends_on:
+        raise ValueError("version 2 derives dependencies from typed inputs")
+    if any(
+        producer not in previous
+        and prepared_input_kind(stage.parser, port, producer) is None
+        and not (producer.startswith("external.")
+                 and producer[9:] in recipe.external_inputs)
+        for port, producer in stage.inputs.items()
+    ):
+        raise ValueError(f"stage {stage.id} has a later or unknown input producer")
+
+
+def _validate_followups(recipe: PromptSet, stage: PromptStage, pending_blocks: bool) -> int:
+    expanded_bytes = 0
+    for kind in ("feedback", "finish"):
+        followups = expanded_stage_messages(recipe, stage.id, kind=kind, allow_unresolved=True)
+        expanded_bytes += sum(len(message.template.encode("utf-8")) for message in followups)
+        for message in followups:
+            markers = placeholders(message.template)
+            if any(not (source.startswith("block.") and source[6:] in recipe.block_sources)
+                   and (source != "issues" or count is not None or kind != "feedback")
+                   for source, count in markers):
+                raise ValueError("followup messages allow only the feedback issues marker")
+        if kind == "feedback" and followups and not pending_blocks and not any(
+            ("issues", None) in placeholders(message.template) for message in followups
+        ):
+            raise ValueError("feedback messages must include the issues marker")
+    return expanded_bytes
+
+
+def _validate_message_markers(
+    recipe: PromptSet, stage: PromptStage, expanded: tuple[PromptMessage, ...], used_materials: set[str],
+) -> set[str]:
+    bound_markers: set[str] = set()
+    for message in expanded:
+        for source, count in placeholders(message.template):
+            if source.startswith("block.") and source[6:] in recipe.block_sources:
+                continue
+            if source.startswith("stage."):
+                raise ValueError("version 2 uses typed input markers")
+            elif source.startswith("input."):
+                if source.count(".") != 1:
+                    raise ValueError(f"unknown prompt source: {source}")
+                port = source.partition(".")[2]
+                if port not in stage.inputs:
+                    raise ValueError(f"unbound stage input: {port}")
+                bound_markers.add(port)
+            elif source.startswith("material."):
+                alias = source.partition(".")[2]
+                if alias not in recipe.materials:
+                    raise ValueError(f"unknown prompt material: {source}")
+                used_materials.add(alias)
+            elif source not in _SOURCES and not _typed_example_marker(source):
+                raise ValueError(f"unknown prompt source: {source}")
+            _check_marker_count(source, count, recipe.schema_version)
+    return bound_markers
 
 
 def placeholders(template: str) -> tuple[tuple[str, int | None], ...]:
@@ -319,13 +378,18 @@ def replace_markers(
     return _PART.sub(substitute, template)
 
 
-def expanded_stage_messages(prompt_set: PromptSet, stage_id: str) -> tuple[PromptMessage, ...]:
+def expanded_stage_messages(
+    prompt_set: PromptDefinition, stage_id: str, *,
+    kind: Literal["messages", "feedback", "finish"] = "messages",
+    allow_unresolved: bool = False,
+) -> tuple[PromptMessage, ...]:
     """Insert named text once; the existing marker renderer handles its values."""
     stage = next((item for item in prompt_set.stages if item.id == stage_id), None)
     if stage is None:
         raise ValueError(f"unknown prompt stage: {stage_id}")
 
-    expanded_bytes = sum(len(message.template.encode("utf-8")) for message in stage.messages)
+    originals = getattr(stage, kind)
+    expanded_bytes = sum(len(message.template.encode("utf-8")) for message in originals)
     block_sizes = {name: len(body.encode("utf-8")) for name, body in prompt_set.blocks.items()}
 
     def expand(source: str, count: int | None, original: str) -> str:
@@ -335,6 +399,10 @@ def expanded_stage_messages(prompt_set: PromptSet, stage_id: str) -> tuple[Promp
         if count is not None:
             raise ValueError("prompt block references cannot take a count")
         name = source.partition(".")[2]
+        if name in prompt_set.block_sources:
+            if allow_unresolved:
+                return original
+            raise InvalidRequest("Resolve the pinned shared prompt blocks before preparing this recipe.")
         try:
             body = prompt_set.blocks[name]
         except KeyError as error:
@@ -345,19 +413,60 @@ def expanded_stage_messages(prompt_set: PromptSet, stage_id: str) -> tuple[Promp
         return body
 
     messages = tuple(message.model_copy(update={"template": replace_markers(message.template, expand)})
-                     for message in stage.messages)
+                     for message in originals)
     if expanded_bytes > MAX_PROMPT_BYTES:
         raise ValueError("expanded prompt stage exceeds 128 KiB")
     return messages
 
 
-def stage_placeholders(prompt_set: PromptSet, stage_id: str) -> tuple[tuple[str, int | None], ...]:
+def validate_followup_messages(prompt_set: PromptDefinition, *, feedback_limit: int) -> None:
+    """Reject an unupgraded selected recipe before any completion is requested."""
+    for stage in prompt_set.stages:
+        if stage.parser == "verify_abox":
+            continue
+        if feedback_limit > 0 and not stage.feedback:
+            raise InvalidRequest(
+                "This recipe needs validation feedback messages. Edit the recipe and save an upgraded revision before running."
+            )
+        if stage.tools and not stage.finish:
+            raise InvalidRequest(
+                "This recipe needs tool-finish messages. Edit the recipe and save an upgraded revision before running."
+            )
+
+
+class PromptIssue(Protocol):
+    @property
+    def location(self) -> str: ...
+    @property
+    def code(self) -> str: ...
+    @property
+    def message(self) -> str: ...
+
+
+def render_followup_messages(
+    messages: tuple[PromptMessage, ...], issues: tuple[PromptIssue, ...] = (),
+) -> tuple[tuple[Literal["system", "developer", "user"], str], ...]:
+    """Format issue data once, then render the frozen recipe's correction text."""
+    detail = "\n".join(
+        f"{issue.location}: {issue.code}: {issue.message}" for issue in issues
+    )
+    def replace(match: re.Match[str]) -> str:
+        source = match.group("source")
+        if source is None:
+            return "{" if match.group(0) == "{{" else "}"
+        if source != "issues" or match.group("count"):
+            raise ValueError("feedback message has an unsupported source")
+        return detail
+    return tuple((message.role, _PART.sub(replace, message.template).strip()) for message in messages)
+
+
+def stage_placeholders(prompt_set: PromptDefinition, stage_id: str) -> tuple[tuple[str, int | None], ...]:
     """Expose the effective markers to preparation without a second parser."""
     return tuple(marker for message in expanded_stage_messages(prompt_set, stage_id)
                  for marker in placeholders(message.template))
 
 
-def example_markers(prompt_set: PromptSet) -> dict[ExampleTask, tuple[int | None, ...]]:
+def example_markers(prompt_set: PromptDefinition) -> dict[ExampleTask, tuple[int | None, ...]]:
     """One recipe-wide task/count interpretation shared by preparation and runtime."""
     found: dict[ExampleTask, list[int | None]] = {}
     for stage in prompt_set.stages:
@@ -419,11 +528,62 @@ def prepare_prompt(content: str, source: PromptSource) -> PromptSet:
         source.owner_id or "", prompt_set.id
     ):
         raise ValueError("selected personal prompt path differs from its set ID")
-    return prompt_set
+    return resolve_prompt_blocks(prompt_set, source)
+
+
+def resolve_prompt_blocks(
+    prompt_set: PromptSet, source: PromptSource, *,
+    reader: Callable[[PromptSource], str] | None = None,
+    frozen: Mapping[str, ResolvedPromptBlock] | None = None,
+) -> PromptSet:
+    """Resolve exact shared text in the selected project prompt repository once."""
+    if prompt_set.resolved_block_sources:
+        raise InvalidRequest("Recipes must declare pinned shared block references; resolved block data is owned by preparation.")
+    if frozen is not None and set(frozen) != set(prompt_set.block_sources):
+        raise ValueError("frozen shared block aliases differ from the original recipe")
+    if not prompt_set.block_sources:
+        return prompt_set
+    import requests
+    from ..datamodel_snapshots.source import SnapshotSourceError
+    if reader is None and frozen is None:
+        from .prompt_repository import read_pinned_prompt
+        reader = read_pinned_prompt
+    blocks = dict(prompt_set.blocks)
+    resolved = dict(prompt_set.resolved_block_sources)
+    for alias, reference in prompt_set.block_sources.items():
+        pinned = reference.source
+        if pinned.repository != source.repository:
+            raise InvalidRequest("Shared prompt blocks must use this project's configured prompt repository.")
+        if pinned.scope == "default" and pinned.path.startswith("prompts/personal/"):
+            raise InvalidRequest("Personal prompt blocks require their original personal owner reference.")
+        try:
+            text: str | None
+            if frozen is not None:
+                block = ResolvedPromptBlock.model_validate(frozen[alias].model_dump())
+                if PromptBlockReference.model_validate(block.model_dump(exclude={"text"})) != reference:
+                    raise ValueError("frozen shared block origin differs from the original reference")
+                text = block.text
+            else:
+                assert reader is not None
+                donor = parse_prompt_set(reader(pinned))
+                if pinned.scope == "personal" and pinned.path != personal_prompt_path(pinned.owner_id or "", donor.id):
+                    raise InvalidRequest("The shared prompt block path does not match its personal owner and recipe.")
+                text = donor.blocks.get(reference.block_id)
+            if text is None:
+                raise InvalidRequest("The pinned recipe does not provide that inline shared prompt block.")
+            if utf8_sha256(text) != reference.sha256:
+                raise InvalidRequest("The shared prompt block differs from its selected content hash.")
+            resolved[alias] = ResolvedPromptBlock(**reference.model_dump(), text=text)
+            blocks[alias] = text
+        except (ValueError, KeyError, OSError, requests.RequestException, SnapshotSourceError) as error:
+            raise InvalidRequest("The pinned shared prompt block could not be validated. Choose an exact valid block revision.") from error
+    return PromptSet.model_validate({
+        **prompt_set.model_dump(), "blocks": blocks, "block_sources": {}, "resolved_block_sources": resolved,
+    })
 
 
 def render_messages(
-    prompt_set: PromptSet,
+    prompt_set: PromptDefinition,
     stage_id: str,
     values: Mapping[str, str],
     *,

@@ -1,7 +1,7 @@
 # Save and use a CQ decision
 
 For a repeatable question-only generation/revision trial with no API charges, use
-the [main local walkthrough](../RefactorLocalAcceptance.md#question-only-workflow).
+the [main local walkthrough](../archive/RefactorLocalAcceptance-2026-09-30.md#question-only-workflow).
 
 Use the local app at `http://127.0.0.1:3012/app`. Start in one of your own modelling
 threads. Choose its saved initial request to author the first questions, or a saved,

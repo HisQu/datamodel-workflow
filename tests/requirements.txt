@@ -126,7 +126,7 @@ google-genai==1.75.0
     # via
     #   -c .local/test-constraints.txt
     #   gta
-gta @ git+https://github.com/HisQu/GTA.git@e20de8e7d20c98b15b4790cd1a5a9c6caa66a002
+gta @ git+https://github.com/HisQu/GTA.git@d76897a8fb8b1fa58aed6635f919a36190912619
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in
@@ -434,6 +434,10 @@ typer==0.26.8
     # via
     #   -c .local/test-constraints.txt
     #   rg-ontology-processor
+types-psutil==7.2.2.20260906
+    # via
+    #   -c .local/test-constraints.txt
+    #   -r .local/test-requirements.in
 types-pyyaml==6.0.12.20260906
     # via
     #   -c .local/test-constraints.txt

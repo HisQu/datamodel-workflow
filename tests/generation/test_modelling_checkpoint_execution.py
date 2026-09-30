@@ -9,21 +9,21 @@ import pytest
 import yaml
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, Usage
 
-from src.datamodel_workflow.generation.modelling import (
+from datamodel_workflow.generation.modelling import (
     prepare_modelling, remaining_modelling_requires_provider, run_modelling,
 )
-from src.datamodel_workflow.generation.modelling import AnnotationSourceInput, SelectedCQs
-from src.datamodel_workflow.generation.modelling_checkpoint import ModellingCheckpoint
-from src.datamodel_workflow.generation.modelling_output import (
+from datamodel_workflow.generation.modelling import AnnotationSourceInput, SelectedCQs
+from datamodel_workflow.generation.modelling_checkpoint import ModellingCheckpoint
+from datamodel_workflow.generation.modelling_output import (
     durable_stage, encode_modelling_result, restore_durable_stage,
 )
-from src.datamodel_workflow.generation.context import SourceSection
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.generation.context import SourceSection
+from datamodel_workflow.generation.prompts import (
     bundled_annotation_prompt, bundled_modelling_prompt,
 )
-from src.datamodel_workflow.generation.stages.modelling import CQProposal, PlanProposal
-from src.datamodel_workflow.content_hash import json_sha256
-from src.datamodel_workflow.validation import ValidationPolicy
+from datamodel_workflow.generation.stages.modelling import CQProposal, PlanProposal
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.validation import ValidationPolicy
 from tests.support.modelling import (
     SOURCE, artifact_response, model_response, modelling_base, modelling_inputs, plan_response,
     verification_recipe,
@@ -39,14 +39,9 @@ def _response(value: str) -> CompletionResponse:
 
 def _gated_recipe() -> str:
     recipe = yaml.safe_load(bundled_modelling_prompt())
-    recipe["schema_version"] = 2
     plan, model = recipe["stages"]
     plan["review_after"] = True
-    model.pop("depends_on")
     model["inputs"] = {"plan": plan["id"]}
-    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
-        "{stage.plan.output}", "{input.plan}",
-    )
     model["review_after"] = True
     return yaml.safe_dump(recipe, sort_keys=False)
 
@@ -293,7 +288,7 @@ async def test_saved_cq_decision_remains_bound_after_plan_gate() -> None:
 
 
 @pytest.mark.asyncio
-async def test_deterministic_verification_suffix_needs_no_provider_service() -> None:
+async def test_deterministic_verification_suffix_needs_no_provider_service(monkeypatch) -> None:
     recipe = yaml.safe_load(verification_recipe())
     recipe["stages"][-2]["review_after"] = True
     prepared = prepare_modelling(
@@ -327,11 +322,27 @@ async def test_deterministic_verification_suffix_needs_no_provider_service() -> 
     assert len(completed.stages) == 5
     assert completed.stages[-1].stage_id == "verify_abox"
     assert completed.stages[-1].turns == ()
+    from datamodel_workflow.runtime import generation as runtime
+    from datamodel_workflow.threads.prepared import prepared_payload
+    from datamodel_workflow.threads.worker import ExecutionContext
+
+    def reject_current_parser(*_args, **_kwargs):
+        raise AssertionError("Recorded execution must not consult today's recipe parser")
+
+    monkeypatch.setattr("datamodel_workflow.generation.prompts.parse_prompt_set", reject_current_parser)
+    output = await runtime.WorkflowExecutor(1)(
+        prepared_payload(prepared), ExecutionContext(
+            owner_id="reviewer", thread_id="thread", attempt_id="attempt-offline",
+            claim_token="claim", resume=tuple(leaves), on_checkpoint=save,
+        ),
+    )
+    assert isinstance(output, tuple)
+    assert output[0]["stages"][-1]["stage_id"] == "verify_abox"
 
 
 @pytest.mark.asyncio
 async def test_candidate_decoder_uses_frozen_nondefault_triple_limit(monkeypatch) -> None:
-    import src.datamodel_workflow.generation.modelling_output as output_codec
+    import datamodel_workflow.generation.modelling_output as output_codec
 
     base = replace(modelling_base(), policy=ValidationPolicy(max_seconds=20, max_triples=2_000))
     prepared = prepare_modelling(

@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: source corrections and reviewed, named exact-line segmentation are implemented and browser verified. Linguistic lemmatization, historian review and broader preparation remain open; WP26 is not complete.
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): source corrections and reviewed, named exact-line segmentation are implemented and browser verified. Linguistic lemmatization, historian review and broader preparation remain open; WP26 is not complete.
 Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md).
 Owner: DMW corpus boundary; Patrick owns the integrated source editor; Johannes represents operator and historian review.
 Plan mapping: [source preparation and integration](refactor_plan.md#36-source-preparation-and-integration), [methodological purpose](refactor_plan.md#methodological-purpose-and-acceptance).
@@ -18,7 +19,7 @@ The neutral [source panel](../frontend/src/components/source/SourceRevisionPanel
 
 Repository and HTTP integration tests cover exact text, scope isolation, conflicts, interrupted-write replay, permissions and limits. Local browser checks passed correction, original comparison, reload and explicit thread refresh at 1440, 986 and 375 px without overflow or JavaScript errors. The dedicated [local API check](../scripts/verify_corpus_local.py) passed twice against a separate synthetic record with exact CRLF text, save replay, pinned thread evidence, refresh and history; it made no model call. The [continuation handoff](Workpackage26-29-Continuation.md#evidence-and-next-priority) records the latest combined suite totals. Historian review and full cutover remain open, so these checks do not close WP26.
 
-The later [reviewed source-segment browser trial](RefactorLocalAcceptance.md#offline-verification-cited-assessment-and-reviewed-source-segments) saved and reloaded a named Lines derivative, corrected its parent source, then read the stale derivative with its original parent and spans. A save against the old parent returned 409; the original source stayed unchanged. The final 24 source-focused frontend tests, TypeScript and production build passed. This proves the bounded segmentation method, not a linguistic lemma or semantic mapping.
+The later [reviewed source-segment browser trial](archive/RefactorLocalAcceptance-2026-09-30.md#offline-verification-cited-assessment-and-reviewed-source-segments) saved and reloaded a named Lines derivative, corrected its parent source, then read the stale derivative with its original parent and spans. A save against the old parent returned 409; the original source stayed unchanged. The final 24 source-focused frontend tests, TypeScript and production build passed. This proves the bounded segmentation method, not a linguistic lemma or semantic mapping.
 
 The installation read policy also guards the complete thread/batch HTTP boundary, including saved audit reads, retry, continuation and publication. A denied reader cannot reopen frozen source text through those routes. This coarse policy also blocks source-free inbox access for that user; fine-grained grants and revocation of already queued/running work remain WP29. Legacy RG routes retain their existing read policy. Removing access never deletes stored evidence.
 
@@ -64,4 +65,4 @@ Johannes reviews whether the original/correction/lemmatisation distinction match
 - **Separation of concerns:** source correction, ontology design, extraction and provider connections retain different authority. Reuse the current source viewer, diff/review components and inbox; keep UI copy brief.
 - **Verification:** test isolation, stale revisions, replay, interruption, resource limits and the human workflow. Technical success never substitutes for historical judgement.
 
-[Implementation map](ImplementationReview.md#implementation-order) / [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) / [Overall plan](refactor_plan.md)

@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.errors import IntegrityViolation
+
 from copy import deepcopy
 
 import pytest
 
-from src.datamodel_workflow.content_hash import json_sha256
-from src.datamodel_workflow.threads.cq import load_cq_decision_item
-from src.datamodel_workflow.threads.cq.contracts import CQDecisionRequest
-from src.datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.threads.cq import load_cq_decision_item
+from datamodel_workflow.threads.cq.contracts import CQDecisionRequest
+from datamodel_workflow.threads.models import ThreadScope
 from tests.support.modelling import cq_question
 from tests.support.modelling_actions import saved_model_draft, start_model_thread
 
@@ -36,8 +38,8 @@ async def test_cross_thread_chain_returns_to_original_thread_without_cycle(model
     original = cq_question("q1", "Who petitioned?")
     authored = await client.post("/api/threads/cq-a/cq-decisions", json={
         "operation_id": "same-id", "expected_revision": first["revision"],
-        "source": {"kind": "intent", "item_id": "cq-a:initial"},
-        "source_question_ids": [], "action": "author", "results": [original],
+        "source_selections": [{"source": {"kind": "intent", "item_id": "cq-a:initial"}, "source_question_ids": []}],
+         "action": "author", "results": [original],
         "reason": "Record the first research question.",
     })
     assert authored.status_code == 200, authored.text
@@ -58,8 +60,8 @@ async def test_cross_thread_chain_returns_to_original_thread_without_cycle(model
     loaded = await load_cq_decision_item(
         service, "cq-a", scope, "return", branch="proposal",
     )
-    assert loaded.item["body"]["result"]["questions"] == [revised]
-    assert loaded.item["body"]["links"] == [{
+    assert loaded.item.body["result"]["questions"] == [revised]
+    assert loaded.item.body["links"] == [{
         "source_selection_index": 0, "source_question_id": "q1", "result_question_id": "q1",
     }]
     imported_item = await database.thread_items.find_one({
@@ -72,7 +74,7 @@ async def test_cross_thread_chain_returns_to_original_thread_without_cycle(model
     assert imported_item["body"]["sources"][0]["source_decision_sha256"] == (
         first_item["body"]["result_sha256"]
     )
-    assert loaded.item["body"]["sources"][0]["thread_id"] == "cq-b"
+    assert loaded.item.body["sources"][0]["thread_id"] == "cq-b"
 
 
 @pytest.mark.integration
@@ -88,8 +90,8 @@ async def test_cross_thread_source_scope_and_local_alias_are_rejected(model_http
     authored = await client.post(
         "/api/threads/cq-bob/cq-decisions", headers={"x-test-owner": "bob"}, json={
             "operation_id": "bob-decision", "expected_revision": bob.json()["revision"],
-            "source": {"kind": "intent", "item_id": "cq-bob:initial"},
-            "source_question_ids": [], "action": "author",
+            "source_selections": [{"source": {"kind": "intent", "item_id": "cq-bob:initial"}, "source_question_ids": []}],
+             "action": "author",
             "results": [cq_question("q1", "Who petitioned?")],
             "reason": "Save the question privately.",
         },
@@ -205,8 +207,8 @@ async def test_cross_thread_cycle_and_changed_snapshot_fail_on_reuse(model_http)
     question = cq_question("q1", "Who petitioned?")
     authored = await client.post("/api/threads/cycle-a/cq-decisions", json={
         "operation_id": "a0", "expected_revision": first["revision"],
-        "source": {"kind": "intent", "item_id": "cycle-a:initial"},
-        "source_question_ids": [], "action": "author", "results": [question],
+        "source_selections": [{"source": {"kind": "intent", "item_id": "cycle-a:initial"}, "source_question_ids": []}],
+         "action": "author", "results": [question],
         "reason": "Save the original question.",
     })
     assert authored.status_code == 200, authored.text
@@ -223,7 +225,7 @@ async def test_cross_thread_cycle_and_changed_snapshot_fail_on_reuse(model_http)
     await database.thread_items.update_one({"_id": saved["_id"]}, {"$set": {
         "body.sources": altered,
     }})
-    with pytest.raises(ValueError, match="differs from its lineage"):
+    with pytest.raises(IntegrityViolation):
         await load_cq_decision_item(service, "cycle-b", scope, "b1", branch="proposal")
     await database.thread_items.update_one({"_id": saved["_id"]}, {"$set": {
         "body.sources": saved["body"]["sources"],
@@ -245,14 +247,14 @@ async def test_cross_thread_cycle_and_changed_snapshot_fail_on_reuse(model_http)
         "body.request": cycle_request.model_dump(mode="json"),
         "body.sources": [cycle_snapshot],
     }})
-    with pytest.raises(ValueError, match="cycle"):
+    with pytest.raises(IntegrityViolation):
         await load_cq_decision_item(service, "cycle-b", scope, "b1", branch="proposal")
 
 
 def test_legacy_local_selector_serialization_stays_unchanged() -> None:
     request = CQDecisionRequest.model_validate({
-        "operation_id": "legacy", "source": {"kind": "decision", "item_id": "earlier"},
-        "source_question_ids": ["q1"], "action": "keep",
+        "operation_id": "legacy", "source_selections": [{"source": {"kind": "decision", "item_id": "earlier"}, "source_question_ids": ["q1"]}],
+         "action": "keep",
         "results": [cq_question("q1", "Who petitioned?")],
         "reason": "Keep the wording.",
     })

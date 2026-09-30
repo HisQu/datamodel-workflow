@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any, cast
 
-from src.datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.content_hash import utf8_sha256
 
 from .fixture_source import exact_primary_source
+
+JsonObject = dict[str, Any]
 
 
 MODEL_EXAMPLE_STEPS = (
@@ -25,8 +28,8 @@ PRODUCER_SUMMARY = "Dora petitioned in the fictional trial ledger; her record st
 PRIVATE_SENTINEL = "PRIVATE_PRODUCER_TURN_DO_NOT_SHARE"
 
 
-def _model(fixtures: Path, source_id: str, name: str) -> dict:
-    model = json.loads((fixtures / "model_initial.json").read_text(encoding="utf-8"))
+def _model(fixtures: Path, source_id: str, name: str) -> JsonObject:
+    model = cast(JsonObject, json.loads((fixtures / "model_initial.json").read_text(encoding="utf-8")))
     model["summary"] = (f"The fictional {name} petition remains a distinct reviewed proposal.")
     model["abox"] = model["abox"].replace("own:alice", f"own:{name.lower()}")
     model["evidence"][0]["object"]["value"] = (
@@ -63,7 +66,7 @@ def _bound_bob_annotation(content: str, source_id: str) -> bool:
                     for entity in proposal.get("header", ()) if isinstance(entity, dict)))
 
 
-def model_example_reply(request: dict, index: int, fixtures: Path) -> tuple[dict, str]:
+def model_example_reply(request: JsonObject, index: int, fixtures: Path) -> tuple[JsonObject, str]:
     """Validate the real rendered stage request and return one scripted completion."""
     if request.get("tools"):
         raise ValueError("Model-example proof does not use provider tools")
@@ -78,7 +81,7 @@ def model_example_reply(request: dict, index: int, fixtures: Path) -> tuple[dict
         if kind == "plan":
             if "Translate the user's research intent" not in content:
                 raise ValueError("Producer omitted its plan instruction")
-            reply: dict | str = {
+            reply: JsonObject | str = {
                 "summary": PRODUCER_SUMMARY,
                 "questions": [{"id": "q1", "question": "Who petitioned in the trial ledger?",
                                "rationale": "The fictional ledger names Dora.",

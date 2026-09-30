@@ -9,9 +9,9 @@ import pytest
 from rdflib import Graph, URIRef
 from rdflib.namespace import RDFS
 
-from src.datamodel_workflow.generation.candidate import candidate_artifacts
-from src.datamodel_workflow.generation.stages.modelling import ModelProposal, parse_model
-from src.datamodel_workflow.validation.models import RdfInput
+from datamodel_workflow.generation.candidate import candidate_artifacts
+from datamodel_workflow.generation.stages.modelling import ModelProposal, parse_model
+from datamodel_workflow.validation.models import RdfInput
 
 OWN = "https://example.org/own#"
 PREFIXES = """@prefix own: <https://example.org/own#> .

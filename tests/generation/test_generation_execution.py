@@ -14,13 +14,16 @@ from gta.completion import (
 )
 from gta.completion.errors import RateLimitedError
 
-from src.datamodel_workflow.generation.context import (
+from datamodel_workflow.generation.context import (
     AnnotationIssue, CompletionSelection, ValidationReport,
 )
-from src.datamodel_workflow.generation.execution import (
+from datamodel_workflow.generation.limits import RunLimits
+from datamodel_workflow.generation.execution import (
     RunBudget, ToolRuntime, estimated_request_tokens, run_stage,
 )
-from src.datamodel_workflow.generation.request_tools import ToolContextError, tool_definitions
+from datamodel_workflow.generation.request_tools import ToolContextError, tool_definitions
+from datamodel_workflow.errors import InvalidRequest
+from tests.support.prompts import FINISH_MESSAGES
 from tests.support.knowledge import EX, request_tool_context
 
 
@@ -32,6 +35,13 @@ class Prepared:
     max_output_tokens: int | None = None
     request_token_budget: int | None = None
     temperature: float | None = None
+
+    @property
+    def run_limits(self) -> RunLimits:
+        return RunLimits(
+            feedback_limit=self.feedback_limit, max_output_tokens=self.max_output_tokens,
+            request_token_budget=self.request_token_budget,
+        )
 
 
 async def evaluate(raw: str) -> tuple[str, ValidationReport]:
@@ -45,6 +55,17 @@ async def evaluate(raw: str) -> tuple[str, ValidationReport]:
 
 def feedback(_issues: tuple[AnnotationIssue, ...]) -> str:
     return "Revise the draft"
+
+
+@pytest.mark.asyncio
+async def test_missing_finish_is_rejected_before_provider_use() -> None:
+    adapter = MockAdapter([response("final")])
+    with pytest.raises(InvalidRequest):
+        await run_stage(
+            Prepared(), evaluate=evaluate, feedback=feedback,
+            service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
+        )
+    assert not adapter.requests
 
 
 def response(text: str | None = None, *, calls: tuple[ToolCall, ...] = (),
@@ -85,7 +106,7 @@ async def test_local_request_uses_single_completion_contract_and_rejects_unsuppo
     )
     result = await run_stage(
         Prepared(selection=selected, max_output_tokens=32),
-        evaluate=evaluate, feedback=feedback, service=service,
+        evaluate=evaluate, feedback=feedback, finish=FINISH_MESSAGES, service=service,
     )
     assert result.report.valid
     request, credentials = service.requests[0]
@@ -94,7 +115,7 @@ async def test_local_request_uses_single_completion_contract_and_rejects_unsuppo
     with pytest.raises(ValueError, match="does not support temperature"):
         await run_stage(
             Prepared(selection=selected, temperature=0.2),
-            evaluate=evaluate, feedback=feedback, service=service,
+            evaluate=evaluate, feedback=feedback, finish=FINISH_MESSAGES, service=service,
         )
     assert len(service.requests) == 1
 
@@ -104,7 +125,7 @@ async def test_rate_limit_after_validation_feedback_keeps_prior_response() -> No
     adapter = MockAdapter([response("invalid"), RateLimitedError(retry_after=0.0)])
     result = await run_stage(
         Prepared(), evaluate=evaluate, feedback=feedback,
-        service=CompletionService(adapter, policy=RetryPolicy(max_attempts=1)),
+        finish=FINISH_MESSAGES, service=CompletionService(adapter, policy=RetryPolicy(max_attempts=1)),
     )
     assert result.output == "invalid" and not result.report.valid
     assert {issue.code for issue in result.report.issues} == {"invalid", "rate_limited"}
@@ -119,7 +140,7 @@ async def test_rate_limit_after_tool_response_keeps_transcript_and_usage() -> No
     adapter = MockAdapter([response(calls=(call,)), RateLimitedError(retry_after=0.0)])
     result = await run_stage(
         Prepared(), evaluate=evaluate, feedback=feedback,
-        service=CompletionService(adapter, policy=RetryPolicy(max_attempts=1)),
+        finish=FINISH_MESSAGES, service=CompletionService(adapter, policy=RetryPolicy(max_attempts=1)),
         tools=ToolRuntime(request_tool_context()),
     )
     assert result.output is None and not result.report.valid
@@ -142,7 +163,7 @@ async def test_multi_call_round_answers_all_ids_and_preserves_native_state() -> 
     adapter = MockAdapter([response(calls=calls, state=state), response("final", state=state)])
     result = await run_stage(
         Prepared(), evaluate=evaluate, feedback=feedback,
-        service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
+        finish=FINISH_MESSAGES, service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
     )
     assert result.output == "final" and result.report.valid
     assert len(adapter.requests) == 2
@@ -170,7 +191,7 @@ async def test_repeated_request_stops_after_one_finish_instruction() -> None:
     ])
     result = await run_stage(
         Prepared(), evaluate=evaluate, feedback=feedback,
-        service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
+        finish=FINISH_MESSAGES, service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
     )
     assert result.report.valid and len(adapter.requests) == 3
     assert [message.tool_call_id for message in adapter.requests[2].messages
@@ -187,7 +208,7 @@ async def test_invalid_tool_input_can_be_corrected_but_scope_corruption_is_fatal
     ])
     result = await run_stage(
         Prepared(), evaluate=evaluate, feedback=feedback,
-        service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
+        finish=FINISH_MESSAGES, service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
     )
     assert result.report.valid
     assert json.loads(next(message.content or "" for message in adapter.requests[1].messages
@@ -197,12 +218,12 @@ async def test_invalid_tool_input_can_be_corrected_but_scope_corruption_is_fatal
         raise ToolContextError("snapshot changed")
 
     monkeypatch.setattr(
-        "src.datamodel_workflow.generation.execution.execute_request_tool", corrupt,
+        "datamodel_workflow.generation.execution.execute_request_tool", corrupt,
     )
     with pytest.raises(ToolContextError, match="snapshot changed"):
         await run_stage(
             Prepared(), evaluate=evaluate, feedback=feedback,
-            service=CompletionService(MockAdapter([response(calls=(ToolCall(
+            finish=FINISH_MESSAGES, service=CompletionService(MockAdapter([response(calls=(ToolCall(
                 id="bad", name="term_details", arguments={"iri": str(EX.Petition)},
             ),))])), tools=ToolRuntime(request_tool_context()),
         )
@@ -222,7 +243,7 @@ async def test_budget_and_unexpected_tools_never_enter_feedback() -> None:
     ),))])
     result = await run_stage(
         limited, evaluate=evaluate, feedback=feedback,
-        service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
+        finish=FINISH_MESSAGES, service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
     )
     assert len(adapter.requests) == 1
     assert {issue.code for issue in result.report.issues} == {"feedback_budget_exceeded"}
@@ -230,7 +251,7 @@ async def test_budget_and_unexpected_tools_never_enter_feedback() -> None:
     with pytest.raises(ValueError, match="no[ne]"):
         await run_stage(
             prepared, evaluate=evaluate, feedback=feedback,
-            service=CompletionService(MockAdapter([response(calls=(ToolCall(
+            finish=FINISH_MESSAGES, service=CompletionService(MockAdapter([response(calls=(ToolCall(
                 id="unexpected", name="term_details", arguments={"iri": str(EX.Petition)},
             ),))])),
         )
@@ -241,7 +262,7 @@ async def test_no_tool_stage_keeps_feedback_and_final_fragment() -> None:
     adapter = MockAdapter([response("invalid"), response("final")])
     result = await run_stage(
         Prepared(), evaluate=evaluate, feedback=feedback,
-        service=CompletionService(adapter),
+        finish=FINISH_MESSAGES, service=CompletionService(adapter),
     )
     assert result.report.valid and len(result.turns) == 2
     assert adapter.requests[1].messages[-2].content == "invalid"
@@ -259,7 +280,7 @@ async def test_reused_native_tool_id_is_rejected_before_another_call() -> None:
     with pytest.raises(ValueError, match="repeated tool call ID"):
         await run_stage(
             Prepared(), evaluate=evaluate, feedback=feedback,
-            service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
+            finish=FINISH_MESSAGES, service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
         )
     assert len(adapter.requests) == 2
 
@@ -275,7 +296,7 @@ async def test_tool_request_after_finish_instruction_returns_incomplete_once() -
     ])
     result = await run_stage(
         Prepared(), evaluate=evaluate, feedback=feedback,
-        service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
+        finish=FINISH_MESSAGES, service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
     )
     assert len(adapter.requests) == 3
     assert result.output is None and not result.report.valid
@@ -287,12 +308,12 @@ async def test_tool_request_after_finish_instruction_returns_incomplete_once() -
 
 def test_tool_runtime_and_feedback_bounds() -> None:
     with pytest.raises(ValueError, match="reserved"):
-        ToolRuntime(request_tool_context(), max_provider_calls=1)
-    with pytest.raises(ValueError, match="bounded"):
-        ToolRuntime(request_tool_context(), max_calls=33)
+        ToolRuntime(request_tool_context(), limits=RunLimits(max_provider_calls_per_stage=1))
+    with pytest.raises(ValidationError):
+        ToolRuntime(request_tool_context(), limits=RunLimits(max_tool_calls=33))
     for value in (True, 1.5):
-        with pytest.raises(ValueError, match="bounded"):
-            ToolRuntime(request_tool_context(), max_rounds=value)
+        with pytest.raises(ValidationError):
+            ToolRuntime(request_tool_context(), limits=RunLimits(max_tool_rounds=value))
 
 
 @pytest.mark.asyncio
@@ -308,7 +329,7 @@ async def test_tool_definitions_count_toward_initial_request_budget() -> None:
         await run_stage(
             Prepared(request_token_budget=prompt_only + 1),
             evaluate=evaluate, feedback=feedback,
-            service=CompletionService(adapter), tools=tools,
+            finish=FINISH_MESSAGES, service=CompletionService(adapter), tools=tools,
         )
     assert not adapter.requests
 
@@ -322,13 +343,13 @@ async def test_oversized_native_tool_metadata_fails_before_tool_execution() -> N
     with pytest.raises(ValueError, match="oversized tool call metadata"):
         await run_stage(
             Prepared(), evaluate=evaluate, feedback=feedback,
-            service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
+            finish=FINISH_MESSAGES, service=CompletionService(adapter), tools=ToolRuntime(request_tool_context()),
         )
     assert len(adapter.requests) == 1
     with pytest.raises(ValueError, match="oversized tool call metadata"):
         await run_stage(
             Prepared(), evaluate=evaluate, feedback=feedback,
-            service=CompletionService(MockAdapter([response(calls=(ToolCall(
+            finish=FINISH_MESSAGES, service=CompletionService(MockAdapter([response(calls=(ToolCall(
                 id="a" * 121, name="term_search", arguments={"query": "petition"},
             ),))])), tools=ToolRuntime(request_tool_context()),
         )
@@ -336,11 +357,11 @@ async def test_oversized_native_tool_metadata_fails_before_tool_execution() -> N
 
 @pytest.mark.asyncio
 async def test_shared_run_budget_stops_later_stage_and_keeps_partial_draft() -> None:
-    budget = RunBudget(max_calls=1, max_estimated_tokens=100_000)
+    budget = RunBudget(RunLimits(max_total_provider_calls=1, max_total_estimated_tokens=100_000))
     first_adapter = MockAdapter([response("incomplete")])
     first = await run_stage(
         Prepared(), evaluate=evaluate, feedback=feedback,
-        service=CompletionService(first_adapter), run_budget=budget,
+        finish=FINISH_MESSAGES, service=CompletionService(first_adapter), run_budget=budget,
     )
     assert first.output == "incomplete"
     assert len(first.turns) == len(first.usage_by_call) == 1
@@ -349,7 +370,7 @@ async def test_shared_run_budget_stops_later_stage_and_keeps_partial_draft() -> 
     second_adapter = MockAdapter([response("final")])
     second = await run_stage(
         Prepared(), evaluate=evaluate, feedback=feedback,
-        service=CompletionService(second_adapter), run_budget=budget,
+        finish=FINISH_MESSAGES, service=CompletionService(second_adapter), run_budget=budget,
     )
     assert second.output is None and not second.report.valid
     assert {issue.code for issue in second.report.issues} == {"run_budget_exceeded"}
@@ -361,16 +382,16 @@ async def test_shared_run_budget_stops_later_stage_and_keeps_partial_draft() -> 
 async def test_shared_estimated_token_budget_includes_output_reserve() -> None:
     prepared = Prepared(max_output_tokens=50)
     estimate = estimate_tokens(prepared.messages).tokens + 50
-    budget = RunBudget(max_calls=2, max_estimated_tokens=estimate)
+    budget = RunBudget(RunLimits(max_total_provider_calls=2, max_total_estimated_tokens=estimate))
     first = MockAdapter([response("final")])
     assert (await run_stage(
         prepared, evaluate=evaluate, feedback=feedback,
-        service=CompletionService(first), run_budget=budget,
+        finish=FINISH_MESSAGES, service=CompletionService(first), run_budget=budget,
     )).report.valid
     second = MockAdapter([response("final")])
     blocked = await run_stage(
         prepared, evaluate=evaluate, feedback=feedback,
-        service=CompletionService(second), run_budget=budget,
+        finish=FINISH_MESSAGES, service=CompletionService(second), run_budget=budget,
     )
     assert {issue.code for issue in blocked.report.issues} == {"run_budget_exceeded"}
     assert budget.estimated_tokens_used == estimate and second.requests == []
@@ -386,11 +407,11 @@ async def test_owned_deadline_bounds_provider_await_and_reports_unknown_outcome(
         async def close(self):
             return None
 
-    budget = RunBudget(max_calls=2, max_estimated_tokens=10_000,
-                       deadline_seconds=0.001)
+    budget = RunBudget(RunLimits(max_total_provider_calls=2, max_total_estimated_tokens=10_000,
+                               deadline_seconds=0.001))
     result = await run_stage(
         Prepared(), evaluate=evaluate, feedback=feedback,
-        service=CompletionService(SlowAdapter()), run_budget=budget,
+        finish=FINISH_MESSAGES, service=CompletionService(SlowAdapter()), run_budget=budget,
     )
     assert not result.report.valid and result.output is None
     assert {issue.code for issue in result.report.issues} == {"run_deadline_exceeded"}
@@ -398,12 +419,12 @@ async def test_owned_deadline_bounds_provider_await_and_reports_unknown_outcome(
 
 
 def test_run_budget_rejects_unbounded_or_nonfinite_values() -> None:
-    for kwargs in ({"max_calls": True, "max_estimated_tokens": 10},
-                   {"max_calls": 1, "max_estimated_tokens": 0},
-                   {"max_calls": 1, "max_estimated_tokens": 10,
+    for kwargs in ({"max_total_provider_calls": True, "max_total_estimated_tokens": 10},
+                   {"max_total_provider_calls": 1, "max_total_estimated_tokens": 0},
+                   {"max_total_provider_calls": 1, "max_total_estimated_tokens": 10,
                     "deadline_seconds": float("inf")}):
         with pytest.raises(ValueError):
-            RunBudget(**kwargs)
+            RunLimits(**kwargs)
 
 
 @pytest.mark.asyncio
@@ -413,7 +434,7 @@ async def test_emulated_tool_block_is_normalized_only_by_gta() -> None:
     adapter = MockAdapter([response(block), response("final")])
     result = await run_stage(
         Prepared(), evaluate=evaluate, feedback=feedback,
-        service=CompletionService(adapter),
+        finish=FINISH_MESSAGES, service=CompletionService(adapter),
         tools=ToolRuntime(request_tool_context(), tool_mode="emulated"),
     )
     assert result.report.valid

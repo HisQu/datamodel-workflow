@@ -6,14 +6,14 @@ import pytest
 
 from tests.support.snapshots import cached_resolver
 
-from src.datamodel_workflow.datamodel_snapshots.builder import build_snapshot
-from src.datamodel_workflow.datamodel_snapshots.models import (
+from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
+from datamodel_workflow.datamodel_snapshots.models import (
     ModuleSource,
     PinnedSource,
     git_blob_sha,
 )
-from src.datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
-from src.datamodel_workflow.knowledge.loading import full_context_from_snapshot
+from datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
+from datamodel_workflow.knowledge.loading import full_context_from_snapshot
 
 COMMIT = "a" * 40
 IRI = "https://example.test/model#"

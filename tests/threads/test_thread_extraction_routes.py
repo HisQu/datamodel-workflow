@@ -2,29 +2,31 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.errors import ResourceNotFound
+
 from typing import Any
 
 import pytest
 from fastapi import FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.connections.models import ConnectionUnavailable
-from src.datamodel_workflow.corpus.config import CorpusPolicy
-from src.datamodel_workflow.extraction.candidate import prepare_candidate
-from src.datamodel_workflow.extraction.prepared import prepare_extraction
-from src.datamodel_workflow.generation.context import CompletionSelection
-from src.datamodel_workflow.routes.thread_contracts import thread_scope_dependency
-from src.datamodel_workflow.routes.thread_extraction import create_extraction_router
-from src.datamodel_workflow.runtime.inputs import source_document
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.threads.models import ModellingDraftRef, ThreadCreate, ThreadScope
-from src.datamodel_workflow.threads.pilots import ExtractionPilots
-from src.datamodel_workflow.threads.config import WorkerPolicy
-from src.datamodel_workflow.threads.prepared import make_attempt, prepared_payload, prepared_run
-from src.datamodel_workflow.threads.repository import ThreadRepository
-from src.datamodel_workflow.threads.service import ThreadService
-from src.datamodel_workflow.threads.worker import ThreadWorker
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.connections.models import ConnectionUnavailable
+from datamodel_workflow.corpus.config import CorpusPolicy
+from datamodel_workflow.extraction.candidate import prepare_candidate
+from datamodel_workflow.extraction.prepared import prepare_extraction
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
+from datamodel_workflow.routes.thread_extraction import create_extraction_router
+from datamodel_workflow.runtime.inputs import source_document
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.threads.models import ModellingDraftRef, ThreadCreate, ThreadScope
+from datamodel_workflow.threads.pilots import ExtractionPilots
+from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.prepared import make_attempt, prepared_payload, prepared_run
+from datamodel_workflow.threads.repository import ThreadRepository
+from datamodel_workflow.threads.service import ThreadService
+from datamodel_workflow.threads.worker import ThreadWorker
 from tests.support.extraction import PROMPT, SOURCE, extraction_contract, extraction_source
 
 pytest_plugins = ("tests.support.mongo",)
@@ -75,7 +77,7 @@ async def test_bound_saved_draft_is_used_for_candidate_and_pilot(disposable_mong
         check_branch=branch, candidate_factory=configured_candidate,
         saved_candidate_factory=saved_candidate, prepare_run=prepare_run,
     ), prefix="/api/threads")
-    registration = {"pilot_id": "saved-1", "expected_revision": thread["revision"],
+    registration = {"pilot_id": "saved-1", "expected_revision": thread.revision,
                     "candidate_sha256": selected.candidate_sha256}
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         created = await client.post("/api/threads/saved-pilot/pilots", json=registration)
@@ -125,7 +127,7 @@ async def test_revoked_connection_allows_new_extraction_attempt_without_draft(di
         candidate_factory=candidate_factory, prepare_run=prepare_run,
     ), prefix="/api/threads")
     body = {
-        "expected_revision": thread["revision"], "document_id": "record-1",
+        "expected_revision": thread.revision, "document_id": "record-1",
         "intent_item_id": "revoked-extraction:initial",
         "candidate_sha256": candidate.candidate_sha256,
         "selection": {"provider": "openai", "model": "same-model", "connection_id": "revoked-key"},
@@ -142,10 +144,10 @@ async def test_revoked_connection_allows_new_extraction_attempt_without_draft(di
 
         await ThreadWorker(service.queue, unavailable, policy=service.policy)._execute(claimed)
         failed = await repository.get("revoked-extraction", SCOPE)
-        assert failed["status"] == "needs_input" and failed["current_draft"] is None
-        assert failed["work"]["last_error"] == "connection_unavailable"
+        assert failed.status == "needs_input" and failed.current_draft is None
+        assert failed.work.last_error == "connection_unavailable"
         second = await client.post("/api/threads/revoked-extraction/extract", json={
-            **body, "expected_revision": failed["revision"], "selection": SELECTION,
+            **body, "expected_revision": failed.revision, "selection": SELECTION,
         })
         assert second.status_code == 202, second.text
         assert second.json()["thread"]["current_attempt_id"] != old_attempt
@@ -214,7 +216,7 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
         candidate_factory=candidate_factory, prepare_run=prepare_run,
     ), prefix="/api/threads")
     body = {
-        "expected_revision": thread["revision"], "document_id": "record-1",
+        "expected_revision": thread.revision, "document_id": "record-1",
         "intent_item_id": "pilot:initial", "candidate_sha256": candidate.candidate_sha256,
         "selection": SELECTION,
     }
@@ -226,7 +228,7 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
         assert summary.json()["candidate_sha256"] == candidate.candidate_sha256
         assert summary.json()["authority"] == "draft"
         assert summary.json()["cq_count"] == 1
-        registration = {"pilot_id": "pilot-round-1", "expected_revision": thread["revision"],
+        registration = {"pilot_id": "pilot-round-1", "expected_revision": thread.revision,
                         "candidate_sha256": candidate.candidate_sha256}
         assert (await client.post("/api/threads/pilot/pilots", json={
             **registration, "candidate_sha256": "0" * 64,
@@ -259,7 +261,7 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
 
         stored = await repository.get("pilot", SCOPE)
         attempt = await repository.items.find_one({
-            "thread_id": "pilot", "item_id": stored["current_attempt_id"],
+            "thread_id": "pilot", "item_id": stored.current_attempt_id,
         })
         assert attempt["body"]["intent_item_ids"] == ["pilot:initial"]
         assert attempt["body"]["documents"] == [source.document.model_dump(mode="json")]
@@ -267,13 +269,13 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
         assert claimed is not None
         assert await service.queue.finish(claimed, {
             "kind": "extraction", "candidate_sha256": candidate.candidate_sha256,
-            "run_input_sha256": prepared_run(claimed["work"]["prepared"]).input_sha256,
+            "run_input_sha256": prepared_run(claimed.work.prepared).input_sha256,
             "report": {"valid": True},
         }, valid=True)
         pending = await repository.get("pilot", SCOPE)
         review = {
-            "expected_revision": pending["revision"],
-            "draft_item_id": pending["current_draft"]["item_id"],
+            "expected_revision": pending.revision,
+            "draft_item_id": pending.current_draft.item_id,
             "draft_revision": 1, "decision": "changes_requested",
         }
         reviewed = await client.post("/api/threads/pilot/extraction-review", json=review)
@@ -292,12 +294,12 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
         )
         current = await repository.get("pilot", SCOPE)
         next_run = await client.post("/api/threads/pilot/extract", json={
-            **body, "expected_revision": current["revision"],
-            "intent_item_id": correction["item_id"],
+            **body, "expected_revision": current.revision,
+            "intent_item_id": correction.item_id,
         })
         assert next_run.status_code == 202, next_run.text
         next_thread = next_run.json()["thread"]
-        assert next_thread["current_attempt_id"] != stored["current_attempt_id"]
+        assert next_thread["current_attempt_id"] != stored.current_attempt_id
         old_draft = await repository.items.find_one({"thread_id": "pilot", "item_id": old_draft_id})
         assert old_draft["body"]["content"]["candidate_sha256"] == candidate.candidate_sha256
         next_attempt = await repository.items.find_one({
@@ -309,13 +311,13 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
         assert claimed is not None
         assert await service.queue.finish(claimed, {
             "kind": "extraction", "candidate_sha256": candidate.candidate_sha256,
-            "run_input_sha256": prepared_run(claimed["work"]["prepared"]).input_sha256,
+            "run_input_sha256": prepared_run(claimed.work.prepared).input_sha256,
             "report": {"valid": True},
         }, valid=True)
         revised = await repository.get("pilot", SCOPE)
         final_review = await client.post("/api/threads/pilot/extraction-review", json={
-            "expected_revision": revised["revision"],
-            "draft_item_id": revised["current_draft"]["item_id"],
+            "expected_revision": revised.revision,
+            "draft_item_id": revised.current_draft.item_id,
             "draft_revision": 1, "decision": "reviewed",
         })
         assert final_review.status_code == 200, final_review.text
@@ -338,7 +340,7 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
                                             selection=CompletionSelection.model_validate(SELECTION))
         await service.queue.enqueue(
             "pilot-later", SCOPE, make_attempt(later_prepared, ("pilot-later:initial",)),
-            prepared_payload(later_prepared), later["revision"], policy=service.policy,
+            prepared_payload(later_prepared), later.revision, policy=service.policy,
         )
         later_claim = await service.queue.claim()
         assert later_claim is not None
@@ -385,13 +387,13 @@ async def test_pilot_membership_survives_link_refresh_and_is_owner_scoped(dispos
                                   contract=extraction_contract())
     candidate_hash = candidate.candidate_sha256
     first = await pilots.register("membership", SCOPE, pilot_id="membership-1",
-                                  expected_revision=created["revision"],
+                                  expected_revision=created.revision,
                                   candidate_sha256=candidate_hash)
     changed = document_reference(project_id="test", corpus_id="records",
                                  document_id="record-1", revision="2",
                                  text="Revised source text")
     refreshed = await repository.replace_documents(
-        "membership", SCOPE, (changed,), created["revision"],
+        "membership", SCOPE, (changed,), created.revision,
     )
     prepared = prepare_extraction(
         candidate, source=source_document(changed, ("Revised source text",)),
@@ -400,19 +402,19 @@ async def test_pilot_membership_survives_link_refresh_and_is_owner_scoped(dispos
     service = ThreadService(repository, object(), policy=WorkerPolicy())
     await service.queue.enqueue(
         "membership", SCOPE, make_attempt(prepared, ("membership:initial",)),
-        prepared_payload(prepared), refreshed["revision"], policy=service.policy,
+        prepared_payload(prepared), refreshed.revision, policy=service.policy,
     )
     claimed = await service.queue.claim()
     assert claimed is not None and await service.queue.fail(claimed, "provider_unavailable")
     replay = await pilots.register("membership", SCOPE, pilot_id="membership-1",
-                                   expected_revision=created["revision"],
+                                   expected_revision=created.revision,
                                    candidate_sha256=candidate_hash)
     assert replay == first
     assert replay["total"] == 2 and replay["counts"] == {"missing": 2}
     assert replay["members"][0]["source"] == source.model_dump(mode="json")
     assert replay["members"][1]["source"] == second.model_dump(mode="json")
     assert replay["members"][0]["status"] == "missing"
-    with pytest.raises(LookupError):
+    with pytest.raises(ResourceNotFound):
         await pilots.get("membership", "membership-1",
                          ThreadScope(project_id="test", owner_id="other"))
 
@@ -429,7 +431,7 @@ async def test_pilot_pages_use_scoped_cursor_and_exhaustion(disposable_mongo):
     pilots = ExtractionPilots(disposable_mongo)
     for pilot_id in ("page-1", "page-2", "page-3"):
         await pilots.register("pages", SCOPE, pilot_id=pilot_id,
-                              expected_revision=created["revision"],
+                              expected_revision=created.revision,
                               candidate_sha256="a" * 64)
     first = await pilots.list("pages", SCOPE, limit=2)
     assert len(first["items"]) == 2 and first["next_after"] == first["items"][-1]["pilot_id"]
@@ -438,8 +440,8 @@ async def test_pilot_pages_use_scoped_cursor_and_exhaustion(disposable_mongo):
     assert {item["pilot_id"] for item in first["items"] + second["items"]} == {
         "page-1", "page-2", "page-3",
     }
-    with pytest.raises(LookupError):
+    with pytest.raises(ResourceNotFound):
         await pilots.list("pages", SCOPE, after="another-owner-cursor", limit=2)
-    with pytest.raises(LookupError):
+    with pytest.raises(ResourceNotFound):
         await pilots.list("pages", ThreadScope(project_id="test", owner_id="other"),
                           after=first["next_after"], limit=2)

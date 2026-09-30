@@ -8,11 +8,13 @@ from fastapi import FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 from pymongo.errors import ServerSelectionTimeoutError
 
-from src.datamodel_workflow.datamodel_snapshots.content_cache import SnapshotIntegrityError
-import src.datamodel_workflow.routes.thread_modelling as modelling_routes
-from src.datamodel_workflow.routes.thread_modelling import create_modelling_router
-from src.datamodel_workflow.threads.cq.catalogue import PinnedCQCatalogue
-from src.datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.datamodel_snapshots.content_cache import SnapshotIntegrityError
+from datamodel_workflow.errors import InvalidRequest, ResourceNotFound
+import datamodel_workflow.routes.thread_modelling as modelling_routes
+from datamodel_workflow.routes.thread_modelling import create_modelling_router
+from datamodel_workflow.threads.cq.catalogue import PinnedCQCatalogue
+from datamodel_workflow.threads.models import ThreadScope
+from tests.support.threads import thread_record
 
 
 @pytest.mark.asyncio
@@ -23,15 +25,15 @@ async def test_catalogue_menu_checks_owner_branch_and_task_before_source_io(monk
 
     async def get(_thread_id, owner):
         if owner.owner_id != "alice":
-            raise LookupError("thread not found")
-        return thread
+            raise ResourceNotFound("thread not found")
+        return thread_record(thread_id=_thread_id, project_id=owner.project_id, owner_id=owner.owner_id).model_copy(update=thread)
 
     async def service_factory():
         return SimpleNamespace(repository=SimpleNamespace(get=get))
 
     async def check_branch(branch):
         if branch != "main":
-            raise ValueError("branch is not available")
+            raise InvalidRequest("branch is not available")
 
     async def catalogue_reader(closure_sha256, module_ids):
         reads.append((closure_sha256, module_ids))
@@ -75,8 +77,6 @@ async def test_catalogue_menu_checks_owner_branch_and_task_before_source_io(monk
         for error, status, detail in (
             (requests.ConnectionError("private upstream URL"), 502,
              "CQ catalogue source could not be verified"),
-            (SnapshotIntegrityError("private cache detail"), 502,
-             "CQ catalogue source could not be verified"),
             (ServerSelectionTimeoutError("private database detail"), 503,
              "CQ catalogue source is unavailable"),
         ):
@@ -84,6 +84,12 @@ async def test_catalogue_menu_checks_owner_branch_and_task_before_source_io(monk
             unavailable = await client.get(url, headers={"x-owner": "alice"})
             assert unavailable.status_code == status
             assert unavailable.json() == {"detail": detail}
+
+        failure = SnapshotIntegrityError("private cache detail")
+        corrupt = await client.get(url, headers={"x-owner": "alice"})
+        assert corrupt.status_code == 500
+        assert corrupt.json()["detail"]["code"] == "integrity_violation"
+        assert "private cache detail" not in corrupt.text
 
         async def save_cq_decision(*_args, catalogue_reader, **_kwargs):
             await catalogue_reader("a" * 64, ("module",))
@@ -108,7 +114,7 @@ async def test_catalogue_menu_checks_owner_branch_and_task_before_source_io(monk
 @pytest.mark.asyncio
 async def test_catalogue_menu_without_installed_reader_is_unavailable():
     async def get(_thread_id, _owner):
-        return {"branch": "main", "task": "datamodel"}
+        return thread_record(thread_id=_thread_id, project_id=_owner.project_id, owner_id=_owner.owner_id, branch="main")
 
     async def service_factory():
         return SimpleNamespace(repository=SimpleNamespace(get=get))

@@ -36,6 +36,24 @@ const recipe: RecipeSet = { schema_version: 2, id: "work", stages: [
     messages: [{ role: "user", template: "Use {input.plan}" }] },
 ] };
 
+test("installed followups can upgrade the selected stage and retain role/text in copied YAML", () => {
+  const onChange = jest.fn();
+  const catalog = types.map(type => ({ ...type,
+    starter_feedback: [{ role: "developer" as const, template: "Korrigieren: {issues}" }],
+    starter_finish: [{ role: "user" as const, template: "Mit vorhandenen Belegen abschließen." }],
+  }));
+  render(<RecipeStagesEditor recipe={recipe} types={catalog} busy={false} onChange={onChange} onAdd={jest.fn()} />);
+  const feedback = screen.getByRole("group", { name: "threads.recipeFollowup.feedback" });
+  fireEvent.click(within(feedback).getByRole("button", { name: "threads.recipeUseInstalledFollowup" }));
+  const updated = onChange.mock.calls[0][0] as RecipeSet;
+  expect(updated.stages[0].feedback).toEqual(catalog[0].starter_feedback);
+  const copy = copyRecipe(updated);
+  expect(copy.stages[0].feedback).not.toBe(updated.stages[0].feedback);
+  expect(recipeContent(copy)).toContain("Korrigieren: {issues}");
+  expect(within(feedback).getByRole("option", { name: "{issues}" })).not.toBeNull();
+  expect(within(feedback).queryByRole("option", { name: "{intent}" })).toBeNull();
+});
+
 test("review pause survives recipe copy and YAML while false remains omitted", () => {
   const onChange = jest.fn();
   render(<RecipeStagesEditor recipe={recipe} types={types} busy={false} onChange={onChange} onAdd={jest.fn()} />);
@@ -89,9 +107,13 @@ test("renaming a stage keeps its editor open and rebinds downstream inputs", () 
   input.focus();
   fireEvent.change(input, { target: { value: "" } });
   expect(screen.getByLabelText("threads.recipeStageId")).toBe(input);
+  // Focus retention is a browser-native interaction contract for the controlled stage id field.
+  // eslint-disable-next-line testing-library/no-node-access -- Assert native focus stays on the edited input.
   expect(global.document.activeElement).toBe(input);
   for (const value of ["n", "ne", "new_plan"]) {
     fireEvent.change(input, { target: { value } });
+    // Focus retention is a browser-native interaction contract for the controlled stage id field.
+    // eslint-disable-next-line testing-library/no-node-access -- Assert native focus stays on the edited input.
     expect(global.document.activeElement).toBe(input);
     expect(screen.getByLabelText("threads.recipeStageId")).toBe(input);
   }
@@ -171,7 +193,9 @@ test("catalogued artifact stages can end a recipe and bind distinct model ports"
   fireEvent.click(screen.getByRole("button", { name: "model" }));
   for (const id of ["tbox", "abox", "shacl"])
     expect(screen.getAllByRole("option", { name: id }).length).toBeGreaterThan(0);
-  fireEvent.change(document.getElementById("threads-stage-tbox")!, { target: { value: "tbox" } });
+  const tboxInput = within(screen.getByRole("region", { name: "threads.recipeSelectedStep" }))
+    .getAllByRole("combobox").find(input => within(input).queryByRole("option", { name: "tbox" }));
+  fireEvent.change(tboxInput!, { target: { value: "tbox" } });
   const revised = onChange.mock.calls[0][0] as RecipeSet;
   expect(revised.stages[4].inputs?.tbox).toBe("tbox");
   expect(revised.stages[4].messages.some(message => message.template.includes("{input.tbox}"))).toBe(true);
@@ -193,7 +217,9 @@ test("inserting another ontology stage preserves the model's chosen producer unt
   const onChange = jest.fn();
   render(<RecipeStagesEditor recipe={inserted} types={catalog} busy={false} onChange={onChange} onAdd={jest.fn()} />);
   fireEvent.click(screen.getByRole("button", { name: "model" }));
-  fireEvent.change(document.getElementById("threads-stage-tbox")!, { target: { value: "tbox_2" } });
+  const tboxInput = within(screen.getByRole("region", { name: "threads.recipeSelectedStep" }))
+    .getAllByRole("combobox").find(input => within(input).queryByRole("option", { name: "tbox_2" }));
+  fireEvent.change(tboxInput!, { target: { value: "tbox_2" } });
   const rebound = onChange.mock.calls[0][0] as RecipeSet;
   expect(rebound.stages[3].inputs?.tbox).toBe("tbox_2");
   expect(rebound.stages[3].messages[0].template).toContain("{input.tbox}");

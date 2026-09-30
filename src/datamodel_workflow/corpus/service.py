@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import ResourceNotFound
+
 from collections.abc import Sequence
 from difflib import unified_diff
 
@@ -67,7 +69,7 @@ class CorpusService:
             current = await self.repository.current(self.scope, document_id)
             if current is not None:
                 return current
-        raise LookupError("source document not found")
+        raise ResourceNotFound("source document not found")
 
     async def preview(
         self, document_id: str, expected_revision: str | None, sections: Sequence[str],
@@ -75,7 +77,7 @@ class CorpusService:
         parts = self.repository.validate_sections(sections)
         try:
             current = await self.current(document_id)
-        except LookupError:
+        except ResourceNotFound:
             current = None
         if (current.document.revision if current else None) != expected_revision:
             raise SourceConflict("source changed since editing began",
@@ -107,7 +109,7 @@ class CorpusService:
         # also check an existing upstream ID instead of shadowing it silently.
         try:
             await self.current(document_id)
-        except LookupError:
+        except ResourceNotFound:
             pass
         return await self.repository.save(
             self.scope, document_id, sections=sections,
@@ -136,7 +138,7 @@ class CorpusService:
                                                      expected_revision)
         if source is None or not await self.repository.is_activated(
                 self.scope, document_id, expected_revision):
-            raise LookupError("derivative parent source revision not found")
+            raise ResourceNotFound("derivative parent source revision not found")
         proposal = segment_lines(source, name,
                                  max_segments=self.repository.max_sections)
         return await self.repository.derivatives.save(

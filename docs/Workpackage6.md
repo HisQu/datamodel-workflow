@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: shared selector, annotation request integration and bounded
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): shared selector, annotation request integration and bounded
 modelling-recipe example sharing/reuse are software verified. Vector production,
 measured ranking quality and legacy NER/OPA dialog retirement remain open.
 Owner: Embedding maintainers and DMW generation owner.
@@ -25,7 +26,7 @@ prepared NER & OPA recipe. The public model example contains the reviewed plan
 explanation, TBox and ABox; the producer thread remains private. Share,
 recovery and reuse must check current access to frozen auxiliary evidence, and
 ranking uses the latest eligible primary revision. The [fictional browser
-trial](RefactorLocalAcceptance.md#accepted-model-examples-in-one-ner-and-opa-starter)
+trial](archive/RefactorLocalAcceptance-2026-09-30.md#accepted-model-examples-in-one-ner-and-opa-starter)
 proved separate annotation/model groups, private producer history and primary
 source exclusion; backend checks separately cover auxiliary evidence. This
 does not establish general vector production, measured ranking quality or
@@ -34,7 +35,7 @@ legacy dialog cutover.
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage3](Workpackage3.md), [Workpackage5](Workpackage5.md).
-Relevant findings: **R2, R6, R9** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R2, R6, R9** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 - [5.2 Embedding](refactor_plan.md#52-embedding)
 - [6.1 One recipe](refactor_plan.md#61-one-recipe)
@@ -94,6 +95,6 @@ See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for 
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

@@ -8,16 +8,17 @@ import pytest
 import yaml
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 
-from src.datamodel_workflow.content_hash import json_sha256
-from src.datamodel_workflow.generation.modelling import (
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.generation.modelling import (
     PriorModellingProposal, SelectedCQs, prepare_modelling,
     renderable_modelling_stage_messages, run_modelling,
 )
-from src.datamodel_workflow.generation.modelling_output import (
+from datamodel_workflow.generation.modelling_output import (
     ModellingOutput, encode_modelling_result, selected_cq_proposal, selected_proposals,
 )
-from src.datamodel_workflow.generation.pipelines import terminal_cq_stage_id
-from src.datamodel_workflow.generation.stages.modelling import CQProposal, ProposedQuestion
+from datamodel_workflow.generation.pipelines import terminal_cq_stage_id
+from datamodel_workflow.generation.stages.modelling import CQProposal, ProposedQuestion
 from tests.support.modelling import (
     SOURCE, cq_only_recipe, cq_response, modelling_inputs, plan_response,
 )
@@ -65,7 +66,7 @@ async def test_selected_decision_can_feed_cq_revision_without_inheriting_approva
     recipe["stages"][0]["inputs"] = {"cqs": "prepared.cqs"}
     recipe["stages"][0]["messages"][0]["template"] += "\nSelected prior questions: {input.cqs}"
     prompt_yaml = yaml.safe_dump(recipe)
-    with pytest.raises(ValueError, match="required by the saved recipe"):
+    with pytest.raises(InvalidRequest):
         prepare_modelling(modelling_inputs(), prompt_yaml=prompt_yaml, source=SOURCE)
     prior = _decision()
     prepared = prepare_modelling(

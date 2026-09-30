@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from src.datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.generation.context import CompletionSelection
 
 
 @pytest.mark.parametrize("provider", ["google", "openai", "kisski", "anthropic"])
@@ -16,7 +16,7 @@ def test_provider_pair_survives_prepared_selection_serialization(provider: str) 
 def test_thread_test_selection_uses_no_personal_connection() -> None:
     selected = CompletionSelection(provider="test", model="test")
     assert selected.connection_id == "installation"
-    with pytest.raises(ValidationError, match="test mode does not use a personal connection"):
+    with pytest.raises(ValidationError, match="synthetic mode does not use a personal connection"):
         CompletionSelection(provider="test", model="test", connection_id="private-key")
 
 
@@ -36,3 +36,23 @@ def test_unsupported_or_conflicting_modes_fail_explicitly(provider: str, model: 
 def test_thread_selection_preserves_provider_and_raw_id(provider: str, model: str) -> None:
     selected = CompletionSelection.model_validate({"provider": provider, "model": model})
     assert (selected.provider, selected.model) == (provider, model)
+
+
+
+def test_configured_mock_mode_preserves_existing_saved_selection_wire() -> None:
+    selected = CompletionSelection(provider="test", model="test")
+    before = selected.model_dump(mode="json")
+    assert before["connection_mode"] == "api"
+    assert "completion_mode" not in before
+    assert selected.completion_mode == "mock"
+    restored = CompletionSelection.model_validate(before)
+    assert restored.completion_mode == "mock"
+    assert restored.model_dump(mode="json") == before
+
+
+def test_api_model_temperature_support_is_not_inferred_from_provider() -> None:
+    from gta.completion import connection_capabilities
+
+    selected = CompletionSelection(provider="openai", model="future-model")
+    assert selected.completion_mode == "api"
+    assert connection_capabilities(selected.provider, selected.completion_mode).supports_temperature is None

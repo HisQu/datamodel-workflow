@@ -8,37 +8,38 @@ import pytest_asyncio
 from fastapi import FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from src.datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
-from src.datamodel_workflow.extraction.prepared import prepare_extraction
-from src.datamodel_workflow.generation.context import (
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+from datamodel_workflow.errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
+from datamodel_workflow.extraction.prepared import prepare_extraction
+from datamodel_workflow.generation.context import (
     CompletionSelection, SourceSection, WorkflowContextChoice,
 )
-from src.datamodel_workflow.generation.modelling import (
+from datamodel_workflow.generation.modelling import (
     AnnotationSourceInput, ModellingInput,
     PreparedModellingRun, SelectedCQs,
     prepare_modelling,
 )
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.generation.prompts import (
     PersonalPromptChoice,
     bundled_modelling_prompt,
     example_markers, parse_prompt_set,
 )
-from src.datamodel_workflow.generation.examples import AcceptedExampleGroup
-from src.datamodel_workflow.generation.search import merge_evidence_sources
-from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
-from src.datamodel_workflow.projects.corpus_sources import RgCorpusSource
-from src.datamodel_workflow.threads.acceptance import AcceptanceService
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
-from src.datamodel_workflow.threads.repository import ThreadRepository
-from src.datamodel_workflow.threads.service import ThreadService
-from src.datamodel_workflow.threads.saved_artifacts import SavedArtifactSelector, resolve_saved_artifact
+from datamodel_workflow.generation.examples import AcceptedExampleGroup
+from datamodel_workflow.generation.search import merge_evidence_sources
+from datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
+from datamodel_workflow.projects.corpus_sources import RgCorpusSource
+from datamodel_workflow.threads.acceptance import AcceptanceService
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
+from datamodel_workflow.threads.repository import ThreadRepository
+from datamodel_workflow.threads.service import ThreadService
+from datamodel_workflow.threads.saved_artifacts import SavedArtifactSelector, resolve_saved_artifact
 from tests.support.modelling import SOURCE, modelling_inputs, source_document
 from tests.support.modelling_actions import POLICY
 from tests.support.extraction import PROMPT as EXTRACTION_PROMPT, SOURCE as EXTRACTION_SOURCE
-from src.datamodel_workflow.validation.models import ValidationPolicy
+from datamodel_workflow.validation.models import ValidationPolicy
 
 
 @pytest_asyncio.fixture
@@ -68,8 +69,8 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         assert isinstance(sources, dict)
         try:
             return tuple(sources[item].document for item in document_ids)
-        except KeyError as error:
-            raise LookupError("source not found") from error
+        except KeyError:
+            raise ResourceNotFound("source not found") from None
 
     async def prepare_model(
         *, document_ids: tuple[str, ...], intent: str, branch: str,
@@ -127,7 +128,7 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         prompt_set = parse_prompt_set(prompt_yaml)
         selections = artifact_inputs or {}
         if set(selections) != set(prompt_set.external_inputs):
-            raise ValueError("selected saved artifacts must match the recipe aliases")
+            raise InvalidRequest("selected saved artifacts must match the recipe aliases")
         if selections:
             resolved_artifacts = [await resolve_saved_artifact(
                 repository, scope, branch=branch,

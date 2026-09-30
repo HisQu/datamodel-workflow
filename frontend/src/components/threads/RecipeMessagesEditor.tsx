@@ -11,6 +11,7 @@ import RecipeMarkerPalette from "./RecipeMarkerPalette";
 
 interface Props {
   messages: RecipeMessage[];
+  followup?: "feedback" | "finish";
   ports?: string[];
   blocks?: string[];
   materials?: string[];
@@ -24,7 +25,7 @@ const roles: RecipeMessage["role"][] = ["system", "developer", "user"];
 type Caret = { index: number; start: number; end: number };
 type MaterialTarget = Caret & { expected: string; expectedTemplate: string };
 
-export default function RecipeMessagesEditor({ messages, ports = [], blocks = [], materials = [], busy,
+export default function RecipeMessagesEditor({ messages, followup, ports = [], blocks = [], materials = [], busy,
   onChange, onMaterialSelect }: Props) {
   const { t } = useTranslation();
   const fieldPrefix = useId();
@@ -64,7 +65,7 @@ export default function RecipeMessagesEditor({ messages, ports = [], blocks = []
       expected: `@${match[1]}`, expectedTemplate: input.value, query: match[1] } : null);
   };
   return <div className="space-y-3">
-    <RecipeMarkerPalette ports={ports} blocks={blocks} materials={materials}
+    <RecipeMarkerPalette ports={ports} blocks={blocks} materials={materials} followup={followup}
       label={t("threads.recipeInsertMessageMarker")}
       disabled={editingLocked || !messages.length} onInsert={insertAtCaret} />
     {messages.map((message, index) => <div key={index} className="app-card space-y-2 p-3">

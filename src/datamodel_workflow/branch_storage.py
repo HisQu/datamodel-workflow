@@ -8,6 +8,7 @@ from typing import Any, Optional
 
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import DuplicateKeyError
+from pymongo.asynchronous.collection import AsyncCollection
 
 from MongoDBAPI.annotated import AnnotatedRegestCreate, AnnotatedRegestInDB
 from MongoDBAPI import collection_scopes
@@ -39,6 +40,10 @@ class BranchNotFoundError(LookupError):
 
 class BranchAlreadyExistsError(ValueError):
     pass
+
+
+class AnnotationAlreadyExists(RuntimeError):
+    """The requested annotation revision has already been persisted."""
 
 
 class OntologyBranchInDB(BaseModel):
@@ -112,9 +117,10 @@ class BranchImportResult:
 
 def collection_name_for_branch(base_collection: str, branch_slug: str) -> str:
     try:
-        return collection_scopes.collection_name_for_branch(
+        name: str = collection_scopes.collection_name_for_branch(
             base_collection, branch_slug
         )
+        return name
     except ValueError as exc:
         raise BranchValidationError(str(exc)) from exc
 
@@ -137,9 +143,9 @@ def build_branch_context(branch: str | None) -> BranchContext:
     )
 
 
-async def _registry_collection() -> Any:
+async def _registry_collection() -> AsyncCollection[dict[str, Any]]:
     """Helper to get the branch registry collection, ensuring it exists."""
-    collection = await get_collection(DB_NAME, BRANCH_REGISTRY_COLLECTION)
+    collection: AsyncCollection[dict[str, Any]] | None = await get_collection(DB_NAME, BRANCH_REGISTRY_COLLECTION)
     if collection is None:
         raise RuntimeError("Ontology branch registry collection is unavailable.")
     return collection
@@ -265,7 +271,7 @@ async def create_branch_record(
         raise BranchAlreadyExistsError(
             f"Ontology branch '{branch_slug}' already exists."
         ) from exc
-    return OntologyBranchInDB(**payload)
+    return OntologyBranchInDB.model_validate(payload)
 
 
 async def update_branch_latest_version(branch: str, version: str) -> None:
@@ -511,7 +517,19 @@ def _repository(
 async def add_annotated_regest(
     context: BranchContext, annotation_data: AnnotatedRegestCreate
 ) -> Optional[str]:
-    return await _repository(context).annotations.add_annotated_regest(annotation_data)
+    annotations = _repository(context).annotations
+    try:
+        result: str | None = await annotations.add_annotated_regest(annotation_data)
+    except ValueError:
+        # The storage vendor has no typed conflict. Identify the persisted
+        # revision itself; an arbitrary validation failure is not a conflict.
+        existing = await annotations.get_by_regest_id_and_version(
+            annotation_data.regest_id, annotation_data.version,
+        )
+        if existing is not None:
+            raise AnnotationAlreadyExists from None
+        raise
+    return result
 
 
 async def get_annotated_regest_by_id_and_version(
@@ -525,7 +543,8 @@ async def get_annotated_regest_by_id_and_version(
 async def get_annotated_regests_by_regest_id(
     context: BranchContext, regest_id: str
 ) -> list[AnnotatedRegestInDB]:
-    return await _repository(context).annotations.get_by_regest_id(regest_id)
+    result: list[AnnotatedRegestInDB] = await _repository(context).annotations.get_by_regest_id(regest_id)
+    return result
 
 
 async def get_annotated_regest_by_mongo_id(
@@ -537,25 +556,29 @@ async def get_annotated_regest_by_mongo_id(
 async def update_annotated_regest(
     context: BranchContext, regest_id: str, version: str, updates: dict[str, Any]
 ) -> bool:
-    return await _repository(context).annotations.update(regest_id, version, updates)
+    result: bool = await _repository(context).annotations.update(regest_id, version, updates)
+    return result
 
 
 async def delete_annotated_regest(
     context: BranchContext, regest_id: str, version: str
 ) -> bool:
-    return await _repository(context).annotations.delete(regest_id, version)
+    result: bool = await _repository(context).annotations.delete(regest_id, version)
+    return result
 
 
 async def delete_annotated_regest_by_mongo_id(
     context: BranchContext, mongo_id: str
 ) -> bool:
-    return await _repository(context).annotations.delete_by_mongo_id(mongo_id)
+    result: bool = await _repository(context).annotations.delete_by_mongo_id(mongo_id)
+    return result
 
 
 async def add_ontology(
     context: BranchContext, ontology_data: OntologyCreate
 ) -> Optional[str]:
-    return await _repository(context).ontologies.add_ontology(ontology_data)
+    result: str | None = await _repository(context).ontologies.add_ontology(ontology_data)
+    return result
 
 
 async def get_ontology_by_id_and_version(
@@ -569,7 +592,8 @@ async def get_ontology_by_id_and_version(
 async def get_ontology_by_regest_id(
     context: BranchContext, regest_id: str
 ) -> list[OntologyInDB]:
-    return await _repository(context).ontologies.get_by_regest_id(regest_id)
+    result: list[OntologyInDB] = await _repository(context).ontologies.get_by_regest_id(regest_id)
+    return result
 
 
 async def get_ontology_by_mongo_id(
@@ -581,8 +605,10 @@ async def get_ontology_by_mongo_id(
 async def update_ontology(
     context: BranchContext, regest_id: str, version: str, updates: dict[str, Any]
 ) -> bool:
-    return await _repository(context).ontologies.update(regest_id, version, updates)
+    result: bool = await _repository(context).ontologies.update(regest_id, version, updates)
+    return result
 
 
 async def delete_ontology(context: BranchContext, mongo_id: str) -> bool:
-    return await _repository(context).ontologies.delete(mongo_id)
+    result: bool = await _repository(context).ontologies.delete(mongo_id)
+    return result

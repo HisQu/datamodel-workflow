@@ -8,10 +8,10 @@ from typing import Any
 from fastapi import FastAPI, Header
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.auth import get_current_user
-from src.datamodel_workflow.projects.config import ProjectConfig
-from src.datamodel_workflow.projects.corpus_sources import installed_corpus_source
-from src.datamodel_workflow.routes.corpus import create_corpus_router
+from datamodel_workflow.auth import get_current_user
+from datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from datamodel_workflow.routes.corpus import create_corpus_router
 
 
 def corpus_client(

@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Literal
+
+if TYPE_CHECKING:
+    from .modelling_inputs import ResolvedModellingWorkflow
 
 from ..corpus.config import CorpusSearchPolicy
 from .prompts import (
-    PREPARED_INPUTS, SAVED_ARTIFACT_KINDS, PromptMessage, PromptSet, PromptStage, bundled_artifact_stages_prompt,
-    bundled_cq_prompt, expanded_stage_messages, parse_prompt_set, prepared_input_kind,
+    PREPARED_INPUTS, SAVED_ARTIFACT_KINDS, PromptDefinition, PromptMessage, PromptSet, PromptStage, bundled_artifact_stages_prompt,
+    bundled_cq_prompt, bundled_annotation_prompt, bundled_modelling_prompt,
+    expanded_stage_messages, parse_prompt_set, prepared_input_kind,
     prepared_input_options, stage_placeholders,
 )
 
@@ -71,12 +76,21 @@ def stage_type_catalogue(
         for stage in artifact_prompt.stages
     }
     starter_messages = {"cq": cq_messages, **artifact_messages}
+    followup_stages = {stage.parser: stage for content in (
+        bundled_annotation_prompt(), bundled_modelling_prompt(),
+        bundled_cq_prompt(), bundled_artifact_stages_prompt(),
+    ) for stage in parse_prompt_set(content).stages}
 
     return [
         {
             "type": kind,
             "output": output,
             "execution_mode": "deterministic" if kind == "verify_abox" else "provider",
+            **({"starter_feedback": [message.model_dump(mode="json")
+                                     for message in followup_stages[kind].feedback],
+                "starter_finish": [message.model_dump(mode="json")
+                                   for message in followup_stages[kind].finish]}
+               if kind in followup_stages else {}),
             "tools": list(available_tool_names(search_policy=search_policy))
             if kind not in {"annotation", "verify_abox"} else [],
             **({"starter_messages": [message.model_dump(mode="json")
@@ -94,86 +108,100 @@ def stage_type_catalogue(
     ]
 
 
-def terminal_model_stage_ids(prompt_yaml: str) -> tuple[str, str]:
+def _terminal_recipe(
+    recipe: str | ResolvedModellingWorkflow,
+) -> tuple[PromptDefinition, tuple[PromptStage, ...]]:
+    if isinstance(recipe, str):
+        prompt = parse_prompt_set(recipe)
+        return prompt, resolve_installed_pipeline(prompt, "datamodel")
+    return recipe.prompt_set, recipe.stages
+
+
+def terminal_model_stage_ids(prompt_yaml: str | ResolvedModellingWorkflow) -> tuple[str, str]:
     """Select the exact plan and terminal model named by a frozen recipe."""
-    prompt_set = parse_prompt_set(prompt_yaml)
-    stages = resolve_installed_pipeline(prompt_set, "datamodel")
+    _, stages = _terminal_recipe(prompt_yaml)
     model = stages[-1]
     if model.parser != "model":
         raise ValueError("frozen recipe does not end with a model proposal")
-    if prompt_set.schema_version == 2:
-        return model.inputs["plan"], model.id
-    plan = next(stage for stage in stages if stage.parser == "plan")
-    return plan.id, model.id
+    return model.inputs["plan"], model.id
 
 
-def terminal_cq_stage_id(prompt_yaml: str) -> str:
+def terminal_cq_stage_id(prompt_yaml: str | ResolvedModellingWorkflow) -> str:
     """Select the exact CQ output of a frozen independent question recipe."""
     return terminal_artifact_stage_id(prompt_yaml, "cq")
 
 
 def terminal_artifact_stage_id(
-    prompt_yaml: str, kind: Literal["cq", "tbox", "abox", "shacl", "verify_abox", "ai_review"],
+    prompt_yaml: str | ResolvedModellingWorkflow,
+    kind: Literal["cq", "tbox", "abox", "shacl", "verify_abox", "ai_review"],
 ) -> str:
     """Select one independent artifact through the frozen terminal binding."""
-    stages = resolve_installed_pipeline(parse_prompt_set(prompt_yaml), "datamodel")
+    _, stages = _terminal_recipe(prompt_yaml)
     if stages[-1].parser != kind:
         raise ValueError(f"frozen recipe does not end with a {kind} proposal")
     return stages[-1].id
 
 
+def _require_stage_inputs(
+    stage: PromptStage, prior: Mapping[str, str], external_inputs: Mapping[str, str],
+) -> None:
+    """Validate port types against available producers in the existing stage order."""
+    kind = stage.parser
+    allowed = _INPUT_KINDS[kind]
+    unknown = set(stage.inputs) - set(allowed)
+    if unknown:
+        raise ValueError(f"stage {stage.id} has unknown input port: {sorted(unknown)[0]}")
+    missing = set(_REQUIRED_INPUTS[kind]) - set(stage.inputs)
+    if missing:
+        raise ValueError(f"stage {stage.id} lacks required input: {sorted(missing)[0]}")
+    parts = {"tbox", "abox", "shacl"} & set(stage.inputs)
+    if kind == "model" and parts and parts != {"tbox", "abox", "shacl"}:
+        raise ValueError(f"stage {stage.id} must bind tbox, abox and shacl together")
+    if kind == "ai_review" and len(_ASSESSMENT_TARGET_PORTS & set(stage.inputs)) != 1:
+        raise ValueError(f"stage {stage.id} must bind exactly one assessment target")
+    for port, producer in stage.inputs.items():
+        actual = prepared_input_kind(kind, port, producer) or prior.get(producer)
+        if producer.startswith("external."):
+            actual = external_inputs.get(producer[9:])
+        if actual is None:
+            raise ValueError(f"stage {stage.id} input {port} refers to a later or unknown stage")
+        if actual != allowed[port]:
+            raise ValueError(f"stage {stage.id} input {port} needs {allowed[port]}, got {actual}")
+
+
+def _require_stage_prompt(prompt_set: PromptSet, stage: PromptStage) -> None:
+    """Check the installed stage's tools and required material placeholders."""
+    from .request_tools import validate_tool_names
+
+    validate_tool_names(tuple(stage.tools))
+    if stage.parser == "verify_abox":
+        if stage.tools or stage.messages:
+            raise ValueError("deterministic ABox verification has no messages or tools")
+    elif stage.parser == "annotation":
+        if stage.tools:
+            raise ValueError("annotation stage cannot use request tools")
+        _require_annotation_sources(prompt_set, stage)
+    elif not {"intent", "sources", "guidelines", "datamodel.relevant",
+              "interpretation_policy", "proposal_schema"} <= _markers(prompt_set, stage):
+        raise ValueError(
+            f"{stage.parser} prompts must include intent, sources, model, guidelines, policy and output schema"
+        )
+
+
 def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ...]:
     if task != "datamodel":
         raise ValueError("typed composition currently produces a reviewed datamodel proposal")
-    from .request_tools import validate_tool_names
-
     if prompt_set.stages[-1].parser not in {"model", "cq", "tbox", "abox", "shacl", "verify_abox", "ai_review"}:
         raise ValueError("datamodel composition must end with an installed proposal")
     prior: dict[str, str] = {}
     resolved: list[PromptStage] = []
     for stage in prompt_set.stages:
+        _require_stage_inputs(stage, prior, prompt_set.external_inputs)
         kind = stage.parser
-        output = stage_output_kind(stage)
-        allowed = _INPUT_KINDS[kind]
-        unknown = set(stage.inputs) - set(allowed)
-        if unknown:
-            raise ValueError(f"stage {stage.id} has unknown input port: {sorted(unknown)[0]}")
-        missing = set(_REQUIRED_INPUTS[kind]) - set(stage.inputs)
-        if missing:
-            raise ValueError(f"stage {stage.id} lacks required input: {sorted(missing)[0]}")
-        if kind == "model":
-            parts = {"tbox", "abox", "shacl"} & set(stage.inputs)
-            if parts and parts != {"tbox", "abox", "shacl"}:
-                raise ValueError(f"stage {stage.id} must bind tbox, abox and shacl together")
-        if kind == "ai_review" and len(_ASSESSMENT_TARGET_PORTS & set(stage.inputs)) != 1:
-            raise ValueError(f"stage {stage.id} must bind exactly one assessment target")
-        for port, producer in stage.inputs.items():
-            actual = prepared_input_kind(kind, port, producer) or prior.get(producer)
-            if producer.startswith("external."):
-                actual = prompt_set.external_inputs.get(producer[9:])
-            if actual is None:
-                raise ValueError(f"stage {stage.id} input {port} refers to a later or unknown stage")
-            if actual != allowed[port]:
-                raise ValueError(
-                    f"stage {stage.id} input {port} needs {allowed[port]}, got {actual}"
-                )
         if kind == "ai_review" and "verification" in stage.inputs:
             _require_matching_verification(stage, resolved)
-        validate_tool_names(tuple(stage.tools))
-        markers = _markers(prompt_set, stage)
-        if kind == "verify_abox":
-            if stage.tools or stage.messages:
-                raise ValueError("deterministic ABox verification has no messages or tools")
-        elif kind == "annotation":
-            if stage.tools:
-                raise ValueError("annotation stage cannot use request tools")
-            _require_annotation_sources(prompt_set, stage)
-        elif not {"intent", "sources", "guidelines", "datamodel.relevant",
-                  "interpretation_policy", "proposal_schema"} <= markers:
-            raise ValueError(
-                f"{kind} prompts must include intent, sources, model, guidelines, policy and output schema"
-            )
-        prior[stage.id] = output
+        _require_stage_prompt(prompt_set, stage)
+        prior[stage.id] = stage_output_kind(stage)
         resolved.append(stage.model_copy(update={"depends_on": tuple(dict.fromkeys(
             producer for producer in stage.inputs.values()
             if producer not in PREPARED_INPUTS and not producer.startswith("external.")
@@ -242,71 +270,17 @@ def resolve_installed_pipeline(
     prompt_set: PromptSet, task: Literal["annotation", "datamodel", "extraction"],
 ) -> tuple[PromptStage, ...]:
     """Validate executable bindings and return the prompt's original stage order."""
-    if prompt_set.schema_version == 2:
-        if task == "annotation":
-            stages = prompt_set.stages
-            if (len(stages) != 1 or stages[0].id != "annotate"
-                    or stages[0].parser != "annotation" or stages[0].tools
-                    or stages[0].inputs or stages[0].depends_on):
-                raise ValueError(
-                    "annotation engine supports one annotate stage without tools or dependencies"
-                )
-            _require_annotation_sources(prompt_set, stages[0])
-            return stages
-        return _resolve_composed(prompt_set, task)
     stages = prompt_set.stages
-    if task == "extraction":
-        if (
-            len(stages) != 1 or stages[0].id != "extract"
-            or stages[0].parser != "extract" or stages[0].tools
-            or stages[0].depends_on
-        ):
-            raise ValueError("extraction needs one extract stage without tools or dependencies")
-        if not {"intent", "sources", "datamodel.relevant", "frozen_constraints",
-                "proposal_schema"} <= _markers(prompt_set, stages[0]):
+    if task in {"annotation", "extraction"}:
+        stage_id = "annotate" if task == "annotation" else "extract"
+        parser = "annotation" if task == "annotation" else "extract"
+        if (len(stages) != 1 or stages[0].id != stage_id or stages[0].parser != parser
+                or stages[0].tools or stages[0].inputs or stages[0].depends_on):
+            raise ValueError(f"{task} needs one {stage_id} stage without tools or dependencies")
+        if task == "annotation":
+            _require_annotation_sources(prompt_set, stages[0])
+        elif not {"intent", "sources", "datamodel.relevant", "frozen_constraints",
+                  "proposal_schema"} <= _markers(prompt_set, stages[0]):
             raise ValueError("extraction prompt lacks source, frozen contract or output schema")
         return stages
-    if task == "annotation":
-        if (
-            len(stages) != 1 or stages[0].id != "annotate"
-            or stages[0].parser != "annotation" or stages[0].tools
-            or stages[0].depends_on
-        ):
-            raise ValueError(
-                "annotation engine supports one annotate stage without tools or dependencies"
-            )
-        _require_annotation_sources(prompt_set, stages[0])
-        return stages
-
-    if task != "datamodel":
-        raise ValueError("unsupported installed pipeline task")
-    from .request_tools import validate_tool_names
-
-    annotation = stages[0] if stages[0].parser == "annotation" else None
-    remaining = stages[1:] if annotation else stages
-    if not 2 <= len(remaining) <= 4:
-        raise ValueError("modelling needs one plan and one to three model stages")
-    first, *models = remaining
-    if first.parser != "plan" or first.depends_on != ((annotation.id,) if annotation else ()):
-        raise ValueError("plan dependencies must match the configured annotation stage")
-    if annotation:
-        if annotation.depends_on or annotation.tools:
-            raise ValueError("annotation stage cannot use dependencies or request tools")
-        if f"stage.{annotation.id}.output" not in _markers(prompt_set, first):
-            raise ValueError("plan stage must consume configured source annotations")
-    for stage in models:
-        if stage.parser != "model" or first.id not in stage.depends_on:
-            raise ValueError("every model stage must depend on the proposed plan")
-        if f"stage.{first.id}.output" not in _markers(prompt_set, stage):
-            raise ValueError("model stages must consume their proposed questions")
-    for stage in stages:
-        validate_tool_names(tuple(stage.tools))
-        markers = _markers(prompt_set, stage)
-        if stage.parser == "annotation":
-            _require_annotation_sources(prompt_set, stage)
-        elif not {"intent", "sources", "guidelines", "datamodel.relevant",
-                  "interpretation_policy", "proposal_schema"} <= markers:
-            raise ValueError(
-                "modelling prompts must include intent, sources, model, guidelines, policy and output schema"
-            )
-    return stages
+    return _resolve_composed(prompt_set, task)

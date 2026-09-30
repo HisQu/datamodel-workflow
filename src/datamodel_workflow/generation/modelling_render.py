@@ -11,13 +11,13 @@ from .engine import format_annotation_example
 from .examples import format_model_example
 from .context import AnnotationDraft
 from .modelling_inputs import (
-    ModellingInput, PreparedModellingRun, StageProposal, effective_example_groups,
+    ModellingInput, PreparedModellingRun, StageProposal,
     evidence_sources,
+    prepared_prompt_set, prepared_workflow,
 )
 from .modelling_results import ModellingStageResult
-from .pipelines import resolve_installed_pipeline
 from .prompts import (
-    PREPARED_ANNOTATIONS, PREPARED_CQS, PromptSet, PromptStage, prepare_prompt,
+    PREPARED_ANNOTATIONS, PREPARED_CQS, PromptDefinition, PromptStage,
     render_messages,
     stage_placeholders,
 )
@@ -63,7 +63,7 @@ def _values(inputs: ModellingInput) -> dict[str, str]:
 
 
 def material_source(
-    inputs: ModellingInput, prompt_set: PromptSet, alias: str,
+    inputs: ModellingInput, prompt_set: PromptDefinition, alias: str,
 ) -> SourceDocument:
     """Resolve a saved alias only to its exact frozen primary or reference revision."""
     try:
@@ -78,7 +78,7 @@ def material_source(
 
 
 def render_modelling_stage_messages(
-    prompt_set: PromptSet, stage: PromptStage, inputs: ModellingInput,
+    prompt_set: PromptDefinition, stage: PromptStage, inputs: ModellingInput,
     values: dict[str, str], *, source_id: str | None = None,
     artifacts: dict[str, StageProposal | list[dict[str, object]]] | None = None,
 ) -> tuple[Message, ...]:
@@ -92,15 +92,14 @@ def render_modelling_stage_messages(
             ensure_ascii=False,
         ) for alias in prompt_set.materials
     })
-    if prompt_set.schema_version == 2:
-        for port, producer_id in stage.inputs.items():
-            if artifacts is None or producer_id not in artifacts:
-                raise ValueError(f"stage input {port} lacks output from {producer_id}")
-            artifact = artifacts[producer_id]
-            selected[f"input.{port}"] = (
-                json.dumps(artifact, ensure_ascii=False) if isinstance(artifact, list)
-                else artifact.model_dump_json()
-            )
+    for port, producer_id in stage.inputs.items():
+        if artifacts is None or producer_id not in artifacts:
+            raise ValueError(f"stage input {port} lacks output from {producer_id}")
+        artifact = artifacts[producer_id]
+        selected[f"input.{port}"] = (
+            json.dumps(artifact, ensure_ascii=False) if isinstance(artifact, list)
+            else artifact.model_dump_json()
+        )
     if stage.parser == "annotation":
         if source_id is None:
             raise ValueError("annotation stage needs one selected source")
@@ -131,7 +130,7 @@ def render_modelling_stage_messages(
         schema = schema_type.model_json_schema()
         selected["proposal_schema"] = json.dumps(schema, ensure_ascii=False)
     stage_markers = {marker for marker, _ in stage_placeholders(prompt_set, stage.id)}
-    groups = effective_example_groups(inputs)
+    groups = inputs.example_groups
     used_tasks = {marker.partition(".")[2] for marker in stage_markers
                   if marker.startswith("examples.")}
     if "examples" in stage_markers:
@@ -174,21 +173,16 @@ def modelling_execution_units(
     prepared: PreparedModellingRun, stages: tuple[PromptStage, ...],
 ) -> tuple[tuple[PromptStage, str | None], ...]:
     """Expand per-source annotation work in the frozen recipe order."""
-    units: list[tuple[PromptStage, str | None]] = []
-    for stage in stages:
-        if stage.parser == "annotation":
-            units.extend((stage, source.source_id) for source in prepared.inputs.sources)
-        else:
-            units.append((stage, None))
-    return tuple(units)
+    workflow = prepared_workflow(prepared)
+    by_id = {stage.id: stage for stage in workflow.stages}
+    return tuple((by_id[stage_id], source_id) for stage_id, source_id in workflow.execution_units)
 
 
 def remember_modelling_result(
     prepared: PreparedModellingRun, stage: PromptStage,
     result: ModellingStageResult, results: list[ModellingStageResult],
     artifacts: dict[str, StageProposal | list[dict[str, object]]],
-    values: dict[str, str],
-) -> PlanProposal | None:
+) -> None:
     """Record one successful result and expose completed stage output to consumers."""
     if not result.report.valid or result.proposal is None:
         raise ValueError("only a complete valid result can feed later stages")
@@ -213,19 +207,15 @@ def remember_modelling_result(
             raise ValueError("non-annotation stage returned an annotation draft")
         output = result.proposal
     artifacts[stage.id] = output
-    values[f"stage.{stage.id}.output"] = (
-        json.dumps(output, ensure_ascii=False) if isinstance(output, list)
-        else output.model_dump_json()
-    )
-    return output if isinstance(output, PlanProposal) else None
+
 
 
 def first_modelling_stage_messages(
     prepared: PreparedModellingRun,
 ) -> tuple[tuple[str | None, tuple[Message, ...]], ...]:
     """Preview only stage inputs available before any provider output exists."""
-    prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
-    first = resolve_installed_pipeline(prompt_set, "datamodel")[0]
+    prompt_set = prepared_prompt_set(prepared)
+    first = prompt_set.stages[0]
     values = _values(prepared.inputs)
     artifacts = _initial_artifacts(prepared.inputs)
     source_ids = (tuple(source.source_id for source in prepared.inputs.sources)
@@ -240,13 +230,12 @@ def renderable_modelling_stage_messages(
     prepared: PreparedModellingRun,
 ) -> tuple[tuple[str, str | None, tuple[Message, ...]], ...]:
     """Preview every stage whose typed inputs need no provider output yet."""
-    prompt_set = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
-    stages = resolve_installed_pipeline(prompt_set, "datamodel")
-    selected = stages if prompt_set.schema_version == 2 else stages[:1]
+    prompt_set = prepared_prompt_set(prepared)
+    stages = prompt_set.stages
     values = _values(prepared.inputs)
     artifacts = _initial_artifacts(prepared.inputs)
     result: list[tuple[str, str | None, tuple[Message, ...]]] = []
-    for stage in selected:
+    for stage in stages:
         if any(producer not in artifacts for producer in stage.inputs.values()):
             continue
         source_ids = (tuple(source.source_id for source in prepared.inputs.sources)

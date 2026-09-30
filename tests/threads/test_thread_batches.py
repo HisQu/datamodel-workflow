@@ -7,11 +7,11 @@ import asyncio
 import pytest
 from bson import BSON
 
-from src.datamodel_workflow.threads.batches import BatchService
-from src.datamodel_workflow.threads.models import ThreadCreate
-from src.datamodel_workflow.threads.config import WorkerPolicy
-from src.datamodel_workflow.threads.worker import ThreadWorker
-from src.datamodel_workflow.runtime.generation import WorkflowExecutor
+from datamodel_workflow.threads.batches import BatchService
+from datamodel_workflow.threads.models import ThreadCreate
+from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.worker import ThreadWorker
+from datamodel_workflow.runtime.generation import WorkflowExecutor
 from tests.support.batches import request, scope, source
 
 pytest_plugins = ("tests.support.mongo", "tests.support.batches")
@@ -35,9 +35,9 @@ async def test_atomic_start_replay_scope_and_audit(batch_env):
         child = await env.repository.get(child_id, scope())
         items = await env.repository.items.find({"thread_id": child_id}).sort("sequence", 1).to_list(3)
         assert [item["type"] for item in items] == ["user_message", "attempt"]
-        assert child["pending_item"] is None and child["revision"] == 2
-        assert child["work"]["ready"] is True
-        assert child["work"]["prepared"] == items[1]["body"]["prepared"]
+        assert child.pending_item is None and child.revision == 2
+        assert child.work.ready is True
+        assert child.work.prepared == items[1]["body"]["prepared"]
     replay = await env.client.post("/api/thread-batches", json=request("batch_1"))
     assert replay.status_code == 202 and replay.json()["batch_id"] == "batch_1"
     assert env.prepared_calls == ["source1", "source2"]
@@ -69,9 +69,9 @@ async def test_extraction_batch_reuses_frozen_draft_candidate_and_worker(batch_e
     assert env.extraction_calls == ["source1", "source2"]
     for position, document_id in enumerate(body["document_ids"]):
         child = await env.repository.get(f"extract_1_{position:03d}", scope())
-        assert child["task"] == "extraction" and child["lane"] == "batch"
-        assert child["model_draft"] == env.draft.model_dump(mode="json")
-        prepared = child["work"]["prepared"]
+        assert child.task == "extraction" and child.lane == "batch"
+        assert child.model_draft == env.draft
+        prepared = child.work.prepared
         assert prepared["kind"] == "extraction"
         assert prepared["source"]["document"]["document_id"] == document_id
         assert prepared["candidate"]["candidate_sha256"] == env.candidate.candidate_sha256
@@ -151,8 +151,8 @@ async def test_three_large_children_do_not_hit_parent_document_limit(batch_env):
     assert response.status_code == 202, response.text[:300]
     manifest = await env.db.thread_batches.find_one({"_id": "large"})
     children = [await env.repository.get(f"large_{position:03d}", scope()) for position in range(3)]
-    assert sum(len(BSON.encode(child["work"]["prepared"])) for child in children) > 16 * 1024 * 1024
-    assert all(len(BSON.encode(child["work"]["prepared"])) < 7 * 1024 * 1024 for child in children)
+    assert sum(len(BSON.encode(child.work.prepared)) for child in children) > 16 * 1024 * 1024
+    assert all(len(BSON.encode(child.work.prepared)) < 7 * 1024 * 1024 for child in children)
     assert len(BSON.encode(manifest)) < 100_000
 
 
@@ -201,8 +201,10 @@ async def test_lost_response_after_commit_replays_without_repreparing(batch_env,
         return await original_status(self, batch_id, owner)
 
     monkeypatch.setattr(BatchService, "status", status)
-    with pytest.raises(RuntimeError, match="response lost after commit"):
-        await env.client.post("/api/thread-batches", json=request("lost_response"))
+    failure = await env.client.post("/api/thread-batches", json=request("lost_response"))
+    assert failure.status_code == 500
+    assert failure.json()["detail"]["code"] == "internal_error"
+    assert "response lost" not in failure.text
     assert await env.db.thread_batches.count_documents({"_id": "lost_response"}) == 1
     replay = await env.client.post("/api/thread-batches", json=request("lost_response"))
     assert replay.status_code == 202 and replay.json()["total"] == 2
@@ -259,8 +261,10 @@ async def test_interrupted_transaction_leaves_no_manifest_children_or_items(batc
             return await original_items.insert_one(item, session=session)
 
     env.repository.items = BrokenItems()
-    with pytest.raises(RuntimeError, match="injected transaction failure"):
-        await env.client.post("/api/thread-batches", json=request("broken"))
+    failure = await env.client.post("/api/thread-batches", json=request("broken"))
+    assert failure.status_code == 500
+    assert failure.json()["detail"]["code"] == "internal_error"
+    assert "injected transaction" not in failure.text
     assert await env.db.thread_batches.find_one({"_id": "broken"}) is None
     assert await env.repository.threads.count_documents({"_id": {"$regex": "^broken_"}}) == 0
     assert await original_items.count_documents({"thread_id": {"$regex": "^broken_"}}) == 0

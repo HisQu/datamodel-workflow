@@ -8,9 +8,10 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import Lock
+from collections.abc import Mapping
 from typing import Literal, Optional
 
-from jose import jwt
+from jose import jwt  # type: ignore[import-untyped]  # python-jose ships no stubs.
 import requests
 
 from .ontology_defaults import (
@@ -84,7 +85,7 @@ class GitHubAppAuth:
             and (self.private_key or self.private_key_path)
         )
 
-    def headers(self) -> dict:
+    def headers(self) -> dict[str, str]:
         return {
             "Authorization": f"Bearer {self.installation_token()}",
             "Accept": "application/vnd.github+json",
@@ -152,7 +153,8 @@ class GitHubAppAuth:
             "exp": now + 540,
             "iss": self.app_id,
         }
-        return jwt.encode(payload, self._private_key_value(), algorithm="RS256")
+        encoded: str = jwt.encode(payload, self._private_key_value(), algorithm="RS256")
+        return encoded
 
 
 _github_auth = GitHubAppAuth.from_env()
@@ -162,11 +164,11 @@ def is_github_auth_configured() -> bool:
     return _github_auth.is_configured()
 
 
-def _get_github_headers() -> dict:
+def _get_github_headers() -> dict[str, str]:
     return _github_auth.headers()
 
 
-def _get_github_read_headers() -> dict:
+def _get_github_read_headers() -> dict[str, str]:
     """Use App auth first, then explicit read credentials or opt-in public access.
 
     Read credentials are never used by mutation helpers, even if the supplied
@@ -180,7 +182,7 @@ def _get_github_read_headers() -> dict:
     return _get_github_headers()
 
 
-def _read_github(url: str, *, params: dict | None = None) -> requests.Response:
+def _read_github(url: str, *, params: Mapping[str, str | int] | None = None) -> requests.Response:
     """Read mutable metadata fresh; immutable source caching belongs to SnapshotSource."""
     return session.get(
         url, headers=_get_github_read_headers(), params=params,
@@ -207,7 +209,7 @@ def _put_github_file(
     *,
     branch: str,
     sha: str | None = None,
-):
+) -> dict[str, object]:
     target_branch = str(branch or "").strip()
     if not target_branch:
         raise ValueError("GitHub writes require an explicit target branch.")
@@ -225,10 +227,11 @@ def _put_github_file(
     )
     response.raise_for_status()
     invalidate_snapshot_refs(repo_name, branch=target_branch)
-    return response.json()
+    payload: dict[str, object] = response.json()
+    return payload
 
 
-def _get_github_tags(repo_name: str, branch_slug: str = "main") -> list[dict]:
+def _get_github_tags(repo_name: str, branch_slug: str = "main") -> list[dict[str, str]]:
     url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
     tags = []
     page = 1
@@ -307,7 +310,7 @@ def invalidate_snapshot_refs(
     *,
     tag_name: Optional[str] = None,
     branch: str = "main",
-):
+) -> None:
     """Invalidate mutable snapshot refs after writes; file blobs stay content-addressed."""
     try:
         source = get_snapshot_source()

@@ -6,6 +6,8 @@ transaction moves the source generation pointer and records an activation receip
 
 from __future__ import annotations
 
+from ...errors import IntegrityViolation, InvalidRequest
+
 import asyncio
 import hashlib
 from collections.abc import AsyncIterator
@@ -22,7 +24,7 @@ from .absence import AbsenceDecisions
 from .page_journal import PageJournal
 from .staging import GenerationStager
 from .review import ImportReviewer
-from ..models import CorpusScope, SourceConflict, valid_id
+from ..models import CorpusScope, SourceConflict, valid_request_id
 from ..repository import CorpusRepository
 from ..revision_encoding import _as_revision, _digest, _now, _revision_key
 
@@ -77,6 +79,70 @@ class ImportService:
             ("activated_at", -1),
         ])
 
+    @staticmethod
+    def _validate_page_identity(
+        operation_id: str, request_sha256: str | None,
+        after_id: str | None, next_after: str | None,
+    ) -> None:
+        valid_request_id(operation_id, "operation ID")
+        if request_sha256 is not None and (len(request_sha256) != 64 or any(
+            character not in "0123456789abcdef" for character in request_sha256
+        )):
+            raise InvalidRequest("request SHA-256 must be lowercase hexadecimal")
+        for cursor in (after_id, next_after):
+            if cursor is not None:
+                valid_request_id(cursor, "source page cursor")
+
+    def _validate_import_bytes(self, raw: bytes, parsed: ParsedImport) -> None:
+        if not isinstance(raw, bytes) or not 1 <= len(raw) <= self.limits.max_bytes:
+            raise InvalidRequest(f"import requires 1 to {self.limits.max_bytes} original bytes")
+        if not 1 <= len(parsed.records) <= self.limits.max_records:
+            raise InvalidRequest(f"import requires 1 to {self.limits.max_records} records")
+        if parsed.source_sha256 != _hash_bytes(raw):
+            raise IntegrityViolation("parsed input does not match original bytes")
+
+    @staticmethod
+    def _validate_source_details(
+        source: Row, rights: Row | None, retrieved_at: datetime | None,
+    ) -> tuple[Row, datetime]:
+        if set(source) - {"kind", "connection_id", "locator", "upstream_revision"}:
+            raise InvalidRequest("source descriptor contains unsupported fields")
+        for name in ("kind", "connection_id", "locator"):
+            valid_request_id(source.get(name), name)  # type: ignore[arg-type]
+        if source.get("upstream_revision") is not None:
+            valid_request_id(source["upstream_revision"], "upstream revision")
+        if source["kind"] not in {"upload", "installed_mongo"}:
+            raise InvalidRequest("source kind is not installed")
+        rights = rights or {}
+        if set(rights) - {"license", "attribution"} or any(
+            not isinstance(value, str) or len(value) > 2000 for value in rights.values()
+        ):
+            raise InvalidRequest("rights metadata is invalid")
+        retrieved_at = retrieved_at or _now()
+        if retrieved_at.tzinfo is None:
+            raise InvalidRequest("retrieval time must be timezone-aware")
+        retrieved_at = retrieved_at.astimezone(UTC)
+        return rights, retrieved_at
+
+    def _validate_import_records(self, parsed: ParsedImport) -> list[str]:
+        ids = [record.document_id for record in parsed.records]
+        if len(set(ids)) != len(ids):
+            raise InvalidRequest("import contains duplicate document IDs")
+        for record in parsed.records:
+            valid_request_id(record.document_id, "document ID")
+            self.corpus.validate_sections(record.sections)
+        return ids
+
+    async def _seal_manifest(self, scope: CorpusScope, owner_id: str, manifest: Row) -> None:
+        if len(BSON.encode(manifest)) > MAX_MANIFEST_BSON:
+            raise InvalidRequest("import manifest exceeds the BSON size limit")
+        try:
+            await self.manifests.insert_one(manifest)
+        except DuplicateKeyError:
+            existing = await self.reviewer.manifest(scope, owner_id, manifest["_id"])
+            if existing["fingerprint"] != manifest["fingerprint"]:
+                raise InvalidRequest("import operation ID reused with different input") from None
+
     async def stage(
         self, *, scope: CorpusScope, owner_id: str, operation_id: str,
         source: Row, raw: bytes, recipe: ImportRecipe, parsed: ParsedImport,
@@ -86,43 +152,10 @@ class ImportService:
     ) -> Row:
         """Seal original bytes and candidate references after pure parsing succeeds."""
         identity = self.reviewer.identity(scope, owner_id)
-        valid_id(operation_id, "operation ID")
-        if request_sha256 is not None and (len(request_sha256) != 64 or any(
-            character not in "0123456789abcdef" for character in request_sha256
-        )):
-            raise ValueError("request SHA-256 must be lowercase hexadecimal")
-        for cursor in (after_id, next_after):
-            if cursor is not None:
-                valid_id(cursor, "source page cursor")
-        if not isinstance(raw, bytes) or not 1 <= len(raw) <= self.limits.max_bytes:
-            raise ValueError(f"import requires 1 to {self.limits.max_bytes} original bytes")
-        if not 1 <= len(parsed.records) <= self.limits.max_records:
-            raise ValueError(f"import requires 1 to {self.limits.max_records} records")
-        if parsed.source_sha256 != _hash_bytes(raw):
-            raise ValueError("parsed input does not match original bytes")
-        if set(source) - {"kind", "connection_id", "locator", "upstream_revision"}:
-            raise ValueError("source descriptor contains unsupported fields")
-        for name in ("kind", "connection_id", "locator"):
-            valid_id(source.get(name), name)  # type: ignore[arg-type]
-        if source.get("upstream_revision") is not None:
-            valid_id(source["upstream_revision"], "upstream revision")
-        if source["kind"] not in {"upload", "installed_mongo"}:
-            raise ValueError("source kind is not installed")
-        rights = rights or {}
-        if set(rights) - {"license", "attribution"} or any(
-            not isinstance(value, str) or len(value) > 2000 for value in rights.values()
-        ):
-            raise ValueError("rights metadata is invalid")
-        retrieved_at = retrieved_at or _now()
-        if retrieved_at.tzinfo is None:
-            raise ValueError("retrieval time must be timezone-aware")
-        retrieved_at = retrieved_at.astimezone(UTC)
-        ids = [record.document_id for record in parsed.records]
-        if len(set(ids)) != len(ids):
-            raise ValueError("import contains duplicate document IDs")
-        for record in parsed.records:
-            valid_id(record.document_id, "document ID")
-            self.corpus.validate_sections(record.sections)
+        self._validate_page_identity(operation_id, request_sha256, after_id, next_after)
+        self._validate_import_bytes(raw, parsed)
+        rights, retrieved_at = self._validate_source_details(source, rights, retrieved_at)
+        ids = self._validate_import_records(parsed)
         import_id = _import_key(scope, owner_id, operation_id)
         source_key = _source_key(scope, source)
         recipe_payload = recipe.model_dump(mode="json")
@@ -136,7 +169,7 @@ class ImportService:
             if previous["fingerprint"] != fingerprint or any(
                 previous.get(key) != value for key, value in identity.items()
             ):
-                raise ValueError("import operation ID reused with different input or scope")
+                raise InvalidRequest("import operation ID reused with different input or scope")
             return await self.preview(scope, owner_id, import_id)
         heads = await self.corpus.read_heads(scope, ids)
         _, current = await self.corpus.current_many_with_version(scope, tuple(ids))
@@ -226,32 +259,25 @@ class ImportService:
             "retrieved_at": retrieved_at,
             "fingerprint": fingerprint,
         }
-        if len(BSON.encode(manifest)) > MAX_MANIFEST_BSON:
-            raise ValueError("import manifest exceeds the BSON size limit")
-        try:
-            await self.manifests.insert_one(manifest)
-        except DuplicateKeyError:
-            existing = await self.reviewer.manifest(scope, owner_id, import_id)
-            if existing["fingerprint"] != fingerprint:
-                raise ValueError("import operation ID reused with different input") from None
+        await self._seal_manifest(scope, owner_id, manifest)
         return await self.preview(scope, owner_id, import_id)
 
     async def resume(self, scope: CorpusScope, owner_id: str, operation_id: str,
                      request_sha256: str) -> Row | None:
         """Reconcile a lost live-page response before attempting another source read."""
-        valid_id(operation_id, "operation ID")
+        valid_request_id(operation_id, "operation ID")
         if len(request_sha256) != 64 or any(
             character not in "0123456789abcdef" for character in request_sha256
         ):
-            raise ValueError("request SHA-256 must be lowercase hexadecimal")
+            raise InvalidRequest("request SHA-256 must be lowercase hexadecimal")
         import_id = _import_key(scope, owner_id, operation_id)
         existing = await self.manifests.find_one({"_id": import_id})
         if existing is None:
             return None
         if any(existing.get(key) != value for key, value in self.reviewer.identity(scope, owner_id).items()):
-            raise ValueError("import operation ID belongs to a different scope")
+            raise InvalidRequest("import operation ID belongs to a different scope")
         if existing.get("request_sha256") != request_sha256:
-            raise ValueError("import operation ID reused with a different live request")
+            raise InvalidRequest("import operation ID reused with a different live request")
         return await self.preview(scope, owner_id, import_id)
 
     async def _staged_pages(
@@ -282,27 +308,27 @@ class ImportService:
                     or page["source"] != source or page["recipe"] != recipe
                     or page["rights"] != basis["rights"]
                     or page["expected_source_manifest_id"] != expected_source):
-                raise ValueError("generation pages must use one source and recipe")
+                raise InvalidRequest("generation pages must use one source and recipe")
             if source["kind"] == "installed_mongo":
                 if (page_count and expected_after is None
                         or page.get("after_id") != expected_after):
-                    raise ValueError("generation pages do not form one cursor chain")
+                    raise InvalidRequest("generation pages do not form one cursor chain")
                 expected_after = page.get("next_after")
             page_digest.update(_digest((page["source_sha256"], page["fingerprint"])).encode())
             source_digest.update(page["source_sha256"].encode())
             retrieved_at = page["retrieved_at"]
             ids = tuple(item["document_id"] for item in page["rows"])
             if len(set(ids)) != len(ids) or list(ids) != sorted(ids) or ids[0] <= last_id:
-                raise ValueError("generation pages contain duplicate or unordered document IDs")
+                raise InvalidRequest("generation pages contain duplicate or unordered document IDs")
             last_id = ids[-1]
             row_count += len(ids)
             page_count += 1
         if source["kind"] == "installed_mongo" and expected_after is not None and (
             terminal_after_id is None or terminal_after_id != expected_after
         ):
-            raise ValueError("generation cannot seal before the terminal source page")
+            raise InvalidRequest("generation cannot seal before the terminal source page")
         if terminal_after_id is not None and terminal_after_id != (expected_after or last_id):
-            raise ValueError("terminal observation differs from source cursor")
+            raise InvalidRequest("terminal observation differs from source cursor")
         return {
             "_id": generation_id, "kind": "generation_build",
             **self.reviewer.identity(scope, owner_id),
@@ -321,21 +347,21 @@ class ImportService:
     ) -> Row:
         """Reserve one page sequence, then seal its refs without a root page array."""
         if not page_import_ids or len(set(page_import_ids)) != len(page_import_ids):
-            raise ValueError("generation needs distinct staged pages")
+            raise InvalidRequest("generation needs distinct staged pages")
         identity = self.reviewer.identity(scope, owner_id)
-        valid_id(operation_id, "operation ID")
+        valid_request_id(operation_id, "operation ID")
         generation_id = _import_key(scope, owner_id, operation_id)
         existing = await self.manifests.find_one({"_id": generation_id})
         if existing is not None and any(existing.get(key) != value for key, value in identity.items()):
-            raise ValueError("generation operation ID belongs to a different scope")
+            raise InvalidRequest("generation operation ID belongs to a different scope")
         if existing is not None and "page_import_ids" in existing:
             if existing.get("kind") != "generation" or existing["page_import_ids"] != list(page_import_ids):
-                raise ValueError("generation operation ID reused with different pages")
+                raise InvalidRequest("generation operation ID reused with different pages")
             hashes = [(page["source_sha256"], page["fingerprint"])
                       for page_id in page_import_ids
                       for page in [await self.reviewer.manifest(scope, owner_id, page_id)]]
             if existing["page_digest"] != _digest((hashes,)):
-                raise ValueError("generation operation ID reused with different pages")
+                raise InvalidRequest("generation operation ID reused with different pages")
             return await self.preview(scope, owner_id, generation_id)
         first = await self.reviewer.manifest(scope, owner_id, page_import_ids[0])
         source_key = first["source_key"]
@@ -392,7 +418,7 @@ class ImportService:
         """Convert one terminal scan to a sealed generation without page-ID arrays."""
         row = await self.reviewer.manifest(scope, owner_id, scan_id)
         if "scan_config_sha256" not in row:
-            raise ValueError("generation is not an installed-source scan")
+            raise InvalidRequest("generation is not an installed-source scan")
         if row["kind"] == "generation":
             return await self.preview(scope, owner_id, scan_id)
         if row["kind"] not in {"scan", "generation_build"} or not row.get("terminal"):
@@ -421,7 +447,7 @@ class ImportService:
             row = cast(Row, reserved)
         elif any(row.get(key) != proposed[key] for key in ("page_digest", "page_count",
                                                        "source_sha256", "row_count")):
-            raise ValueError("scan generation reservation differs from journal")
+            raise InvalidRequest("scan generation reservation differs from journal")
         source_state = await self.sources.find_one({"_id": row["source_key"]})
         return await self._seal_reserved(scope, owner_id, row, proposed, source_state)
 
@@ -460,7 +486,7 @@ class ImportService:
         """Publish only a sealed whole-source generation by one pointer switch."""
         manifest = await self.reviewer.manifest(scope, owner_id, import_id)
         if manifest.get("kind") != "generation":
-            raise ValueError("stage all source pages and seal a generation before activation")
+            raise InvalidRequest("stage all source pages and seal a generation before activation")
         return await self._activate_generation(
             scope, owner_id, manifest, expected_preview_sha256,
         )
@@ -473,7 +499,7 @@ class ImportService:
         prior = await self.receipts.find_one({"_id": generation_id})
         if prior is not None:
             if prior["preview_sha256"] != expected_preview_sha256:
-                raise ValueError("activation replay has a different reviewed preview")
+                raise InvalidRequest("activation replay has a different reviewed preview")
             return await self.preview(scope, owner_id, generation_id)
         review = await self.reviewer.review_generation(manifest)
         if review["preview_sha256"] != expected_preview_sha256:
@@ -485,7 +511,7 @@ class ImportService:
             receipt = await self.receipts.find_one({"_id": generation_id}, session=session)
             if receipt is not None:
                 if receipt["preview_sha256"] != expected_preview_sha256:
-                    raise ValueError("activation replay has a different reviewed preview")
+                    raise InvalidRequest("activation replay has a different reviewed preview")
                 return
             source_state = await self.sources.find_one({
                 "_id": manifest["source_key"],

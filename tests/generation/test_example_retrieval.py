@@ -7,14 +7,15 @@ from dataclasses import dataclass
 import pytest
 from embedding.document_index import write_index
 
-from src.datamodel_workflow.generation.examples import (
+from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.generation.examples import (
     document_vector_id,
     load_document_index,
     select_examples,
 )
-from src.datamodel_workflow.generation.engine import validate_annotation_example
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.threads.acceptance import AcceptanceService
+from datamodel_workflow.generation.engine import validate_annotation_example
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.threads.acceptance import AcceptanceService
 from tests.support.threads import accepted_scope, command, create_reviewable
 
 pytest_plugins = ("tests.support.mongo",)
@@ -408,5 +409,6 @@ async def test_accepted_many_preserves_order_missing_and_acceptance_visibility(
         records[1] == records[2] == await service.accepted_only(accepted_scope(first))
     )
     assert records[1]["content"] == {}
-    with pytest.raises(ValueError, match="batch"):
+    with pytest.raises(InvalidRequest) as error:
         await service.accepted_many([accepted_scope(first)] * 101)
+    assert error.value.code == "invalid_request"

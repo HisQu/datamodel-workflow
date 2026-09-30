@@ -6,7 +6,7 @@ import { ContinuationPreview, Thread } from "../../threads/types";
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 test("preview distinguishes active corrections from pending notes before continuation", async () => {
-  const thread: Thread = { _id: "t1", task: "datamodel", branch: "main", documents: [],
+  const thread: Thread = { current_attempt_id: null, lane: "interactive", owner_id: "owner", project_id: "rg", _id: "t1", task: "datamodel", branch: "main", documents: [],
     status: "accepted", revision: 4, current_draft: null, created_at: "", updated_at: "" };
   const onCompact = jest.fn(async () => {});
   const onContinueNew = jest.fn(async () => {});
@@ -29,7 +29,7 @@ test("preview distinguishes active corrections from pending notes before continu
 });
 
 test("a late preview from a prior thread revision is discarded", async () => {
-  const thread: Thread = { _id: "t1", task: "datamodel", branch: "main", documents: [],
+  const thread: Thread = { current_attempt_id: null, lane: "interactive", owner_id: "owner", project_id: "rg", _id: "t1", task: "datamodel", branch: "main", documents: [],
     status: "accepted", revision: 4, current_draft: null, created_at: "", updated_at: "" };
   let resolveOld: (value: ContinuationPreview) => void = () => {};
   const old = new Promise<ContinuationPreview>(resolve => { resolveOld = resolve; });

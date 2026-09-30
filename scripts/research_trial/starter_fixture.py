@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import Any, cast
 
-from src.datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.content_hash import utf8_sha256
 
 
 STARTER_STEPS = (
@@ -20,18 +21,21 @@ STARTER_STEPS = (
     ("shacl", "D2 starter CQ SHACL trial:", "model_initial.json"),
     ("model", "D2 starter CQ SHACL trial:", "model_initial.json"),
 )
+JsonObject = dict[str, Any]
 
 
-def _sources(content: str) -> list[dict]:
+def _sources(content: str) -> list[JsonObject]:
     marker = "Sources:"
     if marker not in content:
         marker = "Exact selected source revisions and segment offsets:"
     _, separator, after = content.partition(marker)
     if not separator:
         raise ValueError("Starter omitted its exact selected sources")
-    sources, _ = json.JSONDecoder().raw_decode(after.lstrip())
-    if not isinstance(sources, list) or len(sources) != 2:
+    decoded, _ = json.JSONDecoder().raw_decode(after.lstrip())
+    if (not isinstance(decoded, list) or len(decoded) != 2
+            or not all(isinstance(source, dict) for source in decoded)):
         raise ValueError("Starter must use exactly Alice and Bob")
+    sources = cast(list[JsonObject], decoded)
     for source, identifier, text in zip(
         sources, ("99993101", "99993102"), ("Alice petitioned.", "Bob petitioned."),
     ):
@@ -45,7 +49,7 @@ def _sources(content: str) -> list[dict]:
     return sources
 
 
-def starter_reply(request: dict, index: int, fixtures: Path) -> tuple[dict, str]:
+def starter_reply(request: JsonObject, index: int, fixtures: Path) -> tuple[JsonObject, str]:
     if request.get("tools"):
         raise ValueError("Saved starter proof does not use provider tools")
     messages = request["messages"]

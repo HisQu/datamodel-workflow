@@ -1,4 +1,5 @@
 import React from "react";
+import "@testing-library/jest-dom";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ModelGenerationPanel from "./ModelGenerationPanel";
 import { RecipeSet } from "../../threads/recipes";
@@ -116,9 +117,7 @@ const savedRecipe: RecipeSet = { schema_version: 2, id: "saved-plan",
 const candidate: SavedArtifactCandidate = { kind: "plan", source_type: "stage_checkpoint", summary: "Saved research plan",
   selector: { thread_id: "source-thread", item_id: "saved-item", stage_id: "research-plan", sha256: "s".repeat(64) } };
 function openSavedChoices() {
-  const details = screen.getByText("threads.savedInputChoose").closest("details")!;
-  details.open = true;
-  fireEvent(details, new Event("toggle"));
+  fireEvent.click(screen.getByText("threads.savedInputChoose"));
 }
 function savedApi(post = jest.fn(async () => previewResult)) {
   return { get: jest.fn((path: string) => Promise.resolve(path.includes("/saved-artifacts?") ?
@@ -170,4 +169,16 @@ test("clearing a chosen input rejects a late preview and recipe/scope changes re
     workflow={{ ...props.workflow, activeRecipe: { ...savedRecipe, id: "other-recipe" } }} />);
   expect(await screen.findByText("threads.savedInputRequired")).toBeTruthy();
   expect(onRun).not.toHaveBeenCalled();
+});
+
+
+test.each([undefined, null])("saved CQ selection omits unknown timestamp %s", created_at => {
+  const decision: ThreadItem = { item_id: "undated-decision", sequence: 3, type: "cq_decision", created_at,
+    body: { request: { reason: "Historical question" },
+      result: { questions: [{ id: "q1", question: "Who petitioned?" }], unresolved: [] } } };
+  render(<ModelGenerationPanel api={previewApi} thread={thread} items={[...items, decision]}
+    ready reasons={[]} busy={false} workflow={{ recipe: null, pending: false, activeRecipe }}
+    onRun={jest.fn(async () => {})} />);
+  expect(screen.getByRole("option", { name: "threads.cqRunOptionUndated" })).toBeInTheDocument();
+  expect(screen.queryByRole("option", { name: "threads.cqRunOption" })).not.toBeInTheDocument();
 });

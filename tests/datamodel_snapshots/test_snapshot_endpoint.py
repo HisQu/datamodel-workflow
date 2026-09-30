@@ -7,30 +7,18 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from src.datamodel_workflow.auth import get_current_user
-from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from src.datamodel_workflow.datamodel_snapshots.content_cache import MongoSnapshotCache
-from src.datamodel_workflow.datamodel_snapshots.source import SnapshotSource
-from src.datamodel_workflow.routes.datamodel_snapshots import create_snapshot_router
-from tests.support.snapshots import Collection
+from datamodel_workflow.auth import get_current_user
+from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel_snapshots.content_cache import MongoSnapshotCache
+from datamodel_workflow.datamodel_snapshots.source import SnapshotSource
+from datamodel_workflow.routes.datamodel_snapshots import create_snapshot_router
+from tests.support.snapshots import Collection, catalog
 from tests.support.snapshot_http import FakeGet, file, ref
 
 REPO = "HisQu/Repo"
 A, B = "a" * 40, "b" * 40
-IRI = "https://example.org/a"
 TTL = (b"@prefix owl: <http://www.w3.org/2002/07/owl#> . "
        b"<https://example.org/a> a owl:Ontology .")
-
-
-def catalog() -> SnapshotCatalog:
-    return SnapshotCatalog.model_validate({
-        "root_module_ids": ["a"],
-        "modules": [{
-            "module_id": "a", "ontology_iri": IRI,
-            "tbox": {"repository": REPO, "ref_type": "branch",
-                     "ref_name": "main", "path": "core/a.ttl"},
-        }],
-    })
 
 
 def client(selected: SnapshotCatalog | None, source: SnapshotSource,

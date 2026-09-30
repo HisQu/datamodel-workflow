@@ -10,15 +10,15 @@ from gta.completion import (
 )
 from gta.completion.errors import RateLimitedError
 
-from src.datamodel_workflow.content_hash import json_sha256
-from src.datamodel_workflow.generation.modelling import SelectedCQs, prepare_modelling, run_modelling
-from src.datamodel_workflow.generation.modelling_output import (
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.generation.modelling import SelectedCQs, prepare_modelling, run_modelling
+from datamodel_workflow.generation.modelling_output import (
     ModellingOutput, encode_modelling_result, selected_artifact_proposal, selected_proposals,
 )
-from src.datamodel_workflow.generation.prompts import bundled_artifact_stages_prompt
-from src.datamodel_workflow.generation.stages.assessments import AssessedArtifact
-from src.datamodel_workflow.generation.stages.modelling import CQProposal, PlanProposal
-from src.datamodel_workflow.generation.verification import VerificationArtifact, verify_abox
+from datamodel_workflow.generation.prompts import bundled_artifact_stages_prompt
+from datamodel_workflow.generation.stages.assessments import AssessedArtifact
+from datamodel_workflow.generation.stages.modelling import CQProposal, PlanProposal
+from datamodel_workflow.generation.verification import VerificationArtifact, verify_abox
 from tests.support.modelling import (
     SOURCE, artifact_response, assessment_recipe, assessment_response,
     modelling_inputs, plan_response, verification_recipe,
@@ -76,7 +76,7 @@ async def test_failed_conformance_is_data_for_cited_ai_review(monkeypatch) -> No
         return verify_abox(*args, **kwargs)
 
     monkeypatch.setattr(
-        "src.datamodel_workflow.generation.modelling_evaluation.verify_abox",
+        "datamodel_workflow.generation.modelling_evaluation.verify_abox",
         counted_verification,
     )
     adapter = MockAdapter([_response(value) for value in (

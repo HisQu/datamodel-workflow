@@ -11,31 +11,31 @@ from gta.completion import (
 )
 from gta.completion.errors import UnavailableError
 
-from src.datamodel_workflow.application_settings import ApplicationSettings
-from src.datamodel_workflow.connections.usage import MeteredAdapter
-from src.datamodel_workflow.corpus.config import CorpusPolicy, CorpusSearchPolicy
-from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied, SourceRevision
-from src.datamodel_workflow.corpus.search import CurrentSearchHit, CurrentSearchPage
-from src.datamodel_workflow.generation.execution import RunBudget
-from src.datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
-from src.datamodel_workflow.generation.modelling_inputs import PriorModellingProposal
-from src.datamodel_workflow.generation.modelling_checkpoint import (
+from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.connections.usage import MeteredAdapter
+from datamodel_workflow.corpus.config import CorpusPolicy, CorpusSearchPolicy
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied, SourceRevision
+from datamodel_workflow.corpus.search import CurrentSearchHit, CurrentSearchPage
+from datamodel_workflow.generation.execution import RunBudget
+from datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
+from datamodel_workflow.generation.modelling_inputs import PriorModellingProposal
+from datamodel_workflow.generation.modelling_checkpoint import (
     _stage_reservations, make_checkpoint,
 )
-from src.datamodel_workflow.generation.modelling_output import (
+from datamodel_workflow.generation.modelling_output import (
     encode_modelling_result, restore_durable_stage,
 )
-from src.datamodel_workflow.generation.modelling_render import (
+from datamodel_workflow.generation.modelling_render import (
     _initial_artifacts, _values, render_modelling_stage_messages,
 )
-from src.datamodel_workflow.generation.pipelines import resolve_installed_pipeline
-from src.datamodel_workflow.generation.prompts import bundled_cq_prompt, parse_prompt_set
-from src.datamodel_workflow.projects.config import ProjectConfig
-from src.datamodel_workflow.projects.corpus_sources import installed_corpus_source
-from src.datamodel_workflow.runtime.inputs import CurrentCorpusAccess, load_reference_materials
-from src.datamodel_workflow.runtime.generation import AccessCheckedAdapter, WorkflowExecutor
-from src.datamodel_workflow.threads.worker import ExecutionContext
-from src.datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.generation.pipelines import resolve_installed_pipeline
+from datamodel_workflow.generation.prompts import bundled_cq_prompt, parse_prompt_set
+from datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from datamodel_workflow.runtime.inputs import CurrentCorpusAccess, load_reference_materials
+from datamodel_workflow.runtime.generation import AccessCheckedAdapter, WorkflowExecutor
+from datamodel_workflow.threads.worker import ExecutionContext
+from datamodel_workflow.threads.models import ThreadScope
 from tests.support.corpus_imports import installed_scan_fixture
 from tests.support.modelling import (
     SOURCE, cq_response, modelling_inputs, search_output, search_prepared, source_document,
@@ -68,7 +68,7 @@ async def test_scoped_search_rechecks_grant_and_exact_hits_before_reply(
             calls.append(("search", query, limit))
             return page
 
-    monkeypatch.setattr("src.datamodel_workflow.runtime.inputs.installed_corpus_source",
+    monkeypatch.setattr("datamodel_workflow.runtime.inputs.installed_corpus_source",
                         lambda _config, _database: Search())
     access = CurrentCorpusAccess(config, {"DMW_PROJECT_CONFIG": str(profile)}, object())
 
@@ -93,7 +93,7 @@ async def test_scoped_search_rechecks_grant_and_exact_hits_before_reply(
 async def test_worker_next_provider_dispatch_rechecks_newly_discovered_ref(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from src.datamodel_workflow.runtime import generation as runtime
+    from datamodel_workflow.runtime import generation as runtime
 
     prepared = search_prepared()
     discovered = source_document("found", "Alice petitioned.")
@@ -159,8 +159,7 @@ async def test_worker_restored_search_checks_discovered_ref_before_deterministic
         saved, stage, prepared.inputs.max_output_tokens,
         search_policy=prepared.inputs.corpus_search_policy,
     )
-    budget = RunBudget(prepared.inputs.max_total_provider_calls,
-                       prepared.inputs.max_total_estimated_tokens)
+    budget = RunBudget(prepared.inputs.run_limits)
     budget.restore_usage(calls, tokens)
     leaf = make_checkpoint(
         prepared, run_id="attempt", previous=None, stage=stage, result=result,
@@ -212,8 +211,7 @@ async def test_worker_restored_nonsearch_prior_checks_access_before_deterministi
     calls, tokens = _stage_reservations(
         saved, stage, prepared.inputs.max_output_tokens,
     )
-    budget = RunBudget(prepared.inputs.max_total_provider_calls,
-                       prepared.inputs.max_total_estimated_tokens)
+    budget = RunBudget(prepared.inputs.run_limits)
     budget.restore_usage(calls, tokens)
     leaf = make_checkpoint(
         prepared, run_id="attempt", previous=None, stage=stage,

@@ -1,8 +1,4 @@
-import {
-  formatRegestId,
-  formatRegestIdShort,
-  normalizeRegestIdInput,
-} from "./regestIdFormatter";
+import { normalizeRegestIdInput } from "./regestIdFormatter";
 
 describe("regetsIdFormatter", () => {
   describe("normalizeRegestIdInput", () => {

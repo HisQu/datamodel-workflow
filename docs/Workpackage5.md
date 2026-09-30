@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: thread repository and recoverable acceptance implemented on the refactor
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): thread repository and recoverable acceptance implemented on the refactor
 branch, 2026-09-23; tested against disposable local Mongo. Workflow/UI adoption
 remains WP8/9. See [storage and recovery](workpackage5/StorageAndRecovery.md).
 Owner: DMW backend; MongoDBAPI for repository primitives.
@@ -13,7 +14,7 @@ Drafts are isolated from accepted domain results. For work needing human review,
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage2](Workpackage2.md), [Workpackage4](Workpackage4.md).
-Relevant findings: **R3, R6, R8** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R3, R6, R8** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 - [9.1 Threads, documents and conversations](refactor_plan.md#91-threads-documents-and-conversations)
 - [9.2 Data model in MongoDB (D8)](refactor_plan.md#92-data-model-in-mongodb-d8)
@@ -82,6 +83,6 @@ See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for 
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

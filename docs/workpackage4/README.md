@@ -4,7 +4,7 @@ Implemented on the refactor branch, 2026-09-23. Daniel's six-module Core startin
 baseline is confirmed by Johannes. Production Core closure activation
 and an actual staging GitHub webhook delivery remain open; this is not full WP4
 sign-off. WP4, WP5 and the model-label correction belong to the existing refactor
-PR, with one [local acceptance guide](../RefactorLocalAcceptance.md).
+PR, with one [local acceptance guide](../archive/RefactorLocalAcceptance-2026-09-30.md).
 
 ## One path from source to snapshot
 
@@ -70,7 +70,7 @@ cover signature failure, repository scope and duplicate delivery.
 The existing local Core/corpus and synthetic generation/edit/accept/batch HTTP
 checks pass on the updated application. They establish compatibility; the Core
 viewer now reads the resolved closure but does not approve it. Full test
-commands and final results are in the [shared guide](../RefactorLocalAcceptance.md).
+commands and final results are in the [shared guide](../archive/RefactorLocalAcceptance-2026-09-30.md).
 
 Before production activation:
 

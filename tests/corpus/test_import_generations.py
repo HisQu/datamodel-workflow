@@ -5,12 +5,13 @@ from __future__ import annotations
 import asyncio
 
 import pytest
+from datamodel_workflow.errors import InvalidRequest, ResourceNotFound
 
-from src.datamodel_workflow.corpus.imports.inputs import ImportLimits
-from src.datamodel_workflow.corpus.imports.service import ImportService
-from src.datamodel_workflow.corpus.models import CorpusScope, SourceConflict
-from src.datamodel_workflow.corpus.repository import CorpusRepository
-from src.datamodel_workflow.corpus.revision_encoding import _digest
+from datamodel_workflow.corpus.imports.inputs import ImportLimits
+from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
+from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.corpus.revision_encoding import _digest
 from tests.support.corpus_imports import _input, _stage, _stage_page
 
 pytest_plugins = ("tests.support.mongo",)
@@ -93,14 +94,14 @@ async def test_generation_reservation_replays_after_partial_journal_and_rejects_
     assert building is not None and "page_import_ids" not in building
     with pytest.raises(SourceConflict, match="incomplete"):
         await imports.preview(scope, "owner", building["_id"])
-    with pytest.raises(LookupError):
+    with pytest.raises(ResourceNotFound):
         await imports.preview(scope, "other", building["_id"])
     with pytest.raises(SourceConflict, match="incomplete"):
         await imports.record(scope, "owner", building["_id"], "a")
     with pytest.raises(SourceConflict, match="incomplete"):
         await imports.rows(scope, "owner", building["_id"],
                            expected_preview_sha256="a" * 64, after_id=None)
-    with pytest.raises(ValueError, match="different pages"):
+    with pytest.raises(InvalidRequest):
         await imports.assemble_generation(
             scope, "owner", operation_id="whole", page_import_ids=(
                 first["import_id"], alternate["import_id"],
@@ -189,7 +190,9 @@ async def test_concurrent_different_page_sequences_reserve_only_one_generation(
                                     page_import_ids=pages)
         for pages in page_sets
     ), return_exceptions=True)
-    assert sum(isinstance(result, ValueError) for result in results) == 1
+    conflicts = [result for result in results if isinstance(result, InvalidRequest)]
+    assert len(conflicts) == 1
+    assert conflicts[0].code == "invalid_request"
     completed = next(result for result in results if isinstance(result, dict))
     members = await repository.generations.members.find({
         "generation_id": completed["import_id"],
@@ -317,7 +320,7 @@ async def test_missing_refresh_row_is_retained_and_seal_replay_is_stable(disposa
     ])
     await imports.activate(scope, "owner", first["import_id"], first["preview_sha256"])
     page = await _stage_page(imports, scope, "refresh-page", [{"id": "a", "text": "A2"}])
-    with pytest.raises(ValueError, match="seal a generation"):
+    with pytest.raises(InvalidRequest):
         await imports.activate(scope, "owner", page["import_id"], page["preview_sha256"])
     generation = await imports.assemble_generation(
         scope, "owner", operation_id="refresh-generation",
@@ -352,7 +355,7 @@ async def test_nonterminal_mongo_page_cannot_seal_or_publish(disposable_mongo):
                 "locator": "archive.records"},
         raw=raw, recipe=recipe, parsed=parsed, next_after="a",
     )
-    with pytest.raises(ValueError, match="terminal source page"):
+    with pytest.raises(InvalidRequest):
         await imports.assemble_generation(
             scope, "owner", operation_id="mongo-whole",
             page_import_ids=(page["import_id"],),
@@ -379,7 +382,7 @@ async def test_independent_terminal_mongo_pages_cannot_form_one_chain(disposable
             after_id=None, next_after=None,
         )
         pages.append(page["import_id"])
-    with pytest.raises(ValueError, match="cursor chain"):
+    with pytest.raises(InvalidRequest):
         await imports.assemble_generation(
             scope, "owner", operation_id="false-chain", page_import_ids=tuple(pages),
         )
@@ -407,7 +410,7 @@ async def test_ordered_terminal_mongo_chain_seals_one_generation(disposable_mong
 
     first = await page("page-a", "a", None, "a")
     last = await page("page-b", "b", "a", None)
-    with pytest.raises(ValueError, match="cursor chain"):
+    with pytest.raises(InvalidRequest):
         await imports.assemble_generation(
             scope, "owner", operation_id="wrong-order",
             page_import_ids=(last["import_id"], first["import_id"]),

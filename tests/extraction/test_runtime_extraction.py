@@ -7,18 +7,18 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.datamodel_workflow.application_settings import ApplicationSettings
-from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from src.datamodel_workflow.datamodel_snapshots.models import (
+from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel_snapshots.models import (
     ArtifactRequest, ModuleRequest, SourceRequest,
 )
-from src.datamodel_workflow.generation.context import CompletionSelection
-from src.datamodel_workflow.runtime import extraction as runtime
-from src.datamodel_workflow.extraction.config import ExtractionConfig
-from src.datamodel_workflow.threads.config import WorkflowConfig
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.config import WorkerPolicy
-from src.datamodel_workflow.validation.models import ValidationPolicy
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.runtime import extraction as runtime
+from datamodel_workflow.extraction.config import ExtractionConfig
+from datamodel_workflow.threads.config import WorkflowConfig
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.validation.models import ValidationPolicy
 from tests.support.extraction import PROMPT, extraction_contract, extraction_source
 
 

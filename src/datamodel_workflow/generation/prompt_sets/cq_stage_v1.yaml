@@ -4,6 +4,14 @@ stages:
   - id: questions
     parser: cq
     validator: cq
+    feedback:
+      - role: user
+        template: |-
+          Correct the issues and return the complete JSON proposal, without approving it.
+          {issues}
+    finish:
+      - role: user
+        template: No further tool requests. Finish now with the available evidence; report gaps explicitly.
     messages:
       - role: user
         template: |

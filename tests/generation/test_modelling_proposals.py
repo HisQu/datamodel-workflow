@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from src.datamodel_workflow.generation.stages.modelling import (
+from datamodel_workflow.generation.stages.modelling import (
     AssertionRef,
     ModelProposal,
     SourceDocument,
@@ -13,8 +13,8 @@ from src.datamodel_workflow.generation.stages.modelling import (
     validate_evidence,
     validate_model_links,
 )
-from src.datamodel_workflow.text_references import document_reference, segment_reference
-from src.datamodel_workflow.validation.models import RdfTerm
+from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.validation.models import RdfTerm
 
 _TBOX = """@prefix own: <https://example.org/own#> .
 @prefix ext: <https://example.org/ext#> .

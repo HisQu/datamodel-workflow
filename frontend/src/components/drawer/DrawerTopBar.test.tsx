@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import DrawerTopBar from "./DrawerTopBar";
 
 let mockPath = "/app";
@@ -55,6 +55,6 @@ test("the Profile link displays the shared portrait without changing its accessi
   mockAccount = { username: "Ada", portrait_data_url: "data:image/jpeg;base64,AAA" };
   renderTopBar();
   const link = screen.getByRole("link", { name: "Profile" });
-  expect(link.querySelector("img")?.getAttribute("src")).toBe("data:image/jpeg;base64,AAA");
+  expect(within(link).getByAltText("").getAttribute("src")).toBe("data:image/jpeg;base64,AAA");
   mockAccount = null;
 });

@@ -16,8 +16,10 @@ import shutil
 import subprocess
 import sys
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import Any
 from urllib.error import URLError
 from urllib.request import urlopen
 
@@ -25,10 +27,9 @@ import psutil
 import yaml
 from dotenv import dotenv_values
 
-try:
-    from .dev_server import FRONTEND, ROOT, _port_is_open
-except ImportError:  # Direct script invocation.
-    from dev_server import FRONTEND, ROOT, _port_is_open
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.dev_server import FRONTEND, ROOT as ROOT, _port_is_open  # noqa: E402
 
 
 RUNTIME = ROOT / ".local" / "wp2"
@@ -68,7 +69,7 @@ SOURCE_VARIABLE = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 
 
 @contextmanager
-def command_lock(runtime: Path | None = None):
+def command_lock(runtime: Path | None = None) -> Iterator[None]:
     """OS-owned lock releases automatically if the launcher exits unexpectedly."""
     runtime = RUNTIME if runtime is None else runtime
     descriptor = os.open(runtime / "launcher.lock", os.O_RDWR | os.O_CREAT, 0o600)
@@ -78,7 +79,7 @@ def command_lock(runtime: Path | None = None):
             stream.flush()
         stream.seek(0)
         try:
-            if os.name == "nt":
+            if sys.platform == "win32":
                 import msvcrt
 
                 msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
@@ -93,17 +94,18 @@ def command_lock(runtime: Path | None = None):
         yield
 
 
-def read_state() -> dict:
-    return json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+def read_state() -> dict[str, Any]:
+    value: dict[str, Any] = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+    return value
 
 
-def save_state(state: dict) -> None:
+def save_state(state: dict[str, Any]) -> None:
     temporary = STATE.with_suffix(".tmp")
     temporary.write_text(json.dumps(state, indent=2), encoding="utf-8")
     temporary.replace(STATE)
 
 
-def process_record(process: psutil.Process) -> dict:
+def process_record(process: psutil.Process) -> dict[str, Any]:
     return {
         "pid": process.pid,
         "created": process.create_time(),
@@ -111,7 +113,7 @@ def process_record(process: psutil.Process) -> dict:
     }
 
 
-def owned_process(record: dict) -> psutil.Process | None:
+def owned_process(record: dict[str, Any]) -> psutil.Process | None:
     """Never treat a reused PID or another command as a managed process."""
     try:
         process = psutil.Process(record["pid"])
@@ -124,7 +126,7 @@ def owned_process(record: dict) -> psutil.Process | None:
         return None
 
 
-def compose(*arguments: str) -> subprocess.CompletedProcess:
+def compose(*arguments: str) -> subprocess.CompletedProcess[str]:
     docker = shutil.which("docker")
     if not docker:
         raise RuntimeError(
@@ -181,8 +183,8 @@ def prepare_runtime() -> str:
     profile = RUNTIME / "project.yaml"
     if not profile.exists():
         # Reuse the verified snapshot catalog; the viewer has no source inventory.
-        sys.path.insert(0, str(ROOT))
-        from src.datamodel_workflow.application_settings import (
+        sys.path.insert(0, str(ROOT / "src"))
+        from datamodel_workflow.application_settings import (
             load_application_settings,
         )
 
@@ -372,6 +374,7 @@ def child_environment(secret: str) -> dict[str, str]:
     env.update(
         {
             "PYTHON_DOTENV_DISABLED": "1",
+            "PYTHONPATH": str(ROOT / "src"),
             "PYTHONUTF8": "1",
             "PYTHONUNBUFFERED": "1",
             "PYTHONNOUSERSITE": "1",
@@ -417,7 +420,7 @@ def frontend_environment() -> dict[str, str]:
 def launch(
     label: str, command: list[str], cwd: Path, env: dict[str, str],
     *, runtime: Path | None = None,
-) -> dict:
+) -> dict[str, Any]:
     runtime = RUNTIME if runtime is None else runtime
     options = (
         {
@@ -444,7 +447,7 @@ def launch(
 
 
 def await_ready(
-    label: str, record: dict, url: str, seconds: int = 150,
+    label: str, record: dict[str, Any], url: str, seconds: int = 150,
     *, runtime: Path | None = None,
 ) -> None:
     runtime = RUNTIME if runtime is None else runtime
@@ -464,7 +467,7 @@ def await_ready(
     )
 
 
-def stop_process(record: dict) -> None:
+def stop_process(record: dict[str, Any]) -> None:
     parent = owned_process(record)
     if parent is None:
         return
@@ -559,7 +562,9 @@ def start() -> None:
                 str(python),
                 "-m",
                 "uvicorn",
-                "src.datamodel_workflow.app:app",
+                "datamodel_workflow.app:app",
+                "--app-dir",
+                str(ROOT / "src"),
                 "--host",
                 "127.0.0.1",
                 "--port",
@@ -572,7 +577,7 @@ def start() -> None:
         await_ready("backend", state["backend"], API + "/openapi.json")
         state["worker"] = launch(
             "worker",
-            [str(python), "-m", "src.datamodel_workflow.worker",
+            [str(python), "-m", "datamodel_workflow.worker",
              "--lock-file", str(RUNTIME / "worker.lock")],
             ROOT,
             env,

@@ -72,7 +72,7 @@ test("paginated connection metadata remains reachable", async () => {
   expect((fetchJSON as jest.Mock).mock.calls[1][0]).toContain("/api/connections?after=cursor%2F1");
 });
 
-test("test discovery calls the connection check without sending a key or completion request", async () => {
+test("discovery calls the connection check without sending a key or completion request", async () => {
   const fetchJSON = jest.fn((url: string) => url.includes("/api/connections?") ?
     Promise.resolve({ items: [connection("Research A")], next_cursor: null }) :
     Promise.resolve({ status: "available", model_count: 1, checked_at: "2026-09-25T00:00:00Z" })) as unknown as FetchJSON;

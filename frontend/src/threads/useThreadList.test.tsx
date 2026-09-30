@@ -20,7 +20,7 @@ test("switching branches hides the previous branch's rows before the new request
 test("a task-filtered list hides old-task rows and excludes wrong-task live updates", async () => {
   let resolveAnnotation!: (rows: Thread[]) => void;
   const annotation = new Promise<Thread[]>(resolve => { resolveAnnotation = resolve; });
-  const model: Thread = { _id: "model", task: "datamodel", branch: "main", documents: [],
+  const model: Thread = { current_attempt_id: null, lane: "interactive", owner_id: "owner", project_id: "rg", _id: "model", task: "datamodel", branch: "main", documents: [],
     status: "needs_review", revision: 1, current_draft: null,
     created_at: "2026-09-28T10:00:00Z", updated_at: "2026-09-28T10:00:00Z" };
   const annotated = { ...model, _id: "annotation", task: "annotation" as const };
@@ -45,7 +45,7 @@ test("changing API clients hides private rows immediately and ignores the old cl
   let resolveNew!: (rows: Thread[]) => void;
   const oldPage = new Promise<Thread[]>(resolve => { resolveOld = resolve; });
   const newPage = new Promise<Thread[]>(resolve => { resolveNew = resolve; });
-  const oldRow: Thread = { _id: "old-private", branch: "main", task: "datamodel",
+  const oldRow: Thread = { current_attempt_id: null, lane: "interactive", owner_id: "owner", project_id: "rg", _id: "old-private", branch: "main", task: "datamodel",
     documents: [], status: "needs_review", revision: 1, current_draft: null,
     created_at: "2026-09-28T10:00:00Z", updated_at: "2026-09-28T10:00:00Z" };
   const newRow = { ...oldRow, _id: "new-private" };

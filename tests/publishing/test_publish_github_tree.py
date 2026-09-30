@@ -6,7 +6,9 @@ from dataclasses import replace
 
 import pytest
 
-from src.datamodel_workflow.publishing.github import GitHubPublisher
+from datamodel_workflow.errors import InvalidRequest
+
+from datamodel_workflow.publishing.github import GitHubPublisher
 from tests.support.publication import real_release_bundle
 
 
@@ -31,9 +33,10 @@ def test_new_owned_source_collision_fails_before_git_write(monkeypatch) -> None:
         pytest.fail("Git write began before the new path was checked")
 
     monkeypatch.setattr(GitHubPublisher, "_request", request)
-    with pytest.raises(ValueError, match="already exists"):
+    with pytest.raises(InvalidRequest) as failure:
         GitHubPublisher("HisQu/test").commit(candidate, {"new-shapes.ttl": b"new shape"},
                                              "2026-01-01T00:00:00Z")
+    assert failure.value.code == "invalid_request"
     assert [method for method, _ in requests] == ["GET", "GET"]
 
 

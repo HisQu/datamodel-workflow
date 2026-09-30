@@ -26,7 +26,7 @@ from gta.completion.providers import (
 )
 from gta.completion.service import CompletionAdapter
 
-from ..connections.models import ConnectionUnavailable
+from ..connections.models import ConnectionUnavailable, Provider
 from ..corpus.models import CorpusReadAccessDenied
 from ..connections.service import ConnectionService
 from ..connections.usage import ConnectionUsageService, MeteredAdapter
@@ -34,6 +34,7 @@ from ..runners.dispatch import DispatchStore, RemoteCompletionAdapter, RunnerNot
 from ..application_settings import ApplicationSettings
 from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
+from ..errors import InvalidRequest
 from ..extraction.engine import run_extraction
 from ..extraction.output import encode_extraction_result
 from ..extraction.prepared import PreparedExtractionRun
@@ -52,9 +53,10 @@ from ..generation.modelling import (
     PreparedModellingRun, remaining_modelling_requires_provider, run_modelling,
 )
 from ..generation.modelling_output import encode_modelling_result
+from ..generation.modelling_inputs import prepared_workflow
 from ..generation.search import SearchHit, SearchReceipt
 from ..generation.prompt_repository import read_pinned_prompt
-from ..generation.prompts import parse_prompt_set, selected_prompt_source
+from ..generation.prompts import selected_prompt_source
 from ..knowledge.loading import full_context_from_snapshot
 from .modelling import rebuild_modelling_tool_context
 from ..projects.context import DatamodelSnapshotRef
@@ -63,7 +65,7 @@ from ..routes.thread_contracts import StartAnnotation
 from .snapshots import get_snapshot_source
 from ..threads.acceptance import AcceptanceService
 from ..threads.models import ThreadScope
-from ..threads.prepared import prepared_evidence_documents, prepared_run
+from ..threads.prepared import PreparedWork, prepared_evidence_documents, prepared_run
 from ..threads.repository import MongoDocument, ThreadRepository
 from ..threads.service import ThreadService
 from ..threads.worker import ExecutionContext, PausedRun
@@ -73,7 +75,7 @@ from .extraction import extraction_reasons, saved_extraction_reasons
 
 
 async def thread_service(settings: ApplicationSettings) -> ThreadService:
-    from MongoDBAPI.database_connector import get_db  # type: ignore[import-untyped]
+    from MongoDBAPI.database_connector import get_db
 
     database = await get_db(os.environ.get("MONGO_DB", "UserData"))
     corpus_access = CurrentCorpusAccess(settings.project, os.environ, database)
@@ -210,12 +212,12 @@ async def prepare_request(
         )
     if context_choice is not None:
         if context_choice.interpretation_allowed is not None:
-            raise ValueError("annotation has no interpretation policy choice")
+            raise InvalidRequest("annotation has no interpretation policy choice")
         if context_choice.schema_term_mode is not None:
-            raise ValueError("annotation has no schema term policy choice")
+            raise InvalidRequest("annotation has no schema term policy choice")
         if (context_choice.example_count is not None
                 and context_choice.example_count > settings.workflow.max_examples):
-            raise ValueError("example count exceeds installed workflow limit")
+            raise InvalidRequest("example count exceeds installed workflow limit")
     document, texts = await load_thread_document(body.document_id, scope, settings)
     text = "\n".join(texts)
     sections: list[SourceSection] = []
@@ -251,18 +253,15 @@ async def prepare_request(
         for module in build.manifest.modules
         if module.module_id == catalog.root_module_ids[0]
     )
-    try:
-        context = await asyncio.to_thread(
-            full_context_from_snapshot,
-            resolver,
-            build,
-            settings.workflow.knowledge,
-            token_budget=settings.workflow.context_token_budget,
-            mode=context_choice.knowledge_mode if context_choice else "full",
-            query_text=(body.intent + "\n" + text) if context_choice and context_choice.knowledge_mode == "ranked" else "",
-        )
-    except ValueError as error:
-        raise HTTPException(409, str(error)) from error
+    context = await asyncio.to_thread(
+        full_context_from_snapshot,
+        resolver,
+        build,
+        settings.workflow.knowledge,
+        token_budget=settings.workflow.context_token_budget,
+        mode=context_choice.knowledge_mode if context_choice else "full",
+        query_text=(body.intent + "\n" + text) if context_choice and context_choice.knowledge_mode == "ranked" else "",
+    )
     allowed_labels, _categories = parse_annotation_guidelines("\n\n".join(guidelines))
     selected_examples: tuple[Example, ...]
     example_reason: str | None
@@ -314,6 +313,22 @@ async def prepare_request(
     return prepare_annotation(inputs, prompt_yaml=prompt_yaml, source=prompt_source)
 
 
+def _mock_completion_adapter(prepared: PreparedWork) -> MockAdapter:
+    """Supply deterministic persistence-test replies without a provider call."""
+    if isinstance(prepared, PreparedModellingRun):
+        output, responses = "{}", prepared.inputs.feedback_limit + 1
+    elif isinstance(prepared, PreparedExtractionRun):
+        output, responses = "{}", prepared.feedback_limit + 1
+    else:
+        output = "Header:\nEntities:\nSubentries:\n" + "\n".join(
+            f"Subentry {number}:\nEntities:"
+            for number in range(1, len(prepared.subentries) + 1)
+        )
+        responses = 1
+    return MockAdapter([CompletionResponse(message=Message(role="assistant", content=output))
+                        for _ in range(responses)])
+
+
 class WorkflowExecutor:
     """One limiter shared by all worker tasks. GTA owns provider SDKs and transport retries."""
 
@@ -332,12 +347,44 @@ class WorkflowExecutor:
         self.runner_dispatch = runner_dispatch
         self.corpus_access = corpus_access
 
+    async def _completion_adapter(
+        self, prepared: PreparedWork, context: ExecutionContext,
+    ) -> tuple[CompletionAdapter, Credentials | None, RetryPolicy]:
+        """Resolve the selected mock, local runner or metered personal connection."""
+        selection = (prepared.inputs.selection
+                     if isinstance(prepared, PreparedModellingRun) else prepared.selection)
+        if selection.completion_mode == "mock":
+            return _mock_completion_adapter(prepared), None, RetryPolicy()
+        if selection.completion_mode == "local":
+            if self.runner_dispatch is None:
+                raise RunnerNotReady("runner_dispatch_unavailable")
+            return RemoteCompletionAdapter(
+                self.runner_dispatch, context=context, device_id=selection.connection_id,
+            ), None, RetryPolicy(
+                max_attempts=1,
+                timeout_seconds=self.runner_dispatch.policy.completion_deadline_seconds,
+            )
+        if selection.connection_id == "installation" or self.connections is None:
+            raise ConnectionUnavailable("connection_unavailable")
+        if self.connection_usage is None:
+            raise ConnectionUnavailable("connection_usage_unavailable")
+        factories: dict[Provider, Callable[[], CompletionAdapter]] = {
+            "openai": OpenAIAdapter, "google": GeminiAdapter,
+            "kisski": KISSKIAdapter, "anthropic": AnthropicAdapter,
+        }
+        configured = next(((provider, factory) for provider, factory in factories.items()
+                           if provider == selection.provider), None)
+        if configured is None:
+            raise ConnectionUnavailable("connection_provider_unavailable")
+        provider, factory = configured
+        credentials = await self.connections.credentials(context.owner_id, selection.connection_id, provider)
+        return MeteredAdapter(factory(), self.connection_usage, context.owner_id,
+                              selection.connection_id), credentials, RetryPolicy()
+
     async def __call__(
         self, payload: MongoDocument, context: ExecutionContext,
     ) -> tuple[MongoDocument, bool] | PausedRun:
         prepared = prepared_run(payload)
-        selection = (prepared.inputs.selection
-                     if isinstance(prepared, PreparedModellingRun) else prepared.selection)
         needs_provider = (
             not isinstance(prepared, PreparedModellingRun)
             or remaining_modelling_requires_provider(prepared, resume=context.resume)
@@ -388,58 +435,11 @@ class WorkflowExecutor:
                 )
 
             corpus_search = search_current
-        provider = selection.provider
-        factories: dict[str, Callable[[], CompletionAdapter]] = {
-            "openai": OpenAIAdapter,
-            "google": GeminiAdapter,
-            "kisski": KISSKIAdapter,
-            "anthropic": AnthropicAdapter,
-        }
         credentials = None
         adapter: CompletionAdapter | None = None
         retry_policy = RetryPolicy()
-        if needs_provider and provider == "test":
-            if isinstance(prepared, PreparedModellingRun):
-                # Deterministic invalid proposal exercises durable review, not history.
-                output = "{}"
-                responses = prepared.inputs.feedback_limit + 1
-            elif isinstance(prepared, PreparedExtractionRun):
-                # A synthetic invalid draft exercises persistence without semantic claims.
-                output = "{}"
-                responses = prepared.feedback_limit + 1
-            else:
-                # Synthetic no-entity annotation exercises persistence only.
-                output = "Header:\nEntities:\nSubentries:\n" + "\n".join(
-                    f"Subentry {number}:\nEntities:"
-                    for number in range(1, len(prepared.subentries) + 1)
-                )
-                responses = 1
-            adapter = MockAdapter(
-                [CompletionResponse(message=Message(role="assistant", content=output))
-                 for _ in range(responses)]
-            )
-        elif needs_provider and selection.connection_mode == "local":
-            if self.runner_dispatch is None:
-                raise RunnerNotReady("runner_dispatch_unavailable")
-            adapter = RemoteCompletionAdapter(
-                self.runner_dispatch, context=context, device_id=selection.connection_id,
-            )
-            retry_policy = RetryPolicy(
-                max_attempts=1,
-                timeout_seconds=self.runner_dispatch.policy.completion_deadline_seconds,
-            )
-        elif needs_provider and provider != "test":
-            if selection.connection_id == "installation" or self.connections is None:
-                raise ConnectionUnavailable("connection_unavailable")
-            if self.connection_usage is None:
-                raise ConnectionUnavailable("connection_usage_unavailable")
-            credentials = await self.connections.credentials(
-                context.owner_id, selection.connection_id, provider,
-            )
-            adapter = factories[provider]()
-            adapter = MeteredAdapter(
-                adapter, self.connection_usage, context.owner_id, selection.connection_id,
-            )
+        if needs_provider:
+            adapter, credentials, retry_policy = await self._completion_adapter(prepared, context)
         if adapter is not None and before_sensitive_use is not None:
             adapter = AccessCheckedAdapter(adapter, before_sensitive_use)
         async with AsyncExitStack() as stack:
@@ -454,9 +454,7 @@ class WorkflowExecutor:
                 extraction_output = encode_extraction_result(prepared, extraction_result)
                 return extraction_output.model_dump(mode="json"), extraction_output.report.valid
             if isinstance(prepared, PreparedModellingRun):
-                has_gate = any(stage.review_after for stage in parse_prompt_set(
-                    prepared.prompt_yaml,
-                ).stages)
+                has_gate = any(stage.review_after for stage in prepared_workflow(prepared).stages)
                 result = await run_modelling(
                     prepared, service=service, credentials=credentials,
                     tool_context=rebuild_modelling_tool_context(prepared),

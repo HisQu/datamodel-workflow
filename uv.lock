@@ -487,6 +487,7 @@ test = [
     { name = "pytest-asyncio" },
     { name = "pytest-socket" },
     { name = "ruff" },
+    { name = "types-psutil" },
     { name = "types-pyyaml" },
 ]
 
@@ -498,7 +499,7 @@ requires-dist = [
     { name = "embedding", git = "https://github.com/HisQu/Embedding.git?rev=22cc250dd4d81fdbd8792136f711e0a1398031ca" },
     { name = "fastapi", specifier = ">=0.100.0" },
     { name = "flake8", marker = "extra == 'dev'" },
-    { name = "gta", extras = ["anthropic"], git = "https://github.com/HisQu/GTA.git?rev=e20de8e7d20c98b15b4790cd1a5a9c6caa66a002" },
+    { name = "gta", extras = ["anthropic"], git = "https://github.com/HisQu/GTA.git?rev=d76897a8fb8b1fa58aed6635f919a36190912619" },
     { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=991f38ee3cfea14a8d908a64d53f6e4374374a0b" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=d9893887a11f269b5c4b7e323c2e5fad98ba5661" },
@@ -536,6 +537,7 @@ test = [
     { name = "pytest-asyncio", specifier = ">=0.24,<2" },
     { name = "pytest-socket", specifier = ">=0.7,<1" },
     { name = "ruff", specifier = ">=0.11,<1" },
+    { name = "types-psutil", specifier = ">=7,<8" },
     { name = "types-pyyaml", specifier = ">=6,<7" },
 ]
 
@@ -677,7 +679,7 @@ wheels = [
 [[package]]
 name = "gta"
 version = "0.4.0a1"
-source = { git = "https://github.com/HisQu/GTA.git?rev=e20de8e7d20c98b15b4790cd1a5a9c6caa66a002#e20de8e7d20c98b15b4790cd1a5a9c6caa66a002" }
+source = { git = "https://github.com/HisQu/GTA.git?rev=d76897a8fb8b1fa58aed6635f919a36190912619#d76897a8fb8b1fa58aed6635f919a36190912619" }
 dependencies = [
     { name = "backoff" },
     { name = "google-genai" },
@@ -2077,6 +2079,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/7c/f7/68adc395201b20b872d68e975386832e8005ffeacedd43a1d837a32815be/typer-0.26.8.tar.gz", hash = "sha256:c244a6bd558886fe3f8780efb6bdd28bb9aff005a94eedebaa5cb32926fe2f7e", size = 202097, upload-time = "2026-06-26T09:22:45.705Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/80/87/b9fd69c92c6102a066e1b86a35243f53e70bd4c709f2a26d9f4fee4f4dc0/typer-0.26.8-py3-none-any.whl", hash = "sha256:3512ca79ac5c11113414b36e80281b872884477722440691c89d1112e321a49c", size = 122564, upload-time = "2026-06-26T09:22:44.72Z" },
+]
+
+[[package]]
+name = "types-psutil"
+version = "7.2.2.20260906"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/97/0a/f48b9b0ab5ba8599fd117309e345152bf82c756c72be2ff0f635780c2792/types_psutil-7.2.2.20260906.tar.gz", hash = "sha256:93abf22cf9a62b915f724e433bde702995ac274865425fd4a76d1d9b5828da1a", size = 27396, upload-time = "2026-09-06T06:35:24.499Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/eb/8d/81a86107486e1c23f5ca21bea1e9e5b18a50754242e7a0b82f41f9ae8384/types_psutil-7.2.2.20260906-py3-none-any.whl", hash = "sha256:db00baf7f96c3f63421c4d3d68d373923094a0dfddf13e922c5c5fbc42488159", size = 33383, upload-time = "2026-09-06T06:35:23.575Z" },
 ]
 
 [[package]]

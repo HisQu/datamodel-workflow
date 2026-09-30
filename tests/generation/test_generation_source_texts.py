@@ -3,14 +3,15 @@
 from __future__ import annotations
 
 import pytest
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 
-from src.datamodel_workflow.projects.corpus_sources import (
+from datamodel_workflow.projects.corpus_sources import (
     RgCorpusSource,
     SourceRecord,
     accepted_current_texts,
     load_current_documents,
 )
-from src.datamodel_workflow.text_references import document_reference
+from datamodel_workflow.text_references import document_reference
 
 
 class Cursor:
@@ -38,7 +39,7 @@ class Collection:
 
 
 def _doc(identifier, text):
-    from src.datamodel_workflow.content_hash import utf8_sha256
+    from datamodel_workflow.content_hash import utf8_sha256
 
     return document_reference(
         project_id="rg",
@@ -80,7 +81,7 @@ async def test_only_current_eligible_revisions_are_returned_in_one_read():
 @pytest.mark.asyncio
 async def test_duplicate_or_unrequested_raw_source_fails_closed():
     collection = Collection([{"id": "outside", "header": "x", "subentries": []}])
-    with pytest.raises(ValueError, match="invalid"):
+    with pytest.raises(IntegrityViolation):
         await accepted_current_texts(
             RgCorpusSource(collection), (_doc("a", "x"),),
             project_id="rg", corpus_id="rg",
@@ -93,13 +94,13 @@ async def test_rg_batch_rejects_duplicate_and_null_fields():
         {"id": "a", "header": "x", "subentries": []},
         {"id": "a", "header": "x", "subentries": []},
     ])
-    with pytest.raises(ValueError, match="duplicate"):
+    with pytest.raises(IntegrityViolation):
         await load_current_documents(
             RgCorpusSource(duplicate), ["a"], project_id="rg", corpus_id="rg",
             max_characters=1000,
         )
     malformed = Collection([{"id": "a", "header": None, "subentries": None}])
-    with pytest.raises(ValueError, match="invalid"):
+    with pytest.raises(IntegrityViolation):
         await load_current_documents(
             RgCorpusSource(malformed), ["a"], project_id="rg", corpus_id="rg",
             max_characters=1000,
@@ -139,18 +140,20 @@ async def test_source_ids_and_revisions_are_not_silently_trimmed():
         async def read_current_many(self, identifiers):
             return {identifiers[0]: SourceRecord(identifiers[0], " version ", ("text",))}
 
-    with pytest.raises(ValueError, match="invalid source record"):
+    with pytest.raises(IntegrityViolation) as failure:
         await load_current_documents(
             InvalidSource(), ["annual/1"], project_id="finance", corpus_id="reports",
             max_characters=100,
         )
-    with pytest.raises(ValueError, match="distinct"):
+    assert failure.value.code == "integrity_violation"
+    with pytest.raises(InvalidRequest) as failure:
         await load_current_documents(
             InvalidSource(), [" annual/1"], project_id="finance", corpus_id="reports",
             max_characters=100,
         )
+    assert failure.value.code == "invalid_request"
 
 
 def _hash(text):
-    from src.datamodel_workflow.content_hash import utf8_sha256
+    from datamodel_workflow.content_hash import utf8_sha256
     return utf8_sha256(text)

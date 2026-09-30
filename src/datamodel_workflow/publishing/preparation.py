@@ -8,16 +8,18 @@ from dataclasses import replace
 
 from rdflib import Graph
 
+from ..errors import IntegrityViolation, InvalidRequest
 from ..bounded_execution import run_bounded
 from ..datamodel_snapshots.models import ArtifactRole, SnapshotManifest
 from ..generation.modelling import PreparedModellingRun
+from ..generation.modelling_inputs import ModellingInput
 from ..generation.modelling_output import (
     DurableCandidate,
     DurableRdfFile,
     ModellingOutput,
     selected_proposals,
 )
-from ..generation.stages.modelling import proposal_revision
+from ..generation.stages.modelling import ModelProposal, PlanProposal, proposal_revision
 from ..rdf import canonical_rdf_input, combined_rdf_input, declared_terms
 from ..threads.models import ThreadScope
 from ..threads.modelling_drafts import reviewed_model_output
@@ -27,8 +29,10 @@ from ..validation.catalogue import candidate_cq_catalogue
 from ..validation.identity import candidate_tree_identity, digest
 from ..validation.models import (
     CompetencyQuestion,
+    ContentInput,
     ExpectedAnswer,
     RdfInput,
+    RegressionFixture,
     ValidationInput,
     applicable_cqs,
     is_applicable_cq,
@@ -41,8 +45,153 @@ def _rdf(item: DurableRdfFile) -> RdfInput:
     content = str(item.content).encode("utf-8")
     expected = str(item.sha256)
     if digest(content) != expected:
-        raise ValueError(f"draft candidate bytes changed: {path}")
+        raise IntegrityViolation(f"draft candidate bytes changed: {path}")
     return RdfInput(path, content, expected, item.format)
+
+
+def _checked_model(
+    prepared: PreparedModellingRun, output: ModellingOutput,
+    durable: DurableCandidate, branch: str,
+) -> tuple[PlanProposal, ModelProposal]:
+    """Keep the selected terminal model bound to its exact checked draft."""
+    inputs = prepared.inputs
+    if (output.input_sha256 != prepared.input_sha256
+            or output.prompt_sha256 != prepared.prompt_sha256
+            or not output.report.valid):
+        raise IntegrityViolation("reviewed draft does not match frozen inputs or failed checks")
+    if branch != inputs.branch:
+        raise IntegrityViolation("thread branch differs from prepared modelling branch")
+    selected = selected_proposals(prepared, output)
+    plan, model = selected.plan, selected.model
+    if plan is None or model is None:
+        raise InvalidRequest("select a checked draft containing a plan and model")
+    if selected.model_stage is None or selected.model_stage.candidate != durable:
+        raise IntegrityViolation("draft candidate differs from the bound terminal model")
+    return plan, model
+
+
+def _reviewed_questions(
+    inputs: ModellingInput, plan: PlanProposal, model: ModelProposal,
+    reviewed_cqs: Mapping[str, ExpectedAnswer],
+) -> tuple[tuple[CompetencyQuestion, ...], str]:
+    """Build new catalogue rows only from explicit human outcomes."""
+    questions = {question.id: question for question in plan.questions}
+    queries = {query.question_id: query.query for query in model.queries}
+    if set(reviewed_cqs) != set(questions) or set(queries) != set(questions):
+        raise InvalidRequest("every generated CQ needs an explicit reviewed expectation and query")
+    revision = proposal_revision(plan, model)
+    new_cqs = tuple(CompetencyQuestion(
+        cq_id=f"proposal:{revision}:{question.id}", question=question.question,
+        origin="user-intent-proposal", revision=revision,
+        module_id=inputs.target_module_id, scope=question.scope,
+        query=queries[question.id], expected=reviewed_cqs[question.id],
+        reviewed_revision=reviewed_cqs[question.id].reviewed_revision,
+    ) for question in plan.questions)
+    return new_cqs, revision
+
+
+def _reviewed_expectations(
+    base: ValidationInput, plan: PlanProposal, new_cqs: tuple[CompetencyQuestion, ...],
+    revision: str, reviewed_cqs: Mapping[str, ExpectedAnswer],
+    reviewed_current_cqs: Mapping[str, ExpectedAnswer] | None,
+    reviewed_fixtures: Mapping[str, Mapping[str, ExpectedAnswer]] | None,
+) -> tuple[dict[str, ExpectedAnswer], tuple[RegressionFixture, ...]]:
+    """Require every applicable current and accepted sample outcome."""
+    applicable_existing = {cq.cq_id for cq in applicable_cqs(base)}
+    current_reviews = reviewed_current_cqs or {}
+    if set(current_reviews) != applicable_existing:
+        missing = sorted(applicable_existing - set(current_reviews))
+        extra = sorted(set(current_reviews) - applicable_existing)
+        raise InvalidRequest(f"current-sample CQ reviews differ from applicable existing IDs: "
+                         f"missing={missing}, extra={extra}")
+    current_sample_expectations = {
+        **current_reviews,
+        **{cq.cq_id: reviewed_cqs[question.id]
+           for cq, question in zip(new_cqs, plan.questions)
+           if is_applicable_cq(cq, base.policy.scope)},
+    }
+    fixture_decisions = reviewed_fixtures or {}
+    fixtures = []
+    known_fixtures = {item.fixture_id for item in base.accepted_examples}
+    if not set(fixture_decisions) <= known_fixtures:
+        raise InvalidRequest("reviewed fixture decision references an unknown accepted example")
+    required = {question.id for cq, question in zip(new_cqs, plan.questions)
+                if is_applicable_cq(cq, base.policy.scope)}
+    for fixture in base.accepted_examples:
+        decisions = fixture_decisions.get(fixture.fixture_id, {})
+        if set(decisions) != required:
+            raise InvalidRequest(f"{fixture.fixture_id}: every applicable new CQ needs a reviewed fixture outcome")
+        fixtures.append(replace(fixture, expected_by_cq={
+            **fixture.expected_by_cq,
+            **{f"proposal:{revision}:{key}": value for key, value in decisions.items()},
+        }))
+    return current_sample_expectations, tuple(fixtures)
+
+
+def _owned_manifest(
+    inputs: ModellingInput, modules: tuple[RdfInput, ...], shape_modules: tuple[RdfInput, ...],
+    repository: str, expected_head: str, new_cqs: tuple[CompetencyQuestion, ...],
+) -> tuple[SnapshotManifest, ContentInput, tuple[str, str, str]]:
+    """Check all owned source targets against the reviewed repository head."""
+    if not modules or not shape_modules:
+        raise IntegrityViolation("draft lacks exact TBox or shape candidate files")
+    target_module = str(inputs.target_module_path)
+    target_shape = str(inputs.target_shapes_path) if inputs.target_shapes_path else None
+    if target_module not in {item.path for item in modules}:
+        raise IntegrityViolation("owned target module absent from candidate")
+    if target_shape is None or target_shape not in {item.path for item in shape_modules}:
+        raise IntegrityViolation("owned shape module absent from candidate")
+    if inputs.base.manifest_json is None:
+        raise InvalidRequest("publication needs a frozen import manifest")
+    manifest = SnapshotManifest.model_validate_json(inputs.base.manifest_json)
+    own = next((item for item in manifest.modules
+                if item.module_id == inputs.target_module_id), None)
+    if (own is None or own.tbox.path != target_module
+            or own.tbox.repository != repository
+            or own.tbox.commit_sha != expected_head):
+        raise InvalidRequest("target module is not owned by expected repository/head")
+    target_catalogue = candidate_cq_catalogue(
+        inputs.base, inputs.target_module_id, inputs.target_cqs_path, new_cqs,
+    )
+    owned_artifacts = {artifact.role: artifact.source for artifact in own.artifacts}
+    required_artifacts: tuple[tuple[ArtifactRole, str | None], ...] = (
+        ("shapes", target_shape), ("cqs", target_catalogue.path))
+    for role, path in required_artifacts:
+        source = owned_artifacts.get(role)
+        if (source is not None and (source.path != path or source.repository != repository
+                or source.commit_sha != expected_head)):
+            raise InvalidRequest(f"target {role} is not owned by expected repository/head")
+    return manifest, target_catalogue, (target_module, target_shape, target_catalogue.path)
+
+
+def _publication_sources(
+    inputs: ModellingInput, modules: tuple[RdfInput, ...], shape_modules: tuple[RdfInput, ...],
+    manifest: SnapshotManifest, target_catalogue: ContentInput, owned: tuple[str, str, str],
+) -> tuple[dict[str, bytes], dict[str, str], dict[str, ContentInput], dict[str, str]]:
+    """Assemble editable bytes while preserving imported and linked dependencies."""
+    all_modules = {item.path: item.content for item in (*modules, *shape_modules)}
+    if len(all_modules) != len(modules) + len(shape_modules):
+        raise IntegrityViolation("module and shape source paths must be distinct")
+    linked_hashes = manifest.linked_source_hashes
+    sources = {path: content for path, content in all_modules.items()
+               if path not in linked_hashes}
+    imported = {item.path: item.sha256 for item in (*inputs.base.modules, *inputs.shape_modules)
+                if item.path not in set(owned[:2]) | set(linked_hashes)}
+    for path, expected in imported.items():
+        if path not in sources or digest(sources[path]) != expected:
+            raise IntegrityViolation(f"imported source differs from frozen snapshot: {path}")
+    catalogues = dict(inputs.base.cq_catalogues)
+    catalogues[inputs.target_module_id] = target_catalogue
+    for cq_source in catalogues.values():
+        if cq_source.path in sources:
+            raise IntegrityViolation("CQ source path collides with another source")
+        sources[cq_source.path] = cq_source.content
+        if cq_source.path != target_catalogue.path:
+            imported[cq_source.path] = cq_source.sha256
+    source_hashes = {path: digest(content) for path, content in sources.items()}
+    source_hashes.update({path: digest(content) for path, content in all_modules.items()
+                          if path in linked_hashes})
+    return sources, imported, catalogues, source_hashes
 
 
 def build_publication_candidate(
@@ -56,112 +205,21 @@ def build_publication_candidate(
 ) -> PublicationCandidate:
     """No catalogue expectation is taken from a generated proposal."""
     inputs = prepared.inputs
-    if (output.input_sha256 != prepared.input_sha256
-            or output.prompt_sha256 != prepared.prompt_sha256
-            or not output.report.valid):
-        raise ValueError("reviewed draft does not match frozen inputs or failed checks")
-    if branch != inputs.branch:
-        raise ValueError("thread branch differs from prepared modelling branch")
-    selected = selected_proposals(prepared, output)
-    plan, model = selected.plan, selected.model
-    if plan is None or model is None:
-        raise ValueError("draft lacks a parsed plan and model")
-    if selected.model_stage is None or selected.model_stage.candidate != durable:
-        raise ValueError("draft candidate differs from the bound terminal model")
-    questions = {question.id: question for question in plan.questions}
-    queries = {query.question_id: query.query for query in model.queries}
-    if set(reviewed_cqs) != set(questions) or set(queries) != set(questions):
-        raise ValueError("every generated CQ needs an explicit reviewed expectation and query")
-    revision = proposal_revision(plan, model)
-    new_cqs = tuple(CompetencyQuestion(
-        cq_id=f"proposal:{revision}:{question.id}", question=question.question,
-        origin="user-intent-proposal", revision=revision,
-        module_id=inputs.target_module_id, scope=question.scope,
-        query=queries[question.id], expected=reviewed_cqs[question.id],
-        reviewed_revision=reviewed_cqs[question.id].reviewed_revision,
-    ) for question in plan.questions)
-    base = inputs.base
-    applicable_existing = {cq.cq_id for cq in applicable_cqs(base)}
-    current_reviews = reviewed_current_cqs or {}
-    if set(current_reviews) != applicable_existing:
-        missing = sorted(applicable_existing - set(current_reviews))
-        extra = sorted(set(current_reviews) - applicable_existing)
-        raise ValueError(f"current-sample CQ reviews differ from applicable existing IDs: "
-                         f"missing={missing}, extra={extra}")
-    current_sample_expectations = {
-        **current_reviews,
-        **{cq.cq_id: reviewed_cqs[question.id]
-           for cq, question in zip(new_cqs, plan.questions)
-           if is_applicable_cq(cq, base.policy.scope)},
-    }
-    fixture_decisions = reviewed_fixtures or {}
-    fixtures = []
-    known_fixtures = {item.fixture_id for item in inputs.base.accepted_examples}
-    if not set(fixture_decisions) <= known_fixtures:
-        raise ValueError("reviewed fixture decision references an unknown accepted example")
-    required = {question.id for cq, question in zip(new_cqs, plan.questions)
-                if is_applicable_cq(cq, base.policy.scope)}
-    for fixture in inputs.base.accepted_examples:
-        decisions = fixture_decisions.get(fixture.fixture_id, {})
-        if set(decisions) != required:
-            raise ValueError(f"{fixture.fixture_id}: every applicable new CQ needs a reviewed fixture outcome")
-        fixtures.append(replace(fixture, expected_by_cq={
-            **fixture.expected_by_cq,
-            **{f"proposal:{revision}:{key}": value for key, value in decisions.items()},
-        }))
+    plan, model = _checked_model(prepared, output, durable, branch)
+    new_cqs, revision = _reviewed_questions(inputs, plan, model, reviewed_cqs)
+    current_sample_expectations, fixtures = _reviewed_expectations(
+        inputs.base, plan, new_cqs, revision, reviewed_cqs,
+        reviewed_current_cqs, reviewed_fixtures,
+    )
     modules = tuple(_rdf(item) for item in durable.modules)
     shape_modules = tuple(_rdf(item) for item in durable.shape_modules)
-    if not modules or not shape_modules:
-        raise ValueError("draft lacks exact TBox or shape candidate files")
-    target_module = str(inputs.target_module_path)
-    target_shape = str(inputs.target_shapes_path) if inputs.target_shapes_path else None
-    if target_module not in {item.path for item in modules}:
-        raise ValueError("owned target module absent from candidate")
-    if target_shape is None or target_shape not in {item.path for item in shape_modules}:
-        raise ValueError("owned shape module absent from candidate")
-    if base.manifest_json is None:
-        raise ValueError("publication needs the frozen WP4 import manifest")
-    manifest = SnapshotManifest.model_validate_json(base.manifest_json)
-    own = next((item for item in manifest.modules
-                if item.module_id == inputs.target_module_id), None)
-    if (own is None or own.tbox.path != target_module
-            or own.tbox.repository != repository
-            or own.tbox.commit_sha != expected_head):
-        raise ValueError("target module is not owned by expected repository/head")
-    target_catalogue = candidate_cq_catalogue(
-        base, inputs.target_module_id, inputs.target_cqs_path, new_cqs,
+    manifest, target_catalogue, owned = _owned_manifest(
+        inputs, modules, shape_modules, repository, expected_head, new_cqs,
     )
-    owned_artifacts = {artifact.role: artifact.source for artifact in own.artifacts}
-    required_artifacts: tuple[tuple[ArtifactRole, str | None], ...] = (
-        ("shapes", target_shape), ("cqs", target_catalogue.path))
-    for role, path in required_artifacts:
-        source = owned_artifacts.get(role)
-        if (source is not None and (source.path != path or source.repository != repository
-                or source.commit_sha != expected_head)):
-            raise ValueError(f"target {role} is not owned by expected repository/head")
-    all_modules = {item.path: item.content for item in (*modules, *shape_modules)}
-    if len(all_modules) != len(modules) + len(shape_modules):
-        raise ValueError("module and shape source paths must be distinct")
-    linked_hashes = manifest.linked_source_hashes
-    sources = {path: content for path, content in all_modules.items()
-               if path not in linked_hashes}
-    imported = {item.path: item.sha256 for item in (*base.modules, *inputs.shape_modules)
-                if item.path not in {target_module, target_shape} | set(linked_hashes)}
-    for path, expected in imported.items():
-        if path not in sources or digest(sources[path]) != expected:
-            raise ValueError(f"imported source differs from frozen snapshot: {path}")
-    catalogues = dict(base.cq_catalogues)
-    catalogues[inputs.target_module_id] = target_catalogue
-    for cq_source in catalogues.values():
-        if cq_source.path in sources:
-            raise ValueError("CQ source path collides with another source")
-        sources[cq_source.path] = cq_source.content
-        if cq_source.path != target_catalogue.path:
-            imported[cq_source.path] = cq_source.sha256
-    owned = (target_module, target_shape, target_catalogue.path)
-    source_hashes = {path: digest(content) for path, content in sources.items()}
-    source_hashes.update({path: digest(content) for path, content in all_modules.items()
-                          if path in linked_hashes})
+    sources, imported, catalogues, source_hashes = _publication_sources(
+        inputs, modules, shape_modules, manifest, target_catalogue, owned,
+    )
+    base = inputs.base
     source_hash = candidate_tree_identity(source_hashes)
     shape_check = combined_rdf_input(
         "@publication/combined_shapes.nt", shape_modules,
@@ -212,12 +270,12 @@ async def reviewed_thread_candidate(
     prepared, output, selected = reviewed.prepared, reviewed.output, reviewed.selected
     durable = selected.model_stage.candidate if selected.model is not None and selected.model_stage else None
     if durable is None:
-        raise ValueError("reviewed draft has no checked candidate")
+        raise InvalidRequest("select a reviewed draft with a checked candidate")
     return await asyncio.to_thread(run_bounded, build_publication_candidate, (),
                                    seconds=prepared.inputs.base.policy.max_seconds,
                                    label="publication candidate build", kwargs={
         "prepared": prepared, "output": output, "durable": durable,
-                                    "repository": repository, "branch": reviewed.thread["branch"],
+                                    "repository": repository, "branch": reviewed.thread.branch,
         "expected_head": expected_head, "thread_id": thread_id,
         "draft_item_id": draft_item_id, "draft_revision": draft_revision,
         "owner_id": scope.owner_id, "project_id": scope.project_id,

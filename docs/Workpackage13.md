@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: bounded thread inbox integration implemented on the refactor branch,
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): bounded thread inbox integration implemented on the refactor branch,
 2026-09-25: modelling conversation/review, durable annotation batches,
 continuation controls and WP12 contract review/publication UI. Remaining legacy
 consumer migration, real configuration and integrated staging acceptance are open;
@@ -10,7 +11,7 @@ the browser Batch entry now uses the shared thread panel;
 see the [implementation record](workpackage13/Implementation.md). Patrick retains
 ownership of the final interface direction.
 Individual record Generate now opens the existing annotation thread composer;
-the [bounded browser trial](RefactorLocalAcceptance.md#individual-record-annotation-generate-in-threads)
+the [bounded browser trial](archive/RefactorLocalAcceptance-2026-09-30.md#individual-record-annotation-generate-in-threads)
 accepted one draft and rediscovered it from the record after reload. The direct
 NER generation/progress UI and endpoint pair are retired; historical annotation
 copy/review remains available. This does not close integrated staging acceptance.
@@ -18,7 +19,7 @@ The individual ontology record's Generate action now enters the source-prefilled
 datamodel thread composer instead of its direct popup. A maintained-browser
 plan/model draft was reviewed and rediscovered from the record with two scripted
 replies. A final zero-provider bookmark/Back/Forward probe passed; [the evidence
-and fixture limits](RefactorLocalAcceptance.md#individual-record-ontology-generate-in-threads)
+and fixture limits](archive/RefactorLocalAcceptance-2026-09-30.md#individual-record-ontology-generate-in-threads)
 are recorded separately. Full OPA parity remains open; historical ontology
 review/edit/merge stays available as a transitional interaction.
 The final [WP30 Pipelines tab](Workpackage30.md) will supersede the browser Batch
@@ -39,7 +40,7 @@ Prerequisites: [Workpackage9](Workpackage9.md), [Workpackage11](Workpackage11.md
 These are full integration gates. Readable history/discovery proceeds from WP9a
 now; the minimum modelling conversation, correction and bundle review are delivered
 alongside WP11, without waiting for WP12 publishing or WP14 session optimization.
-Relevant findings: **R3, R8, R14** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R3, R8, R14** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 The [interface inventory](workpackage1/InterfaceInventory.md) records essential capabilities, temporary adapters, deliberate inbox changes and unused-interface evidence. Compatibility is a selected transition strategy, not a permanent requirement for every legacy interaction.
 
@@ -125,6 +126,6 @@ See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for 
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

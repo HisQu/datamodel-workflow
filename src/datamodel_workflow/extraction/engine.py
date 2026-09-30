@@ -22,8 +22,11 @@ from ..generation.context import (
     ValidationReport,
 )
 from ..generation.execution import RunBudget, run_stage
+from ..generation.limits import RunLimits
 from ..generation.pipelines import resolve_installed_pipeline
-from ..generation.prompts import render_messages
+from ..generation.prompts import (
+    expanded_stage_messages, render_messages, render_followup_messages, validate_followup_messages,
+)
 from ..generation.stages.modelling import (
     AssertionEvidence,
     AssertionRef,
@@ -70,9 +73,7 @@ class ExtractionResult:
 class _StageCall:
     selection: CompletionSelection
     messages: tuple[Message, ...]
-    feedback_limit: int
-    max_output_tokens: int
-    request_token_budget: int
+    run_limits: RunLimits
     temperature: float | None = None
 
 
@@ -155,11 +156,6 @@ def _instance_assertions(
     return tuple(assertions), tuple(issues)
 
 
-def _feedback(issues: tuple[AnnotationIssue, ...]) -> str:
-    detail = "\n".join(f"{issue.location}: {issue.code}: {issue.message}" for issue in issues)
-    return "Correct the draft extraction JSON without changing the frozen contract.\n" + detail
-
-
 def _precheck_proposal(
     proposal: ExtractionProposal,
     source: SourceDocument, modules: tuple[RdfInput, ...], max_triples: int,
@@ -191,6 +187,7 @@ async def run_extraction(
 ) -> ExtractionResult:
     """Spend one bounded stage on one source; return a draft and offline checks."""
     candidate, source = prepared.candidate, prepared.source
+    validate_followup_messages(candidate.prompt_set, feedback_limit=prepared.feedback_limit)
     verify_candidate(candidate)
     stage = resolve_installed_pipeline(candidate.prompt_set, "extraction")[0]
     ontology_context, frozen_constraints = _contract_context(candidate)
@@ -202,14 +199,12 @@ async def run_extraction(
         "proposal_schema": json.dumps(ExtractionProposal.model_json_schema(), ensure_ascii=False),
     }
     rendered = render_messages(candidate.prompt_set, stage.id, values)
+    limits = prepared.run_limits
     call = _StageCall(
         prepared.selection, tuple(Message(role=role, content=content) for role, content in rendered),
-        prepared.feedback_limit, prepared.max_output_tokens, prepared.request_token_budget,
+        limits,
     )
-    run_budget = RunBudget(
-        prepared.max_total_provider_calls, prepared.max_total_estimated_tokens,
-        prepared.deadline_seconds,
-    )
+    run_budget = RunBudget(limits)
     checker_report: ContractReport | None = None
 
     async def evaluate(raw: str) -> tuple[ExtractionProposal | None, ValidationReport]:
@@ -241,7 +236,13 @@ async def run_extraction(
         return proposal, ValidationReport(valid=not issues, issues=issues)
 
     execution = await run_stage(
-        call, evaluate=evaluate, feedback=_feedback, service=service,
+        call, evaluate=evaluate, feedback=lambda issues: tuple(
+            Message(role=role, content=content) for role, content in render_followup_messages(
+                expanded_stage_messages(candidate.prompt_set, stage.id, kind="feedback"), issues,
+            )
+        ), finish=tuple(Message(role=role, content=content) for role, content in render_followup_messages(
+            expanded_stage_messages(candidate.prompt_set, stage.id, kind="finish"),
+        )), service=service,
         credentials=credentials, run_budget=run_budget,
     )
     verify_candidate(candidate)

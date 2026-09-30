@@ -5,7 +5,7 @@ import { Thread } from "../../threads/types";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
-const base: Thread = { _id: "one", task: "annotation", branch: "main", status: "needs_input",
+const base: Thread = { current_attempt_id: null, lane: "interactive", owner_id: "owner", project_id: "rg", _id: "one", task: "annotation", branch: "main", status: "needs_input",
   revision: 1, documents: [], current_draft: null, created_at: "2026-09-25T00:00:00Z",
   updated_at: "2026-09-25T00:00:00Z" };
 

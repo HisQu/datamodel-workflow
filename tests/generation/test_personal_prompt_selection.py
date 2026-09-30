@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.generation.prompts import (
     PersonalPromptChoice,
     bundled_annotation_prompt,
 )
 from tests.support.annotation_runtime import configure_annotation_runtime
-import src.datamodel_workflow.runtime.generation as runtime
+import datamodel_workflow.runtime.generation as runtime
 
 
 @pytest.mark.asyncio

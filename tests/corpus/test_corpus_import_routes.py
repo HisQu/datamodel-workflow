@@ -6,25 +6,25 @@ from functools import partial
 import pytest
 from pymongo.errors import PyMongoError
 
-from src.datamodel_workflow.corpus.imports.config import (
+from datamodel_workflow.corpus.imports.config import (
     CorpusImportConfig,
     MongoConnection,
 )
-from src.datamodel_workflow.corpus.imports.inputs import (
+from datamodel_workflow.corpus.imports.inputs import (
     ImportLimits,
     ImportRecipe,
     parse_import_bytes,
 )
-from src.datamodel_workflow.corpus.imports.service import ImportService
-from src.datamodel_workflow.corpus.imports.mongo_source import (
+from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.corpus.imports.mongo_source import (
     MongoReadResult,
     MongoSourceDescriptor,
 )
-from src.datamodel_workflow.corpus.repository import CorpusRepository
-from src.datamodel_workflow.corpus.visibility import CorpusUnavailable
-from src.datamodel_workflow.projects.config import ProjectConfig
-from src.datamodel_workflow.projects.corpus_sources import installed_corpus_source
-from src.datamodel_workflow.routes import corpus_imports
+from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.corpus.visibility import CorpusUnavailable
+from datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from datamodel_workflow.routes import corpus_imports
 from tests.support.corpus import corpus_client
 
 pytest_plugins = ("tests.support.mongo",)
@@ -211,7 +211,10 @@ async def test_unavailable_activation_has_actionable_service_status(disposable_m
         response = await client.post("/api/corpus/imports/staged/activate", headers=EDITOR,
                                      json={"expected_preview_sha256": "a" * 64})
         assert response.status_code == 503
-        assert "replica set" in response.json()["detail"]
+        assert response.json()["detail"] == {
+            "code": "source_unavailable",
+            "message": "Source temporarily unavailable; retry the same operation.",
+        }
 
 
 @pytest.mark.integration
@@ -251,7 +254,8 @@ async def test_records_route_accepts_long_cursor_and_maps_stale_to_conflict(disp
         )
         stale = await client.get("/api/corpus/records", params={"limit": 1, "after": cursor})
         assert stale.status_code == 409
-        assert "stale" in stale.json()["detail"]["message"]
+        assert stale.json()["detail"]["code"] == "source_conflict"
+        assert stale.json()["detail"]["message"] == "The source changed; refresh and retry."
 
 
 @pytest.mark.integration

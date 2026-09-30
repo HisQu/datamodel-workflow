@@ -6,8 +6,8 @@ import socket
 
 import pytest
 
-from src.datamodel_workflow.datamodel_snapshots import http_rdf
-from src.datamodel_workflow.datamodel_snapshots.linked_data import LinkedDataPolicy
+from datamodel_workflow.datamodel_snapshots import http_rdf
+from datamodel_workflow.datamodel_snapshots.linked_data import LinkedDataPolicy
 
 
 def test_private_or_mixed_dns_results_rejected(monkeypatch: pytest.MonkeyPatch) -> None:

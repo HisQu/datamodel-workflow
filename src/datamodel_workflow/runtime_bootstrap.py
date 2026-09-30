@@ -51,7 +51,7 @@ def install_global_log_redaction() -> None:
 
     original_factory = logging.getLogRecordFactory()
 
-    def _redacting_factory(*args, **kwargs):
+    def _redacting_factory(*args: object, **kwargs: object) -> logging.LogRecord:
         record = original_factory(*args, **kwargs)
         if isinstance(record.msg, str):
             record.msg = redact_sensitive_text(record.msg)

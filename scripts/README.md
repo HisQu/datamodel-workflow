@@ -14,6 +14,7 @@ modules rather than maintaining separate implementations of their rules.
 | Check model inputs or replay supplied extraction output | `check_datamodel.py`, `preview_extraction.py` |
 | Evaluate context and reference examples | `benchmark_context.py`, `inspect_core_context.py`, `evaluation_baseline.py`, `evaluate_generation.py` |
 | Reproduce CI setup and offline tests | `test_dependencies.py`, `run_tests.py` |
+| Generate or check concrete frontend thread contracts | `generate_thread_api.py` (`--check` fails on drift) |
 | Maintain existing data or run existing batches | `backfill_annotation_spans.py`, `run_e2e_batch.py` |
 
 The local setup commands retain their existing names and private state locations
@@ -26,7 +27,7 @@ credentials, caches and copied corpus data belong under ignored `.local/`, not
 beside the commands. Synthetic evaluation checks establish reproducibility and
 mechanics; approved historical examples are maintained separately.
 
-The [research trial walkthrough](../docs/RefactorLocalAcceptance.md#repeatable-research-loop-without-api-charges)
+The [research trial walkthrough](../docs/archive/RefactorLocalAcceptance-2026-09-30.md#repeatable-research-loop-without-api-charges)
 is the single setup and acceptance guide. The `research_trial` package groups
 its launcher, local Git adapter and scripted provider; application rules stay
 in their existing modules. Trial state and credentials remain in ignored
@@ -35,3 +36,12 @@ in their existing modules. Trial state and credentials remain in ignored
 `verify_wp3_local.py` performs read-only model and stage catalogue, Core, and
 frontend checks on the fixed local instance. It does not run generation. Use
 the research trial for the thread generation, review, and acceptance journey.
+
+`generate_thread_api.py` mounts the existing thread, batch, and publishing route
+factories with dependencies that fail if invoked. It does not start the app or
+read application credentials. Run it with the backend Python environment and
+Node.js 22; npm executes pinned `openapi-typescript@7.13.0` and
+`typescript@5.9.3` in its isolated tool cache, preserving the CRA dependency
+contract. CI checks the committed `frontend/src/threads/api.generated.ts` against
+the mounted FastAPI schema. Historical audit bodies still have display types
+until their backend response schemas become concrete.

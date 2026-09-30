@@ -5,8 +5,11 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import Any, cast
 
-from src.datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.content_hash import utf8_sha256
+
+JsonObject = dict[str, Any]
 
 
 CQ_MERGE_STEPS = (
@@ -22,7 +25,7 @@ MERGED_QUESTION = "Which petitioners are named in the two separate records?"
 RETAINED_ID = "q_keep"
 
 
-def _embedded_json(content: str, marker: str) -> object:
+def _embedded_json(content: str, marker: str) -> Any:
     _, found, after = content.partition(marker)
     if not found:
         raise ValueError(f"Multi-CQ fixture omitted {marker}")
@@ -33,9 +36,11 @@ def _embedded_json(content: str, marker: str) -> object:
 def _exact_sources(content: str) -> None:
     marker = ("Sources:" if "Sources:" in content else
               "Exact selected source revisions and segment offsets:")
-    sources = _embedded_json(content, marker)
-    if not isinstance(sources, list) or len(sources) != 2:
+    decoded = _embedded_json(content, marker)
+    if (not isinstance(decoded, list) or len(decoded) != 2
+            or not all(isinstance(source, dict) for source in decoded)):
         raise ValueError("Multi-CQ fixture needs Alice and Bob exact sources")
+    sources = cast(list[JsonObject], decoded)
     for source, document_id, text in zip(
         sources, ("99993101", "99993102"), ("Alice petitioned.", "Bob petitioned."),
     ):
@@ -48,7 +53,7 @@ def _exact_sources(content: str) -> None:
             raise ValueError("Multi-CQ selected source revision changed")
 
 
-def _selected_questions(content: str) -> list[dict]:
+def _selected_questions(content: str) -> list[JsonObject]:
     proposal = _embedded_json(content, "Selected CQ decision:")
     questions = proposal.get("questions") if isinstance(proposal, dict) else None
     if (not isinstance(questions, list) or len(questions) != 2
@@ -62,7 +67,7 @@ def _selected_questions(content: str) -> list[dict]:
     return questions
 
 
-def cq_merge_reply(request: dict, index: int, fixtures: Path) -> tuple[dict, str]:
+def cq_merge_reply(request: JsonObject, index: int, fixtures: Path) -> tuple[JsonObject, str]:
     """Return one validated completion; the provider owns cursor and HTTP transport."""
     if request.get("tools"):
         raise ValueError("Multi-CQ fixture does not use provider tools")
@@ -71,6 +76,7 @@ def cq_merge_reply(request: dict, index: int, fixtures: Path) -> tuple[dict, str
     if marker not in content:
         raise ValueError("Multi-CQ fixture stage marker or order changed")
     _exact_sources(content)
+    reply: JsonObject
     if index == 0:
         if "Translate the research intent into proposed plain-language competency questions" not in content:
             raise ValueError("Multi-CQ base omitted its CQ instruction")

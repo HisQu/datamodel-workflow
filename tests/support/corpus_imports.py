@@ -5,19 +5,19 @@ from __future__ import annotations
 import json
 from datetime import UTC, datetime
 
-from src.datamodel_workflow.corpus.imports.config import CorpusImportConfig, MongoConnection
-from src.datamodel_workflow.corpus.imports.inputs import (
+from datamodel_workflow.corpus.imports.config import CorpusImportConfig, MongoConnection
+from datamodel_workflow.corpus.imports.inputs import (
     ImportLimits,
     ImportRecipe,
     ParsedImport,
     parse_import_bytes,
 )
-from src.datamodel_workflow.corpus.imports.mongo_source import MongoReadResult, MongoSourceDescriptor
-from src.datamodel_workflow.corpus.imports.scan import ScanService
-from src.datamodel_workflow.corpus.imports.service import ImportService
-from src.datamodel_workflow.corpus.models import CorpusScope
-from src.datamodel_workflow.projects.config import ProjectConfig
-from src.datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from datamodel_workflow.corpus.imports.mongo_source import MongoReadResult, MongoSourceDescriptor
+from datamodel_workflow.corpus.imports.scan import ScanService
+from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.corpus.models import CorpusScope
+from datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.projects.corpus_sources import installed_corpus_source
 
 
 async def installed_scan_fixture(database):

@@ -27,7 +27,7 @@ test("extraction binds the pinned candidate and review to exact thread revisions
   const post = jest.fn().mockResolvedValue({ thread: { _id: "t1" }, authority: "draft", release_authorized: false });
   const api = createThreadApi({ get, post, put: jest.fn() } as unknown as ApiClient);
   const request = { expected_revision: 4, document_id: "RG-2", intent_item_id: "message-1",
-    candidate_sha256: "a".repeat(64), selection: { provider: "test", model: "model", connection_id: "installation" } };
+    candidate_sha256: "a".repeat(64), selection: { provider: "test" as const, model: "model", connection_id: "installation" } };
   await api.extractionCandidate();
   await api.extract("t1", request);
   await api.reviewExtraction("t1", { expected_revision: 5, draft_item_id: "draft-1", draft_revision: 1,
@@ -48,7 +48,7 @@ test("saved modelling draft identity travels through create, candidate, extracti
     intent: "Extract source-backed facts", model_draft });
   await api.extractionCandidate(model_draft);
   await api.extract("extract-1", { expected_revision: 1, document_id: "RG-1", intent_item_id: "intent-1",
-    candidate_sha256: "a".repeat(64), selection: { provider: "test", model: "model", connection_id: "installation" }, model_draft });
+    candidate_sha256: "a".repeat(64), selection: { provider: "test" as const, model: "model", connection_id: "installation" }, model_draft });
   await api.registerExtractionPilot("extract-1", { expected_revision: 2, pilot_id: "pilot-1",
     candidate_sha256: "a".repeat(64), model_draft });
   expect(post.mock.calls.map(call => call[1].model_draft)).toEqual([model_draft, model_draft, model_draft]);
@@ -108,7 +108,7 @@ test("batch API uses scoped start and reload endpoints", async () => {
   const api = createThreadApi({ get, post, put: jest.fn() } as unknown as ApiClient);
   const body = { batch_id: "batch_1", branch: "review", task: "annotation" as const,
     document_ids: ["RG 1", "RG 2"], intent: "Find persons",
-    selection: { provider: "test", model: "test", connection_id: "installation" } };
+    selection: { provider: "test" as const, model: "test", connection_id: "installation" } };
   await api.startBatch(body);
   await api.batches("review");
   await api.batch("batch_1");
@@ -146,7 +146,7 @@ test("continuation and publication use explicit revisions and acknowledgement", 
 test("model generation binds the saved correction, selected sources and previous draft", async () => {
   const post = jest.fn().mockResolvedValue({ _id: "thread-1" });
   const api = createThreadApi({ post, get: jest.fn(), put: jest.fn() } as unknown as ApiClient);
-  const body = { expected_revision: 7, selection: { provider: "test", model: "test", connection_id: "installation" },
+  const body = { expected_revision: 7, selection: { provider: "test" as const, model: "test", connection_id: "installation" },
     document_ids: ["RG-1", "RG-2"], intent_item_id: "correction-1", prior_draft_item_id: "draft-1" };
   await api.generateModel("thread-1", body);
   expect(post).toHaveBeenCalledWith("/api/threads/thread-1/model", body);

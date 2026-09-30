@@ -1,5 +1,5 @@
 import { insertRecipeStage, recipeExplicitExampleMax, recipeMessagesUseMarker, removeRecipeMarker,
-  rewriteRecipeMarker, RecipeSet, RecipeStageType, upgradeModellingRecipe } from "./recipes";
+  rewriteRecipeMarker, RecipeSet, RecipeStageType } from "./recipes";
 
 const types: RecipeStageType[] = [
   { type: "annotation", output: "annotations", inputs: [], tools: [] },
@@ -8,33 +8,14 @@ const types: RecipeStageType[] = [
   { type: "model", output: "model", inputs: [{ name: "plan", accepts: "plan", required: true }], tools: [] },
 ];
 
-const legacy: RecipeSet = { schema_version: 1, id: "historian", stages: [
+const baseRecipe: RecipeSet = { schema_version: 2, id: "historian", stages: [
   { id: "plan", parser: "plan", validator: "plan", messages: [{ role: "user", template: "Questions {intent}" }] },
-  { id: "model", parser: "model", validator: "model", depends_on: ["plan"],
-    messages: [{ role: "user", template: "Design {stage.plan.output}" }] },
+  { id: "model", parser: "model", validator: "model", inputs: { plan: "plan" },
+    messages: [{ role: "user", template: "Design {input.plan}" }] },
 ] };
 
-test("a v1 preset upgrades to exact typed producer inputs without changing its source text", () => {
-  const upgraded = upgradeModellingRecipe(legacy, types);
-  expect(upgraded.schema_version).toBe(2);
-  expect(upgraded.stages[0].messages[0].template).toBe("Questions {intent}");
-  expect(upgraded.stages[1].inputs).toEqual({ plan: "plan" });
-  expect(upgraded.stages[1].depends_on).toBeUndefined();
-  expect(upgraded.stages[1].messages[0].template).toBe("Design {input.plan}");
-  expect(legacy.stages[1].messages[0].template).toBe("Design {stage.plan.output}");
-});
-
-test("migration rejects two producer bindings that would collapse into one typed port", () => {
-  const ambiguous: RecipeSet = { ...legacy, stages: [legacy.stages[0],
-    { ...legacy.stages[0], id: "plan_2" },
-    { ...legacy.stages[1], depends_on: ["plan", "plan_2"],
-      messages: [{ role: "user", template: "{stage.plan.output} and {stage.plan_2.output}" }] },
-  ] };
-  expect(() => upgradeModellingRecipe(ambiguous, types)).toThrow("recipeCompositionAmbiguous");
-});
-
 test("inserting a configured step keeps its prompt and tools, and rejects missing inputs", () => {
-  const base = upgradeModellingRecipe(legacy, types);
+  const base = baseRecipe;
   const source = { ...base.stages[1], tools: ["term_details"] };
   const added = insertRecipeStage(base, source, types[3], types);
   expect(added.stages[2].tools).toEqual(["term_details"]);
@@ -47,7 +28,7 @@ test("inserting a configured step keeps its prompt and tools, and rejects missin
 });
 
 test("adding a CQ step before the plan binds its exact output for the next plan", () => {
-  const base = upgradeModellingRecipe(legacy, types);
+  const base = baseRecipe;
   const source = { id: "cq", parser: "cq" as const, validator: "cq" as const, inputs: {},
     messages: [{ role: "user" as const, template: "{intent} {sources} {guidelines} {datamodel.relevant} {interpretation_policy} {proposal_schema}" }] };
   const added = insertRecipeStage(base, source, types[1], types);

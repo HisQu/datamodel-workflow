@@ -2,11 +2,12 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: the versioned prompt renderer and annotation stage run through the
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): the versioned prompt renderer and annotation stage run through the
 current thread worker. Schema-v2 recipes now support named one-level text
 blocks, exact published material references, and ordered editable role
-messages in the same renderer. Complete legacy NER consumer replacement and
-historian approval remain open.
+messages in the same renderer. This records renderer implementation evidence;
+current acceptance status is maintained in the completion plan.
 Owner: DMW generation owner.
 Original plan mapping: **WP5**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -15,7 +16,7 @@ One small engine renders, calls, parses and validates an annotation stage. Previ
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage3](Workpackage3.md), [Workpackage4](Workpackage4.md), [Workpackage6](Workpackage6.md), [Workpackage7](Workpackage7.md).
-Relevant findings: **R7, R9, R14** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R7, R9, R14** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 - [6.1 One recipe](refactor_plan.md#61-one-recipe)
 - [6.2 Stages](refactor_plan.md#62-stages)
@@ -74,7 +75,7 @@ generation engines for one user action. The first implementation executed one
 `annotate` stage; the current thread path also validates supported v2 stage
 bindings, tools, blocks and exact materials before provider calls. Personal
 prompt GET/PUT and exact-commit selection now have a frontend recipe editor.
-The remaining consumer cutover is tracked in [D6](RefactorCompletionPlan.md#d6--complete-generalisation-and-legacy-cutover).
+The remaining consumer cutover is tracked in [D6](archive/RefactorCompletionEvidence-2026-09-29.md#d6--complete-generalisation-and-legacy-cutover).
 
 ## Decisions and external dependencies
 
@@ -89,8 +90,9 @@ freezes rendered messages; current grants are checked again before provider
 calls and source tools. Accepted examples use the existing acceptance slot and
 annotation validator. A selected example is evidence for a prompt, never an
 instruction, release decision or replacement for span/label checking. See
-[WP29](Workpackage29.md) for the scoped search and replacement work still open.
-See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for current code, owners and required proof.
+[WP29](Workpackage29.md) for the NER/OPA capability contract. Current implementation
+status and remaining acceptance gates are in the [completion plan](RefactorCompletionPlan.md).
+See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for owners and required proof.
 
 ## Design requirements for this package
 
@@ -99,6 +101,6 @@ See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for 
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

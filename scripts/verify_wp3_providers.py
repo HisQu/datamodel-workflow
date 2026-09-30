@@ -15,7 +15,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from typing import Any
+from typing import Any, Mapping, Protocol
 
 from dotenv import dotenv_values
 
@@ -23,10 +23,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from datamodel_workflow.generation.credentials import installation_credentials  # noqa: E402
-from gta.capabilities import list_registered_model_capabilities  # noqa: E402
+from gta.capabilities import ProviderType, list_registered_model_capabilities  # noqa: E402
 from gta.completion import (  # noqa: E402
     AuthenticationError, CompletionRequest, CompletionResponse, CompletionService,
-    ContextTooLongError, InvalidRequestError, Message, ProviderCleanupError,
+    CompletionAdapter, Credentials, ContextTooLongError, InvalidRequestError, Message, ProviderCleanupError,
     ProviderRequestTimeoutError, RateLimitedError, RetryPolicy, ToolCall,
     ToolDefinition, UnavailableError,
 )
@@ -34,7 +34,11 @@ from gta.completion.providers import (  # noqa: E402
     AnthropicAdapter, GeminiAdapter, KISSKIAdapter, OpenAIAdapter,
 )
 
-PROVIDERS = {
+class AdapterFactory(Protocol):
+    def __call__(self, *, native_tools: bool) -> CompletionAdapter: ...
+
+
+PROVIDERS: dict[ProviderType, AdapterFactory] = {
     "openai": OpenAIAdapter,
     "google": GeminiAdapter,
     "anthropic": AnthropicAdapter,
@@ -55,7 +59,7 @@ TEXT_MAX_OUTPUT_TOKENS = 128
 TOOL_MAX_OUTPUT_TOKENS = 512
 
 
-def parse_model(value: str) -> tuple[str, str]:
+def parse_model(value: str) -> tuple[ProviderType, str]:
     provider, separator, model = value.partition("=")
     if not separator or provider not in PROVIDERS or not model or model != model.strip():
         raise argparse.ArgumentTypeError("Use --model provider=exactRawId with a supported provider.")
@@ -101,7 +105,7 @@ def usage_record(response: CompletionResponse) -> dict[str, int | None]:
     return response.usage.model_dump()
 
 
-async def check_model(provider: str, model: str, credentials: Any, *, tools: bool) -> dict[str, Any]:
+async def check_model(provider: ProviderType, model: str, credentials: Credentials, *, tools: bool) -> dict[str, Any]:
     adapter = PROVIDERS[provider](native_tools=tools and provider != "kisski")
     policy = RetryPolicy(max_attempts=1, timeout_seconds=DEADLINE_SECONDS)
     async with CompletionService(adapter, policy=policy) as service:
@@ -114,8 +118,9 @@ async def check_model(provider: str, model: str, credentials: Any, *, tools: boo
             text_response = await service.complete(text_request, credentials)
             if (text_response.message.content or "").strip() != "WP3_OK":
                 raise ValueError("Unexpected text answer.")
-            record = {"provider": provider, "model": model, "mode": "text",
-                      "status": "passed", "usage": {"text": usage_record(text_response)}}
+            usage = {"text": usage_record(text_response)}
+            record: dict[str, Any] = {"provider": provider, "model": model, "mode": "text",
+                                     "status": "passed", "usage": usage}
             if not tools:
                 return record
             messages = (Message(role="user", content=TOOL_PROMPT),)
@@ -135,13 +140,13 @@ async def check_model(provider: str, model: str, credentials: Any, *, tools: boo
             if second.message.tool_calls or (second.message.content or "").strip() != "5":
                 raise ValueError("Tool result was not acknowledged.")
             record["mode"] = "text_and_emulated_tools" if provider == "kisski" else "text_and_native_tools"
-            record["usage"]["tool_request"] = usage_record(first)
-            record["usage"]["tool_result"] = usage_record(second)
+            usage["tool_request"] = usage_record(first)
+            usage["tool_result"] = usage_record(second)
             record["toy_result"] = 5
             return record
 
 
-async def list_models(credentials: dict[str, Any]) -> list[dict[str, Any]]:
+async def list_models(credentials: Mapping[ProviderType, Credentials]) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for provider in PROVIDERS:
         if provider not in credentials:
@@ -211,7 +216,7 @@ def write_report(records: list[dict[str, Any]], *, selected: bool) -> Path:
     return path
 
 
-async def run(env_file: Path, models: list[tuple[str, str]], *, tools: bool) -> int:
+async def run(env_file: Path, models: list[tuple[ProviderType, str]], *, tools: bool) -> int:
     if not env_file.is_absolute() or not env_file.is_file():
         raise ValueError("--env-file must name an existing absolute file.")
     parsed = dotenv_values(env_file, interpolate=False)

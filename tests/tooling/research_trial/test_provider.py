@@ -13,9 +13,9 @@ import pytest
 from scripts.research_trial import (catalogue_fixture, cq_merge_fixture,
                                     model_example_fixture, ontology_record_fixture)
 from scripts.research_trial import provider as research_trial_provider
-from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.runtime.inputs import source_document
-from src.datamodel_workflow.text_references import document_reference
+from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.runtime.inputs import source_document
+from datamodel_workflow.text_references import document_reference
 
 
 def fixture_sources() -> list[dict]:

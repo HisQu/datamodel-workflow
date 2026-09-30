@@ -8,12 +8,15 @@ from typing import Any
 import pytest
 from gta.completion.errors import RateLimitedError
 
-from src.datamodel_workflow.connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
-from src.datamodel_workflow.connections.usage import UsageLimitExceeded
-from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from src.datamodel_workflow.runners.dispatch import RemoteOutcomeUnknown, RunnerNotReady
-from src.datamodel_workflow.threads.config import WorkerPolicy
-from src.datamodel_workflow.threads.worker import ExecutionContext, ThreadWorker
+from datamodel_workflow.connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
+from datamodel_workflow.connections.usage import UsageLimitExceeded
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+from datamodel_workflow.runners.dispatch import RemoteOutcomeUnknown, RunnerNotReady
+from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.queue import queued_work, now_utc
+from datamodel_workflow.threads.records import CheckpointHead, ThreadRecord
+from tests.support.threads import thread_record
+from datamodel_workflow.threads.worker import ExecutionContext, ThreadWorker
 
 
 class Repository:
@@ -21,15 +24,11 @@ class Repository:
         self.status = "running"
         self.fail_reads = False
 
-    async def get(self, thread_id: str, scope: object) -> dict[str, Any]:
+    async def get(self, thread_id: str, scope: object) -> ThreadRecord:
         assert thread_id == "t1"
         if self.fail_reads:
             raise RuntimeError("storage unavailable")
-        return {
-            "status": self.status,
-            "current_attempt_id": "a1",
-            "work": {"token": "claim-1"},
-        }
+        return _claim().model_copy(update={"status": self.status})
 
 
 class Queue:
@@ -41,30 +40,32 @@ class Queue:
         assert (thread_id, attempt_id) == ("t1", "a1")
         return ()
 
-    async def finish(self, claimed: dict[str, Any], content: dict[str, Any], *, valid: bool) -> bool:
+    async def finish(self, claimed: ThreadRecord, content: dict[str, Any], *, valid: bool) -> bool:
         self.outcomes.append("finish")
         return True
 
-    async def fail(self, claimed: dict[str, Any], reason: str) -> bool:
+    async def fail(self, claimed: ThreadRecord, reason: str) -> bool:
         self.outcomes.append("fail:" + reason)
         return True
 
-    async def needs_input(self, claimed: dict[str, Any], reason: str) -> bool:
+    async def needs_input(self, claimed: ThreadRecord, reason: str) -> bool:
         self.outcomes.append("needs_input:" + reason)
         return True
 
-    async def defer(self, claimed: dict[str, Any], *, policy: WorkerPolicy,
+    async def defer(self, claimed: ThreadRecord, *, policy: WorkerPolicy,
                     retry_after: float | None) -> bool:
         self.outcomes.append("defer")
         return True
 
 
-def _claim(kind: str | None = None) -> dict[str, Any]:
+def _claim(kind: str | None = None) -> ThreadRecord:
     prepared: dict[str, str] = {"kind": kind} if kind else {}
-    return {
-        "_id": "t1", "project_id": "rg", "owner_id": "operator",
-        "current_attempt_id": "a1", "work": {"token": "claim-1", "prepared": prepared},
-    }
+    work = queued_work(prepared, WorkerPolicy(), now_utc())
+    work["token"] = "claim-1"
+    return thread_record(
+        thread_id="t1", project_id="rg", owner_id="operator", status="running",
+        current_attempt_id="a1", work=work,
+    )
 
 
 @pytest.mark.asyncio
@@ -191,6 +192,60 @@ async def test_lost_claim_monitor_stops_pending_execution() -> None:
     )
     await asyncio.wait_for(worker._execute(_claim("datamodel")), 1)
     assert queue.outcomes == ["fail:claim_monitor_failed"]
+
+
+@pytest.mark.asyncio
+async def test_shutdown_cancellation_preserves_reason_and_never_requeues() -> None:
+    queue = Queue()
+    started = asyncio.Event()
+    stopped = asyncio.Event()
+
+    async def execute(
+        payload: dict[str, Any], context: ExecutionContext,
+    ) -> tuple[dict[str, Any], bool]:
+        started.set()
+        try:
+            await asyncio.Event().wait()
+        finally:
+            stopped.set()
+        return {}, True
+
+    worker = ThreadWorker(queue, execute, policy=WorkerPolicy(poll_seconds=0.01))
+    task = asyncio.create_task(worker._execute(_claim("datamodel")))
+    await asyncio.wait_for(started.wait(), 1)
+    task.cancel("deployment shutdown")
+    with pytest.raises(asyncio.CancelledError, match="deployment shutdown"):
+        await task
+    assert stopped.is_set()
+    assert queue.outcomes == ["fail:worker_interrupted"]
+
+
+@pytest.mark.asyncio
+async def test_corrupted_saved_progress_fails_before_provider_dispatch(monkeypatch) -> None:
+    queue = Queue()
+    claimed = _claim("datamodel")
+    claimed = claimed.model_copy(update={"work": claimed.require_work().model_copy(update={
+        "checkpoint_head": CheckpointHead(
+            item_id="saved-stage", checkpoint_sha256="a" * 64, ordinal=0,
+        ),
+    })})
+    calls = 0
+
+    async def corrupt_checkpoints(*args: object) -> tuple[()]:
+        raise RuntimeError("saved chain identity differs")
+
+    async def execute(
+        payload: dict[str, Any], context: ExecutionContext,
+    ) -> tuple[dict[str, Any], bool]:
+        nonlocal calls
+        calls += 1
+        return {}, True
+
+    monkeypatch.setattr(queue, "checkpoints", corrupt_checkpoints)
+    worker = ThreadWorker(queue, execute, policy=WorkerPolicy())
+    await worker._execute(claimed)
+    assert calls == 0
+    assert queue.outcomes == ["fail:checkpoint_invalid"]
 
 
 @pytest.mark.asyncio

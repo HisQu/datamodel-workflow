@@ -141,6 +141,6 @@ contracts. WP27 upload and
 the first read-only API/database connector are equally urgent consumers of one
 import/revision service. WP28 mapping uses the same pipeline and review machinery.
 
-[Local review steps](../RefactorLocalAcceptance.md) /
+[Local review steps](../archive/RefactorLocalAcceptance-2026-09-30.md) /
 [Cleanup inventory](Implementation.md) /
 [Architecture ownership](../ArchitectureAlignment.md)

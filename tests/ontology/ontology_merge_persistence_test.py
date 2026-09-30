@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-import src.datamodel_workflow.routes.ontology as ontology_routes
+import datamodel_workflow.routes.ontology_review as ontology_routes
 
 
 @pytest.mark.asyncio

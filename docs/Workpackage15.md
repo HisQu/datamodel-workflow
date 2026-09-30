@@ -2,13 +2,15 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: browser batch caller migration implemented 2026-09-25; its obsolete scheduler, three endpoints and tests are removed. Individual annotation Generate now uses the existing thread composer with bounded browser proof; the direct NER generation/progress UI and endpoint pair are retired. Historical copy/review, the synchronous ontology/annotation E2E CLI and OPA generation remain. Full engine deletion/cutover is pending their migration. See [implementation and caller inventory](workpackage15/Implementation.md).
-Individual ontology record Generate also enters the source-prefilled datamodel
-composer; its direct popup, poller, generation routes and old workflow SSE/ACK
-transport are removed. [Bounded browser and bookmark proof](RefactorLocalAcceptance.md#individual-record-ontology-generate-in-threads)
-covered a reviewed plan/model draft, record reload and Back/Forward behavior.
-Historical ontology review/edit/merge and CLI diagnostics stay; full engine
-retirement and integrated release acceptance remain open.
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation evidence (2026-09-25): the batch caller moved to the
+shared thread panel, and the direct NER generation/progress UI and endpoint pair
+were retired. The later [individual-record ontology browser proof](archive/RefactorLocalAcceptance-2026-09-30.md#individual-record-ontology-generate-in-threads)
+covered draft rediscovery and Back/Forward navigation. Historical display, copy,
+review and merge remain compatibility concerns for their identified callers; the
+[deletion inventory](workpackage1/DeletionInventory.md) defines owners and
+retirement conditions.
+
 Owner: DMW maintainers for backend cleanup/deployment; Patrick independently owns frontend migration; Johannes and the historians approve the delivered result.
 Original plan mapping: **WP10; section 11 cleanup**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -19,7 +21,7 @@ Inbox changes may deliberately break legacy user-space and APIs. The backend sup
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage6](Workpackage6.md), [Workpackage7](Workpackage7.md), [Workpackage8](Workpackage8.md), [Workpackage9](Workpackage9.md), [Workpackage10](Workpackage10.md), [Workpackage11](Workpackage11.md), [Workpackage12](Workpackage12.md), [Workpackage13](Workpackage13.md), [Workpackage14](Workpackage14.md).
-Relevant findings: **R1, R3, R14** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R1, R3, R14** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 Use the [interface inventory](workpackage1/InterfaceInventory.md) for capability dispositions and the transition or retirement condition of each affected consumer; it is not a blanket compatibility promise.
 
@@ -94,6 +96,6 @@ See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for 
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

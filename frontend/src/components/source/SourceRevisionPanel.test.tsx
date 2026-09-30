@@ -35,14 +35,18 @@ beforeEach(() => {
 });
 
 test("standalone Sources can show source text initially while the Regest default stays collapsed", async () => {
-  const standalone = render(<SourceRevisionPanel documentId="a/b" initiallyOpen showDerivatives />);
-  await screen.findByLabelText("sourceRevisions.section 1");
-  expect(standalone.container.querySelector(".source-revisions > details")).toHaveAttribute("open");
+  const utils = render(<SourceRevisionPanel documentId="a/b" initiallyOpen showDerivatives />);
+  expect(await screen.findByLabelText("sourceRevisions.section 1")).toBeInTheDocument();
   expect(screen.getByText("sourceDerivatives.title")).toBeInTheDocument();
-  standalone.unmount();
-  const regest = render(<SourceRevisionPanel documentId="a/b" />);
+  // The requested initially-open state is a native <details> disclosure contract.
+  // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- Select the native disclosure element to verify its open attribute.
+  expect(utils.container.querySelector(".source-revisions > details")).toHaveAttribute("open");
+  utils.unmount();
+  render(<SourceRevisionPanel documentId="a/b" />);
   await screen.findByText(/sourceRevisions.title/);
-  expect(regest.container.querySelector(".source-revisions > details")).not.toHaveAttribute("open");
+  // The default Regest section's native <details> disclosure must start collapsed.
+  // eslint-disable-next-line testing-library/no-node-access -- Inspect the native disclosure state because it has no role distinguishing the two sections.
+  expect(screen.getByText(/sourceRevisions.title/).closest("details")).not.toHaveAttribute("open");
   expect(screen.queryByText("sourceDerivatives.title")).not.toBeInTheDocument();
 });
 
@@ -194,8 +198,8 @@ test("a late response for a previous document does not replace the new document"
     if (url.includes("document_id=next")) return view("r3", ["New document"], { current: "r3" });
     throw new Error(url);
   });
-  const rendered = render(<SourceRevisionPanel key="a/b" documentId="a/b" />);
-  rendered.rerender(<SourceRevisionPanel key="next" documentId="next" />);
+  const utils = render(<SourceRevisionPanel key="a/b" documentId="a/b" />);
+  utils.rerender(<SourceRevisionPanel key="next" documentId="next" />);
   await waitFor(() => expect((screen.getByLabelText("sourceRevisions.section 1") as HTMLTextAreaElement).value).toBe("New document"));
   finishOld(view("r1", ["Old document"]));
   expect(screen.getByText("sourceRevisions.currentShort")).toBeInTheDocument();
@@ -210,12 +214,12 @@ test("late preview from another document cannot show a diff or clear new state",
     if (url.includes("/api/corpus/preview")) return new Promise(resolve => { finishPreview = resolve; });
     throw new Error(url);
   });
-  const rendered = render(<SourceRevisionPanel documentId="a/b" />);
+  const utils = render(<SourceRevisionPanel documentId="a/b" />);
   fireEvent.click(await screen.findByText(/sourceRevisions.title/));
   fireEvent.change(await screen.findByLabelText("sourceRevisions.section 1"), { target: { value: "Peter" } });
   fireEvent.change(screen.getByLabelText("sourceRevisions.reason"), { target: { value: "OCR" } });
   fireEvent.click(screen.getByText("sourceRevisions.preview"));
-  rendered.rerender(<SourceRevisionPanel documentId="next" />);
+  utils.rerender(<SourceRevisionPanel documentId="next" />);
   await waitFor(() => expect((screen.getByLabelText("sourceRevisions.section 1") as HTMLTextAreaElement).value).toBe("New document"));
   finishPreview({ diff: "old diff", current: ref("r1") });
   expect(screen.queryByText("old diff")).not.toBeInTheDocument();
@@ -233,14 +237,14 @@ test("late save from another document cannot show success or replace its text", 
     if (url.includes("/api/corpus/revisions")) return new Promise(resolve => { finishSave = resolve; });
     throw new Error(url);
   });
-  const rendered = render(<SourceRevisionPanel documentId="a/b" />);
+  const utils = render(<SourceRevisionPanel documentId="a/b" />);
   fireEvent.click(await screen.findByText(/sourceRevisions.title/));
   fireEvent.change(await screen.findByLabelText("sourceRevisions.section 1"), { target: { value: "Peter" } });
   fireEvent.change(screen.getByLabelText("sourceRevisions.reason"), { target: { value: "OCR" } });
   fireEvent.click(screen.getByText("sourceRevisions.preview"));
   await screen.findByText("old diff");
   fireEvent.click(screen.getByText("sourceRevisions.save"));
-  rendered.rerender(<SourceRevisionPanel documentId="next" />);
+  utils.rerender(<SourceRevisionPanel documentId="next" />);
   await waitFor(() => expect((screen.getByLabelText("sourceRevisions.section 1") as HTMLTextAreaElement).value).toBe("New document"));
   finishSave(view("r2", ["Peter"]));
   expect(screen.queryByText("sourceRevisions.saved")).not.toBeInTheDocument();

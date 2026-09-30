@@ -8,15 +8,15 @@ from gta.completion import CompletionService, MockAdapter
 from rdflib import Graph
 from rdflib.namespace import DCTERMS, PROV, RDF
 
-from src.datamodel_workflow.generation.context import CompletionSelection
-from src.datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
-from src.datamodel_workflow.generation.prompts import bundled_artifact_stages_prompt
-from src.datamodel_workflow.runtime.generation import WorkflowExecutor
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.prepared import make_attempt, prepared_payload, prepared_run
-from src.datamodel_workflow.threads.queue import queued_work, now_utc
-from src.datamodel_workflow.threads.repository import ThreadConflict
-from src.datamodel_workflow.threads.worker import ExecutionContext
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
+from datamodel_workflow.generation.prompts import bundled_artifact_stages_prompt
+from datamodel_workflow.runtime.generation import WorkflowExecutor
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.prepared import make_attempt, prepared_payload, prepared_run
+from datamodel_workflow.threads.queue import queued_work, now_utc
+from datamodel_workflow.threads.repository import ThreadConflict
+from datamodel_workflow.threads.worker import ExecutionContext
 from tests.support.modelling import SOURCE, artifact_response, modelling_inputs
 from tests.support.modelling_actions import (
     completion_response, run_model_worker, start_model_thread,
@@ -222,8 +222,8 @@ async def test_pending_checkpoint_reservation_survives_worker_restart(
     async def crash_after_reservation(selected_thread_id, scope):
         nonlocal interrupted
         stored = await service.repository.get(selected_thread_id, scope)
-        if (not interrupted and stored.get("pending_item")
-                and stored["pending_item"]["type"] == "stage_checkpoint"):
+        if (not interrupted and stored.pending_item
+                and stored.pending_item.type == "stage_checkpoint"):
             interrupted = True
             raise RuntimeError("worker stopped after checkpoint reservation")
         await recover(selected_thread_id, scope)

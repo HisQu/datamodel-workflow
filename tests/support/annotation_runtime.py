@@ -9,27 +9,27 @@ from types import SimpleNamespace
 from tests.support.snapshots import cached_resolver
 from embedding.document_index import write_index
 
-import src.datamodel_workflow.runtime.generation as runtime
-import src.datamodel_workflow.runtime.inputs as workflow_inputs
-from src.datamodel_workflow.application_settings import ApplicationSettings
-from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.datamodel_snapshots.builder import build_snapshot
-from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from src.datamodel_workflow.datamodel_snapshots.models import (
+import datamodel_workflow.runtime.generation as runtime
+import datamodel_workflow.runtime.inputs as workflow_inputs
+from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
+from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel_snapshots.models import (
     ArtifactSource,
     ModuleSource,
     PinnedSource,
     git_blob_sha,
 )
-from src.datamodel_workflow.datamodel_snapshots.models import ArtifactRequest, ModuleRequest, SourceRequest
-from src.datamodel_workflow.generation.context import CompletionSelection
-from src.datamodel_workflow.generation.examples import document_vector_id
-from src.datamodel_workflow.generation.prompts import bundled_annotation_prompt
-from src.datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
-from src.datamodel_workflow.routes.threads import StartAnnotation
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.threads.config import WorkflowConfig
-from src.datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.datamodel_snapshots.models import ArtifactRequest, ModuleRequest, SourceRequest
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.generation.examples import document_vector_id
+from datamodel_workflow.generation.prompts import bundled_annotation_prompt
+from datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
+from datamodel_workflow.routes.threads import StartAnnotation
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.threads.config import WorkflowConfig
+from datamodel_workflow.threads.models import ThreadScope
 
 COMMIT = "a" * 40
 PROMPT_COMMIT = "b" * 40
@@ -214,7 +214,7 @@ def configure_annotation_runtime(tmp_path, monkeypatch, *, guidelines=True, know
 
     # These preparation tests inject source persistence; actual first-read
     # capture and managed revisions are verified against Mongo in corpus tests.
-    from src.datamodel_workflow.corpus.service import CorpusService
+    from datamodel_workflow.corpus.service import CorpusService
 
     async def fixture_sources(service, identifiers):
         return await service.fallback.read_current_many(identifiers)

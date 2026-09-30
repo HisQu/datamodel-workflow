@@ -4,8 +4,11 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
 from .fixture_source import exact_primary_source
+
+JsonObject = dict[str, Any]
 
 
 ONTOLOGY_RECORD_STEPS = (
@@ -26,9 +29,9 @@ PLAN = {
 }
 
 
-def _saved_annotation(messages: list[dict], content: str, source_id: str) -> None:
+def _saved_annotation(messages: list[JsonObject], content: str, source_id: str) -> None:
     """Fence the selected accepted proposal without assigning it fresh NER authority."""
-    selected = []
+    selected: list[JsonObject] = []
     for message in messages:
         body = message.get("content")
         if not isinstance(body, str):
@@ -66,8 +69,8 @@ def _saved_annotation(messages: list[dict], content: str, source_id: str) -> Non
 
 
 def ontology_record_reply(
-    request: dict, index: int, fixtures: Path, *, require_saved_annotation: bool = False,
-) -> tuple[dict, str]:
+    request: JsonObject, index: int, fixtures: Path, *, require_saved_annotation: bool = False,
+) -> tuple[JsonObject, str]:
     """Validate one exact primary and the bound plan in the existing provider loop."""
     if request.get("tools"):
         raise ValueError("Ontology record fixture does not use provider tools")

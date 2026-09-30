@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import InvalidRequest
+
 import re
 from typing import Self
 
@@ -57,10 +59,10 @@ class CorpusSearchPolicy(BaseModel):
     def search_terms(self, query: str) -> tuple[str, ...]:
         """Treat model text as literal Unicode words, never Mongo query syntax."""
         if not isinstance(query, str) or not query.strip() or len(query) > self.max_query_characters:
-            raise ValueError("search query is empty or exceeds the installed character limit")
+            raise InvalidRequest("search query is empty or exceeds the installed character limit")
         terms = tuple(re.findall(r"[^\W_]+", query, flags=re.UNICODE))
         if not 1 <= len(terms) <= self.max_query_terms:
-            raise ValueError("search query exceeds the installed term limit")
+            raise InvalidRequest("search query exceeds the installed term limit")
         return terms
 
     def normalized_query(self, query: str) -> str:

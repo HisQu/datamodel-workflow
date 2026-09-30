@@ -6,38 +6,39 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from datamodel_workflow.errors import ResourceNotFound
 from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.application_settings import ApplicationSettings
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.generation.context import (
+from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.generation.context import (
     AnnotationInput,
     CompletionSelection,
     SourceSection,
 )
-from src.datamodel_workflow.generation.engine import prepare_annotation
-from src.datamodel_workflow.generation.examples import (
+from datamodel_workflow.generation.engine import prepare_annotation
+from datamodel_workflow.generation.examples import (
     document_vector_id,
     select_examples,
 )
-from src.datamodel_workflow.generation.prompts import bundled_annotation_prompt
-from src.datamodel_workflow.runtime.generation import WorkflowExecutor
-from src.datamodel_workflow.connections.models import CreateConnection
-from src.datamodel_workflow.connections.secrets import ConnectionKeyring
-from src.datamodel_workflow.connections.service import ConnectionService
-from src.datamodel_workflow.runtime.inputs import load_thread_references
-from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.threads.acceptance import AcceptanceService
-from src.datamodel_workflow.threads.models import (
+from datamodel_workflow.generation.prompts import bundled_annotation_prompt
+from datamodel_workflow.runtime.generation import WorkflowExecutor
+from datamodel_workflow.connections.models import CreateConnection
+from datamodel_workflow.connections.secrets import ConnectionKeyring
+from datamodel_workflow.connections.service import ConnectionService
+from datamodel_workflow.runtime.inputs import load_thread_references
+from datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.threads.acceptance import AcceptanceService
+from datamodel_workflow.threads.models import (
     AcceptedScope,
     ThreadCreate,
     ThreadScope,
 )
-from src.datamodel_workflow.threads.repository import ThreadRepository
-from src.datamodel_workflow.threads.service import ThreadService, prepared_run
-from src.datamodel_workflow.threads.worker import ThreadWorker
+from datamodel_workflow.threads.repository import ThreadRepository
+from datamodel_workflow.threads.service import ThreadService, prepared_run
+from datamodel_workflow.threads.worker import ThreadWorker
 from tests.support.annotation_routes import POLICY, PROMPT, SNAPSHOT
 
 pytest_plugins = ("tests.support.mongo", "tests.support.annotation_routes")
@@ -216,7 +217,7 @@ async def test_scoped_cq_discovery_filters_before_page_limits(http_workflow):
     }, headers={"x-test-owner": "bob"})).json()] == ["model-bob"]
 
     records = [service.repository.item_document(
-        "model-old", f"cq-{sequence}", sequence, kind, {}, datetime.now(UTC),
+        "model-old", f"cq-{sequence}", sequence, kind, {"text": "Later context"} if kind == "user_message" else {}, datetime.now(UTC),
     ) for sequence, kind in ((2, "cq_decision"), (3, "user_message"),
                              (4, "cq_decision"))]
     await database.thread_items.insert_many(records)
@@ -255,7 +256,7 @@ async def test_search_all_messages_beyond_first_page_with_literal_scope_and_curs
     ))
     old = await service.repository.get("old", scope)
     await service.repository.add_message(
-        "old", scope, "Later Hermeneutic.example with full context", old["revision"],
+        "old", scope, "Later Hermeneutic.example with full context", old.revision,
     )
     for number in range(55):
         await service.repository.create(ThreadCreate(
@@ -333,7 +334,7 @@ async def test_search_cursor_and_pending_message_preview(http_workflow):
     try:
         with pytest.raises(RuntimeError):
             await service.repository.add_message(
-                "match-a", scope, "Pending literal [*] message", thread["revision"],
+                "match-a", scope, "Pending literal [*] message", thread.revision,
             )
     finally:
         service.repository.recover_item = original_recover
@@ -448,7 +449,7 @@ async def test_save_intent_discover_and_promote_same_thread(http_workflow):
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_extraction_intent_binds_exact_owner_modelling_draft(http_workflow, monkeypatch):
-    from src.datamodel_workflow.routes import threads as thread_routes
+    from datamodel_workflow.routes import threads as thread_routes
 
     client, _, database, _ = http_workflow
     calls = []
@@ -456,7 +457,7 @@ async def test_extraction_intent_binds_exact_owner_modelling_draft(http_workflow
     async def exact_draft(_service, scope, draft, branch, *, check_frozen_sources=None):
         calls.append((scope.owner_id, draft.draft_revision, branch))
         if scope.owner_id != "alice" or draft.draft_revision != 1:
-            raise LookupError("selected modelling draft not found")
+            raise ResourceNotFound("selected modelling draft not found")
 
     monkeypatch.setattr(thread_routes, "load_saved_modelling_draft", exact_draft)
     reference = {"model_thread_id": "model-1", "draft_item_id": "draft-1",
@@ -503,18 +504,18 @@ async def test_many_linked_documents_and_revision_guard(http_workflow):
     stored = await service.repository.get(
         "a", ThreadScope(project_id="rg", owner_id="alice")
     )
-    source_one = stored["documents"][0]
+    source_one = stored.documents[0]
     changed = await client.put("/api/threads/a/documents", json={
         "expected_revision": 1, "document_ids": ["source-1", "source-3"],
     })
     assert changed.status_code == 200, changed.text
-    assert changed.json()["documents"][0] == source_one
+    assert type(source_one).model_validate(changed.json()["documents"][0]) == source_one
     assert changed.json()["revision"] == 2
     service.source_versions["source-1"] = "source-v2"
     replay = await client.post("/api/threads/intents", json=first)
     assert replay.status_code == 201, replay.text
     assert replay.json()["revision"] == 2
-    assert replay.json()["documents"][0] == source_one
+    assert type(source_one).model_validate(replay.json()["documents"][0]) == source_one
     assert (await client.post("/api/threads/intents", json={
         **first, "document_ids": ["source-1", "source-3"],
     })).status_code == 409
@@ -656,7 +657,7 @@ async def test_long_saved_discussion_rejects_run_before_preparation(http_workflo
         "selection": {"provider": "test", "model": "test"},
     })
     assert denied.status_code == 409, denied.text
-    assert "input limit" in denied.json()["detail"]["message"]
+    assert denied.json()["detail"]["code"] == "state_conflict"
     assert prepared_count == []
     assert await database.thread_items.count_documents({
         "thread_id": "long-intent", "type": "attempt",
@@ -785,8 +786,7 @@ async def test_preview_worker_edit_accept_replay_and_scope(http_workflow):
             (
                 await service.repository.get(
                     "t1", ThreadScope(project_id="rg", owner_id="alice")
-                )
-            )["work"]["prepared"]
+                )).work.prepared
         ).document,
     )
     result = await service.acceptance.accepted_only(scope)
@@ -833,9 +833,9 @@ async def test_copy_retains_pins_and_review_state_then_stale_cancel_retry(
     copy_stored = await service.repository.get(
         "copy", ThreadScope(project_id="rg", owner_id="alice")
     )
-    assert copy_stored["work"]["prepared"] == origin_stored["work"]["prepared"]
+    assert copy_stored.work.prepared == origin_stored.work.prepared
     assert (
-        copy_stored["current_draft"]["revision"]
+        copy_stored.current_draft.revision
         == original["current_draft"]["revision"]
     )
     assert (

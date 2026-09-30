@@ -6,21 +6,21 @@ from datetime import timedelta
 import pytest
 from gta.completion.errors import RateLimitedError
 
-from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.threads.acceptance import AcceptanceService
-from src.datamodel_workflow.threads.models import (
+from datamodel_workflow.projects.context import DatamodelSnapshotRef
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.threads.acceptance import AcceptanceService
+from datamodel_workflow.threads.models import (
     ArtifactRevision,
     Attempt,
     ThreadCreate,
     ThreadScope,
 )
-from src.datamodel_workflow.threads.config import WorkerPolicy
-from src.datamodel_workflow.threads.queue import ThreadQueue, now_utc
-from src.datamodel_workflow.threads.repository import (
+from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.queue import ThreadQueue, now_utc
+from datamodel_workflow.threads.repository import (
     ThreadConflict, ThreadRepository, ThreadRevisionConflict,
 )
-from src.datamodel_workflow.threads.worker import ThreadWorker, singleton_lock
+from datamodel_workflow.threads.worker import ThreadWorker, singleton_lock
 
 pytest_plugins = ("tests.support.mongo",)
 POLICY = WorkerPolicy(poll_seconds=0.01, rate_limit_delay_seconds=1.0)
@@ -56,7 +56,7 @@ async def enqueue(database, key, lane="interactive", branch="main"):
             model_id="test",
         ),
         {"key": key},
-        thread["revision"],
+        thread.revision,
         policy=POLICY,
     )
     return repository
@@ -121,9 +121,9 @@ async def test_api_restart_preserves_queue_worker_restart_fails_claims(
     assert claimed
     # An API repository instance has no startup action on the worker's queue.
     fresh = ThreadRepository(disposable_mongo)
-    assert (await fresh.get(claimed["_id"], SCOPE))["status"] == "running"
+    assert (await fresh.get(claimed.thread_id, SCOPE)).status == "running"
     assert await ThreadQueue(fresh).recover_interrupted() == 1
-    assert (await fresh.get(claimed["_id"], SCOPE))["status"] == "failed"
+    assert (await fresh.get(claimed.thread_id, SCOPE)).status == "failed"
     assert await fresh.threads.count_documents({"status": "queued"}) == 1
 
 
@@ -134,7 +134,7 @@ async def test_cancel_rejects_late_completion_and_cannot_accept(disposable_mongo
     queue = ThreadQueue(repository)
     claimed = await queue.claim()
     await repository.transition(
-        claimed["_id"], SCOPE, "cancelled", claimed["revision"], reason="owner_cancel"
+        claimed.thread_id, SCOPE, "cancelled", claimed.revision, reason="owner_cancel"
     )
     assert not await queue.finish(claimed, {"result": "too late"}, valid=True)
     assert not await queue.fail(claimed, "too late")
@@ -157,24 +157,24 @@ async def test_completion_survives_multiple_audit_appends(disposable_mongo, monk
             draft_ids.append(kwargs["item_id"])
             if competing:
                 kind, body = competing.pop(0)
-                current = await repository.get(claimed["_id"], SCOPE)
+                current = await repository.get(claimed.thread_id, SCOPE)
                 await original_record(
-                    claimed["_id"], SCOPE, item_id=f"concurrent-{kind}",
-                    kind=kind, body=body, expected_revision=current["revision"],
+                    claimed.thread_id, SCOPE, item_id=f"concurrent-{kind}",
+                    kind=kind, body=body, expected_revision=current.revision,
                 )
         return await original_record(*args, **kwargs)
 
     monkeypatch.setattr(repository, "_record", interleave)
     assert await queue.finish(claimed, {"result": "generated once"}, valid=True)
     assert len(draft_ids) == 3 and len(set(draft_ids)) == 1
-    thread = await repository.get(claimed["_id"], SCOPE)
-    assert thread["status"] == "needs_review"
-    items = await repository.items_for(claimed["_id"], SCOPE)
-    drafts = [item for item in items if item["type"] == "draft"]
+    thread = await repository.get(claimed.thread_id, SCOPE)
+    assert thread.status == "needs_review"
+    items = await repository.items_for(claimed.thread_id, SCOPE)
+    drafts = [item for item in items if item.type == "draft"]
     assert len(drafts) == 1
-    assert drafts[0]["item_id"] == draft_ids[0]
-    assert drafts[0]["body"]["content"] == {"result": "generated once"}
-    assert [item["type"] for item in items[-3:]] == [
+    assert drafts[0].item_id == draft_ids[0]
+    assert drafts[0].body["content"] == {"result": "generated once"}
+    assert [item.type for item in items[-3:]] == [
         "user_message", "cq_decision", "draft",
     ]
 
@@ -194,17 +194,17 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
         nonlocal cancelled
         if kwargs["kind"] == "draft" and not cancelled:
             cancelled = True
-            current = await repository.get(claimed["_id"], SCOPE)
+            current = await repository.get(claimed.thread_id, SCOPE)
             await original_record(
-                claimed["_id"], SCOPE, item_id="owner-cancel", kind="status",
+                claimed.thread_id, SCOPE, item_id="owner-cancel", kind="status",
                 body={"from": "running", "to": "cancelled", "reason": "owner_cancel"},
-                expected_revision=current["revision"], changes={"status": "cancelled"},
+                expected_revision=current.revision, changes={"status": "cancelled"},
             )
         return await original_record(*args, **kwargs)
 
     monkeypatch.setattr(repository, "_record", cancel_before_draft)
     assert not await queue.finish(claimed, {"result": "late"}, valid=True)
-    assert await repository.items.count_documents({"thread_id": claimed["_id"],
+    assert await repository.items.count_documents({"thread_id": claimed.thread_id,
                                                    "type": "draft"}) == 0
 
     replacement = await enqueue(disposable_mongo, "replaced-claim")
@@ -217,23 +217,23 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
         nonlocal replaced
         if kwargs["kind"] == "status" and kwargs["body"].get("reason") == "failed" and not replaced:
             replaced = True
-            current = await replacement.get(first["_id"], SCOPE)
+            current = await replacement.get(first.thread_id, SCOPE)
             await original_replacement_record(
-                first["_id"], SCOPE, item_id="replacement-claim", kind="status",
+                first.thread_id, SCOPE, item_id="replacement-claim", kind="status",
                 body={"from": "running", "to": "running", "reason": "replace"},
-                expected_revision=current["revision"], changes={"work.token": "new-token"},
+                expected_revision=current.revision, changes={"work.token": "new-token"},
             )
         return await original_replacement_record(*args, **kwargs)
 
     monkeypatch.setattr(replacement, "_record", replace_before_status)
     assert not await replacement_queue.fail(first, "failed")
-    assert (await replacement.get(first["_id"], SCOPE))["work"]["token"] == "new-token"
+    assert (await replacement.get(first.thread_id, SCOPE)).work.token == "new-token"
 
     async def collision(*args, **kwargs):
         raise ThreadConflict("audit item identity collision")
 
     monkeypatch.setattr(replacement, "_record", collision)
-    current = await replacement.get(first["_id"], SCOPE)
+    current = await replacement.get(first.thread_id, SCOPE)
     with pytest.raises(ThreadConflict, match="audit item identity collision"):
         await replacement_queue.fail(current, "failed")
 
@@ -270,12 +270,12 @@ async def test_rate_limit_defers_without_busy_loop_and_honours_deadline(
     await worker.run(stop=asyncio.Event(), until_idle=True)
     assert count == 1
     thread = await repository.get("limited", SCOPE)
-    assert thread["status"] == "queued" and thread["work"]["deferrals"] == 1
+    assert thread.status == "queued" and thread.work.deferrals == 1
     assert await queue.claim() is None
     claimed = await queue.claim(at=now_utc() + timedelta(seconds=61))
     assert claimed is not None
     assert await queue.defer(claimed, policy=POLICY, retry_after=86400.0)
-    assert (await repository.get("limited", SCOPE))["status"] == "failed"
+    assert (await repository.get("limited", SCOPE)).status == "failed"
 
 
 @pytest.mark.integration
@@ -291,23 +291,23 @@ async def test_rate_limit_outcome_survives_concurrent_cq_audit(disposable_mongo,
         if kwargs["kind"] == "status" and kwargs["body"].get("reason") == "rate_limited":
             status_ids.append(kwargs["item_id"])
             if len(status_ids) == 1:
-                current = await repository.get(claimed["_id"], SCOPE)
+                current = await repository.get(claimed.thread_id, SCOPE)
                 await original_record(
-                    claimed["_id"], SCOPE, item_id="concurrent-cq", kind="cq_decision",
-                    body={"decision": "keep"}, expected_revision=current["revision"],
+                    claimed.thread_id, SCOPE, item_id="concurrent-cq", kind="cq_decision",
+                    body={"decision": "keep"}, expected_revision=current.revision,
                 )
         return await original_record(*args, **kwargs)
 
     monkeypatch.setattr(repository, "_record", interleave)
     assert await queue.defer(claimed, policy=POLICY, retry_after=60.0)
     assert len(status_ids) == 2 and len(set(status_ids)) == 1
-    thread = await repository.get(claimed["_id"], SCOPE)
-    assert thread["status"] == "queued"
-    assert thread["work"]["deferrals"] == 1
-    assert thread["work"]["token"] is None
-    items = await repository.items_for(claimed["_id"], SCOPE)
-    assert [item["type"] for item in items[-2:]] == ["cq_decision", "status"]
-    assert items[-1]["item_id"] == status_ids[0]
+    thread = await repository.get(claimed.thread_id, SCOPE)
+    assert thread.status == "queued"
+    assert thread.work.deferrals == 1
+    assert thread.work.token is None
+    items = await repository.items_for(claimed.thread_id, SCOPE)
+    assert [item.type for item in items[-2:]] == ["cq_decision", "status"]
+    assert items[-1].item_id == status_ids[0]
 
 
 @pytest.mark.integration
@@ -319,16 +319,16 @@ async def test_atomic_claims_and_validation_needed_state(disposable_mongo):
     (claimed,) = [value for value in claims if value is not None]
     assert await queue.finish(claimed, {"invalid_output": "retained"}, valid=False)
     thread = await repository.get("one", SCOPE)
-    assert thread["status"] == "needs_input"
+    assert thread.status == "needs_input"
     items = await repository.items_for("one", SCOPE)
-    assert items[-1]["type"] == "draft"
-    assert items[-1]["body"]["content"] == {"invalid_output": "retained"}
+    assert items[-1].type == "draft"
+    assert items[-1].body["content"] == {"invalid_output": "retained"}
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_recovery_finishes_accepted_write_without_generation(disposable_mongo):
-    from src.datamodel_workflow.threads.models import AcceptCommand
+    from datamodel_workflow.threads.models import AcceptCommand
     from tests.support.threads import create_reviewable
 
     scope, document, draft = await create_reviewable(
@@ -339,7 +339,7 @@ async def test_recovery_finishes_accepted_write_without_generation(disposable_mo
         **scope.model_dump(),
         operation_id="op",
         thread_id="t1",
-        draft_item_id=draft["item_id"],
+        draft_item_id=draft.item_id,
         draft_revision=1,
         expected_accepted_revision=0,
         document=document,
@@ -362,4 +362,4 @@ async def test_recovery_finishes_accepted_write_without_generation(disposable_mo
         acceptance=acceptance,
     )
     await worker.recover()
-    assert (await acceptance.repository.get("t1", scope))["status"] == "accepted"
+    assert (await acceptance.repository.get("t1", scope)).status == "accepted"

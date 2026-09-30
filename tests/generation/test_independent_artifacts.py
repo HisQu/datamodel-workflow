@@ -8,13 +8,13 @@ from dataclasses import replace
 import pytest
 import yaml
 
-from src.datamodel_workflow.generation.artifact_checks import check_artifact
-from src.datamodel_workflow.generation.candidate import candidate_shapes, candidate_tbox
-from src.datamodel_workflow.generation.pipelines import (
+from datamodel_workflow.generation.artifact_checks import check_artifact
+from datamodel_workflow.generation.candidate import candidate_shapes, candidate_tbox
+from datamodel_workflow.generation.pipelines import (
     resolve_installed_pipeline, stage_type_catalogue, terminal_artifact_stage_id,
 )
-from src.datamodel_workflow.generation.prompts import parse_prompt_set
-from src.datamodel_workflow.generation.stages.artifacts import (
+from datamodel_workflow.generation.prompts import parse_prompt_set
+from datamodel_workflow.generation.stages.artifacts import (
     ABoxProposal, SHACLProposal, TBoxProposal,
     compose_model_proposal, parse_abox, parse_model_completion, parse_shacl, parse_tbox,
 )

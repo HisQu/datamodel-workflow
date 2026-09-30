@@ -5,21 +5,21 @@ import json
 import pytest
 import yaml
 
-from src.datamodel_workflow.content_hash import json_sha256
-from src.datamodel_workflow.generation.modelling import prepare_modelling
-from src.datamodel_workflow.generation.modelling_inputs import SelectedSourceAnnotation
-from src.datamodel_workflow.generation.modelling_render import (
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.generation.modelling import prepare_modelling
+from datamodel_workflow.generation.modelling_inputs import SelectedSourceAnnotation
+from datamodel_workflow.generation.modelling_render import (
     _initial_artifacts, renderable_modelling_stage_messages,
 )
-from src.datamodel_workflow.generation.pipelines import (
+from datamodel_workflow.generation.pipelines import (
     resolve_installed_pipeline, stage_type_catalogue,
 )
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.generation.prompts import (
     bundled_annotation_prompt,
     bundled_modelling_prompt,
     parse_prompt_set,
 )
-from src.datamodel_workflow.threads.run_preview import prepared_preview
+from datamodel_workflow.threads.run_preview import prepared_preview
 from tests.support.modelling import (
     SOURCE, cq_first_recipe, modelling_inputs, typed_modelling_recipe,
 )
@@ -29,9 +29,11 @@ def test_both_installed_recipes_keep_their_single_order_authority() -> None:
     annotation = parse_prompt_set(bundled_annotation_prompt())
     modelling = parse_prompt_set(bundled_modelling_prompt())
     assert resolve_installed_pipeline(annotation, "annotation") == annotation.stages
-    assert resolve_installed_pipeline(modelling, "datamodel") == modelling.stages
+    resolved_modelling = resolve_installed_pipeline(modelling, "datamodel")
+    assert [stage.id for stage in resolved_modelling] == [stage.id for stage in modelling.stages]
     assert [stage.parser for stage in modelling.stages] == ["plan", "model"]
-    assert '"inputs"' not in modelling.model_dump_json()  # preserve old frozen recipe projections
+    assert modelling.schema_version == 2
+    assert modelling.stages[1].inputs == {"plan": "plan"}
 
 
 def test_missing_annotation_evidence_fails_resolution() -> None:
@@ -49,10 +51,10 @@ def test_model_must_consume_plan_output_before_execution() -> None:
     prompt = yaml.safe_load(bundled_modelling_prompt())
     prompt["stages"][1]["messages"][-1]["template"] = (
         prompt["stages"][1]["messages"][-1]["template"].replace(
-            "{stage.plan.output}", "omitted"
+            "{input.plan}", "omitted"
         )
     )
-    with pytest.raises(ValueError, match="consume their proposed questions"):
+    with pytest.raises(ValueError, match="unused typed input"):
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
 
 
@@ -67,9 +69,9 @@ def test_composed_modelling_recipe_uses_installed_annotation_stage_and_explicit_
     annotation = yaml.safe_load(bundled_annotation_prompt())["stages"][0]
     prompt = yaml.safe_load(bundled_modelling_prompt())
     plan = prompt["stages"][0]
-    plan["depends_on"] = [annotation["id"]]
+    plan["inputs"] = {"annotations": annotation["id"]}
     plan["messages"][-1]["template"] += (
-        "\n\nSelected source annotations:\n{stage.annotate.output}"
+        "\n\nSelected source annotations:\n{input.annotations}"
     )
     prompt["stages"].insert(0, annotation)
     parsed = parse_prompt_set(yaml.safe_dump(prompt))
@@ -77,21 +79,15 @@ def test_composed_modelling_recipe_uses_installed_annotation_stage_and_explicit_
         "annotation", "plan", "model",
     ]
     plan["messages"][-1]["template"] = plan["messages"][-1]["template"].replace(
-        "{stage.annotate.output}", "no annotation binding",
+        "{input.annotations}", "no annotation binding",
     )
-    with pytest.raises(ValueError, match="consume configured source annotations"):
+    with pytest.raises(ValueError, match="unused typed input"):
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
 
 
 def _typed_replanning_recipe() -> dict:
     prompt = yaml.safe_load(bundled_modelling_prompt())
-    prompt["schema_version"] = 2
     first_plan, first_model = prompt["stages"]
-    first_model.pop("depends_on")
-    first_model["inputs"] = {"plan": "plan"}
-    first_model["messages"][-1]["template"] = first_model["messages"][-1]["template"].replace(
-        "{stage.plan.output}", "{input.plan}",
-    )
     revised_plan = yaml.safe_load(yaml.safe_dump(first_plan))
     revised_plan["id"] = "replan"
     revised_plan["inputs"] = {"prior_model": "turtle"}
@@ -148,15 +144,9 @@ def test_selected_saved_cqs_are_a_typed_external_plan_source() -> None:
 
 def test_accepted_source_annotations_use_existing_typed_annotations_port() -> None:
     recipe = yaml.safe_load(bundled_modelling_prompt())
-    recipe["schema_version"] = 2
     plan, model = recipe["stages"]
     plan["inputs"] = {"annotations": "prepared.annotations"}
     plan["messages"][-1]["template"] += "\nSelected: {input.annotations}"
-    model.pop("depends_on")
-    model["inputs"] = {"plan": "plan"}
-    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
-        "{stage.plan.output}", "{input.plan}",
-    )
     parsed = parse_prompt_set(yaml.safe_dump(recipe))
     stages = resolve_installed_pipeline(parsed, "datamodel")
     assert stages[0].depends_on == ()

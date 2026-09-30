@@ -12,6 +12,9 @@ from rdflib import Graph, URIRef
 from ..application_settings import ApplicationSettings
 from ..content_hash import json_sha256, utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
+from ..datamodel_snapshots.config import SnapshotCatalog
+from ..datamodel_snapshots.models import ManifestModule, SnapshotManifest
+from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 from ..generation.context import CompletionSelection, SourceSection, WorkflowContextChoice
 from ..generation.engine import parse_annotation_guidelines, validate_annotation_example
 from ..generation.examples import AcceptedExampleGroup, ExampleTask, validate_model_example
@@ -23,7 +26,8 @@ from ..generation.modelling import (
     prepare_modelling,
 )
 from ..generation.modelling_inputs import (
-    SelectedSourceAnnotation, effective_example_groups, evidence_sources,
+    SelectedSourceAnnotation, evidence_sources,
+    prepared_prompt_set,
 )
 from ..generation.prompts import (
     PREPARED_ANNOTATIONS,
@@ -37,11 +41,13 @@ from ..generation.request_tools import RequestToolContext
 from ..generation.saved_artifacts import SelectedSavedArtifact
 from ..generation.search import merge_evidence_sources
 from ..knowledge.loading import knowledge_from_frozen_inputs
+from ..knowledge.config import KnowledgeConfig, ModuleOwnership
 from ..projects.context import DatamodelSnapshotRef
 from ..text_references import DocumentRef
 from ..generation.stages.modelling import SourceDocument
 from .snapshots import get_snapshot_source, load_snapshot_artifacts
 from ..threads.acceptance import AcceptanceService
+from ..threads.config import ModellingConfig
 from ..threads.models import AcceptedScope, ThreadScope
 from ..threads.prepared import prepared_payload
 from ..threads.repository import ThreadRepository
@@ -73,7 +79,7 @@ async def _selected_source_annotations(
     scope: ThreadScope, settings: ApplicationSettings,
 ) -> tuple[SelectedSourceAnnotation, ...]:
     """Freeze only the public current accepted output of each selected source."""
-    from MongoDBAPI.database_connector import get_db  # type: ignore[import-untyped]
+    from MongoDBAPI.database_connector import get_db
 
     database = await get_db(os.environ.get("MONGO_DB", "UserData"))
     access = CurrentCorpusAccess(settings.project, os.environ, database)
@@ -86,54 +92,184 @@ async def _selected_source_annotations(
     selected: list[SelectedSourceAnnotation] = []
     for source, record in zip(sources, records, strict=True):
         if record is None:
-            raise ValueError(f"no accepted annotation for selected source {source.document.document_id}")
+            raise InvalidRequest(f"no accepted annotation for selected source {source.document.document_id}")
         content = record.get("content")
         if not isinstance(content, dict) or set(content) != {"draft", "report", "section_spans"}:
-            raise ValueError("accepted source annotation has no reviewed public content")
+            raise IntegrityViolation("accepted source annotation has no reviewed public content")
         provenance = record.get("provenance")
         snapshot = provenance.get("snapshot") if isinstance(provenance, dict) else None
         if not isinstance(snapshot, dict) or snapshot.get("closure_sha256") != snapshot_sha256:
-            raise ValueError("accepted source annotation differs from pinned snapshot")
-        selected.append(SelectedSourceAnnotation.model_validate_json(json.dumps({
-            "source_id": source.source_id,
-            "document": source.document.model_dump(mode="json"),
-            "snapshot_sha256": snapshot_sha256,
-            "accepted_revision": record["revision"],
-            "content_sha256": json_sha256(content),
-            **content,
-        })))
+            raise IntegrityViolation("accepted source annotation differs from pinned snapshot")
+        with stored_data_errors():
+            selected.append(SelectedSourceAnnotation.model_validate_json(json.dumps({
+                "source_id": source.source_id,
+                "document": source.document.model_dump(mode="json"),
+                "snapshot_sha256": snapshot_sha256,
+                "accepted_revision": record["revision"],
+                "content_sha256": json_sha256(content),
+                **content,
+            })))
     return tuple(selected)
 
 
 def _example_counts(
     prompt_set: PromptSet, choice: WorkflowContextChoice | None,
-    limit: int, *, legacy_available: bool,
+    limit: int, *, annotation_examples_enabled: bool,
 ) -> tuple[dict[ExampleTask, int], bool]:
-    """Reserve explicit task counts, then give legacy automatic selection the remainder."""
+    """Reserve explicit task counts, then give automatic annotation selection the remainder."""
     markers = example_markers(prompt_set)
     if not markers and any("similar_examples" in stage.tools for stage in prompt_set.stages):
         markers = {"annotation": (None,)}
     chosen = choice.example_count if choice else None
     if chosen is not None and not markers and chosen > 0:
-        raise ValueError("selected modelling recipe does not request accepted examples")
+        raise InvalidRequest("selected modelling recipe does not request accepted examples")
     counts = {
         task: max((count for count in values if count is not None), default=0)
         for task, values in markers.items()
     }
     variable_annotation = "annotation" in markers and (
-        None in markers["annotation"] or prompt_set.schema_version == 1
+        None in markers["annotation"]
     )
     if chosen is not None and markers and not variable_annotation:
-        raise ValueError("recipe controls the accepted example count")
+        raise InvalidRequest("recipe controls the accepted example count")
     if variable_annotation:
         counts["annotation"] = max(
-            counts["annotation"] if prompt_set.schema_version == 2 else 0,
+            counts["annotation"],
             (chosen if chosen is not None else limit - counts.get("datamodel", 0))
-            if legacy_available else 0,
+            if annotation_examples_enabled else 0,
         )
     if sum(counts.values()) > limit:
-        raise ValueError("recipe example count exceeds installed workflow limit")
+        raise InvalidRequest("recipe example count exceeds installed workflow limit")
     return counts, variable_annotation
+
+
+def _modelling_configuration(
+    settings: ApplicationSettings, scope: ThreadScope, context_choice: WorkflowContextChoice | None,
+    document_ids: tuple[str, ...], intent: str, branch: str,
+) -> tuple[ModellingConfig, SnapshotCatalog, KnowledgeConfig]:
+    """Validate request choices against installed policy before loading any source."""
+    if scope.project_id != settings.project.project_id:
+        raise HTTPException(403, "Project access denied")
+    config = settings.workflow.modelling
+    catalog = settings.snapshot_catalog
+    knowledge_config = settings.workflow.knowledge
+    if config is None or catalog is None or knowledge_config is None:
+        raise HTTPException(409, "Configure Core, module ownership and modelling before execution.")
+    if context_choice is not None:
+        if (context_choice.example_count is not None
+                and context_choice.example_count > settings.workflow.max_examples):
+            raise InvalidRequest("example count exceeds installed workflow limit")
+        if context_choice.interpretation_allowed is True and not config.interpretation_allowed:
+            raise InvalidRequest("interpretation is not allowed by installed modelling policy")
+    prompt = config.prompt_source
+    if prompt.ref_type != "commit":
+        raise HTTPException(409, "Configure the modelling prompt at an exact Git commit.")
+    if not document_ids or len(document_ids) > 20 or len(set(document_ids)) != len(document_ids):
+        raise InvalidRequest("select one to twenty distinct source documents")
+    if not intent.strip() or not branch.strip():
+        raise InvalidRequest("modelling needs explicit intent and branch")
+    return config, catalog, knowledge_config
+
+
+def _owned_module(
+    manifest: SnapshotManifest, knowledge_config: KnowledgeConfig, module_id: str,
+) -> tuple[ManifestModule, ModuleOwnership]:
+    """Bind writable ownership to the module actually resolved into the snapshot."""
+    target = next(
+        (item for item in manifest.modules if item.module_id == module_id),
+        None,
+    )
+    owner = next(
+        (item for item in knowledge_config.modules if item.module_id == module_id),
+        None,
+    )
+    if (target is None or owner is None
+            or (owner.ontology_iri, owner.repository, owner.path) != (
+                target.ontology_iri, target.tbox.repository, target.tbox.path
+            )):
+        raise HTTPException(409, "Writable module lacks matching pinned ownership.")
+    return target, owner
+
+
+async def _approved_example_groups(
+    prompt_set: PromptSet, context_choice: WorkflowContextChoice | None, config: ModellingConfig,
+    sources: tuple[SourceDocument, ...], guidelines: str, *, branch: str, snapshot_sha256: str,
+    scope: ThreadScope, settings: ApplicationSettings,
+) -> tuple[AcceptedExampleGroup, ...]:
+    """Allocate recipe task counts and freeze only authorized reviewed example selections."""
+    counts, variable_annotation = _example_counts(
+        prompt_set, context_choice, settings.workflow.max_examples,
+        annotation_examples_enabled=config.example_task == "annotation",
+    )
+    unavailable_annotation = (variable_annotation and config.example_task is None
+                              and counts.get("annotation", 0) == 0)
+    if variable_annotation and config.example_task not in (None, "annotation"):
+        raise InvalidRequest("modelling recipes require accepted annotation examples")
+    requests: list[WorkflowExampleRequest] = []
+    if counts.get("annotation", 0) and not unavailable_annotation:
+        allowed_labels, _ = parse_annotation_guidelines(guidelines)
+        requests.append(WorkflowExampleRequest(
+            "annotation", counts["annotation"],
+            lambda example: validate_annotation_example(example, allowed_labels),
+        ))
+    if counts.get("datamodel", 0):
+        requests.append(WorkflowExampleRequest(
+            "datamodel", counts["datamodel"], validate_model_example,
+        ))
+    example_selections = (await load_workflow_examples(
+        queries=tuple((item.document, item.text) for item in sources),
+        branch=branch, snapshot_sha256=snapshot_sha256,
+        scope=scope, settings=settings, requests=tuple(requests),
+    )) if requests else {}
+    example_groups = tuple(AcceptedExampleGroup(
+        task=task,
+        examples=example_selections[task].examples if task in example_selections else (),
+        requested_count=count,
+        selection_reason=(example_selections[task].reason or "selected") if task in example_selections
+        else ("disabled_by_context_choice" if context_choice is not None
+              and context_choice.example_count == 0 else
+              "accepted_example_task_unconfigured" if unavailable_annotation
+              and task == "annotation" else "example_budget_allocated"),
+        selection_warnings=example_selections[task].warnings if task in example_selections else (),
+    ) for task, count in counts.items())
+    return example_groups
+
+
+async def _saved_artifact_inputs(
+    prompt_set: PromptSet, artifact_selections: dict[str, SavedArtifactSelector],
+    sources: tuple[SourceDocument, ...], *, branch: str, snapshot_sha256: str,
+    scope: ThreadScope, settings: ApplicationSettings,
+) -> tuple[tuple[SelectedSavedArtifact, ...], tuple[SourceDocument, ...]]:
+    """Resolve exact owned producers with fresh grants before inheriting their evidence."""
+    selected_artifacts: tuple[SelectedSavedArtifact, ...] = ()
+    inherited_sources: tuple[SourceDocument, ...] = ()
+    if artifact_selections:
+        from MongoDBAPI.database_connector import get_db
+
+        database = await get_db(os.environ.get("MONGO_DB", "UserData"))
+        repository = ThreadRepository(database)
+        access = CurrentCorpusAccess(settings.project, os.environ, database)
+
+        async def check_sources(
+            _repository: ThreadRepository, selected_scope: ThreadScope,
+            references: tuple[DocumentRef, ...],
+        ) -> None:
+            await access.require_frozen_sources(selected_scope.owner_id, references)
+
+        resolved_artifacts = [
+            await resolve_saved_artifact(
+                repository, scope, branch=branch,
+                snapshot_sha256=snapshot_sha256,
+                primary_sources=tuple(item.document for item in sources),
+                alias=alias, kind=kind, selector=artifact_selections[alias],
+                check_frozen_sources=check_sources,
+            )
+            for alias, kind in prompt_set.external_inputs.items()
+        ]
+        selected_artifacts = tuple(item.selected for item in resolved_artifacts)
+        inherited_sources = tuple(source for item in resolved_artifacts
+                                  for source in item.evidence_sources)
+    return selected_artifacts, inherited_sources
 
 
 async def prepare_modelling_request(
@@ -150,26 +286,10 @@ async def prepare_modelling_request(
     artifact_inputs: dict[str, SavedArtifactSelector] | None = None,
 ) -> PreparedModellingRun:
     """Authorize sources and freeze exact Core, prompt, and knowledge inputs."""
-    if scope.project_id != settings.project.project_id:
-        raise HTTPException(403, "Project access denied")
-    config = settings.workflow.modelling
-    catalog = settings.snapshot_catalog
-    knowledge_config = settings.workflow.knowledge
-    if config is None or catalog is None or knowledge_config is None:
-        raise HTTPException(409, "Configure Core, module ownership and modelling before execution.")
-    if context_choice is not None:
-        if (context_choice.example_count is not None
-                and context_choice.example_count > settings.workflow.max_examples):
-            raise ValueError("example count exceeds installed workflow limit")
-        if context_choice.interpretation_allowed is True and not config.interpretation_allowed:
-            raise ValueError("interpretation is not allowed by installed modelling policy")
+    config, catalog, knowledge_config = _modelling_configuration(
+        settings, scope, context_choice, document_ids, intent, branch,
+    )
     prompt = config.prompt_source
-    if prompt.ref_type != "commit":
-        raise HTTPException(409, "Configure the modelling prompt at an exact Git commit.")
-    if not document_ids or len(document_ids) > 20 or len(set(document_ids)) != len(document_ids):
-        raise ValueError("select one to twenty distinct source documents")
-    if not intent.strip() or not branch.strip():
-        raise ValueError("modelling needs explicit intent and branch")
     loaded = await load_thread_documents(document_ids, scope, settings)
     sources = tuple(
         source_document(document, texts)
@@ -184,19 +304,7 @@ async def prepare_modelling_request(
         linked_data_policy=catalog.linked_data,
     )
     build = resolution.build
-    target = next(
-        (item for item in build.manifest.modules if item.module_id == config.target_module_id),
-        None,
-    )
-    owner = next(
-        (item for item in knowledge_config.modules if item.module_id == config.target_module_id),
-        None,
-    )
-    if (target is None or owner is None
-            or (owner.ontology_iri, owner.repository, owner.path) != (
-                target.ontology_iri, target.tbox.repository, target.tbox.path
-            )):
-        raise HTTPException(409, "Writable module lacks matching pinned ownership.")
+    target, owner = _owned_module(build.manifest, knowledge_config, config.target_module_id)
     artifacts = await asyncio.to_thread(
         load_snapshot_artifacts, resolver, build, policy=ValidationPolicy(require_reviewed=False),
     )
@@ -229,7 +337,7 @@ async def prepare_modelling_request(
     prompt_set = prepare_prompt(prompt_yaml, source)
     artifact_selections = artifact_inputs or {}
     if set(artifact_selections) != set(prompt_set.external_inputs):
-        raise ValueError("selected saved artifacts must match the recipe aliases")
+        raise InvalidRequest("selected saved artifacts must match the recipe aliases")
     uses_corpus_search = any("corpus_search" in stage.tools for stage in prompt_set.stages)
     if uses_corpus_search and config.corpus_search is None:
         raise HTTPException(409, "Configure scoped corpus search before using this recipe tool.")
@@ -245,34 +353,10 @@ async def prepare_modelling_request(
         scope=scope, settings=settings,
     )) if any(stage.inputs.get("annotations") == PREPARED_ANNOTATIONS
               for stage in prompt_set.stages) else ()
-    selected_artifacts: tuple[SelectedSavedArtifact, ...] = ()
-    inherited_sources: tuple[SourceDocument, ...] = ()
-    if artifact_selections:
-        from MongoDBAPI.database_connector import get_db
-
-        database = await get_db(os.environ.get("MONGO_DB", "UserData"))
-        repository = ThreadRepository(database)
-        access = CurrentCorpusAccess(settings.project, os.environ, database)
-
-        async def check_sources(
-            _repository: ThreadRepository, selected_scope: ThreadScope,
-            references: tuple[DocumentRef, ...],
-        ) -> None:
-            await access.require_frozen_sources(selected_scope.owner_id, references)
-
-        resolved_artifacts = [
-            await resolve_saved_artifact(
-                repository, scope, branch=branch,
-                snapshot_sha256=build.closure_sha256,
-                primary_sources=tuple(item.document for item in sources),
-                alias=alias, kind=kind, selector=artifact_selections[alias],
-                check_frozen_sources=check_sources,
-            )
-            for alias, kind in prompt_set.external_inputs.items()
-        ]
-        selected_artifacts = tuple(item.selected for item in resolved_artifacts)
-        inherited_sources = tuple(source for item in resolved_artifacts
-                                  for source in item.evidence_sources)
+    selected_artifacts, inherited_sources = await _saved_artifact_inputs(
+        prompt_set, artifact_selections, sources, branch=branch,
+        snapshot_sha256=build.closure_sha256, scope=scope, settings=settings,
+    )
     material_sources = merge_evidence_sources(sources, inherited_sources)
     reference_materials = await load_reference_materials(
         prompt_set.materials, material_sources, scope, settings,
@@ -281,41 +365,10 @@ async def prepare_modelling_request(
     primary_documents = {source.document for source in sources}
     reference_materials = tuple(source for source in merged_sources
                                 if source.document not in primary_documents)
-    counts, variable_annotation = _example_counts(
-        prompt_set, context_choice, settings.workflow.max_examples,
-        legacy_available=config.example_task == "annotation",
+    example_groups = await _approved_example_groups(
+        prompt_set, context_choice, config, sources, artifacts.guidelines,
+        branch=branch, snapshot_sha256=build.closure_sha256, scope=scope, settings=settings,
     )
-    unavailable_annotation = (variable_annotation and config.example_task is None
-                              and counts.get("annotation", 0) == 0)
-    if variable_annotation and config.example_task not in (None, "annotation"):
-        raise ValueError("modelling recipes require accepted annotation examples")
-    requests: list[WorkflowExampleRequest] = []
-    if counts.get("annotation", 0) and not unavailable_annotation:
-        allowed_labels, _ = parse_annotation_guidelines(artifacts.guidelines)
-        requests.append(WorkflowExampleRequest(
-            "annotation", counts["annotation"],
-            lambda example: validate_annotation_example(example, allowed_labels),
-        ))
-    if counts.get("datamodel", 0):
-        requests.append(WorkflowExampleRequest(
-            "datamodel", counts["datamodel"], validate_model_example,
-        ))
-    example_selections = (await load_workflow_examples(
-        queries=tuple((item.document, item.text) for item in sources),
-        branch=branch, snapshot_sha256=build.closure_sha256,
-        scope=scope, settings=settings, requests=tuple(requests),
-    )) if requests else {}
-    example_groups = tuple(AcceptedExampleGroup(
-        task=task,
-        examples=example_selections[task].examples if task in example_selections else (),
-        requested_count=count,
-        selection_reason=(example_selections[task].reason or "selected") if task in example_selections
-        else ("disabled_by_context_choice" if context_choice is not None
-              and context_choice.example_count == 0 else
-              "accepted_example_task_unconfigured" if unavailable_annotation
-              and task == "annotation" else "example_budget_allocated"),
-        selection_warnings=example_selections[task].warnings if task in example_selections else (),
-    ) for task, count in counts.items())
     inputs = ModellingInput(
         project_id=scope.project_id, branch=branch, intent=intent,
         sources=sources,
@@ -366,26 +419,23 @@ def rebuild_modelling_tool_context(
     prepared: PreparedModellingRun,
 ) -> RequestToolContext | None:
     """Rebuild only from persisted exact inputs; worker replay never fetches sources."""
-    prompt = prepare_prompt(prepared.prompt_yaml, prepared.prompt_source)
+    prompt = prepared_prompt_set(prepared)
     if not any(stage.tools for stage in prompt.stages):
         return None
     inputs = prepared.inputs
-    if (utf8_sha256(inputs.model_dump_json()) != prepared.input_sha256
-            or utf8_sha256(prepared.prompt_yaml) != prepared.prompt_sha256):
-        raise ValueError("prepared modelling inputs changed after preparation")
-    ModellingInput.model_validate_json(inputs.model_dump_json())
+    with stored_data_errors():
+        ModellingInput.model_validate_json(inputs.model_dump_json())
     config = inputs.knowledge_config
     if config is None or inputs.base.manifest_json is None:
-        raise ValueError("request tools need frozen knowledge configuration and manifest")
-    from ..datamodel_snapshots.models import SnapshotManifest
-
-    manifest = SnapshotManifest.model_validate_json(inputs.base.manifest_json)
+        raise IntegrityViolation("request tools need frozen knowledge configuration and manifest")
+    with stored_data_errors():
+        manifest = SnapshotManifest.model_validate_json(inputs.base.manifest_json)
     knowledge = knowledge_from_frozen_inputs(
         manifest, inputs.base.modules, config,
         token_budget=2_000_000,
     )
     if knowledge.index.identity_sha256 != inputs.index_identity_sha256:
-        raise ValueError("frozen request tool index differs from prepared identity")
+        raise IntegrityViolation("frozen request tool index differs from prepared identity")
     cited_sources = evidence_sources(inputs)
     source_ids_by_document: dict[str, list[str]] = {}
     for item in cited_sources:
@@ -413,7 +463,7 @@ def rebuild_modelling_tool_context(
         snapshot_sha256=inputs.snapshot.closure_sha256,
         index=knowledge.index,
         enabled_tools=(), sources=cited_sources,
-        example_groups=effective_example_groups(inputs),
+        example_groups=inputs.example_groups,
         resolved_references=aliases,
         cqs_by_term={iri: values for iri, values in cqs_by_term.items() if values},
         shapes_by_term={iri: tuple(sorted(set(lines))) for iri, lines in shape_lines.items() if lines},

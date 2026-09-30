@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+
 from collections.abc import AsyncIterator, Callable, Sequence
 from contextlib import asynccontextmanager
 from typing import Any, cast
@@ -22,7 +24,7 @@ from .models import (
     SourceConflict,
     SourceRevision,
     SourceRevisionSummary,
-    valid_id,
+    valid_request_id,
 )
 from .visibility import CorpusUnavailable, CorpusVisibility
 
@@ -71,11 +73,11 @@ class CorpusRepository:
                       author_id: str, reason: str, origin: str,
                       fingerprint: str) -> Row:
         """Build the one immutable source revision shape for edits and imports."""
-        valid_id(document_id, "document ID")
-        valid_id(revision, "revision")
-        valid_id(author_id, "author ID")
-        valid_id(reason, "reason", maximum=2000)
-        valid_id(origin, "origin")
+        valid_request_id(document_id, "document ID")
+        valid_request_id(revision, "revision")
+        valid_request_id(author_id, "author ID")
+        valid_request_id(reason, "reason", maximum=2000)
+        valid_request_id(origin, "origin")
         parts = self.validate_sections(sections)
         document = document_reference(
             project_id=scope.project_id, corpus_id=scope.corpus_id,
@@ -122,7 +124,7 @@ class CorpusRepository:
         except DuplicateKeyError:
             existing = await self.revisions.find_one({"_id": row["_id"]})
             if existing is None or existing["fingerprint"] != row["fingerprint"]:
-                raise ValueError("operation ID or revision reused with different source data") from None
+                raise InvalidRequest("operation ID or revision reused with different source data") from None
             return cast(Row, existing)
         self._step("candidate")
         return row
@@ -132,14 +134,14 @@ class CorpusRepository:
             return
         revision = head["pending_revision"]
         if head["current_revision"] != revision:
-            raise RuntimeError("corpus head has inconsistent pending revision")
+            raise IntegrityViolation("corpus head has inconsistent pending revision")
         key = _revision_key(CorpusScope(head["project_id"], head["corpus_id"]),
                             head["document_id"], revision)
         candidate = await self.revisions.find_one({"_id": key})
         if (candidate is None or candidate["document"]["revision"] != revision
                 or (candidate["parent"]["revision"] if candidate["parent"] else None)
                 != head["pending_parent"]):
-            raise RuntimeError("corpus head points to an invalid candidate")
+            raise IntegrityViolation("corpus head points to an invalid candidate")
         await self.revisions.update_one({"_id": key, "activated": False},
                                         {"$set": {"activated": True,
                                                   "sequence": head.get(
@@ -162,9 +164,9 @@ class CorpusRepository:
 
     async def bootstrap(self, scope: CorpusScope, record: SourceRecord, *,
                         origin: str = "rg") -> SourceRevision:
-        valid_id(record.document_id, "document ID")
-        valid_id(record.revision, "revision")
-        valid_id(origin, "origin")
+        valid_request_id(record.document_id, "document ID")
+        valid_request_id(record.revision, "revision")
+        valid_request_id(origin, "origin")
         sections = self.validate_sections(record.sections)
         document_id = record.document_id
         existing = await self.current(scope, document_id)
@@ -201,7 +203,7 @@ class CorpusRepository:
         return current
 
     async def current(self, scope: CorpusScope, document_id: str) -> SourceRevision | None:
-        valid_id(document_id, "document ID")
+        valid_request_id(document_id, "document ID")
         return (await self.current_many(scope, (document_id,))).get(document_id)
 
     async def _snapshot_heads(self, scope: CorpusScope, query: Row, *, limit: int,
@@ -237,17 +239,17 @@ class CorpusRepository:
         """Read import bases and their corpus version in one Mongo snapshot."""
         identifiers = tuple(ids)
         if isinstance(ids, (str, bytes)) or len(identifiers) > 10_000:
-            raise ValueError("source batch exceeds 10000 IDs")
+            raise InvalidRequest("source batch exceeds 10000 IDs")
         for identifier in identifiers:
-            valid_id(identifier, "document ID")
+            valid_request_id(identifier, "document ID")
         if len(set(identifiers)) != len(identifiers):
-            raise ValueError("source batch has duplicate IDs")
+            raise InvalidRequest("source batch has duplicate IDs")
         version, heads, _ = await self._snapshot_heads(scope, {
             "project_id": scope.project_id, "corpus_id": scope.corpus_id,
             "document_id": {"$in": list(identifiers)},
         }, limit=len(identifiers) + 1)
         if len(heads) > len(identifiers):
-            raise RuntimeError("duplicate corpus heads")
+            raise IntegrityViolation("duplicate corpus heads")
         return version, {head["document_id"]: head for head in heads}
 
     async def current_many(self, scope: CorpusScope,
@@ -259,11 +261,11 @@ class CorpusRepository:
                                         ids: Sequence[str]) -> tuple[int, dict[str, SourceRevision]]:
         identifiers = tuple(ids)
         if isinstance(ids, (str, bytes)) or len(identifiers) > 10_000:
-            raise ValueError("source batch exceeds 10000 IDs")
+            raise InvalidRequest("source batch exceeds 10000 IDs")
         for identifier in identifiers:
-            valid_id(identifier, "document ID")
+            valid_request_id(identifier, "document ID")
         if len(set(identifiers)) != len(identifiers):
-            raise ValueError("source batch has duplicate IDs")
+            raise InvalidRequest("source batch has duplicate IDs")
         if not identifiers:
             return await self.visibility_version(scope), {}
         await self.visibility.require_transactions()
@@ -295,7 +297,7 @@ class CorpusRepository:
                 continue
             by_id = {row["document_id"]: _as_revision(row) for row in rows}
             if len(by_id) != len(keys):
-                raise RuntimeError("effective corpus revision is missing")
+                raise IntegrityViolation("effective corpus revision is missing")
             return version, {identifier: by_id[identifier] for identifier in identifiers
                              if identifier in by_id}
         raise CorpusUnavailable("corpus head repair did not settle; retry the same operation")
@@ -321,9 +323,9 @@ class CorpusRepository:
                            query_prefix: str = "") -> tuple[tuple[SourceRevision, ...], str | None]:
         """List a consistent page of managed records by literal document-ID prefix."""
         if not 1 <= limit <= 100:
-            raise ValueError("source listing limit must be between 1 and 100")
+            raise InvalidRequest("source listing limit must be between 1 and 100")
         if not isinstance(query_prefix, str) or len(query_prefix) > 120:
-            raise ValueError("source query prefix exceeds 120 characters")
+            raise InvalidRequest("source query prefix exceeds 120 characters")
         cursor_version, cursor_id = (_parse_listing_cursor(after, scope, query_prefix)
                                      if after is not None else (None, None))
         await self.visibility.require_transactions()
@@ -368,7 +370,7 @@ class CorpusRepository:
                 continue
             by_id = {row["document_id"]: _as_revision(row) for row in rows}
             if len(by_id) != len(keys):
-                raise RuntimeError("effective corpus revision is missing")
+                raise IntegrityViolation("effective corpus revision is missing")
             visible = [by_id[identifier] for identifier in selected
                        if identifier in by_id]
             page = tuple(visible[:limit])
@@ -379,8 +381,8 @@ class CorpusRepository:
 
     async def read_revision(self, scope: CorpusScope, document_id: str,
                             revision: str, *, include_staged: bool = False) -> SourceRevision | None:
-        valid_id(document_id, "document ID")
-        valid_id(revision, "revision")
+        valid_request_id(document_id, "document ID")
+        valid_request_id(revision, "revision")
         row = await self.revisions.find_one({"_id": _revision_key(scope, document_id, revision)})
         if row and row["origin"] == "import" and not row["activated"] and not include_staged:
             if not await self.generations.published(
@@ -391,8 +393,8 @@ class CorpusRepository:
 
     async def is_activated(self, scope: CorpusScope, document_id: str,
                            revision: str) -> bool:
-        valid_id(document_id, "document ID")
-        valid_id(revision, "revision")
+        valid_request_id(document_id, "document ID")
+        valid_request_id(revision, "revision")
         row = await self.revisions.find_one({
             "_id": _revision_key(scope, document_id, revision),
         }, {"activated": 1})
@@ -406,7 +408,7 @@ class CorpusRepository:
         ))
 
     async def original(self, scope: CorpusScope, document_id: str) -> DocumentRef | None:
-        valid_id(document_id, "document ID")
+        valid_request_id(document_id, "document ID")
         head = await self._head(scope, document_id)
         if head:
             revision = head["original_revision"]
@@ -419,7 +421,7 @@ class CorpusRepository:
             revision = member["original_revision"]
         original = await self.read_revision(scope, document_id, revision)
         if original is None:
-            raise RuntimeError("corpus original source is missing")
+            raise IntegrityViolation("corpus original source is missing")
         return original.document
 
     async def source_view(
@@ -427,9 +429,9 @@ class CorpusRepository:
         selected_revision: str | None = None,
     ) -> tuple[SourceRevision, SourceRevision, DocumentRef, bool]:
         """Resolve displayed current, exact pin, original and publication in one snapshot."""
-        valid_id(document_id, "document ID")
+        valid_request_id(document_id, "document ID")
         if selected_revision is not None:
-            valid_id(selected_revision, "revision")
+            valid_request_id(selected_revision, "revision")
         await self.visibility.require_transactions()
         for _ in range(3):
             async with _read_snapshot(self.heads.database) as session:
@@ -441,7 +443,7 @@ class CorpusRepository:
                 )).get(document_id)
                 current_id = self._effective_revision(head, member)
                 if current_id is None:
-                    raise LookupError("source document not found")
+                    raise ResourceNotFound("source document not found")
                 assert head is not None or member is not None
                 original_id = (head["original_revision"] if head else
                                member["original_revision"] if member else current_id)
@@ -462,11 +464,11 @@ class CorpusRepository:
                 await self._flush_pending(head)
                 continue
             if selected_row is None:
-                raise LookupError("source revision not found")
+                raise ResourceNotFound("source revision not found")
             if not activated and selected_row["origin"] == "import":
-                raise LookupError("source revision not found")
+                raise ResourceNotFound("source revision not found")
             if current_id not in by_revision or original_id not in by_revision:
-                raise RuntimeError("source view points to missing revision")
+                raise IntegrityViolation("source view points to missing revision")
             return (
                 _as_revision(selected_row), _as_revision(by_revision[current_id]),
                 DocumentRef.model_validate(by_revision[original_id]["document"]),
@@ -476,9 +478,9 @@ class CorpusRepository:
 
     async def history(self, scope: CorpusScope, document_id: str, *,
                       limit: int = 50, before: str | None = None) -> tuple[SourceRevisionSummary, ...]:
-        valid_id(document_id, "document ID")
+        valid_request_id(document_id, "document ID")
         if not 1 <= limit <= 100:
-            raise ValueError("history limit must be between 1 and 100")
+            raise InvalidRequest("history limit must be between 1 and 100")
         await self._head(scope, document_id)
         query: Row = {"project_id": scope.project_id, "corpus_id": scope.corpus_id,
                       "document_id": document_id, "activated": True}
@@ -507,7 +509,7 @@ class CorpusRepository:
                 continue
             row = published_by_revision.get(revision)
             if row is None:
-                raise RuntimeError("published generation revision is missing")
+                raise IntegrityViolation("published generation revision is missing")
             by_revision[revision] = {**row, "sequence": member["sequence"]}
         ordered = sorted(by_revision.values(), key=lambda row: (row["sequence"], row["_id"]),
                          reverse=True)
@@ -516,68 +518,38 @@ class CorpusRepository:
             ordered = [row for row in ordered if (row["sequence"], row["_id"]) < (sequence, key)]
         return tuple(_as_summary(row) for row in ordered[:limit])
 
-    async def save(self, scope: CorpusScope, document_id: str, *,
-                   sections: Sequence[str], expected_revision: str | None,
-                   operation_id: str, author_id: str, reason: str) -> SourceRevision:
-        valid_id(document_id, "document ID")
-        if expected_revision is not None:
-            valid_id(expected_revision, "expected revision")
-        valid_id(operation_id, "operation ID")
-        valid_id(author_id, "author ID")
-        valid_id(reason, "reason", maximum=2000)
-        parts = self.validate_sections(sections)
-        revision = "edit-" + _digest((scope.project_id, scope.corpus_id, document_id, operation_id))
-        key = _revision_key(scope, document_id, revision)
-        fingerprint = _digest((expected_revision, parts, author_id, reason))
-        previous = await self.revisions.find_one({"_id": key})
-        if previous:
-            if previous["fingerprint"] != fingerprint:
-                raise ValueError("operation ID reused with different source data")
-            if await self.is_activated(scope, document_id, revision):
-                return _as_revision(previous)
-        parent = None
-        if expected_revision is not None:
-            old = await self.read_revision(scope, document_id, expected_revision)
-            if old is None or not await self.is_activated(scope, document_id, expected_revision):
-                raise LookupError("expected source revision does not exist")
-            parent = old.document
-        _, current_rows = await self.current_many_with_version(scope, (document_id,))
-        current = current_rows.get(document_id)
-        head = await self._head(scope, document_id)
-        if not previous and current and current.document.revision == expected_revision:
-            if current.sections == parts:
-                raise ValueError("source save has no section changes")
-        document = document_reference(project_id=scope.project_id, corpus_id=scope.corpus_id,
-                                      document_id=document_id, revision=revision,
-                                      text="\n".join(parts))
-        row = self.candidate_row(
-            scope, document_id, sections=parts, revision=revision, parent=parent,
-            author_id=author_id, reason=reason, origin="manual", fingerprint=fingerprint,
-        )
-        if not previous:
-            await self._insert_candidate(row)
+    async def _checked_save_state(
+        self, scope: CorpusScope, document: DocumentRef,
+        expected_revision: str | None, session: Any,
+    ) -> tuple[Row | None, Row | None, int]:
+        document_id = document.document_id
+        latest_head = await self.heads.find_one({
+            "_id": _head_key(scope, document_id),
+        }, session=session)
+        latest_member = (await self.generations.current_members(
+            scope, (document_id,), session=session,
+        )).get(document_id)
+        effective = self._effective_revision(latest_head, latest_member)
+        if effective != expected_revision:
+            actual = (await self.revisions.find_one({
+                "_id": _revision_key(scope, document_id, effective),
+            }, session=session) if effective else None)
+            raise SourceConflict("source revision changed; review both revisions",
+                                 DocumentRef.model_validate(actual["document"])
+                                 if actual else None, document)
+        latest_version = await self.visibility.version(scope, session=session)
+        return latest_head, latest_member, latest_version
 
-        async def checked_state(session: Any) -> tuple[Row | None, Row | None, int]:
-            latest_head = await self.heads.find_one({
-                "_id": _head_key(scope, document_id),
-            }, session=session)
-            latest_member = (await self.generations.current_members(
-                scope, (document_id,), session=session,
-            )).get(document_id)
-            effective = self._effective_revision(latest_head, latest_member)
-            if effective != expected_revision:
-                actual = (await self.revisions.find_one({
-                    "_id": _revision_key(scope, document_id, effective),
-                }, session=session) if effective else None)
-                raise SourceConflict("source revision changed; review both revisions",
-                                     DocumentRef.model_validate(actual["document"])
-                                     if actual else None, document)
-            latest_version = await self.visibility.version(scope, session=session)
-            return latest_head, latest_member, latest_version
-
+    async def _commit_manual_head(
+        self, scope: CorpusScope, document: DocumentRef, expected_revision: str | None,
+        *, head: Row | None, current: SourceRevision | None,
+    ) -> None:
+        document_id, revision = document.document_id, document.revision
         if head is None and (current.document.revision if current else None) == expected_revision:
             async def insert(session: Any) -> bool:
-                latest_head, latest_member, latest_version = await checked_state(session)
+                latest_head, latest_member, latest_version = await self._checked_save_state(
+                    scope, document, expected_revision, session,
+                )
                 if latest_head is not None:
                     raise SourceConflict("source revision changed; review both revisions",
                                          current.document if current else None, document)
@@ -602,7 +574,9 @@ class CorpusRepository:
                 self._step("head")
         elif head and (current.document.revision if current else None) == expected_revision:
             async def replace(session: Any) -> bool:
-                latest_head, latest_member, latest_version = await checked_state(session)
+                latest_head, latest_member, latest_version = await self._checked_save_state(
+                    scope, document, expected_revision, session,
+                )
                 if latest_head is None or latest_head.get("pending_revision"):
                     raise SourceConflict("source revision changed; review both revisions",
                                          current.document if current else None, document)
@@ -622,6 +596,51 @@ class CorpusRepository:
             committed_head = await self.visibility.commit(scope, replace)
             if committed_head:
                 self._step("head")
+
+    async def save(self, scope: CorpusScope, document_id: str, *,
+                   sections: Sequence[str], expected_revision: str | None,
+                   operation_id: str, author_id: str, reason: str) -> SourceRevision:
+        valid_request_id(document_id, "document ID")
+        if expected_revision is not None:
+            valid_request_id(expected_revision, "expected revision")
+        valid_request_id(operation_id, "operation ID")
+        valid_request_id(author_id, "author ID")
+        valid_request_id(reason, "reason", maximum=2000)
+        parts = self.validate_sections(sections)
+        revision = "edit-" + _digest((scope.project_id, scope.corpus_id, document_id, operation_id))
+        key = _revision_key(scope, document_id, revision)
+        fingerprint = _digest((expected_revision, parts, author_id, reason))
+        previous = await self.revisions.find_one({"_id": key})
+        if previous:
+            if previous["fingerprint"] != fingerprint:
+                raise InvalidRequest("operation ID reused with different source data")
+            if await self.is_activated(scope, document_id, revision):
+                return _as_revision(previous)
+        parent = None
+        if expected_revision is not None:
+            old = await self.read_revision(scope, document_id, expected_revision)
+            if old is None or not await self.is_activated(scope, document_id, expected_revision):
+                raise ResourceNotFound("expected source revision does not exist")
+            parent = old.document
+        _, current_rows = await self.current_many_with_version(scope, (document_id,))
+        current = current_rows.get(document_id)
+        head = await self._head(scope, document_id)
+        if not previous and current and current.document.revision == expected_revision:
+            if current.sections == parts:
+                raise InvalidRequest("source save has no section changes")
+        document = document_reference(project_id=scope.project_id, corpus_id=scope.corpus_id,
+                                      document_id=document_id, revision=revision,
+                                      text="\n".join(parts))
+        row = self.candidate_row(
+            scope, document_id, sections=parts, revision=revision, parent=parent,
+            author_id=author_id, reason=reason, origin="manual", fingerprint=fingerprint,
+        )
+        if not previous:
+            await self._insert_candidate(row)
+
+        await self._commit_manual_head(
+            scope, document, expected_revision, head=head, current=current,
+        )
         await self._flush_pending(await self.heads.find_one({"_id": _head_key(scope, document_id)}))
         if await self.is_activated(scope, document_id, revision):
             committed = await self.read_revision(scope, document_id, revision)

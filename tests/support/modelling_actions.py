@@ -9,15 +9,15 @@ from typing import Literal
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 from httpx import AsyncClient
 
-from src.datamodel_workflow.generation.modelling import (
+from datamodel_workflow.generation.modelling import (
     PreparedModellingRun,
     run_modelling,
 )
-from src.datamodel_workflow.generation.modelling_output import encode_modelling_result
-from src.datamodel_workflow.generation.prompts import parse_prompt_set
-from src.datamodel_workflow.threads.config import WorkerPolicy
-from src.datamodel_workflow.threads.service import ThreadService
-from src.datamodel_workflow.threads.worker import PausedRun, ThreadWorker
+from datamodel_workflow.generation.modelling_output import encode_modelling_result
+from datamodel_workflow.generation.prompts import parse_prompt_set
+from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.service import ThreadService
+from datamodel_workflow.threads.worker import PausedRun, ThreadWorker
 from tests.support.modelling import model_response, plan_response, search_output
 
 POLICY = WorkerPolicy(poll_seconds=0.01)

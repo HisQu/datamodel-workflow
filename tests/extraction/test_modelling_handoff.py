@@ -9,23 +9,27 @@ import pytest_asyncio
 from fastapi import FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.extraction.candidate import prepare_candidate
-from src.datamodel_workflow.extraction.prepared import prepare_extraction
-from src.datamodel_workflow.generation.context import CompletionSelection
-from src.datamodel_workflow.generation.modelling import prepare_modelling
-from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
-from src.datamodel_workflow.routes.thread_continuation import create_continuation_router
-from src.datamodel_workflow.routes.thread_contracts import thread_scope_dependency
-from src.datamodel_workflow.threads.models import ThreadCreate, ThreadScope
-from src.datamodel_workflow.threads.extraction_handoff import extraction_exception_context
-from src.datamodel_workflow.threads.modelling import (
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.extraction.candidate import prepare_candidate
+from datamodel_workflow.extraction.prepared import prepare_extraction
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.generation.modelling import prepare_modelling
+from datamodel_workflow.generation.prompts import bundled_modelling_prompt
+from datamodel_workflow.routes.thread_continuation import create_continuation_router
+from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
+from datamodel_workflow.threads.models import ThreadCreate, ThreadScope
+from datamodel_workflow.threads.extraction_handoff import extraction_exception_context
+from datamodel_workflow.threads.extraction import review_extraction
+from datamodel_workflow.threads.pilots import ExtractionPilots
+from datamodel_workflow.threads.modelling import (
     bind_modelling_turn, enqueue_modelling, modelling_context,
 )
-from src.datamodel_workflow.threads.prepared import make_attempt, prepared_payload
-from src.datamodel_workflow.threads.config import WorkerPolicy
-from src.datamodel_workflow.threads.repository import ThreadRepository
-from src.datamodel_workflow.threads.service import ThreadService
+from datamodel_workflow.threads.prepared import make_attempt, prepared_payload
+from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.repository import ThreadRepository
+from datamodel_workflow.threads.records import ThreadRecord
+from datamodel_workflow.threads.service import ThreadService
 from tests.support.extraction import PROMPT, SOURCE, extraction_contract, extraction_source
 from tests.support.modelling import SOURCE as MODEL_SOURCE, modelling_inputs
 
@@ -42,7 +46,7 @@ EVIDENCE = {
 
 
 @pytest_asyncio.fixture
-async def handoff(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, ThreadService, object, dict]]:
+async def handoff(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, ThreadService, object, ThreadRecord]]:
     repository = ThreadRepository(disposable_mongo)
     service = ThreadService(repository, object(), policy=WorkerPolicy())
     source = extraction_source()
@@ -60,7 +64,7 @@ async def handoff(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, ThreadSe
     ))
     await service.queue.enqueue(
         "extract-source", SCOPE, make_attempt(prepared, ("extract-source:initial",)),
-        prepared_payload(prepared), created["revision"], policy=service.policy,
+        prepared_payload(prepared), created.revision, policy=service.policy,
     )
     claimed = await service.queue.claim()
     assert claimed is not None
@@ -98,12 +102,12 @@ async def handoff(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, ThreadSe
         yield client, service, disposable_mongo, current
 
 
-def request(source: dict, **changes: object) -> dict:
+def request(source: ThreadRecord, **changes: object) -> dict:
     return {
-        "expected_revision": source["revision"],
+        "expected_revision": source.revision,
         "new_thread_id": "model-target",
-        "draft_item_id": source["current_draft"]["item_id"],
-        "draft_revision": source["current_draft"]["revision"],
+        "draft_item_id": source.current_draft.item_id,
+        "draft_revision": source.current_draft.revision,
         "evidence_index": 0,
         "reason": "The source calls Alice a person; review whether Person belongs in the model.",
         **changes,
@@ -122,7 +126,7 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
     assert target["status"] == "needs_input"
     assert target["branch"] == "main"
     assert target["owner_id"] == "reviewer"
-    assert target["documents"] == source["documents"]
+    assert target["documents"] == [doc.model_dump(mode="json") for doc in source.documents]
     assert target["continuation_incomplete"] is False
     assert target["current_attempt_id"] is None
     assert target["current_draft"] is None
@@ -134,16 +138,16 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
     exception = context["extraction_exception"]
     assert body["reason"] in str(exception)
     assert EVIDENCE["quote"] in str(exception)
-    assert source["current_attempt_id"] in str(exception)
-    assert source["current_draft"]["item_id"] in str(exception)
-    assert source["documents"][0]["revision"] in str(exception)
+    assert source.current_attempt_id in str(exception)
+    assert source.current_draft.item_id in str(exception)
+    assert source.documents[0].revision in str(exception)
     assert exception["candidate_sha256"] == (await db.thread_items.find_one({
-        "thread_id": "extract-source", "item_id": source["current_draft"]["item_id"],
+        "thread_id": "extract-source", "item_id": source.current_draft.item_id,
     }))["body"]["content"]["candidate_sha256"]
     assert exception["observed_report"]["valid"] is True
     assert exception["authority"] == "draft"
     assert exception["release_authorized"] is False
-    assert context["source_refs"] == source["documents"]
+    assert context["source_refs"] == [doc.model_dump(mode="json") for doc in source.documents]
     assert await db.accepted_results.count_documents({}) == 0
 
     turn = await modelling_context(
@@ -170,7 +174,7 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
     repository = service.repository
     await repository._record(
         "extract-source", SCOPE, item_id="later-source-note", kind="user_message",
-        body={"text": "A later observation."}, expected_revision=source["revision"],
+        body={"text": "A later observation."}, expected_revision=source.revision,
     )
     await repository._record(
         "model-target", SCOPE, item_id="later-target-note", kind="user_message",
@@ -195,8 +199,8 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
         expected_revision=replay.json()["revision"],
         intent_item_id="model-target:initial",
     )
-    assert queued["work"]["prepared"]["inputs"]["correction"] == turn.correction
-    assert queued["status"] == "queued"
+    assert queued.require_work().prepared["inputs"]["correction"] == turn.correction
+    assert queued.status == "queued"
 
 
 @pytest.mark.integration
@@ -205,7 +209,7 @@ async def test_exception_rejects_stale_and_cross_scope_inputs(handoff):
     client, service, db, source = handoff
     body = request(source)
     assert (await client.post("/api/threads/extract-source/modelling-exception", json={
-        **body, "expected_revision": source["revision"] - 1,
+        **body, "expected_revision": source.revision - 1,
     })).status_code == 409
     assert (await client.post("/api/threads/extract-source/modelling-exception", json=body,
                               headers={"x-test-owner": "other"})).status_code == 404
@@ -252,11 +256,11 @@ async def test_exception_requires_project_and_branch_access(handoff):
 @pytest.mark.asyncio
 @pytest.mark.parametrize("damage", [
     "missing_proposal", "provider_failure", "invalid_span", "candidate",
-    "run", "attempt",
+    "run", "attempt", "draft_kind", "attempt_kind",
 ])
 async def test_exception_requires_a_consistent_saved_proposal(handoff, damage):
     client, service, db, source = handoff
-    draft_filter = {"thread_id": "extract-source", "item_id": source["current_draft"]["item_id"]}
+    draft_filter = {"thread_id": "extract-source", "item_id": source.current_draft.item_id}
     if damage == "missing_proposal":
         update = {"body.content.proposal": None}
     elif damage == "provider_failure":
@@ -267,13 +271,54 @@ async def test_exception_requires_a_consistent_saved_proposal(handoff, damage):
         update = {"body.content.candidate_sha256": "0" * 64}
     elif damage == "run":
         update = {"body.content.run_input_sha256": "0" * 64}
-    else:
+    elif damage == "attempt":
         update = {"body.attempt_id": "wrong"}
-    await db.thread_items.update_one(draft_filter, {"$set": update})
+    elif damage == "draft_kind":
+        update = {"type": "status"}
+    else:
+        await db.thread_items.update_one({
+            "thread_id": "extract-source", "item_id": source.current_attempt_id,
+        }, {"$set": {"type": "status"}})
+        update = {}
+    if update:
+        await db.thread_items.update_one(draft_filter, {"$set": update})
     response = await client.post("/api/threads/extract-source/modelling-exception",
                                  json=request(source))
-    assert response.status_code in {409, 422}, response.text
+    expected = 422 if damage in {"missing_proposal", "provider_failure"} else 500
+    assert response.status_code == expected, response.text
+    if expected == 500:
+        assert response.json()["detail"]["code"] == "integrity_violation"
     assert await db.threads.count_documents({"task": "datamodel"}) == 0
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_pilot_does_not_invent_a_decision_for_a_corrupted_review(handoff):
+    _, service, db, source = handoff
+    draft = await service.repository.item_for(source, source.current_draft.item_id)
+    candidate_sha256 = draft.body["content"]["candidate_sha256"]
+    pilots = ExtractionPilots(db)
+    initial = await pilots.register(
+        source.thread_id, SCOPE, pilot_id="review-facts",
+        expected_revision=source.revision, candidate_sha256=candidate_sha256,
+    )
+    assert initial["counts"] == {"needs_review": 1}
+    reviewed = await review_extraction(
+        service, source.thread_id, SCOPE, expected_revision=source.revision,
+        draft_item_id=source.current_draft.item_id,
+        draft_revision=source.current_draft.revision, decision="reviewed",
+    )
+    facts = await pilots.get(source.thread_id, "review-facts", SCOPE)
+    assert facts["counts"] == {"reviewed": 1}
+    assert facts["release_authorized"] is False
+    receipt = await service.repository.extraction_review_item(
+        reviewed, source.current_draft.item_id,
+    )
+    await db.thread_items.update_one(
+        {"_id": receipt.storage_id}, {"$set": {"body.decision": "pending"}},
+    )
+    with pytest.raises(IntegrityViolation):
+        await pilots.get(source.thread_id, "review-facts", SCOPE)
 
 
 @pytest.mark.integration
@@ -292,15 +337,17 @@ async def test_exception_recovers_reservation_without_recomputing_source(handoff
         return await original(thread_id, scope, kind=kind, **kwargs)
 
     monkeypatch.setattr(service.repository, "_record", crash_once)
-    with pytest.raises(RuntimeError, match="lost response"):
-        await client.post("/api/threads/extract-source/modelling-exception", json=body)
+    failed = await client.post("/api/threads/extract-source/modelling-exception", json=body)
+    assert failed.status_code == 500, failed.text
+    assert failed.json()["detail"]["code"] == "internal_error"
+    assert "lost response" not in failed.text
     pending = await db.threads.find_one({"_id": "model-target"})
     assert pending["continuation_pending"]["extraction_exception"]
     assert pending["status"] == "queued"
     await original(
         "extract-source", SCOPE, item_id="post-reservation-note", kind="user_message",
         body={"text": "New source note after reservation."},
-        expected_revision=source["revision"],
+        expected_revision=source.revision,
     )
     monkeypatch.setattr(service.repository, "_record", original)
     replay = await client.post("/api/threads/extract-source/modelling-exception", json=body)
@@ -327,8 +374,10 @@ async def test_exception_recovers_after_audit_before_pending_clear(handoff, monk
         return await original(filter_, update, *args, **kwargs)
 
     monkeypatch.setattr(collection, "update_one", crash_once)
-    with pytest.raises(RuntimeError, match="lost response"):
-        await client.post("/api/threads/extract-source/modelling-exception", json=body)
+    failed = await client.post("/api/threads/extract-source/modelling-exception", json=body)
+    assert failed.status_code == 500, failed.text
+    assert failed.json()["detail"]["code"] == "internal_error"
+    assert "lost response" not in failed.text
     assert await db.thread_items.count_documents({"thread_id": "model-target", "type": "carry_forward"}) == 1
     assert (await db.threads.find_one({"_id": "model-target"}))["continuation_pending"]
     monkeypatch.setattr(collection, "update_one", original)
@@ -344,7 +393,7 @@ async def test_racing_target_reservation_checks_selected_evidence(handoff, monke
     client, service, db, source = handoff
     second = {**EVIDENCE, "start": 11, "end": 17, "quote": "person"}
     await db.thread_items.update_one(
-        {"thread_id": "extract-source", "item_id": source["current_draft"]["item_id"]},
+        {"thread_id": "extract-source", "item_id": source.current_draft.item_id},
         {"$push": {"body.content.proposal.evidence": second}},
     )
     repository = service.repository
@@ -357,11 +406,11 @@ async def test_racing_target_reservation_checks_selected_evidence(handoff, monke
             raced = True
             alternate, alternate_context = await extraction_exception_context(
                 repository, source, SCOPE, new_thread_id="model-target",
-                draft_item_id=source["current_draft"]["item_id"],
+                draft_item_id=source.current_draft.item_id,
                 draft_revision=1, evidence_index=1, reason=request(source)["reason"],
             )
             await original(alternate, continuation=(
-                "extract-source", source["revision"], alternate_context,
+                "extract-source", source.revision, alternate_context,
             ))
         return await original(requested, continuation=continuation)
 

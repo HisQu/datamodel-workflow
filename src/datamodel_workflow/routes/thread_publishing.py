@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import InvalidRequest
+
 import asyncio
 import json
 from collections.abc import Awaitable, Callable
@@ -65,7 +67,7 @@ class PublishPublication(RevisionRequest):
 
 def _answers(items: list[ReviewedCQ]) -> dict[str, ExpectedAnswer]:
     if len({item.question_id for item in items}) != len(items):
-        raise ValueError("duplicate reviewed CQ decision")
+        raise InvalidRequest("duplicate reviewed CQ decision")
     return {item.question_id: ExpectedAnswer(
         reviewed_revision=item.reviewed_revision, ask=item.ask,
         rows=tuple(item.rows) if item.rows is not None else None,
@@ -87,7 +89,7 @@ def _fixture_answers(items: list[ReviewedFixtureCQ]) -> dict[str, dict[str, Expe
     for item in items:
         fixture = result.setdefault(item.fixture_id, {})
         if item.question_id in fixture:
-            raise ValueError("duplicate reviewed fixture CQ decision")
+            raise InvalidRequest("duplicate reviewed fixture CQ decision")
         fixture[item.question_id] = _answers([item])[item.question_id]
     return result
 
@@ -108,26 +110,25 @@ def create_publishing_router(
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
-            await check_branch(thread["branch"])
-            head = await asyncio.to_thread(git.head, repository, thread["branch"])
-            current = thread.get("current_draft")
+            await check_branch(thread.branch)
+            head = await asyncio.to_thread(git.head, repository, thread.branch)
+            current = thread.current_draft
             blockers: list[str] = []
             questions: list[dict[str, Any]] = []
             existing_questions: list[dict[str, Any]] = []
             fixtures: list[str] = []
             required_fixture_question_ids: list[str] = []
-            work = prepared_run(thread["work"]["prepared"]) if thread.get("work") else None
-            if thread.get("task") != "datamodel" or not current:
+            work = prepared_run(thread.require_work().prepared) if thread.work else None
+            if thread.task != "datamodel" or not current:
                 blockers.append("thread has no current modelling draft")
-            elif thread.get("status") != "accepted":
+            elif thread.status != "accepted":
                 blockers.append("current modelling draft needs owner review")
             if current:
-                item = await service.repository.items.find_one({
-                    "thread_id": thread_id, "item_id": current["item_id"], "type": "draft"})
-                if item is None:
+                item = await service.repository.item_for(thread, current.item_id)
+                if item is None or item.type != "draft":
                     blockers.append("current draft audit is incomplete")
                 else:
-                    output = ModellingOutput.model_validate_json(json.dumps(item["body"]["content"]))
+                    output = ModellingOutput.model_validate_json(json.dumps(item.body["content"]))
                     if isinstance(work, PreparedModellingRun):
                         await require_draft_sources(
                             service.repository, owner, work, output, check_frozen_sources,
@@ -172,9 +173,9 @@ def create_publishing_router(
                     for question in questions
                     if question["scope"] == work.inputs.base.policy.scope]
             return {"expected_head_sha": head,
-                    "draft_item_id": current["item_id"] if current else None,
-                    "draft_revision": current["revision"] if current else None,
-                    "expected_revision": thread["revision"],
+                    "draft_item_id": current.item_id if current else None,
+                    "draft_revision": current.revision if current else None,
+                    "expected_revision": thread.revision,
                     "questions": questions,
                     "existing_questions": existing_questions,
                     "accepted_fixture_ids": fixtures,
@@ -185,7 +186,7 @@ def create_publishing_router(
     async def candidate(thread_id: str, owner: ThreadScope, body: PreparePublication,
                         service: ThreadService) -> Any:
         thread = await service.repository.get(thread_id, owner)
-        await check_branch(thread["branch"])
+        await check_branch(thread.branch)
         return await reviewed_thread_candidate(
             service, thread_id, owner, expected_revision=body.expected_revision,
             draft_item_id=body.draft_item_id, draft_revision=body.draft_revision,

@@ -6,17 +6,18 @@ import json
 from dataclasses import replace
 
 import pytest
+from datamodel_workflow.errors import IntegrityViolation
 
-from src.datamodel_workflow.extraction.candidate import prepare_candidate
-from src.datamodel_workflow.extraction.engine import ExtractionResult
-from src.datamodel_workflow.extraction.output import ExtractionOutput, encode_extraction_result
-from src.datamodel_workflow.extraction.config import ExtractionLimits
-from src.datamodel_workflow.extraction.prepared import prepare_extraction
-from src.datamodel_workflow.generation.context import CompletionSelection
-from src.datamodel_workflow.generation.context import ValidationReport
-from src.datamodel_workflow.runtime.generation import WorkflowExecutor
-from src.datamodel_workflow.threads.worker import ExecutionContext
-from src.datamodel_workflow.threads.prepared import (
+from datamodel_workflow.extraction.candidate import prepare_candidate
+from datamodel_workflow.extraction.engine import ExtractionResult
+from datamodel_workflow.extraction.output import ExtractionOutput, encode_extraction_result
+from datamodel_workflow.extraction.config import ExtractionLimits
+from datamodel_workflow.extraction.prepared import prepare_extraction
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.generation.context import ValidationReport
+from datamodel_workflow.runtime.generation import WorkflowExecutor
+from datamodel_workflow.threads.worker import ExecutionContext
+from datamodel_workflow.threads.prepared import (
     make_attempt,
     prepared_documents,
     prepared_payload,
@@ -53,8 +54,9 @@ def test_extraction_work_roundtrip_and_attempt_pin_exact_inputs() -> None:
     assert {item.artifact_id for item in attempt.cqs} == {"cqs.json"}
     assert {item.artifact_id for item in attempt.shapes} == {"shapes.ttl"}
     assert attempt.context_identity_sha256 is None
-    with pytest.raises(ValueError, match="unsupported prepared workflow kind"):
+    with pytest.raises(IntegrityViolation) as failure:
         prepared_run({**payload, "kind": "other"})
+    assert failure.value.code == "integrity_violation"
 
 
 def test_prepared_extraction_detaches_mutable_candidate_contract() -> None:
@@ -116,7 +118,8 @@ async def test_test_adapter_persists_only_invalid_review_draft() -> None:
 async def test_mutated_frozen_contract_fails_before_dispatch() -> None:
     payload = prepared_payload(_prepared())
     payload["candidate"]["contract"]["modules"][0]["content"] = "altered"
-    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+    with pytest.raises(IntegrityViolation) as failure:
         await WorkflowExecutor(1)(
             payload, ExecutionContext("owner", "thread", "attempt", "claim"),
         )
+    assert failure.value.code == "integrity_violation"

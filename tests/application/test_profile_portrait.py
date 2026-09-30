@@ -12,9 +12,9 @@ from httpx import ASGITransport, AsyncClient
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
-from src.datamodel_workflow import auth
-from src.datamodel_workflow.profile_portrait import PortraitPolicy, normalize_portrait
-from src.datamodel_workflow.routes import profile_portrait
+from datamodel_workflow import auth
+from datamodel_workflow.profile_portrait import PortraitPolicy, normalize_portrait
+from datamodel_workflow.routes import profile_portrait
 
 pytest_plugins = ("tests.support.mongo",)
 
@@ -134,3 +134,23 @@ async def test_rejected_portrait_preserves_previous_image(disposable_mongo, monk
         )
         assert too_many_bytes.status_code == 413
     assert (await users.find_one({"_id": user_id}))["portrait_data"] == b"previous"
+
+
+@pytest.mark.asyncio
+async def test_portrait_processor_fault_is_safe_and_does_not_write(monkeypatch, caplog) -> None:
+    def broken(_raw, _policy):
+        raise ValueError("private processor details")
+
+    async def forbidden(*_args):
+        pytest.fail("Portrait fault must not reach storage")
+
+    monkeypatch.setattr(profile_portrait, "normalize_portrait", broken)
+    monkeypatch.setattr(profile_portrait, "get_collection", forbidden)
+    app = FastAPI()
+    app.dependency_overrides[auth.get_current_user] = lambda: {"_id": "reader"}
+    app.include_router(profile_portrait.create_profile_portrait_router(PortraitPolicy()))
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.put("/auth/me/portrait", files={"file": ("p.png", b"test", "image/png")})
+    assert response.status_code == 500
+    assert response.json()["detail"]["code"] == "internal_error"
+    assert "private processor details" not in response.text + caplog.text

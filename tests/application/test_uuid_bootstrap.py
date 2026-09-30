@@ -1,7 +1,7 @@
 import sys
 import types
 
-import src.datamodel_workflow.runtime_bootstrap as bootstrap_module
+import datamodel_workflow.runtime_bootstrap as bootstrap_module
 
 
 def test_uuid_preload_replaces_legacy_site_packages_module():

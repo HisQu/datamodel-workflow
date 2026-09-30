@@ -7,10 +7,11 @@ from types import SimpleNamespace
 import pytest
 from gta.completion import Credentials
 
-from src.datamodel_workflow.connections.models import ConnectionUnavailable
-from src.datamodel_workflow.connections.usage import MeteredAdapter
-from src.datamodel_workflow.runtime import generation as generation_runtime
-from src.datamodel_workflow.threads.worker import ExecutionContext
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.connections.models import ConnectionUnavailable
+from datamodel_workflow.connections.usage import MeteredAdapter
+from datamodel_workflow.runtime import generation as generation_runtime
+from datamodel_workflow.threads.worker import ExecutionContext
 
 
 
@@ -34,8 +35,8 @@ async def test_worker_rejects_installation_api_credentials_even_when_configured(
     provider: str,
     environment: dict[str, str],
 ) -> None:
-    selected = SimpleNamespace(selection=SimpleNamespace(
-        provider=provider, connection_id="installation", connection_mode="api",
+    selected = SimpleNamespace(selection=CompletionSelection(
+        provider=provider, model="fixture-model", connection_id="installation", connection_mode="api",
     ))
     monkeypatch.setattr(generation_runtime, "prepared_run", lambda _payload: selected)
     monkeypatch.setattr(generation_runtime, "GeminiAdapter", lambda: object())
@@ -53,8 +54,8 @@ async def test_worker_rejects_installation_api_credentials_even_when_configured(
 async def test_worker_rejects_unconfigured_selected_connection(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    selected = SimpleNamespace(selection=SimpleNamespace(
-        provider="openai", connection_id="installation", connection_mode="api",
+    selected = SimpleNamespace(selection=CompletionSelection(
+        provider="openai", model="fixture-model", connection_id="installation", connection_mode="api",
     ))
     monkeypatch.setattr(generation_runtime, "prepared_run", lambda _payload: selected)
     worker = generation_runtime.WorkflowExecutor(1)
@@ -66,8 +67,8 @@ async def test_worker_rejects_unconfigured_selected_connection(
 async def test_personal_selection_uses_exact_owner_connection_without_installation_fallback(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    selected = SimpleNamespace(selection=SimpleNamespace(
-        provider="openai", connection_id="personal-1", connection_mode="api",
+    selected = SimpleNamespace(selection=CompletionSelection(
+        provider="openai", model="fixture-model", connection_id="personal-1", connection_mode="api",
     ))
     monkeypatch.setattr(generation_runtime, "prepared_run", lambda _payload: selected)
     monkeypatch.setattr(generation_runtime, "OpenAIAdapter", lambda: object())
@@ -119,8 +120,8 @@ async def test_personal_selection_uses_exact_owner_connection_without_installati
 async def test_personal_connection_requires_durable_meter_before_service(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    selected = SimpleNamespace(selection=SimpleNamespace(
-        provider="openai", connection_id="personal-1", connection_mode="api",
+    selected = SimpleNamespace(selection=CompletionSelection(
+        provider="openai", model="fixture-model", connection_id="personal-1", connection_mode="api",
     ))
     monkeypatch.setattr(generation_runtime, "prepared_run", lambda _payload: selected)
     monkeypatch.setattr(generation_runtime, "OpenAIAdapter", lambda: object())
@@ -138,7 +139,7 @@ async def test_personal_connection_requires_durable_meter_before_service(
 async def test_local_selection_uses_exact_device_and_claim_without_api_credentials(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    selected = SimpleNamespace(selection=SimpleNamespace(
+    selected = SimpleNamespace(selection=CompletionSelection(
         provider="anthropic", model="claude", connection_id="device-1",
         connection_mode="local",
     ))

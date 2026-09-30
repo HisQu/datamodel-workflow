@@ -6,7 +6,7 @@ import pytest
 import json
 from pathlib import Path
 
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.generation.prompts import (
     PromptSet,
     PromptSource,
     bundled_annotation_prompt,
@@ -18,12 +18,12 @@ from src.datamodel_workflow.generation.prompts import (
     stage_placeholders,
     personal_prompt_path,
 )
-from src.datamodel_workflow.generation.prompt_repository import (
+from datamodel_workflow.generation.prompt_repository import (
     read_pinned_prompt,
     save_personal_prompt,
     write_personal_branch,
 )
-from src.datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob_sha
+from datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob_sha
 
 
 def source(scope="personal", owner="one") -> PromptSource:
@@ -40,9 +40,9 @@ def source(scope="personal", owner="one") -> PromptSource:
     )
 
 
-def test_bundled_prompt_is_safe_versioned_and_renders_intent():
+def test_bundled_v2_prompt_is_safe_versioned_and_renders_intent():
     parsed = parse_prompt_set(bundled_annotation_prompt())
-    assert parsed.schema_version == 1
+    assert parsed.schema_version == 2
     assert parsed.stages[0].id == "annotate"
     rendered = render_messages(
         parsed,
@@ -62,7 +62,7 @@ def test_bundled_prompt_is_safe_versioned_and_renders_intent():
     assert "(No annotation examples provided)" in rendered[1][1]
 
 
-def test_frozen_legacy_prompt_port_preserves_instructions():
+def test_bundled_v2_annotation_prompt_preserves_frozen_instructions():
     baseline = json.loads(
         (Path(__file__).parent.parent / "fixtures/ner_prompt_baseline.json").read_text(
             encoding="utf-8"
@@ -216,7 +216,7 @@ def test_pinned_git_prompt_uses_exact_commit_and_verified_bytes(monkeypatch):
             )
 
     monkeypatch.setattr(
-        "src.datamodel_workflow.runtime.snapshots.get_snapshot_source", lambda: Reader()
+        "datamodel_workflow.runtime.snapshots.get_snapshot_source", lambda: Reader()
     )
     assert parse_prompt_set(read_pinned_prompt(source())).id == "rg_annotation_v1"
     assert requested == [
@@ -262,7 +262,7 @@ def test_personal_git_write_returns_exact_new_commit_and_blob(monkeypatch):
             "content": {"sha": git_blob_sha(content.encode("utf-8"))},
         }
 
-    monkeypatch.setattr("src.datamodel_workflow.github_io._put_github_file", put)
+    monkeypatch.setattr("datamodel_workflow.github_io._put_github_file", put)
     receipt = write_personal_branch(
         "HisQu/Prompts",
         "prompt-edits",
@@ -275,7 +275,7 @@ def test_personal_git_write_returns_exact_new_commit_and_blob(monkeypatch):
     assert calls[0][1] == {"branch": "prompt-edits", "sha": "b" * 40}
 
     monkeypatch.setattr(
-        "src.datamodel_workflow.github_io._put_github_file",
+        "datamodel_workflow.github_io._put_github_file",
         lambda *args, **kwargs: {
             "commit": {"sha": "e" * 40},
             "content": {"sha": "f" * 40},
@@ -292,7 +292,7 @@ def test_personal_git_write_returns_exact_new_commit_and_blob(monkeypatch):
 
 
 def test_shared_github_writer_uses_bounded_timeout_and_blob_cas(monkeypatch):
-    from src.datamodel_workflow import github_io
+    from datamodel_workflow import github_io
 
     calls = []
 

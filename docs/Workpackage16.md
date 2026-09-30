@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: source-read, versioned-store adapter and bounded non-RG modelling/review integration slices implemented 2026-09-24; complete configuration, real second corpus, checked publication and historian acceptance remain pending. See the [integration proof and explicit refresh behavior](workpackage16/Implementation.md).
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): source-read, versioned-store adapter and bounded non-RG modelling/review integration slices implemented 2026-09-24; complete configuration, real second corpus, checked publication and historian acceptance remain pending. See the [integration proof and explicit refresh behavior](workpackage16/Implementation.md).
 Owner: DMW project owner with the second-domain reviewer.
 Original plan mapping: **remaining WP12**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -22,7 +23,7 @@ schema rather than waiting for or duplicating full second-domain setup.
 ## Dependencies and plan references
 
 Prerequisites: WP2 project/source identities. The generic corpus adapter/configuration slice proceeds alongside WP12-15; final cutover still follows [WP15](Workpackage15.md).
-Relevant findings: **R2, R6, R14** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R2, R6, R14** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 - [3.1 Concepts](refactor_plan.md#31-concepts)
 - [3.2 Project configuration](refactor_plan.md#32-project-configuration)
@@ -99,6 +100,6 @@ A fixture project proves architecture only. The 2026-09-24 scope amendment makes
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

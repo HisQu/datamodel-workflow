@@ -6,24 +6,25 @@ import pytest
 import yaml
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, Usage
 
-from src.datamodel_workflow.content_hash import json_sha256, utf8_sha256
-from src.datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
-from src.datamodel_workflow.generation.modelling_output import (
+from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
+from datamodel_workflow.generation.modelling_output import (
     bound_model_plan, encode_modelling_result, selected_proposals,
 )
-from src.datamodel_workflow.generation.modelling_evaluation import assessment_inputs
-from src.datamodel_workflow.generation.modelling_checkpoint import ModellingCheckpoint
-from src.datamodel_workflow.generation.pipelines import resolve_installed_pipeline
-from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt, parse_prompt_set
-from src.datamodel_workflow.generation.saved_artifacts import (
+from datamodel_workflow.generation.modelling_evaluation import assessment_inputs
+from datamodel_workflow.generation.modelling_checkpoint import ModellingCheckpoint
+from datamodel_workflow.generation.pipelines import resolve_installed_pipeline
+from datamodel_workflow.generation.prompts import bundled_modelling_prompt, parse_prompt_set
+from datamodel_workflow.generation.saved_artifacts import (
     SavedArtifactOrigin, SelectedSavedArtifact, bound_artifact_ref, bound_proposal,
 )
-from src.datamodel_workflow.generation.stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
-from src.datamodel_workflow.generation.stages.assessments import (
+from datamodel_workflow.generation.stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
+from datamodel_workflow.generation.stages.assessments import (
     AssessedArtifact, AssessmentProposal, artifact_ref,
 )
-from src.datamodel_workflow.generation.stages.modelling import CQProposal, ModelProposal, PlanProposal
-from src.datamodel_workflow.generation.verification import verify_abox
+from datamodel_workflow.generation.stages.modelling import CQProposal, ModelProposal, PlanProposal
+from datamodel_workflow.generation.verification import verify_abox
 from tests.support.modelling import (
     EX, SOURCE, artifact_response, artifact_stage, model_response, modelling_base,
     modelling_inputs, plan_response,
@@ -46,12 +47,10 @@ def _plan_selection() -> SelectedSavedArtifact:
 
 def _model_from_saved_plan() -> str:
     recipe = yaml.safe_load(bundled_modelling_prompt())
-    recipe["schema_version"] = 2
     model = recipe["stages"][1]
-    model.pop("depends_on")
     model["inputs"] = {"plan": "external.saved_plan"}
     model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
-        "{stage.plan.output}", "{input.plan}",
+        "{input.plan}", "{input.plan}",
     )
     recipe["stages"] = [model]
     recipe["external_inputs"] = {"saved_plan": "plan"}
@@ -178,7 +177,7 @@ def test_saved_verifier_matches_only_its_original_attempt_or_exact_external_refs
     other = _selection("abox", target.proposal, attempt="another-attempt")
     with pytest.raises(ValueError, match="target differs"):
         assessment_inputs(resolved, artifacts, (other, verifier))
-    with pytest.raises(ValueError, match="target differs"):
+    with pytest.raises(InvalidRequest):
         prepare_modelling(
             modelling_inputs(selected_artifacts=(other, verifier)),
             prompt_yaml=yaml.safe_dump(parsed.model_dump(mode="json")), source=SOURCE,
@@ -203,7 +202,7 @@ def test_external_aliases_reject_missing_mistyped_unused_and_unknown_inputs(faul
         recipe["external_inputs"]["extra"] = "plan"
     else:
         recipe["stages"][0]["inputs"]["plan"] = "external.unknown"
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest if fault == "missing_selection" else ValueError):
         prepare_modelling(modelling_inputs(selected_artifacts=selected),
                           prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
 

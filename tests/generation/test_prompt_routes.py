@@ -8,22 +8,22 @@ import yaml
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
-from src.datamodel_workflow.datamodel_snapshots.models import git_blob_sha
-from src.datamodel_workflow.datamodel_snapshots.models import SourceRequest
-from src.datamodel_workflow.datamodel_snapshots.source import PinnedDirectoryFile, SnapshotSourceError
-from src.datamodel_workflow.generation.prompt_repository import (
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.corpus.config import CorpusSearchPolicy
+from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
+from datamodel_workflow.datamodel_snapshots.models import SourceRequest
+from datamodel_workflow.datamodel_snapshots.source import PinnedDirectoryFile, SnapshotSourceError
+from datamodel_workflow.generation.prompt_repository import (
     BranchPrompt,
     PersonalPromptPage,
     PromptWriteReceipt,
     list_personal_branch,
 )
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.generation.prompts import (
     bundled_annotation_prompt, bundled_modelling_prompt,
 )
-from src.datamodel_workflow.routes.prompts import create_prompt_router
+from datamodel_workflow.routes.prompts import create_prompt_router
 
 
 from tests.support.prompt_routes import app_with_git
@@ -31,7 +31,7 @@ from tests.support.prompt_routes import app_with_git
 @pytest.mark.asyncio
 async def test_starter_catalogue_pins_components_and_uses_file_change_dates(monkeypatch):
     monkeypatch.setattr(
-        "src.datamodel_workflow.routes.prompts.read_pinned_prompt",
+        "datamodel_workflow.routes.prompts.read_pinned_prompt",
         lambda source: bundled_annotation_prompt() if source.path == "prompts/default.yaml"
         else bundled_modelling_prompt(),
     )
@@ -68,7 +68,7 @@ async def test_starter_catalogue_pins_components_and_uses_file_change_dates(monk
 @pytest.mark.asyncio
 async def test_starter_date_failure_is_explicit_and_personal_date_is_selected_only(monkeypatch):
     monkeypatch.setattr(
-        "src.datamodel_workflow.routes.prompts.read_pinned_prompt",
+        "datamodel_workflow.routes.prompts.read_pinned_prompt",
         lambda source: bundled_annotation_prompt() if source.path == "prompts/default.yaml"
         else bundled_modelling_prompt(),
     )
@@ -101,7 +101,7 @@ async def test_missing_annotation_starter_preserves_modern_choice(monkeypatch):
             raise ValueError("annotation prompt unavailable")
         return bundled_modelling_prompt()
 
-    monkeypatch.setattr("src.datamodel_workflow.routes.prompts.read_pinned_prompt", read_pinned)
+    monkeypatch.setattr("datamodel_workflow.routes.prompts.read_pinned_prompt", read_pinned)
     app = app_with_git(lambda *args: BranchPrompt("a" * 40, None, None),
                        lambda *args: None)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -122,7 +122,7 @@ async def test_required_modelling_starter_source_failure_is_explicit(monkeypatch
     def read_pinned(_source):
         raise failure
 
-    monkeypatch.setattr("src.datamodel_workflow.routes.prompts.read_pinned_prompt", read_pinned)
+    monkeypatch.setattr("datamodel_workflow.routes.prompts.read_pinned_prompt", read_pinned)
     app = app_with_git(lambda *args: BranchPrompt("a" * 40, None, None),
                        lambda *args: None)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -148,7 +148,7 @@ async def test_team_read_and_owner_write_use_server_path_and_blob_cas(monkeypatc
         )
 
     monkeypatch.setattr(
-        "src.datamodel_workflow.routes.prompts.read_pinned_prompt",
+        "datamodel_workflow.routes.prompts.read_pinned_prompt",
         lambda source: content,
     )
     async with AsyncClient(
@@ -242,14 +242,14 @@ async def test_unconfigured_write_branch_never_reads_or_writes():
 
 
 @pytest.mark.asyncio
-async def test_invalid_stored_yaml_returns_conflict_instead_of_server_error(
+async def test_invalid_stored_yaml_returns_safe_integrity_error(
     monkeypatch,
 ):
     def reader(*args):
         return BranchPrompt(commit_sha="a" * 40, content="stages: [", blob_sha="b" * 40)
 
     monkeypatch.setattr(
-        "src.datamodel_workflow.routes.prompts.read_pinned_prompt",
+        "datamodel_workflow.routes.prompts.read_pinned_prompt",
         lambda source: "stages: [",
     )
     async with AsyncClient(
@@ -258,8 +258,41 @@ async def test_invalid_stored_yaml_returns_conflict_instead_of_server_error(
     ) as client:
         default = await client.get("/api/prompt-sets/default")
         personal = await client.get("/api/prompt-sets/personal/alice/rg_annotation_v1")
-    assert default.status_code == 409
-    assert personal.status_code == 409
+    assert default.status_code == personal.status_code == 500
+    assert default.json()["detail"]["code"] == "integrity_violation"
+    assert personal.json()["detail"]["code"] == "integrity_violation"
+
+
+@pytest.mark.asyncio
+async def test_client_recipe_parse_preserves_field_location_without_echoing_input():
+    recipe = yaml.safe_load(bundled_annotation_prompt())
+    recipe["schema_version"] = "private recipe value"
+    app = app_with_git(lambda *_args: None, lambda *_args: None)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post("/api/prompt-sets/preview", json={
+            "task": "annotation", "content": yaml.safe_dump(recipe),
+        })
+    assert response.status_code == 422
+    detail = response.json()["detail"]
+    assert detail["code"] == "invalid_request"
+    assert detail["errors"] == [{"loc": ["schema_version"], "type": "literal_error"}]
+    assert "private recipe value" not in response.text
+
+
+@pytest.mark.asyncio
+async def test_personal_prompt_writer_fault_is_safe_server_error(caplog):
+    def writer(*_args):
+        raise ValueError("private writer response")
+
+    app = app_with_git(lambda *_args: BranchPrompt("a" * 40, None, None), writer)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.put("/api/prompt-sets/personal/rg_annotation_v1", json={
+            "content": bundled_annotation_prompt(),
+        })
+    assert response.status_code == 500
+    assert response.json()["detail"]["code"] == "internal_error"
+    assert "private writer response" not in response.text + caplog.text
+    assert response.json()["detail"]["error_id"] in caplog.text
 
 
 @pytest.mark.asyncio
@@ -278,7 +311,7 @@ async def test_modelling_preview_and_personal_revision_use_modelling_repository(
         return PromptWriteReceipt("e" * 40, git_blob_sha(text.encode("utf-8")))
 
     monkeypatch.setattr(
-        "src.datamodel_workflow.routes.prompts.read_pinned_prompt",
+        "datamodel_workflow.routes.prompts.read_pinned_prompt",
         lambda source: content if source.repository == "HisQu/Models" else None,
     )
     async with AsyncClient(
@@ -321,7 +354,7 @@ async def test_modelling_preview_and_personal_revision_use_modelling_repository(
 async def test_preview_and_default_read_work_without_write_branch(monkeypatch):
     content = bundled_modelling_prompt()
     monkeypatch.setattr(
-        "src.datamodel_workflow.routes.prompts.read_pinned_prompt", lambda source: content,
+        "datamodel_workflow.routes.prompts.read_pinned_prompt", lambda source: content,
     )
 
     def forbidden(*args):
@@ -344,7 +377,7 @@ async def test_preview_and_default_read_work_without_write_branch(monkeypatch):
 @pytest.mark.asyncio
 async def test_composed_annotation_then_model_recipe_previews_through_existing_route(monkeypatch):
     monkeypatch.setattr(
-        "src.datamodel_workflow.routes.prompts.read_pinned_prompt",
+        "datamodel_workflow.routes.prompts.read_pinned_prompt",
         lambda source: bundled_annotation_prompt() if source.repository == "HisQu/Prompts"
         else bundled_modelling_prompt(),
     )
@@ -363,9 +396,9 @@ async def test_composed_annotation_then_model_recipe_previews_through_existing_r
         stage = yaml.safe_load(annotation.json()["content"])["stages"][0]
         composed["stages"].insert(0, stage)
         plan = composed["stages"][1]
-        plan["depends_on"] = [stage["id"]]
+        plan["inputs"] = {"annotations": stage["id"]}
         plan["messages"][-1]["template"] += (
-            "\n\nSelected source annotations:\n{stage.annotate.output}"
+            "\n\nSelected source annotations:\n{input.annotations}"
         )
         preview = await client.post("/api/prompt-sets/preview", json={
             "task": "datamodel", "content": yaml.safe_dump(composed),
@@ -515,7 +548,7 @@ def test_personal_catalogue_reads_one_pinned_commit_and_checks_blob(monkeypatch)
             return SimpleNamespace(content=content, expected_blob_sha=blob)
 
     source = Source()
-    monkeypatch.setattr("src.datamodel_workflow.runtime.snapshots.get_snapshot_source", lambda: source)
+    monkeypatch.setattr("datamodel_workflow.runtime.snapshots.get_snapshot_source", lambda: source)
     listed = list_personal_branch("HisQu/Prompts", "refactor/datamodel-workflow", "alice", limit=1)
     assert listed == PersonalPromptPage((
         ("rg_annotation_v1", BranchPrompt("a" * 40, content.decode(), blob)),
@@ -551,7 +584,7 @@ def test_personal_catalogue_skips_invalid_utf8_and_advances_cursor(monkeypatch):
             body = contents[path.rsplit("/", 1)[-1].removesuffix(".yaml")]
             return SimpleNamespace(content=body, expected_blob_sha=git_blob_sha(body))
 
-    monkeypatch.setattr("src.datamodel_workflow.runtime.snapshots.get_snapshot_source", Source)
+    monkeypatch.setattr("datamodel_workflow.runtime.snapshots.get_snapshot_source", Source)
     first = list_personal_branch("HisQu/Prompts", "main", "alice", limit=1)
     assert first.items == ()
     assert first.next_cursor == "a" * 40 + ":bad"
@@ -562,7 +595,7 @@ def test_personal_catalogue_skips_invalid_utf8_and_advances_cursor(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_stage_type_catalogue_is_authenticated_and_uses_installed_registry():
-    from src.datamodel_workflow.generation.pipelines import stage_type_catalogue
+    from datamodel_workflow.generation.pipelines import stage_type_catalogue
 
     async with AsyncClient(
         transport=ASGITransport(app=app_with_git(lambda *_: None, lambda *_: None)),

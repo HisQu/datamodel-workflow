@@ -7,16 +7,16 @@ import json
 import pytest
 import yaml
 
-from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from src.datamodel_workflow.generation.modelling_output import (
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+from datamodel_workflow.generation.modelling_output import (
     ModellingOutput, discovered_sources, selected_proposals,
 )
-from src.datamodel_workflow.generation.modelling_inputs import evidence_sources
-from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
-from src.datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
-from src.datamodel_workflow.threads.models import ModellingDraftRef, ThreadScope
-from src.datamodel_workflow.threads.prepared import prepared_evidence_documents, prepared_run
-from src.datamodel_workflow.threads.run_preview import prepared_input_sha256
+from datamodel_workflow.generation.modelling_inputs import evidence_sources
+from datamodel_workflow.generation.prompts import bundled_modelling_prompt
+from datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
+from datamodel_workflow.threads.models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.prepared import prepared_evidence_documents, prepared_run
+from datamodel_workflow.threads.run_preview import prepared_input_sha256
 from tests.support.modelling import artifact_recipe, artifact_response, model_response, source_document
 from tests.support.modelling_actions import (
     completion_response, run_model_worker, saved_model_draft, saved_search_model_draft,
@@ -60,11 +60,7 @@ async def test_saved_plan_model_can_be_edited_reviewed_and_used_for_draft_extrac
 
     recipe = yaml.safe_load(bundled_modelling_prompt())
     model = recipe["stages"][1]
-    model.pop("depends_on")
     model["inputs"] = {"plan": "external.saved_plan"}
-    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
-        "{stage.plan.output}", "{input.plan}",
-    )
     recipe.update(schema_version=2, external_inputs={"saved_plan": "plan"}, stages=[model])
     state["prompt_yaml"] = yaml.safe_dump(recipe, sort_keys=False)
 
@@ -267,11 +263,7 @@ async def test_discovered_evidence_survives_two_saved_artifact_reuses_and_curren
     earlier_plan = await _candidate(client, "search-origin", "plan")
     recipe = yaml.safe_load(bundled_modelling_prompt())
     model = recipe["stages"][1]
-    model.pop("depends_on")
     model["inputs"] = {"plan": "external.earlier_plan"}
-    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
-        "{stage.plan.output}", "{input.plan}",
-    )
     recipe.update(schema_version=2, external_inputs={"earlier_plan": "plan"}, stages=[model])
     state["prompt_yaml"] = yaml.safe_dump(recipe, sort_keys=False)
     earlier_target = await start_model_thread(client, "reuse-earlier-plan")
@@ -336,11 +328,8 @@ async def test_saved_model_keeps_discovered_citation_and_original_source_text(mo
     }
     recipe = yaml.safe_load(bundled_modelling_prompt())
     model = recipe["stages"][1]
-    model.pop("depends_on")
     model["inputs"] = {"plan": "external.saved_plan", "prior_model": "external.saved_model"}
-    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
-        "{stage.plan.output}", "{input.plan}",
-    ) + "\nReuse this exact model: {input.prior_model}\nOriginal cited source: {material.inherited}"
+    model["messages"][-1]["template"] += "\nReuse this exact model: {input.prior_model}\nOriginal cited source: {material.inherited}"
     recipe.update(
         schema_version=2, external_inputs={"saved_plan": "plan", "saved_model": "model"},
         materials={"inherited": discovered.document.model_dump(mode="json")}, stages=[model],

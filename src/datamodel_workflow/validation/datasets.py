@@ -12,6 +12,7 @@ from rdflib.term import Node
 
 from ..bounded_execution import run_bounded
 from ..content_hash import json_sha256
+from ..errors import InvalidRequest
 from ..rdf import RdfInput, canonical_rdf_input, parse_rdf, verify_file
 from ..text_references import DocumentRef
 from .checker import run_check
@@ -85,7 +86,7 @@ class DatasetCheck:
 
 def _valid_label(value: str, label: str) -> None:
     if not isinstance(value, str) or not value or value != value.strip() or len(value) > 200:
-        raise ValueError(f"{label} must be a nonempty trimmed string of at most 200 characters")
+        raise InvalidRequest(f"{label} must be a nonempty trimmed string of at most 200 characters")
     value.encode("utf-8")
 
 
@@ -93,7 +94,10 @@ def member_fingerprint(member: DatasetMember) -> str:
     """Bind logical membership, revision, source provenance and exact RDF bytes."""
     _valid_label(member.member_id, "member ID")
     _valid_label(member.revision, "member revision")
-    verify_file(member.rdf)
+    try:
+        verify_file(member.rdf)
+    except ValueError:
+        raise InvalidRequest("Dataset member content does not match its declared hash or RDF format.") from None
     return json_sha256((member.member_id, member.revision,
                       member.source.model_dump(mode="json"),
                       member.rdf.path, member.rdf.format, member.rdf.sha256))
@@ -102,7 +106,7 @@ def member_fingerprint(member: DatasetMember) -> str:
 def dataset_manifest_sha256(members: Sequence[DatasetMember]) -> str:
     by_id = {member.member_id: member for member in members}
     if len(by_id) != len(members):
-        raise ValueError("dataset has duplicate member IDs")
+        raise InvalidRequest("dataset has duplicate member IDs")
     return json_sha256([(member_id, member_fingerprint(by_id[member_id]))
                       for member_id in sorted(by_id)])
 
@@ -117,7 +121,10 @@ def _compose_members(
 ) -> RdfInput:
     combined = Graph()
     for member in members:
-        graph = parse_rdf(member.rdf, max_triples, max_bytes=max_input_bytes)
+        try:
+            graph = parse_rdf(member.rdf, max_triples, max_bytes=max_input_bytes)
+        except ValueError:
+            raise InvalidRequest("Dataset member RDF is invalid or exceeds the composition limits.") from None
         prefix = member_fingerprint(member)
         for subject, predicate, obj in graph:
             combined.add((
@@ -126,8 +133,30 @@ def _compose_members(
                 _isolate_blank(obj, prefix),
             ))
             if len(combined) > max_triples:
-                raise ValueError(f"prospective dataset exceeds {max_triples} triples")
+                raise InvalidRequest(f"prospective dataset exceeds {max_triples} triples")
     return canonical_rdf_input("@dataset/prospective.nt", combined, format="nt")
+
+
+def _apply_member_change(members: dict[str, DatasetMember], change: DatasetChange) -> None:
+    """Apply one exact member operation after the snapshot and input scope checks."""
+    _valid_label(change.member_id, "change member ID")
+    old = members.get(change.member_id)
+    if change.kind == "add":
+        if old is not None or change.expected_member_sha256 is not None or change.member is None:
+            raise InvalidRequest("dataset addition needs a new ID and member without old fingerprint")
+    elif change.kind in {"replace", "remove"}:
+        if old is None or change.expected_member_sha256 != member_fingerprint(old):
+            raise InvalidRequest("dataset member changed since the expected reference snapshot")
+        if (change.kind == "replace") != (change.member is not None):
+            raise InvalidRequest("replacement needs a member; removal must not carry one")
+    else:
+        raise InvalidRequest("unsupported dataset change")
+    if change.member is None:
+        members.pop(change.member_id)
+    else:
+        if change.member.member_id != change.member_id:
+            raise InvalidRequest("changed member ID differs from operation ID")
+        members[change.member_id] = change.member
 
 
 def compose_dataset(
@@ -139,43 +168,26 @@ def compose_dataset(
     _valid_label(corpus_id, "corpus ID")
     _valid_label(snapshot.revision, "snapshot revision")
     if len(snapshot.members) > limits.max_members or len(changes) > limits.max_changes:
-        raise ValueError("prospective dataset exceeds member or change limit")
+        raise InvalidRequest("prospective dataset exceeds member or change limit")
     if len({item.member_id for item in changes}) != len(changes):
-        raise ValueError("dataset changes contain duplicate member IDs")
+        raise InvalidRequest("dataset changes contain duplicate member IDs")
     supplied = (*snapshot.members, *(change.member for change in changes if change.member))
     if sum(len(member.rdf.content) for member in supplied) > limits.max_input_bytes:
-        raise ValueError(
+        raise InvalidRequest(
             f"prospective dataset exceeds {limits.max_input_bytes} bytes of supplied RDF input"
         )
     for member in supplied:
         if (member.source.project_id != project_id or member.source.corpus_id != corpus_id):
-            raise ValueError("dataset member belongs to another project or corpus")
+            raise InvalidRequest("dataset member belongs to another project or corpus")
         member_fingerprint(member)
     if snapshot.manifest_sha256 != dataset_manifest_sha256(snapshot.members):
-        raise ValueError("reference dataset manifest differs from exact members")
+        raise InvalidRequest("reference dataset manifest differs from exact members")
     members = {member.member_id: member for member in snapshot.members}
     operations = tuple(sorted(changes, key=lambda item: item.member_id))
     for change in operations:
-        _valid_label(change.member_id, "change member ID")
-        old = members.get(change.member_id)
-        if change.kind == "add":
-            if old is not None or change.expected_member_sha256 is not None or change.member is None:
-                raise ValueError("dataset addition needs a new ID and member without old fingerprint")
-        elif change.kind in {"replace", "remove"}:
-            if old is None or change.expected_member_sha256 != member_fingerprint(old):
-                raise ValueError("dataset member changed since the expected reference snapshot")
-            if (change.kind == "replace") != (change.member is not None):
-                raise ValueError("replacement needs a member; removal must not carry one")
-        else:
-            raise ValueError("unsupported dataset change")
-        if change.member is None:
-            members.pop(change.member_id)
-        else:
-            if change.member.member_id != change.member_id:
-                raise ValueError("changed member ID differs from operation ID")
-            members[change.member_id] = change.member
+        _apply_member_change(members, change)
     if len(members) > limits.max_members:
-        raise ValueError(f"prospective dataset exceeds {limits.max_members} members")
+        raise InvalidRequest(f"prospective dataset exceeds {limits.max_members} members")
     ordered = tuple(members[key] for key in sorted(members))
     abox = run_bounded(_compose_members, (ordered, limits.max_triples, limits.max_input_bytes),
                        seconds=limits.max_seconds,
@@ -199,7 +211,7 @@ def check_dataset(
 ) -> DatasetCheck:
     """Compose inside the check boundary, then invoke the shared checker once."""
     if base.policy.scope != "corpus":
-        raise ValueError("prospective dataset checks require corpus validation scope")
+        raise InvalidRequest("prospective dataset checks require corpus validation scope")
     effective_limits = replace(
         limits, max_triples=min(limits.max_triples, base.policy.max_triples),
     )

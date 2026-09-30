@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from ...errors import InvalidRequest, ResourceNotFound
+
 from typing import Any, cast
 
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from .review import ImportReviewer
-from ..models import CorpusScope, SourceConflict, valid_id
+from ..models import CorpusScope, SourceConflict, valid_request_id
 from ..repository import CorpusRepository
 from ..revision_encoding import _digest, _now
 
@@ -46,15 +48,15 @@ class AbsenceDecisions:
         operation_id: str, document_id: str, action: str, reason: str,
         expected_preview_sha256: str,
     ) -> Row:
-        valid_id(operation_id, "operation ID")
-        valid_id(document_id, "document ID")
-        valid_id(reason, "decision reason", maximum=2000)
+        valid_request_id(operation_id, "operation ID")
+        valid_request_id(document_id, "document ID")
+        valid_request_id(reason, "decision reason", maximum=2000)
         if action not in {"keep", "exclude"}:
-            raise ValueError("absence action must be keep or exclude")
+            raise InvalidRequest("absence action must be keep or exclude")
         manifest = await self.reviewer.manifest(scope, owner_id, import_id)
         if (manifest.get("kind") != "generation" or "scan_config_sha256" not in manifest
                 or manifest["source"]["kind"] != "installed_mongo"):
-            raise ValueError("absence decisions require a sealed installed-source scan")
+            raise InvalidRequest("absence decisions require a sealed installed-source scan")
         event_id = _digest((import_id, "absence_decision", operation_id))
         fingerprint = _digest((document_id, action, reason, expected_preview_sha256))
 
@@ -64,7 +66,7 @@ class AbsenceDecisions:
                     or event.get("corpus_id") != scope.corpus_id
                     or event.get("owner_id") != owner_id
                     or event.get("generation_id") != import_id):
-                raise ValueError("absence operation ID reused with different decision")
+                raise InvalidRequest("absence operation ID reused with different decision")
             return self._receipt(event)
 
         existing = await self.events.find_one({"_id": event_id})
@@ -91,7 +93,7 @@ class AbsenceDecisions:
                 "document_id": document_id, "unverified_absence": True,
             }, session=session)
             if member is None:
-                raise LookupError("unverified absent row not found in scan")
+                raise ResourceNotFound("unverified absent row not found in scan")
             prior = member.get("absence_decision")
             old_action = prior["action"] if prior else None
             revision = fresh.get("decision_revision", 0) + 1

@@ -10,35 +10,36 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
+from typing import Any
 
 from pymongo import MongoClient
+from pymongo.database import Database
 import requests
 
-try:
-    from .local_wp2 import API, UI, LOCAL_MONGO_DB, LOCAL_MONGO_URI, ROOT
-    from .verify_wp2_local import request, require, verify_core_preview
-except ImportError:
-    from local_wp2 import API, UI, LOCAL_MONGO_DB, LOCAL_MONGO_URI, ROOT
-    from verify_wp2_local import request, require, verify_core_preview
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.local_wp2 import API, UI, LOCAL_MONGO_DB, LOCAL_MONGO_URI, ROOT  # noqa: E402
+from scripts.verify_wp2_local import request, require, verify_core_preview  # noqa: E402
 
 LOGIN = ROOT / ".local" / "wp3" / "login.json"
 
 
-def local_database():
+def local_database() -> tuple[MongoClient[dict[str, Any]], Database[dict[str, Any]]]:
     """Return only the fixed disposable database for the corpus check helper."""
     require(
         LOCAL_MONGO_URI == "mongodb://127.0.0.1:27027"
         and LOCAL_MONGO_DB == "dmw_refactor_wp2",
         "WP3 helper requires the fixed WP2 localhost database.",
     )
-    client = MongoClient(LOCAL_MONGO_URI, serverSelectionTimeoutMS=3000)
+    client: MongoClient[dict[str, Any]] = MongoClient(LOCAL_MONGO_URI, serverSelectionTimeoutMS=3000)
     client.admin.command("ping")
     return client, client[LOCAL_MONGO_DB]
 
 
 def credentials() -> dict[str, str]:
     require(LOGIN.is_file(), f"Local reviewer credentials are missing: {LOGIN}.")
-    value = json.loads(LOGIN.read_text(encoding="utf-8"))
+    value: dict[str, str] = json.loads(LOGIN.read_text(encoding="utf-8"))
     require(
         value.get("username") == "wp3-reviewer"
         and value.get("email") == "wp3-reviewer@example.com"
@@ -69,7 +70,7 @@ def verify_catalogue(session: requests.Session) -> None:
                     for entry in entries), f"The {use_case} catalogue lost explicit pairs.")
         require(len({(entry["provider"], entry["provider_model_id"]) for entry in entries})
                 == len(entries), f"The {use_case} catalogue has duplicate provider/model pairs.")
-        require(catalog.get("default_provider"), f"The {use_case} default provider is absent.")
+        require(bool(catalog.get("default_provider")), f"The {use_case} default provider is absent.")
 
 
 def verify_stage_catalogue(session: requests.Session) -> None:

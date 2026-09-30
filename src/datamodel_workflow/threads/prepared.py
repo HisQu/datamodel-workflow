@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+
 import json
 from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any, TypeAlias, cast
@@ -12,9 +14,9 @@ from ..extraction.candidate import verify_candidate
 from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import PreparedRun
 from ..generation.modelling import PreparedModellingRun
-from ..generation.modelling_inputs import effective_example_groups
 from ..projects.context import DatamodelSnapshotRef
 from ..text_references import DocumentRef
+from .history import HistoricalModellingRun, audit_modelling_run
 from .models import ArtifactRevision, Attempt, ThreadScope
 
 if TYPE_CHECKING:
@@ -29,15 +31,20 @@ PreparedWork = PreparedRun | PreparedModellingRun | PreparedExtractionRun
 
 def prepared_run(value: dict[str, Any]) -> PreparedWork:
     kind = value.get("kind", "annotation")
-    if kind == "annotation":
-        return PreparedRun.model_validate_json(json.dumps({
-            key: item for key, item in value.items() if key != "kind"
-        }))
     if kind == "datamodel":
-        return PreparedModellingRun.model_validate_json(json.dumps(value))
-    if kind == "extraction":
-        return PreparedExtractionRun.model_validate_json(json.dumps(value))
-    raise ValueError(f"unsupported prepared workflow kind: {kind}")
+        with stored_data_errors():
+            recorded = audit_modelling_run(value)
+        if isinstance(recorded, HistoricalModellingRun):
+            raise InvalidRequest("This saved attempt uses an archived input format. Prepare a new attempt before running it.")
+        return recorded
+    with stored_data_errors():
+        if kind == "annotation":
+            return PreparedRun.model_validate_json(json.dumps({
+                key: item for key, item in value.items() if key != "kind"
+            }))
+        if kind == "extraction":
+            return PreparedExtractionRun.model_validate_json(json.dumps(value))
+        raise IntegrityViolation(f"unsupported prepared workflow kind: {kind}")
 
 
 def prepared_documents(prepared: PreparedWork) -> tuple[DocumentRef, ...]:
@@ -51,7 +58,7 @@ def prepared_documents(prepared: PreparedWork) -> tuple[DocumentRef, ...]:
 def prepared_evidence_documents(prepared: PreparedWork) -> tuple[DocumentRef, ...]:
     """Frozen source and example revisions disclosed by this executable work."""
     if isinstance(prepared, PreparedModellingRun):
-        examples = tuple(example for group in effective_example_groups(prepared.inputs)
+        examples = tuple(example for group in prepared.inputs.example_groups
                          for example in group.examples)
         return (*prepared_documents(prepared),
                 *(source.document for source in prepared.inputs.reference_materials),
@@ -75,7 +82,7 @@ def prepared_payload(prepared: PreparedWork) -> dict[str, Any]:
     # A thread temporarily holds both work and its pending audit reservation.
     # Leave room for metadata below MongoDB's 16 MiB document limit.
     if len(encoded.encode("utf-8")) > 7 * 1024 * 1024:
-        raise ValueError("prepared workflow exceeds the 7 MiB storage budget")
+        raise InvalidRequest("prepared workflow exceeds the 7 MiB storage budget")
     return cast(dict[str, Any], json.loads(encoded))
 
 
@@ -85,11 +92,11 @@ def make_attempt(prepared: PreparedWork, intent_ids: tuple[str, ...]) -> Attempt
         assert contract.manifest_json is not None  # candidate verification requires it
         manifest = SnapshotManifest.model_validate_json(contract.manifest_json)
         if not manifest.root_module_ids:
-            raise ValueError("extraction snapshot has no root module")
+            raise IntegrityViolation("extraction snapshot has no root module")
         root = next((module for module in manifest.modules
                      if module.module_id == manifest.root_module_ids[0]), None)
         if root is None:
-            raise ValueError("extraction snapshot root module is missing")
+            raise IntegrityViolation("extraction snapshot root module is missing")
         shapes = (artifact.source for module in manifest.modules
                   for artifact in module.artifacts if artifact.role == "shapes")
         return Attempt(
@@ -108,7 +115,7 @@ def make_attempt(prepared: PreparedWork, intent_ids: tuple[str, ...]) -> Attempt
         )
     if isinstance(prepared, PreparedModellingRun):
         inputs = prepared.inputs
-        groups = effective_example_groups(inputs)
+        groups = inputs.example_groups
         example_documents = tuple(dict.fromkeys(
             example.document for group in groups for example in group.examples
         ))
@@ -125,8 +132,8 @@ def make_attempt(prepared: PreparedWork, intent_ids: tuple[str, ...]) -> Attempt
             context_identity_sha256=inputs.index_identity_sha256,
             example_documents=example_documents,
             example_selection_reason=(
-                inputs.example_selection_reason if not inputs.example_groups else
                 "; ".join(f"{group.task}: {group.selection_reason}" for group in groups)
+                if groups else None
             ),
         )
     return Attempt(

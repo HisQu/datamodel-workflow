@@ -6,18 +6,19 @@ import pytest_asyncio
 from fastapi import FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.generation.context import AnnotationInput, SourceSection
-from src.datamodel_workflow.generation.engine import prepare_annotation
-from src.datamodel_workflow.generation.prompts import PromptSource, bundled_annotation_prompt
-from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
-from src.datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.threads.acceptance import AcceptanceService
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.config import WorkerPolicy
-from src.datamodel_workflow.threads.repository import ThreadRepository
-from src.datamodel_workflow.threads.service import ThreadService
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.generation.context import AnnotationInput, SourceSection
+from datamodel_workflow.generation.engine import prepare_annotation
+from datamodel_workflow.generation.prompts import PromptSource, bundled_annotation_prompt
+from datamodel_workflow.projects.context import DatamodelSnapshotRef
+from datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.threads.acceptance import AcceptanceService
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.repository import ThreadRepository
+from datamodel_workflow.threads.service import ThreadService
 
 POLICY = WorkerPolicy(poll_seconds=0.01)
 SNAPSHOT = DatamodelSnapshotRef(commit_sha="a" * 40, closure_sha256="b" * 64)
@@ -72,7 +73,7 @@ async def http_workflow(disposable_mongo):
 
     async def load_documents(document_ids: list[str], scope: ThreadScope):
         if "missing" in document_ids:
-            raise LookupError("source document not found")
+            raise ResourceNotFound("source document not found")
         return tuple(document_reference(
             project_id=scope.project_id, corpus_id="rg", document_id=document_id,
             revision=service.source_versions.get(document_id, "source-v1"),

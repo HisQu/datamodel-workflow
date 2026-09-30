@@ -3,20 +3,22 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 from pymongo.errors import PyMongoError
 
-from src.datamodel_workflow.corpus.imports.inputs import (
+from datamodel_workflow.corpus.imports.inputs import (
     ImportLimits,
     ImportRecipe,
     parse_import_bytes,
 )
-from src.datamodel_workflow.corpus.imports.service import ImportService
-from src.datamodel_workflow.corpus.models import CorpusScope, SourceConflict
-from src.datamodel_workflow.corpus.repository import CorpusRepository
-from src.datamodel_workflow.corpus.service import CorpusService
-from src.datamodel_workflow.projects.corpus_sources import SourceRecord
+from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
+from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.corpus.service import CorpusService
+from datamodel_workflow.projects.corpus_sources import SourceRecord
 
 from tests.support.corpus_imports import _input, _stage, _stage_page
 
@@ -76,7 +78,7 @@ async def test_review_rows_reach_conflict_after_first_hundred_and_fence_stale_cu
         ("d100", "conflict"), ("d101", "added"),
     ]
     assert later["next_after"] is None
-    with pytest.raises(LookupError):
+    with pytest.raises(ResourceNotFound):
         await imports.rows(
             scope, "other", preview["import_id"],
             expected_preview_sha256=preview["preview_sha256"], after_id=None,
@@ -259,7 +261,7 @@ async def test_staged_import_is_private_inert_and_exact(disposable_mongo):
     record = await service.record(scope, "owner", preview["import_id"], "a")
     assert record["proposed"]["sections"] == ["A\r\nÄ"]
     assert record["current"] is None
-    with pytest.raises(LookupError):
+    with pytest.raises(ResourceNotFound):
         await service.preview(scope, "other", preview["import_id"])
     manifest = await service.manifests.find_one({"_id": preview["import_id"]})
     assert manifest["original_bytes"] == _input([
@@ -414,7 +416,7 @@ async def test_resume_frozen_live_request_and_listing_cursor(disposable_mongo):
     preview = await _stage_page(service, scope, "page", [{"id": "a", "text": "A"}], "a" * 64)
     resumed = await service.resume(scope, "owner", "page", "a" * 64)
     assert resumed is not None and resumed["import_id"] == preview["import_id"]
-    with pytest.raises(ValueError, match="different live request"):
+    with pytest.raises(InvalidRequest):
         await service.resume(scope, "owner", "page", "b" * 64)
     await repository.save(scope, "z", sections=("Z",), expected_revision=None,
                           operation_id="z", author_id="editor", reason="new")
@@ -541,3 +543,42 @@ async def test_metadata_recipe_refresh_reuses_exact_text_revision(disposable_mon
                            refreshed["preview_sha256"])
     assert (await repository.current(scope, "a")).document == original
     assert len(await repository.history(scope, "a")) == 1
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+@pytest.mark.parametrize("invalid_phase, error_type, message", [
+    ("bytes", InvalidRequest, "original bytes"),
+    ("integrity", IntegrityViolation, "does not match original bytes"),
+    ("source", InvalidRequest, "unsupported fields"),
+    ("rights", InvalidRequest, "rights metadata is invalid"),
+    ("records", InvalidRequest, "duplicate document IDs"),
+])
+async def test_stage_rejects_invalid_phases_in_order_before_writing(
+    disposable_mongo, invalid_phase, error_type, message,
+):
+    repository = CorpusRepository(disposable_mongo)
+    imports = ImportService(repository, ImportLimits())
+    scope = CorpusScope("project", "corpus")
+    raw, recipe, parsed = _input([{"id": "a", "text": "Exact text"}])
+    # Later failures remain present so moving validation cannot change the first
+    # reported error or leave inert candidates behind on an invalid request.
+    parsed = replace(parsed, records=parsed.records * 2)
+    source = {"kind": "upload", "connection_id": "file", "locator": "source"}
+    rights = {}
+    if invalid_phase in {"bytes", "integrity", "source"}:
+        source["unsupported"] = "invalid"
+    if invalid_phase == "bytes":
+        raw = b""
+    elif invalid_phase == "integrity":
+        parsed = replace(parsed, source_sha256="0" * 64)
+    elif invalid_phase == "rights":
+        rights = {"unsupported": "invalid"}
+    with pytest.raises(error_type, match=message):
+        await imports.stage(
+            scope=scope, owner_id="owner", operation_id="invalid",
+            source=source, raw=raw, recipe=recipe, parsed=parsed, rights=rights,
+        )
+    assert await imports.manifests.count_documents({}) == 0
+    assert await repository.revisions.count_documents({}) == 0
+    assert await repository.heads.count_documents({}) == 0

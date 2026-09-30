@@ -4,21 +4,25 @@ from __future__ import annotations
 
 import json
 
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.threads.context_items import context_audit_item
+from tests.support.threads import thread_record
+
 import pytest
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 
-from src.datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
-from src.datamodel_workflow.generation.modelling import (
+from datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
+from datamodel_workflow.generation.modelling import (
     PriorModellingProposal, prepare_modelling, run_modelling,
 )
-from src.datamodel_workflow.generation.modelling_output import (
+from datamodel_workflow.generation.modelling_output import (
     encode_modelling_result, selected_proposals,
 )
-from src.datamodel_workflow.generation.stages.modelling import PlanProposal
-from src.datamodel_workflow.publishing.preparation import build_publication_candidate
-from src.datamodel_workflow.threads.carry_forward import carry_forward
-from src.datamodel_workflow.threads.models import ModellingDraftRef
-from src.datamodel_workflow.validation.models import ExpectedAnswer, ValidationPolicy
+from datamodel_workflow.generation.stages.modelling import PlanProposal
+from datamodel_workflow.publishing.preparation import build_publication_candidate
+from datamodel_workflow.threads.carry_forward import carry_forward
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.validation.models import ExpectedAnswer, ValidationPolicy
 from tests.support.extraction import PROMPT as EXTRACTION_PROMPT
 from tests.support.extraction import SOURCE as EXTRACTION_SOURCE
 from tests.support.modelling import (
@@ -96,7 +100,7 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
     assert publication.validation.current_sample_expectations["known"].reviewed_revision == "current:1"
     earlier_candidate = next(stage.candidate for stage in output.stages if stage.stage_id == "model_a")
     assert earlier_candidate is not None
-    with pytest.raises(ValueError, match="candidate differs from the bound terminal model"):
+    with pytest.raises(IntegrityViolation):
         build_publication_candidate(
             prepared=prepared, output=output, durable=earlier_candidate,
             repository="HisQu/test", branch="proposal", expected_head="a" * 40,
@@ -135,11 +139,11 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
     assert proposed[0].query == terminal_model["queries"][0]["query"]
 
     documents = [source.document.model_dump(mode="json") for source in prepared.inputs.sources]
-    thread = {
-        "_id": "selected-plan", "project_id": "rg", "owner_id": "alice",
-        "branch": "proposal", "task": "datamodel", "documents": documents,
-        "current_attempt_id": "attempt-1", "current_draft": {"item_id": "draft-1", "revision": 1},
-    }
+    thread = thread_record(
+        thread_id="selected-plan", project_id="rg", owner_id="alice", branch="proposal",
+        documents=tuple(source.document for source in prepared.inputs.sources),
+        current_attempt_id="attempt-1", current_draft={"item_id": "draft-1", "revision": 1},
+    )
     items = [
         {"item_id": "selected-plan:initial", "type": "user_message", "sequence": 1,
          "body": {"text": "Model petitions."}},
@@ -149,7 +153,7 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
         {"item_id": "draft-1", "type": "draft", "sequence": 3,
          "body": {"attempt_id": "attempt-1", "content": output.model_dump(mode="json")}},
     ]
-    context = carry_forward(thread, items)
+    context = carry_forward(thread, [context_audit_item(item) for item in items])
     assert context["current_draft"]["plan"]["questions"][0]["id"] == "q1"
     assert context["current_draft"]["model"]["summary"] == terminal_model["summary"]
     assert [entry["question"]["id"] for entry in context["questions"]] == ["q1"]
@@ -157,12 +161,12 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
     without_selected = output.model_copy(update={
         "stages": tuple(stage for stage in output.stages if stage.stage_id != "plan"),
     })
-    with pytest.raises(ValueError, match="saved plan and model"):
+    with pytest.raises(InvalidRequest):
         candidate_from_modelling(
             prepared, without_selected, prompt_source=EXTRACTION_SOURCE,
             prompt_text=EXTRACTION_PROMPT,
             policy=candidate.contract.policy, model_draft=reference,
         )
     items[-1]["body"]["content"] = without_selected.model_dump(mode="json")
-    with pytest.raises(ValueError, match="bound terminal model and plan"):
-        carry_forward(thread, items)
+    with pytest.raises(IntegrityViolation):
+        carry_forward(thread, [context_audit_item(item) for item in items])

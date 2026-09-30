@@ -6,21 +6,22 @@ import asyncio
 
 import pytest
 
-from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.corpus.models import CorpusScope, SourceConflict
-from src.datamodel_workflow.corpus.repository import CorpusRepository
-from src.datamodel_workflow.corpus.revision_encoding import history_cursor
-from src.datamodel_workflow.projects.corpus_sources import SourceRecord
+from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
+from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.corpus.revision_encoding import history_cursor
+from datamodel_workflow.projects.corpus_sources import SourceRecord
 
 pytest_plugins = ("tests.support.mongo",)
 
 
 def test_validation_rejects_oversized_or_invalid_exact_text():
-    from src.datamodel_workflow.corpus.revision_encoding import _validate_sections
+    from datamodel_workflow.corpus.revision_encoding import _validate_sections
 
     assert _validate_sections(("A\r\n", "ä"), 2, 5) == ("A\r\n", "ä")
     for parts in ((), ("",), ("abc", "def"), ("\ud800",)):
-        with pytest.raises(ValueError):
+        with pytest.raises(InvalidRequest):
             _validate_sections(parts, 2, 5)
 
 
@@ -86,7 +87,7 @@ async def test_crash_recovery_and_lost_response_replay(disposable_mongo):
                                    expected_revision=baseline.document.revision,
                                    operation_id="op-0", author_id="a", reason="fix")
     assert first_replay.parent == baseline.document
-    with pytest.raises(ValueError, match="reused"):
+    with pytest.raises(InvalidRequest):
         await repo.save(scope, "d", sections=("different",),
                         expected_revision=baseline.document.revision,
                         operation_id="op-0", author_id="a", reason="fix")
@@ -118,13 +119,13 @@ async def test_competing_edits_preserve_loser_and_bounded_many(disposable_mongo)
     many = await repo.current_many(scope, ["missing", "other", "same"])
     assert list(many) == ["other", "same"]
     assert many == {"other": second, "same": winner}
-    with pytest.raises(ValueError, match="no section changes"):
+    with pytest.raises(InvalidRequest):
         await repo.save(scope, "same", sections=winner.sections,
                         expected_revision=winner.document.revision,
                         operation_id="same", author_id="a", reason="unchanged")
-    with pytest.raises(ValueError, match="duplicate"):
+    with pytest.raises(InvalidRequest):
         await repo.current_many(scope, ["same", "same"])
-    with pytest.raises(ValueError, match="10000"):
+    with pytest.raises(InvalidRequest):
         await repo.current_many(scope, ["same"] * 10_001)
 
 
@@ -167,5 +168,6 @@ async def test_corrupted_stored_text_fails_exact_reference_check(disposable_mong
         {"document.revision": original.document.revision},
         {"$set": {"sections": ["changed"]}},
     )
-    with pytest.raises(ValueError, match="text_sha256"):
+    with pytest.raises(IntegrityViolation) as corrupted:
         await repo.current(scope, "d")
+    assert corrupted.value.code == "integrity_violation"

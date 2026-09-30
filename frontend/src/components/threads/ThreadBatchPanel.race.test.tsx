@@ -156,7 +156,7 @@ test("starts extraction only with the exact saved draft candidate and reopens it
   const view = render(<ThreadBatchPanel maxBatchDocuments={20} api={api} branch="main" ready={false} savedExtractionReady
     extractionSource={source} onOpenThread={onOpenThread} expanded onExpandedChange={jest.fn()} />);
   expect((screen.getByLabelText("threads.batchDocuments") as HTMLTextAreaElement).value).toBe("RG-1\nRG-2");
-  await waitFor(() => expect(screen.getByRole("button", { name: "mock-start" })).toBeTruthy());
+  expect(await screen.findByRole("button", { name: "mock-start" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "mock-start" }));
   await waitFor(() => expect(post).toHaveBeenCalledWith("/api/thread-batches", expect.objectContaining({
     task: "extraction", document_ids: ["RG-1", "RG-2"], intent: "Extract source evidence",

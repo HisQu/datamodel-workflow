@@ -1,5 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import ThreadDetail from "./ThreadDetail";
 import { DatamodelDraft, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import { ApiClient } from "../../api/client";
@@ -20,7 +21,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 const thread = (id: string, itemId: string): Thread => ({
-  _id: id,
+  current_attempt_id: null, lane: "interactive", owner_id: "owner", project_id: "rg", _id: id,
   task: "annotation",
   branch: "main",
   documents: [{ project_id: "rg", corpus_id: "rg", document_id: id, revision: "v1", text_sha256: "a".repeat(64) }],
@@ -82,6 +83,8 @@ test("annotation editing stays bound to the producing attempt when a later attem
   const later: ThreadItem = { ...attempt, item_id: "attempt-B", sequence: 3,
     body: { prepared: { header: { text: "Unrelated replacement text." }, subentries: [], allowed_labels: ["Place"] } } };
   const view = render(<ThreadDetail {...actions} thread={thread("A", "draft-A")} items={[attempt, draft, later]} />);
+  // The data attribute identifies rendered annotation source spans and has no accessible role.
+  // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- Verify only the source-marked spans contribute the rendered annotation text.
   expect(Array.from(view.container.querySelectorAll("[data-annotation-source]"))
     .map(node => node.textContent).join("")).toBe("Alice petitions.");
   expect(screen.queryByText("Unrelated replacement text.")).toBeNull();
@@ -164,14 +167,14 @@ test("a saved CQ-only draft shows its selected questions and distinct review wit
   const old: ThreadItem = { item_id: "cq-old", sequence: 2, type: "draft", created_at: "2026-09-28T09:00:00Z",
     body: { revision: 1, content: { kind: "cqs", schema_version: 1, selected_cq_stage_id: "cq-final",
       report: { valid: true, issues: [] }, stages: [{ stage_id: "cq-final", proposal_kind: "cq",
-        report: { valid: true, issues: [] }, proposal: { questions: [{ id: "old", question: "Old question?" }], unresolved: [] } }] } } };
+        report: { valid: true, issues: [] }, proposal: { questions: [{ id: "old", question: "Old question?", rationale: "Question supported by the fixture source." }], unresolved: [] } }] } } };
   const current: ThreadItem = { item_id: "cq-new", sequence: 3, type: "draft", created_at: "2026-09-28T10:00:00Z",
     body: { revision: 1, content: { kind: "cqs", schema_version: 1, selected_cq_stage_id: "cq-final",
       report: { valid: true, issues: [] }, stages: [
         { stage_id: "cq-early", proposal_kind: "cq", report: { valid: true, issues: [] },
-          proposal: { questions: [{ id: "wrong", question: "Unselected question?" }], unresolved: [] } },
+          proposal: { questions: [{ id: "wrong", question: "Unselected question?", rationale: "Question supported by the fixture source." }], unresolved: [] } },
         { stage_id: "cq-final", proposal_kind: "cq", report: { valid: true, issues: [] },
-          proposal: { questions: [{ id: "new", question: "Selected question?" }], unresolved: ["Uncertain source"] } },
+          proposal: { questions: [{ id: "new", question: "Selected question?", rationale: "Question supported by the fixture source." }], unresolved: ["Uncertain source"] } },
       ] } } };
   const props = { ...actions, thread: model, items: [old, current], onReviewModel };
   const view = render(<ThreadDetail {...props} />);
@@ -271,7 +274,11 @@ test("the conversation keeps the original request and later messages in order", 
   expect(original.compareDocumentPosition(followUp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(followUp.compareDocumentPosition(latest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(screen.getAllByText("threads.you")).toHaveLength(3);
+  // The native <time datetime> attribute carries the exact timestamp independently of localized text.
+  // eslint-disable-next-line testing-library/no-node-access -- Verify the native timestamp metadata on the original message.
   expect(original.closest("li")?.querySelector("time")?.getAttribute("datetime")).toBe("2026-09-23T10:00:00Z");
+  // Native <details> state is the contract: this verifies its disclosure starts collapsed.
+  // eslint-disable-next-line testing-library/no-node-access -- Native <details>.open is the disclosure state under test.
   expect(screen.getByText("threads.item.status").closest("details")?.open).toBe(false);
 });
 
@@ -324,6 +331,8 @@ test("a persisted modelling draft shows real assistant summaries and a compact s
   fireEvent.click(screen.getByRole("button", { name: "A" }));
   expect(onOpenDocument).toHaveBeenCalledWith("A");
   expect(screen.getByText("threads.ontologyChanges")).toBeTruthy();
+  // Native <details> state is the contract: this verifies its disclosure starts collapsed.
+  // eslint-disable-next-line testing-library/no-node-access -- Native <details>.open is the disclosure state under test.
   expect(screen.getByText("threads.proposedTbox").closest("details")?.open).toBe(false);
   expect(screen.getByRole("button", { name: "threads.markReviewed" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "threads.saveDraft" })).toBeNull();
@@ -360,7 +369,7 @@ test("a saved modelling draft starts extraction with its frozen intent and sourc
   expect(screen.getByRole("button", { name: "threads.markReviewed" })).toBeTruthy();
 });
 
-test("a modelling draft cannot seed extraction without its exact frozen attempt", () => {
+test("a modelling draft cannot seed extraction without its exact frozen attempt", async () => {
   const modelThread = { ...thread("A", "model-draft"), task: "datamodel" as const,
     status: "needs_review" as const };
   const onTryExtraction = jest.fn();
@@ -373,7 +382,7 @@ test("a modelling draft cannot seed extraction without its exact frozen attempt"
     onTryExtraction={onTryExtraction} />);
   const button = screen.getByRole("button", { name: "threads.tryExtractionDraft" }) as HTMLButtonElement;
   expect(button.disabled).toBe(true);
-  fireEvent.click(button);
+  await userEvent.click(button);
   expect(onTryExtraction).not.toHaveBeenCalled();
 });
 
@@ -467,7 +476,8 @@ test("a reviewed single-source full model can be shared once and remains shared 
   const onShareExample = jest.fn(async () => true);
   const view = render(<ThreadDetail {...actions} api={api} thread={accepted} items={history} onShareExample={onShareExample} />);
   const button = await screen.findByRole("button", { name: "threads.shareModelExample" });
-  await act(async () => { fireEvent.click(button); });
+  await userEvent.click(button);
+  await act(async () => { await onShareExample.mock.results[0].value; });
   expect(onShareExample).toHaveBeenCalledWith(0);
   expect(await screen.findByText("threads.modelSharedExample")).toBeTruthy();
   view.unmount();
@@ -483,7 +493,8 @@ test("a replacement uses the current accepted slot revision", async () => {
   const onShareExample = jest.fn(async () => true);
   render(<ThreadDetail {...actions} api={api} thread={accepted} items={history} onShareExample={onShareExample} />);
   const button = await screen.findByRole("button", { name: "threads.replaceModelExample" });
-  await act(async () => { fireEvent.click(button); });
+  fireEvent.click(button);
+  await act(async () => { await onShareExample.mock.results[0].value; });
   expect(onShareExample).toHaveBeenCalledWith(2);
 });
 
@@ -492,19 +503,19 @@ test("Share relies on durable eligibility when review history is absent", async 
   const get = jest.fn().mockResolvedValueOnce({ eligible: true, shared: false, accepted_revision: 0 })
     .mockResolvedValue({ eligible: false, shared: false, accepted_revision: 0 });
   const api = { get } as unknown as ApiClient;
-  const withoutReview = render(<ThreadDetail {...actions} api={api} thread={accepted}
+  const view = render(<ThreadDetail {...actions} api={api} thread={accepted}
     items={[]} onShareExample={jest.fn(async () => true)} />);
   expect(await screen.findByRole("button", { name: "threads.shareModelExample" })).toBeTruthy();
-  withoutReview.unmount();
+  view.unmount();
   const secondSource: ThreadItem = { ...history[0], body: { prepared: { inputs: { sources: [
     { source_id: "source-1", document: accepted.documents[0] },
     { source_id: "source-2", document: { ...accepted.documents[0], document_id: "B" } },
   ] } } } };
-  const multiple = render(<ThreadDetail {...actions} api={api} thread={accepted}
+  const utils = render(<ThreadDetail {...actions} api={api} thread={accepted}
     items={[secondSource, ...history.slice(1)]} onShareExample={jest.fn(async () => true)} />);
   await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
   expect(screen.queryByRole("button", { name: "threads.shareModelExample" })).toBeNull();
-  multiple.unmount();
+  utils.unmount();
 });
 
 test("a continued thread links to its previous conversation without copying its timeline", () => {
@@ -548,11 +559,9 @@ test.each([
   expect(screen.queryByText("Wrong stage")).toBeNull();
   expect(screen.getByText(codeLabel)).toBeTruthy();
   expect(screen.getByText(secondaryLabel)).toBeTruthy();
-  if (kind === "abox") {
-    expect(screen.getByText("Evidence quote")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "A" }));
-    expect(onOpenDocument).toHaveBeenCalledWith("A");
-  }
+  expect(screen.queryByText("Evidence quote") !== null).toBe(kind === "abox");
+  if (kind === "abox") fireEvent.click(screen.getByRole("button", { name: "A" }));
+  expect(onOpenDocument.mock.calls).toEqual(kind === "abox" ? [["A"]] : []);
   expect(screen.queryByRole("button", { name: "threads.tryExtractionDraft" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "threads.markReviewed" }));
   expect(onReviewModel).toHaveBeenCalledWith("reviewed");

@@ -10,10 +10,10 @@ from gta.completion import (
     RateLimitedError, RetryPolicy, ToolDefinition, Usage,
 )
 
-from src.datamodel_workflow.connections.models import CreateConnection
-from src.datamodel_workflow.connections.secrets import ConnectionKeyring
-from src.datamodel_workflow.connections.service import ConnectionService
-from src.datamodel_workflow.connections.usage import (
+from datamodel_workflow.connections.models import CreateConnection
+from datamodel_workflow.connections.secrets import ConnectionKeyring
+from datamodel_workflow.connections.service import ConnectionService
+from datamodel_workflow.connections.usage import (
     ConnectionUsageService, MeteredAdapter, UsageLimitExceeded,
     UsagePolicyUpdate,
 )

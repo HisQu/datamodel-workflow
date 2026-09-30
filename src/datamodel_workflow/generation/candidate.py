@@ -136,6 +136,24 @@ def _same_blank_branch(
     )
 
 
+def _owned_removals(
+    target: Graph, snippet: Graph, removals: Graph, other_subjects: set[URIRef],
+) -> set[Triple]:
+    """Accept only explicit stable triples owned by this writable source."""
+    staged_removals: set[Triple] = set()
+    for triple in removals:
+        subject, _, obj = triple
+        if isinstance(subject, BNode) or isinstance(obj, BNode):
+            raise ValueError("blank-node removal needs an explicit stable mapping")  # noqa: TRY004
+        if triple not in target or subject in other_subjects:
+            raise ValueError("removal is absent from or not owned by the selected source")
+        if triple in snippet:
+            raise ValueError("a triple cannot be both proposed and removed")
+        staged_removals.add(triple)
+
+    return staged_removals
+
+
 def _plan(
     target: Graph,
     others: tuple[Graph, ...],
@@ -152,16 +170,7 @@ def _plan(
     target_subjects = {
         subject for subject in target.subjects() if isinstance(subject, URIRef)
     }
-    staged_removals: set[Triple] = set()
-    for triple in removals:
-        subject, _, obj = triple
-        if isinstance(subject, BNode) or isinstance(obj, BNode):
-            raise ValueError("blank-node removal needs an explicit stable mapping")  # noqa: TRY004
-        if triple not in target or subject in other_subjects:
-            raise ValueError("removal is absent from or not owned by the selected source")
-        if triple in snippet:
-            raise ValueError("a triple cannot be both proposed and removed")
-        staged_removals.add(triple)
+    staged_removals = _owned_removals(target, snippet, removals, other_subjects)
 
     staged_additions: set[Triple] = set()
     covered_blank_triples: set[Triple] = set()

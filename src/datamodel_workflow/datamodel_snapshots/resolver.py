@@ -116,58 +116,9 @@ class SnapshotResolver:
                 return SnapshotResolution(build=cached, refs=resolved_refs, freshness=freshness)
         linked_data: LinkedDataDiscovery | None = None
         if linked_data_policy is not None and linked_data_policy.enabled:
-            by_iri = {module.ontology_iri: module for module in inputs}
-            external_imports: set[str] = set()
-            responses: dict[str, HttpRdfResponse] = {}
-            total_bytes = 0
-            attempts = 0
-            started = time.monotonic()
-            reader = linked_data_reader or fetch_http_rdf
-
-            def bounded_reader(url: str, policy: LinkedDataPolicy) -> HttpRdfResponse:
-                nonlocal attempts, total_bytes
-                if url in responses:
-                    return responses[url]
-                if time.monotonic() - started > policy.max_total_seconds:
-                    raise LinkedDataRetrievalError("Linked Data total deadline reached")
-                if attempts >= policy.max_attempts:
-                    raise LinkedDataRetrievalError("Linked Data attempt limit reached")
-                attempts += 1
-                response = reader(url, policy)
-                if (len(responses) >= policy.max_documents
-                        or total_bytes + len(response.raw) > policy.max_total_bytes):
-                    raise LinkedDataRetrievalError("Linked Data document budget reached")
-                responses[url] = response
-                total_bytes += len(response.raw)
-                return response
-
-            prior_git_ids: set[str] = set()
-            while True:
-                if time.monotonic() - started > linked_data_policy.max_total_seconds:
-                    raise SnapshotIntegrityError("Linked Data total deadline reached")
-                selected = reachable_git_modules(
-                    root_module_ids, inputs, import_map, external_imports,
-                )
-                root_graph = Graph()
-                for _, graph, _, _ in selected:
-                    root_graph += graph
-                linked_data = discover_linked_data(
-                    root_graph, owned_ontology_iris=tuple(by_iri),
-                    import_map=import_map or {}, policy=linked_data_policy,
-                    reader=bounded_reader,
-                )
-                for document in linked_data.documents:
-                    graph = Graph().parse(data=document.canonical_turtle, format="nt")
-                    external_imports.update(str(iri) for iri in graph.objects(None, OWL.imports)
-                                            if isinstance(iri, URIRef))
-                git_ids = {module.module_id for module, _, _, _ in reachable_git_modules(
-                    root_module_ids, inputs, import_map, external_imports,
-                )}
-                if git_ids == {module.module_id for module, _, _, _ in selected}:
-                    break
-                if git_ids == prior_git_ids:
-                    raise SnapshotIntegrityError("Linked Data Git traversal did not converge")
-                prior_git_ids = git_ids
+            linked_data = self._discover_linked_data(
+                root_module_ids, inputs, import_map, linked_data_policy, linked_data_reader,
+            )
             for document in linked_data.documents:
                 self.cache.put_linked_blob(document.raw)
                 self.cache.put_linked_blob(document.canonical_turtle)
@@ -181,6 +132,66 @@ class SnapshotResolver:
         return SnapshotResolution(
             build=build, refs=resolved_refs, freshness=freshness,
         )
+
+    def _discover_linked_data(
+        self, root_module_ids: tuple[str, ...], inputs: tuple[ModuleSource, ...],
+        import_map: Mapping[str, str] | None, linked_data_policy: LinkedDataPolicy,
+        linked_data_reader: Callable[[str, LinkedDataPolicy], HttpRdfResponse] | None,
+    ) -> LinkedDataDiscovery:
+        """Traverse external imports within one shared transport and time budget."""
+        by_iri = {module.ontology_iri: module for module in inputs}
+        external_imports: set[str] = set()
+        responses: dict[str, HttpRdfResponse] = {}
+        total_bytes = 0
+        attempts = 0
+        started = time.monotonic()
+        reader = linked_data_reader or fetch_http_rdf
+
+        def bounded_reader(url: str, policy: LinkedDataPolicy) -> HttpRdfResponse:
+            nonlocal attempts, total_bytes
+            if url in responses:
+                return responses[url]
+            if time.monotonic() - started > policy.max_total_seconds:
+                raise LinkedDataRetrievalError("Linked Data total deadline reached")
+            if attempts >= policy.max_attempts:
+                raise LinkedDataRetrievalError("Linked Data attempt limit reached")
+            attempts += 1
+            response = reader(url, policy)
+            if (len(responses) >= policy.max_documents
+                    or total_bytes + len(response.raw) > policy.max_total_bytes):
+                raise LinkedDataRetrievalError("Linked Data document budget reached")
+            responses[url] = response
+            total_bytes += len(response.raw)
+            return response
+
+        prior_git_ids: set[str] = set()
+        while True:
+            if time.monotonic() - started > linked_data_policy.max_total_seconds:
+                raise SnapshotIntegrityError("Linked Data total deadline reached")
+            selected = reachable_git_modules(
+                root_module_ids, inputs, import_map, external_imports,
+            )
+            root_graph = Graph()
+            for _, graph, _, _ in selected:
+                root_graph += graph
+            linked_data = discover_linked_data(
+                root_graph, owned_ontology_iris=tuple(by_iri),
+                import_map=import_map or {}, policy=linked_data_policy,
+                reader=bounded_reader,
+            )
+            for document in linked_data.documents:
+                graph = Graph().parse(data=document.canonical_turtle, format="nt")
+                external_imports.update(str(iri) for iri in graph.objects(None, OWL.imports)
+                                        if isinstance(iri, URIRef))
+            git_ids = {module.module_id for module, _, _, _ in reachable_git_modules(
+                root_module_ids, inputs, import_map, external_imports,
+            )}
+            if git_ids == {module.module_id for module, _, _, _ in selected}:
+                break
+            if git_ids == prior_git_ids:
+                raise SnapshotIntegrityError("Linked Data Git traversal did not converge")
+            prior_git_ids = git_ids
+        return linked_data
 
     def load(self, closure_sha256: str) -> SnapshotBuild | None:
         """Rebuild a recorded closure offline; fail closed on missing or changed bytes."""

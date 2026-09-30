@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiClient } from "../../api/client";
 import { StageCheckpoint, StageReviewDetail, StageReviewGate } from "../../threads/types";
 import { checkpointSourceDocumentsByRun } from "../../threads/search";
@@ -34,11 +34,12 @@ test("frozen stage and bound input are shown; changes need a reason and continue
     onDecision={onDecision} />);
   expect(await screen.findByText("Ontology gate output")).toBeTruthy();
   expect(screen.getByText("plan")).toBeTruthy();
-  const sourceRow = screen.getByText("RG-1").closest("li")!;
-  expect(sourceRow.textContent).toContain("…11111111");
-  expect(sourceRow.textContent).not.toContain("source-a");
-  expect(sourceRow.textContent).not.toContain("8".repeat(64));
-  expect(sourceRow.querySelector("span")?.title).toBe(`r${"1".repeat(64)}`);
+  const sourceRow = screen.getAllByRole("listitem").find(row => within(row).queryByText("RG-1"));
+  expect(sourceRow).toBeTruthy();
+  expect(within(sourceRow!).getByText(/11111111/)).toBeTruthy();
+  expect(within(sourceRow!).queryByText("source-a")).toBeNull();
+  expect(within(sourceRow!).queryByText("8".repeat(64))).toBeNull();
+  expect(screen.getByTitle(`r${"1".repeat(64)}`)).toBeTruthy();
   const changes = screen.getByRole("button", { name: "threads.stageReviewChanges" }) as HTMLButtonElement;
   expect(changes.disabled).toBe(true);
   fireEvent.change(screen.getByLabelText("threads.stageReviewReason"), { target: { value: "  Fix term  " } });

@@ -71,7 +71,7 @@ test("relation expansion survives remount, isolates scopes and recovers malforme
     relationsBySource: new Map([[rootIri, [relation]]]), selectedIri: null,
     onSelect: jest.fn(), t };
   window.localStorage.setItem("bad", "{broken");
-  const view = render(<OntologyRelationTree {...props} storageKey="bad" />);
+  const utils = render(<OntologyRelationTree {...props} storageKey="bad" />);
   expect(screen.queryByRole("button", { name: "Child" })).toBeNull();
   const expand = screen.getByRole("button", { name: "ontologyViewer.expandEntity:Thing" });
   expand.focus();
@@ -80,10 +80,10 @@ test("relation expansion survives remount, isolates scopes and recovers malforme
   expect(screen.queryByRole("button", { name: "ontologyViewer.expandEntity:Child" })).toBeNull();
   expect(JSON.parse(window.localStorage.getItem("bad")!)).toContain(JSON.stringify([rootIri]));
 
-  view.unmount();
-  const next = render(<OntologyRelationTree {...props} storageKey="bad" />);
+  utils.unmount();
+  const { rerender } = render(<OntologyRelationTree {...props} storageKey="bad" />);
   expect(screen.getByRole("button", { name: "Child" })).toBeTruthy();
-  next.rerender(<OntologyRelationTree {...props} storageKey="fresh" />);
+  rerender(<OntologyRelationTree {...props} storageKey="fresh" />);
   expect(screen.queryByRole("button", { name: "Child" })).toBeNull();
   expect(JSON.parse(window.localStorage.getItem("fresh")!)).toEqual([]);
 });

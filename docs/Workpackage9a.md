@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: authorized intermediate prototype on `refactor/datamodel-workflow`,
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): authorized intermediate prototype on `refactor/datamodel-workflow`,
 2026-09-23. This package follows WP9 and prepares WP11 without renumbering the
 existing workpackages. Automated and local browser checks passed; historian
 approval and real Core generation remain separate rollout evidence.
@@ -177,7 +178,7 @@ full accessibility certification.
 ## Local acceptance to perform
 
 Use the disposable local environment in
-[RefactorLocalAcceptance](RefactorLocalAcceptance.md). Restart with
+[RefactorLocalAcceptance](archive/RefactorLocalAcceptance-2026-09-30.md). Restart with
 `.\.venv\Scripts\python.exe scripts\local_wp2.py stop` followed by
 `.\.venv\Scripts\python.exe scripts\local_wp2.py start`, then sign in locally.
 The checks below are the human acceptance path. Automated local browser checks

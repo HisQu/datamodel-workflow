@@ -116,7 +116,7 @@ test("preview explains missing examples without exposing backend reason codes", 
     buttonLabel="Run" busy={false} disabled={false} requestKey="thread:1" contextOptions={options}
     onPreview={onPreview} onRun={jest.fn(async () => {})} />);
   fireEvent.click(screen.getByRole("button", { name: "preview" }));
-  await waitFor(() => expect(screen.getByText("threads.workflowExampleIndexMissing · threads.workflowNoAcceptedExamples")).toBeTruthy());
+  await screen.findByText(text => text.startsWith("threads.workflowExampleIndexMissing"));
   expect(view.container.textContent).not.toContain("configured_index_missing");
   onPreview.mockResolvedValue({ ...result, example_selection_reason: "disabled_by_context_choice" });
   fireEvent.click(screen.getByRole("button", { name: "preview" }));
@@ -152,7 +152,7 @@ test("typed example preview groups tasks once and keeps exact accepted provenanc
 test("preview shows the exact selected decision and its questions", async () => {
   const onPreview = jest.fn(async () => ({ ...result, selected_cqs: { thread_id: "thread-1",
     decision_item_id: "decision-1", result_sha256: "e".repeat(64),
-    questions: [{ id: "q1", question: "Who petitioned?", rationale: "Reviewed source", scope: "document" }],
+    questions: [{ id: "q1", question: "Who petitioned?", rationale: "Reviewed source", scope: "document" as const }],
     unresolved: ["Identity remains open"] } }));
   render(<WorkflowPreparation api={{} as ApiClient} ownerId="owner" useCase="ontology" selectId="picker"
     buttonLabel="Run" busy={false} disabled={false} requestKey="thread:1"

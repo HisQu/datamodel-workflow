@@ -23,10 +23,9 @@ from .modelling_render import (
     render_modelling_stage_messages,
 )
 from .modelling_results import ModellingStageResult
-from .prompts import PromptSet, PromptStage
+from .prompts import PromptDefinition, PromptStage
 from .request_tools import tool_definitions
 from .search import SearchSession, parse_corpus_search_transcript
-from .stages.modelling import PlanProposal
 
 
 class ModellingCheckpoint(FrozenModel):
@@ -62,7 +61,6 @@ class CheckpointResume:
     results: tuple[ModellingStageResult, ...]
     artifacts: StageArtifacts
     values: dict[str, str]
-    legacy_plan: PlanProposal | None
     run_budget: RunBudget
 
 
@@ -79,7 +77,7 @@ def _artifact_hash(value: object) -> str:
 
 
 def _bound_inputs_hash(stage: PromptStage, artifacts: StageArtifacts) -> str:
-    bindings = stage.inputs or {producer: producer for producer in stage.depends_on}
+    bindings = stage.inputs
     return json_sha256({port: {
         "producer_id": producer, "sha256": _artifact_hash(artifacts[producer]),
     } for port, producer in bindings.items()})
@@ -158,7 +156,7 @@ def make_checkpoint(
 
 
 def restore_checkpoint_prefix(
-    prepared: PreparedModellingRun, prompt_set: PromptSet,
+    prepared: PreparedModellingRun, prompt_set: PromptDefinition,
     stages: tuple[PromptStage, ...], *, run_id: str,
     leaves: tuple[ModellingCheckpoint, ...],
     search_session: SearchSession | None = None,
@@ -170,7 +168,6 @@ def restore_checkpoint_prefix(
     artifacts = _initial_artifacts(prepared.inputs)
     values = _values(prepared.inputs)
     results: list[ModellingStageResult] = []
-    legacy_plan: PlanProposal | None = None
     calls_used = estimated_tokens_used = 0
     previous_hash: str | None = None
     prompt_source_sha256 = _prompt_source_hash(prepared)
@@ -219,15 +216,8 @@ def restore_checkpoint_prefix(
         if (leaf.calls_used != calls_used
                 or leaf.estimated_tokens_used != estimated_tokens_used):
             raise ValueError("checkpoint budget counters differ from provider transcript")
-        plan = remember_modelling_result(
-            prepared, stage, result, results, artifacts, values,
-        )
-        if plan is not None:
-            legacy_plan = plan
+        remember_modelling_result(prepared, stage, result, results, artifacts)
         previous_hash = leaf.checkpoint_sha256
-    budget = RunBudget(
-        prepared.inputs.max_total_provider_calls,
-        prepared.inputs.max_total_estimated_tokens,
-    )
+    budget = RunBudget(prepared.inputs.run_limits)
     budget.restore_usage(calls_used, estimated_tokens_used)
-    return CheckpointResume(tuple(results), artifacts, values, legacy_plan, budget)
+    return CheckpointResume(tuple(results), artifacts, values, budget)

@@ -182,37 +182,14 @@ def _term_urls(iri: str, graphs: Collection[Graph]) -> tuple[str, ...]:
     return tuple(dict.fromkeys(urldefrag(value).url for value in (*defined_by, iri)))
 
 
-def discover_linked_data(
-    root_graph: Graph,
-    *,
-    owned_ontology_iris: Collection[str],
-    import_map: Mapping[str, str],
-    policy: LinkedDataPolicy,
-    reader: Callable[[str, LinkedDataPolicy], HttpRdfResponse],
-) -> LinkedDataDiscovery:
-    """Discover external definitions; never mutate owned graphs or infer imports from prefixes.
-
-    Unresolved terms remain diagnostic. Callers must reject unresolved explicit
-    owl:imports before treating a snapshot as complete.
-    """
-    if not policy.enabled:
-        return LinkedDataDiscovery((), ())
-    owned = set(owned_ontology_iris)
-    declared = declared_terms(root_graph)
-    builtin = tuple(map(str, (RDF, RDFS, OWL, SH, XSD)))
-    terms = sorted(term for term in schema_references(root_graph, Graph())
-                   if term not in declared and not term.startswith(builtin) and _is_http_iri(term))
-    pending: deque[tuple[str, Literal["term", "import"], int]] = deque(
-        (iri, "import", 0) for iri in sorted(_imports(root_graph))
-    )
-    pending.extend((iri, "term", 0) for iri in terms)
-    documents: dict[tuple[str, str], LinkedDataDocument] = {}
-    graphs: dict[tuple[str, str], Graph] = {}
-    attempted: dict[str, tuple[str, str] | None] = {}
-    resolutions: dict[tuple[Literal["term", "import"], str], LinkedDataResolution] = {}
+def _linked_fetcher(
+    policy: LinkedDataPolicy, reader: Callable[[str, LinkedDataPolicy], HttpRdfResponse],
+    documents: dict[tuple[str, str], LinkedDataDocument], graphs: dict[tuple[str, str], Graph],
+    attempted: dict[str, tuple[str, str] | None], deadline: float,
+) -> Callable[[str], tuple[LinkedDataDocument | None, str]]:
+    """One retrieval session owns the cumulative byte/triple counters."""
     total_bytes = 0
     total_triples = 0
-    deadline = time.monotonic() + policy.max_total_seconds
 
     document_sources = dict(policy.document_sources)
 
@@ -256,6 +233,100 @@ def discover_linked_data(
             graphs[identity] = graph
         return documents[identity], ""
 
+    return fetch
+
+
+def _existing_document(
+    documents: Mapping[tuple[str, str], LinkedDataDocument],
+    graphs: Mapping[tuple[str, str], Graph], kind: Literal["term", "import"], canonical: str,
+) -> LinkedDataDocument | None:
+    return next((doc for identity, doc in documents.items()
+                 if _declares_reference(doc, graphs[identity], kind, canonical)), None)
+
+
+def _repair_resolutions(
+    resolutions: dict[tuple[Literal["term", "import"], str], LinkedDataResolution],
+    import_map: Mapping[str, str], documents: Mapping[tuple[str, str], LinkedDataDocument],
+    graphs: Mapping[tuple[str, str], Graph],
+) -> None:
+    # A later explicit import can supply a term first reported missing locally.
+    for key, record in tuple(resolutions.items()):
+        if record.status == "resolved":
+            continue
+        kind, iri = key
+        canonical = import_map.get(iri, iri) if kind == "import" else iri
+        found = _existing_document(documents, graphs, kind, canonical)
+        if found is not None:
+            resolutions[key] = LinkedDataResolution(iri, kind, "resolved", found.canonical_sha256,
+                                                    "exact IRI declared in discovered dependency")
+
+
+def _enqueue_dependencies(
+    graph: Graph, iri: str, kind: Literal["term", "import"], depth: int,
+    builtin: tuple[str, ...], pending: deque[tuple[str, Literal["term", "import"], int]],
+    candidates: list[str],
+) -> None:
+    for imported in sorted(_imports(graph)):
+        pending.appendleft((imported, "import", depth + 1))
+    for term in sorted(schema_references(graph, Graph()) - declared_terms(graph)):
+        if _is_http_iri(term) and not term.startswith(builtin):
+            pending.append((term, "term", depth + 1))
+    if kind == "term":
+        for alternate in _term_urls(iri, (graph,)):
+            if alternate not in candidates:
+                candidates.append(alternate)
+
+
+def _declares_reference(doc: LinkedDataDocument, graph: Graph, kind: Literal["term", "import"], canonical: str) -> bool:
+    return canonical in doc.ontology_iris if kind == "import" else canonical in declared_terms(graph)
+
+
+def _known_resolution(
+    iri: str, kind: Literal["term", "import"], canonical: str, depth: int,
+    policy: LinkedDataPolicy, documents: Mapping[tuple[str, str], LinkedDataDocument],
+    graphs: Mapping[tuple[str, str], Graph],
+) -> LinkedDataResolution | None:
+    if depth > policy.max_depth:
+        return LinkedDataResolution(iri, kind, "unresolved", None, "discovery depth limit reached")
+    if not _is_http_iri(canonical):
+        return LinkedDataResolution(iri, kind, "unsupported", None, "IRI is not HTTP(S)")
+    existing = _existing_document(documents, graphs, kind, canonical)
+    if existing is not None:
+        return LinkedDataResolution(iri, kind, "resolved", existing.canonical_sha256, "exact IRI declared")
+    return None
+
+
+def discover_linked_data(
+    root_graph: Graph,
+    *,
+    owned_ontology_iris: Collection[str],
+    import_map: Mapping[str, str],
+    policy: LinkedDataPolicy,
+    reader: Callable[[str, LinkedDataPolicy], HttpRdfResponse],
+) -> LinkedDataDiscovery:
+    """Discover external definitions; never mutate owned graphs or infer imports from prefixes.
+
+    Unresolved terms remain diagnostic. Callers must reject unresolved explicit
+    owl:imports before treating a snapshot as complete.
+    """
+    if not policy.enabled:
+        return LinkedDataDiscovery((), ())
+    owned = set(owned_ontology_iris)
+    declared = declared_terms(root_graph)
+    builtin = tuple(map(str, (RDF, RDFS, OWL, SH, XSD)))
+    terms = sorted(term for term in schema_references(root_graph, Graph())
+                   if term not in declared and not term.startswith(builtin) and _is_http_iri(term))
+    pending: deque[tuple[str, Literal["term", "import"], int]] = deque(
+        (iri, "import", 0) for iri in sorted(_imports(root_graph))
+    )
+    pending.extend((iri, "term", 0) for iri in terms)
+    documents: dict[tuple[str, str], LinkedDataDocument] = {}
+    graphs: dict[tuple[str, str], Graph] = {}
+    attempted: dict[str, tuple[str, str] | None] = {}
+    resolutions: dict[tuple[Literal["term", "import"], str], LinkedDataResolution] = {}
+    deadline = time.monotonic() + policy.max_total_seconds
+    fetch = _linked_fetcher(policy, reader, documents, graphs, attempted, deadline)
+
     while pending:
         if time.monotonic() >= deadline:
             for remaining_iri, remaining_kind, _ in pending:
@@ -271,17 +342,9 @@ def discover_linked_data(
         canonical = import_map.get(iri, iri) if kind == "import" else iri
         if kind == "import" and canonical in owned:
             continue
-        if depth > policy.max_depth:
-            resolutions[key] = LinkedDataResolution(iri, kind, "unresolved", None, "discovery depth limit reached")
-            continue
-        if not _is_http_iri(canonical):
-            resolutions[key] = LinkedDataResolution(iri, kind, "unsupported", None, "IRI is not HTTP(S)")
-            continue
-        existing = next((doc for identity, doc in documents.items()
-                         if (canonical in doc.ontology_iris if kind == "import"
-                             else canonical in declared_terms(graphs[identity]))), None)
-        if existing is not None:
-            resolutions[key] = LinkedDataResolution(iri, kind, "resolved", existing.canonical_sha256, "exact IRI declared")
+        known = _known_resolution(iri, kind, canonical, depth, policy, documents, graphs)
+        if known is not None:
+            resolutions[key] = known
             continue
         candidates = ([urldefrag(canonical).url] if kind == "import"
                       else list(_term_urls(iri, (root_graph, *graphs.values()))))
@@ -293,17 +356,8 @@ def discover_linked_data(
                 problem = reason
                 continue
             graph = graphs[(doc.canonical_sha256, doc.final_url)]
-            for imported in sorted(_imports(graph)):
-                pending.appendleft((imported, "import", depth + 1))
-            for term in sorted(schema_references(graph, Graph()) - declared_terms(graph)):
-                if _is_http_iri(term) and not term.startswith(builtin):
-                    pending.append((term, "term", depth + 1))
-            if kind == "term":
-                for alternate in _term_urls(iri, (graph,)):
-                    if alternate not in candidates:
-                        candidates.append(alternate)
-            if (canonical in doc.ontology_iris if kind == "import"
-                    else canonical in declared_terms(graph)):
+            _enqueue_dependencies(graph, iri, kind, depth, builtin, pending, candidates)
+            if _declares_reference(doc, graph, kind, canonical):
                 found = doc
                 break
         if found is None:
@@ -314,18 +368,7 @@ def discover_linked_data(
         else:
             resolutions[key] = LinkedDataResolution(iri, kind, "resolved", found.canonical_sha256, "exact IRI declared")
 
-    # A later explicit import can supply a term first reported missing locally.
-    for key, record in tuple(resolutions.items()):
-        if record.status == "resolved":
-            continue
-        kind, iri = key
-        canonical = import_map.get(iri, iri) if kind == "import" else iri
-        found = next((doc for identity, doc in documents.items()
-                      if (canonical in doc.ontology_iris if kind == "import"
-                          else canonical in declared_terms(graphs[identity]))), None)
-        if found is not None:
-            resolutions[key] = LinkedDataResolution(iri, kind, "resolved", found.canonical_sha256,
-                                                    "exact IRI declared in discovered dependency")
+    _repair_resolutions(resolutions, import_map, documents, graphs)
 
     return LinkedDataDiscovery(
         tuple(sorted(documents.values(), key=lambda doc: (doc.final_url, doc.raw_sha256))),

@@ -5,18 +5,19 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
+from datamodel_workflow.errors import InvalidRequest, ResourceNotFound
 
-from src.datamodel_workflow.corpus.imports.config import MongoConnection
-from src.datamodel_workflow.corpus.imports.inputs import ImportLimits
-from src.datamodel_workflow.corpus.imports.mongo_source import (
+from datamodel_workflow.corpus.imports.config import MongoConnection
+from datamodel_workflow.corpus.imports.inputs import ImportLimits
+from datamodel_workflow.corpus.imports.mongo_source import (
     MongoReadResult, MongoSourceDescriptor,
 )
-from src.datamodel_workflow.corpus.imports.scan import ScanService
-from src.datamodel_workflow.corpus.imports.service import ImportService
-from src.datamodel_workflow.corpus.models import CorpusScope, SourceConflict
-from src.datamodel_workflow.corpus.repository import CorpusRepository
-from src.datamodel_workflow.corpus.revision_encoding import _now
-from src.datamodel_workflow.corpus.service import CorpusService
+from datamodel_workflow.corpus.imports.scan import ScanService
+from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
+from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.corpus.revision_encoding import _now
+from datamodel_workflow.corpus.service import CorpusService
 from tests.support.corpus_imports import _input
 
 pytest_plugins = ("tests.support.mongo",)
@@ -232,7 +233,7 @@ async def test_scope_configuration_and_source_pointer_fences(disposable_mongo):
     started = await scans.start(SCOPE, "owner", "fenced-scan", "installed")
     assert await scans.claim_next(CorpusScope("other", "corpus"), now=_now(),
                                   lease_seconds=120) is None
-    with pytest.raises(LookupError):
+    with pytest.raises(ResourceNotFound):
         await scans.status(SCOPE, "other", started["scan_id"])
     changed = ScanService(imports, connections=(_connection(max_records=1),), reader=reader)
     claim = await changed.claim_next(SCOPE, now=_now(), lease_seconds=120)
@@ -296,5 +297,5 @@ async def test_owner_list_recovers_lost_start_response_and_scan_is_not_reviewabl
         await imports.preview(SCOPE, "owner", first["scan_id"])
     with pytest.raises(SourceConflict, match="incomplete"):
         await imports.record(SCOPE, "owner", first["scan_id"], "a")
-    with pytest.raises(ValueError, match="seal a generation"):
+    with pytest.raises(InvalidRequest):
         await imports.activate(SCOPE, "owner", first["scan_id"], "a" * 64)

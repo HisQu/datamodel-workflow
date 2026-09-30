@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from ..errors import InvalidRequest
 from ..projects.context import DatamodelSnapshotRef
 from ..text_references import DocumentRef, ReferenceId, TextSha256
 
@@ -30,19 +30,8 @@ _TRANSITIONS: dict[str, frozenset[str]] = {
 def transition_status(current: Status, target: Status) -> Status:
     """The single lifecycle rule; acceptance has its own guarded command."""
     if target not in _TRANSITIONS[current]:
-        raise ValueError(f"invalid thread transition: {current} -> {target}")
+        raise InvalidRequest(f"invalid thread transition: {current} -> {target}")
     return target
-
-
-def may_reselect_after_connection_failure(thread: Mapping[str, Any]) -> bool:
-    """A credential failure before any draft permits a newly prepared attempt."""
-    work = thread.get("work")
-    return (
-        thread.get("status") == "needs_input"
-        and thread.get("current_draft") is None
-        and isinstance(work, Mapping)
-        and work.get("last_error") == "connection_unavailable"
-    )
 
 
 class FrozenModel(BaseModel):
@@ -107,13 +96,21 @@ class Attempt(FrozenModel):
     example_selection_reason: str | None = None
 
 
-class HumanModelEdit(FrozenModel):
+class HumanDraftEdit(FrozenModel):
+    """A recorded human edit of an exact draft revision and its evidence."""
     parent_draft_item_id: ReferenceId
     parent_draft_revision: int = Field(strict=True, ge=1)
     parent_output_sha256: TextSha256
     editor_id: ReferenceId
     evidence_documents: tuple[DocumentRef, ...]
+
+
+class HumanModelEdit(HumanDraftEdit):
     changed_fields: tuple[Literal["tbox", "abox", "shapes"], ...]
+
+
+class HumanAnnotationEdit(HumanDraftEdit):
+    """Annotation edit ancestry; entity changes remain in the versioned draft."""
 
 
 class Draft(FrozenModel):
@@ -123,6 +120,9 @@ class Draft(FrozenModel):
     annotation_links: tuple[ReferenceId, ...] = ()
     ontology_links: tuple[ReferenceId, ...] = ()
     human_model_edit: HumanModelEdit | None = None
+    human_annotation_edit: HumanAnnotationEdit | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
 
 
 class AcceptedScope(FrozenModel):

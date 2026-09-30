@@ -6,8 +6,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.routes import ner, ontology
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.routes import ner, ontology
 
 
 @pytest.fixture

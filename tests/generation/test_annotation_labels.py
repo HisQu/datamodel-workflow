@@ -1,14 +1,16 @@
 from types import SimpleNamespace
 
 import requests
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.datamodel_workflow import annotation_labels
-from src.datamodel_workflow import github_io
-from src.datamodel_workflow.auth import get_current_user
-from src.datamodel_workflow.github_errors import MovedReleaseTagError
-from src.datamodel_workflow.routes import github_annotation
+from datamodel_workflow import annotation_labels
+from datamodel_workflow import github_io
+from datamodel_workflow.auth import get_current_user
+from datamodel_workflow.github_errors import MovedReleaseTagError
+from datamodel_workflow.routes import github_annotation
+from datamodel_workflow.errors import IntegrityViolation
 
 
 def _client() -> TestClient:
@@ -169,3 +171,37 @@ def test_moved_release_tag_is_a_conflict_for_labels_and_guidelines(monkeypatch):
     assert labels.status_code == guidelines.status_code == 409
     assert "recorded commit" in labels.json()["detail"]
     assert "recorded commit" in guidelines.json()["detail"]
+
+
+@pytest.mark.parametrize("failure, status, code", [
+    (ValueError("private driver value"), 500, "internal_error"),
+    (IntegrityViolation("private stored labels"), 500, "integrity_violation"),
+    (requests.ConnectionError("https://private-token@host"), 502, "github_source_unavailable"),
+])
+def test_label_failures_do_not_expose_exception_text(monkeypatch, caplog, failure, status, code):
+    def fetch(**_kwargs):
+        raise failure
+
+    monkeypatch.setattr(github_annotation, "get_relevant_annotation_labels_from_github", fetch)
+    response = _client().get("/api/github_annotation/labels")
+    assert response.status_code == status
+    assert response.json()["detail"]["code"] == code
+    assert str(failure) not in response.text
+    assert str(failure) not in caplog.text
+    if status == 500:
+        assert response.json()["detail"]["error_id"] in caplog.text
+
+
+def test_guideline_driver_value_error_is_a_fault_not_invalid_request(monkeypatch, caplog):
+    async def resolve(_branch):
+        return SimpleNamespace(branch_slug="other")
+
+    def fetch(*_args, **_kwargs):
+        raise ValueError("private Git response")
+
+    monkeypatch.setattr(github_annotation.branch_storage, "resolve_branch_context", resolve)
+    monkeypatch.setattr(github_annotation, "_get_file_from_ref", fetch)
+    response = _client().get("/api/github_annotation/file/1.2.3", params={"branch": "other"})
+    assert response.status_code == 500
+    assert response.json()["detail"]["code"] == "internal_error"
+    assert "private Git response" not in response.text + caplog.text

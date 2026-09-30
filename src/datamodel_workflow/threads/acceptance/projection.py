@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ...errors import IntegrityViolation
+
 from copy import deepcopy
 from typing import Any
 
@@ -20,7 +22,7 @@ def accepted_projection(
         )
         return {**record, "content": public_content}
     if task != "datamodel":
-        raise ValueError("unsupported accepted example task")
+        raise IntegrityViolation("unsupported accepted example task")
     provenance = record.get("provenance")
     content = record.get("content")
     provenance = provenance if isinstance(provenance, dict) else {}

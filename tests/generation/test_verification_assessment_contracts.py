@@ -7,21 +7,21 @@ import json
 import pytest
 import yaml
 
-from src.datamodel_workflow.generation.pipelines import (
+from datamodel_workflow.generation.pipelines import (
     resolve_installed_pipeline, stage_type_catalogue,
 )
-from src.datamodel_workflow.generation.modelling_checks import check_candidate
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.generation.modelling_checks import check_candidate
+from datamodel_workflow.generation.prompts import (
     parse_prompt_set,
 )
-from src.datamodel_workflow.generation.stages.artifacts import (
+from datamodel_workflow.generation.stages.artifacts import (
     ABoxProposal, SHACLProposal, TBoxProposal,
 )
-from src.datamodel_workflow.generation.stages.assessments import (
+from datamodel_workflow.generation.stages.assessments import (
     AssessedArtifact, artifact_ref, parse_assessment, validate_assessment_citations,
 )
-from src.datamodel_workflow.generation.stages.modelling import ModelProposal, PlanProposal
-from src.datamodel_workflow.generation.verification import VerificationArtifact, verify_abox
+from datamodel_workflow.generation.stages.modelling import ModelProposal, PlanProposal
+from datamodel_workflow.generation.verification import VerificationArtifact, verify_abox
 from tests.support.modelling import (
     EX, artifact_stage, model_response, modelling_base, plan_response, source_document,
 )

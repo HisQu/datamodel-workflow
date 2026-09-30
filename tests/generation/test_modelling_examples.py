@@ -6,30 +6,26 @@ import yaml
 import pytest
 from dataclasses import replace
 
-from src.datamodel_workflow.generation.context import prepared_example_sources
-from src.datamodel_workflow.generation.examples import (
+from datamodel_workflow.generation.context import prepared_example_sources
+from datamodel_workflow.generation.examples import (
     AcceptedExampleGroup, AcceptedExampleRevision, Example,
 )
-from src.datamodel_workflow.generation.modelling import (
+from datamodel_workflow.generation.modelling import (
     first_modelling_stage_messages, prepare_modelling,
 )
-from src.datamodel_workflow.generation.modelling_inputs import effective_example_groups
+from datamodel_workflow.errors import InvalidRequest
 from tests.support.modelling import SOURCE, modelling_inputs, typed_modelling_recipe
 
 
-def test_empty_legacy_annotation_selection_keeps_one_tool_group_without_changing_json() -> None:
-    legacy = modelling_inputs(
-        example_task="annotation", example_selection_reason="disabled_by_context_choice",
-    )
-    groups = effective_example_groups(legacy)
-    assert len(groups) == 1
-    assert groups[0].task == "annotation"
-    assert groups[0].examples == ()
-    assert groups[0].selection_reason == "disabled_by_context_choice"
-    assert '"example_groups"' not in legacy.model_dump_json()
+def test_archived_flat_example_fields_are_not_accepted_for_new_inputs() -> None:
+    values = modelling_inputs().model_dump(mode="json")
+    with pytest.raises(ValueError, match="extra_forbidden"):
+        type(modelling_inputs()).model_validate({
+            **values, "example_task": "annotation", "examples": [],
+        })
 
 
-def test_mixed_legacy_annotation_and_typed_model_marker_freeze_one_group_contract() -> None:
+def test_annotation_and_model_markers_freeze_one_group_contract_freeze_one_group_contract() -> None:
     base = modelling_inputs()
     primary = base.sources[0]
     example = Example(
@@ -80,7 +76,7 @@ def test_mixed_legacy_annotation_and_typed_model_marker_freeze_one_group_contrac
     frozen = prepared.model_dump_json()
     assert '"example_groups"' in frozen
     assert '"evidence_documents"' not in frozen
-    assert '"examples":[]' in frozen  # Legacy field remains empty for old JSON shape.
+    assert "example_task" not in frozen
     assert "evidence_documents" not in prepared_example_sources((example,))[0].model_dump(
         mode="json",
     )
@@ -88,7 +84,7 @@ def test_mixed_legacy_annotation_and_typed_model_marker_freeze_one_group_contrac
     assert prepared_example_sources((related,))[0].evidence_documents == (
         base.sources[1].document,
     )
-    with pytest.raises(ValueError, match="count differs"):
+    with pytest.raises(InvalidRequest):
         prepare_modelling(
             base.model_copy(update={"example_groups": (
                 groups[0], groups[1].model_copy(update={"requested_count": 0}),

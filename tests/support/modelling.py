@@ -9,24 +9,24 @@ from typing import Literal
 import yaml
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, ToolCall
 
-from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
-from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
-from src.datamodel_workflow.generation.context import CompletionSelection
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.corpus.config import CorpusSearchPolicy
+from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.generation.prompts import (
     PromptSource, bundled_cq_prompt, bundled_modelling_prompt,
 )
-from src.datamodel_workflow.generation.modelling import (
+from datamodel_workflow.generation.modelling import (
     ModellingInput, PreparedModellingRun, prepare_modelling, run_modelling,
 )
-from src.datamodel_workflow.generation.modelling_output import ModellingOutput, encode_modelling_result
-from src.datamodel_workflow.generation.search import SearchHit, SearchReceipt
-from src.datamodel_workflow.generation.stages.modelling import SourceDocument
-from src.datamodel_workflow.knowledge.config import KnowledgeConfig, ModuleOwnership
-from src.datamodel_workflow.knowledge.loading import knowledge_from_frozen_inputs
-from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
-from src.datamodel_workflow.text_references import document_reference, segment_reference
-from src.datamodel_workflow.validation import (
+from datamodel_workflow.generation.modelling_output import ModellingOutput, encode_modelling_result
+from datamodel_workflow.generation.search import SearchHit, SearchReceipt
+from datamodel_workflow.generation.stages.modelling import SourceDocument
+from datamodel_workflow.knowledge.config import KnowledgeConfig, ModuleOwnership
+from datamodel_workflow.knowledge.loading import knowledge_from_frozen_inputs
+from datamodel_workflow.projects.context import DatamodelSnapshotRef
+from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.validation import (
     ContentInput,
     CompetencyQuestion,
     ExpectedAnswer,
@@ -35,8 +35,8 @@ from src.datamodel_workflow.validation import (
     ValidationInput,
     ValidationPolicy,
 )
-from src.datamodel_workflow.validation.identity import digest
-from src.datamodel_workflow.runtime.modelling import rebuild_modelling_tool_context
+from datamodel_workflow.validation.identity import digest
+from datamodel_workflow.runtime.modelling import rebuild_modelling_tool_context
 
 EX = "https://example.org/own#"
 TBOX = f"""@prefix own: <{EX}> .
@@ -60,13 +60,7 @@ SOURCE = PromptSource(
 def cq_first_recipe() -> dict:
     """A typed CQ, plan and model recipe over the installed modelling prompt."""
     prompt = yaml.safe_load(bundled_modelling_prompt())
-    prompt["schema_version"] = 2
     plan, model = prompt["stages"]
-    model.pop("depends_on")
-    model["inputs"] = {"plan": plan["id"]}
-    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
-        "{stage.plan.output}", "{input.plan}",
-    )
     cq = yaml.safe_load(bundled_cq_prompt())["stages"][0]
     plan["inputs"] = {"cqs": "questions"}
     plan["messages"][-1]["template"] += "\nPreserve these questions: {input.cqs}"
@@ -368,7 +362,7 @@ def artifact_recipe(kind: str) -> str:
 
 def artifact_stage(kind: str) -> dict[str, object]:
     """Copy one bundled stage with its shared text resolved by the prompt owner."""
-    from src.datamodel_workflow.generation.prompts import (
+    from datamodel_workflow.generation.prompts import (
         bundled_artifact_stages_prompt, expanded_stage_messages, parse_prompt_set,
     )
 
@@ -381,8 +375,8 @@ def artifact_stage(kind: str) -> dict[str, object]:
 
 def verification_recipe() -> str:
     """Installed composed checker recipe with four paid proposal stages."""
-    from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
-    from src.datamodel_workflow.generation.starters import build_starters
+    from datamodel_workflow.generation.prompts import bundled_modelling_prompt
+    from datamodel_workflow.generation.starters import build_starters
 
     starter = next(item for item in build_starters(SOURCE, bundled_modelling_prompt())
                    if item.id == "rg_cq_shacl_verification_v1")
@@ -392,8 +386,8 @@ def verification_recipe() -> str:
 
 def assessment_recipe() -> str:
     """Installed cited assessment recipe over the exact offline checker result."""
-    from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
-    from src.datamodel_workflow.generation.starters import build_starters
+    from datamodel_workflow.generation.prompts import bundled_modelling_prompt
+    from datamodel_workflow.generation.starters import build_starters
 
     starter = next(item for item in build_starters(SOURCE, bundled_modelling_prompt())
                    if item.id == "rg_cq_shacl_assessment_v1")
@@ -418,18 +412,11 @@ def assessment_response(
 
 def typed_modelling_recipe(*, terminal_plan: str = "replan") -> str:
     """Four-stage user recipe with explicit plan and prior-model bindings."""
-    from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
+    from datamodel_workflow.generation.prompts import bundled_modelling_prompt
 
     recipe = yaml.safe_load(bundled_modelling_prompt())
-    recipe["schema_version"] = 2
     first, model = recipe["stages"]
-    first["inputs"] = {}
-    model.pop("depends_on")
     model["id"] = "model_a"
-    model["inputs"] = {"plan": "plan"}
-    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
-        "{stage.plan.output}", "{input.plan}",
-    )
     replan = json.loads(json.dumps(first))
     replan["id"] = "replan"
     replan["inputs"] = {"prior_model": "model_a"}

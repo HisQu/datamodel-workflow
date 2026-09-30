@@ -373,7 +373,7 @@ def build_ontology_viewer_model_from_graph(
                     f"Ignored non-IRI super-property relation target for {child_iri}."
                 )
             continue
-        entity_type = _resolve_subproperty_type(graph, child, parent)
+        entity_type = _resolve_subproperty_type(graph, URIRef(child_iri), URIRef(parent_iri))
         _add_relation(entities, entity_type, child_iri, parent_iri)
 
     # Domain/range metadata may appear after a sub-property edge already
@@ -386,7 +386,7 @@ def build_ontology_viewer_model_from_graph(
             continue
         entity_type = _existing_property_type(
             entities, property_iri
-        ) or _infer_property_type_from_usage(graph, property_ref)
+        ) or _infer_property_type_from_usage(graph, URIRef(property_iri))
         _ensure_entity(entities, "classes", domain_iri)
         _ensure_entity(entities, entity_type, property_iri).domain.add(domain_iri)
 
@@ -397,7 +397,7 @@ def build_ontology_viewer_model_from_graph(
             continue
         entity_type = _existing_property_type(
             entities, property_iri
-        ) or _infer_property_type_from_usage(graph, property_ref)
+        ) or _infer_property_type_from_usage(graph, URIRef(property_iri))
         if not _range_suggests_data_property(range_iri):
             _ensure_entity(entities, "classes", range_iri)
         _ensure_entity(entities, entity_type, property_iri).range.add(range_iri)
@@ -467,25 +467,3 @@ def build_ontology_viewer_model(
     VIEWER_CACHE_TIMESTAMPS[cache_key] = time.monotonic()
     _prune_viewer_cache()
     return model
-
-# Output: ~
-#{
-#   source: {...},
-#   entitiesByType: {
-#     classes: [
-#       {
-#         iri: "http://example.org/ontology#Person",
-#         "type": "classes",
-#         label: [{"value": "Person", "language": "en"}],
-#         definition: [{"value": "A human being", "language": "en"}],
-#         parents: ["http://example.org/ontology#Mammal"],
-#         children: ["http://example.org/ontology#Student"],
-#         domain: [],
-#         range: [],
-#       },...
-#     ],
-#     objectProperties: [...],
-#     dataProperties: [...],
-#     annotationProperties: [...]
-#   }
-# }

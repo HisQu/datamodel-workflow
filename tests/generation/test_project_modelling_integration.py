@@ -10,25 +10,25 @@ from fastapi import FastAPI, Header
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.runtime import modelling as modelling_runtime
+from datamodel_workflow.runtime import modelling as modelling_runtime
 
-from src.datamodel_workflow.runtime import inputs as workflow_inputs
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.corpus.config import CorpusPolicy
-from src.datamodel_workflow.generation.modelling import (
+from datamodel_workflow.runtime import inputs as workflow_inputs
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.corpus.config import CorpusPolicy
+from datamodel_workflow.generation.modelling import (
     PreparedModellingRun,
     run_modelling,
 )
-from src.datamodel_workflow.generation.modelling_output import encode_modelling_result
-from src.datamodel_workflow.projects.config import ProjectConfig
-from src.datamodel_workflow.projects.corpus_sources import installed_corpus_source
-from src.datamodel_workflow.routes.threads import create_thread_router
-from src.datamodel_workflow.threads.acceptance import AcceptanceService
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.config import WorkerPolicy
-from src.datamodel_workflow.threads.repository import ThreadRepository
-from src.datamodel_workflow.threads.service import ThreadService
-from src.datamodel_workflow.threads.worker import ThreadWorker
+from datamodel_workflow.generation.modelling_output import encode_modelling_result
+from datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from datamodel_workflow.routes.threads import create_thread_router
+from datamodel_workflow.threads.acceptance import AcceptanceService
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.repository import ThreadRepository
+from datamodel_workflow.threads.service import ThreadService
+from datamodel_workflow.threads.worker import ThreadWorker
 from tests.support.modelling_runtime import COMMIT, IRI
 from tests.support.modelling_runtime import modelling_runtime_fixture as _fixture
 

@@ -1,6 +1,6 @@
 import React from "react";
 import "@testing-library/jest-dom";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import SourceDerivativePanel from "./SourceDerivativePanel";
 import { DocumentRef, SourceView } from "../../api/sourceRevisions";
 import { SegmentationProposal, StoredDerivative, StoredDerivativeSummary } from "../../api/corpusDerivatives";
@@ -63,7 +63,7 @@ test("previews server-advertised segments, reviews and saves exact parent spans"
   expect(previewBody).toMatchObject({ document_id: "a/b", expected_revision: "r1", name: "rows",
     recipe_kind: "lines", recipe_version: "1" });
   expect(saveBody).toMatchObject({ ...previewBody, reason: "Checked lines" });
-  await waitFor(() => expect(screen.getByText(/rows.*sourceDerivatives.current/)).toBeInTheDocument());
+  expect(await screen.findByText(/rows.*sourceDerivatives.current/)).toBeInTheDocument();
 });
 
 test("a correction makes saved segments stale while detail keeps its pinned text", async () => {
@@ -88,13 +88,13 @@ test("a source change invalidates a preview before save", async () => {
   });
   const renderPanel = (revision: string, text: string) => <SourceDerivativePanel documentId="a/b"
     currentView={view(revision, text)} onRefreshSource={jest.fn()} />;
-  const rendered = render(renderPanel("r1", "😀 Alpha\r\nBeta"));
+  const utils = render(renderPanel("r1", "😀 Alpha\r\nBeta"));
   open();
   await screen.findByText("sourceDerivatives.none");
   fireEvent.change(screen.getByLabelText("sourceDerivatives.name"), { target: { value: "rows" } });
   fireEvent.click(screen.getByText("sourceDerivatives.preview"));
   await screen.findByText("😀 Alpha");
-  rendered.rerender(renderPanel("r2", "Corrected\r\nBeta"));
+  utils.rerender(renderPanel("r2", "Corrected\r\nBeta"));
   expect(screen.getByText("sourceDerivatives.previewStale")).toBeInTheDocument();
   expect(screen.queryByText("sourceDerivatives.save")).not.toBeInTheDocument();
 });

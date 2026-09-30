@@ -8,7 +8,7 @@ let serial = 0;
 beforeEach(() => { Object.defineProperty(globalThis, "crypto", { configurable: true,
   value: { randomUUID: () => `review-${++serial}` } }); });
 
-const thread: Thread = { _id: "t1", task: "datamodel", branch: "main", documents: [],
+const thread: Thread = { current_attempt_id: null, lane: "interactive", owner_id: "owner", project_id: "rg", _id: "t1", task: "datamodel", branch: "main", documents: [],
   status: "accepted", revision: 7, current_draft: { item_id: "draft1", revision: 1 },
   created_at: "", updated_at: "" };
 const readiness: PublicationReadiness = { expected_head_sha: "a".repeat(40), expected_revision: 7,

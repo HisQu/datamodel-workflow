@@ -8,7 +8,7 @@ import yaml
 
 import pytest
 
-from src.datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.content_hash import json_sha256
 from tests.support.modelling import cq_only_recipe, cq_response
 from tests.support.modelling_actions import (
     completion_response, run_model_worker, start_model_thread,
@@ -24,8 +24,8 @@ async def test_authored_intent_to_cq_draft_review_and_revision(model_http) -> No
     thread = await start_model_thread(client, thread_id)
     authored = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
         "expected_revision": thread["revision"], "operation_id": "authored-cqs",
-        "source": {"kind": "intent", "item_id": f"{thread_id}:initial"},
-        "action": "author", "source_question_ids": [],
+        "source_selections": [{"source": {"kind": "intent", "item_id": f"{thread_id}:initial"}, "source_question_ids": []}],
+        "action": "author",
         "results": [{"id": "q1", "question": "Who petitioned?",
                      "rationale": "Identify people named in the petition.", "scope": "document"}],
         "reason": "Write the question before provider generation.",
@@ -118,9 +118,9 @@ async def test_authored_intent_to_cq_draft_review_and_revision(model_http) -> No
     )
     decision = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
         "expected_revision": current["revision"], "operation_id": "revise-cq-source",
-        "source": {"kind": "draft", "item_id": revised_id,
-                   "revision": 1, "stage_id": "questions"},
-        "action": "keep", "source_question_ids": ["q1"],
+        "source_selections": [{"source": {"kind": "draft", "item_id": revised_id,
+                   "revision": 1, "stage_id": "questions"}, "source_question_ids": ["q1"]}],
+        "action": "keep",
         "results": revised["questions"], "reason": "Retain this revision for a later run.",
     })
     assert decision.status_code == 200, decision.text

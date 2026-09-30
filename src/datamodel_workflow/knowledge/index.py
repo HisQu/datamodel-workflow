@@ -58,6 +58,43 @@ def _literal(graph: Graph, subject: URIRef, predicates: tuple[str, ...]) -> str 
     return None
 
 
+def _closure_and_ownership(
+    module_graphs: Mapping[str, Graph], modules: Mapping[str, ModuleOwnership],
+    declaration_predicates: set[str], term_types: set[str],
+) -> tuple[Graph, dict[str, ModuleOwnership]]:
+    """Merge the closure while attributing declarations only to their exact own source."""
+    declared_by: dict[str, ModuleOwnership] = {}
+    graph = Graph()
+    for module_id, source_graph in sorted(module_graphs.items()):
+        graph += source_graph
+        module = modules.get(module_id)
+        if module is None:
+            continue
+        for subject, predicate, obj in source_graph:
+            if not isinstance(subject, URIRef):
+                continue
+            iri = str(subject)
+            if not any(
+                iri.startswith(namespace) for namespace in module.owned_namespaces
+            ):
+                continue
+            predicate_iri = str(predicate)
+            declaration = (
+                predicate_iri
+                in declaration_predicates
+                or predicate == RDF.type
+                and isinstance(obj, URIRef)
+                and str(obj) in term_types
+            )
+            if declaration:
+                prior = declared_by.setdefault(iri, module)
+                if prior.module_id != module_id:
+                    raise ValueError(
+                        f"term {iri} is declared by both {prior.module_id} and {module_id}"
+                    )
+    return graph, declared_by
+
+
 def build_index(
     module_graphs: Mapping[str, Graph],
     *,
@@ -81,38 +118,11 @@ def build_index(
     property_iris: set[str] = set()
     adjacency: dict[str, set[tuple[str, str]]] = {}
     directed: dict[str, set[tuple[str, str]]] = {}
-    declared_by: dict[str, ModuleOwnership] = {}
-    graph = Graph()
-    for module_id, source_graph in sorted(module_graphs.items()):
-        graph += source_graph
-        module = modules.get(module_id)
-        if module is None:
-            continue
-        for subject, predicate, obj in source_graph:
-            if not isinstance(subject, URIRef):
-                continue
-            iri = str(subject)
-            if not any(
-                iri.startswith(namespace) for namespace in module.owned_namespaces
-            ):
-                continue
-            predicate_iri = str(predicate)
-            declaration = (
-                predicate_iri
-                in label_predicates
-                | definition_predicates
-                | example_predicates
-                | edge_predicates
-                or predicate == RDF.type
-                and isinstance(obj, URIRef)
-                and str(obj) in term_types
-            )
-            if declaration:
-                prior = declared_by.setdefault(iri, module)
-                if prior.module_id != module_id:
-                    raise ValueError(
-                        f"term {iri} is declared by both {prior.module_id} and {module_id}"
-                    )
+    graph, declared_by = _closure_and_ownership(
+        module_graphs, modules,
+        label_predicates | definition_predicates | example_predicates | edge_predicates,
+        term_types,
+    )
     for subject, predicate, obj in graph:
         if not isinstance(subject, URIRef):
             continue

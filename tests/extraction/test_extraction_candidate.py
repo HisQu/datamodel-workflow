@@ -4,16 +4,16 @@ from __future__ import annotations
 import json
 from dataclasses import replace
 import pytest
-from src.datamodel_workflow.datamodel_snapshots.models import (
+from datamodel_workflow.datamodel_snapshots.models import (
     SnapshotManifest,
     git_blob_sha,
 )
-from src.datamodel_workflow.extraction.candidate import (
+from datamodel_workflow.extraction.candidate import (
     prepare_candidate,
     verify_candidate,
 )
-from src.datamodel_workflow.validation.identity import report_identity
-from src.datamodel_workflow.validation.models import (
+from datamodel_workflow.validation.identity import report_identity
+from datamodel_workflow.validation.models import (
     ExpectedAnswer,
     ValidationPolicy,
 )

@@ -1,4 +1,4 @@
-from src.datamodel_workflow.annotation_spans import (
+from datamodel_workflow.annotation_spans import (
     has_valid_annotation_span,
     infer_annotation_spans,
     infer_regest_annotation_spans,

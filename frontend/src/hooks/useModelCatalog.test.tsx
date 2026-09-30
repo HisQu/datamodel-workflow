@@ -4,7 +4,7 @@ import type { ModelCatalogEntry, ModelCatalogResponse } from "../types/modelCata
 import { modelOptionKey } from "../types/modelCatalog";
 import { useModelCatalog } from "./useModelCatalog";
 
-const entry = (provider: string): ModelCatalogEntry => ({
+const entry = (provider: ModelCatalogEntry["provider"]): ModelCatalogEntry => ({
   input_name: "shared-id",
   display_name: "Shared model",
   provider,
@@ -70,11 +70,11 @@ test("exact selected connection is requested while legacy remains installed", as
   expect(result.current.selectedEntry).toEqual(second);
   await act(async () => { await result.current.reload(); });
   expect(result.current.selectedEntry).toEqual(second);
-  const legacy = renderHook(() => useModelCatalog({ api, useCase: "ner", noModelsError: "No models",
+  const view = renderHook(() => useModelCatalog({ api, useCase: "ner", noModelsError: "No models",
     loadFailedError: "Load failed" }));
-  await act(async () => { await legacy.result.current.reload(); });
+  await act(async () => { await view.result.current.reload(); });
   expect(get).toHaveBeenLastCalledWith("/api/models/catalog?use_case=ner&connection_id=installation");
-  expect(legacy.result.current.models).toEqual([installed]);
+  expect(view.result.current.models).toEqual([installed]);
 });
 
 test("owner change hides old personal models immediately and discards a late old-owner response", async () => {

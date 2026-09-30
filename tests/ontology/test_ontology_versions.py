@@ -5,8 +5,8 @@ import sys
 
 import pytest
 
-from src.datamodel_workflow.ontology_refs import OntologyVersionIdentity
-from src.datamodel_workflow.ontology_versions import (
+from datamodel_workflow.ontology_refs import OntologyVersionIdentity
+from datamodel_workflow.ontology_versions import (
     BranchValidationError,
     build_scoped_tag_name,
     normalize_branch_slug,
@@ -16,7 +16,7 @@ from src.datamodel_workflow.ontology_versions import (
 
 
 def test_retained_modules_export_the_single_pure_rule_owner() -> None:
-    from src.datamodel_workflow import branch_storage, github_io
+    from datamodel_workflow import branch_storage, github_io
 
     assert branch_storage.normalize_branch_slug is normalize_branch_slug
     assert branch_storage.BranchValidationError is BranchValidationError
@@ -68,8 +68,8 @@ class NoIOImports:
             raise AssertionError(f"Pure identity imported {fullname}")
 
 sys.meta_path.insert(0, NoIOImports())
-from src.datamodel_workflow.ontology_refs import OntologyVersionIdentity, build_ontology_ref
-from src.datamodel_workflow.text_references import document_reference
+from datamodel_workflow.ontology_refs import OntologyVersionIdentity, build_ontology_ref
+from datamodel_workflow.text_references import document_reference
 assert OntologyVersionIdentity(branch="MAIN", version="v1.2.3").tag_name == "main_v1.2.3"
 assert build_ontology_ref(
     repo_name="HisQu/Example", ref_type="branch", ref_name="main", ttl_content=""
@@ -87,8 +87,8 @@ assert document_reference(
 def test_legacy_ref_builder_retains_explicit_and_legacy_repo_defaults(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from src.datamodel_workflow import github_io
-    from src.datamodel_workflow.ontology_refs import build_ontology_ref
+    from datamodel_workflow import github_io
+    from datamodel_workflow.ontology_refs import build_ontology_ref
 
     monkeypatch.setattr(github_io, "ONTOLOGY_REPO_NAME", "Legacy-Configured")
     assert (

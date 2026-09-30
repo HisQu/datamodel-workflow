@@ -2,48 +2,52 @@
 
 from __future__ import annotations
 
-import asyncio
+from ..errors import IntegrityViolation, ResourceNotFound, stored_data_errors
+
 import json
 from dataclasses import dataclass
-from datetime import UTC, datetime
-from typing import Any
+from datetime import datetime
 
 from rdflib import Graph, Literal, URIRef
-from rdflib.namespace import DCTERMS, PROV, RDF, XSD
+from rdflib.namespace import DCTERMS, PROV, RDF
 
 from ..content_hash import json_sha256
-from ..generation.modelling_checkpoint import ModellingCheckpoint, restore_checkpoint_prefix
+from ..generation.modelling_checkpoint import ModellingCheckpoint
 from ..generation.modelling_output import DurableStage
-from ..generation.prompts import (
-    PREPARED_ANNOTATIONS, PREPARED_CQS, parse_prompt_set,
-)
-from ..generation.pipelines import resolve_installed_pipeline
+from ..generation.prompts import PREPARED_ANNOTATIONS, PREPARED_CQS
 from ..generation.saved_artifacts import SelectedSavedArtifact, selected_saved_artifact
 from ..rdf import RdfInput, canonical_rdf_input
-from ..text_references import DocumentRef
+from ..provenance import (
+    PROVENANCE_NAMESPACE as _URN, RecordedEvent,
+    activity as _activity, associate_plan, document as _document,
+    emit_recorded_event, entity as _entity, identity_iri as _iri,
+    model_agent as _model_agent, person as _person, persisted_at,
+)
 from .modelling_drafts import (
     SavedModellingDraft, draft_evidence_documents, load_saved_modelling_audit,
 )
 from .models import HumanModelEdit, ModellingDraftRef, ThreadScope
-from .repository import MongoDocument, ThreadRepository
+from .repository import ThreadRepository
+from .records import ThreadItemRecord, stored_item
 
 
-_URN = "urn:dmw:provenance:"
+PROVENANCE_PROJECTOR_VERSION = 2
 _REVIEWS = ("model_review", "cq_review", "artifact_review")
 
 
 @dataclass(frozen=True)
 class DraftProvenance:
     drafts: tuple[SavedModellingDraft, ...]  # chosen revision, then human-edit parents
-    checkpoints: tuple[MongoDocument, ...]
-    reviews: tuple[MongoDocument, ...]
-    stage_reviews: tuple[MongoDocument, ...]
-    acceptances: tuple[MongoDocument, ...]
+    checkpoints: tuple[ThreadItemRecord, ...]
+    reviews: tuple[ThreadItemRecord, ...]
+    stage_reviews: tuple[ThreadItemRecord, ...]
+    acceptances: tuple[ThreadItemRecord, ...]
 
 
-def _human_edit(item: MongoDocument) -> HumanModelEdit | None:
-    raw = item["body"].get("human_model_edit")
-    return HumanModelEdit.model_validate_json(json.dumps(raw)) if raw is not None else None
+def _human_edit(item: ThreadItemRecord) -> HumanModelEdit | None:
+    with stored_data_errors():
+        raw = item.body.get("human_model_edit")
+        return HumanModelEdit.model_validate_json(json.dumps(raw)) if raw is not None else None
 
 
 async def load_draft_provenance(
@@ -57,137 +61,112 @@ async def load_draft_provenance(
     prior_revision: int | None = None
     original_attempt_id: str | None = None
     while True:
-        saved = await load_saved_modelling_audit(
-            repository, scope, ModellingDraftRef(
-                model_thread_id=thread_id, draft_item_id=next_id,
-                draft_revision=next_revision,
-            ), None,
-        )
+        try:
+            saved = await load_saved_modelling_audit(
+                repository, scope, ModellingDraftRef(
+                    model_thread_id=thread_id, draft_item_id=next_id,
+                    draft_revision=next_revision,
+                ), None,
+            )
+        except ResourceNotFound:
+            if drafts:
+                raise IntegrityViolation("human edit parent draft is missing") from None
+            raise
         item = saved.draft
         if original_attempt_id is None:
-            original_attempt_id = saved.attempt["item_id"]
-        elif saved.attempt["item_id"] != original_attempt_id:
-            raise ValueError("human edit parent belongs to another attempt")
+            original_attempt_id = saved.attempt.item_id
+        elif saved.attempt.item_id != original_attempt_id:
+            raise IntegrityViolation("human edit parent belongs to another attempt")
         if (prior_revision is not None and next_revision >= prior_revision
                 or expected_parent_hash is not None
-                and json_sha256(item["body"]["content"]) != expected_parent_hash):
-            raise ValueError("human edit parent differs from saved draft revision or hash")
+                and json_sha256(item.body["content"]) != expected_parent_hash):
+            raise IntegrityViolation("human edit parent differs from saved draft revision or hash")
         drafts.append(saved)
         edit = _human_edit(item)
         if edit is None:
             break
         if (edit.editor_id != scope.owner_id
-                or edit.parent_draft_revision >= next_revision):
-            raise ValueError("human edit provenance differs from owner or parent revision")
+                or edit.parent_draft_revision >= next_revision
+                or edit.evidence_documents != draft_evidence_documents(saved.prepared, saved.output)):
+            raise IntegrityViolation("human edit provenance differs from owner or parent revision")
         next_id, next_revision = edit.parent_draft_item_id, edit.parent_draft_revision
         expected_parent_hash = edit.parent_output_sha256
-        prior_revision = item["body"]["revision"]
+        prior_revision = item.body["revision"]
 
-    attempt_ids = {draft.attempt["item_id"] for draft in drafts}
-    checkpoints: list[MongoDocument] = []
-    for attempt_id in attempt_ids:
-        rows = await repository.items.find({
-            "thread_id": thread_id, "type": "stage_checkpoint", "body.run_id": attempt_id,
-        }).sort("sequence", 1).to_list(length=None)
-        leaves = tuple(ModellingCheckpoint.model_validate_json(json.dumps(row["body"]))
-                       for row in rows)
-        if any(row["item_id"] != f"{attempt_id}:checkpoint:{leaf.ordinal}"
-               for row, leaf in zip(rows, leaves, strict=True)):
-            raise ValueError("checkpoint item identity differs from frozen stage")
-        draft = next(value for value in drafts if value.attempt["item_id"] == attempt_id)
-        prompt_set = parse_prompt_set(draft.prepared.prompt_yaml)
-        stages = resolve_installed_pipeline(prompt_set, "datamodel")
-        await asyncio.to_thread(
-            restore_checkpoint_prefix, draft.prepared, prompt_set, stages,
-            run_id=attempt_id, leaves=leaves,
-        )
-        checkpoints.extend(rows)
-    checkpoints.sort(key=lambda row: row["sequence"])
+    checkpoints = await _recorded_checkpoints(repository, drafts[-1])
 
-    draft_ids = {draft.draft["item_id"]: draft for draft in drafts}
+    reviews, stage_reviews, acceptances = await _recorded_reviews(repository, scope, drafts, checkpoints)
+    return DraftProvenance(tuple(drafts), checkpoints, reviews, stage_reviews, acceptances)
+
+
+async def _recorded_reviews(
+    repository: ThreadRepository, scope: ThreadScope, drafts: list[SavedModellingDraft],
+    checkpoints: tuple[ThreadItemRecord, ...],
+) -> tuple[tuple[ThreadItemRecord, ...], tuple[ThreadItemRecord, ...], tuple[ThreadItemRecord, ...]]:
+    thread_id = drafts[0].thread.thread_id
+    draft_ids = {draft.draft.item_id: draft for draft in drafts}
     review_rows = await repository.items.find({
         "thread_id": thread_id, "type": {"$in": [*_REVIEWS, "stage_review", "accepted"]},
     }).sort("sequence", 1).to_list(length=None)
-    reviews: list[MongoDocument] = []
-    stage_reviews: list[MongoDocument] = []
-    acceptances: list[MongoDocument] = []
-    checkpoint_ids = {row["item_id"]: row for row in checkpoints}
-    for row in review_rows:
-        body = row["body"]
-        if row["type"] in _REVIEWS and body.get("draft_item_id") in draft_ids:
+    reviews: list[ThreadItemRecord] = []
+    stage_reviews: list[ThreadItemRecord] = []
+    acceptances: list[ThreadItemRecord] = []
+    checkpoint_ids = {row.item_id: row for row in checkpoints}
+    for raw_row in review_rows:
+        row = stored_item(raw_row)
+        body = row.body
+        if row.type in _REVIEWS and body.get("draft_item_id") in draft_ids:
             draft = draft_ids[body["draft_item_id"]]
-            if (body.get("draft_revision") != draft.draft["body"]["revision"]
+            if (body.get("draft_revision") != draft.draft.body["revision"]
                     or body.get("input_sha256") != draft.prepared.input_sha256
                     or body.get("prompt_sha256") != draft.prepared.prompt_sha256
                     or body.get("output_sha256") not in {
-                        None, json_sha256(draft.draft["body"]["content"]),
+                        None, json_sha256(draft.draft.body["content"]),
                     }
                     or body.get("reviewer_id") != scope.owner_id):
-                raise ValueError("review does not bind the exact saved draft")
+                raise IntegrityViolation("review does not bind the exact saved draft")
             reviews.append(row)
-        elif row["type"] == "stage_review":
+        elif row.type == "stage_review":
             request = body.get("request", {})
             checkpoint = checkpoint_ids.get(request.get("checkpoint_item_id"))
             if checkpoint is not None:
-                if (request.get("checkpoint_sha256") != checkpoint["body"]["checkpoint_sha256"]
-                        or request.get("attempt_id") != checkpoint["body"]["run_id"]
+                if (request.get("checkpoint_sha256") != checkpoint.body["checkpoint_sha256"]
+                        or request.get("attempt_id") != checkpoint.body["run_id"]
                         or body.get("reviewer_id") != scope.owner_id):
-                    raise ValueError("stage review differs from its checkpoint")
+                    raise IntegrityViolation("stage review differs from its checkpoint")
                 stage_reviews.append(row)
-        elif row["type"] == "accepted" and body.get("draft_item_id") in draft_ids:
+        elif row.type == "accepted" and body.get("draft_item_id") in draft_ids:
             acceptances.append(row)
-    return DraftProvenance(tuple(drafts), tuple(checkpoints), tuple(reviews),
-                           tuple(stage_reviews), tuple(acceptances))
+    return tuple(reviews), tuple(stage_reviews), tuple(acceptances)
 
 
-def _iri(project_id: str, role: str, identity: Any) -> URIRef:
-    return URIRef(f"{_URN}{role}:{json_sha256((project_id, identity))}")
-
-
-def _entity(
-    graph: Graph, project_id: str, role: str, identity: Any,
-    label: str | None = None,
-) -> URIRef:
-    uri = _iri(project_id, f"entity:{role}", identity)
-    graph.add((uri, RDF.type, PROV.Entity))
-    if label is not None:
-        graph.add((uri, DCTERMS.identifier, Literal(label)))
-    return uri
-
-
-def _activity(graph: Graph, project_id: str, role: str, identity: Any) -> URIRef:
-    uri = _iri(project_id, f"activity:{role}", identity)
-    graph.add((uri, RDF.type, PROV.Activity))
-    return uri
-
-
-def _person(graph: Graph, project_id: str, owner_id: str) -> URIRef:
-    uri = _iri(project_id, "agent:person", owner_id)
-    graph.add((uri, RDF.type, PROV.Person))
-    return uri
-
-
-def _model_agent(graph: Graph, project_id: str, provider: str, model: str) -> URIRef:
-    uri = _iri(project_id, "agent:software", (provider, model))
-    graph.add((uri, RDF.type, PROV.SoftwareAgent))
-    graph.add((uri, DCTERMS.identifier, Literal(f"{provider}/{model}")))
-    return uri
-
-
-def _persisted_at(graph: Graph, entity: URIRef, item: MongoDocument) -> None:
-    at = item.get("created_at")
-    if isinstance(at, datetime):
-        # ThreadRepository writes UTC; PyMongo may return the same value without tzinfo.
-        utc = at.replace(tzinfo=UTC) if at.tzinfo is None else at.astimezone(UTC)
-        graph.add((entity, PROV.generatedAtTime,
-                   Literal(utc.isoformat().replace("+00:00", "Z"), datatype=XSD.dateTime)))
-
-
-def _document(graph: Graph, project_id: str, reference: DocumentRef) -> URIRef:
-    identity = reference.model_dump(mode="json")
-    return _entity(graph, project_id, "document", identity,
-                   f"{reference.project_id}/{reference.corpus_id}/{reference.document_id}"
-                   f"@{reference.revision}#{reference.text_sha256}")
+async def _recorded_checkpoints(
+    repository: ThreadRepository, draft: SavedModellingDraft,
+) -> tuple[ThreadItemRecord, ...]:
+    attempt_id = draft.attempt.item_id
+    rows = tuple(await repository.checkpoint_items(draft.thread, attempt_id))
+    with stored_data_errors():
+        leaves = tuple(ModellingCheckpoint.model_validate_json(json.dumps(row.body))
+                       for row in rows)
+        if any(row.item_id != f"{attempt_id}:checkpoint:{leaf.ordinal}"
+               for row, leaf in zip(rows, leaves, strict=True)):
+            raise IntegrityViolation("checkpoint item identity differs from frozen stage")
+        previous_hash: str | None = None
+        for ordinal, leaf in enumerate(leaves):
+            if (leaf.run_id != attempt_id or leaf.ordinal != ordinal
+                    or leaf.previous_checkpoint_sha256 != previous_hash
+                    or leaf.input_sha256 != draft.prepared.input_sha256
+                    or leaf.prompt_sha256 != draft.prepared.prompt_sha256
+                    or leaf.prompt_source_sha256 != json_sha256(
+                        draft.prepared.prompt_source.model_dump(mode="json"))
+                    or ordinal >= len(draft.output.stages)
+                    or leaf.stage != draft.output.stages[ordinal]
+                    or not leaf.stage.report.valid or leaf.stage.proposal is None):
+                raise IntegrityViolation("checkpoint differs from its recorded attempt or output")
+            previous_hash = leaf.checkpoint_sha256
+        # A historical audit verifies recorded leaves and their exact output,
+        # rather than replaying today's renderer, tools or execution budget.
+    return rows
 
 
 def _saved_artifact(
@@ -205,7 +184,7 @@ def _saved_artifact(
         graph, project_id, "attempt", (origin.thread_id, origin.attempt_id),
     )))
     if origin.created_at is not None:
-        _persisted_at(graph, record, {"created_at": datetime.fromisoformat(origin.created_at)})
+        persisted_at(graph, record, datetime.fromisoformat(origin.created_at))
     for reference in selected.evidence_documents:
         graph.add((artifact, PROV.wasDerivedFrom, _document(graph, project_id, reference)))
     return artifact
@@ -213,7 +192,7 @@ def _saved_artifact(
 
 def _attempt_inputs(graph: Graph, project_id: str, saved: SavedModellingDraft) -> URIRef:
     attempt = _activity(graph, project_id, "attempt",
-                        (saved.draft["thread_id"], saved.attempt["item_id"]))
+                        (saved.draft.thread_id, saved.attempt.item_id))
     inputs = saved.prepared.inputs
     source = saved.prepared.prompt_source
     prompt = _entity(graph, project_id, "prompt", (source.model_dump(mode="json"),
@@ -242,25 +221,35 @@ def _attempt_inputs(graph: Graph, project_id: str, saved: SavedModellingDraft) -
     return attempt
 
 
+def _recipe_plan(graph: Graph, project_id: str, saved: SavedModellingDraft) -> URIRef:
+    source = saved.prepared.prompt_source
+    plan = _entity(graph, project_id, "recipe", (
+        source.model_dump(mode="json"), saved.prepared.prompt_sha256,
+        saved.prepared.resolved_workflow_sha256,
+    ), saved.prepared.prompt_sha256)
+    graph.add((plan, RDF.type, PROV.Plan))
+    return plan
+
+
 def _draft_revision(
     graph: Graph, project_id: str, saved: SavedModellingDraft, attempt: URIRef,
     draft_entities: dict[str, URIRef],
 ) -> None:
     item = saved.draft
-    body = item["body"]
+    body = item.body
     content_hash = json_sha256(body["content"])
-    draft = _entity(graph, project_id, "draft", (item["thread_id"], item["item_id"],
+    draft = _entity(graph, project_id, "draft", (item.thread_id, item.item_id,
                                                   body["revision"], content_hash),
-                    f"{item['thread_id']}/{item['item_id']}#{body['revision']}:{content_hash}")
-    draft_entities[item["item_id"]] = draft
-    _persisted_at(graph, draft, item)
+                    f"{item.thread_id}/{item.item_id}#{body['revision']}:{content_hash}")
+    draft_entities[item.item_id] = draft
+    persisted_at(graph, draft, item.created_at)
     edit = _human_edit(item)
     if edit is None:
         graph.add((draft, PROV.wasGeneratedBy, attempt))
         return
     parent = draft_entities[edit.parent_draft_item_id]
     activity = _activity(graph, project_id, "human-edit",
-                         (item["thread_id"], item["item_id"], body["revision"], content_hash))
+                         (item.thread_id, item.item_id, body["revision"], content_hash))
     graph.add((activity, PROV.used, parent))
     graph.add((activity, PROV.wasAssociatedWith,
                _person(graph, project_id, edit.editor_id)))
@@ -282,14 +271,14 @@ def _stage_inputs(
         elif producer == PREPARED_CQS:
             selected = saved.prepared.inputs.selected_cqs
             if selected is None:
-                raise ValueError("saved stage lacks its selected CQ input")
+                raise IntegrityViolation("saved stage lacks its selected CQ input")
             graph.add((stage, PROV.used, _entity(
                 graph, project_id, "selected-cqs", selected.model_dump(mode="json"),
                 selected.result_sha256,
             )))
         elif producer == PREPARED_ANNOTATIONS:
             if not saved.prepared.inputs.selected_annotations:
-                raise ValueError("saved stage lacks its selected annotation inputs")
+                raise IntegrityViolation("saved stage lacks its selected annotation inputs")
             for annotation in saved.prepared.inputs.selected_annotations:
                 graph.add((stage, PROV.used, _entity(
                     graph, project_id, "accepted-annotation",
@@ -297,14 +286,14 @@ def _stage_inputs(
                 )))
         else:
             if producer not in prior:
-                raise ValueError("saved stage lacks its declared upstream result")
+                raise IntegrityViolation("saved stage lacks its declared upstream result")
             # One annotation producer can have one saved output per source.
             for upstream in prior[producer]:
                 graph.add((stage, PROV.used, upstream))
 
 
 type CheckpointIndex = dict[
-    tuple[str, str, str | None], tuple[MongoDocument, ModellingCheckpoint],
+    tuple[str, str, str | None], tuple[ThreadItemRecord, ModellingCheckpoint],
 ]
 
 
@@ -318,14 +307,14 @@ def _attach_checkpoint(
         return
     item, leaf = entry
     if leaf.stage.model_dump(mode="json") != outcome.model_dump(mode="json"):
-        raise ValueError("checkpoint stage differs from saved original draft")
+        raise IntegrityViolation("checkpoint stage differs from saved original draft")
     checkpoint = _entity(graph, project_id, "checkpoint",
-                         (item["thread_id"], item["item_id"], leaf.checkpoint_sha256),
+                         (item.thread_id, item.item_id, leaf.checkpoint_sha256),
                          f"{outcome.stage_id}:{outcome.source_id or ''}#"
                          f"{leaf.checkpoint_sha256}")
     graph.add((checkpoint, PROV.wasDerivedFrom, artifact))
-    _persisted_at(graph, checkpoint, item)
-    matched.add(item["item_id"])
+    persisted_at(graph, checkpoint, item.created_at)
+    matched.add(item.item_id)
 
 
 def _stages(
@@ -333,10 +322,11 @@ def _stages(
     attempt: URIRef, draft: URIRef, checkpoints: CheckpointIndex,
     matched: set[str],
 ) -> None:
-    configured = {item.id: item for item in parse_prompt_set(saved.prepared.prompt_yaml).stages}
+    workflow = saved.prepared.resolved_workflow
+    configured = {item.id: item for item in workflow.stages} if workflow is not None else {}
     previous: dict[str, list[URIRef]] = {}
-    attempt_id = saved.attempt["item_id"]
-    thread_id = saved.draft["thread_id"]
+    attempt_id = saved.attempt.item_id
+    thread_id = saved.draft.thread_id
     for index, outcome in enumerate(saved.output.stages):
         stage_hash = json_sha256(outcome.model_dump(mode="json"))
         identity = (thread_id, attempt_id, index, outcome.stage_id,
@@ -347,10 +337,12 @@ def _stages(
         graph.add((activity, DCTERMS.isPartOf, attempt))
         graph.add((artifact, PROV.wasGeneratedBy, activity))
         graph.add((draft, PROV.wasDerivedFrom, artifact))
-        stage_config = configured[outcome.stage_id]
-        _stage_inputs(graph, project_id, activity,
-                      tuple(stage_config.inputs.values()) or stage_config.depends_on,
-                      saved, previous)
+        stage_config = configured.get(outcome.stage_id)
+        if stage_config is not None:
+            _stage_inputs(graph, project_id, activity,
+                          tuple(stage_config.inputs.values()) or stage_config.depends_on,
+                          saved, previous)
+        # Older attempts have result identities, but no recorded execution bindings.
         previous.setdefault(outcome.stage_id, []).append(artifact)
         if outcome.proposal_kind != "verification" and outcome.usage_by_call:
             summary = next((message for message in saved.output.assistant_messages
@@ -359,8 +351,10 @@ def _stages(
             if summary is not None and (
                 summary.provider, summary.model
             ) == (saved.prepared.inputs.selection.provider, saved.prepared.inputs.selection.model):
-                graph.add((activity, PROV.wasAssociatedWith,
-                           _model_agent(graph, project_id, summary.provider, summary.model)))
+                agent = _model_agent(graph, project_id, summary.provider, summary.model)
+                plan = _recipe_plan(graph, project_id, saved)
+                associate_plan(graph, project_id, activity, agent, plan)
+                associate_plan(graph, project_id, attempt, agent, plan)
         _attach_checkpoint(
             graph, project_id, artifact, outcome,
             (attempt_id, outcome.stage_id, outcome.source_id), checkpoints, matched,
@@ -368,66 +362,81 @@ def _stages(
 
 
 def _review(
-    graph: Graph, project_id: str, item: MongoDocument,
+    graph: Graph, project_id: str, item: ThreadItemRecord,
     draft_entities: dict[str, URIRef],
 ) -> None:
-    body = item["body"]
-    activity = _activity(graph, project_id, "review", (item["thread_id"], item["item_id"]))
+    match item.type:
+        case "model_review" | "cq_review" | "artifact_review" | "stage_review":
+            kind = item.type
+        case _:
+            raise IntegrityViolation("recorded item is not a supported review")
+    body = item.body
     receipt = _entity(graph, project_id, "review",
-                      (item["thread_id"], item["item_id"], json_sha256(body)), item["item_id"])
-    graph.add((receipt, PROV.wasGeneratedBy, activity))
-    graph.add((activity, PROV.wasAssociatedWith,
-               _person(graph, project_id, body["reviewer_id"])))
-    _persisted_at(graph, receipt, item)
-    if item["type"] in _REVIEWS:
+                      (item.thread_id, item.item_id, json_sha256(body)), item.item_id)
+    if item.type in _REVIEWS:
         target = draft_entities[body["draft_item_id"]]
         decision = body["decision"]
     else:
         request = body["request"]
-        target = _iri(project_id, "entity:checkpoint", (item["thread_id"],
+        target = _iri(project_id, "entity:checkpoint", (item.thread_id,
                           request["checkpoint_item_id"], request["checkpoint_sha256"]))
         decision = request["decision"]
-    graph.add((activity, PROV.used, target))
-    graph.add((receipt, PROV.value, Literal(decision)))
+    emit_recorded_event(graph, RecordedEvent(
+        kind=kind, project_id=project_id,
+        identity=(item.thread_id, item.item_id), output=receipt,
+        inputs=(target,), actor=_person(graph, project_id, body["reviewer_id"]),
+        created_at=item.created_at,
+        value=decision,
+    ))
 
 
 def draft_provenance_graph(history: DraftProvenance) -> Graph:
     """Map verified audit facts to PROV-O without model-authored RDF or private text."""
-    graph = Graph()
-    project_id = history.drafts[0].prepared.inputs.project_id
-    draft_entities: dict[str, URIRef] = {}
-    attempts: dict[str, URIRef] = {}
-    checkpoints: CheckpointIndex = {}
-    matched: set[str] = set()
-    for item in history.checkpoints:
-        leaf = ModellingCheckpoint.model_validate_json(json.dumps(item["body"]))
-        key = (leaf.run_id, leaf.stage.stage_id, leaf.stage.source_id)
-        if key in checkpoints:
-            raise ValueError("duplicate checkpoint stage identity")
-        checkpoints[key] = (item, leaf)
-    for saved in reversed(history.drafts):
-        attempt_id = saved.attempt["item_id"]
-        if attempt_id not in attempts:
-            attempts[attempt_id] = _attempt_inputs(graph, project_id, saved)
-        _draft_revision(graph, project_id, saved, attempts[attempt_id], draft_entities)
-        if saved.draft["body"].get("human_model_edit") is None:
-            _stages(graph, project_id, saved, attempts[attempt_id],
-                    draft_entities[saved.draft["item_id"]], checkpoints, matched)
-    if matched != {item["item_id"] for item in history.checkpoints}:
-        raise ValueError("checkpoint has no matching saved original stage")
-    for item in (*history.reviews, *history.stage_reviews):
-        _review(graph, project_id, item, draft_entities)
-    for item in history.acceptances:
-        activity = _activity(graph, project_id, "acceptance",
-                             (item["thread_id"], item["item_id"]))
-        receipt = _entity(graph, project_id, "acceptance",
-                          (item["thread_id"], item["item_id"], json_sha256(item["body"])),
-                          item["item_id"])
-        graph.add((activity, PROV.used, draft_entities[item["body"]["draft_item_id"]]))
-        # The thread audit records the operation ID, not the acting person.
-        graph.add((receipt, PROV.wasGeneratedBy, activity))
-        _persisted_at(graph, receipt, item)
-    return graph
+    with stored_data_errors():
+        graph = Graph()
+        project_id = history.drafts[0].prepared.inputs.project_id
+        draft_entities: dict[str, URIRef] = {}
+        attempts: dict[str, URIRef] = {}
+        checkpoints: CheckpointIndex = {}
+        matched: set[str] = set()
+        for item in history.checkpoints:
+            leaf = ModellingCheckpoint.model_validate_json(json.dumps(item.body))
+            key = (leaf.run_id, leaf.stage.stage_id, leaf.stage.source_id)
+            if key in checkpoints:
+                raise IntegrityViolation("duplicate checkpoint stage identity")
+            checkpoints[key] = (item, leaf)
+        for saved in reversed(history.drafts):
+            attempt_id = saved.attempt.item_id
+            if attempt_id not in attempts:
+                attempts[attempt_id] = _attempt_inputs(graph, project_id, saved)
+            _draft_revision(graph, project_id, saved, attempts[attempt_id], draft_entities)
+            if saved.draft.body.get("human_model_edit") is None:
+                _stages(graph, project_id, saved, attempts[attempt_id],
+                        draft_entities[saved.draft.item_id], checkpoints, matched)
+        if matched != {item.item_id for item in history.checkpoints}:
+            raise IntegrityViolation("checkpoint has no matching saved original stage")
+        for item in (*history.reviews, *history.stage_reviews):
+            _review(graph, project_id, item, draft_entities)
+        for item in history.acceptances:
+            receipt = _entity(graph, project_id, "acceptance",
+                              (item.thread_id, item.item_id, json_sha256(item.body)),
+                              item.item_id)
+            # The thread audit records the operation ID, not the acting person.
+            emit_recorded_event(graph, RecordedEvent(
+                kind="acceptance", project_id=project_id,
+                identity=(item.thread_id, item.item_id), output=receipt,
+                inputs=(draft_entities[item.body["draft_item_id"]],),
+                created_at=item.created_at,
+            ))
+        selected = history.drafts[0].draft
+        projection = _entity(graph, project_id, "projection", (
+            PROVENANCE_PROJECTOR_VERSION, selected.thread_id, selected.item_id,
+            selected.body["revision"],
+        ), f"PROV-O projection v{PROVENANCE_PROJECTOR_VERSION}")
+        graph.add((projection, DCTERMS.conformsTo,
+                   URIRef(f"{_URN}projection:v{PROVENANCE_PROJECTOR_VERSION}")))
+        graph.add((projection, PROV.wasDerivedFrom, draft_entities[selected.item_id]))
+        return graph
 
 
 def draft_provenance_input(history: DraftProvenance) -> RdfInput:

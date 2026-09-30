@@ -8,12 +8,12 @@ import pytest
 from fastapi import FastAPI, Header
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.corpus.config import CorpusPolicy
-from src.datamodel_workflow.routes.thread_batches import create_batch_router
-from src.datamodel_workflow.routes.threads import create_thread_router
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.config import WorkflowConfig
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.corpus.config import CorpusPolicy
+from datamodel_workflow.routes.thread_batches import create_batch_router
+from datamodel_workflow.routes.threads import create_thread_router
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.config import WorkflowConfig
 
 
 @pytest.mark.asyncio

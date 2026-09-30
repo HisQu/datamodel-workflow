@@ -17,7 +17,6 @@ from gta.completion import (
 from .context import (
     AnnotationDraft,
     AnnotationInput,
-    AnnotationIssue,
     PreparedRun,
     StageResult,
     ValidationReport,
@@ -27,7 +26,8 @@ from .prompts import PromptSource
 from .examples import Example
 from .execution import run_stage
 from .pipelines import resolve_installed_pipeline
-from .prompts import prepare_prompt, render_messages
+from .prompts import (expanded_stage_messages, prepare_prompt, render_messages,
+                      render_followup_messages, validate_followup_messages)
 from .stages.annotate import parse_annotation, validate_annotation
 
 
@@ -187,6 +187,7 @@ def prepare_annotation(
 ) -> PreparedRun:
     """Preview entrypoint; loads no data and makes no provider call."""
     prompt_set = prepare_prompt(prompt_yaml, source)
+    validate_followup_messages(prompt_set, feedback_limit=inputs.feedback_limit)
     resolve_installed_pipeline(prompt_set, "annotation")
     allowed, categories = parse_annotation_guidelines(inputs.guidelines)
     for example in inputs.examples:
@@ -248,6 +249,11 @@ def prepare_annotation(
         prompt_id="annotate",
         prompt_sha256=hashlib.sha256(prompt_yaml.encode("utf-8")).hexdigest(),
         messages=messages,
+        feedback=expanded_stage_messages(prompt_set, "annotate", kind="feedback"),
+        resolved_block_sources=prompt_set.resolved_block_sources,
+        finish=tuple(Message(role=role, content=content) for role, content in render_followup_messages(
+            expanded_stage_messages(prompt_set, "annotate", kind="finish"),
+        )),
         allowed_labels=allowed,
         context_identity_sha256=inputs.context_identity_sha256,
         example_documents=tuple(example.document for example in inputs.examples),
@@ -268,18 +274,6 @@ def prepare_annotation(
     )
 
 
-def _feedback(issues: tuple[AnnotationIssue, ...]) -> str:
-    numbered = "\n".join(
-        f"{index}. {issue.location}: {issue.code} — {issue.message}"
-        for index, issue in enumerate(issues, start=1)
-    )
-    return (
-        "Your previous annotation output failed validation. Correct every issue "
-        "and return the complete Header/Subentries output again, without prose.\n"
-        f"{numbered}"
-    )
-
-
 async def run_annotation(
     prepared: PreparedRun,
     *,
@@ -287,6 +281,9 @@ async def run_annotation(
     credentials: Credentials | None = None,
 ) -> StageResult:
     """Use GTA for calls/retries/rate limits; retain every invalid response."""
+    if prepared.feedback_limit > 0 and not prepared.feedback:
+        from ..errors import InvalidRequest
+        raise InvalidRequest("This recipe needs validation feedback messages. Edit the recipe and save an upgraded revision before running.")
     async def evaluate(raw: str) -> tuple[AnnotationDraft, ValidationReport]:
         draft, parse_issues = parse_annotation(
             raw, subentry_count=len(prepared.subentries)
@@ -300,7 +297,10 @@ async def run_annotation(
         )
 
     result = await run_stage(
-        prepared, evaluate=evaluate, feedback=_feedback,
+        prepared, evaluate=evaluate, feedback=lambda issues: tuple(
+            Message(role=role, content=content)
+            for role, content in render_followup_messages(prepared.feedback, issues)
+        ), finish=prepared.finish,
         service=service, credentials=credentials,
     )
     return StageResult(

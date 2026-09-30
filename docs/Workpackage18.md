@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: bounded Claude local transport and adapter exercised; read-only Codex account/model discovery and an offline fake-provider completion proved. Full modelling, other local execution adapters and WP18 release acceptance remain open. Updated 2026-09-29.
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): bounded Claude local transport and adapter exercised; read-only Codex account/model discovery and an offline fake-provider completion proved. Full modelling, other local execution adapters and WP18 release acceptance remain open. Updated 2026-09-29.
 Owner: DMW gateway owner, runner owner and GTA CLI-provider owner.
 Original plan mapping: **runner execution portion of WP11; GTA-8**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -18,7 +19,7 @@ The independent `connect/` client has `dmw-connect pair/run/forget`, an OS-keyri
 
 GTA's local Anthropic adapter uses official `claude-agent-sdk==0.2.159`, the stock installed `claude.exe` and provider-owned login. It sends the ordered DMW transcript and configures native tools/MCP/settings/hooks/plugins/skills as disabled before submitting a prompt. The returned runtime init roster must be empty before a result is accepted; the no-prompt control response does not expose that roster. Model discovery reads the SDK's advertised identifiers. A neutral Haiku SDK request returned a response and usage with zero tools/MCP servers. A second neutral request passed through the running website on port 3012, paired client and remote adapter with reported usage; its temporary claim fixture was removed. This proves the connection transport, not a full modelling workflow, historical quality or an OS support matrix. GTA commit `ee3b3d3` is in [PR #25](https://github.com/HisQu/GTA/pull/25); all four CI jobs passed, with 155 tests and 19 subtests reported. Native tools and temperature remain unsupported; DMW tools use GTA's emulated loop.
 
-The gateway, client and GTA contracts are code-complete for a bounded call. Real pairing, WebSocket status, shared catalogue discovery and a neutral website-to-Claude request have been observed. One saved-draft extraction attempt also passed through HTTP, the worker and paired client using a fictional source. Its valid JSON arrived inside a Markdown fence and the live decoder rejected it; an offline replay of that exact stored reply passed the corrected decoder and checker without another provider call. The original failed attempt remains failed, and its proposed CQ remains unassessed. These observations do not establish a successful live extraction pilot or a complete DMW modelling workflow. WP18 remains open until the acceptance checks below, supported OS and adversarial capability evidence, and the product deployment terms decision are recorded. The local adapter is technically usable without encoding a blanket terms prohibition in runtime code. See [local acceptance](RefactorLocalAcceptance.md#local-runner-and-personal-connection-check).
+The gateway, client and GTA contracts are code-complete for a bounded call. Real pairing, WebSocket status, shared catalogue discovery and a neutral website-to-Claude request have been observed. One saved-draft extraction attempt also passed through HTTP, the worker and paired client using a fictional source. Its valid JSON arrived inside a Markdown fence and the live decoder rejected it; an offline replay of that exact stored reply passed the corrected decoder and checker without another provider call. The original failed attempt remains failed, and its proposed CQ remains unassessed. These observations do not establish a successful live extraction pilot or a complete DMW modelling workflow. WP18 remains open until the acceptance checks below, supported OS and adversarial capability evidence, and the product deployment terms decision are recorded. The local adapter is technically usable without encoding a blanket terms prohibition in runtime code. See [local acceptance](archive/RefactorLocalAcceptance-2026-09-30.md#local-runner-and-personal-connection-check).
 
 GTA's existing provider observer now uses Codex App Server's structured account
 and model-list commands without starting a turn. The installed Codex 0.158.0
@@ -63,7 +64,7 @@ store or gateway protocol is needed for that decision.
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage14](Workpackage14.md), [Workpackage17](Workpackage17.md).
-Relevant findings: **R7, R8, R13** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R7, R8, R13** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 - [5.1 GTA](refactor_plan.md#51-gta)
 - [10.2 Personal runner (DMW Connect)](refactor_plan.md#102-personal-runner-dmw-connect)
@@ -124,6 +125,6 @@ See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for 
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

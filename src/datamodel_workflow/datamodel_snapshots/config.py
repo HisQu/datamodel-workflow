@@ -9,9 +9,31 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator, model_validator
 
-from .models import PinnedSource, SnapshotManifest, _iri, validate_ontology_declarations
+from .models import ManifestModule, PinnedSource, SnapshotManifest, _iri, validate_ontology_declarations
 from .linked_data import LinkedDataPolicy
 from .models import ModuleRequest, SourceRequest
+
+
+def allows_manifest_module(module: ManifestModule, configured: ModuleRequest) -> bool:
+    """Match a historical module's declarations and source paths to its inventory."""
+    if module.ontology_iri != configured.ontology_iri:
+        return False
+    if module.ontology_declarations != validate_ontology_declarations(
+        configured.ontology_iri, configured.ontology_declarations,
+    ):
+        return False
+    if (module.tbox.repository, module.tbox.path) != (
+        configured.tbox.repository, configured.tbox.path
+    ):
+        return False
+    artifacts = {
+        (artifact.role, artifact.source.repository, artifact.source.path)
+        for artifact in configured.artifacts
+    }
+    return {
+        (artifact.role, artifact.source.repository, artifact.source.path)
+        for artifact in module.artifacts
+    } == artifacts
 
 
 class SnapshotCatalog(BaseModel):
@@ -93,24 +115,7 @@ class SnapshotCatalog(BaseModel):
             return False
         for module in manifest.modules:
             configured = allowed[module.module_id]
-            if module.ontology_iri != configured.ontology_iri:
-                return False
-            if module.ontology_declarations != validate_ontology_declarations(
-                configured.ontology_iri, configured.ontology_declarations,
-            ):
-                return False
-            if (module.tbox.repository, module.tbox.path) != (
-                configured.tbox.repository, configured.tbox.path
-            ):
-                return False
-            artifacts = {
-                (artifact.role, artifact.source.repository, artifact.source.path)
-                for artifact in configured.artifacts
-            }
-            if {
-                (artifact.role, artifact.source.repository, artifact.source.path)
-                for artifact in module.artifacts
-            } != artifacts:
+            if not allows_manifest_module(module, configured):
                 return False
         for edge in manifest.import_edges:
             if self.import_map.get(edge.imported_iri, edge.imported_iri) != edge.target_ontology_iri:

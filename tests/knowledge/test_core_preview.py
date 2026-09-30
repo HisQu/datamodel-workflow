@@ -11,13 +11,13 @@ from pydantic import ValidationError
 from rdflib import Graph
 from rdflib.compare import isomorphic
 
-from src.datamodel_workflow.application_settings import ApplicationSettings
-from src.datamodel_workflow.auth import get_current_user
-from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from src.datamodel_workflow.datamodel_snapshots.models import PinnedSource
-from src.datamodel_workflow.datamodel_snapshots.source import ResolvedRef
-from src.datamodel_workflow.routes.core_preview import create_core_preview_router
-from src.datamodel_workflow.threads.config import WorkflowConfig
+from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.auth import get_current_user
+from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel_snapshots.models import PinnedSource
+from datamodel_workflow.datamodel_snapshots.source import ResolvedRef
+from datamodel_workflow.routes.core_preview import create_core_preview_router
+from datamodel_workflow.threads.config import WorkflowConfig
 from tests.support.snapshots import cache
 
 REPO = "HisQu/Models"
@@ -218,19 +218,23 @@ def test_pinned_module_survives_new_own_version_and_cache_tamper_blocks() -> Non
         "module_id": "b", "closure_sha256": old["closure_sha256"],
     }).status_code == 200
     reader.cache.blobs.data[f"{REPO}@{B}:{PATHS['b']}"]["content"] = b"changed"
-    assert web.get("/api/datamodel/core-preview", params={
+    corrupted = web.get("/api/datamodel/core-preview", params={
         "module_id": "b", "closure_sha256": old["closure_sha256"],
-    }).status_code == 502
+    })
+    assert corrupted.status_code == 500
+    assert corrupted.json()["detail"]["code"] == "integrity_violation"
 
 
-def test_malformed_cached_manifest_returns_gateway_error() -> None:
+def test_malformed_cached_manifest_returns_integrity_error() -> None:
     reader = source()
     web = client(settings(catalog()), reader)
     closure = web.get("/api/datamodel/core-preview").json()["closure_sha256"]
     reader.cache.manifests.data[closure]["manifest"] = "{}"
-    assert web.get("/api/datamodel/core-preview", params={
+    corrupted = web.get("/api/datamodel/core-preview", params={
         "module_id": "a", "closure_sha256": closure,
-    }).status_code == 502
+    })
+    assert corrupted.status_code == 500
+    assert corrupted.json()["detail"]["code"] == "integrity_violation"
 
 
 def test_pinned_closure_scope_unknown_module_and_bad_hash_fail_closed() -> None:

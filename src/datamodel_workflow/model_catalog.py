@@ -13,6 +13,7 @@ from gta.completion.errors import GTAProviderError
 
 from .connections.models import ConnectionUnavailable
 from .connections.service import ConnectionService
+from .generation.completion_config import DEFAULT_SYNTHETIC_COMPLETION
 from .generation.credentials import KEY_VARIABLES
 from .runners.service import RunnerService
 
@@ -34,8 +35,7 @@ async def _provider_catalog(
         return [], {"status": "unavailable", "error": type(error).__name__}
     models = [{
         "input_name": caps.model_name,
-        "display_name": caps.model_name.removeprefix("models/")
-        if caps.provider == "google" else caps.model_name,
+        "display_name": caps.display_name,
         "provider": caps.provider,
         "provider_model_id": caps.model_name,
         "context_window_tokens": caps.context_window_tokens,
@@ -81,10 +81,12 @@ async def build_model_catalog(
             status[connection.provider] = state
             models.extend({**entry, "connection_id": connection.id,
                            "connection_label": connection.label} for entry in entries)
-    if use_case != "general" and connection_id == "installation":
+    synthetic = DEFAULT_SYNTHETIC_COMPLETION
+    if use_case != "general" and connection_id == synthetic.connection_id:
         models.append({
-            "input_name": "test", "provider_model_id": "test", "provider": "test",
-            "connection_id": "installation", "connection_label": "Installation",
+            "input_name": synthetic.model, "provider_model_id": synthetic.model,
+            "provider": synthetic.provider,
+            "connection_id": synthetic.connection_id, "connection_label": "Installation",
             "display_name": "Test mode (dummy annotations)" if use_case == "ner"
             else "Test mode (dummy ontology)",
             "context_window_tokens": None, "max_output_tokens": None,
@@ -92,9 +94,8 @@ async def build_model_catalog(
         })
     models.sort(key=lambda entry: (entry["provider"], entry["provider_model_id"],
                                    entry["connection_id"]))
-    default_model = default_provider = (
-        "test" if connection_id == "installation" and use_case != "general" else None
-    )
+    default_model = synthetic.model if connection_id == synthetic.connection_id and use_case != "general" else None
+    default_provider = synthetic.provider if default_model is not None else None
     return {
         "use_case": use_case, "default_model": default_model,
         "default_provider": default_provider, "models": models,

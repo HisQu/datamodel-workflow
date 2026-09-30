@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: local Fuseki protocol/SHACL configuration verified; accepted-release exporter not implemented. Updated 2026-09-25.
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): local Fuseki protocol/SHACL configuration verified; accepted-release exporter not implemented. Updated 2026-09-25.
 Owner: DMW export owner and selected triple-store operator.
 Original plan mapping: **WP15; store verification from WP14**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -17,7 +18,7 @@ Accepted immutable artifacts and provenance reach the selected store reliably, a
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage20](Workpackage20.md), [Workpackage21](Workpackage21.md).
-Relevant findings: **R4, R11, R12** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R4, R11, R12** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 - [4.3 Export to triple stores and ResearchSpace](refactor_plan.md#43-export-to-triple-stores-and-researchspace)
 - [4.1 Releasing a datamodel for extraction](refactor_plan.md#41-releasing-a-datamodel-for-extraction)
@@ -112,6 +113,6 @@ See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for 
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

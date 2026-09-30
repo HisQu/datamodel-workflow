@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: procedural context snapshots and continuation implemented; provider-session
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): procedural context snapshots and continuation implemented; provider-session
 reuse and measured savings remain pending. Reviewed 2026-09-24. See the
 [delivered boundary and session evidence](#verified-gta-session-capability-2026-09-24).
 Owner: DMW threads owner, GTA session owner and frontend owner.
@@ -18,7 +19,7 @@ delay basic [methodological iteration](refactor_plan.md#methodological-purpose-a
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage3](Workpackage3.md), [Workpackage5](Workpackage5.md), [Workpackage11](Workpackage11.md), [Workpackage13](Workpackage13.md).
-Relevant findings: **R7, R8, R9** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R7, R8, R9** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 - [5.1 GTA](refactor_plan.md#51-gta)
 - [6.1 One recipe](refactor_plan.md#61-one-recipe)
@@ -102,6 +103,6 @@ See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for 
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

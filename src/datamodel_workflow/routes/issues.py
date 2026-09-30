@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from typing import Any
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -34,8 +35,8 @@ def create_issue_router() -> APIRouter:
     async def report_issue(
         payload: IssueReportRequest,
         request: Request,
-        current_user=Depends(get_authorized_user),
-    ):
+        current_user: dict[str, Any] = Depends(get_authorized_user),
+    ) -> dict[str, object]:
         if not is_github_auth_configured():
             raise HTTPException(
                 status_code=503,

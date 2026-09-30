@@ -20,13 +20,17 @@ class PortraitPolicy(BaseModel):
     max_stored_bytes: int = Field(default=65_536, gt=0)
 
 
-class PortraitLimitExceeded(ValueError):
+class PortraitInputError(ValueError):
+    """An explicitly authored portrait rejection safe for the client."""
+
+
+class PortraitLimitExceeded(PortraitInputError):
     """The source or normalized thumbnail exceeds the profile policy."""
 
 
 def normalize_portrait(raw: bytes, policy: PortraitPolicy) -> bytes:
     if not raw:
-        raise ValueError("portrait_image_invalid")
+        raise PortraitInputError("portrait_image_invalid")
     if len(raw) > policy.max_upload_bytes:
         raise PortraitLimitExceeded("portrait_upload_too_large")
     try:
@@ -42,8 +46,8 @@ def normalize_portrait(raw: bytes, policy: PortraitPolicy) -> bytes:
             portrait.paste(thumbnail, mask=thumbnail.getchannel("A"))
             output = BytesIO()
             portrait.save(output, format="JPEG", quality=policy.jpeg_quality)
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
-        raise ValueError("portrait_image_invalid") from error
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+        raise PortraitInputError("portrait_image_invalid") from None
     encoded = output.getvalue()
     if len(encoded) > policy.max_stored_bytes:
         raise PortraitLimitExceeded("portrait_thumbnail_too_large")

@@ -15,7 +15,28 @@ from ..datamodel_snapshots.builder import SnapshotBuildError
 from ..datamodel_snapshots.config import SnapshotCatalog
 from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
 from ..datamodel_snapshots.source import SnapshotSource, SnapshotSourceError
-from ..datamodel_snapshots.resolver import SnapshotResolver
+from ..datamodel_snapshots.resolver import SnapshotResolution, SnapshotResolver
+from ..errors import IntegrityViolation
+from .error_contracts import domain_errors, server_failure
+
+
+def current_snapshot_response(result: SnapshotResolution) -> dict[str, Any]:
+    """Project freshness and closure warnings from the resolved immutable snapshot."""
+    warnings: list[str] = []
+    if result.freshness == "stale":
+        warnings.append("GitHub was unavailable; this is a stale immutable read.")
+    linked = result.build.manifest.linked_data
+    if linked is not None:
+        missing = sum(item.status != "resolved" for item in linked.resolutions)
+        if missing:
+            warnings.append(f"{missing} external references remain unresolved; see manifest resolution details.")
+    if any(ref.ref_moved for ref in result.refs):
+        warnings.append("A configured release tag moved from its first observed commit.")
+    return {
+        "closure_sha256": result.closure_sha256,
+        "manifest": result.build.manifest.model_dump(mode="json"),
+        "freshness": result.freshness, "warnings": warnings,
+    }
 
 
 def create_snapshot_router(
@@ -50,27 +71,17 @@ def create_snapshot_router(
                 allow_stale=allow_stale,
             )
         except SnapshotBuildError as error:
-            raise HTTPException(status_code=409, detail=str(error)) from error
-        except (SnapshotSourceError, SnapshotIntegrityError, requests.RequestException) as error:
-            raise HTTPException(status_code=502, detail=str(error)) from error
-        except (PyMongoError, RuntimeError) as error:
+            raise HTTPException(status_code=409, detail="The configured ontology modules cannot form a valid snapshot.") from error
+        except SnapshotIntegrityError as error:
+            raise server_failure(IntegrityViolation("Snapshot cache integrity check failed.")) from error
+        except (SnapshotSourceError, requests.RequestException) as error:
+            raise HTTPException(status_code=502, detail="The ontology source could not be read.") from error
+        except (PyMongoError, TimeoutError) as error:
             raise HTTPException(status_code=503, detail="Snapshot source unavailable.") from error
-        warnings: list[str] = []
-        if result.freshness == "stale":
-            warnings.append("GitHub was unavailable; this is a stale immutable read.")
-        linked = result.build.manifest.linked_data
-        if linked is not None:
-            missing = sum(item.status != "resolved" for item in linked.resolutions)
-            if missing:
-                warnings.append(f"{missing} external references remain unresolved; see manifest resolution details.")
-        if any(ref.ref_moved for ref in result.refs):
-            warnings.append("A configured release tag moved from its first observed commit.")
-        return {
-            "closure_sha256": result.closure_sha256,
-            "manifest": result.build.manifest.model_dump(mode="json"),
-            "freshness": result.freshness,
-            "warnings": warnings,
-        }
+        except Exception:
+            with domain_errors():
+                raise
+        return current_snapshot_response(result)
 
     @router.get("/api/datamodel/snapshots/{closure_sha256}")
     async def historical_snapshot(
@@ -87,10 +98,13 @@ def create_snapshot_router(
             build = await asyncio.to_thread(resolver.load, closure_sha256)
         except HTTPException:
             raise
-        except (SnapshotBuildError, SnapshotIntegrityError, ValueError) as error:
-            raise HTTPException(status_code=502, detail=str(error)) from error
-        except (PyMongoError, RuntimeError) as error:
+        except (SnapshotBuildError, SnapshotIntegrityError) as error:
+            raise server_failure(IntegrityViolation("Historical snapshot integrity check failed.")) from error
+        except (PyMongoError, TimeoutError) as error:
             raise HTTPException(status_code=503, detail="Snapshot cache unavailable.") from error
+        except Exception:
+            with domain_errors():
+                raise
         if build is None:
             raise HTTPException(status_code=404, detail="Snapshot not found for project.")
         return {

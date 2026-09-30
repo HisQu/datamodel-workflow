@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 
-from rg_ontology_processor.generate_annotation_guidelines import (  # type: ignore[import-untyped]
+from rg_ontology_processor.generate_annotation_guidelines import (
     generate_guidelines_from_string,
     generate_guidelines_with_annotation_labels,
 )

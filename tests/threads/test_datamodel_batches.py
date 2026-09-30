@@ -7,12 +7,12 @@ import json
 import pytest
 import yaml
 
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.generation.prompts import (
     PromptSource, bundled_annotation_prompt, bundled_modelling_prompt,
 )
-from src.datamodel_workflow.generation.starters import build_starters
-from src.datamodel_workflow.threads.config import WorkflowConfig
-from src.datamodel_workflow.threads.modelling import review_modelling
+from datamodel_workflow.generation.starters import build_starters
+from datamodel_workflow.threads.config import WorkflowConfig
+from datamodel_workflow.threads.modelling import review_modelling
 from tests.support.batches import request, scope
 from tests.support.modelling import SOURCE as MODEL_SOURCE, model_response, plan_response
 from tests.support.modelling_actions import completion_response, run_model_worker
@@ -48,10 +48,10 @@ async def test_datamodel_cohort_preview_freezes_independent_children_and_replays
     assert env.frozen_calls == [("source1", "source2")]
     for position, document_id in enumerate(body["document_ids"]):
         child = await env.repository.get(f"model_batch_{position:03d}", scope())
-        assert child["task"] == "datamodel" and child["lane"] == "batch"
-        assert [item["document_id"] for item in child["documents"]] == [document_id]
-        assert child["work"]["prepared"]["kind"] == "datamodel"
-        assert child["work"]["prepared"]["prompt_sha256"] == view["items"][position]["preview"]["prompt"]["sha256"]
+        assert child.task == "datamodel" and child.lane == "batch"
+        assert [item.document_id for item in child.documents] == [document_id]
+        assert child.work.prepared["kind"] == "datamodel"
+        assert child.work.prepared["prompt_sha256"] == view["items"][position]["preview"]["prompt"]["sha256"]
     replay = await env.client.post("/api/thread-batches", json={
         **body, "expected_prepared_sha256": view["prepared_input_sha256"],
     })
@@ -93,8 +93,8 @@ async def test_saved_ner_opa_cohort_runs_two_independent_reviewable_models(batch
     assert started.status_code == 202, started.text
     for position in range(2):
         child = await env.repository.get(f"ner_opa_cohort_{position:03d}", scope())
-        assert child["work"]["prepared"]["prompt_yaml"] == saved_yaml
-        assert child["work"]["prepared"]["prompt_source"]["scope"] == "personal"
+        assert child.work.prepared["prompt_yaml"] == saved_yaml
+        assert child.work.prepared["prompt_source"]["scope"] == "personal"
 
     evidence = json.loads(model_response())["evidence"][0]
     state = {"fixtures": [
@@ -127,8 +127,8 @@ async def test_saved_ner_opa_cohort_runs_two_independent_reviewable_models(batch
         draft = await env.db.thread_items.find_one({
             "thread_id": child_id, "type": "draft",
         })
-        assert child["status"] == "needs_review", draft["body"]["content"]["report"]
-        assert child["current_draft"] is not None
+        assert child.status == "needs_review", draft["body"]["content"]["report"]
+        assert child.current_draft is not None
         assert await env.db.thread_items.count_documents({
             "thread_id": child_id, "type": "draft",
         }) == 1
@@ -136,9 +136,9 @@ async def test_saved_ner_opa_cohort_runs_two_independent_reviewable_models(batch
     first = await env.repository.get("ner_opa_cohort_000", scope())
     await review_modelling(
         env.service, "ner_opa_cohort_000", scope(),
-        expected_revision=first["revision"],
-        draft_item_id=first["current_draft"]["item_id"],
-        draft_revision=first["current_draft"]["revision"], decision="reviewed",
+        expected_revision=first.revision,
+        draft_item_id=first.current_draft.item_id,
+        draft_revision=first.current_draft.revision, decision="reviewed",
     )
     assert await env.db.thread_items.count_documents({
         "thread_id": "ner_opa_cohort_000", "type": "model_review",
@@ -149,9 +149,9 @@ async def test_saved_ner_opa_cohort_runs_two_independent_reviewable_models(batch
     second = await env.repository.get("ner_opa_cohort_001", scope())
     await review_modelling(
         env.service, "ner_opa_cohort_001", scope(),
-        expected_revision=second["revision"],
-        draft_item_id=second["current_draft"]["item_id"],
-        draft_revision=second["current_draft"]["revision"], decision="reviewed",
+        expected_revision=second.revision,
+        draft_item_id=second.current_draft.item_id,
+        draft_revision=second.current_draft.revision, decision="reviewed",
     )
     assert await env.db.thread_items.count_documents({
         "thread_id": "ner_opa_cohort_001", "type": "model_review",
@@ -187,8 +187,8 @@ async def test_datamodel_material_alias_can_be_primary_for_one_child(batch_env):
     assert env.frozen_calls == [("source1", "source2")]
     for position in range(2):
         child = await env.repository.get(f"model_material_{position:03d}", scope())
-        assert len(child["documents"]) == 1
-        assert child["work"]["prepared"]["prompt_sha256"] == items[position]["preview"]["prompt"]["sha256"]
+        assert len(child.documents) == 1
+        assert child.work.prepared["prompt_sha256"] == items[position]["preview"]["prompt"]["sha256"]
 
 
 @pytest.mark.integration

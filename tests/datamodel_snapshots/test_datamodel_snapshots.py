@@ -11,7 +11,7 @@ import pytest
 from pydantic import ValidationError
 from rdflib import BNode, OWL, RDF, URIRef
 
-from src.datamodel_workflow.datamodel_snapshots import (
+from datamodel_workflow.datamodel_snapshots import (
     ArtifactSource,
     ModuleSource,
     PinnedSource,
@@ -335,7 +335,7 @@ class NoIOImports:
 
 sys.meta_path.insert(0, NoIOImports())
 urllib.request.urlopen = lambda *a, **k: (_ for _ in ()).throw(AssertionError('network access'))
-from src.datamodel_workflow.datamodel_snapshots import PinnedSource, ModuleSource, build_snapshot
+from datamodel_workflow.datamodel_snapshots import PinnedSource, ModuleSource, build_snapshot
 ttl = b'@prefix owl: <http://www.w3.org/2002/07/owl#> . <https://example.org/a> a owl:Ontology; owl:imports <https://remote.invalid/import> .'
 pin = PinnedSource(repository='HisQu/Example', commit_sha='a' * 40, path='a.ttl', content=ttl)
 module = ModuleSource(module_id='a', ontology_iri='https://example.org/a', tbox=pin)
@@ -348,3 +348,11 @@ assert build_snapshot(root_module_ids=('a',), modules=(module, other),
 '''
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+def test_manifest_identity_golden_survives_builder_phase_refactors():
+    a = module("a", "https://example.org/a",
+               b"<https://example.org/a> owl:imports <https://example.org/b> .\n",
+               artifacts=(ArtifactSource(role="cqs", source=source("a.cqs.json", b"[]")),))
+    b = module("b", "https://example.org/b")
+    assert build(a, b).closure_sha256 == "d54d5062e09115df1e3f1966a2cd22bec36e9a0a17c10e65632e2799d4a7ecc0"

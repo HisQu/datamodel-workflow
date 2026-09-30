@@ -2,9 +2,10 @@ from __future__ import annotations
 
 from typing import Literal
 
-from rg_ontology_processor.mark_annotation_labels import parse_class_names  # type: ignore[import-untyped]
+from rg_ontology_processor.mark_annotation_labels import parse_class_names
 
 from .ontology_defaults import ANNOTATION_RELEVANT_LABELS_PATH
+from .errors import IntegrityViolation, stored_data_errors
 
 ANNOTATION_LABELS_BRANCH = "main"
 
@@ -28,9 +29,10 @@ def get_relevant_annotation_labels_from_github(
         ref_type=ref_type,
         ref_name=ref_name,
     )
-    labels = parse_relevant_annotation_labels(content)
+    with stored_data_errors():
+        labels = parse_relevant_annotation_labels(content)
     if not labels:
-        raise ValueError("Annotation label list is empty.")
+        raise IntegrityViolation("Annotation label list is empty.")
 
     return {
         "labels": labels,

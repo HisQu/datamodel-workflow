@@ -3,7 +3,6 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
 
 from fastapi import Request
 
@@ -35,16 +34,17 @@ def request_locale(request: Request | None) -> str:
 
 
 @lru_cache(maxsize=4)
-def _load_common_locale(locale: str) -> dict[str, Any]:
+def _load_common_locale(locale: str) -> dict[str, object]:
     path = _FRONTEND_LOCALES_DIR / locale / "common.json"
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        payload: dict[str, object] = json.loads(path.read_text(encoding="utf-8"))
+        return payload
     except Exception:
         return {}
 
 
-def _lookup_nested(payload: dict[str, Any], key: str) -> str | None:
-    current: Any = payload
+def _lookup_nested(payload: dict[str, object], key: str) -> str | None:
+    current: object = payload
     for part in key.split("."):
         if not isinstance(current, dict):
             return None
@@ -52,7 +52,7 @@ def _lookup_nested(payload: dict[str, Any], key: str) -> str | None:
     return current if isinstance(current, str) else None
 
 
-def _lookup_backend_map(payload: dict[str, Any], key: str) -> str | None:
+def _lookup_backend_map(payload: dict[str, object], key: str) -> str | None:
     backend_messages = payload.get("backendMessages")
     if not isinstance(backend_messages, dict):
         return None
@@ -75,7 +75,7 @@ def _resolve_template(locale: str, key: str) -> str:
     return fallback_template or key
 
 
-def t(key: str, locale: str = DEFAULT_LOCALE, **kwargs) -> str:
+def t(key: str, locale: str = DEFAULT_LOCALE, **kwargs: object) -> str:
     resolved_locale = locale if locale in SUPPORTED_LOCALES else DEFAULT_LOCALE
     template = _resolve_template(resolved_locale, key)
     try:
@@ -84,5 +84,5 @@ def t(key: str, locale: str = DEFAULT_LOCALE, **kwargs) -> str:
         return template
 
 
-def tr(request: Request | None, key: str, **kwargs) -> str:
+def tr(request: Request | None, key: str, **kwargs: object) -> str:
     return t(key, locale=request_locale(request), **kwargs)

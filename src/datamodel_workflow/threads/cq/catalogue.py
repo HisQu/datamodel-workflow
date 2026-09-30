@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ...errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+
 import json
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
@@ -38,14 +40,14 @@ def _checked_modules(catalogue: PinnedCQCatalogue) -> None:
     module_ids: set[str] = set()
     for module in catalogue.modules:
         if module.module_id in module_ids:
-            raise ValueError("pinned CQ catalogue repeats a module")
+            raise IntegrityViolation("pinned CQ catalogue repeats a module")
         module_ids.add(module.module_id)
         cq_ids: set[str] = set()
         for question in module.questions:
             if question.module_id != module.module_id:
-                raise ValueError("pinned CQ belongs to another module")
+                raise IntegrityViolation("pinned CQ belongs to another module")
             if question.cq_id in cq_ids:
-                raise ValueError("pinned CQ catalogue repeats a question ID")
+                raise IntegrityViolation("pinned CQ catalogue repeats a question ID")
             cq_ids.add(question.cq_id)
 
 
@@ -93,16 +95,16 @@ def catalogue_snapshot(
 ) -> dict[str, Any]:
     """Freeze one complete original row and its one-question local proposal."""
     if catalogue.closure_sha256 != source.closure_sha256:
-        raise ValueError("pinned CQ closure differs from the selected closure")
+        raise InvalidRequest("pinned CQ closure differs from the selected closure")
     _checked_modules(catalogue)
     module = next(
         (item for item in catalogue.modules if item.module_id == source.module_id), None
     )
     if module is None:
-        raise LookupError("selected pinned CQ module was not found")
+        raise ResourceNotFound("selected pinned CQ module was not found")
     question = next((q for q in module.questions if q.cq_id == source.cq_id), None)
     if question is None:
-        raise LookupError("selected pinned CQ was not found in its module")
+        raise ResourceNotFound("selected pinned CQ was not found in its module")
     collection = {
         "questions": [_proposal(module.module_id, question).model_dump(mode="json")],
         "unresolved": [],

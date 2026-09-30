@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 import pytest
-from src.datamodel_workflow.datamodel_snapshots import ModuleSource, build_snapshot
-from src.datamodel_workflow.datamodel_snapshots.content_cache import (
+from datamodel_workflow.datamodel_snapshots import ModuleSource, build_snapshot
+from datamodel_workflow.datamodel_snapshots.content_cache import (
     SnapshotIntegrityError,
 )
 

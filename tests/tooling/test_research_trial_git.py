@@ -13,8 +13,8 @@ import requests
 from fastapi import APIRouter, FastAPI
 
 from scripts.research_trial import git as research_trial_git
-from src.datamodel_workflow.datamodel_snapshots.models import git_blob_sha
-from src.datamodel_workflow.datamodel_snapshots.models import SourceRequest
+from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
+from datamodel_workflow.datamodel_snapshots.models import SourceRequest
 
 
 class Cache:
@@ -84,14 +84,14 @@ def test_trial_app_keeps_auth_and_mounts_one_prompt_router(monkeypatch):
     application.include_router(prompt)
     source = SourceRequest(research_trial_git.REPOSITORY, "commit", "a" * 40, "annotation.yaml")
     modelling = SourceRequest(research_trial_git.REPOSITORY, "commit", "a" * 40, "modelling.yaml")
-    fake_app = ModuleType("src.datamodel_workflow.app")
+    fake_app = ModuleType("datamodel_workflow.app")
     fake_app.app = application
     fake_app.application_settings = SimpleNamespace(workflow=SimpleNamespace(
         prompt_write_branch="main", prompt_source=source,
         modelling=SimpleNamespace(prompt_source=modelling, corpus_search=None),
     ))
-    monkeypatch.setitem(sys.modules, "src.datamodel_workflow.app", fake_app)
-    from src.datamodel_workflow.runtime import snapshots
+    monkeypatch.setitem(sys.modules, "datamodel_workflow.app", fake_app)
+    from datamodel_workflow.runtime import snapshots
     monkeypatch.setattr(snapshots, "get_snapshot_source", lambda: SimpleNamespace(cache=Cache()))
     repository = Path(__file__).resolve().parents[2] / ".local" / "research-trial" / "repository"
     monkeypatch.setenv("RESEARCH_TRIAL_GIT_REPO", str(repository))

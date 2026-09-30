@@ -7,11 +7,12 @@ from collections.abc import Mapping
 
 from ..content_hash import utf8_sha256
 from ..text_references import DocumentRef
-from .pipelines import input_port_for_output, resolve_installed_pipeline, stage_output_kind
+from .pipelines import resolve_installed_pipeline
 from .prompts import (
     PromptBasedOn, PromptBasedOnComponent, PromptMessage, PromptSet, PromptSource,
     PromptStage, bundled_cq_prompt, bundled_artifact_stages_prompt,
     expanded_stage_messages, parse_prompt_set, placeholders, replace_markers,
+    prepare_prompt, ResolvedPromptBlock, resolve_prompt_blocks,
 )
 
 NER_OPA_STARTER_ID = "rg_ner_opa_v2"
@@ -26,51 +27,30 @@ class Starter:
     components: tuple[PromptBasedOnComponent, ...]
 
 
-def _typed_stages(prompt_set: PromptSet) -> tuple[PromptStage, ...]:
-    """Translate old output references once, using the installed type contracts."""
-    if prompt_set.schema_version == 2:
-        return tuple(stage.model_copy(update={
-            "messages": expanded_stage_messages(prompt_set, stage.id),
-        }) for stage in prompt_set.stages)
-    seen: dict[str, PromptStage] = {}
-    converted: list[PromptStage] = []
-    for stage in prompt_set.stages:
-        inputs: dict[str, str] = {}
+def _shared_alias(role: str, alias: str) -> str:
+    name = f"{role}_{alias}"
+    return name if len(name) <= 40 else f"{role}_{alias[:27]}_{utf8_sha256(alias)[:8]}"
 
-        def bind(source: str, count: int | None, original: str) -> str:
-            if not source.startswith("stage."):
-                return original
-            if count is not None:
-                raise ValueError("stage output references cannot take a count")
-            parts = source.split(".")
-            if len(parts) != 3 or parts[2] != "output":
-                raise ValueError(f"stage {stage.id} has an invalid legacy output")
-            producer_id = parts[1]
-            producer = seen.get(producer_id)
-            if producer is None or producer_id not in stage.depends_on:
-                raise ValueError(f"stage {stage.id} has an unbound legacy output")
-            port = input_port_for_output(stage, stage_output_kind(producer))
-            if port in inputs and inputs[port] != producer_id:
-                raise ValueError(f"stage {stage.id} has ambiguous {port} producers")
-            inputs[port] = producer_id
-            return f"{{input.{port}}}"
 
-        messages = tuple(PromptMessage(
-            role=message.role, template=replace_markers(message.template, bind),
-        ) for message in stage.messages)
-        if set(stage.depends_on) != set(inputs.values()):
-            raise ValueError(f"stage {stage.id} has a dependency without an output binding")
-        converted.append(stage.model_copy(update={
-            "depends_on": (), "inputs": inputs, "messages": messages,
-        }))
-        seen[stage.id] = stage
-    return tuple(converted)
+def _typed_stages(prompt_set: PromptSet, role: str) -> tuple[PromptStage, ...]:
+    """Copy inline text while retaining each shared block's immutable reference."""
+    def namespace(source: str, count: int | None, original: str) -> str:
+        alias = source.partition(".")[2]
+        return (f"{{block.{_shared_alias(role, alias)}}}"
+                if source.startswith("block.") and alias in prompt_set.block_sources else original)
+
+    return tuple(stage.model_copy(update={
+        kind: tuple(message.model_copy(update={"template": replace_markers(message.template, namespace)})
+                    for message in expanded_stage_messages(prompt_set, stage.id, kind=kind, allow_unresolved=True))
+        for kind in ("messages", "feedback", "finish")
+    }) for stage in prompt_set.stages)
 
 
 def _starter(
     *, starter_id: str, display_name: str, description: str,
     stages: tuple[PromptStage, ...], components: tuple[PromptBasedOnComponent, ...],
     materials: Mapping[str, DocumentRef] | None = None,
+    shared_blocks: Mapping[str, ResolvedPromptBlock] | None = None,
 ) -> Starter:
     payload = {
         "schema_version": 2, "id": starter_id,
@@ -93,8 +73,17 @@ def _starter(
         payload["materials"] = {
             alias: supplied[alias].model_dump(mode="json") for alias in sorted(used_materials)
         }
+    used_blocks = {source.partition(".")[2] for stage in stages
+                   for message in (*stage.messages, *stage.feedback, *stage.finish)
+                   for source, _ in placeholders(message.template) if source.startswith("block.")}
+    frozen = {alias: block for alias, block in (shared_blocks or {}).items() if alias in used_blocks}
+    if frozen:
+        payload["block_sources"] = {alias: block.model_dump(mode="json", exclude={"text"})
+                                    for alias, block in frozen.items()}
     prompt_set = PromptSet.model_validate(payload)
-    resolve_installed_pipeline(prompt_set, "datamodel")
+    effective = (resolve_prompt_blocks(prompt_set, components[0].source, frozen=frozen)
+                 if frozen else prompt_set)
+    resolve_installed_pipeline(effective, "datamodel")
     return Starter(starter_id, display_name, description, prompt_set, components)
 
 
@@ -199,9 +188,11 @@ def build_starters(
     annotation: tuple[PromptSource, str] | None = None,
 ) -> tuple[Starter, ...]:
     """Offer one pinned full-model path and one bundled decomposed path."""
-    modelling = parse_prompt_set(modelling_content)
+    modelling = prepare_prompt(modelling_content, modelling_source)
     resolve_installed_pipeline(modelling, "datamodel")
-    plan, legacy_model = _typed_stages(modelling)
+    plan, legacy_model = _typed_stages(parse_prompt_set(modelling_content), "mod")
+    shared_blocks = {_shared_alias("mod", alias): block
+                     for alias, block in modelling.resolved_block_sources.items()}
     cq_prompt = parse_prompt_set(bundled_cq_prompt())
     resolve_installed_pipeline(cq_prompt, "datamodel")
     artifact_prompt = parse_prompt_set(bundled_artifact_stages_prompt())
@@ -223,14 +214,14 @@ def build_starters(
         starter_id="rg_cq_shacl_v1", display_name="CQ & SHACL",
         description="Plan the work, then propose ontology terms, data and shapes in separate steps for review.",
         stages=composed_stages, components=(modelling_component,),
-        materials=modelling.materials,
+        materials=modelling.materials, shared_blocks=shared_blocks,
     )
     verification_stages = _verification_stages(composed_stages, artifact_components)
     verification = _starter(
         starter_id="rg_cq_shacl_verification_v1", display_name="Verify proposed data",
         description="Check the proposed TBox, ABox and SHACL against the pinned snapshot for review.",
         stages=verification_stages, components=(modelling_component,),
-        materials=modelling.materials,
+        materials=modelling.materials, shared_blocks=shared_blocks,
     )
     assessment = _starter(
         starter_id="rg_cq_shacl_assessment_v1", display_name="Assess proposed data",
@@ -239,14 +230,16 @@ def build_starters(
             artifact_components[5], abox=verification_stages[2].id,
             verification=verification_stages[4].id,
         )), components=(modelling_component,),
-        materials=modelling.materials,
+        materials=modelling.materials, shared_blocks=shared_blocks,
     )
     if annotation is None:
         return (modern, cqs, *artifact_starters, verification, assessment)
     annotation_source, annotation_content = annotation
-    ner = parse_prompt_set(annotation_content)
+    ner = prepare_prompt(annotation_content, annotation_source)
     resolve_installed_pipeline(ner, "annotation")
-    annotation_stage = _starter_examples(_typed_stages(ner)[0], "annotation")
+    annotation_stage = _starter_examples(_typed_stages(parse_prompt_set(annotation_content), "ner")[0], "annotation")
+    shared_blocks.update({_shared_alias("ner", alias): block
+                          for alias, block in ner.resolved_block_sources.items()})
     used_ids = {plan.id, legacy_model.id}
     if annotation_stage.id in used_ids:
         candidate = "ner_annotate"
@@ -275,6 +268,6 @@ def build_starters(
         stages=(annotation_stage, annotated_plan,
                 _starter_examples(legacy_model, "datamodel")),
         components=(ner_component, modelling_component),
-        materials=_merged_materials(ner, modelling),
+        materials=_merged_materials(ner, modelling), shared_blocks=shared_blocks,
     )
     return (composed, modern, cqs, *artifact_starters, verification, assessment)

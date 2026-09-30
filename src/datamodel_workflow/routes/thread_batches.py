@@ -1,5 +1,7 @@
 """Scoped HTTP contract for durable batches of ordinary thread jobs."""
 
+
+from ..errors import InvalidRequest
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Any, Self
 
@@ -113,7 +115,7 @@ def create_batch_router(
     async def preview(body: BatchRequest, owner: Owner) -> dict[str, Any]:
         with thread_errors():
             if body.task != "datamodel":
-                raise ValueError("cohort preview requires a datamodel task")
+                raise InvalidRequest("cohort preview requires a datamodel task")
             await check_branch(body.branch)
             return await (await batch_service()).preview(
                 scope=owner, branch=body.branch, intent=body.intent,
@@ -161,7 +163,7 @@ def create_batch_router(
                             service.service, item_scope, draft, branch,
                         )
                         if candidate.candidate_sha256 != expected_candidate:
-                            raise ValueError("saved modelling candidate changed; refresh its hash")
+                            raise InvalidRequest("saved modelling candidate changed; refresh its hash")
                     return await extraction_factory(
                         item_scope, candidate, document_id, intent, selection,
                     )

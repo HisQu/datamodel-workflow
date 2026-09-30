@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiClient } from "../../api/client";
 import { Thread } from "../../threads/types";
 import ExtractionPilotPanel from "./ExtractionPilotPanel";
@@ -109,7 +109,8 @@ test("older pilots load by the server cursor without duplicating existing choice
   render(<ExtractionPilotPanel api={api} thread={thread} busy={false} />);
   await screen.findByText(/record-1/);
   fireEvent.click(screen.getByRole("button", { name: "threads.pilotLoadMore" }));
-  await waitFor(() => expect(screen.getByLabelText("threads.pilotPrevious").querySelectorAll("option")).toHaveLength(2));
+  const previous = await screen.findByLabelText("threads.pilotPrevious");
+  expect(await within(previous).findAllByRole("option")).toHaveLength(2);
   expect(get).toHaveBeenCalledWith("/api/threads/t1/pilots?after=pilot1");
   fireEvent.change(screen.getByLabelText("threads.pilotPrevious"), { target: { value: "pilot0" } });
   await screen.findByText(/record-0/);

@@ -5,7 +5,7 @@ import { Thread } from "../../threads/types";
 
 const mockRouterContext = React.createContext<[URLSearchParams, React.Dispatch<React.SetStateAction<URLSearchParams>>] | null>(null);
 const document = { project_id: "p", corpus_id: "c", document_id: "RG-1", revision: "1", text_sha256: "a".repeat(64) };
-const model: Thread = { _id: "model-1", task: "datamodel", branch: "main", status: "needs_review", revision: 4,
+const model: Thread = { current_attempt_id: null, lane: "interactive", owner_id: "owner", project_id: "rg", _id: "model-1", task: "datamodel", branch: "main", status: "needs_review", revision: 4,
   documents: [document], current_draft: { item_id: "draft-1", revision: 2 },
   created_at: "", updated_at: "" };
 const model_draft = { model_thread_id: "model-1", draft_item_id: "draft-1", draft_revision: 2 };
@@ -96,7 +96,7 @@ test("modelling exception retries with the same target and selects the created t
   fireEvent.click(screen.getByRole("button", { name: "discuss model" }));
   await screen.findByRole("alert");
   fireEvent.click(screen.getByRole("button", { name: "discuss model" }));
-  await waitFor(() => expect(screen.getByRole("button", { name: "try draft" })).toBeTruthy());
+  expect(await screen.findByRole("button", { name: "try draft" })).toBeTruthy();
   expect(mockPost).toHaveBeenCalledTimes(2);
   expect(mockPost.mock.calls[0]).toEqual(mockPost.mock.calls[1]);
   expect(mockPost.mock.calls[0][0]).toBe("/api/threads/extraction-1/modelling-exception");

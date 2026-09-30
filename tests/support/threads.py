@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
-from src.datamodel_workflow.text_references import DocumentRef, document_reference
-from src.datamodel_workflow.threads.models import (
+from datamodel_workflow.projects.context import DatamodelSnapshotRef
+from datamodel_workflow.text_references import DocumentRef, document_reference
+from datamodel_workflow.threads.models import (
     AcceptCommand,
     AcceptedScope,
     ArtifactRevision,
@@ -13,7 +13,9 @@ from src.datamodel_workflow.threads.models import (
     ThreadCreate,
     ThreadScope,
 )
-from src.datamodel_workflow.threads.repository import ThreadRepository
+from datamodel_workflow.threads.repository import ThreadRepository
+from datamodel_workflow.threads.queue import ThreadQueue
+from datamodel_workflow.threads.config import WorkerPolicy
 
 
 def sample_refs():
@@ -48,17 +50,18 @@ async def create_reviewable(
         connection_id="mock", model_id="mock",
         **(attempt_metadata or {}),
     )
-    await repository.add_attempt(thread_id, scope, attempt, thread["revision"])
-    thread = await repository.get(thread_id, scope)
-    await repository.transition(thread_id, scope, "running", thread["revision"])
-    thread = await repository.get(thread_id, scope)
+    queue = ThreadQueue(repository)
+    await queue.enqueue(thread_id, scope, attempt, {"kind": "annotation"},
+                        thread.revision, policy=WorkerPolicy())
+    claimed = await queue.claim()
+    assert claimed is not None and claimed.thread_id == thread_id
     draft = Draft(attempt_id=attempt.attempt_id, revision=1,
                   content={"labels": ["Person"]}, annotation_links=("annotation-a",),
                   ontology_links=("ontology-a",))
-    draft_item = await repository.add_draft(thread_id, scope, draft, thread["revision"],
-                                            item_id=f"{thread_id}:draft:1")
-    thread = await repository.get(thread_id, scope)
-    await repository.transition(thread_id, scope, "needs_review", thread["revision"])
+    draft_item = await repository.add_draft(
+        thread_id, scope, draft, claimed.revision, item_id=f"{thread_id}:draft:1",
+        completion_token=claimed.require_claim_token(), completion_status="needs_review",
+    )
     return scope, documents[0], draft_item
 
 
@@ -78,3 +81,17 @@ def command(
 def accepted_scope(document: DocumentRef, *, snapshot: str = "b" * 64) -> AcceptedScope:
     return AcceptedScope(project_id="rg", branch="main", task="annotation",
                          snapshot_sha256=snapshot, document=document)
+
+
+def thread_record(*, thread_id="thread", project_id="rg", owner_id="owner",
+                  task="datamodel", branch="proposal", documents=(), **changes):
+    """Build a real stored envelope for injected repositories, then validate it once."""
+    from datetime import UTC, datetime
+    from datamodel_workflow.threads.records import stored_thread
+
+    raw, _first = ThreadRepository.initial_documents(ThreadCreate(
+        thread_id=thread_id, project_id=project_id, owner_id=owner_id, task=task,
+        branch=branch, documents=documents, initial_message="Fixture instruction.",
+    ), datetime(2026, 9, 29, tzinfo=UTC))
+    raw.update({"pending_item": None, **changes})
+    return stored_thread(raw)

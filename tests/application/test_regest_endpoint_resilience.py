@@ -3,11 +3,10 @@ from types import SimpleNamespace
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.datamodel_workflow.auth import get_authorized_user, get_current_user
-from src.datamodel_workflow.i18n import t as _t
-from src.datamodel_workflow.routes.regests import create_regests_router
-from src.datamodel_workflow.routes import regests as regests_module
-from src.datamodel_workflow import branch_storage
+from datamodel_workflow.auth import get_authorized_user, get_current_user
+from datamodel_workflow.routes.regests import create_regests_router
+from datamodel_workflow.routes import regests as regests_module
+from datamodel_workflow import branch_storage
 
 
 def _build_test_client() -> TestClient:
@@ -142,7 +141,7 @@ def test_get_single_regest_ontology_payload_falls_back_when_annotation_not_linke
     assert payload["data"]["ontology"]["version"] == "1.5.8"
 
 
-def test_get_single_regest_returns_500_when_annotation_read_fails(monkeypatch):
+def test_get_single_regest_returns_500_when_annotation_read_fails(monkeypatch, caplog):
     raw_regest = SimpleNamespace(header="Header text", subentries=[])
 
     async def _fake_get_raw(_regest_id):
@@ -172,10 +171,12 @@ def test_get_single_regest_returns_500_when_annotation_read_fails(monkeypatch):
     response = client.get("/api/regest/10206519", headers={"accept-language": "en"})
 
     assert response.status_code == 500
-    assert response.json()["detail"] == _t("common.internal_server_error", locale="en")
+    assert response.json()["detail"]["code"] == "internal_error"
+    assert response.json()["detail"]["error_id"] in caplog.text
+    assert "annotation read failed" not in response.text + caplog.text
 
 
-def test_get_regests_metadata_returns_500_when_collection_read_fails(monkeypatch):
+def test_get_regests_metadata_returns_500_when_collection_read_fails(monkeypatch, caplog):
     async def _boom_get_collection(*_args, **_kwargs):
         raise RuntimeError("db unavailable")
 
@@ -197,7 +198,9 @@ def test_get_regests_metadata_returns_500_when_collection_read_fails(monkeypatch
     )
 
     assert response.status_code == 500
-    assert response.json()["detail"] == _t("common.internal_server_error", locale="en")
+    assert response.json()["detail"]["code"] == "internal_error"
+    assert response.json()["detail"]["error_id"] in caplog.text
+    assert "db unavailable" not in response.text + caplog.text
 
 
 def test_get_regests_metadata_applies_regest_id_filter_for_ontology(monkeypatch):

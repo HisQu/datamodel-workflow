@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ...errors import IntegrityViolation, InvalidRequest
+
 from collections.abc import AsyncIterator
 from typing import Any, cast
 
@@ -36,7 +38,7 @@ class PageJournal:
                     or prior.get("page_count") != proposed["page_count"]
                     or prior.get("expected_source_manifest_id") !=
                     proposed["expected_source_manifest_id"]):
-                raise ValueError("generation operation ID reused with different pages") from None
+                raise InvalidRequest("generation operation ID reused with different pages") from None
             return cast(Row, prior)
 
     async def append(self, manifest: Row, ordinal: int, page: Row) -> None:
@@ -53,7 +55,7 @@ class PageJournal:
         except DuplicateKeyError:
             prior = await self.refs.find_one({"_id": ref["_id"]})
             if prior is None or any(prior.get(key) != value for key, value in ref.items()):
-                raise ValueError("generation page replay differs from reserved sequence") from None
+                raise InvalidRequest("generation page replay differs from reserved sequence") from None
 
     async def observation(self, manifest: Row, ordinal: int) -> Row | None:
         return cast(Row | None, await self.refs.find_one({
@@ -77,7 +79,7 @@ class PageJournal:
             prior = await self.observation(manifest, ordinal)
             if prior is None or any(prior.get(key) != value for key, value in ref.items()
                                     if key != "observed_at"):
-                raise ValueError("terminal observation differs from reserved scan") from None
+                raise IntegrityViolation("terminal observation differs from reserved scan") from None
 
     async def pages(self, manifest: Row) -> AsyncIterator[Row]:
         """Stream a sealed or reserved generation, including old local array manifests."""

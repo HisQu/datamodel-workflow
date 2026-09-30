@@ -6,14 +6,15 @@ import json
 
 import pytest
 
-from src.datamodel_workflow.generation.modelling import prepare_modelling
-from src.datamodel_workflow.generation.modelling_inputs import evidence_sources
-from src.datamodel_workflow.generation.modelling_render import (
+from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.generation.modelling import prepare_modelling
+from datamodel_workflow.generation.modelling_inputs import evidence_sources
+from datamodel_workflow.generation.modelling_render import (
     _values, material_source, render_modelling_stage_messages,
 )
-from src.datamodel_workflow.generation.prompts import PromptSet, PromptSource
-from src.datamodel_workflow.generation.stages.modelling import SourceDocument
-from src.datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.generation.prompts import PromptSet, PromptSource
+from datamodel_workflow.generation.stages.modelling import SourceDocument
+from datamodel_workflow.text_references import document_reference, segment_reference
 from tests.support.modelling import modelling_inputs
 
 
@@ -74,8 +75,9 @@ def test_historical_material_renders_exact_revision_without_becoming_primary():
 def test_material_requires_exact_frozen_revision_and_old_defaults_stay_omitted():
     archive = _archive()
     recipe = _recipe(archive.document)
-    with pytest.raises(ValueError, match="exact prepared revision"):
+    with pytest.raises(InvalidRequest) as error:
         prepare_modelling(modelling_inputs(), prompt_yaml=recipe.model_dump_json(), source=_source())
+    assert error.value.code == "invalid_request"
     assert "reference_materials" not in modelling_inputs().model_dump(mode="json")
     assert "example_requested_count" not in modelling_inputs().model_dump(mode="json")
     assert "example_selection_warnings" not in modelling_inputs().model_dump(mode="json")

@@ -1,21 +1,22 @@
 """Runtime preparation binds exact selected artifacts through the current grant."""
 
 import pytest
+from datamodel_workflow.errors import InvalidRequest
 import yaml
 from types import SimpleNamespace
 
-import src.datamodel_workflow.runtime.modelling as runtime
-import src.datamodel_workflow.runtime.inputs as input_runtime
-from src.datamodel_workflow.content_hash import json_sha256
-from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from src.datamodel_workflow.generation.context import CompletionSelection
-from src.datamodel_workflow.generation.prompts import PersonalPromptChoice, bundled_modelling_prompt
-from src.datamodel_workflow.generation.saved_artifacts import SavedArtifactOrigin, SelectedSavedArtifact
-from src.datamodel_workflow.generation.stages.modelling import PlanProposal
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.saved_artifacts import ResolvedSavedArtifact, SavedArtifactSelector
-from src.datamodel_workflow.threads.run_preview import prepared_preview
-from src.datamodel_workflow.text_references import document_reference
+import datamodel_workflow.runtime.modelling as runtime
+import datamodel_workflow.runtime.inputs as input_runtime
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.generation.prompts import PersonalPromptChoice, bundled_modelling_prompt
+from datamodel_workflow.generation.saved_artifacts import SavedArtifactOrigin, SelectedSavedArtifact
+from datamodel_workflow.generation.stages.modelling import PlanProposal
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.saved_artifacts import ResolvedSavedArtifact, SavedArtifactSelector
+from datamodel_workflow.threads.run_preview import prepared_preview
+from datamodel_workflow.text_references import document_reference
 from tests.support.modelling import plan_response
 from tests.support.modelling_runtime import COMMIT, modelling_runtime_fixture
 
@@ -30,7 +31,7 @@ async def test_runtime_freezes_saved_selection_and_checks_grant_before_new_use(m
     ), ("Exact original evidence.",)).model_copy(update={"source_id": "search.original"})
     recipe = yaml.safe_load(bundled_modelling_prompt())
     model = recipe["stages"][1]
-    model.pop("depends_on")
+    model.pop("depends_on", None)
     model["inputs"] = {"plan": "external.saved_plan"}
     model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
         "{stage.plan.output}", "{input.plan}",
@@ -108,7 +109,7 @@ async def test_runtime_freezes_saved_selection_and_checks_grant_before_new_use(m
         ),
     )
     for selections in ({}, {"wrong_alias": selector}):
-        with pytest.raises(ValueError, match="match the recipe aliases"):
+        with pytest.raises(InvalidRequest):
             await runtime.prepare_modelling_request(**options, artifact_inputs=selections)
     assert loaded_databases == []
     prepared = await runtime.prepare_modelling_request(

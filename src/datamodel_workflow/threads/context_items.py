@@ -2,18 +2,50 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, stored_data_errors
+from typing import Any, Protocol
+from pydantic import BaseModel, ConfigDict, Field
+from ..text_references import ReferenceId
+
 from .models import Attempt, ThreadScope
+from .records import ItemKind, ThreadRecord
 from .repository import MongoDocument, ThreadConflict, ThreadRepository
+
+
+class ContextAuditFacts(Protocol):
+    @property
+    def item_id(self) -> str: ...
+    @property
+    def type(self) -> ItemKind: ...
+    @property
+    def sequence(self) -> int: ...
+    @property
+    def body(self) -> dict[str, Any]: ...
+
+
+class ContextAuditItem(BaseModel):
+    """The bounded context query, intentionally excluding large prepared payloads."""
+
+    model_config = ConfigDict(frozen=True, strict=True, extra="ignore")
+    item_id: ReferenceId
+    type: ItemKind
+    sequence: int = Field(ge=1)
+    body: dict[str, Any]
+
+
+def context_audit_item(value: MongoDocument) -> ContextAuditItem:
+    with stored_data_errors():
+        return ContextAuditItem.model_validate(value)
 
 
 async def context_items(
     repository: ThreadRepository,
-    thread: MongoDocument,
+    thread: ThreadRecord,
     scope: ThreadScope,
     *,
     selected_message_id: str | None = None,
-) -> list[MongoDocument]:
-    thread_id = thread["_id"]
+) -> list[ContextAuditItem]:
+    thread_id = thread.thread_id
     first = await repository.items.find_one(
         {
             "thread_id": thread_id,
@@ -22,7 +54,7 @@ async def context_items(
         }
     )
     if first is None:
-        raise ThreadConflict("original intent audit is missing", thread)
+        raise IntegrityViolation('original intent audit is missing')
     checkpoints = (
         await repository.items.find(
             {
@@ -65,11 +97,11 @@ async def context_items(
             "type": "user_message",
         }, {"item_id": 1, "sequence": 1, "type": 1, "body.text": 1}).to_list(len(missing))
         if {message["item_id"] for message in messages} != missing:
-            raise ThreadConflict("selected correction audit is missing", thread)
+            raise IntegrityViolation('selected correction audit is missing')
         items.extend(messages)
     for item_id, kind in (
-        (thread.get("current_attempt_id"), "attempt"),
-        ((thread.get("current_draft") or {}).get("item_id"), "draft"),
+        (thread.current_attempt_id, "attempt"),
+        ((thread.current_draft.item_id if thread.current_draft else None), "draft"),
     ):
         if item_id:
             projection = ({"item_id": 1, "sequence": 1, "type": 1,
@@ -80,11 +112,11 @@ async def context_items(
                 "thread_id": thread_id, "item_id": item_id, "type": kind,
             }, projection)
             if item is None:
-                raise ThreadConflict("current audit item is missing", thread)
+                raise IntegrityViolation('current audit item is missing')
             items.append(item)
     current_draft = next((item for item in reversed(items)
                           if item["type"] == "draft" and item["item_id"] ==
-                          (thread.get("current_draft") or {}).get("item_id")), None)
+                          (thread.current_draft.item_id if thread.current_draft else None)), None)
     if current_draft is not None:
         draft_attempt_id = current_draft["body"]["attempt_id"]
         if not any(item["type"] == "attempt" and item["item_id"] == draft_attempt_id
@@ -95,6 +127,6 @@ async def context_items(
             }, {"item_id": 1, "sequence": 1, "type": 1,
                 "body.prepared.kind": 1, "body.prepared.prompt_yaml": 1})
             if attempt is None:
-                raise ThreadConflict("draft's frozen attempt audit is missing", thread)
+                raise IntegrityViolation("draft's frozen attempt audit is missing")
             items.append(attempt)
-    return items
+    return [context_audit_item(item) for item in items]

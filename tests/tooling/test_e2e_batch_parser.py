@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from src.datamodel_workflow import e2e_batch_runner as runner
-from src.datamodel_workflow.api import workflow_outcome
+from datamodel_workflow import e2e_batch_runner as runner
+from datamodel_workflow.api import workflow_outcome
 
 
 def test_parse_ids_file_supports_ranges_and_deduplicates(tmp_path):

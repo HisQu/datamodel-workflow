@@ -5,9 +5,9 @@ from types import SimpleNamespace
 import pytest
 from pydantic import ValidationError
 
-from src.datamodel_workflow.corpus.imports.config import ScanPolicy
-from src.datamodel_workflow.corpus.imports.worker import ScanWorker
-from src.datamodel_workflow.corpus.models import CorpusScope, SourceConflict
+from datamodel_workflow.corpus.imports.config import ScanPolicy
+from datamodel_workflow.corpus.imports.worker import ScanWorker
+from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
 
 
 def test_scan_page_timeout_must_fit_claim_lease() -> None:

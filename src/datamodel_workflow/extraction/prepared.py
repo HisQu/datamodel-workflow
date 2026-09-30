@@ -10,6 +10,7 @@ from pydantic import Field, model_validator
 
 from ..content_hash import json_sha256
 from ..generation.context import CompletionSelection
+from ..generation.prompts import validate_followup_messages
 from ..generation.stages.modelling import SourceDocument
 from .candidate import ExtractionCandidate, verify_candidate
 from .config import ExtractionLimits
@@ -51,6 +52,7 @@ def prepare_extraction(
     selection: CompletionSelection, limits: ExtractionLimits = ExtractionLimits(),
 ) -> PreparedExtractionRun:
     """Freeze the validated candidate and run limits in one serializable envelope."""
+    validate_followup_messages(candidate.prompt_set, feedback_limit=limits.feedback_limit)
     return deepcopy(PreparedExtractionRun(
         candidate=candidate, source=source, intent=intent, selection=selection,
         **limits.model_dump(include=set(ExtractionLimits.model_fields)),

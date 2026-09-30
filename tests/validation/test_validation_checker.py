@@ -13,8 +13,8 @@ from pydantic import TypeAdapter
 from pyshacl.errors import ValidationFailure
 from rdflib import Graph
 
-from src.datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
-from src.datamodel_workflow.validation import (
+from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
+from datamodel_workflow.validation import (
     CompetencyQuestion,
     ContentInput,
     ExpectedAnswer,
@@ -30,8 +30,8 @@ from src.datamodel_workflow.validation import (
     run_check,
     shacl,
 )
-from src.datamodel_workflow.validation.cq import compare_answer
-from src.datamodel_workflow.validation.identity import digest
+from datamodel_workflow.validation.cq import compare_answer
+from datamodel_workflow.validation.identity import digest
 
 EX = "https://example.test/"
 TBOX = f"""
@@ -830,3 +830,8 @@ def test_cli_and_callable_return_same_receipt(tmp_path: Path):
     )
     assert process.returncode == 0, process.stderr
     assert json.loads(process.stdout)["report_sha256"] == run_check(value).report_sha256
+
+
+def test_report_identity_golden_survives_validation_phase_refactors():
+    versions = {"checker": "golden-checker", "rdflib": "golden-rdf", "pyshacl": "golden-shacl"}
+    assert identity.report_identity(_input(), versions)[0] == "169e91e221136f97ed5966aac91567098bf5684f6106b2d7fe5e4e779990bb6e"

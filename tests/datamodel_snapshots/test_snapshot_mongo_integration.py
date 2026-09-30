@@ -8,13 +8,13 @@ from uuid import uuid4
 import pytest
 from pymongo import MongoClient
 
-from src.datamodel_workflow.datamodel_snapshots import ModuleSource, PinnedSource, build_snapshot
-from src.datamodel_workflow.datamodel_snapshots.content_cache import (
+from datamodel_workflow.datamodel_snapshots import ModuleSource, PinnedSource, build_snapshot
+from datamodel_workflow.datamodel_snapshots.content_cache import (
     MongoSnapshotCache,
     SnapshotIntegrityError,
 )
-from src.datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
-from src.datamodel_workflow.datamodel_snapshots.source import SnapshotSource
+from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
+from datamodel_workflow.datamodel_snapshots.source import SnapshotSource
 
 
 @pytest.fixture

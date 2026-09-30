@@ -6,10 +6,15 @@ The same operation/thread IDs make repeated verification safe after a lost respo
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import requests
 
-from verify_wp2_local import request, require
-from verify_wp3_local import local_database, login
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.verify_wp2_local import request, require  # noqa: E402
+from scripts.verify_wp3_local import local_database, login  # noqa: E402
 
 DOCUMENT_ID = "99992602"
 THREAD_ID = "thread_wp26_api_review"

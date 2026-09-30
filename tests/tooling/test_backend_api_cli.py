@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import json
-from src.datamodel_workflow import api
-from src.datamodel_workflow import cli
+from datamodel_workflow import api
+from datamodel_workflow import cli
 
 
 class FakeResponse:
@@ -50,7 +50,7 @@ def test_cli_thread_preview_validates_exact_request_and_uses_dmw_route(monkeypat
         "document_ids": ["10100003"], "intent_item_id": "item-1",
     }
     # Selection details belong to the existing route model; test only dispatch with a valid fixture.
-    from src.datamodel_workflow.generation.context import CompletionSelection
+    from datamodel_workflow.generation.context import CompletionSelection
     request["selection"] = CompletionSelection.model_validate({
         "provider": "test", "model": "test",
     }).model_dump(mode="json")

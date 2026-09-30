@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any, Protocol
 
 from ..content_hash import utf8_sha256
 from ..corpus.models import valid_id
+from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 from ..text_references import DocumentRef, document_reference
 from .config import ProjectConfig
 
@@ -39,18 +40,19 @@ def _resolved(
 ) -> tuple[DocumentRef, tuple[str, ...]]:
     try:
         valid_id(record.revision, "revision")
-    except ValueError as error:
-        raise ValueError("corpus returned an invalid source record") from error
+    except ValueError:
+        raise IntegrityViolation("corpus returned an invalid source record") from None
     if (not record.sections
             or any(not isinstance(part, str) for part in record.sections)):
-        raise ValueError("corpus returned an invalid source record")
+        raise IntegrityViolation("corpus returned an invalid source record")
     text = "\n".join(record.sections)
     if max_characters is not None and len(text) > max_characters:
-        raise ValueError("source exceeds the configured size limit")
-    return document_reference(
-        project_id=project_id, corpus_id=corpus_id,
-        document_id=record.document_id, revision=record.revision, text=text,
-    ), record.sections
+        raise InvalidRequest("Selected source exceeds the configured size limit; choose a smaller source.")
+    with stored_data_errors():
+        return document_reference(
+            project_id=project_id, corpus_id=corpus_id,
+            document_id=record.document_id, revision=record.revision, text=text,
+        ), record.sections
 
 
 async def load_current_documents(
@@ -59,19 +61,19 @@ async def load_current_documents(
 ) -> dict[str, tuple[DocumentRef, tuple[str, ...]]]:
     """Read bounded current records once; never silently accept extra source IDs."""
     if not 1 <= len(document_ids) <= 10000:
-        raise ValueError("select one to 10000 distinct source documents")
+        raise InvalidRequest("select one to 10000 distinct source documents")
     try:
         for identifier in document_ids:
             valid_id(identifier, "document ID")
-    except ValueError as error:
-        raise ValueError("select one to 10000 distinct source documents") from error
+    except ValueError:
+        raise InvalidRequest("select one to 10000 distinct source documents") from None
     if len(set(document_ids)) != len(document_ids):
-        raise ValueError("select one to 10000 distinct source documents")
+        raise InvalidRequest("select one to 10000 distinct source documents")
     records = await source.read_current_many(document_ids)
     if set(records) - set(document_ids):
-        raise ValueError("corpus returned an unrequested source")
+        raise IntegrityViolation("corpus returned an unrequested source")
     if any(identifier != record.document_id for identifier, record in records.items()):
-        raise ValueError("corpus returned a mismatched source ID")
+        raise IntegrityViolation("corpus returned a mismatched source ID")
     return {
         identifier: _resolved(
             record, project_id=project_id, corpus_id=corpus_id,
@@ -87,7 +89,7 @@ async def accepted_current_texts(
 ) -> dict[DocumentRef, str]:
     """Only currently matching accepted revisions are eligible as examples."""
     if len(accepted) > 10000:
-        raise ValueError("accepted source batch exceeds 10000 documents")
+        raise InvalidRequest("accepted source batch exceeds 10000 documents")
     scoped = tuple(
         reference for reference in accepted
         if reference.project_id == project_id and reference.corpus_id == corpus_id
@@ -129,7 +131,7 @@ class RgCorpusSource:
         identifiers = sorted(set(document_ids))
         requested = set(identifiers)
         if len(identifiers) > 10000:
-            raise ValueError("RG source batch exceeds 10000 documents")
+            raise InvalidRequest("RG source batch exceeds 10000 documents")
         if not identifiers:
             return {}
         rows = await self.collection.find(
@@ -137,7 +139,7 @@ class RgCorpusSource:
             {"id": 1, "header": 1, "subentries": 1},
         ).limit(len(identifiers) + 1).to_list(len(identifiers) + 1)
         if len(rows) > len(identifiers):
-            raise ValueError("raw corpus contains duplicate document IDs")
+            raise IntegrityViolation("raw corpus contains duplicate document IDs")
         records: dict[str, SourceRecord] = {}
         for row in rows:
             identifier, header, subentries = (
@@ -147,7 +149,7 @@ class RgCorpusSource:
                     or identifier in records or not isinstance(header, str)
                     or not isinstance(subentries, list)
                     or not all(isinstance(part, str) for part in subentries)):
-                raise ValueError("raw corpus returned an invalid or duplicate source")
+                raise IntegrityViolation("raw corpus returned an invalid or duplicate source")
             sections = (header, *subentries)
             records[identifier] = SourceRecord(
                 identifier, utf8_sha256("\n".join(sections)), sections,

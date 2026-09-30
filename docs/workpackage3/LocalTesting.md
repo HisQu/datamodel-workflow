@@ -5,7 +5,7 @@ The WP3 helper checks a narrow set of retained diagnostics on the isolated
 `http://127.0.0.1:3012`, API `http://127.0.0.1:8012`, and MongoDB
 `mongodb://127.0.0.1:27027/dmw_refactor_wp2`. It does **not** exercise the
 current annotation thread's generation, review, edit, or acceptance lifecycle.
-Use the [maintained research trial](../RefactorLocalAcceptance.md#repeatable-research-loop-without-api-charges)
+Use the [maintained research trial](../archive/RefactorLocalAcceptance-2026-09-30.md#repeatable-research-loop-without-api-charges)
 for that workflow. The research trial has its own database, scripted provider,
 worker and browser walkthrough; it does not publish to GitHub.
 
@@ -34,7 +34,7 @@ review, use the separate scripted research trial. A failed check exits
 nonzero; inspect `.local/wp2/logs/`.
 
 For current annotation/generation/edit/accept acceptance, follow the
-[research trial guide](../RefactorLocalAcceptance.md#repeatable-research-loop-without-api-charges)
+[research trial guide](../archive/RefactorLocalAcceptance-2026-09-30.md#repeatable-research-loop-without-api-charges)
 from `setup` through the browser review steps. It uses fictional local records
 and deterministic provider replies. Its sign-in and database are separate from
 `wp3-reviewer` and `dmw_refactor_wp2`.

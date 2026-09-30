@@ -1,17 +1,20 @@
 from __future__ import annotations
 
+from datamodel_workflow.errors import ResourceNotFound
+
 import asyncio
 
 import pytest
 
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.threads.acceptance import (
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.threads.acceptance import (
     AcceptanceConflict,
     AcceptanceService,
     CandidateLimitExceeded,
 )
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.repository import ThreadConflict
+from datamodel_workflow.threads.acceptance.service import AcceptedRevisionConflict
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.repository import ThreadConflict
 from tests.support.threads import (
     accepted_scope,
     command,
@@ -47,10 +50,10 @@ async def test_recovery_after_each_write(crash_step, disposable_mongo):
             project_id="rg", branch="main", task="annotation",
             snapshot_sha256="b" * 64, corpus_id="rg") == []
     if crash_step == "audit_written":
-        assert (await service.repository.get("t1", scope))["status"] == "needs_review"
+        assert (await service.repository.get("t1", scope)).status == "needs_review"
     if crash_step == "published":
         assert slot["revision"] == 1
-        assert (await service.repository.get("t1", scope))["status"] == "needs_review"
+        assert (await service.repository.get("t1", scope)).status == "needs_review"
     result = await service.recover("accept-once", scope)
     assert result["accepted_revision"] == 1
     assert await service.accept(request) == result
@@ -60,8 +63,8 @@ async def test_recovery_after_each_write(crash_step, disposable_mongo):
     assert accepted["ontology_links"] == ["ontology-a"]
     assert accepted["provenance"]["intent_item_ids"] == ["t1:initial"]
     items = await service.repository.items_for("t1", scope)
-    assert len([item for item in items if item["type"] == "accepted"]) == 1
-    assert (await service.repository.get("t1", scope))["status"] == "accepted"
+    assert len([item for item in items if item.type == "accepted"]) == 1
+    assert (await service.repository.get("t1", scope)).status == "accepted"
     assert await service.accepted_only(accepted_scope(document, snapshot="c" * 64)) is None
     other_text = document_reference(project_id="rg", corpus_id="rg", document_id="1",
                                     revision="v2", text="different")
@@ -106,11 +109,13 @@ async def test_competing_accepts_revision_conflict_and_diff(disposable_mongo):
     winners = [result for result in (first, second) if isinstance(result, dict)]
     losers = [result for result in (first, second) if isinstance(result, AcceptanceConflict)]
     assert len(winners) == len(losers) == 1
-    assert losers[0].current["current_revision"] == 1
-    assert "current" not in losers[0].current
+    assert isinstance(losers[0], AcceptedRevisionConflict)
+    assert losers[0].state.current_revision == 1
+    assert losers[0].current is None
+    assert set(type(losers[0].state).model_fields) == {"current_revision", "pending_operation"}
     assert (await service.accepted_only(accepted_scope(document)))["revision"] == 1
     threads = await asyncio.gather(*(service.repository.get(t, scope) for t in ("t1", "t2")))
-    assert sum(thread["status"] == "accepted" for thread in threads) == 1
+    assert sum(thread.status == "accepted" for thread in threads) == 1
 
 
 @pytest.mark.integration
@@ -127,7 +132,7 @@ async def test_prepared_intent_cannot_accept_edited_or_cancelled_draft(disposabl
     with pytest.raises(RuntimeError):
         await service.accept(request, after_step=stop_after_prepare)
     thread = await service.repository.get("t1", scope)
-    await service.repository.transition("t1", scope, "cancelled", thread["revision"],
+    await service.repository.transition("t1", scope, "cancelled", thread.revision,
                                         reason="user cancelled")
     with pytest.raises(AcceptanceConflict):
         await service.recover("cancel-op", scope)
@@ -139,11 +144,11 @@ async def test_prepared_intent_cannot_accept_edited_or_cancelled_draft(disposabl
     edit_request = command("t2", document, operation_id="edit-op")
     with pytest.raises(RuntimeError):
         await service.accept(edit_request, after_step=stop_after_prepare)
-    from src.datamodel_workflow.threads.models import Draft
+    from datamodel_workflow.threads.models import Draft
     thread = await service.repository.get("t2", scope)
     await service.repository.add_draft("t2", scope,
         Draft(attempt_id="t2:attempt", revision=2, content={"labels": ["Place"]}),
-        thread["revision"], item_id="t2:draft:2")
+        thread.revision, item_id="t2:draft:2")
     with pytest.raises(AcceptanceConflict):
         await service.recover("edit-op", scope)
     assert (await service.operations.find_one({"_id": "edit-op"}))["state"] == "conflict"
@@ -160,13 +165,13 @@ async def test_owner_project_and_operation_identity_are_enforced(disposable_mong
     with pytest.raises(RuntimeError):
         await service.accept(request, after_step=lambda step: (_ for _ in ()).throw(
             RuntimeError("stop")) if step == "claimed" else None)
-    with pytest.raises(LookupError):
+    with pytest.raises(ResourceNotFound):
         await service.recover("secure-op", ThreadScope(project_id="rg", owner_id="bob"))
-    with pytest.raises(LookupError):
+    with pytest.raises(ResourceNotFound):
         await service.recover("secure-op", ThreadScope(project_id="other", owner_id="alice"))
     thread = await service.repository.get("t1", scope)
     with pytest.raises(ThreadConflict):
-        await service.repository.transition("t1", scope, "cancelled", thread["revision"],
+        await service.repository.transition("t1", scope, "cancelled", thread.revision,
                                             reason="too late")
     with pytest.raises(AcceptanceConflict, match="reused"):
         await service.accept(request.model_copy(update={"draft_revision": 2}))
@@ -182,11 +187,11 @@ async def test_replacement_keeps_old_revision_visible_until_audit(disposable_mon
     assert first["accepted_revision"] == 1
     await create_reviewable(service.repository, thread_id="t2")
     thread = await service.repository.get("t2", scope)
-    from src.datamodel_workflow.threads.models import Draft
+    from datamodel_workflow.threads.models import Draft
     await service.repository.add_draft("t2", scope,
         Draft(attempt_id="t2:attempt", revision=2, content={"labels": ["Place"]},
               annotation_links=("annotation-b",), ontology_links=("ontology-b",)),
-        thread["revision"], item_id="t2:draft:2")
+        thread.revision, item_id="t2:draft:2")
     request = command("t2", document, operation_id="second", expected=1,
                       draft_revision=2, draft_item_id="t2:draft:2")
 
@@ -223,7 +228,7 @@ async def test_concurrent_retry_of_same_operation_is_idempotent(disposable_mongo
     assert all(isinstance(result, dict) for result in results), results
     assert results[0] == results[1]
     assert len([item for item in await service.repository.items_for("t1", scope)
-                if item["type"] == "accepted"]) == 1
+                if item.type == "accepted"]) == 1
 
 
 @pytest.mark.integration
@@ -263,7 +268,7 @@ async def test_concurrent_finalization_after_audit_is_idempotent(
     )
     assert arrivals == 2
     assert results[0] == results[1]
-    assert (await service.repository.get("t1", scope))["status"] == "accepted"
+    assert (await service.repository.get("t1", scope)).status == "accepted"
     assert (await service.operations.find_one({"_id": request.operation_id}))["state"] == "complete"
 
 
@@ -362,5 +367,5 @@ async def test_recovery_and_item_reads_are_bounded(disposable_mongo):
     page = await service.repository.items_for("t1", scope, limit=2)
     assert len(page) == 2
     next_page = await service.repository.items_for(
-        "t1", scope, after_sequence=page[-1]["sequence"], limit=2)
+        "t1", scope, after_sequence=page[-1].sequence, limit=2)
     assert len(next_page) == 2

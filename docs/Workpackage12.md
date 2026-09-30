@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: bounded implementation integrated on the refactor branch; release gates remain.
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): bounded implementation integrated on the refactor branch; release gates remain.
 See [implementation and remaining gates](workpackage12/Implementation.md).
 Owner: DMW backend and Patrick/ontology module owners.
 Original plan mapping: **WP7 plus module publishing brought forward from WP13**. Workpackage numbers intentionally differ from the draft's WP numbers.
@@ -18,7 +19,7 @@ WP20's extraction release has its own tested prompts and acceptance policy.
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage4](Workpackage4.md), [Workpackage10](Workpackage10.md), [Workpackage11](Workpackage11.md).
-Relevant findings: **R4, R11, R12** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R4, R11, R12** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 - [3.3 Datamodel versions and imports](refactor_plan.md#33-datamodel-versions-and-imports)
 - [3.4 Datamodel contracts: competency questions and shapes](refactor_plan.md#34-datamodel-contracts-competency-questions-and-shapes)
@@ -104,6 +105,6 @@ See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for 
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

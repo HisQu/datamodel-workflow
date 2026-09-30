@@ -18,11 +18,14 @@ from gta.completion import (
 from gta.completion.errors import RateLimitedError
 from rdflib import Graph, URIRef
 
-from src.datamodel_workflow.generation.context import (
+from datamodel_workflow.generation.context import (
     SourceSection,
 )
-from src.datamodel_workflow.generation.examples import Example
-from src.datamodel_workflow.generation.modelling import (
+from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.generation.examples import (
+    AcceptedExampleGroup, AcceptedExampleRevision, Example,
+)
+from datamodel_workflow.generation.modelling import (
     AnnotationSourceInput,
     PriorModellingProposal,
     SelectedCQs,
@@ -30,17 +33,17 @@ from src.datamodel_workflow.generation.modelling import (
     prepare_modelling,
     run_modelling,
 )
-from src.datamodel_workflow.generation.modelling_output import encode_modelling_result
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.generation.modelling_output import encode_modelling_result
+from datamodel_workflow.generation.prompts import (
     bundled_annotation_prompt,
     bundled_modelling_prompt,
 )
-from src.datamodel_workflow.generation.stages.modelling import (
+from datamodel_workflow.generation.stages.modelling import (
     CQProposal,
     PlanProposal,
 )
-from src.datamodel_workflow.content_hash import json_sha256, utf8_sha256
-from src.datamodel_workflow.threads.run_preview import prepared_preview
+from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.threads.run_preview import prepared_preview
 from tests.support.modelling import (
     EX,
     SOURCE,
@@ -105,14 +108,14 @@ def test_saved_decision_needs_explicit_terminal_plan_binding_and_frozen_result()
     legacy = _inputs(base=replace(base, policy=replace(base.policy, max_seconds=5)))
     assert "selected_cqs" not in legacy.model_dump_json()
     assert utf8_sha256(legacy.model_dump_json()) == (
-        "4266ae38b7c485e0f3ddcb4307171cdd755267cf104390a4565226da5c926d85"
+        "6c2cdb986018e832e2f971a0e9da4551d39bd70f44532a25de90d973e3b8591d"
     )
     assert prepare_modelling(
         legacy, prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
     ).input_sha256 == utf8_sha256(legacy.model_dump_json())
-    with pytest.raises(ValueError, match="required by the saved recipe"):
+    with pytest.raises(InvalidRequest):
         prepare_modelling(legacy, prompt_yaml=_decision_recipe(), source=SOURCE)
-    with pytest.raises(ValueError, match="terminal model's plan"):
+    with pytest.raises(InvalidRequest):
         prepare_modelling(
             _inputs(selected_cqs=_saved_decision()),
             prompt_yaml=yaml.safe_dump(cq_first_recipe()), source=SOURCE,
@@ -239,21 +242,41 @@ def test_accepted_examples_are_exact_frozen_prepared_inputs() -> None:
     source = _source("s1", "Alice petitioned.")
     example = Example(
         document=source.document, source_text=source.text,
-        accepted_output={"entities": ["Alice"]},
+        accepted_output={
+            "explanation": "A petition identifies Alice as petitioner.",
+            "tbox": "own:Petition a owl:Class .",
+            "abox": "own:alice a own:Petition .",
+        },
         snapshot_sha256=_base().closure_sha256, score=0.7,
+        accepted=AcceptedExampleRevision(
+            revision=1, thread_id="producer", attempt_id="attempt",
+            draft_item_id="draft", draft_revision=1, operation_id="share",
+        ),
     )
+    group = AcceptedExampleGroup(
+        task="datamodel", examples=(example,), requested_count=1,
+        selection_reason="accepted_similarity",
+    )
+    recipe = yaml.safe_load(bundled_modelling_prompt())
+    recipe["stages"][0]["messages"][-1]["template"] += "\n{examples.datamodel:1}"
     prepared = prepare_modelling(
-        _inputs(examples=(example,), example_selection_reason="accepted_similarity"),
-        prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
+        _inputs(example_groups=(group,)),
+        prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
     )
-    assert "accepted" not in prepared.inputs.model_dump(mode="json")["examples"][0]
+    frozen_group = prepared.inputs.model_dump(mode="json")["example_groups"][0]
+    assert frozen_group["requested_count"] == 1
+    assert frozen_group["selection_reason"] == "accepted_similarity"
+    assert frozen_group["examples"][0]["accepted"]["operation_id"] == "share"
     assert utf8_sha256(prepared.inputs.model_dump_json()) == (
-        "5dd7bb2ab07cbeb24630e540eabbfd30d2cc508b6336aa73664e5700346de978"
+        "527d11fa1431fc9a5b23d67a9f7bcd587f398668bff973cdaae6616b7f72e7ec"
     )
     restored = type(prepared).model_validate_json(prepared.model_dump_json())
-    assert restored.inputs.examples == (example,)
+    assert restored.inputs.example_groups == (group,)
     with pytest.raises(ValueError, match="outside prepared project or snapshot"):
-        _inputs(examples=(replace(example, snapshot_sha256="0" * 64),))
+        _inputs(example_groups=(AcceptedExampleGroup(
+            task="datamodel", examples=(replace(example, snapshot_sha256="0" * 64),),
+            requested_count=1, selection_reason="accepted_similarity",
+        ),))
 
 
 @pytest.mark.asyncio
@@ -338,11 +361,13 @@ async def test_imported_edit_stays_reviewable_and_prepared_mutation_is_rejected(
     assert "invalid_owned_patch" in {issue.code for issue in result.stages[-1].report.issues}
     assert result.stages[-1].candidate is not None
     assert result.stages[-1].candidate.artifacts is None
-    with pytest.raises(ValueError, match="prepared modelling inputs changed"):
+    from datamodel_workflow.errors import IntegrityViolation
+    with pytest.raises(IntegrityViolation) as corrupted:
         await run_modelling(
             prepared.model_copy(update={"prompt_yaml": prepared.prompt_yaml + "\n# modified"}),
             service=CompletionService(MockAdapter([])),
         )
+    assert corrupted.value.code == "integrity_violation"
 
 
 @pytest.mark.asyncio
@@ -353,9 +378,9 @@ async def test_configured_refine_stage_receives_plan_and_previous_model() -> Non
     previous = prompt["stages"][1]
     refine = dict(previous)
     refine["id"] = "refine"
-    refine["depends_on"] = ["plan", "turtle"]
+    refine["inputs"] = {"plan": "plan", "prior_model": "turtle"}
     refine["messages"] = [dict(message) for message in previous["messages"]]
-    refine["messages"][-1]["template"] += "\nPrevious candidate:\n{stage.turtle.output}\n"
+    refine["messages"][-1]["template"] += "\nPrevious candidate:\n{input.prior_model}\n"
     prompt["stages"].append(refine)
     adapter = MockAdapter([_response(_plan()), _response(_model()), _response(_model())])
     result = await run_modelling(
@@ -374,16 +399,8 @@ async def test_composed_replan_uses_the_exact_bound_plan_for_each_model() -> Non
     import yaml
 
     prompt = yaml.safe_load(bundled_modelling_prompt())
-    prompt["schema_version"] = 2
     plan, model = prompt["stages"]
-    plan.pop("depends_on", None)
-    plan["inputs"] = {}
     model["id"] = "model_a"
-    model.pop("depends_on", None)
-    model["inputs"] = {"plan": "plan"}
-    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
-        "{stage.plan.output}", "{input.plan}",
-    )
     replan = json.loads(json.dumps(plan))
     replan["id"] = "replan"
     replan["inputs"] = {"prior_model": "model_a"}
@@ -421,16 +438,9 @@ async def test_composed_annotation_after_plan_feeds_only_its_selected_consumer()
     import yaml
 
     prompt = yaml.safe_load(bundled_modelling_prompt())
-    prompt["schema_version"] = 2
     first_plan, model = prompt["stages"]
-    first_plan["inputs"] = {}
     first_model = json.loads(json.dumps(model))
     first_model["id"] = "first_model"
-    first_model["inputs"] = {"plan": "plan"}
-    first_model.pop("depends_on", None)
-    first_model["messages"][-1]["template"] = first_model["messages"][-1]["template"].replace(
-        "{stage.plan.output}", "{input.plan}",
-    )
     annotation = yaml.safe_load(bundled_annotation_prompt())["stages"][0]
     second_plan = json.loads(json.dumps(first_plan))
     second_plan["id"] = "source_plan"
@@ -439,10 +449,6 @@ async def test_composed_annotation_after_plan_feeds_only_its_selected_consumer()
         "\nSelected annotations:\n{input.annotations}\nPrior model:\n{input.prior_model}"
     )
     model["inputs"] = {"plan": "source_plan"}
-    model.pop("depends_on", None)
-    model["messages"][-1]["template"] = model["messages"][-1]["template"].replace(
-        "{stage.plan.output}", "{input.plan}",
-    )
     prompt["stages"] = [first_plan, first_model, annotation, second_plan, model]
     sections = tuple(AnnotationSourceInput(
         source_id=source.source_id,
@@ -476,14 +482,6 @@ async def test_composed_stages_stop_on_invalid_plan_or_shared_call_budget() -> N
     import yaml
 
     prompt = yaml.safe_load(bundled_modelling_prompt())
-    prompt["schema_version"] = 2
-    prompt["stages"][1]["inputs"] = {"plan": "plan"}
-    prompt["stages"][1].pop("depends_on", None)
-    prompt["stages"][1]["messages"][-1]["template"] = (
-        prompt["stages"][1]["messages"][-1]["template"].replace(
-            "{stage.plan.output}", "{input.plan}",
-        )
-    )
     content = yaml.safe_dump(prompt)
     invalid_adapter = MockAdapter([_response("not a plan")])
     invalid = await run_modelling(
@@ -513,10 +511,11 @@ async def test_annotate_two_exact_sources_before_plan_and_model() -> None:
 
     prompt = yaml.safe_load(bundled_modelling_prompt())
     annotate = yaml.safe_load(bundled_annotation_prompt())["stages"][0]
+    annotate["messages"][-1]["template"] = annotate["messages"][-1]["template"].replace("{examples}", "")
     prompt["stages"].insert(0, annotate)
-    prompt["stages"][1]["depends_on"] = ["annotate"]
+    prompt["stages"][1]["inputs"] = {"annotations": "annotate"}
     prompt["stages"][1]["messages"][-1]["template"] += (
-        "\nSource annotations:\n{stage.annotate.output}\n"
+        "\nSource annotations:\n{input.annotations}\n"
     )
     sections = tuple(AnnotationSourceInput(
         source_id=source.source_id,
@@ -548,9 +547,9 @@ def test_annotation_configuration_requires_exact_server_sections_and_plan_depend
 
     prompt = yaml.safe_load(bundled_modelling_prompt())
     prompt["stages"].insert(0, yaml.safe_load(bundled_annotation_prompt())["stages"][0])
-    prompt["stages"][1]["depends_on"] = ["annotate"]
-    prompt["stages"][1]["messages"][-1]["template"] += "\n{stage.annotate.output}"
-    with pytest.raises(ValueError, match="exact per-source sections"):
+    prompt["stages"][1]["inputs"] = {"annotations": "annotate"}
+    prompt["stages"][1]["messages"][-1]["template"] += "\n{input.annotations}"
+    with pytest.raises(InvalidRequest):
         prepare_modelling(_inputs(), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE)
     sections = (AnnotationSourceInput(
         source_id="s1", header=SourceSection(text="Alice petitioned.", start=0, end=17),
@@ -559,9 +558,9 @@ def test_annotation_configuration_requires_exact_server_sections_and_plan_depend
     with pytest.raises(ValueError, match="every selected source"):
         _inputs(annotation_sources=sections)
     prompt["stages"][1]["messages"][-1]["template"] = prompt["stages"][1]["messages"][-1]["template"].replace(
-        "\n{stage.annotate.output}", "",
+        "\n{input.annotations}", "",
     )
-    with pytest.raises(ValueError, match="must consume configured source annotations"):
+    with pytest.raises(ValueError, match="unused typed input"):
         prepare_modelling(_inputs(), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE)
 
 
@@ -569,9 +568,11 @@ def test_composed_annotation_renders_frozen_accepted_examples() -> None:
     import yaml
 
     prompt = yaml.safe_load(bundled_modelling_prompt())
-    prompt["stages"].insert(0, yaml.safe_load(bundled_annotation_prompt())["stages"][0])
-    prompt["stages"][1]["depends_on"] = ["annotate"]
-    prompt["stages"][1]["messages"][-1]["template"] += "\n{stage.annotate.output}"
+    annotation = yaml.safe_load(bundled_annotation_prompt())["stages"][0]
+    # This recipe deliberately retains the accepted-example marker and its typed group.
+    prompt["stages"].insert(0, annotation)
+    prompt["stages"][1]["inputs"] = {"annotations": "annotate"}
+    prompt["stages"][1]["messages"][-1]["template"] += "\n{input.annotations}"
     sources = _inputs().sources
     sections = tuple(AnnotationSourceInput(
         source_id=source.source_id,
@@ -590,8 +591,10 @@ def test_composed_annotation_renders_frozen_accepted_examples() -> None:
         snapshot_sha256=_base().closure_sha256, score=0.9,
     )
     prepared = prepare_modelling(
-        _inputs(annotation_sources=sections, examples=(example,), example_task="annotation",
-                guidelines="#### Label: Person"),
+        _inputs(annotation_sources=sections, example_groups=(AcceptedExampleGroup(
+            task="annotation", examples=(example,), requested_count=1,
+            selection_reason="accepted_similarity",
+        ),), guidelines="#### Label: Person"),
         prompt_yaml=yaml.safe_dump(prompt), source=SOURCE,
     )
     messages = renderable_modelling_stage_messages(prepared)[0][2]

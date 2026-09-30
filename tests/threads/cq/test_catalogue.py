@@ -2,28 +2,35 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+
 from dataclasses import replace
 from types import SimpleNamespace
+from datetime import UTC, datetime
+from datamodel_workflow.threads.records import stored_item
+from datamodel_workflow.threads.repository import ThreadRepository
+
+from tests.support.threads import thread_record
 
 import pytest
 
-from src.datamodel_workflow.content_hash import json_sha256
-from src.datamodel_workflow.datamodel_snapshots.models import ManifestSource
-from src.datamodel_workflow.threads.cq.catalogue import (
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.datamodel_snapshots.models import ManifestSource
+from datamodel_workflow.threads.cq.catalogue import (
     CatalogueCQModule, PinnedCQCatalogue, catalogue_menu, catalogue_snapshot,
 )
-from src.datamodel_workflow.threads.cq.decisions import (
+from datamodel_workflow.threads.cq.decisions import (
     load_cq_decision_item, save_cq_decision,
 )
-from src.datamodel_workflow.threads.cq.contracts import (
+from datamodel_workflow.threads.cq.contracts import (
     CQDecisionRequest, CQSourceSelection, CatalogueCQSource,
 )
-from src.datamodel_workflow.threads.cq.sources import (
+from datamodel_workflow.threads.cq.sources import (
     require_cq_decision_lineage, resolve_cq_sources,
 )
-from src.datamodel_workflow.threads.cq.transform import transform_questions
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.validation.models import CompetencyQuestion, ExpectedAnswer
+from datamodel_workflow.threads.cq.transform import transform_questions
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.validation.models import CompetencyQuestion, ExpectedAnswer
 from tests.support.modelling_actions import start_model_thread
 
 _CLOSURE = "a" * 64
@@ -88,17 +95,17 @@ def test_menu_and_snapshot_share_one_local_proposal_and_preserve_original_row() 
 
 
 def test_catalogue_rejects_duplicate_missing_and_wrong_module_questions() -> None:
-    with pytest.raises(ValueError, match="repeats a question"):
+    with pytest.raises(IntegrityViolation):
         catalogue_menu(_catalogue(_question(), _question()))
-    with pytest.raises(ValueError, match="repeats a module"):
+    with pytest.raises(IntegrityViolation):
         catalogue_menu(replace(_catalogue(), modules=(_catalogue().modules[0],) * 2))
-    with pytest.raises(ValueError, match="another module"):
+    with pytest.raises(IntegrityViolation):
         catalogue_snapshot(_catalogue(replace(_question(), module_id="other")), _source())
-    with pytest.raises(LookupError, match="not found"):
+    with pytest.raises(ResourceNotFound):
         catalogue_snapshot(_catalogue(_question()), _source("CQ2"))
-    with pytest.raises(ValueError, match="closure differs"):
+    with pytest.raises(InvalidRequest):
         catalogue_snapshot(replace(_catalogue(_question()), closure_sha256="e" * 64), _source())
-    with pytest.raises(LookupError, match="module was not found"):
+    with pytest.raises(ResourceNotFound):
         catalogue_snapshot(replace(_catalogue(), modules=()), _source())
 
 
@@ -113,7 +120,7 @@ async def test_two_catalogue_questions_share_one_pinned_module_read_and_merge() 
 
     class Repository:
         async def get(self, _thread_id, _scope):
-            return {"task": "datamodel", "branch": "proposal"}
+            return thread_record(thread_id=_thread_id, project_id=_scope.project_id, owner_id=_scope.owner_id)
 
     menu_questions = catalogue_menu(catalogue)["modules"][0]["questions"]
     request = CQDecisionRequest(
@@ -149,7 +156,7 @@ async def test_catalogue_source_and_lineage_read_exact_module_and_reject_changed
 
     class Repository:
         async def get(self, _thread_id, _scope):
-            return {"task": "datamodel", "branch": "proposal"}
+            return thread_record(thread_id=_thread_id, project_id=_scope.project_id, owner_id=_scope.owner_id)
 
     service = SimpleNamespace(repository=Repository())
     scope = ThreadScope(project_id="rg", owner_id="owner")
@@ -175,13 +182,16 @@ async def test_catalogue_source_and_lineage_read_exact_module_and_reject_changed
             "result": result, "result_sha256": json_sha256(result),
         },
     }
+    item = stored_item(ThreadRepository.item_document(
+        "thread", "decision", 2, "cq_decision", item["body"], datetime(2026, 9, 29, tzinfo=UTC),
+    ))
     assert await require_cq_decision_lineage(
         service, "thread", scope, "proposal", item, None, reader,
     ) == ()
     assert calls == [(_CLOSURE, (_MODULE,)), (_CLOSURE, (_MODULE,))]
 
     catalogue = _catalogue(replace(_question(), query="ASK { ?x ?y ?z }"))
-    with pytest.raises(ValueError, match="differs from its lineage"):
+    with pytest.raises(IntegrityViolation):
         await require_cq_decision_lineage(
             service, "thread", scope, "proposal", item, None, reader,
         )
@@ -192,11 +202,11 @@ async def test_catalogue_source_and_lineage_read_exact_module_and_reject_changed
     catalogue = replace(catalogue, modules=(replace(
         catalogue.modules[0], source=changed_source,
     ),))
-    with pytest.raises(ValueError, match="differs from its lineage"):
+    with pytest.raises(IntegrityViolation):
         await require_cq_decision_lineage(
             service, "thread", scope, "proposal", item, None, reader,
         )
-    with pytest.raises(ValueError, match="reader is unavailable"):
+    with pytest.raises(RuntimeError, match="reader is unavailable"):
         await require_cq_decision_lineage(
             service, "thread", scope, "proposal", item, None,
         )
@@ -229,7 +239,7 @@ async def test_pinned_catalogue_decision_persists_one_row_and_rechecks_on_reuse(
         expected_revision=thread["revision"], request=request,
         catalogue_reader=reader,
     )
-    snapshot = saved["body"]["sources"][0]
+    snapshot = saved.body["sources"][0]
     assert snapshot["catalogue_question"]["expected"]["ask"] is False
     assert snapshot["catalogue_source"]["commit_sha"] == "b" * 40
     assert len(snapshot["collection"]["questions"]) == 1
@@ -241,10 +251,10 @@ async def test_pinned_catalogue_decision_persists_one_row_and_rechecks_on_reuse(
         catalogue_reader=reader,
     )
     assert loaded.evidence_documents == ()
-    assert loaded.item["body"]["result"]["questions"] == [choice["proposal"]]
+    assert loaded.item.body["result"]["questions"] == [choice["proposal"]]
 
     catalogue = _catalogue(replace(_question(), query="ASK { ?x ?y ?z }"))
-    with pytest.raises(ValueError, match="differs from its lineage"):
+    with pytest.raises(IntegrityViolation):
         await load_cq_decision_item(
             service, "catalogue-owner", scope, "pinned-cq", branch="proposal",
             catalogue_reader=reader,

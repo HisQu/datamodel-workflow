@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+from ..generation.modelling_inputs import prepared_workflow
+from ..errors import InvalidRequest
+
 import asyncio
 import json
 from dataclasses import replace
 from typing import Literal
+
+from pydantic import ValidationError
 
 from ..content_hash import json_sha256
 from ..generation.modelling_checks import check_candidate
@@ -20,7 +25,8 @@ from ..generation.stages.modelling import ModelProposal, PlanProposal
 from .modelling_drafts import draft_evidence_documents, load_saved_modelling_draft
 from .models import Draft, HumanModelEdit, ModellingDraftRef, ThreadScope
 from .prepared import CheckFrozenSources
-from .repository import MongoDocument, ThreadConflict
+from .records import ThreadRecord
+from .repository import ThreadConflict
 from .service import ThreadService
 
 
@@ -29,29 +35,28 @@ async def revise_terminal_model(
     expected_revision: int, draft_item_id: str, draft_revision: int,
     tbox: str, abox: str, shapes: str,
     check_frozen_sources: CheckFrozenSources | None,
-) -> MongoDocument:
+) -> ThreadRecord:
     """Recheck edited RDF against the exact saved attempt and append a new draft."""
     repository = service.repository
     await repository.recover_item(thread_id, scope)
     thread = await repository.get(thread_id, scope)
-    current = {"item_id": draft_item_id, "revision": draft_revision}
-    if (thread["revision"] != expected_revision or thread["task"] != "datamodel"
-            or thread.get("current_draft") != current
-            or thread["status"] not in {"needs_input", "needs_review"}
-            or thread.get("pending_stage_review") is not None):
+    if (thread.revision != expected_revision or thread.task != "datamodel"
+            or not thread.is_current_draft(draft_item_id, draft_revision)
+            or thread.status not in {"needs_input", "needs_review"}
+            or thread.pending_stage_review is not None):
         raise ThreadConflict("edit must select the current open modelling draft", thread)
     loaded = await load_saved_modelling_draft(
         repository, scope, ModellingDraftRef(
             model_thread_id=thread_id, draft_item_id=draft_item_id,
             draft_revision=draft_revision,
-        ), thread["branch"], check_frozen_sources=check_frozen_sources,
+        ), thread.branch, check_frozen_sources=check_frozen_sources,
     )
-    if loaded.draft["body"]["attempt_id"] != thread.get("current_attempt_id"):
+    if loaded.draft.body["attempt_id"] != thread.current_attempt_id:
         raise ThreadConflict("draft belongs to another modelling attempt", thread)
     prepared, output = loaded.prepared, loaded.output
     if output.kind != "datamodel":
         raise ThreadConflict("only a terminal full model can be edited here", thread)
-    plan_id, model_id = terminal_model_stage_ids(prepared.prompt_yaml)
+    plan_id, model_id = terminal_model_stage_ids(prepared_workflow(prepared))
     if (output.selected_plan_stage_id != plan_id
             or output.selected_model_stage_id != model_id or not output.stages
             or output.stages[-1].stage_id != model_id):
@@ -68,10 +73,13 @@ async def revise_terminal_model(
     )
     changed = tuple(field for field, value in fields if getattr(original, field) != value)
     if not changed:
-        raise ValueError("model correction contains no RDF changes")
+        raise InvalidRequest("model correction contains no RDF changes")
     model = original.model_copy(update={"tbox": tbox, "abox": abox, "shapes": shapes})
     # model_copy does not validate updates; enforce all ModelProposal bounds before checking.
-    model = ModelProposal.model_validate_json(model.model_dump_json())
+    try:
+        model = ModelProposal.model_validate_json(model.model_dump_json())
+    except ValidationError:
+        raise InvalidRequest("The edited model exceeds the supported proposal bounds.") from None
     inputs = prepared.inputs
     discovered = discovered_sources(prepared, output.stages)
     checked = await asyncio.to_thread(
@@ -97,16 +105,16 @@ async def revise_terminal_model(
     })
     content = revised_output.model_dump(mode="json")
     if len(json.dumps(content, ensure_ascii=False).encode("utf-8")) > MAX_DURABLE_OUTPUT_BYTES:
-        raise ValueError("durable modelling output exceeds 8 MB")
+        raise InvalidRequest("durable modelling output exceeds 8 MB")
     await repository.add_draft(
         thread_id, scope,
         Draft(
-            attempt_id=loaded.draft["body"]["attempt_id"],
+            attempt_id=loaded.draft.body["attempt_id"],
             revision=draft_revision + 1, content=content,
             human_model_edit=HumanModelEdit(
                 parent_draft_item_id=draft_item_id,
                 parent_draft_revision=draft_revision,
-                parent_output_sha256=json_sha256(loaded.draft["body"]["content"]),
+                parent_output_sha256=json_sha256(loaded.draft.body["content"]),
                 editor_id=scope.owner_id,
                 evidence_documents=draft_evidence_documents(prepared, output),
                 changed_fields=changed,

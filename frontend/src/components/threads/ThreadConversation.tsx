@@ -32,7 +32,8 @@ interface Props {
   children?: React.ReactNode;
 }
 
-function itemTime(value: string, locale: string): string {
+function itemTime(value: string | null | undefined, locale: string): string {
+  if (!value) return "";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
 }
@@ -86,8 +87,9 @@ export default function ThreadConversation({ api, thread, items, ownerId, busy, 
     <div className="threads-timeline" ref={scrollRef} onScroll={rememberScroll}>
       <ol>{ordered.map(item => {
         const time = itemTime(item.created_at, i18n.language);
+        const timestamp = time ? <time dateTime={item.created_at ?? undefined}>{time}</time> : null;
         if (item.type === "user_message") return <li className="threads-message" key={item.item_id}>
-          <div className="threads-message-meta"><strong>{t("threads.you")}</strong><time dateTime={item.created_at}>{time}</time></div>
+          <div className="threads-message-meta"><strong>{t("threads.you")}</strong>{timestamp}</div>
           <p>{item.body.text}</p>
         </li>;
         if (item.type === "cq_decision") return <CQDecisionHistory key={item.item_id} item={item}
@@ -95,7 +97,7 @@ export default function ThreadConversation({ api, thread, items, ownerId, busy, 
         if (item.type === "attempt" && (item.body.prepared?.inputs?.selected_cqs ||
           item.body.prepared?.inputs?.selected_annotations?.length ||
           item.body.prepared?.inputs?.selected_artifacts?.length)) return <li className="threads-activity" key={item.item_id}>
-          <details><summary>{t("threads.item.attempt")}<time dateTime={item.created_at}>{time}</time></summary>
+          <details><summary>{t("threads.item.attempt")}{timestamp}</summary>
             {item.body.prepared.inputs.selected_cqs &&
               <SelectedCQEvidence selection={item.body.prepared.inputs.selected_cqs} />}
             {!!item.body.prepared.inputs.selected_annotations?.length &&
@@ -108,7 +110,7 @@ export default function ThreadConversation({ api, thread, items, ownerId, busy, 
           return <li className="threads-artifact" key={item.item_id}><details>
             <summary>{t("threads.stageReviewCheckpoint", { id: checkpoint.stage?.stage_id ?? "?" })}
               {checkpoint.stage?.source_id ? ` · ${checkpoint.stage.source_id}` : ""}
-              <time dateTime={item.created_at}>{time}</time></summary>
+              {timestamp}</summary>
             {checkpoint.stage && <StageOutput checkpoint={checkpoint}
               sourceDocuments={checkpointDocuments.get(checkpoint.run_id)} onOpenDocument={onOpenDocument} />}
           </details></li>;
@@ -136,13 +138,13 @@ export default function ThreadConversation({ api, thread, items, ownerId, busy, 
               (report.valid ? t(`threads.reportComputed.${assessed.kind}`) : t(`threads.reportNeedsWork.${assessed.kind}`)) : extraction ?
               (report.valid ? t("threads.extractionChecksPassed") : t("threads.extractionChecksNeedWork")) :
               (report.valid ? t("threads.validDraft") : t("threads.invalidDraft"))) : t("threads.draftSaved")}
-            <time dateTime={item.created_at}>{time}</time></>;
+            {timestamp}</>;
           return <li className="threads-artifact" key={item.item_id}>
             {!humanEdit && (modelling ?? cqs ?? artifact ?? assessed)?.assistant_messages?.filter(message => message.text.trim()).map((message, index) =>
               <div className="threads-message threads-assistant-message" key={`${message.stage_id}-${index}`}>
                 <div className="threads-message-meta"><strong>{t("threads.assistant")}</strong>
                   <span>{message.stage_id}{message.source_id ? ` · ${message.source_id}` : ""}</span>
-                  <time dateTime={item.created_at}>{time}</time></div>
+                  {timestamp}</div>
                 {message.text_origin === "raw_response" ? <details><summary>{t("threads.rawAssistantResponse")}</summary><pre>{message.text}</pre></details> :
                   <p>{message.text}</p>}
                 {message.truncated && <small>{t("threads.assistantSummaryTruncated")}</small>}
@@ -198,7 +200,7 @@ export default function ThreadConversation({ api, thread, items, ownerId, busy, 
           { stage_id?: string; decision?: "continue" | "changes_requested"; reason?: string | null } | undefined : undefined;
         const heading = <>{item.type === "stage_review" ?
           `${t("threads.stageReviewHistory")} · ${t(`threads.stageReviewDecision.${stageReview?.decision ?? ""}`)}` :
-          t(`threads.item.${item.type}`, { defaultValue: item.type })}<time dateTime={item.created_at}>{time}</time></>;
+          t(`threads.item.${item.type}`, { defaultValue: item.type })}{timestamp}</>;
         const detail = item.type === "status" ? String(item.body.to ?? "") :
           item.type === "stage_review" ? `${stageReview?.stage_id ?? ""}${stageReview?.reason ? ` · ${stageReview.reason}` : ""}` :
           item.type === "artifact_review" ? `${isReviewArtifactKind(item.body.artifact_kind) ?

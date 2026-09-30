@@ -9,10 +9,10 @@ import yaml
 
 from scripts.research_trial import __main__ as research_trial
 from scripts.research_trial import provider as research_trial_provider
-from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.generation.examples import document_vector_id, load_document_index
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.validation.catalogue import parse_cq_catalogue
+from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.generation.examples import document_vector_id, load_document_index
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.validation.catalogue import parse_cq_catalogue
 
 
 def test_trial_environments_are_isolated_and_frontend_has_no_secret(monkeypatch, tmp_path):

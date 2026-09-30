@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from ...corpus.models import CorpusReadAccessDenied
+from ...errors import IntegrityViolation
 from ..modelling_drafts import reviewed_model_output
 from ..models import AcceptCommand, AcceptedScope
 from ..prepared import CheckFrozenSources
@@ -15,30 +16,22 @@ async def annotation_record(
     repository: ThreadRepository, command: AcceptCommand,
 ) -> tuple[MongoDocument, MongoDocument]:
     thread = await repository.get(command.thread_id, command)
-    if thread["task"] != "annotation":
+    if thread.task != "annotation":
         raise ThreadConflict("only annotation drafts can be accepted", thread)
-    if thread["status"] != "needs_review" or thread.get("current_draft") != {
-        "item_id": command.draft_item_id, "revision": command.draft_revision,
-    }:
+    if thread.status != "needs_review" or not thread.is_current_draft(command.draft_item_id, command.draft_revision):
         raise ThreadConflict("draft is stale or thread is not reviewable", thread)
-    draft_item = await repository.items.find_one({
-        "item_id": command.draft_item_id, "thread_id": command.thread_id,
-        "type": "draft", "body.revision": command.draft_revision,
-    })
-    if draft_item is None:
-        raise ThreadConflict("draft item not found")
-    draft = draft_item["body"]
-    attempt_item = await repository.items.find_one({
-        "item_id": draft["attempt_id"], "thread_id": command.thread_id,
-        "type": "attempt",
-    })
-    if attempt_item is None:
-        raise ThreadConflict("attempt item not found")
-    attempt = attempt_item["body"]
+    draft_item = await repository.item_for(thread, command.draft_item_id)
+    if draft_item is None or draft_item.type != "draft" or draft_item.body["revision"] != command.draft_revision:
+        raise IntegrityViolation("current annotation draft audit is missing")
+    draft = draft_item.body
+    attempt_item = await repository.item_for(thread, draft["attempt_id"])
+    if attempt_item is None or attempt_item.type != "attempt":
+        raise IntegrityViolation("annotation draft frozen attempt audit is missing")
+    attempt = attempt_item.body
     if command.document.model_dump(mode="json") not in attempt["documents"]:
         raise ThreadConflict("document is not frozen in this attempt")
     accepted_scope = AcceptedScope(
-        project_id=command.project_id, branch=thread["branch"], task=thread["task"],
+        project_id=command.project_id, branch=thread.branch, task=thread.task,
         snapshot_sha256=attempt["snapshot"]["closure_sha256"],
         document=command.document,
     ).model_dump(mode="json")
@@ -80,7 +73,7 @@ async def model_record(
     selected = reviewed.selected
     assert selected.plan is not None and selected.model is not None
     accepted_scope = AcceptedScope(
-        project_id=command.project_id, branch=reviewed.thread["branch"],
+        project_id=command.project_id, branch=reviewed.thread.branch,
         task="datamodel", snapshot_sha256=reviewed.prepared.inputs.snapshot.closure_sha256,
         document=command.document,
     ).model_dump(mode="json")
@@ -92,11 +85,11 @@ async def model_record(
         },
         "provenance": {
             "thread_id": command.thread_id,
-            "attempt_id": reviewed.draft["body"]["attempt_id"],
+            "attempt_id": reviewed.draft.body["attempt_id"],
             "draft_item_id": command.draft_item_id,
             "draft_revision": command.draft_revision,
             "operation_id": command.operation_id,
-            "review_item_id": reviewed.review["item_id"],
+            "review_item_id": reviewed.review.item_id,
             "output_sha256": reviewed.output_sha256,
             "snapshot": reviewed.prepared.inputs.snapshot.model_dump(mode="json"),
             "evidence_documents": [ref.model_dump(mode="json")

@@ -7,20 +7,21 @@ import yaml
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, RetryPolicy, Usage
 from gta.completion.errors import RateLimitedError
 
-from src.datamodel_workflow.generation.modelling import (
+from datamodel_workflow.generation.modelling import (
     PriorModellingProposal, SelectedCQs, prepare_modelling, run_modelling,
 )
-from src.datamodel_workflow.content_hash import json_sha256
-from src.datamodel_workflow.generation.modelling_output import (
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.generation.modelling_output import (
     ModellingOutput, encode_modelling_result, selected_artifact_proposal, selected_proposals,
 )
-from src.datamodel_workflow.generation.context import ValidationReport
-from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
-from src.datamodel_workflow.generation.starters import build_starters
-from src.datamodel_workflow.generation.stages.artifacts import (
+from datamodel_workflow.generation.context import ValidationReport
+from datamodel_workflow.generation.prompts import bundled_modelling_prompt
+from datamodel_workflow.generation.starters import build_starters
+from datamodel_workflow.generation.stages.artifacts import (
     ABoxProposal, SHACLProposal, TBoxProposal, parse_model_completion,
 )
-from src.datamodel_workflow.generation.stages.modelling import CQProposal, PlanProposal
+from datamodel_workflow.generation.stages.modelling import CQProposal, PlanProposal
 from tests.support.modelling import (
     SOURCE, artifact_recipe, artifact_response, model_response, modelling_inputs,
     plan_response,
@@ -139,7 +140,7 @@ def test_prior_partial_artifact_is_typed_and_in_correction_context() -> None:
     assert PriorModellingProposal.model_validate_json(prior.model_dump_json()).artifact == proposal
     inputs = modelling_inputs(correction="Keep the petitioner term.", prior_proposal=prior)
     prepared = prepare_modelling(inputs, prompt_yaml=artifact_recipe("tbox"), source=SOURCE)
-    from src.datamodel_workflow.generation.modelling import first_modelling_stage_messages
+    from datamodel_workflow.generation.modelling import first_modelling_stage_messages
 
     message = str(first_modelling_stage_messages(prepared)[0][1])
     assert "draft:1:sha256" in message
@@ -218,6 +219,6 @@ def test_selected_cq_must_reach_partial_terminal_through_ancestry() -> None:
     plan["messages"][-1]["template"] = plan["messages"][-1]["template"].replace(
         "\nPreserve these questions: {input.cqs}", "",
     )
-    with pytest.raises(ValueError, match="ancestry"):
+    with pytest.raises(InvalidRequest):
         prepare_modelling(modelling_inputs(selected_cqs=selected),
                           prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)

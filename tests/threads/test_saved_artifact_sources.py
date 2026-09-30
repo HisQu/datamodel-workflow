@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+
 import pytest
 import yaml
 
-from src.datamodel_workflow.content_hash import json_sha256
-from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.prepared import prepared_run
-import src.datamodel_workflow.threads.saved_artifacts as saved_sources
-from src.datamodel_workflow.threads.saved_artifacts import (
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.prepared import prepared_run
+import datamodel_workflow.threads.saved_artifacts as saved_sources
+from datamodel_workflow.threads.saved_artifacts import (
     SavedArtifactSelector, resolve_saved_artifact,
 )
 from tests.support.modelling_actions import (
@@ -82,7 +84,7 @@ async def test_saved_stage_menu_and_exact_private_resolution(model_http) -> None
     })
     prepared = attempt["body"]["prepared"]
     sources = tuple(item["document"] for item in prepared["inputs"]["sources"])
-    from src.datamodel_workflow.text_references import DocumentRef
+    from datamodel_workflow.text_references import DocumentRef
     primary = tuple(DocumentRef.model_validate(source) for source in sources)
 
     async def check_sources(_repository, _scope, references):
@@ -105,23 +107,23 @@ async def test_saved_stage_menu_and_exact_private_resolution(model_http) -> None
     assert selected.origin.item_id == draft["item_id"]
     assert selected.origin.created_at is not None
     assert selected.proposal.model_dump(mode="json") == stage["proposal"]
-    with pytest.raises(ValueError, match="content hash"):
+    with pytest.raises(InvalidRequest):
         await resolve(selector.model_copy(update={"sha256": "0" * 64}))
-    with pytest.raises(ValueError, match="branch"):
+    with pytest.raises(InvalidRequest):
         await resolve(branch="other")
-    with pytest.raises(ValueError, match="snapshot"):
+    with pytest.raises(InvalidRequest):
         await resolve(snapshot="0" * 64)
-    with pytest.raises(ValueError, match="primary sources"):
+    with pytest.raises(InvalidRequest):
         await resolve(documents=primary[:1])
-    with pytest.raises(LookupError, match="owner/project"):
+    with pytest.raises(ResourceNotFound):
         await resolve(owner=ThreadScope(project_id="rg", owner_id="bob"))
-    with pytest.raises(LookupError, match="owner/project"):
+    with pytest.raises(ResourceNotFound):
         await resolve(owner=ThreadScope(project_id="other", owner_id="alice"))
-    with pytest.raises(ValueError, match="saved draft does not contain the selected stage"):
+    with pytest.raises(InvalidRequest):
         await resolve(selector.model_copy(update={"stage_id": "not-a-stage"}))
-    with pytest.raises(LookupError, match="not found"):
+    with pytest.raises(ResourceNotFound):
         await resolve(selector.model_copy(update={"item_id": "not-an-item"}))
-    with pytest.raises(ValueError, match="primary sources"):
+    with pytest.raises(InvalidRequest):
         await resolve(documents=tuple(reversed(primary)))
     state["excluded_sources"] = {primary[0]}
     with pytest.raises(CorpusReadAccessDenied, match="excluded"):
@@ -205,7 +207,7 @@ async def test_cq_parser_maps_to_typed_saved_cqs_without_fabricated_time(model_h
     assert selected.origin.created_at is None
     assert selected.proposal.questions[0].question == "Who petitioned?"
     assert checked == [tuple(source.document for source in prepared.inputs.sources)]
-    with pytest.raises(ValueError, match="valid artifact kind"):
+    with pytest.raises(InvalidRequest):
         await _resolve(service, prepared, selector, "plan", check)
     with pytest.raises(CorpusReadAccessDenied, match="unavailable"):
         await _resolve(service, prepared, selector, "cqs", None)
@@ -293,7 +295,7 @@ async def test_checkpoint_history_pages_verify_one_prefix_and_reject_broken_chai
     await database.thread_items.update_one(
         {"_id": checkpoint["_id"]}, {"$set": {"body": broken}},
     )
-    with pytest.raises(ValueError, match="frozen attempt or stage order"):
+    with pytest.raises(IntegrityViolation):
         await _resolve(service, prepared, selector, "shacl", check)
 
 

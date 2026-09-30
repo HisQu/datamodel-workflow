@@ -22,10 +22,11 @@ test("a prepared model preview identifies its selected accepted annotation and e
   render(<WorkflowPreviewDetails preview={preview} onClose={jest.fn()} />);
   expect(screen.getByText("threads.selectedAnnotations")).toBeTruthy();
   expect(screen.getByText(/RG-1 · r7 · threads.workflowAcceptedRevision 3/)).toBeTruthy();
-  const exact = screen.getByText(/threads.selectedAnnotationContent/).closest("details");
-  expect(exact?.open).toBe(false);
-  expect(exact?.textContent).toContain("source-rg-1");
-  expect(exact?.textContent).toContain("s".repeat(64));
-  expect(exact?.textContent).toContain("a".repeat(64));
+  // Native <details> state is the contract: this verifies its disclosure starts collapsed.
+  // eslint-disable-next-line testing-library/no-node-access -- Native <details>.open is the disclosure state under test.
+  expect(screen.getByText(/threads.selectedAnnotationContent/).closest("details")?.open).toBe(false);
+  expect(screen.getByText("source-rg-1")).toBeTruthy();
+  expect(screen.getByText("s".repeat(64))).toBeTruthy();
+  expect(screen.getByText("a".repeat(64))).toBeTruthy();
   expect(screen.getByText(/annotations ← prepared.annotations/)).toBeTruthy();
 });

@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: `PromptSet` v2 typed annotation/CQ/plan/model, independent TBox/ABox/SHACL, deterministic verification, cited AI assessment and durable human stage review run through the existing worker. The thread recipe editor, shared palette, connected overview, personal Git catalogue and resolved preview consume the same contracts. CQ-only, independent artifact, composed-model, reviewed-report, paused-stage, prompt/material/example, same-recipe CQ cohort, bounded scoped-search, both starter and accepted-model-example browser runs verify bounded saved recipes, scoped review and private history without paid calls. Named prompt blocks, ordered role messages, exact material references, accepted annotation/model research examples and managed-corpus search are delivered for the current thread path. Complete NER/OPA replacement remains open; WP29 is not complete.
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): `PromptSet` v2 typed annotation/CQ/plan/model, independent TBox/ABox/SHACL, deterministic verification, cited AI assessment and durable human stage review run through the existing worker. The thread recipe editor, shared palette, connected overview, personal Git catalogue and resolved preview consume the same contracts. CQ-only, independent artifact, composed-model, reviewed-report, paused-stage, prompt/material/example, same-recipe CQ cohort, bounded scoped-search, both starter and accepted-model-example browser runs verify bounded saved recipes, scoped review and private history without paid calls. Named prompt blocks, ordered role messages, exact material references, accepted annotation/model research examples and managed-corpus search are implementation evidence for the thread path.
 Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md); [local recipe review](workpackage29/LocalAcceptance.md) for the supported slice.
 The [fictional benefice-petition example](workpackage29/BeneficePetitionPipelineExample.md) shows manual CQ consolidation and the runnable decomposed starter without treating new ontology concepts as automatic annotation labels.
 [WP31](Workpackage31.md) records revision-bound decisions from saved initial intent
@@ -46,10 +47,10 @@ Human review within a running recipe now uses `review_after`: the worker saves
 exact completed stage checkpoints, pauses for an owner decision, and resumes the
 same attempt from that prefix after restart. A gate decision is distinct from
 the final model review and gives a partial stage no extraction or publication
-authority. A [scripted browser trial](RefactorLocalAcceptance.md#paused-workflow-review-and-installed-source-absence-decisions) covered continuation and changes requested
+authority. A [scripted browser trial](archive/RefactorLocalAcceptance-2026-09-30.md#paused-workflow-review-and-installed-source-absence-decisions) covered continuation and changes requested
 without paid calls.
 
-The [same-recipe cohort trial](RefactorLocalAcceptance.md#same-recipe-datamodel-cohort)
+The [same-recipe cohort trial](archive/RefactorLocalAcceptance-2026-09-30.md#same-recipe-datamodel-cohort)
 used the existing batch service to freeze one CQ-only attempt per fictional
 Alice/Bob source from one selected recipe. A recipe change rejected the earlier
 aggregate hash without creating children; a new preview committed two ordinary
@@ -68,9 +69,11 @@ again against the exact frozen source. Thread controls retain exact-ID lookup
 for RG records not yet captured locally. Full-text corpus search is still open.
 
 WP29 must make the useful NER and OPA user capabilities available through DMW
-threads before the old repository workflows can be retired. Reuse their behavior
-where it serves a historian, not their regest-specific prompt wording, MongoDB
-shapes, assistant-thread lifecycle or output formats. The shared `PromptSet`,
+threads as an alternative for agreed historian capabilities. Historical display,
+copy, review and merge callers have separate compatibility contracts; the retired
+executors are not a second implementation path. Reuse behavior where it serves a
+historian, not regest-specific prompt wording, MongoDB shapes, assistant-thread
+lifecycle or output formats. The shared `PromptSet`,
 prepared attempts, worker, GTA executor, accepted-example service, ontology
 index and offline checker remain the single implementation path.
 
@@ -117,9 +120,9 @@ Task-aware [prompt routes](../src/datamodel_workflow/routes/prompts.py) reuse th
 
 The current [role-message editor](../frontend/src/components/threads/RecipeMessagesEditor.tsx) edits and reorders saved stage messages, inserts one-level named text blocks and offers authorized `@` records through the shared [source suggestions](../frontend/src/components/source/SourceSuggestions.tsx) and exact [revision picker](../frontend/src/components/source/SourceRevisionPicker.tsx). The [prompt renderer](../src/datamodel_workflow/generation/prompts.py) validates escaped markers, typed bindings and bounded expansion; [preparation](../src/datamodel_workflow/runtime/inputs.py) resolves each `DocumentRef` through the installed corpus, and the worker checks current access before later provider and source-tool use. A selected model stage may also use installed bounded managed-corpus search; its query and exact ranked results remain in the stage transcript. Source text remains quoted evidence, without authority over tools, grants or validation.
 
-The canonical `{examples:n}` marker can appear in a stage message or named block. The existing accepted-example selector uses exact corpus/snapshot eligibility, source text and accepted slot provenance; annotation output must pass the current allowed-label and layout validator before selection. Preparation freezes ordered selected examples, accepted revision identities, requested count, warnings and rendered messages. The bounded model-example producer now lets an owner explicitly share an exact reviewed, valid one-primary full-model result into the existing accepted slot. `{examples.annotation:N}` and `{examples.datamodel:N}` request distinct groups in the single NER & OPA starter; the model group renders only public plan explanation, TBox and ABox with exact accepted/source provenance. Current grants and visibility of frozen auxiliary evidence are checked again at Share, recovery, reuse and provider dispatch. The [fictional browser trial](RefactorLocalAcceptance.md#accepted-model-examples-in-one-ner-and-opa-starter) proved exact group binding and producer privacy; backend checks cover auxiliary evidence. This research-example Share does not approve model publication. CQ examples still need their own typed accepted producer; the editor alone does not create one.
+The canonical `{examples:n}` marker can appear in a stage message or named block. The existing accepted-example selector uses exact corpus/snapshot eligibility, source text and accepted slot provenance; annotation output must pass the current allowed-label and layout validator before selection. Preparation freezes ordered selected examples, accepted revision identities, requested count, warnings and rendered messages. The bounded model-example producer now lets an owner explicitly share an exact reviewed, valid one-primary full-model result into the existing accepted slot. `{examples.annotation:N}` and `{examples.datamodel:N}` request distinct groups in the single NER & OPA starter; the model group renders only public plan explanation, TBox and ABox with exact accepted/source provenance. Current grants and visibility of frozen auxiliary evidence are checked again at Share, recovery, reuse and provider dispatch. The [fictional browser trial](archive/RefactorLocalAcceptance-2026-09-30.md#accepted-model-examples-in-one-ner-and-opa-starter) proved exact group binding and producer privacy; backend checks cover auxiliary evidence. This research-example Share does not approve model publication. CQ examples still need their own typed accepted producer; the editor alone does not create one.
 
-Further stage kinds, arbitrary graph wiring and broader scoped skill/corpus grants remain pending. The typed annotation/CQ/plan/model subset, ontology artifacts, reports, saved-recipe browsing, resolved preview, durable stage review, CQ cohort and bounded managed-corpus search are delivered through existing thread, corpus and batch contracts. The [search browser trial](RefactorLocalAcceptance.md#scoped-managed-corpus-search) used 3/3 scripted replies, and [both starter runs](RefactorLocalAcceptance.md#pinned-ner-and-opa-and-decomposed-cq-and-shacl-starters) used 9/9 without paid calls. The pinned NER & OPA starter executes annotation, plan and full model instructions and now has bounded accepted annotation/model example use; another corpus, historian quality and legacy dialog cutover still need proof before replacement. A second pipeline store or executor would outrun the executable registry.
+Further stage kinds, arbitrary graph wiring and broader scoped skill/corpus grants remain pending. The typed annotation/CQ/plan/model subset, ontology artifacts, reports, saved-recipe browsing, resolved preview, durable stage review, CQ cohort and bounded managed-corpus search are delivered through existing thread, corpus and batch contracts. The [search browser trial](archive/RefactorLocalAcceptance-2026-09-30.md#scoped-managed-corpus-search) used 3/3 scripted replies, and [both starter runs](archive/RefactorLocalAcceptance-2026-09-30.md#pinned-ner-and-opa-and-decomposed-cq-and-shacl-starters) used 9/9 without paid calls. The pinned NER & OPA starter provides composition coverage for annotation, plan and full model instructions, including bounded accepted annotation/model examples. Acceptance criteria require semantic review across another corpus and historian quality; legacy dialog/executor retirement is tracked under WP15, with current gates in the completion plan. A second pipeline store or executor would outrun the executable registry.
 
 ## Implementation steps
 
@@ -178,4 +181,4 @@ Johannes confirmed data/research-question agnosticism and in-app pipeline/prompt
 - **Separation of concerns:** source correction, ontology design, extraction and provider connections retain different authority. Reuse the current source viewer, diff/review components and inbox; keep UI copy brief.
 - **Verification:** test isolation, stale revisions, replay, interruption, resource limits and the human workflow. Technical success never substitutes for historical judgement.
 
-[Implementation map](ImplementationReview.md#implementation-order) / [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) / [Overall plan](refactor_plan.md)

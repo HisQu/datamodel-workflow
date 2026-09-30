@@ -7,15 +7,15 @@ from collections.abc import Mapping
 
 import pytest
 
-from src.datamodel_workflow.datamodel_snapshots.content_cache import (
+from datamodel_workflow.datamodel_snapshots.content_cache import (
     MongoSnapshotCache,
     SnapshotIntegrityError,
 )
-from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from src.datamodel_workflow.datamodel_snapshots.models import git_blob_sha
-from src.datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
-from src.datamodel_workflow.datamodel_snapshots.models import ArtifactRequest, ModuleRequest, SourceRequest
-from src.datamodel_workflow.datamodel_snapshots.source import SnapshotSource
+from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
+from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
+from datamodel_workflow.datamodel_snapshots.models import ArtifactRequest, ModuleRequest, SourceRequest
+from datamodel_workflow.datamodel_snapshots.source import SnapshotSource
 from tests.support.snapshots import Collection
 
 A, B = "a" * 40, "b" * 40

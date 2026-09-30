@@ -21,7 +21,10 @@ from ..corpus.models import valid_id
 from ..corpus.imports.mongo_source import MongoReadError, MongoReadResult
 from ..corpus.revision_encoding import MAX_LISTING_CURSOR
 from ..corpus.service import CorpusService
+from ..errors import InvalidRequest
+from .error_contracts import request_data_errors
 from .request_body import bounded_request
+from .provenance import create_import_provenance_router
 
 
 class MongoImportRequest(BaseModel):
@@ -65,8 +68,21 @@ def import_errors() -> Iterator[None]:
         try:
             yield
         except MongoReadError as error:
-            status = 422 if error.kind in {"limit", "invalid_source"} else 503
-            raise HTTPException(status, str(error)) from error
+            if error.kind in {"limit", "invalid_source"}:
+                raise InvalidRequest("The installed source selection exceeds its limits or is invalid.") from None
+            raise HTTPException(503, detail={"code": "import_source_unavailable",
+                "message": "The installed source is unavailable; retry the same operation."}) from None
+
+
+def import_capabilities(config: CorpusImportConfig, may_edit: bool) -> dict[str, Any]:
+    allowed = config.enabled and may_edit
+    return {"can_import": allowed, "can_scan": allowed and bool(config.connections),
+            "formats": ["csv", "json", "text"],
+            "max_bytes": config.limits.max_bytes, "max_records": config.limits.max_records,
+            "connections": [{"id": item.source_id, "label": item.label,
+                             "max_records": item.limits.max_records,
+                             "recipe": item.recipe.model_dump(mode="json")}
+                            for item in config.connections] if allowed else []}
 
 
 def create_import_router(
@@ -109,14 +125,7 @@ def create_import_router(
 
     @router.get("/import-capabilities")
     async def capabilities(user: Reader) -> dict[str, Any]:
-        allowed = config.enabled and can_edit(user)
-        return {"can_import": allowed, "can_scan": allowed and bool(config.connections),
-                "formats": ["csv", "json", "text"],
-                "max_bytes": config.limits.max_bytes, "max_records": config.limits.max_records,
-                "connections": [{"id": item.source_id, "label": item.label,
-                                 "max_records": item.limits.max_records,
-                                 "recipe": item.recipe.model_dump(mode="json")}
-                                for item in config.connections] if allowed else []}
+        return import_capabilities(config, can_edit(user))
 
     @router.post("/imports/upload", status_code=201)
     async def upload(request: Request, user: Importer) -> dict[str, Any]:
@@ -128,16 +137,18 @@ def create_import_router(
             async with bounded.form(max_files=1, max_fields=3, max_part_size=16 * 1024) as form:
                 if (set(form) - {"file", "recipe", "operation_id", "rights"}
                         or len(form.multi_items()) != len(form)):
-                    raise ValueError("upload contains duplicate or unknown fields")
+                    raise InvalidRequest("upload contains duplicate or unknown fields")
                 file = form.get("file")
                 if not isinstance(file, UploadFile):
-                    raise ValueError("upload requires one file")
-                recipe = ImportRecipe.model_validate_json(str(form.get("recipe", "")))
-                operation = valid_id(form.get("operation_id"), "operation ID")  # type: ignore[arg-type]
-                rights = json.loads(str(form.get("rights", "{}")))
+                    raise InvalidRequest("upload requires one file")
+                with request_data_errors("Check the upload recipe, operation ID and rights metadata."):
+                    recipe = ImportRecipe.model_validate_json(str(form.get("recipe", "")))
+                    operation = valid_id(form.get("operation_id"), "operation ID")  # type: ignore[arg-type]
+                    rights = json.loads(str(form.get("rights", "{}")))
                 if not isinstance(rights, dict):
-                    raise ValueError("rights metadata must be an object")
-                filename = valid_id(PureWindowsPath(file.filename or "").name, "filename")
+                    raise InvalidRequest("rights metadata must be an object")
+                with request_data_errors("Select a file with a valid filename."):
+                    filename = valid_id(PureWindowsPath(file.filename or "").name, "filename")
                 raw = await file.read(config.limits.max_bytes + 1)
                 if len(raw) > config.limits.max_bytes:
                     raise HTTPException(413, "Upload exceeds the installed byte limit")
@@ -168,7 +179,7 @@ def create_import_router(
                 operation_id=body.operation_id, after_id=body.after_id, reader=mongo_reader,
             )
             if page is None:
-                raise ValueError("No source records in this page")
+                raise InvalidRequest("No source records in this page")
             return page
 
     @router.post("/imports/generations", status_code=201)
@@ -272,4 +283,5 @@ def create_import_router(
             corpus, imports = await services()
             return await imports.activate(corpus.scope, str(user["_id"]), import_id, body.expected_preview_sha256)
 
+    router.include_router(create_import_provenance_router(services=services, importer=importer))
     return router

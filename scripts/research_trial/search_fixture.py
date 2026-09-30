@@ -5,8 +5,11 @@ from __future__ import annotations
 import json
 import math
 import re
+from typing import Any, cast
 
-from src.datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.content_hash import utf8_sha256
+
+JsonObject = dict[str, Any]
 
 
 def _scoped_primary(content: str) -> str:
@@ -15,9 +18,10 @@ def _scoped_primary(content: str) -> str:
     _, separator, after = content.partition("Sources:")
     if not separator:
         raise ValueError("Scoped search omitted its primary source")
-    sources, _ = json.JSONDecoder().raw_decode(after.lstrip())
-    if not isinstance(sources, list) or len(sources) != 1:
+    decoded, _ = json.JSONDecoder().raw_decode(after.lstrip())
+    if not isinstance(decoded, list) or len(decoded) != 1 or not isinstance(decoded[0], dict):
         raise ValueError("Scoped search must start from exactly one primary")
+    sources = cast(list[JsonObject], decoded)
     source = sources[0]
     document = source.get("document", {}) if isinstance(source, dict) else {}
     if (not isinstance(document, dict) or document.get("document_id") != "99993101"
@@ -26,10 +30,13 @@ def _scoped_primary(content: str) -> str:
             or document.get("text_sha256") != utf8_sha256(source["text"])
             or not re.fullmatch(r"source-[0-9a-f]{32}", str(source.get("source_id", "")))):
         raise ValueError("Scoped search primary is not the exact fictional Alice source")
-    return source["source_id"]
+    source_id = source.get("source_id")
+    if not isinstance(source_id, str):
+        raise ValueError("Scoped search primary omitted its source identity")
+    return source_id
 
 
-def _scoped_tools(request: dict) -> None:
+def _scoped_tools(request: JsonObject) -> None:
     if request.get("tools"):
         raise ValueError("Scoped search fixture expects GTA's emulated tool transport")
     messages = request["messages"]
@@ -45,7 +52,7 @@ def _scoped_tools(request: dict) -> None:
         raise ValueError("Scoped search must advertise only its granted corpus tool")
 
 
-def _scoped_hit(messages: list[dict], alice_id: str) -> str:
+def _scoped_hit(messages: list[JsonObject], alice_id: str) -> str:
     assistants = [item for item in messages if item.get("role") == "assistant"
                   and "```gta-tools" in str(item.get("content"))]
     results = [item for item in messages if item.get("role") == "user"
@@ -91,10 +98,13 @@ def _scoped_hit(messages: list[dict], alice_id: str) -> str:
             or source["segments"][0].get("start") != 0
             or source["segments"][0].get("end") != len(text)):
         raise ValueError("Scoped search did not return the exact fictional Bea source")
-    return source["source_id"]
+    source_id = source.get("source_id")
+    if not isinstance(source_id, str):
+        raise ValueError("Scoped search result omitted its source identity")
+    return source_id
 
 
-def scoped_search_reply(request: dict, index: int) -> tuple[dict, str]:
+def scoped_search_reply(request: JsonObject, index: int) -> tuple[JsonObject, str]:
     messages = request["messages"]
     content = "\n".join(str(item.get("content")) for item in messages)
     if "D2 scoped-search trial:" not in content:

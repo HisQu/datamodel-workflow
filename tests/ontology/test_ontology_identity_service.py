@@ -4,7 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from src.datamodel_workflow.services import ontology_identity
+from datamodel_workflow.services import ontology_identity
 
 
 @pytest.mark.asyncio

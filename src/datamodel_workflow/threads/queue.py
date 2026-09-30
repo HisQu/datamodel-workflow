@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, stored_data_errors
+
 import json
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
-from typing import Any, Literal, cast
+from typing import Literal
 from uuid import uuid4
 
 from ..generation.modelling_checkpoint import ModellingCheckpoint
 from .config import WorkerPolicy
 from .models import Attempt, Draft, ThreadScope, transition_status
+from .records import ThreadRecord, stored_thread
 from .repository import (
     MongoDocument, ThreadConflict, ThreadRepository, ThreadRevisionConflict,
 )
@@ -20,8 +23,8 @@ def now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def scope_of(thread: MongoDocument) -> ThreadScope:
-    return ThreadScope(project_id=thread["project_id"], owner_id=thread["owner_id"])
+def scope_of(thread: ThreadRecord) -> ThreadScope:
+    return ThreadScope(project_id=thread.project_id, owner_id=thread.owner_id)
 
 
 def queued_work(prepared: MongoDocument, policy: WorkerPolicy, at: datetime,
@@ -80,7 +83,7 @@ class ThreadQueue:
         *,
         prefer_batch: bool = False,
         at: datetime | None = None,
-    ) -> MongoDocument | None:
+    ) -> ThreadRecord | None:
         at = at or now_utc()
         # Bounded contention retry; fairness is a scheduler policy, not a second queue.
         for _ in range(4):
@@ -103,48 +106,49 @@ class ThreadQueue:
                     break
             if candidate is None:
                 return None
+            candidate = stored_thread(candidate)
             scope = scope_of(candidate)
             token = uuid4().hex
             try:
                 await self.repository._record(
-                    candidate["_id"],
+                    candidate.thread_id,
                     scope,
                     item_id=token,
                     kind="status",
                     body={"from": "queued", "to": "running", "attempt_token": token},
-                    expected_revision=candidate["revision"],
+                    expected_revision=candidate.revision,
                     changes={"status": "running", "work.token": token},
                     required={
                         "status": "queued",
-                        "current_attempt_id": candidate["current_attempt_id"],
+                        "current_attempt_id": candidate.current_attempt_id,
                         "accept_operation_id": None,
                     },
                 )
-                return await self.repository.get(candidate["_id"], scope)
+                return await self.repository.get(candidate.thread_id, scope)
             except ThreadConflict:
                 continue
         return None
 
     async def finish(
         self,
-        claimed: MongoDocument,
+        claimed: ThreadRecord,
         content: MongoDocument,
         *,
         valid: bool,
     ) -> bool:
-        token = claimed["work"]["token"]
+        token = claimed.require_claim_token()
         draft = Draft(
-            attempt_id=claimed["current_attempt_id"],
+            attempt_id=claimed.require_attempt_id(),
             revision=1,
             content=content,
         )
 
-        async def record(current: MongoDocument) -> None:
+        async def record(current: ThreadRecord) -> None:
             await self.repository.add_draft(
-                current["_id"],
+                current.thread_id,
                 scope_of(current),
                 draft,
-                current["revision"],
+                current.revision,
                 item_id=f"{token}:draft",
                 completion_token=token,
                 completion_status="needs_review" if valid else "needs_input",
@@ -157,43 +161,42 @@ class ThreadQueue:
     ) -> tuple[ModellingCheckpoint, ...]:
         """Load the exact saved prefix for one attempt, never another run's stages."""
         thread = await self.repository.get(thread_id, scope)
-        if thread.get("current_attempt_id") != attempt_id:
+        if thread.current_attempt_id != attempt_id:
             raise ThreadConflict("checkpoint attempt is no longer current", thread)
         await self.repository.recover_item(thread_id, scope)
-        rows = await self.repository.items.find({
-            "thread_id": thread_id, "type": "stage_checkpoint", "body.run_id": attempt_id,
-        }).sort("sequence", 1).to_list(length=None)
-        leaves = tuple(ModellingCheckpoint.model_validate_json(json.dumps(row["body"]))
-                       for row in rows)
-        head = (thread.get("work") or {}).get("checkpoint_head")
+        rows = await self.repository.checkpoint_items(thread, attempt_id)
+        with stored_data_errors():
+            leaves = tuple(ModellingCheckpoint.model_validate_json(json.dumps(row.body))
+                           for row in rows)
+        head = thread.require_work().checkpoint_head
         if bool(leaves) != bool(head) or (head and (
-            rows[-1]["item_id"] != head["item_id"]
-            or leaves[-1].checkpoint_sha256 != head["checkpoint_sha256"]
-            or leaves[-1].ordinal != head["ordinal"]
+            rows[-1].item_id != head.item_id
+            or leaves[-1].checkpoint_sha256 != head.checkpoint_sha256
+            or leaves[-1].ordinal != head.ordinal
         )):
-            raise ThreadConflict("checkpoint chain differs from the current attempt", thread)
+            raise IntegrityViolation('checkpoint chain differs from the current attempt')
         return leaves
 
     async def checkpoint(
-        self, claimed: MongoDocument, leaf: ModellingCheckpoint, *,
+        self, claimed: ThreadRecord, leaf: ModellingCheckpoint, *,
         pause_after: bool, active_seconds_used: float,
     ) -> bool:
         """Append one valid leaf; a review gate and its leaf share the audited CAS."""
-        token = claimed["work"]["token"]
-        attempt_id = claimed["current_attempt_id"]
-        prepared = claimed["work"]["prepared"]
+        token = claimed.require_claim_token()
+        attempt_id = claimed.require_attempt_id()
+        prepared = claimed.require_work().prepared
         if (leaf.run_id != attempt_id or leaf.input_sha256 != prepared.get("input_sha256")
                 or leaf.prompt_sha256 != prepared.get("prompt_sha256")
                 or active_seconds_used < 0):
-            raise ValueError("checkpoint differs from the frozen attempt")
+            raise IntegrityViolation("checkpoint differs from the frozen attempt")
         item_id = f"{attempt_id}:checkpoint:{leaf.ordinal}"
 
-        async def record(current: MongoDocument) -> None:
-            previous = current["work"].get("checkpoint_head")
-            if (leaf.ordinal != (previous["ordinal"] + 1 if previous else 0)
+        async def record(current: ThreadRecord) -> None:
+            previous = current.require_work().checkpoint_head
+            if (leaf.ordinal != (previous.ordinal + 1 if previous else 0)
                     or leaf.previous_checkpoint_sha256 != (
-                        previous["checkpoint_sha256"] if previous else None
-                    ) or active_seconds_used < current["work"].get("active_seconds_used", 0)):
+                        previous.checkpoint_sha256 if previous else None
+                    ) or active_seconds_used < current.require_work().active_seconds_used):
                 raise ThreadConflict("checkpoint does not extend the current prefix", current)
             head = {"item_id": item_id, "checkpoint_sha256": leaf.checkpoint_sha256,
                     "ordinal": leaf.ordinal}
@@ -212,27 +215,28 @@ class ThreadQueue:
                     },
                 })
             await self.repository._record(
-                current["_id"], scope_of(current), item_id=item_id,
+                current.thread_id, scope_of(current), item_id=item_id,
                 kind="stage_checkpoint", body=leaf.model_dump(mode="json"),
-                expected_revision=current["revision"], changes=changes,
+                expected_revision=current.revision, changes=changes,
                 required={
                     "status": "running", "current_attempt_id": attempt_id,
-                    "work.token": token, "work.checkpoint_head": previous,
+                    "work.token": token, "work.checkpoint_head": (
+                        previous.model_dump(mode="json") if previous else None),
                     "pending_stage_review": None, "accept_operation_id": None,
                 },
             )
 
         return await self._commit_claimed_outcome(claimed, record)
 
-    async def fail(self, claimed: MongoDocument, reason: str) -> bool:
+    async def fail(self, claimed: ThreadRecord, reason: str) -> bool:
         return await self._outcome(claimed, "failed", reason, {})
 
-    async def needs_input(self, claimed: MongoDocument, reason: str) -> bool:
+    async def needs_input(self, claimed: ThreadRecord, reason: str) -> bool:
         return await self._outcome(claimed, "needs_input", reason, {})
 
     async def defer(
         self,
-        claimed: MongoDocument,
+        claimed: ThreadRecord,
         *,
         policy: WorkerPolicy,
         retry_after: float | None,
@@ -242,12 +246,12 @@ class ThreadQueue:
         if current is None:
             return False
         at = at or now_utc()
-        work = current["work"]
+        work = current.require_work()
         due = at + timedelta(
             seconds=max(policy.rate_limit_delay_seconds, retry_after or 0)
         )
-        deadline = work["deadline"].replace(tzinfo=timezone.utc)
-        if work["deferrals"] >= policy.max_rate_limit_deferrals or due > deadline:
+        deadline = work.deadline.replace(tzinfo=timezone.utc)
+        if work.deferrals >= policy.max_rate_limit_deferrals or due > deadline:
             return await self.fail(claimed, "rate_limit_budget_exhausted")
         return await self._outcome(
             claimed,
@@ -255,25 +259,25 @@ class ThreadQueue:
             "rate_limited",
             {
                 "work.not_before": due,
-                "work.deferrals": work["deferrals"] + 1,
+                "work.deferrals": work.deferrals + 1,
             },
         )
 
-    async def _current_claim(self, claimed: MongoDocument) -> MongoDocument | None:
-        current = await self.repository.get(claimed["_id"], scope_of(claimed))
+    async def _current_claim(self, claimed: ThreadRecord) -> ThreadRecord | None:
+        current = await self.repository.get(claimed.thread_id, scope_of(claimed))
         if (
-            current["status"] != "running"
-            or current.get("current_attempt_id") != claimed["current_attempt_id"]
-            or current.get("work", {}).get("token") != claimed["work"]["token"]
-            or current.get("accept_operation_id") is not None
+            current.status != "running"
+            or current.current_attempt_id != claimed.current_attempt_id
+            or (current.work.token if current.work else None) != claimed.require_work().token
+            or current.accept_operation_id is not None
         ):
             return None
         return current
 
     async def _commit_claimed_outcome(
         self,
-        claimed: MongoDocument,
-        record: Callable[[MongoDocument], Awaitable[None]],
+        claimed: ThreadRecord,
+        record: Callable[[ThreadRecord], Awaitable[None]],
     ) -> bool:
         """Retry audit append races only while this worker still owns the claim."""
         current = await self._current_claim(claimed)
@@ -285,14 +289,14 @@ class ThreadQueue:
                 updated = await self._current_claim(claimed)
                 if updated is None:
                     return False
-                if updated["revision"] <= current["revision"]:
+                if updated.revision <= current.revision:
                     raise
                 current = updated
         return False
 
     async def _outcome(
         self,
-        claimed: MongoDocument,
+        claimed: ThreadRecord,
         status: Literal["queued", "failed", "needs_input"],
         reason: str,
         changes: MongoDocument,
@@ -306,20 +310,20 @@ class ThreadQueue:
             **changes,
         }
 
-        async def record(current: MongoDocument) -> None:
-            transition_status(current["status"], status)
+        async def record(current: ThreadRecord) -> None:
+            transition_status(current.status, status)
             await self.repository._record(
-                current["_id"],
+                current.thread_id,
                 scope_of(current),
                 item_id=item_id,
                 kind="status",
                 body=body,
-                expected_revision=current["revision"],
+                expected_revision=current.revision,
                 changes=update,
                 required={
                     "status": "running",
-                    "work.token": claimed["work"]["token"],
-                    "current_attempt_id": claimed["current_attempt_id"],
+                    "work.token": claimed.require_work().token,
+                    "current_attempt_id": claimed.current_attempt_id,
                     "accept_operation_id": None,
                 },
             )
@@ -348,6 +352,6 @@ class ThreadQueue:
                 return count
             for row in rows:
                 count += int(
-                    await self.fail(cast(dict[str, Any], row), "worker_interrupted")
+                    await self.fail(stored_thread(row), "worker_interrupted")
                 )
             after = rows[-1]["_id"]

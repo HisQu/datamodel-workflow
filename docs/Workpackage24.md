@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: implementation specification; not implemented. Reviewed 2026-09-22.
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): implementation specification; not implemented. Reviewed 2026-09-22.
 Owner: DMW project owner, frontend owner and ResearchSpace operator.
 Original plan mapping: **WP17**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -15,7 +16,7 @@ Prerequisites: [Workpackage16](Workpackage16.md), [Workpackage22](Workpackage22.
 only when the deployment uses personal API connections; an instance-key project
 does not depend on them. Real source-led modelling/extraction acceptance remains
 the [shared methodological gate](refactor_plan.md#methodological-purpose-and-acceptance).
-Relevant findings: **R2, R13, R14** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R2, R13, R14** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 - [0. Goals and non-goals](refactor_plan.md#0-goals-and-non-goals)
 - [3.2 Project configuration](refactor_plan.md#32-project-configuration)
@@ -79,6 +80,6 @@ A second real project and verified ResearchSpace/identity-provider capabilities 
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

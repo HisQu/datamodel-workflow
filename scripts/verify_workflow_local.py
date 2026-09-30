@@ -13,9 +13,11 @@ from typing import Any
 
 import requests
 
-from local_wp2 import API
-from verify_wp2_local import request, require
-from verify_wp3_local import login
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.local_wp2 import API  # noqa: E402
+from scripts.verify_wp2_local import request, require  # noqa: E402
+from scripts.verify_wp3_local import login  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 

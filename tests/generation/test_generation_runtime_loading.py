@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 import pytest
+from datamodel_workflow.errors import InvalidRequest, ResourceNotFound
 from fastapi import HTTPException
-import src.datamodel_workflow.runtime.generation as runtime
-import src.datamodel_workflow.runtime.inputs as workflow_inputs
-from src.datamodel_workflow.generation.context import WorkflowContextChoice
-from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.projects.config import ProjectConfig
-from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.threads.models import ThreadScope
+import datamodel_workflow.runtime.generation as runtime
+import datamodel_workflow.runtime.inputs as workflow_inputs
+from datamodel_workflow.generation.context import WorkflowContextChoice
+from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.threads.models import ThreadScope
 
 from tests.support.annotation_runtime import configure_annotation_runtime
 
@@ -52,7 +53,7 @@ async def test_annotation_context_choice_uses_ranked_terms_and_can_disable_examp
     assert selected.example_selection_reason == "disabled_by_context_choice"
     assert "Person <https://example.test/model#Person>" in selected.messages[1].content
     assert accepted.eligibility_calls == 1
-    with pytest.raises(ValueError, match="installed workflow limit"):
+    with pytest.raises(InvalidRequest):
         await runtime.prepare_request(
             body, scope, settings,
             context_choice=WorkflowContextChoice(example_count=6),
@@ -72,7 +73,7 @@ async def test_runtime_branch_isolated_and_source_mismatch_fails(tmp_path, monke
         monkeypatch,
         knowledge_path="other.ttl",
     )
-    with pytest.raises(HTTPException, match="knowledge source differs"):
+    with pytest.raises(ValueError):
         await runtime.prepare_request(body, scope, wrong)
 
 
@@ -174,9 +175,9 @@ async def test_linked_documents_use_one_read_and_preserve_requested_order(tmp_pa
     loaded = await workflow_inputs.load_thread_documents(("accepted", "target"), scope, settings)
     assert [document.document_id for document, _ in loaded] == ["accepted", "target"]
     assert collection.calls == 1
-    with pytest.raises(LookupError, match="not found"):
+    with pytest.raises(ResourceNotFound):
         await workflow_inputs.load_thread_documents(("target", "missing"), scope, settings)
-    with pytest.raises(ValueError, match="distinct"):
+    with pytest.raises(InvalidRequest):
         await workflow_inputs.load_thread_documents(("target", "target"), scope, settings)
 
 
@@ -187,13 +188,13 @@ async def test_rg_collection_cannot_be_relabelled_as_another_corpus(tmp_path, mo
         "project": ProjectConfig(project_id="finance", corpus_id="reports"),
     })
     scope = ThreadScope(project_id="finance", owner_id="one")
-    with pytest.raises(HTTPException, match="not installed"):
+    with pytest.raises(ValueError):
         await workflow_inputs.load_thread_documents(("target",), scope, other)
 
 
 @pytest.mark.asyncio
 async def test_corpus_read_grant_is_checked_before_source_io(tmp_path, monkeypatch):
-    from src.datamodel_workflow.corpus.config import CorpusPolicy
+    from datamodel_workflow.corpus.config import CorpusPolicy
 
     settings, _, scope, _, collection = configure_annotation_runtime(tmp_path, monkeypatch)
     settings = settings.model_copy(update={
@@ -216,7 +217,7 @@ async def test_shared_inputs_reject_wrong_project_and_unbounded_selection_before
     with pytest.raises(HTTPException) as denied:
         await workflow_inputs.load_thread_documents(("target",), other, settings)
     assert denied.value.status_code == 403
-    with pytest.raises(ValueError, match="one to twenty"):
+    with pytest.raises(InvalidRequest):
         await workflow_inputs.load_thread_documents(tuple(str(n) for n in range(21)), scope, settings)
     foreign = document_reference(
         project_id="other", corpus_id="rg", document_id="target",

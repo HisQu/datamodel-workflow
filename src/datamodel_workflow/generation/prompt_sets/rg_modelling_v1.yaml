@@ -1,9 +1,17 @@
-schema_version: 1
+schema_version: 2
 id: rg_modelling_v1
 stages:
   - id: plan
     parser: plan
     validator: plan
+    feedback:
+      - role: user
+        template: |-
+          Correct the issues and return the complete JSON proposal, without approving it.
+          {issues}
+    finish:
+      - role: user
+        template: No further tool requests. Finish now with the available evidence; report gaps explicitly.
     messages:
       - role: system
         template: |
@@ -31,7 +39,15 @@ stages:
   - id: turtle
     parser: model
     validator: model
-    depends_on: [plan]
+    inputs: {plan: plan}
+    feedback:
+      - role: user
+        template: |-
+          Correct the issues and return the complete JSON proposal, without approving it.
+          {issues}
+    finish:
+      - role: user
+        template: No further tool requests. Finish now with the available evidence; report gaps explicitly.
     messages:
       - role: system
         template: |
@@ -68,4 +84,4 @@ stages:
           Pinned model context:
           {datamodel.relevant}
           Proposed interpretation and questions:
-          {stage.plan.output}
+          {input.plan}

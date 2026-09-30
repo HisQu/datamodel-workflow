@@ -8,16 +8,17 @@ import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Mapping
+from typing import Any, Mapping
 
 import requests
+from pymongo.database import Database
 
-from src.datamodel_workflow.datamodel_snapshots.content_cache import MongoSnapshotCache
-from src.datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob_sha
-from src.datamodel_workflow.generation.prompt_repository import (
+from datamodel_workflow.datamodel_snapshots.content_cache import MongoSnapshotCache
+from datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob_sha
+from datamodel_workflow.generation.prompt_repository import (
     BranchPrompt, PersonalPromptPage, PromptWriteReceipt,
 )
-from src.datamodel_workflow.generation.prompts import PromptSource, personal_prompt_path
+from datamodel_workflow.generation.prompts import PromptSource, personal_prompt_path
 
 REPOSITORY = "HisQu/research-trial"
 BRANCH = "main"
@@ -33,7 +34,7 @@ def _git_environment(extra: Mapping[str, str] | None = None) -> dict[str, str]:
     }
 
 
-def snapshot_cache(database) -> MongoSnapshotCache:
+def snapshot_cache(database: Database[dict[str, Any]]) -> MongoSnapshotCache:
     return MongoSnapshotCache(
         refs=database["dmw_snapshot_refs"],
         blobs=database["dmw_snapshot_blobs"],
@@ -178,7 +179,7 @@ class LocalPromptGit:
             timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def seed_repository(repo_path: Path, database, files: Mapping[str, bytes]) -> str:
+def seed_repository(repo_path: Path, database: Database[dict[str, Any]], files: Mapping[str, bytes]) -> str:
     """Commit fixture files and publish their exact pinned bytes into the usual cache."""
     repo_path.mkdir(parents=True, exist_ok=True)
     if not (repo_path / ".git").exists():

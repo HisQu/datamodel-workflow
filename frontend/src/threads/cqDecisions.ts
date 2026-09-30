@@ -3,7 +3,7 @@ import { CQCatalogueMenu, CQCatalogueQuestion, CQDecisionAction, CQDecisionBody,
 
 export interface CQSourceChoice {
   key: string;
-  createdAt: string;
+  createdAt?: string | null;
   source: CQDecisionSource;
   proposal: CQProposal;
   intentText?: string;

@@ -11,6 +11,7 @@ from ..github_io import (
 )
 from ..ontology_refs import (
     OntologyIdentity,
+    OntologyRef,
     OntologyVersionIdentity,
     build_ontology_ref,
 )
@@ -21,7 +22,7 @@ def build_tag_ontology_ref(
     ontology_version: str,
     ttl_content: str,
     commit_sha: str | None = None,
-):
+) -> OntologyRef:
     return build_ontology_ref(
         ref_type="tag",
         ref_name=build_scoped_tag_name(branch_context.branch_slug, ontology_version),

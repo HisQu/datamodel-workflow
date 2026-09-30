@@ -5,9 +5,9 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from src.datamodel_workflow.app import app, application_settings
-from src.datamodel_workflow.routes.prompts import create_prompt_router
-from src.datamodel_workflow.runtime.snapshots import get_snapshot_source
+from datamodel_workflow.app import app, application_settings
+from datamodel_workflow.routes.prompts import create_prompt_router
+from datamodel_workflow.runtime.snapshots import get_snapshot_source
 
 from .git import BRANCH, REPOSITORY, LocalPromptGit
 

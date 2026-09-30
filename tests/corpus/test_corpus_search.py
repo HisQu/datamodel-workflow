@@ -5,13 +5,14 @@ from __future__ import annotations
 import pytest
 from pymongo.errors import ExecutionTimeout
 
-from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
-from src.datamodel_workflow.corpus.models import CorpusScope
-from src.datamodel_workflow.corpus.repository import CorpusRepository
-from src.datamodel_workflow.corpus.service import CorpusService
-from src.datamodel_workflow.corpus.search import search_current
-from src.datamodel_workflow.corpus.visibility import CorpusUnavailable
-from src.datamodel_workflow.projects.corpus_sources import SourceRecord
+from datamodel_workflow.corpus.config import CorpusSearchPolicy
+from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.corpus.models import CorpusScope
+from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.corpus.service import CorpusService
+from datamodel_workflow.corpus.search import search_current
+from datamodel_workflow.corpus.visibility import CorpusUnavailable
+from datamodel_workflow.projects.corpus_sources import SourceRecord
 from tests.support.corpus import corpus_client
 from tests.support.corpus_imports import installed_scan_fixture
 
@@ -23,7 +24,7 @@ def test_search_policy_normalizes_literal_terms_and_checks_bounds():
     assert policy.normalized_query('"Anna-Marie" -petition') == "Anna Marie petition"
     assert policy.search_terms("Äbtissin petition") == ("Äbtissin", "petition")
     for query in ("", "---", "x " * 9, "x" * 201):
-        with pytest.raises(ValueError):
+        with pytest.raises(InvalidRequest):
             policy.normalized_query(query)
     with pytest.raises(ValueError):
         CorpusSearchPolicy(default_results=11, max_results=10)

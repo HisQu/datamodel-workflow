@@ -6,6 +6,8 @@ and activation. This module neither reads files nor writes source revisions.
 
 from __future__ import annotations
 
+from ...errors import InvalidRequest
+
 import csv
 import hashlib
 import io
@@ -89,7 +91,7 @@ class ParsedImport:
     records: tuple[ParsedRecord, ...]
 
 
-class ImportInputError(ValueError):
+class ImportInputError(InvalidRequest):
     """One invalid input aborts the complete parse before staging."""
 
 
@@ -104,6 +106,31 @@ def _decode(raw: bytes, limits: ImportLimits) -> str:
         raise ImportInputError(f"invalid UTF-8 at byte {error.start}") from error
 
 
+def _record_metadata(
+    row: dict[str, object], locator: str, recipe: ImportRecipe, limits: ImportLimits,
+) -> dict[str, MetadataValue]:
+    metadata: dict[str, MetadataValue] = {}
+    for field in recipe.metadata_fields:
+        value = row[field]
+        if value is not None and not isinstance(value, (str, int, float, bool)):
+            raise ImportInputError(f"{locator}: metadata field {field!r} must be scalar")
+        if len(str(value)) > limits.max_metadata_characters:
+            raise ImportInputError(f"{locator}: metadata field {field!r} is too long")
+        if isinstance(value, str):
+            try:
+                value.encode()
+            except UnicodeEncodeError as error:
+                raise ImportInputError(
+                    f"{locator}: metadata field {field!r} must be valid UTF-8"
+                ) from error
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ImportInputError(f"{locator}: metadata field {field!r} must be finite")
+        if type(value) is int and not -(2**63) <= value < 2**63:
+            raise ImportInputError(f"{locator}: metadata field {field!r} exceeds signed 64-bit range")
+        metadata[field] = value
+    return metadata
+
+
 def _record(
     row: dict[str, object], locator: str, recipe: ImportRecipe,
     limits: ImportLimits,
@@ -116,7 +143,7 @@ def _record(
     identifier = row[recipe.id_field]
     try:
         valid_id(identifier, "document ID")  # type: ignore[arg-type]
-    except ValueError as error:
+    except (ValueError, InvalidRequest) as error:
         raise ImportInputError(f"{locator}: {error}") from error
     sections_list: list[str] = []
     for field in recipe.text_fields:
@@ -139,25 +166,7 @@ def _record(
         text_sha256 = utf8_sha256(text)
     except UnicodeEncodeError as error:
         raise ImportInputError(f"{locator}: text must be valid UTF-8") from error
-    metadata: dict[str, MetadataValue] = {}
-    for field in recipe.metadata_fields:
-        value = row[field]
-        if value is not None and not isinstance(value, (str, int, float, bool)):
-            raise ImportInputError(f"{locator}: metadata field {field!r} must be scalar")
-        if len(str(value)) > limits.max_metadata_characters:
-            raise ImportInputError(f"{locator}: metadata field {field!r} is too long")
-        if isinstance(value, str):
-            try:
-                value.encode()
-            except UnicodeEncodeError as error:
-                raise ImportInputError(
-                    f"{locator}: metadata field {field!r} must be valid UTF-8"
-                ) from error
-        if isinstance(value, float) and not math.isfinite(value):
-            raise ImportInputError(f"{locator}: metadata field {field!r} must be finite")
-        if type(value) is int and not -(2**63) <= value < 2**63:
-            raise ImportInputError(f"{locator}: metadata field {field!r} exceeds signed 64-bit range")
-        metadata[field] = value
+    metadata = _record_metadata(row, locator, recipe, limits)
     return ParsedRecord(cast(str, identifier), typed_sections, metadata, locator,
                         text_sha256)
 

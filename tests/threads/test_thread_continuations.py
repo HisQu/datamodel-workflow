@@ -1,10 +1,16 @@
 """Effective context retains selected decisions without elevating provider output."""
 
-import pytest
 
-from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
-from src.datamodel_workflow.threads.carry_forward import carry_forward
-from src.datamodel_workflow.threads.models import ThreadCreate, ThreadScope
+from datamodel_workflow.errors import IntegrityViolation
+from datetime import UTC, datetime
+import pytest
+from datamodel_workflow.threads.records import WorkState
+from tests.support.threads import thread_record
+
+from datamodel_workflow.generation.prompts import bundled_modelling_prompt
+from datamodel_workflow.threads.carry_forward import carry_forward as project_carry_forward
+from datamodel_workflow.threads.context_items import context_audit_item
+from datamodel_workflow.threads.models import ThreadCreate, ThreadScope
 from tests.support.modelling import model_response, plan_response
 from tests.support.modelling_actions import (
     completion_response,
@@ -15,17 +21,15 @@ from tests.support.modelling_actions import (
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 
 
+def carry_forward(thread, items, **kwargs):
+    return project_carry_forward(thread, [context_audit_item(item) for item in items], **kwargs)
+
+
 def _audit():
-    thread = {
-        "_id": "source",
-        "project_id": "p",
-        "owner_id": "alice",
-        "branch": "main",
-        "task": "datamodel",
-        "documents": [{"document_id": "doc"}],
-        "current_attempt_id": "attempt-2",
-        "current_draft": {"item_id": "draft-2", "revision": 2},
-    }
+    thread = thread_record(
+        thread_id="source", project_id="p", owner_id="alice", branch="main",
+        current_attempt_id="attempt-2", current_draft={"item_id": "draft-2", "revision": 2},
+    )
     items = [
         {
             "item_id": "source:initial",
@@ -74,6 +78,8 @@ def _audit():
                 "content": {
                     "kind": "datamodel",
                     "status": "proposed",
+                    "selected_plan_stage_id": "plan",
+                    "selected_model_stage_id": "turtle",
                     "stages": [
                         {
                             "stage_id": "plan",
@@ -153,14 +159,14 @@ def test_typed_draft_requires_its_exact_frozen_recipe(kind: str, missing: str) -
         del attempt["body"]["prepared"]
     else:
         attempt["body"]["prepared"]["kind"] = "annotation"
-    with pytest.raises(ValueError, match="modelling draft lacks its frozen recipe"):
+    with pytest.raises(IntegrityViolation):
         carry_forward(thread, items)
 
 
 def test_new_thread_reuses_same_effective_context_without_promoting_note():
     source, items = _audit()
     previous = carry_forward(source, items)
-    target = {**source, "_id": "new", "current_attempt_id": None, "current_draft": None}
+    target = source.model_copy(update={"thread_id": "new", "current_attempt_id": None, "current_draft": None})
     inherited = [
         {
             "item_id": "new:initial",
@@ -220,11 +226,15 @@ def test_compaction_checkpoint_preserves_effective_context():
 def test_failed_revision_carries_frozen_prior_draft_without_claiming_review():
     thread, items = _audit()
     prior = carry_forward(thread, items)["current_draft"]
-    thread["current_draft"] = None
-    thread["current_attempt_id"] = "attempt-3"
-    thread["work"] = {"prepared": {"inputs": {"prior_proposal": {
-        "artifact_ref": "source/draft-2/2", "plan": prior["plan"], "model": prior["model"],
-    }}}}
+    thread = thread.model_copy(update={
+        "current_draft": None, "current_attempt_id": "attempt-3",
+        "work": WorkState(
+            prepared={"kind": "datamodel", "inputs": {"prior_proposal": {
+                "artifact_ref": "source/draft-2/2", "plan": prior["plan"], "model": prior["model"],
+            }}}, not_before=datetime(2026, 9, 29, tzinfo=UTC),
+            deadline=datetime(2026, 9, 30, tzinfo=UTC), deferrals=0, token=None, ready=False,
+        ),
+    })
     items.append({"item_id": "attempt-3", "type": "attempt", "sequence": 9,
                   "body": {"intent_item_ids": ["note"], "documents": [{"document_id": "doc"}]}})
     context = carry_forward(thread, items)

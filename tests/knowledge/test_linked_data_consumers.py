@@ -8,8 +8,8 @@ from dataclasses import replace
 
 import pytest
 
-from src.datamodel_workflow.datamodel_snapshots.builder import build_snapshot
-from src.datamodel_workflow.datamodel_snapshots.models import (
+from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
+from datamodel_workflow.datamodel_snapshots.models import (
     ArtifactSource,
     ManifestLinkedData,
     ManifestLinkedDocument,
@@ -19,17 +19,17 @@ from src.datamodel_workflow.datamodel_snapshots.models import (
     SnapshotManifest,
     git_blob_sha,
 )
-from src.datamodel_workflow.generation.candidate import candidate_artifacts
-from src.datamodel_workflow.generation.modelling_checks import check_candidate
-from src.datamodel_workflow.generation.stages.modelling import (
+from datamodel_workflow.generation.candidate import candidate_artifacts
+from datamodel_workflow.generation.modelling_checks import check_candidate
+from datamodel_workflow.generation.stages.modelling import (
     ModelProposal,
     PlanProposal,
     ProposedQuery,
     ProposedQuestion,
 )
-from src.datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
-from src.datamodel_workflow.knowledge.loading import knowledge_from_frozen_inputs
-from src.datamodel_workflow.validation import (
+from datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
+from datamodel_workflow.knowledge.loading import knowledge_from_frozen_inputs
+from datamodel_workflow.validation import (
     CompetencyQuestion,
     ContentInput,
     RdfInput,
@@ -38,7 +38,7 @@ from src.datamodel_workflow.validation import (
     ValidationPolicy,
     run_check,
 )
-from src.datamodel_workflow.validation.identity import digest, report_identity
+from datamodel_workflow.validation.identity import digest, report_identity
 
 OWN = "https://example.test/own#"
 EXT = "https://vocabulary.test/terms#"

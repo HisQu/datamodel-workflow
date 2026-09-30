@@ -12,11 +12,12 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+if str(REPO_ROOT / "src") not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from src.datamodel_workflow.annotation_entities import normalize_subentry_entities
-from src.datamodel_workflow.annotation_spans import has_valid_annotation_span
+# Direct script invocation establishes the repository import path first.
+from datamodel_workflow.annotation_entities import normalize_subentry_entities  # noqa: E402
+from datamodel_workflow.annotation_spans import has_valid_annotation_span  # noqa: E402
 
 logger = logging.getLogger(__name__)
 DEFAULT_DB_NAME = os.getenv("MONGO_DB", "UserData")
@@ -25,9 +26,9 @@ MAIN_BRANCH = "debug_branch_patrick"
 
 def _entity_dict(entity: Any) -> dict[str, Any]:
     if hasattr(entity, "model_dump"):
-        return entity.model_dump()
+        return dict(entity.model_dump())
     if hasattr(entity, "dict"):
-        return entity.dict()
+        return dict(entity.dict())
     if isinstance(entity, dict):
         return dict(entity)
     return dict(getattr(entity, "__dict__", {}))
@@ -100,7 +101,7 @@ async def _close_mongo_client() -> None:
 
 
 async def _resolve_branch_annotation_collection(branch: str) -> str:
-    from src.datamodel_workflow import branch_storage
+    from datamodel_workflow import branch_storage
 
     context = await branch_storage.resolve_branch_context(branch)
     return context.annotation_collection

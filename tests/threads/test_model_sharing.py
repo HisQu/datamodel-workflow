@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import pytest
 
-from src.datamodel_workflow.content_hash import json_sha256
-from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from src.datamodel_workflow.threads.acceptance import AcceptanceConflict
-from src.datamodel_workflow.threads.models import AcceptCommand, AcceptedScope, ThreadScope
-from src.datamodel_workflow.threads.prepared import prepared_run
-from src.datamodel_workflow.threads.worker import ThreadWorker
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+from datamodel_workflow.threads.acceptance import AcceptanceConflict
+from datamodel_workflow.threads.models import AcceptCommand, AcceptedScope, ThreadScope
+from datamodel_workflow.threads.prepared import prepared_run
+from datamodel_workflow.threads.worker import ThreadWorker
 from tests.support.modelling import model_response, plan_response
 from tests.support.modelling_actions import POLICY, completion_response, run_model_worker
 from tests.support.threads import command, create_reviewable
@@ -101,7 +101,7 @@ async def test_review_does_not_share_until_owner_explicitly_shares(model_http):
     ]
     assert (await service.repository.get("research-example", ThreadScope(
         project_id="rg", owner_id="alice",
-    )))["status"] == "accepted"
+    ))).status == "accepted"
 
 
 @pytest.mark.integration
@@ -119,6 +119,16 @@ async def test_share_replaces_exact_slot_only_with_expected_revision(model_http)
         second, operation_id="share-stale", expected=0,
     ))
     assert stale.status_code == 409
+    assert stale.json()["detail"] == {
+        "code": "accepted_revision_conflict",
+        "message": "Accepted example changed; refresh its revision and retry.",
+        "current": {"kind": "accepted_slot", "current_revision": 1,
+                    "pending_operation": False},
+    }
+    replay = await client.post(second_route, json=share_body(
+        second, operation_id="share-stale", expected=0,
+    ))
+    assert replay.json() == stale.json()
     replaced = await client.post(second_route, json=share_body(
         second, operation_id="share-second", expected=1,
     ))
@@ -144,8 +154,9 @@ async def test_share_requires_one_primary_and_matching_review_hash(model_http):
         {"thread_id": "bad-hash", "type": "model_review"},
         {"$set": {"body.output_sha256": "0" * 64}},
     )
-    assert (await client.post("/api/threads/bad-hash/share-example",
-                              json=share_body(single))).status_code == 409
+    corrupt = await client.post("/api/threads/bad-hash/share-example", json=share_body(single))
+    assert corrupt.status_code == 500
+    assert corrupt.json()["detail"]["code"] == "integrity_violation"
     await database.thread_items.update_one(
         {"thread_id": "bad-hash", "type": "model_review"},
         {"$unset": {"body.output_sha256": ""}},
@@ -197,7 +208,7 @@ async def test_model_share_recovers_after_each_journal_boundary(model_http, cras
         "eligible": True, "shared": True, "accepted_revision": 1,
     }
     items = await service.repository.items_for(request.thread_id, request)
-    assert len([item for item in items if item["type"] == "accepted"]) == 1
+    assert len([item for item in items if item.type == "accepted"]) == 1
 
 
 @pytest.mark.integration

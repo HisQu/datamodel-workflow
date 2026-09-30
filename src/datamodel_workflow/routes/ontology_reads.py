@@ -1,0 +1,294 @@
+"""Retained historical ontology reads routes."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from typing import Any, Literal
+
+import requests
+from fastapi import APIRouter, Depends, HTTPException, Request
+
+from .. import branch_storage
+from ..auth import get_current_user
+from ..github_io import (
+    ONTOLOGY_REPO_NAME,
+    _get_file_from_ref,
+    _get_github_tags,
+    build_scoped_tag_name,
+    get_changelog_entry_for_tag,
+)
+from ..github_errors import MovedReleaseTagError
+from ..ontology_refs import (
+    DEFAULT_ONTOLOGY_FAMILY_ID,
+)
+from ..application_settings import ApplicationSettings
+from ..projects.config import DatamodelSourceConfig
+from ..projects.context import ActorRef, DatamodelSelector, RunContext
+from ..services.ontology_files import (
+    ProjectAccessError,
+    build_ontology_files_response,
+    configuration_sha256,
+    read_ontology_files,
+)
+from ..i18n import tr as _tr
+from ..services import ontology_viewer
+from .error_contracts import domain_errors, request_data_errors
+
+
+logger = logging.getLogger(__name__)
+
+
+def ontology_refs(
+    branches: list[branch_storage.OntologyBranchInDB], include_tags: bool,
+) -> list[dict[str, Any]]:
+    """Build branch and release choices using their existing scoped tag identities."""
+    refs: list[dict[str, Any]] = []
+    for branch in branches:
+        payload = branch.model_dump()
+        github_branch = payload["github_branch"]
+        refs.append({
+            "ref_type": "branch", "ref_name": github_branch,
+            "branch_slug": payload["branch_slug"], "branch_name": payload["branch_name"],
+            "base_ref_name": None, "latest_version": payload.get("latest_version"),
+            "commit_sha": None,
+        })
+        if include_tags:
+            for tag in _get_github_tags(ONTOLOGY_REPO_NAME, payload["branch_slug"]):
+                refs.append({
+                    "ref_type": "tag", "ref_name": tag["scoped_name"],
+                    "branch_slug": payload["branch_slug"], "branch_name": payload["branch_name"],
+                    "base_ref_name": github_branch, "version": tag["name"],
+                    "commit_sha": tag.get("commit"),
+                })
+    return refs
+
+
+def _build_ontology_files_response(
+    *,
+    ref_type: Literal["branch", "tag", "commit"],
+    ref_name: str,
+    base_ref_name: str | None = None,
+) -> dict[str, Any]:
+    # Tag and viewer endpoints still use the compatibility settings adapter.
+    return build_ontology_files_response(
+        source=DatamodelSourceConfig(repository=ONTOLOGY_REPO_NAME),
+        selector=DatamodelSelector(
+            ref_type=ref_type, ref_name=ref_name, base_ref_name=base_ref_name,
+        ),
+        fetch_file=_get_file_from_ref,
+    )
+
+
+async def _build_ontology_viewer_response(
+    *,
+    tag: str,
+    branch: str,
+) -> dict[str, Any]:
+    branch_context = await branch_storage.resolve_branch_context(branch)
+    scoped_tag = build_scoped_tag_name(branch_context.branch_slug, tag)
+
+    payload = await asyncio.to_thread(
+        _build_ontology_files_response,
+        ref_type="tag",
+        ref_name=scoped_tag,
+        base_ref_name=branch_context.branch_slug,
+    )
+    processed_file = (payload.get("files") or {}).get("ttl_processed") or {}
+    processed_ttl_content = str(processed_file.get("content") or "")
+    if not processed_ttl_content.strip():
+        raise HTTPException(
+            status_code=404,
+            detail="Processed ontology TTL is not available for this version.",
+        )
+
+    model = await asyncio.to_thread(
+        ontology_viewer.build_ontology_viewer_model,
+        ttl_content=processed_ttl_content,
+        branch=branch_context.branch_slug,
+        version=scoped_tag,
+    )
+    return {
+        "success": True,
+        "version": scoped_tag,
+        "model": model,
+        "raw_ttl": processed_ttl_content,
+        "ontology_ref": payload.get("ontology_ref"),
+    }
+
+
+async def version_files(*, tag: str, branch: str) -> dict[str, Any]:
+    """Read one branch-scoped release and its optional historical changelog."""
+    branch_context = await branch_storage.resolve_branch_context(branch)
+    scoped_tag = build_scoped_tag_name(branch_context.branch_slug, tag)
+    try:
+        changelog = await asyncio.to_thread(
+            get_changelog_entry_for_tag, ONTOLOGY_REPO_NAME, scoped_tag)
+    except requests.RequestException as error:
+        logger.warning("Ontology changelog unavailable: %s", type(error).__name__)
+        changelog = ""
+    payload = await asyncio.to_thread(
+        _build_ontology_files_response, ref_type="tag", ref_name=scoped_tag,
+        base_ref_name=branch_context.branch_slug,
+    )
+    return {**payload, "version": scoped_tag, "changelog_entry": changelog}
+
+
+def create_ontology_reads_router(source_settings: ApplicationSettings) -> APIRouter:
+    router = APIRouter()
+    source_configuration_sha256 = configuration_sha256(source_settings)
+
+    @router.get("/api/github_ontology/tags")
+    async def get_ontology_tags(
+        http_request: Request,
+        branch: str = branch_storage.MAIN_BRANCH,
+        current_user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, object]:
+        """Get all available tags from the Ontology-Development repository."""
+        try:
+            branch_context = await branch_storage.resolve_branch_context(branch)
+            tag_list = _get_github_tags(ONTOLOGY_REPO_NAME, branch_context.branch_slug)
+            return {"success": True, "tags": tag_list}
+        except requests.RequestException as e:
+            logger.warning("Ontology tags source unavailable: %s", type(e).__name__)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_tags"),
+            ) from None
+        except Exception:
+            with domain_errors():
+                raise
+
+    @router.get("/api/github_ontology/refs")
+    async def get_ontology_refs(
+        http_request: Request,
+        include_tags: bool = True,
+        current_user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, object]:
+        """List ontology refs available for branch-aware selection."""
+        try:
+            branches = await branch_storage.list_branches()
+            refs = await asyncio.to_thread(ontology_refs, branches, include_tags)
+
+            return {
+                "success": True,
+                "repo": (
+                    f"HisQu/{ONTOLOGY_REPO_NAME}"
+                    if ONTOLOGY_REPO_NAME
+                    else DEFAULT_ONTOLOGY_FAMILY_ID
+                ),
+                "refs": refs,
+            }
+        except requests.RequestException as exc:
+            logger.warning("Ontology refs source unavailable: %s", type(exc).__name__)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_tags"),
+            ) from None
+        except Exception:
+            with domain_errors():
+                raise
+
+    @router.get("/api/github_ontology/files/by-ref")
+    async def get_ontology_files_by_ref(
+        http_request: Request,
+        ref_type: Literal["branch", "tag", "commit"],
+        ref_name: str,
+        base_ref_name: str | None = None,
+        project_id: str | None = None,
+        current_user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, object]:
+        """Get raw and processed ontology files from an explicit GitHub ref."""
+        if not current_user.get("_id"):
+            raise HTTPException(status_code=401, detail="Authentication required.")
+        try:
+            with request_data_errors("Check the project and ontology reference fields."):
+                context = RunContext(
+                    project_id=project_id if project_id is not None else source_settings.project.project_id,
+                    actor=ActorRef(
+                        user_id=str(current_user["_id"]),
+                        permission_level=current_user.get("permission_level", 0),
+                    ),
+                    operation="ontology:read",
+                    configuration_sha256=source_configuration_sha256,
+                    datamodel=DatamodelSelector(
+                        ref_type=ref_type, ref_name=ref_name, base_ref_name=base_ref_name,
+                    ),
+                )
+            return await asyncio.to_thread(
+                read_ontology_files, settings=source_settings, context=context,
+                fetch_file=_get_file_from_ref,
+            )
+
+        except ProjectAccessError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from None
+        except MovedReleaseTagError:
+            raise HTTPException(
+                status_code=409,
+                detail="Release tag moved; select its recorded commit.",
+            ) from None
+        except requests.RequestException as e:
+            logger.warning("Ontology files source unavailable: %s", type(e).__name__)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_files"),
+            ) from None
+        except Exception:
+            with domain_errors():
+                raise
+
+    @router.get("/api/github_ontology/viewer/{tag}")
+    async def get_ontology_viewer_model(
+        tag: str,
+        http_request: Request,
+        branch: str = branch_storage.MAIN_BRANCH,
+        current_user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, object]:
+        """Get a presentation-oriented ontology viewer model for a tag/version."""
+        try:
+            return await _build_ontology_viewer_response(tag=tag, branch=branch)
+
+        except HTTPException:
+            raise
+        except MovedReleaseTagError:
+            raise HTTPException(
+                status_code=409,
+                detail="Release tag moved; select its recorded commit.",
+            ) from None
+        except requests.RequestException as e:
+            logger.warning("Ontology viewer source unavailable: %s", type(e).__name__)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_files"),
+            ) from None
+        except Exception:
+            with domain_errors():
+                raise
+
+    @router.get("/api/github_ontology/files/{tag}")
+    async def get_ontology_files(
+        tag: str,
+        http_request: Request,
+        branch: str = branch_storage.MAIN_BRANCH,
+        current_user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, object]:
+        """Get ttl file (raw and processed) from a tag/version."""
+        try:
+            return await version_files(tag=tag, branch=branch)
+
+        except MovedReleaseTagError:
+            raise HTTPException(
+                status_code=409,
+                detail="Release tag moved; select its recorded commit.",
+            ) from None
+        except requests.RequestException as e:
+            logger.warning("Ontology files source unavailable: %s", type(e).__name__)
+            raise HTTPException(
+                status_code=500,
+                detail=_tr(http_request, "github_ontology.failed_fetch_files"),
+            ) from None
+        except Exception:
+            with domain_errors():
+                raise
+
+    return router

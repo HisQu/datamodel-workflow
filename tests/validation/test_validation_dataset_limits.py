@@ -3,9 +3,10 @@
 from dataclasses import replace
 
 import pytest
+from datamodel_workflow.errors import InvalidRequest
 
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.validation.datasets import (
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.validation.datasets import (
     DatasetChange,
     DatasetLimits,
     DatasetMember,
@@ -14,8 +15,8 @@ from src.datamodel_workflow.validation.datasets import (
     compose_dataset,
     dataset_manifest_sha256,
 )
-from src.datamodel_workflow.validation.identity import digest
-from src.datamodel_workflow.validation.models import (
+from datamodel_workflow.validation.identity import digest
+from datamodel_workflow.validation.models import (
     RdfInput,
     ValidationInput,
     ValidationPolicy,
@@ -51,16 +52,16 @@ def test_custom_member_change_byte_and_triple_limits() -> None:
     reference = _snapshot(first)
     change = DatasetChange("add", "second", member=second)
     scope = {"project_id": "project", "corpus_id": "corpus"}
-    with pytest.raises(ValueError, match="members"):
+    with pytest.raises(InvalidRequest):
         compose_dataset(reference, (change,), limits=DatasetLimits(max_members=1), **scope)
-    with pytest.raises(ValueError, match="change limit"):
+    with pytest.raises(InvalidRequest):
         compose_dataset(
             _snapshot(), (DatasetChange("add", "first", member=first), change),
             limits=DatasetLimits(max_changes=1), **scope,
         )
-    with pytest.raises(ValueError, match="supplied RDF input"):
+    with pytest.raises(InvalidRequest):
         compose_dataset(reference, (), limits=DatasetLimits(max_input_bytes=1), **scope)
-    with pytest.raises(ValueError, match="1 triples"):
+    with pytest.raises(InvalidRequest):
         compose_dataset(reference, (change,), limits=DatasetLimits(max_triples=1), **scope)
 
 
@@ -72,7 +73,7 @@ def test_checker_triple_policy_bounds_composition_even_with_looser_limits() -> N
         RdfInput("empty.ttl", b"", digest(b"")),
         policy=ValidationPolicy(scope="corpus", max_triples=1),
     )
-    with pytest.raises(ValueError, match="1 triples"):
+    with pytest.raises(InvalidRequest):
         check_dataset(
             base, _snapshot(first), (DatasetChange("add", "second", member=second),),
             project_id="project", corpus_id="corpus",

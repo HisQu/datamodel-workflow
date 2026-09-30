@@ -7,8 +7,9 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..content_hash import json_sha256, utf8_sha256
+from ..errors import InvalidRequest
 from ..generation.pipelines import resolve_installed_pipeline
-from ..generation.prompts import PromptSet, PromptSource, prepare_prompt
+from ..generation.prompts import PromptSet, PromptSource, personal_prompt_path, prepare_prompt, parse_prompt_set, resolve_prompt_blocks
 from ..threads.models import ModellingDraftRef
 from ..validation.catalogue import pinned_cq_catalogue_issue
 from ..validation.identity import report_identity
@@ -33,6 +34,7 @@ class ExtractionCandidate:
 def _identities(
     prompt_source: PromptSource, prompt_text: str, contract: ValidationInput,
     model_draft: ModellingDraftRef | None,
+    frozen_prompt: PromptSet | None = None,
 ) -> tuple[PromptSet, str, str, str]:
     if contract.manifest_json is None:
         raise ValueError("extraction candidate requires a pinned snapshot manifest")
@@ -54,7 +56,16 @@ def _identities(
         issue = pinned_cq_catalogue_issue(module_id, source, contract.cqs)
         if issue is not None:
             raise ValueError(issue)
-    prompt_set = prepare_prompt(prompt_text, prompt_source)
+    if frozen_prompt is None:
+        prompt_set = prepare_prompt(prompt_text, prompt_source)
+    else:
+        authored = parse_prompt_set(prompt_text)
+        if prompt_source.scope == "personal" and prompt_source.path != personal_prompt_path(
+            prompt_source.owner_id or "", authored.id,
+        ):
+            raise ValueError("selected personal prompt path differs from its set ID")
+        prompt_set = resolve_prompt_blocks(authored, prompt_source,
+                                           frozen=frozen_prompt.resolved_block_sources)
     resolve_installed_pipeline(prompt_set, "extraction")
     prompt_sha256 = utf8_sha256(prompt_text)
     contract_sha256, _ = report_identity(contract)
@@ -72,11 +83,12 @@ def _identities(
 def prepare_candidate(
     *, prompt_source: PromptSource, prompt_text: str, contract: ValidationInput,
     model_draft: ModellingDraftRef | None = None,
+    frozen_prompt: PromptSet | None = None,
 ) -> ExtractionCandidate:
     """Freeze the exact contract and prompt as a reviewable extraction candidate."""
     frozen_contract = deepcopy(contract)
     prompt_set, prompt_sha256, contract_sha256, candidate_sha256 = _identities(
-        prompt_source, prompt_text, frozen_contract, model_draft,
+        prompt_source, prompt_text, frozen_contract, model_draft, frozen_prompt,
     )
     return ExtractionCandidate(
         prompt_source=prompt_source, prompt_text=prompt_text, prompt_set=prompt_set,
@@ -90,10 +102,13 @@ def verify_candidate(candidate: ExtractionCandidate) -> None:
     """Reject nested mutable contract edits before an extraction run."""
     if candidate.authority != "draft":
         raise ValueError("extraction candidate has unsupported authority")
-    prompt_set, prompt_sha256, contract_sha256, candidate_sha256 = _identities(
-        candidate.prompt_source, candidate.prompt_text, candidate.contract,
-        candidate.model_draft,
-    )
+    try:
+        prompt_set, prompt_sha256, contract_sha256, candidate_sha256 = _identities(
+            candidate.prompt_source, candidate.prompt_text, candidate.contract,
+            candidate.model_draft, candidate.prompt_set,
+        )
+    except InvalidRequest as error:
+        raise ValueError("extraction candidate pinned prompt facts changed after preparation") from error
     if (
         candidate.prompt_set != prompt_set
         or candidate.prompt_sha256 != prompt_sha256

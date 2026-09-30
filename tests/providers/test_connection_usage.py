@@ -11,17 +11,17 @@ from gta.completion import (
 )
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.connections.models import (
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.connections.models import (
     ConnectionUnavailable, CreateConnection,
 )
-from src.datamodel_workflow.connections.secrets import ConnectionKeyring
-from src.datamodel_workflow.connections.service import ConnectionService
-from src.datamodel_workflow.connections.usage import (
+from datamodel_workflow.connections.secrets import ConnectionKeyring
+from datamodel_workflow.connections.service import ConnectionService
+from datamodel_workflow.connections.usage import (
     ConnectionUsageService, MeteredAdapter, UsageLimitExceeded,
     UsagePolicyConflict, UsagePolicyUpdate,
 )
-from src.datamodel_workflow.routes.connections import create_connections_router
+from datamodel_workflow.routes.connections import create_connections_router
 
 pytest_plugins = ("tests.support.mongo",)
 

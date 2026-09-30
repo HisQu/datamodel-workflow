@@ -14,6 +14,7 @@ from typing import Any, cast
 from gta.completion import ToolDefinition
 
 from ..corpus.config import CorpusSearchPolicy
+from ..errors import InvalidRequest
 from ..knowledge.index import KnowledgeIndex, Term
 from ..knowledge.ranking import rank_terms
 from ..text_references import require_document_text
@@ -31,6 +32,10 @@ class ToolContextError(RuntimeError):
 
 
 MAX_TOOL_REPLY_BYTES = 64_000
+MAX_TOOL_QUERY_CHARACTERS = 200
+MAX_TOOL_CALL_ID_CHARACTERS = 120
+MAX_TOOL_CALL_NAME_CHARACTERS = 120
+MAX_TOOL_ARGUMENT_CHARACTERS = 4096
 
 
 _TOOLS = {
@@ -72,7 +77,7 @@ def tool_definitions(
             properties["limit"] = {"type": "integer", "minimum": 1,
                                    "maximum": search_policy.max_results}
         elif required:
-            properties[required] = {"type": "string", "minLength": 1, "maxLength": 200}
+            properties[required] = {"type": "string", "minLength": 1, "maxLength": MAX_TOOL_QUERY_CHARACTERS}
         if name in {"term_neighbors", "term_search", "term_contracts", "similar_examples"}:
             properties["limit"] = {"type": "integer", "minimum": 1,
                                    "maximum": 3 if name == "similar_examples" else 10}
@@ -114,7 +119,7 @@ class RequestToolContext:
                 raise ToolContextError("prepared source is outside project scope")
             try:
                 require_document_text(source.document, source.text)
-            except ValueError as error:
+            except (ValueError, InvalidRequest) as error:
                 raise ToolContextError("prepared source text does not match its revision") from error
         for alias, source_id in self.resolved_references.items():
             if not alias or source_id not in source_ids:
@@ -128,7 +133,7 @@ class RequestToolContext:
             try:
                 require_document_text(example.document, example.source_text)
                 json.dumps(example.accepted_output, ensure_ascii=False, sort_keys=True)
-            except (TypeError, ValueError) as error:
+            except (TypeError, ValueError, InvalidRequest) as error:
                 raise ToolContextError("accepted example is not valid pinned JSON/text") from error
             if any((reference.project_id, reference.corpus_id) !=
                    (self.project_id, example.document.corpus_id)
@@ -146,8 +151,8 @@ def _args(arguments: Mapping[str, Any], required: str | None, *, limit: bool,
     if set(arguments) - allowed or (required and required not in arguments):
         raise ToolInputError("unexpected or missing request tool argument")
     value = arguments.get(required) if required else None
-    if required and (not isinstance(value, str) or not value.strip() or len(value) > 200):
-        raise ToolInputError(f"{required} must be a nonempty string of at most 200 characters")
+    if required and (not isinstance(value, str) or not value.strip() or len(value) > MAX_TOOL_QUERY_CHARACTERS):
+        raise ToolInputError(f"{required} must be a nonempty string of at most {MAX_TOOL_QUERY_CHARACTERS} characters")
     count = arguments.get("limit", min(5, max_limit))
     if type(count) is not int or not 1 <= count <= max_limit:
         raise ToolInputError(f"limit must be an integer between 1 and {max_limit}")

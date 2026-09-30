@@ -6,7 +6,7 @@ full legacy deletion and production cutover are not complete.
 2026-09-29 ontology caller work: the record's Generate action enters a
 source-prefilled datamodel thread; the direct form/poller, exclusive generation
 routes and old workflow SSE/ACK transport are removed in the working tree.
-[Bounded browser and bookmark proof](../RefactorLocalAcceptance.md#individual-record-ontology-generate-in-threads)
+[Bounded browser and bookmark proof](../archive/RefactorLocalAcceptance-2026-09-30.md#individual-record-ontology-generate-in-threads)
 covers saved-recipe reload, pinned plan/model, reviewed draft, record
 rediscovery and Back/Forward with two scripted replies. Historical ontology
 review/edit/merge and synchronous E2E diagnostics remain.
@@ -21,7 +21,7 @@ Historical copy/review remains: Retry from a direct historical Review enters
 the thread path, while Retry after copying returns to copy choices. Stale Copy
 responses cannot reopen a closed dialog. New drafts and
 accepted annotations are reached through the [record thread panel](../../frontend/src/components/threads/RecordThreadsPanel.tsx),
-not presented as legacy annotation versions. The [bounded browser trial](../RefactorLocalAcceptance.md#individual-record-annotation-generate-in-threads)
+not presented as legacy annotation versions. The [bounded browser trial](../archive/RefactorLocalAcceptance-2026-09-30.md#individual-record-annotation-generate-in-threads)
 accepted and rediscovered a new draft after reload with one scripted reply;
 focused backend/Mongo/frontend checks passed. Synchronous E2E/OPA diagnostics
 and their backend worker paths remain separate, so this is not full cutover.

@@ -12,20 +12,20 @@ import pytest
 import requests
 from pydantic import ValidationError
 
-from src.datamodel_workflow.application_settings import ApplicationSettings
-from src.datamodel_workflow.projects.config import DatamodelSourceConfig, ProjectConfig
-from src.datamodel_workflow.projects.context import (
+from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.projects.config import DatamodelSourceConfig, ProjectConfig
+from datamodel_workflow.projects.context import (
     ActorRef,
     DatamodelSelector,
     DatamodelSnapshotRef,
     RunContext,
 )
-from src.datamodel_workflow.services.ontology_files import (
+from datamodel_workflow.services.ontology_files import (
     ProjectAccessError,
     configuration_sha256,
     read_ontology_files,
 )
-from src.datamodel_workflow.text_references import document_reference
+from datamodel_workflow.text_references import document_reference
 
 
 def _context(settings: ApplicationSettings, **changes: Any) -> RunContext:
@@ -184,13 +184,13 @@ import sys
 class NoRuntimeImports(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
         forbidden = ('gta', 'haiu', 'MongoDBAPI', 'requests_cache')
-        legacy = fullname.startswith('src.datamodel_workflow.') and fullname.endswith(('.github_io', '.branch_storage', '.auth'))
+        legacy = fullname.startswith('datamodel_workflow.') and fullname.endswith(('.github_io', '.branch_storage', '.auth'))
         if fullname.split('.')[0] in forbidden or legacy:
             raise AssertionError('Unexpected runtime import: ' + fullname)
 sys.meta_path.insert(0, NoRuntimeImports())
-from src.datamodel_workflow import application_settings, ontology_refs
-from src.datamodel_workflow.projects import context
-from src.datamodel_workflow.services import ontology_files
+from datamodel_workflow import application_settings, ontology_refs
+from datamodel_workflow.projects import context
+from datamodel_workflow.services import ontology_files
 identity = ontology_refs.OntologyVersionIdentity(branch='MAIN', version='v1.2.3')
 assert identity.tag_name == 'main_v1.2.3'
 assert application_settings.ApplicationSettings().project.project_id == 'rg'

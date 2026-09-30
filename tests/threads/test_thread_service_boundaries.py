@@ -2,25 +2,33 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
 
-from src.datamodel_workflow.generation.context import (
+from datamodel_workflow.generation.context import (
     AnnotationDraft,
     AnnotationEntity,
     SourceSection,
 )
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.threads.config import WorkerPolicy
-from src.datamodel_workflow.threads.repository import ThreadConflict
-from src.datamodel_workflow.threads.service import ThreadService
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.repository import ThreadConflict
+from datamodel_workflow.threads.records import stored_item
+from datamodel_workflow.threads.repository import ThreadRepository
+from datamodel_workflow.threads.models import Draft
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.threads.queue import now_utc, queued_work
+from datamodel_workflow.threads.service import ThreadService
 from tests.support.annotation import prepared_annotation
+from tests.support.threads import thread_record
 
 
 SCOPE = ThreadScope(project_id="rg", owner_id="reviewer")
+AT = datetime(2026, 9, 29, tzinfo=UTC)
 
 
 def _document(name: str):
@@ -29,15 +37,25 @@ def _document(name: str):
     )
 
 
+def _thread(*, prepared=None, with_work: bool = True, **changes):
+    work = (queued_work(prepared.model_dump(mode="json"), WorkerPolicy(), now_utc())
+            if prepared and with_work else None)
+    return thread_record(
+        thread_id="thread", owner_id=SCOPE.owner_id, task="annotation", branch="main",
+        documents=(prepared.document,) if prepared else (_document("original"),),
+        work=work, **changes,
+    )
+
+
+def _item(thread_id: str, item_id: str, sequence: int, kind: str, body: dict):
+    return stored_item(ThreadRepository.item_document(
+        thread_id, item_id, sequence, kind, body, AT,
+    ))
+
+
 @pytest.mark.asyncio
 async def test_new_run_rejects_prepared_document_outside_exact_thread():
-    thread = {
-        "_id": "thread",
-        "task": "annotation",
-        "documents": [_document("original").model_dump(mode="json")],
-        "status": "failed",
-        "revision": 3,
-    }
+    thread = _thread(status="failed", revision=3)
     repository = SimpleNamespace(get=AsyncMock(return_value=thread))
     service = ThreadService(repository, object(), policy=WorkerPolicy())
     with pytest.raises(ThreadConflict, match="prepared input does not match"):
@@ -57,17 +75,12 @@ async def test_new_run_freezes_context_and_selected_examples_into_attempt():
             "example_selection_reason": None,
         }
     )
-    thread = {
-        "_id": "thread",
-        "task": "annotation",
-        "documents": [source.document.model_dump(mode="json")],
-        "status": "failed",
-        "revision": 3,
-    }
+    thread = _thread(prepared=source, with_work=False, status="failed", revision=3)
     repository = SimpleNamespace(
         get=AsyncMock(side_effect=[thread, thread]),
         items_for=AsyncMock(
-            return_value=[{"type": "user_message", "item_id": "thread:initial"}]
+            return_value=[_item("thread", "thread:initial", 1, "user_message",
+                                {"text": "Fixture instruction."})]
         ),
     )
     service = ThreadService(repository, object(), policy=WorkerPolicy())
@@ -81,23 +94,37 @@ async def test_new_run_freezes_context_and_selected_examples_into_attempt():
 
 @pytest.mark.asyncio
 async def test_copy_keeps_invalid_draft_in_needs_input(monkeypatch):
-    source = {
-        "current_draft": {"item_id": "draft-1"},
-        "work": {"prepared": {}},
-        "status": "failed",
+    prepared = prepared_annotation()
+    source = _thread(
+        prepared=prepared, status="needs_input", revision=3,
+        current_draft={"item_id": "draft-1", "revision": 1},
+        current_attempt_id="attempt-1",
+    )
+    copied = thread_record(
+        thread_id="copy", owner_id=SCOPE.owner_id, task="annotation", branch="other",
+        documents=(prepared.document,), status="queued", revision=2,
+        current_attempt_id="attempt-2",
+        work=queued_work(prepared.model_dump(mode="json"), WorkerPolicy(), now_utc(), ready=False),
+    )
+    original_content = {
+        "draft": {"header": [], "subentries": []},
+        "report": {"valid": False, "issues": []},
+        "section_spans": [[0, 4]],
     }
-    copied = {"current_draft": None, "current_attempt_id": "attempt-2", "revision": 2}
-    original = {"body": {"content": {"draft": {}, "report": {"valid": False}}}}
+    original = _item("thread", "draft-1", 2, "draft", Draft(
+        attempt_id="attempt-1", revision=1, content=original_content,
+    ).model_dump(mode="json"))
     repository = SimpleNamespace(
-        get=AsyncMock(side_effect=[source, {"status": "needs_input"}]),
-        items=SimpleNamespace(find_one=AsyncMock(return_value=original)),
+        get=AsyncMock(),
+        item_for=AsyncMock(return_value=original),
         add_draft=AsyncMock(),
     )
     service = ThreadService(repository, object(), policy=WorkerPolicy())
     monkeypatch.setattr(
-        "src.datamodel_workflow.threads.service.prepared_run",
+        "datamodel_workflow.threads.service.prepared_run",
         lambda _: prepared_annotation(),
     )
+    repository.get.side_effect = [source, copied]
     service.start = AsyncMock(return_value=copied)
     await service.copy("thread", SCOPE, new_thread_id="copy", branch="other")
     assert repository.add_draft.await_args.kwargs["review_status"] == "needs_input"
@@ -107,20 +134,29 @@ async def test_copy_keeps_invalid_draft_in_needs_input(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_service_edit_derives_review_state_from_pinned_source(monkeypatch):
-    thread = {
-        "status": "needs_review",
-        "current_draft": {"revision": 1},
-        "current_attempt_id": "attempt-1",
-        "work": {"prepared": {}},
+    prepared = prepared_annotation()
+    parent_content = {
+        "draft": {"header": [{"type": "Person", "value": "Test"}], "subentries": []},
+        "report": {"valid": True, "issues": []},
+        "section_spans": [[0, 4]],
     }
+    thread = _thread(
+        prepared=prepared, status="needs_review", revision=2,
+        current_draft={"item_id": "draft-1", "revision": 1},
+        current_attempt_id="attempt-1",
+    )
+    parent = _item("thread", "draft-1", 2, "draft", Draft(
+        attempt_id="attempt-1", revision=1, content=parent_content,
+    ).model_dump(mode="json"))
     repository = SimpleNamespace(
-        get=AsyncMock(side_effect=[thread, {"status": "needs_input"}]),
+        get=AsyncMock(side_effect=[thread, thread]),
+        item_for=AsyncMock(return_value=parent),
         add_draft=AsyncMock(),
     )
     service = ThreadService(repository, object(), policy=WorkerPolicy())
     monkeypatch.setattr(
-        "src.datamodel_workflow.threads.service.prepared_run",
-        lambda _: prepared_annotation().model_copy(update={
+        "datamodel_workflow.threads.service.prepared_run",
+        lambda _: prepared.model_copy(update={
             "header": SourceSection(text="Real", start=0, end=4),
             "subentries": (),
             "allowed_labels": ("Person",),
@@ -139,3 +175,9 @@ async def test_service_edit_derives_review_state_from_pinned_source(monkeypatch)
     stored = repository.add_draft.await_args.args[2].content
     assert stored["report"]["valid"] is False
     assert stored["section_spans"] == [[0, 4]]
+    human_edit = repository.add_draft.await_args.args[2].human_annotation_edit
+    assert human_edit.parent_draft_item_id == "draft-1"
+    assert human_edit.parent_draft_revision == 1
+    assert human_edit.parent_output_sha256 == json_sha256(parent_content)
+    assert human_edit.editor_id == SCOPE.owner_id
+    assert human_edit.evidence_documents == (prepared.document,)

@@ -19,7 +19,10 @@ from ..corpus.models import CorpusReadAccessDenied, SourceConflict, SourceRevisi
 from ..corpus.revision_encoding import history_cursor
 from ..corpus.service import CorpusService
 from ..corpus.visibility import CorpusUnavailable
+from ..errors import ResourceNotFound
 from ..text_references import DocumentRef
+from .error_contracts import domain_errors
+from .provenance import create_source_provenance_router
 
 
 class SourceEdit(BaseModel):
@@ -38,6 +41,9 @@ class SourceEdit(BaseModel):
 
 class SourceSave(SourceEdit):
     operation_id: str = Field(min_length=1, max_length=200)
+
+
+DocumentId = Annotated[str, Query(min_length=1, max_length=200)]
 
 
 class SourceView(BaseModel):
@@ -92,20 +98,17 @@ class DerivativeSummaryView(BaseModel):
 
 @contextmanager
 def source_errors() -> Iterator[None]:
-    try:
-        yield
-    except SourceConflict as error:
-        raise HTTPException(409, detail=jsonable_encoder({
-            "message": str(error), "current": error.current, "candidate": error.candidate,
-        })) from error
-    except LookupError as error:
-        raise HTTPException(404, detail=str(error)) from error
-    except ValueError as error:
-        raise HTTPException(422, detail=str(error)) from error
-    except CorpusUnavailable as error:
-        raise HTTPException(503, detail=str(error)) from error
-    except (PyMongoError, TimeoutError) as error:
-        raise HTTPException(503, detail="Source temporarily unavailable; retry the same operation") from error
+    with domain_errors():
+        try:
+            yield
+        except SourceConflict as error:
+            raise HTTPException(409, detail=jsonable_encoder({
+                "code": "source_conflict", "message": "The source changed; refresh and retry.",
+                "current": error.current, "candidate": error.candidate,
+            })) from None
+        except (CorpusUnavailable, PyMongoError, TimeoutError):
+            raise HTTPException(503, detail={"code": "source_unavailable",
+                "message": "Source temporarily unavailable; retry the same operation."}) from None
 
 
 def create_corpus_router(
@@ -120,8 +123,9 @@ def create_corpus_router(
             return policy
         try:
             return policy_reader()
-        except CorpusReadAccessDenied as error:
-            raise HTTPException(403, str(error)) from error
+        except CorpusReadAccessDenied:
+            raise HTTPException(403, detail={"code": "corpus_read_denied",
+                                            "message": "Corpus read access denied."}) from None
 
     def reader(user: Annotated[dict[str, Any], Depends(get_current_user)]) -> dict[str, Any]:
         if not user.get("_id"):
@@ -141,7 +145,6 @@ def create_corpus_router(
 
     Reader = Annotated[dict[str, Any], Depends(reader)]
     Editor = Annotated[dict[str, Any], Depends(editor)]
-    DocumentId = Annotated[str, Query(min_length=1, max_length=200)]
 
     async def view(
         service: CorpusService, document_id: str, revision: str | None,
@@ -239,13 +242,13 @@ def create_corpus_router(
             document_id = service.lookup_document_id(document_id)
             try:
                 current = (await service.current(document_id)).document
-            except LookupError:
+            except ResourceNotFound:
                 current = None
             items, next_before = await service.repository.derivatives.list(
                 service.scope, document_id, limit=limit, before=before,
             )
             if current is None and not items and before is None:
-                raise LookupError("source document not found")
+                raise ResourceNotFound("source document not found")
             return {"items": [DerivativeSummaryView(
                 derivative=item, current_source=current == item.source,
             ).model_dump() for item in items], "next_before": next_before}
@@ -263,10 +266,10 @@ def create_corpus_router(
                 service.scope, document_id, name, revision,
             )
             if item is None:
-                raise LookupError("derivative not found")
+                raise ResourceNotFound("derivative not found")
             try:
                 current = (await service.current(document_id)).document
-            except LookupError:
+            except ResourceNotFound:
                 current = None
             return DerivativeView(derivative=item,
                                   current_source=current == item.source)
@@ -276,4 +279,5 @@ def create_corpus_router(
         service_factory=service_factory, config=imports or CorpusImportConfig(),
         reader=reader, editor=editor, can_edit=can_edit,
     ))
+    router.include_router(create_source_provenance_router(service_factory=service_factory, reader=reader, view=view))
     return router

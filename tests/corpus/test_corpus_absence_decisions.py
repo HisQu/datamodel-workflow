@@ -6,7 +6,7 @@ import asyncio
 
 import pytest
 
-from src.datamodel_workflow.corpus.models import SourceConflict
+from datamodel_workflow.corpus.models import SourceConflict
 from tests.support.corpus import corpus_client
 from tests.support.corpus_imports import installed_scan_fixture
 

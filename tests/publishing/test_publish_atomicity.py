@@ -6,6 +6,8 @@ from dataclasses import replace
 
 import pytest
 
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+
 from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
 from datamodel_workflow.publishing import (
     PublicationCandidate,
@@ -81,8 +83,9 @@ def test_publication_gate_requires_only_applicable_current_sample_checks(
     assert check_candidate(value).report.cqs == report.cqs
     monkeypatch.setattr(publishing, "run_check", lambda _: replace(
         report, cqs=(CQResult("current", passed, skipped), *report.cqs[1:])))
-    with pytest.raises(ValueError, match="explicit review"):
+    with pytest.raises(InvalidRequest) as failure:
         check_candidate(value)
+    assert failure.value.code == "invalid_request"
 
 
 
@@ -120,15 +123,17 @@ async def test_moved_branch_and_existing_tag_reject_before_mutation() -> None:
     git = FakeGit()
     operations = FakeOperations()
     git.current = "d" * 40
-    with pytest.raises(ValueError, match="branch moved"):
+    with pytest.raises(InvalidRequest) as failure:
         await publish(value, evidence.acknowledgement_sha256, operation_id="one", tag="main_v1.0.0",
                       version="1.0.0", git=git, operations=operations)
+    assert failure.value.code == "invalid_request"
     assert git.commits == git.advances == 0
     git.current = value.expected_head
     git.tags["main_v1.0.0"] = "e" * 40
-    with pytest.raises(ValueError, match="version tag"):
+    with pytest.raises(InvalidRequest) as failure:
         await publish(value, evidence.acknowledgement_sha256, operation_id="one", tag="main_v1.0.0",
                       version="1.0.0", git=git, operations=operations)
+    assert failure.value.code == "invalid_request"
     assert git.commits == git.advances == 0
 
 
@@ -183,11 +188,13 @@ def test_review_and_import_hashes_bind_exact_candidate() -> None:
     evidence = check_candidate(value)
     assert check_candidate(replace(value, expected_head="d" * 40)).acknowledgement_sha256 != evidence.acknowledgement_sha256
     tampered = {**value.source_files, "shapes.ttl": b"different"}
-    with pytest.raises(ValueError, match="imported module changed"):
+    with pytest.raises(IntegrityViolation) as failure:
         check_candidate(replace(value, source_files=tampered))
+    assert failure.value.code == "integrity_violation"
     changed = {**value.source_files, "module.ttl": b"different"}
-    with pytest.raises(ValueError, match="checked source differs"):
+    with pytest.raises(IntegrityViolation) as failure:
         check_candidate(replace(value, source_files=changed))
+    assert failure.value.code == "integrity_violation"
 
 
 def test_candidate_checker_keeps_imported_manifest_bytes_immutable() -> None:
@@ -272,8 +279,9 @@ def test_linked_ontology_is_frozen_dependency_not_git_source(
     with pytest.raises(ValueError, match="candidate module paths differ"):
         check_candidate(replace(linked, validation=replace(
             validation, modules=validation.modules[:-1])))
-    with pytest.raises(ValueError, match="invalid publication source path"):
+    with pytest.raises(InvalidRequest) as failure:
         check_candidate(replace(linked, source_files={**linked.source_files, url: content}))
+    assert failure.value.code == "invalid_request"
 
 
 def test_real_checker_accepts_exact_owned_candidate_and_preserved_imports(
@@ -286,17 +294,20 @@ def test_real_checker_accepts_exact_owned_candidate_and_preserved_imports(
     assert evidence.report.cqs[0].comparison.status == "passed"
     assert not run_check(final_check).blocking
     empty = b""
-    with pytest.raises(ValueError, match="shape_syntax"):
+    with pytest.raises(InvalidRequest) as failure:
         check_candidate(replace(proposed, validation=replace(
             proposed.validation, shapes=RdfInput("@publication/combined_shapes.ttl",
                                                 empty, digest(empty)))))
-    with pytest.raises(ValueError, match="shape_syntax"):
+    assert failure.value.code == "invalid_request"
+    with pytest.raises(InvalidRequest) as failure:
         check_candidate(replace(proposed, validation=replace(
             proposed.validation, shapes=None)))
-    with pytest.raises(ValueError, match="shape_syntax"):
+    assert failure.value.code == "invalid_request"
+    with pytest.raises(InvalidRequest) as failure:
         check_candidate(replace(proposed, validation=replace(
             proposed.validation,
             policy=replace(proposed.validation.policy, max_seconds=0.001))))
+    assert failure.value.code == "invalid_request"
 
 
 def test_publication_rejects_invalid_policy_before_applicability(
@@ -341,8 +352,31 @@ def test_current_sample_false_answer_can_release_without_changing_base_catalogue
     }
     catalogue = json.loads(proposed.source_files["own-cqs.json"])
     assert catalogue["cqs"][0]["expected"]["ask"] is True
-    with pytest.raises(ValueError, match="cq:known"):
+    with pytest.raises(InvalidRequest) as failure:
         check_candidate(replace(proposed, validation=replace(
             revised, current_sample_expectations={
                 **reviews, "known": ExpectedAnswer("current:2", ask=True),
             })))
+    assert failure.value.code == "invalid_request"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("guard", ["stale_acknowledgement", "missing_review_policy"])
+async def test_user_release_guards_reject_before_any_journal_or_git_write(guard: str) -> None:
+    value = candidate()
+    acknowledgement = check_candidate(value).acknowledgement_sha256
+    if guard == "stale_acknowledgement":
+        acknowledgement = "0" * 64
+    else:
+        value = replace(value, validation=replace(
+            value.validation, policy=replace(value.validation.policy, require_reviewed=False),
+        ))
+    git = FakeGit()
+    operations = FakeOperations()
+    with pytest.raises(InvalidRequest) as failure:
+        await publish(value, acknowledgement, operation_id="one", tag="main_v1.0.0",
+                      version="1.0.0", git=git, operations=operations)
+    assert failure.value.code == "invalid_request"
+    assert operations.row is None
+    assert git.commits == git.advances == 0
+    assert git.tags == {}

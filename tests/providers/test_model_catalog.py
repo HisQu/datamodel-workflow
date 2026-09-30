@@ -8,11 +8,11 @@ from fastapi.testclient import TestClient
 from gta.capabilities import ModelCapabilities
 from gta.completion import Credentials
 
-from src.datamodel_workflow import model_catalog
-from src.datamodel_workflow.connections.models import ConnectionUnavailable
-from src.datamodel_workflow.generation.credentials import installation_credentials
-from src.datamodel_workflow.auth import get_current_user
-from src.datamodel_workflow.routes.model_catalog import create_model_catalog_router
+from datamodel_workflow import model_catalog
+from datamodel_workflow.connections.models import ConnectionUnavailable
+from datamodel_workflow.generation.credentials import installation_credentials
+from datamodel_workflow.auth import get_current_user
+from datamodel_workflow.routes.model_catalog import create_model_catalog_router
 
 
 @pytest.fixture
@@ -181,7 +181,7 @@ def test_personal_catalogue_requires_authorized_account(monkeypatch, query):
         called.append(kwargs)
         return {"models": []}
 
-    monkeypatch.setattr("src.datamodel_workflow.routes.model_catalog.build_model_catalog", catalog)
+    monkeypatch.setattr("datamodel_workflow.routes.model_catalog.build_model_catalog", catalog)
     with TestClient(app) as client:
         denied = client.get("/api/models/catalog" + query)
         assert denied.status_code == 403
@@ -189,6 +189,24 @@ def test_personal_catalogue_requires_authorized_account(monkeypatch, query):
         installation = client.get("/api/models/catalog")
         assert installation.status_code == 200
         assert len(called) == 1
+
+
+@pytest.mark.parametrize("failure", [KeyError("private missing field"), ValueError("private SDK response")])
+def test_unexpected_catalogue_failures_are_safe_server_errors(monkeypatch, caplog, failure):
+    app = FastAPI()
+    app.include_router(create_model_catalog_router(connections=AsyncMock(), runners=AsyncMock()))
+    app.dependency_overrides[get_current_user] = lambda: {"_id": "reader"}
+
+    async def catalogue(**_kwargs):
+        raise failure
+
+    monkeypatch.setattr("datamodel_workflow.routes.model_catalog.build_model_catalog", catalogue)
+    with TestClient(app) as client:
+        response = client.get("/api/models/catalog")
+    assert response.status_code == 500
+    assert response.json()["detail"]["code"] == "internal_error"
+    assert str(failure) not in response.text + caplog.text
+    assert response.json()["detail"]["error_id"] in caplog.text
 
 
 @pytest.mark.asyncio

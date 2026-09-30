@@ -5,13 +5,13 @@ from dataclasses import replace
 
 import pytest
 
-from src.datamodel_workflow.validation.catalogue import (
+from datamodel_workflow.validation.catalogue import (
     encode_cq_catalogue,
     parse_cq_catalogue,
     pinned_cq_catalogue_issue,
 )
-from src.datamodel_workflow.validation.identity import digest
-from src.datamodel_workflow.validation.models import CompetencyQuestion, ExpectedAnswer
+from datamodel_workflow.validation.identity import digest
+from datamodel_workflow.validation.models import CompetencyQuestion, ExpectedAnswer
 
 
 def test_catalogue_round_trip_and_changed_expectation() -> None:
@@ -71,3 +71,28 @@ def test_pinned_comparison_rejects_json_type_substitution(field: str, value: obj
     content = json.dumps(payload).encode("utf-8")
     tampered = replace(source, content=content, sha256=digest(content))
     assert pinned_cq_catalogue_issue("core", tampered, (question,)) is not None
+
+
+def test_catalogue_issue_order_keeps_coverage_metadata_policy_and_samples():
+    from datamodel_workflow.rdf import RdfInput
+    from datamodel_workflow.validation.checker import _catalogue
+    from datamodel_workflow.validation.models import SectionResult, ValidationInput, ValidationPolicy
+
+    empty = RdfInput("empty.ttl", b"", digest(b""))
+    question = CompetencyQuestion("q1", "", "reviewer", "r1", "core", "document")
+    value = ValidationInput(
+        "a" * 64, (), empty, cqs=(question,), policy=ValidationPolicy(require_reviewed=True),
+        current_sample_expectations={"extra": ExpectedAnswer("")},
+    )
+    result = _catalogue(value, SectionResult("failed", "coverage", ("coverage first",)), None)
+    assert result.issues == (
+        "coverage first",
+        "q1: missing identity, origin or revision",
+        "q1: catalogue entry has no review revision",
+        "release policy needs an explicit owned-term coverage inventory",
+        "release policy needs the verified WP4 snapshot manifest",
+        "release policy needs exact pinned SHACL bytes",
+        "q1: missing reviewed current-sample outcome",
+        "extra: current-sample outcome is not applicable",
+        "extra: current-sample outcome lacks review revision",
+    )

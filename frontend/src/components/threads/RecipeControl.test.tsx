@@ -14,15 +14,15 @@ jest.mock("./WorkflowOverview", () => ({ __esModule: true, default: ({ recipe, o
     React.createElement("button", { key: stage.id, onClick: () => onSelect(stage.id) }, stage.id)));
 } }));
 
-const recipe: RecipeSet = { schema_version: 1, id: "model_default", stages: [
+const recipe: RecipeSet = { schema_version: 2, id: "model_default", stages: [
   { id: "plan", parser: "plan", validator: "plan", messages: [{ role: "user", template: "Plan {intent}" }] },
-  { id: "model", parser: "model", validator: "model", depends_on: ["plan"],
-    messages: [{ role: "user", template: "Model {stage.plan.output}" }] },
+  { id: "model", parser: "model", validator: "model", inputs: { plan: "plan" },
+    messages: [{ role: "user", template: "Model {input.plan}" }] },
 ] };
 const document: RecipeDocument = { source: { scope: "default", commit_sha: "a".repeat(40) },
   content: "unused", prompt_set: recipe, can_write: true };
 const preview: RecipePreview = { task: "datamodel", prompt_sha256: "b".repeat(64), prompt_set: recipe };
-const annotationDocument: RecipeDocument = { ...document, prompt_set: { schema_version: 1, id: "annotation_default", stages: [
+const annotationDocument: RecipeDocument = { ...document, prompt_set: { schema_version: 2, id: "annotation_default", stages: [
   { id: "annotate", parser: "annotation", validator: "annotation", messages: [
     { role: "user", template: "Use {intent} {allowed_labels} {guidelines} {document.header} {document.subentries}" },
   ] },
@@ -70,7 +70,7 @@ test("reload restores an exact saved recipe to the same run selection after serv
   const api = { get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient;
   const firstChoice = jest.fn();
   const firstPending = jest.fn();
-  const first = render(<RecipeControl {...threadScope} api={api} task="datamodel" ownerId="owner" busy={false}
+  const view = render(<RecipeControl {...threadScope} api={api} task="datamodel" ownerId="owner" busy={false}
     onChoiceChange={firstChoice} onPendingChange={firstPending} />);
   expand();
   await screen.findByText("1. plan");
@@ -78,11 +78,10 @@ test("reload restores an exact saved recipe to the same run selection after serv
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeLoad" }));
   await waitFor(() => expect(firstChoice).toHaveBeenLastCalledWith({ owner_id: "owner",
     set_id: "my_research", commit_sha: "c".repeat(40) }));
-  await act(async () => {});
   expect(getThreadRecipeSelection({ ownerId: "owner", projectId: "project-one", branch: "main",
     threadId: "thread-one", task: "datamodel" })).toMatchObject({ repository: personalSource.repository,
       path: personalSource.path, commit_sha: personalSource.commit_sha });
-  first.unmount();
+  view.unmount();
   latest = { ...personalDocument, source: { ...personalSource, commit_sha: "e".repeat(40) } };
   const restoredChoice = jest.fn();
   const restoredPending = jest.fn();
@@ -301,7 +300,6 @@ test("a failed default read is attempted once and retry is explicit", async () =
   setup({ get, post: jest.fn(), put: jest.fn() });
   expand();
   expect((await screen.findByRole("alert")).textContent).toContain("unconfigured");
-  await act(async () => {});
   expect(get).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByRole("button", { name: "threads.recipeRetryLoad" }));
   await waitFor(() => expect(get).toHaveBeenCalledTimes(2));

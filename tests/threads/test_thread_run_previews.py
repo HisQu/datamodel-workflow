@@ -5,14 +5,15 @@ from __future__ import annotations
 import json
 
 import pytest
+from datamodel_workflow.errors import InvalidRequest
 import yaml
 
-from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
-from src.datamodel_workflow.generation.modelling import prepare_modelling
-from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
-from src.datamodel_workflow.knowledge.config import KnowledgeConfig
-from src.datamodel_workflow.threads.prepared import prepared_run
-from src.datamodel_workflow.threads.run_preview import prepared_input_sha256, prepared_preview
+from datamodel_workflow.corpus.config import CorpusSearchPolicy
+from datamodel_workflow.generation.modelling import prepare_modelling
+from datamodel_workflow.generation.prompts import bundled_modelling_prompt
+from datamodel_workflow.knowledge.config import KnowledgeConfig
+from datamodel_workflow.threads.prepared import prepared_run
+from datamodel_workflow.threads.run_preview import prepared_input_sha256, prepared_preview
 from tests.support.modelling import (
     SOURCE, model_response, modelling_inputs, plan_response, source_document,
     typed_modelling_recipe,
@@ -50,8 +51,9 @@ def test_tool_enabled_preview_uses_execution_budget_estimate() -> None:
             request_token_budget=root["estimated_prompt_tokens"] + 1,
         ), prompt_yaml=text, source=SOURCE,
     )
-    with pytest.raises(ValueError, match="estimated token budget before its first call"):
+    with pytest.raises(InvalidRequest) as failure:
         prepared_preview(constrained)
+    assert failure.value.code == "invalid_request"
 
     recipe["stages"][0]["tools"] = ["corpus_search"]
     searched = prepare_modelling(
@@ -113,7 +115,7 @@ async def test_model_preview_matches_the_guarded_frozen_run_and_first_provider_c
     assert prepared_input_sha256(prepared_run(frozen)) == view["prepared_input_sha256"]
     assert frozen["inputs"]["context_choice"]["knowledge_mode"] == "full"
     assert frozen["inputs"]["context_choice"]["schema_term_mode"] == "existing_only"
-    assert frozen["inputs"]["examples"] == []
+    assert all(not group.examples for group in prepared_run(frozen).inputs.example_groups)
 
     state["fixtures"].append([completion_response("not a JSON plan")])
     await run_model_worker(service, state)
@@ -311,7 +313,7 @@ def test_typed_recipe_rejects_invalid_stage_ports_before_execution(damage):
     elif damage == "unbound":
         stages[1]["inputs"] = {}
     elif damage == "later_stage":
-        stages[0]["inputs"]["prior_model"] = "model_b"
+        stages[0].setdefault("inputs", {})["prior_model"] = "model_b"
         stages[0]["messages"][-1]["template"] += "\n{input.prior_model}"
     with pytest.raises(ValueError):
         prepare_modelling(

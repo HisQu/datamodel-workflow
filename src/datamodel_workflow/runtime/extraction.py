@@ -14,7 +14,7 @@ from ..extraction.candidate import ExtractionCandidate, prepare_candidate
 from ..extraction.draft_bundle import candidate_from_modelling
 from ..extraction.prepared import PreparedExtractionRun, prepare_extraction
 from ..generation.context import CompletionSelection
-from ..generation.prompts import selected_prompt_source
+from ..generation.prompts import prepare_prompt, selected_prompt_source
 from ..rdf import combined_rdf_input
 from ..threads.models import ModellingDraftRef, ThreadScope
 from ..threads.modelling_drafts import load_saved_modelling_draft
@@ -93,7 +93,7 @@ async def prepare_extraction_candidate(
         resolver.source.read_pinned_file,
         prompt_source.repository, prompt_source.commit_sha, prompt_source.path,
     )
-    return prepare_candidate(
+    return await asyncio.to_thread(prepare_candidate,
         prompt_source=prompt_source,
         prompt_text=prompt_file.content.decode("utf-8"), contract=contract,
     )
@@ -120,10 +120,12 @@ async def prepare_saved_modelling_candidate(
         get_snapshot_source().read_pinned_file,
         source.repository, source.commit_sha, source.path,
     )
+    prompt_text = prompt_file.content.decode("utf-8")
+    frozen_prompt = await asyncio.to_thread(prepare_prompt, prompt_text, source)
     return await asyncio.to_thread(
         run_bounded, candidate_from_modelling, (prepared, output),
-        kwargs={"prompt_source": source, "prompt_text": prompt_file.content.decode("utf-8"),
-                "policy": config.policy, "model_draft": draft},
+        kwargs={"prompt_source": source, "prompt_text": prompt_text,
+                "policy": config.policy, "model_draft": draft, "frozen_prompt": frozen_prompt},
         seconds=config.policy.max_seconds, label="saved draft extraction candidate",
     )
 

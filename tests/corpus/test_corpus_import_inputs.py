@@ -9,7 +9,7 @@ import sys
 import pytest
 from pydantic import ValidationError
 
-from src.datamodel_workflow.corpus.imports.inputs import (
+from datamodel_workflow.corpus.imports.inputs import (
     ImportInputError,
     ImportLimits,
     ImportRecipe,
@@ -154,7 +154,7 @@ def test_importing_csv_parser_does_not_change_process_field_limit():
     result = subprocess.run(
         [sys.executable, "-c", (
             "import csv; before = csv.field_size_limit(); "
-            "import src.datamodel_workflow.corpus.imports.inputs; "
+            "import datamodel_workflow.corpus.imports.inputs; "
             "assert csv.field_size_limit() == before"
         )], capture_output=True, text=True, check=False,
     )

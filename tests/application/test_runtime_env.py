@@ -2,7 +2,7 @@ from pathlib import Path
 import os
 import sys
 
-import src.datamodel_workflow.env as runtime_env
+import datamodel_workflow.env as runtime_env
 
 
 def test_load_runtime_env_preserves_shared_then_private_file_precedence(monkeypatch):

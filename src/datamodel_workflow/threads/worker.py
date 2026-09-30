@@ -21,9 +21,11 @@ from ..corpus.models import CorpusReadAccessDenied
 from ..runners.dispatch import RemoteOutcomeUnknown, RunnerNotReady
 from .acceptance import AcceptanceConflict, AcceptanceService
 from .config import WorkerPolicy
+from .models import ThreadScope
 from .queue import ThreadQueue, scope_of
 from ..runtime.work_scheduler import WorkScheduler, WorkSource
 from .repository import MongoDocument
+from .records import ThreadRecord
 
 logger = logging.getLogger(__name__)
 
@@ -105,26 +107,29 @@ class ThreadWorker:
                 return
             for operation in operations:
                 try:
-                    await self.acceptance.recover(operation["_id"], scope_of(operation))
+                    await self.acceptance.recover(operation["_id"], ThreadScope(project_id=operation["project_id"], owner_id=operation["owner_id"]))
                 except AcceptanceConflict:
                     continue
             after = operations[-1]["_id"]
 
-    async def _execute(self, claimed: MongoDocument) -> None:
+    async def _execution_context(
+        self, claimed: ThreadRecord,
+    ) -> tuple[ExecutionContext, float] | None:
+        """Restore verified progress and freeze the active-time checkpoint callback."""
         try:
             resume = (await self.queue.checkpoints(
-                claimed["_id"], scope_of(claimed), claimed["current_attempt_id"],
-            ) if (claimed["work"]["prepared"].get("kind") == "datamodel"
-                  and claimed["work"].get("checkpoint_head")) else ())
+                claimed.thread_id, scope_of(claimed), claimed.require_attempt_id(),
+            ) if (claimed.require_work().prepared.get("kind") == "datamodel"
+                  and claimed.require_work().checkpoint_head) else ())
         except Exception as error:  # noqa: BLE001 - corrupt progress must never trigger paid replay
             logger.warning("Checkpoint recovery failed: %s", type(error).__name__)
             await self.queue.fail(claimed, "checkpoint_invalid")
-            return
-        active_before = float(claimed["work"].get("active_seconds_used", 0))
+            return None
+        active_before = claimed.require_work().active_seconds_used
         remaining = self.policy.run_timeout_seconds - active_before
         if remaining <= 0:
             await self.queue.fail(claimed, "generation_timeout")
-            return
+            return None
         started = monotonic()
 
         async def checkpoint(leaf: ModellingCheckpoint, pause_after: bool) -> None:
@@ -134,15 +139,35 @@ class ThreadWorker:
             ):
                 raise RuntimeError("worker claim changed before checkpoint persistence")
 
+        return ExecutionContext(
+            owner_id=claimed.owner_id, thread_id=claimed.thread_id,
+            attempt_id=claimed.require_attempt_id(),
+            claim_token=claimed.require_claim_token(),
+            resume=resume, on_checkpoint=checkpoint,
+        ), remaining
+
+    async def _cancelled_execution(
+        self, claimed: ThreadRecord, cancelled_by_owner: asyncio.Event,
+        monitor_failed: asyncio.Event, error: asyncio.CancelledError,
+    ) -> None:
+        if cancelled_by_owner.is_set():
+            return
+        if monitor_failed.is_set():
+            await self.queue.fail(claimed, "claim_monitor_failed")
+            return
+        # Cancellation/termination must never make a provider call replay automatically.
+        await self.queue.fail(claimed, "worker_interrupted")
+        raise error
+
+    async def _execute(self, claimed: ThreadRecord) -> None:
+        prepared_context = await self._execution_context(claimed)
+        if prepared_context is None:
+            return
+        context, remaining = prepared_context
         cancelled_by_owner = asyncio.Event()
         monitor_failed = asyncio.Event()
         execution = asyncio.ensure_future(self.execute(
-            claimed["work"]["prepared"], ExecutionContext(
-                owner_id=claimed["owner_id"], thread_id=claimed["_id"],
-                attempt_id=claimed["current_attempt_id"],
-                claim_token=claimed["work"]["token"],
-                resume=resume, on_checkpoint=checkpoint,
-            ),
+            claimed.require_work().prepared, context,
         ))
         monitor = asyncio.create_task(
             self._watch_claim(claimed, execution, cancelled_by_owner, monitor_failed)
@@ -153,7 +178,7 @@ class ThreadWorker:
                 remaining,
             )
         except RateLimitedError as error:
-            if claimed["work"]["prepared"].get("kind") in {"datamodel", "extraction"}:
+            if claimed.require_work().prepared.get("kind") in {"datamodel", "extraction"}:
                 # Earlier stages may have spent tokens; replaying the whole run would bill twice.
                 await self.queue.fail(claimed, "rate_limited_model_run")
             else:
@@ -172,15 +197,8 @@ class ThreadWorker:
             await self.queue.fail(claimed, "remote_outcome_unknown")
         except ConnectionKeyUnavailable:
             await self.queue.fail(claimed, "connection_key_unavailable")
-        except asyncio.CancelledError:
-            if cancelled_by_owner.is_set():
-                return
-            if monitor_failed.is_set():
-                await self.queue.fail(claimed, "claim_monitor_failed")
-                return
-            # Cancellation/termination must never make a provider call replay automatically.
-            await self.queue.fail(claimed, "worker_interrupted")
-            raise
+        except asyncio.CancelledError as error:
+            await self._cancelled_execution(claimed, cancelled_by_owner, monitor_failed, error)
         except TimeoutError:
             await self.queue.fail(claimed, "generation_timeout")
         except Exception as error:  # noqa: BLE001 - contain provider failure at durable queue boundary
@@ -197,7 +215,7 @@ class ThreadWorker:
 
     async def _watch_claim(
         self,
-        claimed: MongoDocument,
+        claimed: ThreadRecord,
         execution: asyncio.Future[tuple[MongoDocument, bool] | PausedRun],
         cancelled_by_owner: asyncio.Event,
         monitor_failed: asyncio.Event,
@@ -206,20 +224,21 @@ class ThreadWorker:
         while not execution.done():
             await asyncio.sleep(self.policy.poll_seconds)
             try:
-                current = await self.queue.repository.get(claimed["_id"], scope_of(claimed))
+                current = await self.queue.repository.get(claimed.thread_id, scope_of(claimed))
             except Exception as error:  # noqa: BLE001 - lost claim verification must stop provider work
                 logger.warning("Claim monitor failed: %s", type(error).__name__)
                 monitor_failed.set()
                 execution.cancel()
                 return
-            if (current["status"] != "running"
-                    or current.get("current_attempt_id") != claimed["current_attempt_id"]
-                    or current.get("work", {}).get("token") != claimed["work"]["token"]):
-                if (current.get("status") == "needs_review"
-                        and (current.get("pending_stage_review") or {}).get("attempt_id")
-                        == claimed["current_attempt_id"]
-                        and current.get("work", {}).get("paused_claim_token")
-                        == claimed["work"]["token"]):
+            if (current.status != "running"
+                    or current.current_attempt_id != claimed.current_attempt_id
+                    or (current.work.token if current.work else None) != claimed.require_work().token):
+                if (current.status == "needs_review"
+                        and current.pending_stage_review is not None
+                        and current.pending_stage_review.attempt_id
+                        == claimed.current_attempt_id
+                        and (current.work.paused_claim_token if current.work else None)
+                        == claimed.require_work().token):
                     return
                 cancelled_by_owner.set()
                 execution.cancel()
@@ -231,7 +250,7 @@ class ThreadWorker:
         )
         if claimed is None:
             return None
-        self._interactive = self._interactive + 1 if claimed["lane"] == "interactive" else 0
+        self._interactive = self._interactive + 1 if claimed.lane == "interactive" else 0
         return self._execute(claimed)
 
     def source(self) -> WorkSource:

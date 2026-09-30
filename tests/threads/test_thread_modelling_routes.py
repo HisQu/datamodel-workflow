@@ -8,20 +8,22 @@ import pytest
 import yaml
 
 from MongoDBAPI import database_connector
-from src.datamodel_workflow.application_settings import ApplicationSettings
-from src.datamodel_workflow.corpus.models import CorpusScope
-from src.datamodel_workflow.corpus.repository import CorpusRepository
-from src.datamodel_workflow.generation.context import AnnotationDraft, AnnotationEntity, ValidationReport
-from src.datamodel_workflow.generation.stages.modelling import SourceDocument
-from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
-from src.datamodel_workflow.runtime import modelling as modelling_runtime
-from src.datamodel_workflow.generation.prompts import PersonalPromptChoice
-from src.datamodel_workflow.connections.models import ConnectionUnavailable
-from src.datamodel_workflow.threads.worker import ThreadWorker
-from src.datamodel_workflow.threads.models import (
+from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.corpus.models import CorpusScope
+from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.generation.context import AnnotationDraft, AnnotationEntity, ValidationReport
+from datamodel_workflow.generation.stages.modelling import SourceDocument
+from datamodel_workflow.projects.context import DatamodelSnapshotRef
+from datamodel_workflow.runtime import modelling as modelling_runtime
+from datamodel_workflow.generation.prompts import PersonalPromptChoice
+from datamodel_workflow.connections.models import ConnectionUnavailable
+from datamodel_workflow.threads.worker import ThreadWorker
+from datamodel_workflow.threads.queue import ThreadQueue
+from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.models import (
     AcceptCommand, ArtifactRevision, Attempt, Draft, ThreadCreate, ThreadScope,
 )
-from src.datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.text_references import document_reference, segment_reference
 from tests.support.modelling import (
     model_response, modelling_inputs, plan_response, source_document,
     typed_modelling_recipe,
@@ -94,7 +96,8 @@ async def test_selected_accepted_annotation_is_public_but_run_rechecks_slot_and_
             initial_message=f"PRIVATE_PRODUCER_INTENT_{revision}",
         ))
         current = await service.repository.get(producer_id, owner)
-        await service.repository.add_attempt(
+        queue = ThreadQueue(service.repository)
+        await queue.enqueue(
             producer_id, owner, Attempt(
                 attempt_id=f"{producer_id}:attempt",
                 intent_item_ids=(f"{producer_id}:initial",), documents=(document,),
@@ -103,11 +106,10 @@ async def test_selected_accepted_annotation_is_public_but_run_rechecks_slot_and_
                 ),
                 prompt=ArtifactRevision(artifact_id="prompt", revision="v1"),
                 connection_id="test", model_id="test",
-            ), current["revision"],
+            ), {"kind": "annotation"}, current.revision, policy=WorkerPolicy(),
         )
-        current = await service.repository.get(producer_id, owner)
-        await service.repository.transition(producer_id, owner, "running", current["revision"])
-        current = await service.repository.get(producer_id, owner)
+        current = await queue.claim()
+        assert current is not None and current.thread_id == producer_id
         draft = AnnotationDraft(header=(AnnotationEntity(
             type="Person", value="Alice", start=0, end=5,
         ),), subentries=())
@@ -117,11 +119,8 @@ async def test_selected_accepted_annotation_is_public_but_run_rechecks_slot_and_
                 content={"draft": draft.model_dump(mode="json"),
                          "report": ValidationReport(valid=True).model_dump(mode="json"),
                          "section_spans": [[0, len("Alice petitioned.")]]},
-            ), current["revision"], item_id=f"{producer_id}:draft",
-        )
-        current = await service.repository.get(producer_id, owner)
-        await service.repository.transition(
-            producer_id, owner, "needs_review", current["revision"],
+            ), current.revision, item_id=f"{producer_id}:draft",
+            completion_token=current.require_claim_token(), completion_status="needs_review",
         )
         await service.accept(AcceptCommand(
             project_id="rg", owner_id="alice", thread_id=producer_id,

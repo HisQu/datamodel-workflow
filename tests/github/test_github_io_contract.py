@@ -1,7 +1,7 @@
 import pytest
 from types import SimpleNamespace
 
-import src.datamodel_workflow.github_io as github_io
+import datamodel_workflow.github_io as github_io
 
 
 @pytest.fixture(autouse=True)

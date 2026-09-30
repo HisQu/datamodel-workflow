@@ -14,11 +14,15 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from ..auth import get_authorized_user
 from ..corpus.config import CorpusPolicy
 from ..corpus.models import CorpusReadAccessDenied
+from ..errors import InvalidRequest, ResourceNotFound
 from ..generation.context import AnnotationDraft, CompletionSelection, WorkflowContextChoice
 from ..generation.prompts import PersonalPromptChoice
 from ..text_references import ReferenceId
 from ..threads.models import ModellingDraftRef, ThreadScope
-from ..threads.repository import MongoDocument, ThreadConflict
+from ..threads.acceptance.service import AcceptedRevisionConflict
+from ..threads.repository import ThreadConflict, ThreadRevisionConflict
+from .error_contracts import invalid_request, server_failure as _server_failure
+from .thread_responses import public_thread as public_thread
 
 
 def thread_scope_dependency(
@@ -142,42 +146,32 @@ class CopyDraft(RequestModel):
 def thread_errors() -> Iterator[None]:
     try:
         yield
+    except AcceptedRevisionConflict as error:
+        raise HTTPException(409, detail={
+            "code": "accepted_revision_conflict",
+            "message": "Accepted example changed; refresh its revision and retry.",
+            "current": {"kind": "accepted_slot", **error.state.model_dump(mode="json")},
+        }) from None
     except ThreadConflict as error:
+        try:
+            current = jsonable_encoder(public_thread(error.current))
+        except Exception as projection_error:
+            raise _server_failure(projection_error) from None
         raise HTTPException(
             409,
             detail={
-                "message": str(error),
-                "current": jsonable_encoder(public_thread(error.current)),
+                "code": "stale_revision" if isinstance(error, ThreadRevisionConflict) else "state_conflict",
+                "message": "Thread state changed; refresh and retry.",
+                "current": current,
             },
-        ) from error
-    except LookupError as error:
-        raise HTTPException(404, detail=str(error)) from error
-    except CorpusReadAccessDenied as error:
-        raise HTTPException(403, detail="Corpus read access denied") from error
-    except ValueError as error:
-        raise HTTPException(422, detail=str(error)) from error
-
-
-def public_thread(thread: MongoDocument | None) -> MongoDocument | None:
-    if thread is None:
-        return None
-    hidden = {"pending_item", "work", "pending_stage_review", "accept_operation_id", "next_sequence",
-              "initial_document_ids", "continuation_pending"}
-    result = {key: value for key, value in thread.items() if key not in hidden}
-    gate = thread.get("pending_stage_review")
-    result["pending_stage_review"] = (
-        {key: gate[key] for key in (
-            "attempt_id", "stage_id", "checkpoint_item_id", "checkpoint_sha256",
-        )} if gate else None
-    )
-    result["continuation_incomplete"] = thread.get("continuation_pending") is not None
-    work = thread.get("work", {})
-    result.update(
-        {
-            "retry_at": work.get("not_before")
-            if thread.get("status") == "queued"
-            else None,
-            "last_error": work.get("last_error"),
-        }
-    )
-    return result
+        ) from None
+    except ResourceNotFound:
+        raise HTTPException(404, detail={"code": "not_found", "message": "Requested resource was not found."}) from None
+    except CorpusReadAccessDenied:
+        raise HTTPException(403, detail={"code": "corpus_read_denied", "message": "Corpus read access denied."}) from None
+    except InvalidRequest as error:
+        raise invalid_request(error) from None
+    except HTTPException:
+        raise
+    except Exception as error:
+        raise _server_failure(error) from None

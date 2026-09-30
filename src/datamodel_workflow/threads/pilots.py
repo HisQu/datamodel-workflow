@@ -2,15 +2,53 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
+
 from datetime import UTC, datetime
-from typing import Any, cast
+from typing import Any, Literal, cast
 
 from pymongo.errors import DuplicateKeyError
+from pydantic import BaseModel, ConfigDict
 
 from ..extraction.prepared import extraction_input_sha256
 from ..text_references import DocumentRef
-from .models import ModellingDraftRef, ThreadScope
+from .models import ModellingDraftRef, Status, ThreadScope
+from .context_items import context_audit_item
 from .repository import MongoDocument, ThreadConflict, ThreadRepository
+
+
+class PilotAttemptFact(BaseModel):
+    """The scoped join's small fields, without the candidate or attempt payload."""
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+    storage_id: str
+    thread_id: str
+    attempt_id: str
+    thread_status: Status
+    current_attempt_id: str | None
+
+
+class PilotReviewFact(BaseModel):
+    """The decision projection has no prepared payload or release authority."""
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+    item_id: str
+    decision: Literal["reviewed", "changes_requested"]
+
+
+def _pilot_review_fact(row: MongoDocument) -> PilotReviewFact:
+    with stored_data_errors():
+        item = context_audit_item(row)
+        if item.type != "extraction_review":
+            raise IntegrityViolation("pilot review projection has the wrong audit kind")
+        return PilotReviewFact(item_id=item.item_id, decision=item.body["decision"])
+
+
+def _pilot_attempt_fact(row: MongoDocument) -> PilotAttemptFact:
+    thread = row["thread"][0]
+    return PilotAttemptFact.model_validate({
+        "storage_id": row["_id"], "thread_id": row["thread_id"],
+        "attempt_id": row["item_id"], "thread_status": thread["status"],
+        "current_attempt_id": thread.get("current_attempt_id"),
+    })
 
 
 class ExtractionPilots:
@@ -48,14 +86,14 @@ class ExtractionPilots:
         if existing is not None:
             return existing
         thread = await self.repository.get(thread_id, scope)
-        if thread["task"] != "extraction" or thread["revision"] != expected_revision:
+        if thread.task != "extraction" or thread.revision != expected_revision:
             raise ThreadConflict("pilot needs the observed extraction thread revision", thread)
-        documents = thread["documents"]
+        documents = [document.model_dump(mode="json") for document in thread.documents]
         if not documents:
-            raise ValueError("pilot needs linked sources")
+            raise InvalidRequest("pilot needs linked sources")
         plan = {
             "_id": pilot_id, "thread_id": thread_id, "project_id": scope.project_id,
-            "owner_id": scope.owner_id, "branch": thread["branch"],
+            "owner_id": scope.owner_id, "branch": thread.branch,
             "candidate_sha256": candidate_sha256, "documents": documents,
             "expected_revision": expected_revision,
             "model_draft": model_draft.model_dump(mode="json") if model_draft else None,
@@ -81,7 +119,7 @@ class ExtractionPilots:
         limit: int,
     ) -> MongoDocument:
         if limit < 1:
-            raise ValueError("pilot page limit must be positive")
+            raise InvalidRequest("pilot page limit must be positive")
         await self.repository.get(thread_id, scope)
         query: MongoDocument = {
             "thread_id": thread_id, "project_id": scope.project_id,
@@ -90,7 +128,7 @@ class ExtractionPilots:
         if after is not None:
             anchor = await self.plans.find_one({**query, "_id": after})
             if anchor is None:
-                raise LookupError("pilot cursor not found in owner/project/thread scope")
+                raise ResourceNotFound("pilot cursor not found in owner/project/thread scope")
             query["$or"] = [
                 {"created_at": {"$lt": anchor["created_at"]}},
                 {"created_at": anchor["created_at"], "_id": {"$lt": after}},
@@ -113,9 +151,10 @@ class ExtractionPilots:
             "project_id": scope.project_id, "owner_id": scope.owner_id,
         })
         if plan is None:
-            raise LookupError("pilot not found in owner/project/thread scope")
-        members = [await self._member(plan, DocumentRef.model_validate(value))
-                   for value in plan["documents"]]
+            raise ResourceNotFound("pilot not found in owner/project/thread scope")
+        with stored_data_errors():
+            members = [await self._member(plan, DocumentRef.model_validate(value))
+                       for value in plan["documents"]]
         counts: dict[str, int] = {}
         for member in members:
             status = str(member["status"])
@@ -156,35 +195,37 @@ class ExtractionPilots:
         attempts = await cursor.to_list(1)
         if not attempts:
             return {"source": source, "status": "missing"}
-        attempt = attempts[0]
-        thread = attempt["thread"][0]
+        attempt = _pilot_attempt_fact(attempts[0])
         frozen = await self.repository.items.find_one(
-            {"_id": attempt["_id"]}, projection={"body.prepared.candidate": 0},
+            {"_id": attempt.storage_id, "thread_id": attempt.thread_id,
+             "item_id": attempt.attempt_id, "type": "attempt"},
+            projection={"body.prepared.candidate": 0},
         )
         if frozen is None:
-            raise ValueError("pilot attempt disappeared during projection")
+            raise IntegrityViolation("pilot attempt disappeared during projection")
         input_sha256 = extraction_input_sha256(
-            frozen["body"]["prepared"], plan["candidate_sha256"],
+            context_audit_item(frozen).body["prepared"], plan["candidate_sha256"],
         )
         fact: MongoDocument = {
-            "source": source, "thread_id": attempt["thread_id"],
-            "attempt_id": attempt["item_id"],
+            "source": source, "thread_id": attempt.thread_id,
+            "attempt_id": attempt.attempt_id,
         }
         draft = await self.repository.items.find_one({
-            "thread_id": attempt["thread_id"], "type": "draft",
-            "body.attempt_id": attempt["item_id"],
-        }, projection={"item_id": 1, "body.revision": 1,
+            "thread_id": attempt.thread_id, "type": "draft",
+            "body.attempt_id": attempt.attempt_id,
+        }, projection={"item_id": 1, "sequence": 1, "type": 1, "body.revision": 1,
                        "body.content.kind": 1, "body.content.candidate_sha256": 1,
                        "body.content.run_input_sha256": 1,
                        "body.content.report.valid": 1,
                        "body.content.unassessed_cqs": 1}, sort=[("sequence", -1)])
         if draft is None:
-            fact["status"] = (thread["status"] if thread.get("current_attempt_id") == attempt["item_id"]
+            fact["status"] = (attempt.thread_status if attempt.current_attempt_id == attempt.attempt_id
                               else "no_draft")
             return fact
-        content = draft["body"].get("content", {})
+        draft_fact = context_audit_item(draft)
+        content = draft_fact.body.get("content", {})
         fact.update({
-            "draft_item_id": draft["item_id"], "draft_revision": draft["body"]["revision"],
+            "draft_item_id": draft_fact.item_id, "draft_revision": draft_fact.body["revision"],
             "unassessed_cqs": content.get("unassessed_cqs", []),
             "technical_valid": content.get("report", {}).get("valid") is True,
         })
@@ -194,17 +235,17 @@ class ExtractionPilots:
             fact["status"] = "identity_mismatch"
             return fact
         review = await self.repository.items.find_one({
-            "thread_id": attempt["thread_id"], "type": "extraction_review",
-            "body.draft_item_id": draft["item_id"],
-            "body.draft_revision": draft["body"]["revision"],
+            "thread_id": attempt.thread_id, "type": "extraction_review",
+            "body.draft_item_id": draft_fact.item_id,
+            "body.draft_revision": draft_fact.body["revision"],
             "body.candidate_sha256": content["candidate_sha256"],
             "body.run_input_sha256": content.get("run_input_sha256"),
             "body.authority": "draft", "body.release_authorized": False,
-        }, projection={"item_id": 1, "body.decision": 1})
+        }, projection={"item_id": 1, "sequence": 1, "type": 1, "body.decision": 1})
         if review is None:
             fact["status"] = "technical_failed" if not fact["technical_valid"] else "needs_review"
         else:
-            fact["review_item_id"] = review["item_id"]
-            fact["status"] = ("reviewed" if review["body"]["decision"] == "reviewed"
-                              else "changes_requested")
+            review_fact = _pilot_review_fact(review)
+            fact["review_item_id"] = review_fact.item_id
+            fact["status"] = review_fact.decision
         return fact

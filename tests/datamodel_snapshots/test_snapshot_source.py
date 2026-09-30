@@ -4,11 +4,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 import pytest
 import requests
-from src.datamodel_workflow.datamodel_snapshots.content_cache import (
+from datamodel_workflow.datamodel_snapshots.content_cache import (
     SnapshotIntegrityError,
 )
-from src.datamodel_workflow.datamodel_snapshots.models import git_blob_sha
-from src.datamodel_workflow.datamodel_snapshots.source import (
+from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
+from datamodel_workflow.datamodel_snapshots.source import (
     MovedTagError,
     SnapshotSourceError,
     SnapshotSource,

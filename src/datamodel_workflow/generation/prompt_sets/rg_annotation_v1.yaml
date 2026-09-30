@@ -1,11 +1,18 @@
-schema_version: 1
+schema_version: 2
 id: rg_annotation_v1
 stages:
   - id: annotate
     parser: annotation
     validator: annotation
-    depends_on: []
     tools: []
+    feedback:
+      - role: user
+        template: |-
+          Your previous annotation output failed validation. Correct every issue and return the complete Header/Subentries output again, without prose.
+          {issues}
+    finish:
+      - role: user
+        template: No further tool requests. Finish now with the available evidence; report gaps explicitly.
     messages:
       - role: system
         template: >-

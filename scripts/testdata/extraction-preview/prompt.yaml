@@ -1,9 +1,12 @@
-schema_version: 1
+schema_version: 2
 id: extraction_demo
 stages:
   - id: extract
     parser: extract
     validator: extract
+    feedback:
+      - role: user
+        template: 'Correct this extraction under the frozen contract: {issues}'
     messages:
       - role: system
         template: 'Extract only source-supported instance assertions under this fixed contract. Ontology: {datamodel.relevant}. Constraints: {frozen_constraints}. Return JSON matching {proposal_schema}.'

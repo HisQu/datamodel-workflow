@@ -10,13 +10,14 @@ from urllib.parse import quote
 import requests
 
 from .. import github_io
+from ..errors import IntegrityViolation, InvalidRequest
 from .core import PublicationCandidate
 
 
 class GitHubPublisher:
     def __init__(self, repository: str) -> None:
         if "/" not in repository or repository.split("/", 1)[0] != github_io.REPO_OWNER:
-            raise ValueError("repository must belong to configured GitHub owner")
+            raise InvalidRequest("repository must belong to configured GitHub owner")
         self.repository = repository
         self.base = f"{github_io.GITHUB_API_URL}/repos/{repository}/git"
 
@@ -42,14 +43,14 @@ class GitHubPublisher:
             tree = self._request("GET", f"/trees/{base_tree}?recursive=1")
             entries = tree.get("tree")
             if tree.get("truncated") is not False or not isinstance(entries, list):
-                raise ValueError("cannot verify new source paths against complete base tree")
+                raise IntegrityViolation("cannot verify new source paths against complete base tree")
             existing = {entry.get("path") for entry in entries if isinstance(entry, dict)}
             if created & existing:
-                raise ValueError("new owned source path already exists at expected Git head")
+                raise InvalidRequest("new owned source path already exists at expected Git head")
         entries = []
         for path, content in sorted(files.items()):
             if path.startswith("/") or ".." in path.split("/"):
-                raise ValueError(f"invalid publication path: {path}")
+                raise InvalidRequest(f"invalid publication path: {path}")
             blob = self._request("POST", "/blobs", json={
                 "content": base64.b64encode(content).decode("ascii"), "encoding": "base64"})
             entries.append({"path": path, "mode": "100644", "type": "blob", "sha": blob["sha"]})
@@ -74,7 +75,7 @@ class GitHubPublisher:
         response.raise_for_status()
         obj = response.json()["object"]
         if obj["type"] != "commit":
-            raise ValueError("version tag must directly reference a commit")
+            raise InvalidRequest("version tag must directly reference a commit")
         return str(obj["sha"])
 
     def create_tag(self, repository: str, tag: str, commit: str) -> None:

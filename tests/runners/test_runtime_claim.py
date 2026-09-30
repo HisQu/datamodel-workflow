@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import pytest
 
-from src.datamodel_workflow.runners.config import RunnerPolicy
-from src.datamodel_workflow.runtime.runners import build_runner_service
-from src.datamodel_workflow.threads.worker import ExecutionContext
+from datamodel_workflow.runners.config import RunnerPolicy
+from datamodel_workflow.runtime.runners import build_runner_service
+from datamodel_workflow.threads.worker import ExecutionContext
 
 pytest_plugins = ("tests.support.mongo",)
 

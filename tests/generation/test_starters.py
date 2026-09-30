@@ -2,13 +2,13 @@
 
 import yaml
 
-from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.generation.pipelines import resolve_installed_pipeline
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.generation.pipelines import resolve_installed_pipeline
+from datamodel_workflow.generation.prompts import (
     PromptSource, bundled_annotation_prompt, bundled_modelling_prompt,
     parse_prompt_set,
 )
-from src.datamodel_workflow.generation.starters import build_starters
+from datamodel_workflow.generation.starters import build_starters
 from tests.support.modelling import source_document
 
 
@@ -90,27 +90,22 @@ def test_missing_annotation_still_supplies_modern_starter() -> None:
     ]
 
 
-def test_older_prompt_serialization_omits_descriptive_based_on() -> None:
+def test_bundled_modelling_serialization_preserves_typed_plan_binding() -> None:
     original = parse_prompt_set(bundled_modelling_prompt())
-    assert "based_on" not in original.model_dump(mode="json")
+    encoded = original.model_dump(mode="json")
+    assert encoded["schema_version"] == 2
+    assert encoded["stages"][1]["inputs"] == {"plan": "plan"}
+    assert "{input.plan}" in encoded["stages"][1]["messages"][1]["template"]
 
 
 def test_v2_installed_blocks_expand_and_exact_material_survives_starter_copy() -> None:
     reference = source_document("archive", "Old reference.").document
     modelling = yaml.safe_load(bundled_modelling_prompt())
-    modelling["schema_version"] = 2
     modelling["blocks"] = {"shared_context": "{intent}\n{sources}"}
     modelling["materials"] = {"archive": reference.model_dump(mode="json")}
     plan_user = modelling["stages"][0]["messages"][1]
     plan_user["template"] += "\n{block.shared_context}\n{material.archive}"
-    model_stage = modelling["stages"][1]
-    model_stage.pop("depends_on")
-    model_stage["inputs"] = {"plan": "plan"}
-    model_stage["messages"][1]["template"] = model_stage["messages"][1]["template"].replace(
-        "{stage.plan.output}", "{input.plan}",
-    )
     ner = yaml.safe_load(bundled_annotation_prompt())
-    ner["schema_version"] = 2
     ner["blocks"] = {"ner_intent": "{intent}"}
     ner["stages"][0]["messages"][1]["template"] += "\n{block.ner_intent}"
 

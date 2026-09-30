@@ -8,31 +8,33 @@ from dataclasses import dataclass, replace
 import pytest
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, ToolCall
 
-from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
-from src.datamodel_workflow.generation.context import CompletionSelection, ValidationReport
-from src.datamodel_workflow.generation.execution import RunBudget, ToolRuntime, run_stage
-from src.datamodel_workflow.generation.modelling import run_modelling
-from src.datamodel_workflow.generation.modelling_inputs import evidence_sources
-from src.datamodel_workflow.generation.modelling_checkpoint import (
+from datamodel_workflow.corpus.config import CorpusSearchPolicy
+from datamodel_workflow.generation.context import CompletionSelection, ValidationReport
+from datamodel_workflow.generation.limits import RunLimits
+from datamodel_workflow.generation.execution import RunBudget, ToolRuntime, run_stage
+from datamodel_workflow.generation.modelling import run_modelling
+from datamodel_workflow.generation.modelling_inputs import evidence_sources
+from datamodel_workflow.generation.modelling_checkpoint import (
     _stage_reservations, make_checkpoint,
 )
-from src.datamodel_workflow.generation.modelling_output import (
+from datamodel_workflow.generation.modelling_output import (
     discovered_documents, restore_durable_stage, selected_proposals,
 )
-from src.datamodel_workflow.generation.modelling_render import (
+from datamodel_workflow.generation.modelling_render import (
     _initial_artifacts, _values, render_modelling_stage_messages,
 )
-from src.datamodel_workflow.generation.pipelines import resolve_installed_pipeline
-from src.datamodel_workflow.generation.prompts import parse_prompt_set
-from src.datamodel_workflow.generation.search import (
+from datamodel_workflow.generation.pipelines import resolve_installed_pipeline
+from datamodel_workflow.generation.prompts import parse_prompt_set
+from datamodel_workflow.generation.search import (
     SearchHit, SearchReceipt, SearchSession, parse_corpus_search_transcript,
 )
-from src.datamodel_workflow.generation.stages.modelling import (
+from datamodel_workflow.generation.stages.modelling import (
     AssertionEvidence, SourceDocument, validate_assertion_evidence,
 )
-from src.datamodel_workflow.text_references import document_reference, segment_reference
-from src.datamodel_workflow.validation.models import RdfTerm
+from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.validation.models import RdfTerm
 
+from tests.support.prompts import FINISH_MESSAGES
 from tests.support.knowledge import request_tool_context
 from tests.support.modelling import modelling_inputs, search_output
 
@@ -72,6 +74,13 @@ class _Call:
     max_output_tokens: int = 100
     request_token_budget: int = 100_000
     temperature: float | None = None
+
+    @property
+    def run_limits(self) -> RunLimits:
+        return RunLimits(
+            feedback_limit=self.feedback_limit, max_output_tokens=self.max_output_tokens,
+            request_token_budget=self.request_token_budget,
+        )
 
 
 @pytest.mark.asyncio
@@ -119,7 +128,7 @@ async def test_search_then_reference_and_citation_in_one_stage() -> None:
 
     result = await run_stage(
         _Call(), evaluate=evaluate, feedback=lambda _issues: "Fix",
-        service=CompletionService(MockAdapter(responses)),
+        finish=FINISH_MESSAGES, service=CompletionService(MockAdapter(responses)),
         tools=ToolRuntime(context, search_session=session, corpus_search=search),
     )
     assert result.report.valid
@@ -228,8 +237,7 @@ async def test_completed_search_checkpoint_restores_without_searching_again() ->
         saved, stage, prepared.inputs.max_output_tokens,
         search_policy=prepared.inputs.corpus_search_policy,
     )
-    budget = RunBudget(prepared.inputs.max_total_provider_calls,
-                       prepared.inputs.max_total_estimated_tokens)
+    budget = RunBudget(prepared.inputs.run_limits)
     budget.restore_usage(calls, tokens)
     leaf = make_checkpoint(
         prepared, run_id="attempt-search", previous=None, stage=stage,
@@ -247,7 +255,7 @@ async def test_completed_search_checkpoint_restores_without_searching_again() ->
     async def unexpected_checkpoint(_leaf: object, _pause: bool) -> None:
         raise AssertionError("completed stage must not be checkpointed again")
 
-    from src.datamodel_workflow.runtime.modelling import rebuild_modelling_tool_context
+    from datamodel_workflow.runtime.modelling import rebuild_modelling_tool_context
 
     resumed = await run_modelling(
         prepared, service=None,
@@ -269,3 +277,33 @@ async def test_composed_model_can_cite_discovered_evidence() -> None:
     selected = selected_proposals(prepared, output)
     assert selected.model is not None
     assert selected.model.evidence[0].source_id == source.source_id
+
+
+@pytest.mark.asyncio
+async def test_invalid_search_query_becomes_tool_feedback_without_adapter_use() -> None:
+    policy = CorpusSearchPolicy()
+    context = replace(request_tool_context(), enabled_tools=("corpus_search",))
+    session = SearchSession(policy=policy, project_id=context.project_id,
+                            corpus_id="rg", prepared_sources=context.sources)
+
+    async def search(_query: str, _limit: int) -> SearchReceipt:
+        raise AssertionError("invalid provider query must not reach the search adapter")
+
+    async def evaluate(raw: str) -> tuple[str, ValidationReport]:
+        return raw, ValidationReport(valid=True)
+
+    adapter = MockAdapter([
+        CompletionResponse(message=Message(role="assistant", tool_calls=(ToolCall(
+            id="invalid", name="corpus_search", arguments={"query": "---"},
+        ),))),
+        CompletionResponse(message=Message(role="assistant", content="final")),
+    ])
+    result = await run_stage(
+        _Call(), evaluate=evaluate, feedback=lambda _issues: "Correct the answer",
+        finish=FINISH_MESSAGES, service=CompletionService(adapter),
+        tools=ToolRuntime(context, search_session=session, corpus_search=search),
+    )
+    assert result.report.valid and len(adapter.requests) == 2
+    reply = next(message for message in result.transcript if message.role == "tool")
+    assert reply.tool_call_id == "invalid"
+    assert json.loads(reply.content)["error"] == "invalid_tool_input"

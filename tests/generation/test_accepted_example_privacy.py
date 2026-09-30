@@ -9,20 +9,20 @@ from types import SimpleNamespace
 import pytest
 from gta.completion import Message, Usage
 
-from src.datamodel_workflow.generation.context import (
+from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.generation.context import (
     AnnotationDraft, AnnotationEntity, GenerationTurn, StageResult, ValidationReport,
 )
-from src.datamodel_workflow.generation.engine import prepare_annotation
-from src.datamodel_workflow.generation.examples import (
+from datamodel_workflow.generation.engine import prepare_annotation
+from datamodel_workflow.generation.examples import (
     AcceptedExampleGroup, document_vector_id, select_examples,
 )
-from src.datamodel_workflow.generation.prompts import bundled_annotation_prompt
-from src.datamodel_workflow.generation.request_tools import (
+from datamodel_workflow.generation.prompts import bundled_annotation_prompt
+from datamodel_workflow.generation.request_tools import (
     RequestToolContext, execute_request_tool,
 )
-from src.datamodel_workflow.threads.acceptance import AcceptanceService
-from src.datamodel_workflow.threads.models import Draft, ThreadScope
-from src.datamodel_workflow.threads.repository import ThreadConflict
+from datamodel_workflow.threads.acceptance import AcceptanceService
+from datamodel_workflow.threads.models import Draft, ThreadScope
 from tests.support.annotation import SOURCE, annotation_inputs
 from tests.support.knowledge import request_tool_context
 from tests.support.threads import accepted_scope, command, create_reviewable, sample_refs
@@ -66,7 +66,7 @@ async def test_other_owner_receives_only_reviewed_annotation_projection(disposab
         "t1", alice, Draft(
             attempt_id="t1:attempt", revision=2,
             content=generated.model_dump(mode="json"),
-        ), thread["revision"], item_id="t1:draft:2",
+        ), thread.revision, item_id="t1:draft:2",
     )
     await service.accept(command(
         "t1", document, operation_id="accept-private",
@@ -76,8 +76,9 @@ async def test_other_owner_receives_only_reviewed_annotation_projection(disposab
     assert secret in json.dumps(raw_slot["current"]["content"])
 
     bob = ThreadScope(project_id="rg", owner_id="bob")
-    with pytest.raises((LookupError, ThreadConflict)):
+    with pytest.raises(ResourceNotFound) as denied:
         await service.repository.get("t1", bob)
+    assert denied.value.code == "not_found"
     public = await service.accepted_only(accepted_scope(document))
     batch = await service.accepted_many((accepted_scope(document),))
     assert public == batch[0]

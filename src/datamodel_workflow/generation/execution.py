@@ -4,22 +4,24 @@ from __future__ import annotations
 
 import json
 import asyncio
-import math
 from time import monotonic
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from typing import Generic, Literal, Protocol, TypeVar
 
 from gta.completion import (
-    CompletionRequest, CompletionService, Credentials, Message, ToolCall,
-    ToolDefinition, Usage, estimate_tokens,
+    CompletionRequest, CompletionResponse, CompletionService, Credentials, Message, ToolCall,
+    ToolDefinition, Usage, connection_capabilities, estimate_tokens,
 )
 from gta.completion.errors import RateLimitedError
+from ..errors import InvalidRequest
 
 from .context import (
     AnnotationIssue, CompletionSelection, GenerationTurn, ValidationReport,
 )
+from .limits import RunLimits
 from .request_tools import (
+    MAX_TOOL_ARGUMENT_CHARACTERS, MAX_TOOL_CALL_ID_CHARACTERS, MAX_TOOL_CALL_NAME_CHARACTERS,
     MAX_TOOL_REPLY_BYTES, RequestToolContext, ToolContextError, ToolInputError, execute_request_tool,
     tool_definitions,
 )
@@ -38,13 +40,7 @@ class StageCall(Protocol):
     def messages(self) -> tuple[Message, ...]: ...
 
     @property
-    def feedback_limit(self) -> int: ...
-
-    @property
-    def max_output_tokens(self) -> int | None: ...
-
-    @property
-    def request_token_budget(self) -> int | None: ...
+    def run_limits(self) -> RunLimits: ...
 
     @property
     def temperature(self) -> float | None: ...
@@ -76,25 +72,22 @@ def reserved_request_tokens(
 class RunBudget:
     """One in-memory aggregate estimate across sequential stages, not a bill."""
 
-    max_calls: int
-    max_estimated_tokens: int
-    deadline_seconds: float | None = None
+    limits: RunLimits
     calls_used: int = field(default=0, init=False)
     estimated_tokens_used: int = field(default=0, init=False)
     _started_at: float = field(default_factory=monotonic, init=False, repr=False)
 
-    def __post_init__(self) -> None:
-        if (type(self.max_calls) is not int or not 1 <= self.max_calls <= 128
-                or type(self.max_estimated_tokens) is not int
-                or not 1 <= self.max_estimated_tokens <= 10_000_000):
-            raise ValueError("run call/token limits must be positive bounded integers")
-        if self.deadline_seconds is not None and (
-            isinstance(self.deadline_seconds, bool)
-            or not isinstance(self.deadline_seconds, (int, float))
-            or not math.isfinite(self.deadline_seconds)
-            or not 0 < self.deadline_seconds <= 86_400
-        ):
-            raise ValueError("run deadline must be finite and between 0 and one day")
+    @property
+    def max_calls(self) -> int:
+        return self.limits.max_total_provider_calls
+
+    @property
+    def max_estimated_tokens(self) -> int:
+        return self.limits.max_total_estimated_tokens
+
+    @property
+    def deadline_seconds(self) -> float | None:
+        return self.limits.deadline_seconds
 
     def remaining_seconds(self) -> float | None:
         if self.deadline_seconds is None:
@@ -127,17 +120,22 @@ class ToolRuntime:
     context: RequestToolContext
     search_session: SearchSession | None = None
     corpus_search: Callable[[str, int], Awaitable[SearchReceipt]] | None = None
-    max_rounds: int = 4
-    max_calls: int = 12
-    max_provider_calls: int = 12
+    limits: RunLimits = field(default_factory=RunLimits)
     tool_mode: Literal["native", "emulated"] = "native"
 
+    @property
+    def max_rounds(self) -> int:
+        return self.limits.max_tool_rounds
+
+    @property
+    def max_calls(self) -> int:
+        return self.limits.max_tool_calls
+
+    @property
+    def max_provider_calls(self) -> int:
+        return self.limits.max_provider_calls_per_stage
+
     def __post_init__(self) -> None:
-        if not (type(self.max_rounds) is int and 1 <= self.max_rounds <= 8
-                and type(self.max_calls) is int and 1 <= self.max_calls <= 32
-                and type(self.max_provider_calls) is int
-                and 1 <= self.max_provider_calls <= 32):
-            raise ValueError("request tool/provider limits must be positive and bounded")
         if self.context.enabled_tools and self.max_provider_calls < 2:
             raise ValueError("request tools need a provider call reserved for the final answer")
         if self.tool_mode not in {"native", "emulated"}:
@@ -170,7 +168,7 @@ async def _execute_tool_call(call: ToolCall, tools: ToolRuntime) -> dict[str, ob
             raise ToolInputError("corpus search is unavailable in this stage")
         try:
             query, limit = search_arguments(call.arguments, tools.search_session.policy)
-        except ValueError as error:
+        except (ValueError, InvalidRequest) as error:
             raise ToolInputError(str(error)) from error
         receipt = tools.search_session.bound(await tools.corpus_search(query, limit))
         tools.search_session.accept(receipt, query=query, limit=limit)
@@ -211,148 +209,196 @@ async def _tool_answers(
     return tuple(replies), progress
 
 
+@dataclass
+class _StageProgress(Generic[Output]):
+    """Live transcript and reservations for one stage; never a stored run contract."""
+
+    messages: tuple[Message, ...]
+    turns: list[GenerationTurn] = field(default_factory=list)
+    usage_by_call: list[Usage] = field(default_factory=list)
+    output: Output | None = None
+    report: ValidationReport | None = None
+    feedback_attempts: int = 0
+    provider_calls: int = 0
+    tool_rounds: int = 0
+    tool_calls: int = 0
+    seen_results: set[str] = field(default_factory=set)
+    seen_call_ids: set[str] = field(default_factory=set)
+    finish_only: bool = False
+
+
+async def _complete_round(
+    prepared: StageCall, progress: _StageProgress[Output], definitions: tuple[ToolDefinition, ...],
+    service: CompletionService, credentials: Credentials | None, tools: ToolRuntime | None,
+    run_budget: RunBudget | None, before_sensitive_use: Callable[[], Awaitable[None]] | None,
+) -> CompletionResponse | None:
+    """Reserve before transport and retain ambiguous or interrupted call accounting."""
+    limits = prepared.run_limits
+    estimated = reserved_request_tokens(
+        progress.messages, definitions, limits.max_output_tokens,
+    )
+    if (limits.request_token_budget is not None
+            and estimated > limits.request_token_budget):
+        if progress.report is None and not progress.provider_calls:
+            raise ValueError("prepared request exceeds estimated token budget before its first call")
+        progress.report = _incomplete(progress.report, "feedback_budget_exceeded",
+                                      "estimated next request exceeds token budget; estimate is not provider-reported")
+        return None
+    remaining = run_budget.remaining_seconds() if run_budget else None
+    if remaining is not None and remaining <= 0:
+        progress.report = _incomplete(progress.report, "run_deadline_exceeded",
+                                      "run deadline reached before another provider call")
+        return None
+    capabilities = connection_capabilities(
+        prepared.selection.provider, prepared.selection.completion_mode,
+    )
+    if capabilities.supports_temperature is False and prepared.temperature is not None:
+        raise ValueError("selected completion connection does not support temperature")
+    if before_sensitive_use is not None:
+        await before_sensitive_use()
+    if run_budget and not run_budget.reserve(estimated):
+        progress.report = _incomplete(progress.report, "run_budget_exceeded",
+                                      "run estimated token or provider-call budget reached")
+        return None
+    request = CompletionRequest(
+        provider=prepared.selection.provider,
+        model=prepared.selection.model,
+        messages=progress.messages,
+        connection_mode=prepared.selection.completion_mode,
+        tools=definitions, tool_mode=tools.tool_mode if tools else "native",
+        max_output_tokens=limits.max_output_tokens,
+        temperature=prepared.temperature,
+    )
+    try:
+        response = await (asyncio.wait_for(
+            service.complete(request, credentials=credentials), timeout=remaining,
+        ) if remaining is not None else service.complete(
+            request, credentials=credentials,
+        ))
+    except asyncio.TimeoutError:
+        progress.report = _incomplete(progress.report, "run_deadline_exceeded",
+                                      "run deadline reached during a provider call; outcome may be unknown")
+        return None
+    except RateLimitedError:
+        if not progress.usage_by_call:
+            raise
+        progress.report = _incomplete(progress.report, "rate_limited",
+                                      "provider rate limit interrupted this stage after a response")
+        return None
+    progress.provider_calls += 1
+    progress.usage_by_call.append(response.usage)
+    return response
+
+
+async def _tool_round(
+    response: CompletionResponse, progress: _StageProgress[Output], tools: ToolRuntime | None,
+    definitions: tuple[ToolDefinition, ...], max_provider_calls: int, finish: tuple[Message, ...],
+    before_sensitive_use: Callable[[], Awaitable[None]] | None,
+) -> bool:
+    """Validate call identities, answer every tool and reserve a final model response."""
+    if tools is None or not definitions:
+        raise ValueError("provider requested tools when this stage has none")
+    calls = response.message.tool_calls
+    if len(calls) > tools.max_calls or any(
+        len(call.id) > MAX_TOOL_CALL_ID_CHARACTERS or len(call.name) > MAX_TOOL_CALL_NAME_CHARACTERS
+        or len(json.dumps(call.arguments, ensure_ascii=False)) > MAX_TOOL_ARGUMENT_CHARACTERS
+        for call in calls
+    ):
+        raise ValueError("provider returned oversized tool call metadata")
+    call_ids = {call.id for call in calls}
+    if len(call_ids) != len(calls) or call_ids & progress.seen_call_ids:
+        raise ValueError("provider returned a repeated tool call ID")
+    progress.seen_call_ids.update(call_ids)
+    exhausted = (progress.finish_only or progress.tool_rounds >= tools.max_rounds
+                 or progress.tool_calls + len(calls) > tools.max_calls)
+    answers, made_progress = await _tool_answers(
+        calls, tools, progress.seen_results, exhausted=exhausted,
+        before_sensitive_use=before_sensitive_use,
+    )
+    progress.messages = (*progress.messages, response.message, *answers)
+    progress.tool_rounds += 1
+    progress.tool_calls += len(calls)
+    if progress.finish_only:
+        progress.report = _incomplete(progress.report, "tool_no_final_answer",
+                                      "model requested tools after the finish instruction")
+        return False
+    if (exhausted or not made_progress or progress.tool_rounds >= tools.max_rounds
+            or progress.tool_calls >= tools.max_calls
+            or progress.provider_calls + 1 >= max_provider_calls):
+        progress.messages = (*progress.messages, *finish)
+        progress.finish_only = True
+    return True
+
+
+async def _draft_round(
+    response: CompletionResponse, progress: _StageProgress[Output], feedback_limit: int,
+    evaluate: Callable[[str], Awaitable[tuple[Output | None, ValidationReport]]],
+    feedback: Callable[[tuple[AnnotationIssue, ...]], str | tuple[Message, ...]],
+) -> bool:
+    """Record the evaluated answer before deciding whether to add correction messages."""
+    raw = response.message.content or ""
+    progress.output, progress.report = await evaluate(raw)
+    progress.turns.append(GenerationTurn(
+        messages=progress.messages, raw_response=raw, usage=response.usage,
+        report=progress.report, assistant_message=response.message,
+    ))
+    progress.messages = (*progress.messages, response.message)
+    if progress.report.valid:
+        return False
+    if progress.finish_only or progress.feedback_attempts >= feedback_limit:
+        return False
+    progress.feedback_attempts += 1
+    correction = feedback(progress.report.issues)
+    progress.messages = (*progress.messages, *(correction if isinstance(correction, tuple) else
+                            (Message(role="user", content=correction),)))
+    return True
+
+
 async def run_stage(
     prepared: StageCall,
     *,
     evaluate: Callable[[str], Awaitable[tuple[Output | None, ValidationReport]]],
-    feedback: Callable[[tuple[AnnotationIssue, ...]], str],
+    feedback: Callable[[tuple[AnnotationIssue, ...]], str | tuple[Message, ...]],
     service: CompletionService,
     credentials: Credentials | None = None,
     tools: ToolRuntime | None = None,
     run_budget: RunBudget | None = None,
     before_sensitive_use: Callable[[], Awaitable[None]] | None = None,
+    finish: tuple[Message, ...] = (),
 ) -> StageExecution[Output]:
     """GTA owns transport; this loop owns bounded tools and draft feedback."""
-    messages = prepared.messages
-    if type(prepared.feedback_limit) is not int or not 0 <= prepared.feedback_limit <= 8:
-        raise ValueError("stage feedback limit must be between 0 and 8")
-    turns: list[GenerationTurn] = []
-    usage_by_call: list[Usage] = []
-    output: Output | None = None
-    report: ValidationReport | None = None
+    if tools is not None and tools.context.enabled_tools and not finish:
+        raise InvalidRequest("This recipe needs tool-finish messages. Edit the recipe and save an upgraded revision before running.")
+    progress: _StageProgress[Output] = _StageProgress(prepared.messages)
     definitions: tuple[ToolDefinition, ...] = (
         tool_definitions(
             tools.context.enabled_tools,
             search_policy=tools.search_session.policy if tools.search_session else None,
         ) if tools else ()
     )
-    feedback_attempts = 0
-    provider_calls = 0
-    tool_rounds = 0
-    tool_calls = 0
-    seen_results: set[str] = set()
-    seen_call_ids: set[str] = set()
-    finish_only = False
-    max_provider_calls = tools.max_provider_calls if tools else prepared.feedback_limit + 1
-
-    while provider_calls < max_provider_calls:
-        estimated = reserved_request_tokens(
-            messages, definitions, prepared.max_output_tokens,
+    max_provider_calls = tools.max_provider_calls if tools else prepared.run_limits.feedback_limit + 1
+    while progress.provider_calls < max_provider_calls:
+        response = await _complete_round(
+            prepared, progress, definitions, service, credentials, tools, run_budget,
+            before_sensitive_use,
         )
-        if (prepared.request_token_budget is not None
-                and estimated > prepared.request_token_budget):
-            if report is None and not provider_calls:
-                raise ValueError("prepared request exceeds estimated token budget before its first call")
-            report = _incomplete(report, "feedback_budget_exceeded",
-                                 "estimated next request exceeds token budget; estimate is not provider-reported")
+        if response is None:
             break
-        remaining = run_budget.remaining_seconds() if run_budget else None
-        if remaining is not None and remaining <= 0:
-            report = _incomplete(report, "run_deadline_exceeded",
-                                 "run deadline reached before another provider call")
-            break
-        if (prepared.selection.connection_mode == "local"
-                and prepared.selection.provider == "anthropic"
-                and prepared.temperature is not None):
-            raise ValueError("local Anthropic execution does not support temperature")
-        if before_sensitive_use is not None:
-            await before_sensitive_use()
-        if run_budget and not run_budget.reserve(estimated):
-            report = _incomplete(report, "run_budget_exceeded",
-                                 "run estimated token or provider-call budget reached")
-            break
-        request = CompletionRequest(
-            provider=prepared.selection.provider,
-            model=prepared.selection.model,
-            messages=messages,
-            connection_mode=(
-                "mock" if prepared.selection.provider == "test"
-                else prepared.selection.connection_mode
-            ),
-            tools=definitions, tool_mode=tools.tool_mode if tools else "native",
-            max_output_tokens=prepared.max_output_tokens,
-            temperature=prepared.temperature,
-        )
-        try:
-            response = await (asyncio.wait_for(
-                service.complete(request, credentials=credentials), timeout=remaining,
-            ) if remaining is not None else service.complete(
-                request, credentials=credentials,
-            ))
-        except asyncio.TimeoutError:
-            report = _incomplete(report, "run_deadline_exceeded",
-                                 "run deadline reached during a provider call; outcome may be unknown")
-            break
-        except RateLimitedError:
-            if not usage_by_call:
-                raise
-            report = _incomplete(report, "rate_limited",
-                                 "provider rate limit interrupted this stage after a response")
-            break
-        provider_calls += 1
-        usage_by_call.append(response.usage)
         if response.message.tool_calls:
-            if tools is None or not definitions:
-                raise ValueError("provider requested tools when this stage has none")
-            calls = response.message.tool_calls
-            if len(calls) > tools.max_calls or any(
-                len(call.id) > 120 or len(call.name) > 120
-                or len(json.dumps(call.arguments, ensure_ascii=False)) > 4096
-                for call in calls
+            if not await _tool_round(
+                response, progress, tools, definitions, max_provider_calls, finish,
+                before_sensitive_use,
             ):
-                raise ValueError("provider returned oversized tool call metadata")
-            call_ids = {call.id for call in calls}
-            if len(call_ids) != len(calls) or call_ids & seen_call_ids:
-                raise ValueError("provider returned a repeated tool call ID")
-            seen_call_ids.update(call_ids)
-            exhausted = (finish_only or tool_rounds >= tools.max_rounds
-                         or tool_calls + len(calls) > tools.max_calls)
-            answers, progress = await _tool_answers(
-                calls, tools, seen_results, exhausted=exhausted,
-                before_sensitive_use=before_sensitive_use,
-            )
-            messages = (*messages, response.message, *answers)
-            tool_rounds += 1
-            tool_calls += len(calls)
-            if finish_only:
-                report = _incomplete(report, "tool_no_final_answer",
-                                     "model requested tools after the finish instruction")
                 break
-            if (exhausted or not progress or tool_rounds >= tools.max_rounds
-                    or tool_calls >= tools.max_calls
-                    or provider_calls + 1 >= max_provider_calls):
-                messages = (*messages, Message(
-                    role="user", content="No further tool requests. Finish now with the available evidence; report gaps explicitly.",
-                ))
-                finish_only = True
-            continue
-        raw = response.message.content or ""
-        output, report = await evaluate(raw)
-        turns.append(GenerationTurn(
-            messages=messages, raw_response=raw, usage=response.usage,
-            report=report, assistant_message=response.message,
-        ))
-        messages = (*messages, response.message)
-        if report.valid:
+        elif not await _draft_round(
+            response, progress, prepared.run_limits.feedback_limit, evaluate, feedback,
+        ):
             break
-        if finish_only or feedback_attempts >= prepared.feedback_limit:
-            break
-        feedback_attempts += 1
-        messages = (*messages, Message(role="user", content=feedback(report.issues)))
-    if report is None:
-        report = _incomplete(None, "provider_call_limit",
-                             "stage ended before a draft response")
-    elif (tools is not None and provider_calls >= max_provider_calls
-          and not report.valid and not finish_only):
-        report = _incomplete(report, "provider_call_limit", "stage provider-call limit reached")
-    return StageExecution(output, report, tuple(turns), messages, tuple(usage_by_call))
+    if progress.report is None:
+        progress.report = _incomplete(None, "provider_call_limit",
+                                      "stage ended before a draft response")
+    elif (tools is not None and progress.provider_calls >= max_provider_calls
+          and not progress.report.valid and not progress.finish_only):
+        progress.report = _incomplete(progress.report, "provider_call_limit", "stage provider-call limit reached")
+    return StageExecution(progress.output, progress.report, tuple(progress.turns),
+                          progress.messages, tuple(progress.usage_by_call))

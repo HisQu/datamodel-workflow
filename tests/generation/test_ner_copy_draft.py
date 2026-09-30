@@ -1,17 +1,18 @@
 from datetime import datetime, timezone
 from types import SimpleNamespace
+import pytest
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.datamodel_workflow import branch_storage
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.generation_placeholders import (
+from datamodel_workflow import branch_storage
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.generation_placeholders import (
     GENERATION_PLACEHOLDER_TYPE,
     GENERATION_PLACEHOLDER_VALUE,
 )
-from src.datamodel_workflow.routes import ner as ner_module
-from src.datamodel_workflow.routes.ner import create_ner_router
+from datamodel_workflow.routes import ner as ner_module
+from datamodel_workflow.routes.ner import create_ner_router
 
 
 def _build_test_client() -> TestClient:
@@ -187,3 +188,30 @@ def test_create_copy_draft_writes_copied_entities_for_target_version(
     assert copied_annotation.dependency.model_dump(exclude_none=True) == {
         "ner_commit": "source-commit"
     }
+
+
+@pytest.mark.parametrize("duplicate", [True, False])
+def test_copy_draft_distinguishes_conflict_from_internal_failure(monkeypatch, caplog, duplicate):
+    async def resolve(_branch):
+        return branch_storage.build_branch_context("main")
+
+    async def read(_context, _record_id, version):
+        return _annotation("1.5.9") if version == "1.5.9" else None
+
+    async def write(_context, _data):
+        if duplicate:
+            raise branch_storage.AnnotationAlreadyExists
+        raise ValueError("private vendor detail and source text")
+
+    monkeypatch.setattr(branch_storage, "resolve_branch_context", resolve)
+    monkeypatch.setattr(branch_storage, "get_annotated_regest_by_id_and_version", read)
+    monkeypatch.setattr(branch_storage, "add_annotated_regest", write)
+    response = _build_test_client().post("/api/ner/copy-draft", json={
+        "regest_id": "10206519", "source_version": "1.5.9",
+        "target_version": "1.6.0", "branch": "main",
+    })
+    assert response.status_code == (409 if duplicate else 500)
+    if not duplicate:
+        detail = response.json()["detail"]
+        assert detail["code"] == "internal_error" and detail["error_id"]
+    assert "private vendor" not in response.text + caplog.text

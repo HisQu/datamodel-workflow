@@ -32,10 +32,8 @@ def _reference_module_ids(manifest: SnapshotManifest, value: ValidationInput) ->
     }
 
 
-def _catalogue(
-    value: ValidationInput, coverage: SectionResult, manifest: SnapshotManifest | None,
-) -> SectionResult:
-    issues = list(coverage.issues)
+def _cq_metadata_issues(value: ValidationInput) -> list[str]:
+    issues: list[str] = []
     for cq in value.cqs:
         if not all(
             (
@@ -55,6 +53,11 @@ def _catalogue(
             issues.append(f"{cq.cq_id}: not-applicable and expected answer conflict")
         if value.policy.require_reviewed and not cq.reviewed_revision:
             issues.append(f"{cq.cq_id}: catalogue entry has no review revision")
+    return issues
+
+
+def _review_policy_issues(value: ValidationInput) -> list[str]:
+    issues: list[str] = []
     if value.policy.require_reviewed and not value.owned_terms:
         issues.append("release policy needs an explicit owned-term coverage inventory")
     if value.policy.require_reviewed and value.manifest_json is None:
@@ -67,6 +70,11 @@ def _catalogue(
         and not (value.shapes_origin and value.shapes_review_revision)
     ):
         issues.append("released shapes need origin and review revision")
+    return issues
+
+
+def _reviewed_sample_issues(value: ValidationInput) -> list[str]:
+    issues: list[str] = []
     cq_ids = {cq.cq_id for cq in value.cqs}
     if value.current_sample_expectations is not None:
         required = {cq.cq_id for cq in applicable_cqs(value)}
@@ -95,43 +103,59 @@ def _catalogue(
                     issues.append(
                         f"{fixture.fixture_id}: missing applicable reviewed outcome for {cq.cq_id}"
                     )
+    return issues
+
+
+def _manifest_catalogue_issues(value: ValidationInput, manifest: SnapshotManifest) -> list[str]:
+    issues: list[str] = []
+    module_by_id = {module.module_id: module for module in manifest.modules}
+    reference_ids = _reference_module_ids(manifest, value)
+    for module in manifest.modules:
+        source = value.cq_catalogues.get(module.module_id)
+        if value.policy.require_reviewed and module.module_id in reference_ids:
+            roles = {artifact.role for artifact in module.artifacts}
+            for required_role in ("shapes", "cqs"):
+                if required_role not in roles:
+                    issues.append(
+                        f"{module.module_id}: released module lacks {required_role} artifact"
+                    )
+            if sum(artifact.role == "cqs" for artifact in module.artifacts) != 1:
+                issues.append(
+                    f"{module.module_id}: exactly one pinned CQ catalogue is required"
+                )
+            if source is None:
+                issues.append(
+                    f"{module.module_id}: exact pinned CQ catalogue bytes absent"
+                )
+        if source is not None and value.policy.require_reviewed:
+            issue = pinned_cq_catalogue_issue(module.module_id, source, value.cqs)
+            if issue is not None:
+                issues.append(issue)
+        for artifact in module.artifacts:
+            if artifact.role in {"shapes", "cqs"} and (
+                artifact.source.commit_sha != module.tbox.commit_sha
+            ):
+                issues.append(
+                    f"{module.module_id}: {artifact.role} changed outside module commit"
+                )
+    for cq in value.cqs:
+        owned_module = module_by_id.get(cq.module_id)
+        if owned_module is None:
+            issues.append(f"{cq.cq_id}: module absent from pinned closure")
+        # source_commit_sha is an optional historical origin. The manifest
+        # pins the containing catalogue bytes at the release commit.
+    return issues
+
+
+def _catalogue(
+    value: ValidationInput, coverage: SectionResult, manifest: SnapshotManifest | None,
+) -> SectionResult:
+    issues = list(coverage.issues)
+    issues.extend(_cq_metadata_issues(value))
+    issues.extend(_review_policy_issues(value))
+    issues.extend(_reviewed_sample_issues(value))
     if manifest is not None:
-        module_by_id = {module.module_id: module for module in manifest.modules}
-        reference_ids = _reference_module_ids(manifest, value)
-        for module in manifest.modules:
-            source = value.cq_catalogues.get(module.module_id)
-            if value.policy.require_reviewed and module.module_id in reference_ids:
-                roles = {artifact.role for artifact in module.artifacts}
-                for required_role in ("shapes", "cqs"):
-                    if required_role not in roles:
-                        issues.append(
-                            f"{module.module_id}: released module lacks {required_role} artifact"
-                        )
-                if sum(artifact.role == "cqs" for artifact in module.artifacts) != 1:
-                    issues.append(
-                        f"{module.module_id}: exactly one pinned CQ catalogue is required"
-                    )
-                if source is None:
-                    issues.append(
-                        f"{module.module_id}: exact pinned CQ catalogue bytes absent"
-                    )
-            if source is not None and value.policy.require_reviewed:
-                issue = pinned_cq_catalogue_issue(module.module_id, source, value.cqs)
-                if issue is not None:
-                    issues.append(issue)
-            for artifact in module.artifacts:
-                if artifact.role in {"shapes", "cqs"} and (
-                    artifact.source.commit_sha != module.tbox.commit_sha
-                ):
-                    issues.append(
-                        f"{module.module_id}: {artifact.role} changed outside module commit"
-                    )
-        for cq in value.cqs:
-            owned_module = module_by_id.get(cq.module_id)
-            if owned_module is None:
-                issues.append(f"{cq.cq_id}: module absent from pinned closure")
-            # source_commit_sha is an optional historical origin. The manifest
-            # pins the containing catalogue bytes at the release commit.
+        issues.extend(_manifest_catalogue_issues(value, manifest))
     if issues:
         return SectionResult(
             "failed", "catalogue/coverage consistency failed", tuple(issues)

@@ -4,9 +4,9 @@ import pytest
 import requests
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.datamodel_snapshots.models import git_blob_sha
-from src.datamodel_workflow.datamodel_snapshots.source import SnapshotSourceError
-from src.datamodel_workflow.generation.prompts import bundled_annotation_prompt
+from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
+from datamodel_workflow.datamodel_snapshots.source import SnapshotSourceError
+from datamodel_workflow.generation.prompts import bundled_annotation_prompt
 from tests.support.prompt_routes import app_with_git
 
 
@@ -23,7 +23,7 @@ async def test_saved_personal_revision_uses_verified_bytes_not_branch_head(monke
         reads.append(source)
         return content
 
-    monkeypatch.setattr("src.datamodel_workflow.routes.prompts.read_pinned_prompt", pinned)
+    monkeypatch.setattr("datamodel_workflow.routes.prompts.read_pinned_prompt", pinned)
     app = app_with_git(forbidden, forbidden)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get(
@@ -64,7 +64,7 @@ async def test_unavailable_revision_never_falls_back_to_current_prompt(monkeypat
         response.status_code = failure
         raise requests.HTTPError("private upstream diagnostic", response=response)
 
-    monkeypatch.setattr("src.datamodel_workflow.routes.prompts.read_pinned_prompt", unavailable)
+    monkeypatch.setattr("datamodel_workflow.routes.prompts.read_pinned_prompt", unavailable)
     async with AsyncClient(
         transport=ASGITransport(app=app_with_git(forbidden, forbidden)), base_url="http://test",
     ) as client:

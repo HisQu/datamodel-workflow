@@ -7,7 +7,7 @@ import CQThreadDecisionPicker from "./CQThreadDecisionPicker";
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key,
   i18n: { language: "en" } }) }));
 
-const sourceThread = (id: string, title: string): Thread => ({ _id: id, task: "datamodel",
+const sourceThread = (id: string, title: string): Thread => ({ current_attempt_id: null, lane: "interactive", owner_id: "owner", project_id: "rg", _id: id, task: "datamodel",
   branch: "scholarly", documents: [], status: "needs_review", revision: 1,
   current_draft: null, intent_preview: title, created_at: "2026-09-27T10:00:00Z",
   updated_at: "2026-09-28T10:00:00Z" });

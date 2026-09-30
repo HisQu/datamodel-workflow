@@ -22,12 +22,12 @@ export default function CQDecisionHistory({ item, onOpenThread }: Props) {
       `${t("threads.cqCatalogueSource")} ${source.module_id} / ${source.cq_id}` :
       source.kind === "thread_decision" ? t("threads.cqOtherThreadDecision") :
       t("threads.cqDecisionSource");
-  const time = new Date(item.created_at);
+  const time = item.created_at ? new Date(item.created_at) : null;
   return <li className="threads-artifact" key={item.item_id}>
     <details><summary><strong>{t("threads.cqDecisionHistory", {
       action: t(`threads.cqDecisionAction.${action}`) })}</strong>
-      <time dateTime={item.created_at}>{Number.isNaN(time.getTime()) ? item.created_at :
-        time.toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })}</time></summary>
+      {time && !Number.isNaN(time.getTime()) && <time dateTime={item.created_at ?? undefined}>
+        {time.toLocaleString(i18n.language, { dateStyle: "medium", timeStyle: "short" })}</time>}</summary>
       <div className="threads-cq-history">
         <p><strong>{t("threads.cqReason")}</strong>: {reason}</p>
         {selections.map((selection, index) => {

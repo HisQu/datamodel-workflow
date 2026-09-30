@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ...errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+
 from datetime import datetime, timedelta
 from typing import Any, cast
 from uuid import uuid4
@@ -14,7 +16,7 @@ from .config import MongoConnection
 from .mongo_source import MongoReadError
 from .runtime import read_installed_mongo
 from .service import ImportService, _import_key, _source_key
-from ..models import CorpusScope, SourceConflict, utc_timestamp, valid_id
+from ..models import CorpusScope, SourceConflict, utc_timestamp, valid_request_id
 from ..revision_encoding import _digest, _now
 from ..service import CorpusService
 
@@ -57,17 +59,17 @@ class ScanService:
     async def _row(self, scope: CorpusScope, owner_id: str, scan_id: str) -> Row:
         row = await self.imports.reviewer.manifest(scope, owner_id, scan_id)
         if "scan_config_sha256" not in row:
-            raise LookupError("scan not found in owner/corpus scope")
+            raise ResourceNotFound("scan not found in owner/corpus scope")
         return row
 
     async def start(
         self, scope: CorpusScope, owner_id: str, operation_id: str,
         connection_id: str,
     ) -> Row:
-        valid_id(operation_id, "operation ID")
+        valid_request_id(operation_id, "operation ID")
         connection = self.connections.get(connection_id)
         if connection is None:
-            raise LookupError("installed source connection not found")
+            raise ResourceNotFound("installed source connection not found")
         source = {"kind": "installed_mongo", "connection_id": connection.source_id,
                   "locator": f"{connection.database}.{connection.collection}"}
         source_key = _source_key(scope, source)
@@ -91,7 +93,7 @@ class ScanService:
             prior = await self._row(scope, owner_id, scan_id)
             if (prior["source"] != source or prior["scan_config_sha256"] !=
                     proposed["scan_config_sha256"]):
-                raise ValueError("scan operation ID reused with different source selection") from None
+                raise InvalidRequest("scan operation ID reused with different source selection") from None
             return self._summary(prior)
 
     async def status(self, scope: CorpusScope, owner_id: str, scan_id: str) -> Row:
@@ -103,9 +105,9 @@ class ScanService:
     ) -> Row:
         """Recover scan IDs after a lost start response without an unbounded list."""
         if not 1 <= limit <= 50:
-            raise ValueError("scan list limit must be between 1 and 50")
+            raise InvalidRequest("scan list limit must be between 1 and 50")
         if after is not None:
-            valid_id(after, "scan cursor")
+            valid_request_id(after, "scan cursor")
         query: Row = {**self.imports.reviewer.identity(scope, owner_id),
                       "scan_config_sha256": {"$exists": True}}
         if after is not None:
@@ -191,7 +193,7 @@ class ScanService:
         """One deterministic page; a persisted ref always precedes cursor advance."""
         scope = CorpusScope(claim["project_id"], claim["corpus_id"])
         if corpus.scope != scope:
-            raise ValueError("scan claim belongs to a different corpus")
+            raise IntegrityViolation("scan claim belongs to a different corpus")
         row = await self._row(scope, claim["owner_id"], claim["_id"])
         if (row.get("claim_token") != claim.get("claim_token")
                 or row["status"] != "running" or row["kind"] != "scan"):
@@ -231,14 +233,14 @@ class ScanService:
         ordinal = row["page_count"]
         if observed is not None and "terminal_after_id" in observed:
             if observed["terminal_after_id"] != row.get("after_id"):
-                raise ValueError("terminal observation cursor differs from scan")
+                raise IntegrityViolation("terminal observation cursor differs from scan")
             return None
         if observed is not None:
             page = await self.imports.reviewer.manifest(
                 corpus.scope, row["owner_id"], observed["page_import_id"],
             )
             if page["fingerprint"] != observed["page_fingerprint"]:
-                raise ValueError("scan page reference changed")
+                raise IntegrityViolation("scan page reference changed")
             return page
         operation_id = _digest((row["_id"], ordinal, row.get("after_id")))
         preview = await capture_installed_mongo_page(

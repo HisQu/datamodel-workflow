@@ -1,13 +1,13 @@
 
-from src.datamodel_workflow.api_models import OntologyReviewResponse
-from src.datamodel_workflow.api_models import OntologyBranchCreateRequest
-from src.datamodel_workflow.api_models import OntologyUploadRequest
-from src.datamodel_workflow.ontology_refs import build_ontology_ref, ttl_sha256
-from src.datamodel_workflow.routes.ontology import (
+from datamodel_workflow.api_models import OntologyReviewResponse
+from datamodel_workflow.api_models import OntologyBranchCreateRequest
+from datamodel_workflow.api_models import OntologyUploadRequest
+from datamodel_workflow.ontology_refs import build_ontology_ref, ttl_sha256
+from datamodel_workflow.routes.ontology_review import (
     _build_generated_data_from_ontology_entry,
     _load_prompts_from_debug_output,
 )
-import src.datamodel_workflow.routes.ontology as ontology_routes
+import datamodel_workflow.routes.ontology_review as ontology_routes
 
 
 def test_ontology_upload_request_uses_identity_as_write_target():

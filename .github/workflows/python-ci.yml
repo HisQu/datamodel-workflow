@@ -39,165 +39,28 @@ jobs:
         timeout-minutes: 3
         run: uv run --directory connect --no-sync python -m pytest -v
 
-      - name: Undefined name guard (F821)
-        run: python -m ruff check src tests scripts --select F821
+      - name: Setup Node for API contract generation
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
-      - name: New baseline module lint
-        run: python -m ruff check scripts/run_tests.py scripts/test_dependencies.py scripts/evaluation_baseline.py tests/conftest.py tests/tooling/test_offline_boundary.py tests/application/test_workflow_http_contract.py tests/generation/test_evaluation_baseline.py
+      - name: Generated frontend API contracts match FastAPI
+        run: python scripts/generate_thread_api.py --check
 
-      - name: New baseline module types
-        run: python -m mypy --strict scripts/run_tests.py scripts/test_dependencies.py scripts/evaluation_baseline.py tests/conftest.py
+      - name: Python lint
+        run: python -m ruff check src tests scripts
 
-      - name: Application foundation lint
-        run: >-
-          python -m ruff check
-          src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
-          src/datamodel_workflow/corpus src/datamodel_workflow/routes/corpus.py
-          src/datamodel_workflow/routes/corpus_imports.py
-          src/datamodel_workflow/routes/request_body.py src/datamodel_workflow/routes/profile_portrait.py
-          src/datamodel_workflow/profile_portrait.py tests/application/test_profile_portrait.py
-          tests/corpus scripts/verify_corpus_local.py
-          tests/tooling/test_mongo_replica_infrastructure.py
-          src/datamodel_workflow/content_hash.py src/datamodel_workflow/text_references.py
-          src/datamodel_workflow/rdf.py src/datamodel_workflow/bounded_execution.py
-          src/datamodel_workflow/ontology_defaults.py src/datamodel_workflow/ontology_versions.py
-          src/datamodel_workflow/ontology_refs.py src/datamodel_workflow/services/ontology_files.py
-          src/datamodel_workflow/env.py
-          tests/application/test_application_settings.py tests/application/test_project_context.py tests/application/test_text_references.py
-          tests/ontology/test_ontology_versions.py
-          scripts/local_wp2.py scripts/verify_wp2_local.py
-          tests/tooling/test_local_wp2.py tests/github/test_github_public_reads.py
-          scripts/seed_wp2_local.py tests/tooling/test_seed_wp2_local.py
-          src/datamodel_workflow/routes/core_preview.py src/datamodel_workflow/services/core_preview.py
-          tests/knowledge/test_core_preview.py
+      - name: Strict application and script types
+        run: python -m mypy
 
-      - name: Application foundation types
-        run: >-
-          python -m mypy --strict --follow-imports=silent
-          src/datamodel_workflow/application_settings.py src/datamodel_workflow/projects
-          src/datamodel_workflow/corpus src/datamodel_workflow/routes/corpus.py
-          src/datamodel_workflow/routes/corpus_imports.py
-          src/datamodel_workflow/routes/request_body.py src/datamodel_workflow/routes/profile_portrait.py
-          src/datamodel_workflow/profile_portrait.py
-          src/datamodel_workflow/content_hash.py src/datamodel_workflow/text_references.py
-          src/datamodel_workflow/rdf.py src/datamodel_workflow/bounded_execution.py
-          src/datamodel_workflow/ontology_defaults.py src/datamodel_workflow/ontology_versions.py
-          src/datamodel_workflow/ontology_refs.py src/datamodel_workflow/services/ontology_files.py
-          src/datamodel_workflow/env.py
+      - name: Function complexity ratchet
+        run: python scripts/check_complexity.py
 
       - name: Syntax compile guard
         run: python -m compileall -q src tests scripts
 
-      - name: Provider selection and snapshot lint
-        run: >-
-          python -m ruff check
-          src/datamodel_workflow/model_catalog.py
-          src/datamodel_workflow/connections src/datamodel_workflow/routes/connections.py
-          src/datamodel_workflow/runners src/datamodel_workflow/routes/runners.py
-          src/datamodel_workflow/routes/model_catalog.py tests/runners
-          src/datamodel_workflow/datamodel_snapshots
-          tests/providers tests/datamodel_snapshots/test_datamodel_snapshots.py
-          tests/datamodel_snapshots/test_snapshot_declarations.py tests/knowledge/test_core_catalog_assets.py
-          tests/knowledge/test_linked_data.py tests/knowledge/test_linked_data_http.py
-          tests/datamodel_snapshots/test_snapshot_linked_data.py tests/knowledge/test_linked_data_consumers.py
-          scripts/verify_wp3_local.py tests/tooling/test_verify_wp3_local.py
-          scripts/verify_wp3_providers.py tests/tooling/test_verify_wp3_providers.py
-          tests/application/test_request_validation_handler.py
-
-      - name: Provider selection and snapshot types
-        run: >-
-          python -m mypy --strict --follow-imports=silent
-          src/datamodel_workflow/model_catalog.py
-          src/datamodel_workflow/connections src/datamodel_workflow/routes/connections.py
-          src/datamodel_workflow/runners src/datamodel_workflow/routes/runners.py
-          src/datamodel_workflow/routes/model_catalog.py
-          src/datamodel_workflow/datamodel_snapshots
-
-      - name: Core preview types
-        run: >-
-          python -m mypy --strict --follow-imports=silent
-          src/datamodel_workflow/services/core_preview.py src/datamodel_workflow/routes/core_preview.py
-
-      - name: Snapshot integration and thread storage lint
-        run: >-
-          python -m ruff check
-          src/datamodel_workflow/github_errors.py
-          src/datamodel_workflow/routes/datamodel_snapshots.py src/datamodel_workflow/routes/github_webhook.py
-          src/datamodel_workflow/annotation_labels.py src/datamodel_workflow/routes/github_annotation.py
-          src/datamodel_workflow/ontology_merge src/datamodel_workflow/threads
-          tests/datamodel_snapshots/test_snapshot_source.py tests/datamodel_snapshots/test_content_cache.py tests/datamodel_snapshots/test_snapshot_resolver.py
-          tests/datamodel_snapshots/test_snapshot_endpoint.py tests/datamodel_snapshots/test_snapshot_webhook.py tests/datamodel_snapshots/test_snapshot_publish_guard.py
-          tests/datamodel_snapshots/test_snapshot_mongo_integration.py tests/threads/test_thread_repository.py tests/threads/test_acceptance.py
-          tests/support tests/generation/test_annotation_labels.py
-
-      - name: Snapshot integration and thread storage types
-        run: >-
-          python -m mypy --strict --follow-imports=silent
-          src/datamodel_workflow/github_errors.py
-          src/datamodel_workflow/routes/datamodel_snapshots.py src/datamodel_workflow/routes/github_webhook.py
-          src/datamodel_workflow/annotation_labels.py src/datamodel_workflow/routes/github_annotation.py
-          src/datamodel_workflow/ontology_merge src/datamodel_workflow/threads
-
       - name: Offline behavioral tests
         run: python scripts/run_tests.py -q
-
-      - name: Retrieval, engine, worker and contract checker lint
-        run: >-
-          python -m ruff check
-          src/datamodel_workflow/generation src/datamodel_workflow/knowledge
-          src/datamodel_workflow/validation src/datamodel_workflow/runtime
-          src/datamodel_workflow/worker.py src/datamodel_workflow/routes/threads.py
-          src/datamodel_workflow/routes/thread_modelling.py src/datamodel_workflow/routes/thread_extraction.py
-          src/datamodel_workflow/routes/thread_contracts.py
-          src/datamodel_workflow/routes/thread_continuation.py src/datamodel_workflow/routes/thread_batches.py
-          src/datamodel_workflow/routes/thread_publishing.py
-          src/datamodel_workflow/publishing/core.py src/datamodel_workflow/publishing/preparation.py
-          src/datamodel_workflow/publishing/github.py src/datamodel_workflow/publishing/operations.py
-          src/datamodel_workflow/routes/validation.py src/datamodel_workflow/routes/prompts.py
-          scripts/benchmark_context.py scripts/inspect_core_context.py
-          scripts/check_datamodel.py scripts/verify_workflow_local.py scripts/preview_extraction.py
-          scripts/evaluate_generation.py scripts/verify_publication_staging.py
-          tests/tooling/test_evaluate_generation.py tests/tooling/test_verify_publication_staging.py
-          src/datamodel_workflow/extraction
-          tests/extraction tests/export tests/validation tests/application/test_module_boundaries.py tests/tooling/test_test_layout.py
-          tests/generation/test_example_retrieval.py tests/knowledge/test_knowledge_index.py
-          tests/knowledge/test_knowledge_loading.py tests/generation/test_generation_source_texts.py
-          tests/generation/test_generation_runtime_loading.py tests/generation/test_benchmark_context.py
-          tests/generation/test_annotation_engine.py tests/generation/test_generation_prompts.py
-          tests/generation/test_generation_pipelines.py
-          tests/generation/test_generation_execution.py tests/generation/test_request_tools.py
-          tests/generation/test_modelling_engine.py tests/generation/test_modelling_candidate.py tests/generation/test_modelling_proposals.py
-          tests/generation/test_modelling_runtime.py tests/threads/test_thread_modelling_routes.py tests/threads/test_thread_extraction_routes.py
-          tests/generation/test_project_modelling_integration.py tests/validation/test_validation_datasets.py
-          tests/threads/test_thread_continuations.py tests/threads/test_thread_batches.py tests/publishing/test_publish_atomicity.py tests/publishing/test_publish_cli.py tests/publishing/test_publish_route.py tests/publishing/test_publish_operations_mongo.py
-          tests/generation/test_prompt_routes.py tests/generation/test_personal_prompt_selection.py
-          tests/threads/test_thread_worker.py tests/threads/test_thread_worker_runtime.py tests/application/test_work_scheduler.py tests/threads/test_thread_routes.py
-          tests/threads/test_thread_corpus_scope.py
-          tests/threads/test_thread_service_boundaries.py tests/validation/test_validation_checker.py
-          tests/validation/test_validation_route.py
-
-      - name: Retrieval, engine, worker and contract checker types
-        run: >-
-          python -m mypy --strict --follow-imports=silent
-          src/datamodel_workflow/generation src/datamodel_workflow/knowledge src/datamodel_workflow/extraction
-          src/datamodel_workflow/validation src/datamodel_workflow/runtime
-          src/datamodel_workflow/worker.py src/datamodel_workflow/routes/threads.py
-          src/datamodel_workflow/routes/thread_modelling.py src/datamodel_workflow/routes/thread_extraction.py
-          src/datamodel_workflow/routes/thread_contracts.py
-          src/datamodel_workflow/routes/thread_continuation.py src/datamodel_workflow/routes/thread_batches.py
-          src/datamodel_workflow/routes/thread_publishing.py
-          src/datamodel_workflow/publishing/core.py src/datamodel_workflow/publishing/preparation.py
-          src/datamodel_workflow/publishing/github.py src/datamodel_workflow/publishing/operations.py
-          src/datamodel_workflow/routes/validation.py src/datamodel_workflow/routes/prompts.py
-
-      - name: Knowledge and contract checker script types
-        env:
-          MYPYPATH: src
-        run: >-
-          python -m mypy --strict --follow-imports=silent
-          scripts/benchmark_context.py scripts/inspect_core_context.py
-          scripts/check_datamodel.py scripts/verify_workflow_local.py scripts/preview_extraction.py
-          scripts/evaluate_generation.py scripts/verify_publication_staging.py
 
       - name: Evaluation candidate structure
         run: python scripts/evaluation_baseline.py validate tests/fixtures/evaluation/manifest.json
@@ -248,7 +111,10 @@ jobs:
       - name: Isolated local frontend configuration
         run: node --test scripts/local_wp2_frontend.test.cjs
 
-      # The pinned react-i18next declarations require TS5 syntax. Keep this checker
-      # separate from CRA's existing TS4 peer dependency until the toolchain changes.
+      - name: Frontend lint
+        working-directory: frontend
+        run: npm run lint
+
       - name: Frontend typecheck
-        run: npm exec --yes --package=typescript@5.9.3 -- tsc --noEmit --project frontend/tsconfig.json
+        working-directory: frontend
+        run: npm run typecheck

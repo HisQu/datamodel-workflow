@@ -16,6 +16,8 @@ from ..datamodel_snapshots.builder import SnapshotBuildError
 from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
 from ..datamodel_snapshots.resolver import SnapshotResolver
 from ..datamodel_snapshots.source import SnapshotSource, SnapshotSourceError
+from ..errors import IntegrityViolation
+from .error_contracts import domain_errors, server_failure
 from ..services.core_preview import (
     CorePreviewError, CorePreviewNotFound, read_core_preview,
 )
@@ -48,13 +50,18 @@ def create_core_preview_router(
                 module_id=module_id, closure_sha256=closure_sha256,
             )
         except CorePreviewNotFound as error:
-            raise HTTPException(status_code=404, detail=str(error)) from error
+            raise HTTPException(status_code=404, detail="Requested ontology view was not found.") from error
         except (CorePreviewError, SnapshotBuildError) as error:
-            raise HTTPException(status_code=409, detail=str(error)) from error
-        except (SnapshotIntegrityError, SnapshotSourceError,
+            raise HTTPException(status_code=409, detail="The configured ontology cannot be displayed.") from error
+        except SnapshotIntegrityError as error:
+            raise server_failure(IntegrityViolation("Snapshot cache integrity check failed.")) from error
+        except (SnapshotSourceError,
                 requests.RequestException) as error:
-            raise HTTPException(status_code=502, detail=str(error)) from error
-        except (PyMongoError, RuntimeError) as error:
+            raise HTTPException(status_code=502, detail="The ontology source could not be read.") from error
+        except (PyMongoError, TimeoutError) as error:
             raise HTTPException(status_code=503, detail="Snapshot source unavailable.") from error
+        except Exception:
+            with domain_errors():
+                raise
 
     return router

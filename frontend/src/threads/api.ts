@@ -1,15 +1,12 @@
+import type { components } from "./api.generated";
 import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
-import { PersonalRecipeChoice } from "./recipes";
-import { ModelSelection } from "../types/modelCatalog";
-import { AcceptanceReceipt, AnnotationDraft, CQCatalogueMenu, CQDecisionRequest, ContinuationPreview, DatamodelBatchPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, ModelRdfCorrection, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, SavedArtifactCandidate, SavedArtifactSelector, StageReviewDetail, StageReviewRequest, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadItem, ThreadTask, WorkflowContextChoice, WorkflowPreview } from "./types";
+import { AcceptanceReceipt, AnnotationDraft, CQCatalogueMenu, CQDecisionRequest, ContinuationPreview, DatamodelBatchPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, SavedArtifactCandidate, StageReviewDetail, StageReviewRequest, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadItem, ThreadTask, WorkflowPreview } from "./types";
 
-export interface AnnotationRunRequest { expected_revision: number; target_document_id: string; selection: ModelSelection;
-  personal_prompt?: PersonalRecipeChoice; context_choice?: WorkflowContextChoice; expected_prepared_sha256?: string }
-export interface ModelRunRequest { expected_revision: number; selection: ModelSelection; document_ids: string[];
-  intent_item_id: string; prior_draft_item_id?: string; personal_prompt?: PersonalRecipeChoice;
-  context_choice?: WorkflowContextChoice; expected_prepared_sha256?: string; cq_decision_item_id?: string;
-  artifact_inputs?: Record<string, SavedArtifactSelector> }
+type Wire = components["schemas"];
+
+export type AnnotationRunRequest = Wire["RunAnnotation"];
+export type ModelRunRequest = Wire["RunModel"];
 
 const base = "/api/threads";
 const segment = (id: string) => encodeURIComponent(id);
@@ -34,17 +31,11 @@ export function createThreadApi(api: ApiClient) {
     },
     batches: (branch: string) => api.get<ThreadBatch[]>(`/api/thread-batches?branch=${encodeURIComponent(branch)}`),
     batch: (batchId: string) => api.get<ThreadBatch>(`/api/thread-batches/${segment(batchId)}`),
-    previewBatch: (body: { branch: string; task: "datamodel"; document_ids: string[];
-      intent: string; selection: ModelSelection; personal_prompt?: PersonalRecipeChoice;
-      context_choice?: WorkflowContextChoice }) =>
+    previewBatch: (body: Wire["BatchRequest"] & { task: "datamodel" }) =>
       api.post<DatamodelBatchPreview>("/api/thread-batches/preview", body),
-    startBatch: (body: { batch_id: string; branch: string; task: "annotation" | "extraction" | "datamodel";
-      document_ids: string[]; intent: string; selection: ModelSelection; model_draft?: ModelDraftRef;
-      candidate_sha256?: string; personal_prompt?: PersonalRecipeChoice; context_choice?: WorkflowContextChoice;
-      expected_prepared_sha256?: string }) =>
+    startBatch: (body: Wire["StartBatch"]) =>
       api.post<ThreadBatch>("/api/thread-batches", body),
-    saveIntent: (body: { thread_id: string; document_ids: string[]; branch: string; intent: string; task: ThreadTask;
-      model_draft?: ModelDraftRef }) =>
+    saveIntent: (body: Wire["StartIntent"]) =>
       api.post<Thread>(`${base}/intents`, body),
     extractionCandidate: (modelDraft?: ModelDraftRef | null) => {
       const params = new URLSearchParams();
@@ -59,20 +50,16 @@ export function createThreadApi(api: ApiClient) {
       `${base}/${segment(id)}/pilots${after ? `?after=${segment(after)}` : ""}`),
     extractionPilot: (id: string, pilotId: string) =>
       api.get<ExtractionPilot>(`${base}/${segment(id)}/pilots/${segment(pilotId)}`),
-    registerExtractionPilot: (id: string, body: { pilot_id: string; expected_revision: number; candidate_sha256: string;
-      model_draft?: ModelDraftRef }) =>
+    registerExtractionPilot: (id: string, body: Wire["RegisterPilot"]) =>
       api.post<ExtractionPilot>(`${base}/${segment(id)}/pilots`, body),
-    extract: (id: string, body: { expected_revision: number; document_id: string; intent_item_id: string;
-      candidate_sha256: string; selection: ModelSelection; model_draft?: ModelDraftRef }) =>
-      api.post<{ thread: Thread; authority: "draft"; release_authorized: false }>(`${base}/${segment(id)}/extract`, body),
-    reviewExtraction: (id: string, body: { expected_revision: number; draft_item_id: string; draft_revision: number;
-      decision: "reviewed" | "changes_requested" }) =>
-      api.post<{ thread: Thread; authority: "draft"; release_authorized: false }>(
+    extract: (id: string, body: Wire["RunExtraction"]) =>
+      api.post<Wire["DraftExtractionThreadView"]>(`${base}/${segment(id)}/extract`, body),
+    reviewExtraction: (id: string, body: Wire["ReviewExtraction"]) =>
+      api.post<Wire["DraftExtractionThreadView"]>(
         `${base}/${segment(id)}/extraction-review`, body),
-    discussExtractionModel: (id: string, body: { expected_revision: number; new_thread_id: string;
-      draft_item_id: string; draft_revision: number; evidence_index: number; reason: string }) =>
+    discussExtractionModel: (id: string, body: Wire["ModellingException"]) =>
       api.post<Thread>(`${base}/${segment(id)}/modelling-exception`, body),
-    addNote: (id: string, body: { expected_revision: number; message_id: string; text: string }) =>
+    addNote: (id: string, body: Wire["AddMessage"]) =>
       api.post<Thread>(`${base}/${segment(id)}/messages`, body),
     generate: (id: string, body: AnnotationRunRequest) =>
       api.post<Thread>(`${base}/${segment(id)}/run`, body),
@@ -99,14 +86,11 @@ export function createThreadApi(api: ApiClient) {
     publicationReadiness: (id: string) => api.get<PublicationReadiness>(`${base}/${segment(id)}/publication/readiness`),
     preparePublication: (id: string, body: PreparePublicationRequest) =>
       api.post<PublicationPreparation>(`${base}/${segment(id)}/publication/prepare`, body),
-    publishPublication: (id: string, body: { expected_revision: number; draft_item_id: string;
-      draft_revision: number; expected_head_sha: string; acknowledgement_sha256: string;
-      operation_id: string; version: string }) =>
+    publishPublication: (id: string, body: Wire["PublishPublication"]) =>
       api.post<{ commit_sha: string; tag: string; candidate_sha256: string }>(`${base}/${segment(id)}/publish`, body),
-    reviewModel: (id: string, body: { expected_revision: number; draft_item_id: string; draft_revision: number; decision: "reviewed" | "changes_requested" }) =>
+    reviewModel: (id: string, body: Wire["ReviewModel"]) =>
       api.post<Thread>(`${base}/${segment(id)}/review`, body),
-    saveModelDraft: (id: string, body: { expected_revision: number; draft_item_id: string;
-      draft_revision: number } & ModelRdfCorrection) =>
+    saveModelDraft: (id: string, body: Wire["ReviseTerminalModel"]) =>
       api.put<Thread>(`${base}/${segment(id)}/model-draft`, body),
     draftProvenance: (id: string, draftItemId: string, revision: number) =>
       api.get<{ format: "nt"; sha256: string; content: string }>(
@@ -124,9 +108,9 @@ export function createThreadApi(api: ApiClient) {
     get: (id: string) => api.get<Thread>(`${base}/${segment(id)}`),
     edit: (id: string, expected_revision: number, draft: AnnotationDraft) =>
       api.put<Thread>(`${base}/${segment(id)}/draft`, { expected_revision, draft }),
-    accept: (id: string, body: { operation_id: string; draft_item_id: string; draft_revision: number; expected_accepted_revision: number }) =>
+    accept: (id: string, body: Wire["AcceptDraft"]) =>
       api.post<AcceptanceReceipt>(`${base}/${segment(id)}/accept`, body),
-    shareExample: (id: string, body: { operation_id: string; draft_item_id: string; draft_revision: number; expected_accepted_revision: number }) =>
+    shareExample: (id: string, body: Wire["AcceptDraft"]) =>
       api.post<AcceptanceReceipt>(`${base}/${segment(id)}/share-example`, body),
     shareExampleState: (id: string) =>
       api.get<{ eligible: boolean; shared: boolean; accepted_revision: number }>(`${base}/${segment(id)}/share-example`),

@@ -5,32 +5,68 @@ from __future__ import annotations
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
+from datetime import UTC, datetime
 
 import pytest
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 
-from src.datamodel_workflow.extraction.candidate import prepare_candidate, verify_candidate
-from src.datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
-from src.datamodel_workflow.extraction.engine import run_extraction
-from src.datamodel_workflow.extraction.prepared import prepare_extraction
-from src.datamodel_workflow.application_settings import ApplicationSettings
-from src.datamodel_workflow.datamodel_snapshots.models import SourceRequest
-from src.datamodel_workflow.extraction.config import ExtractionConfig
-from src.datamodel_workflow.generation.context import CompletionSelection, ValidationReport
-from src.datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
-from src.datamodel_workflow.generation.modelling_output import ModellingOutput, encode_modelling_result
-from src.datamodel_workflow.generation.prompts import PromptSource, bundled_modelling_prompt
-from src.datamodel_workflow.publishing.preparation import build_publication_candidate
-from src.datamodel_workflow.runtime import extraction as runtime_extraction
-from src.datamodel_workflow.threads.config import WorkflowConfig
-from src.datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
-from src.datamodel_workflow.threads.models import ModellingDraftRef, ThreadScope
-from src.datamodel_workflow.threads.repository import ThreadConflict
-from src.datamodel_workflow.validation.models import ExpectedAnswer, ValidationPolicy
+from datamodel_workflow.extraction.candidate import prepare_candidate, verify_candidate
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+from datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
+from datamodel_workflow.extraction.engine import run_extraction
+from datamodel_workflow.extraction.prepared import prepare_extraction
+from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.datamodel_snapshots.models import SourceRequest
+from datamodel_workflow.extraction.config import ExtractionConfig
+from datamodel_workflow.generation.context import CompletionSelection, ValidationReport
+from datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
+from datamodel_workflow.generation.modelling_output import ModellingOutput, encode_modelling_result
+from datamodel_workflow.generation.prompts import PromptSource, bundled_modelling_prompt
+from datamodel_workflow.publishing.preparation import build_publication_candidate
+from datamodel_workflow.runtime import extraction as runtime_extraction
+from datamodel_workflow.threads.config import WorkflowConfig
+from datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
+from datamodel_workflow.threads.models import Draft, ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.prepared import make_attempt
+from datamodel_workflow.threads.repository import ThreadConflict, ThreadRepository
+from datamodel_workflow.validation.models import ExpectedAnswer, ValidationPolicy
 from tests.support.modelling import (
     model_response, modelling_base, modelling_inputs, plan_response,
     release_inputs, source_document,
 )
+from tests.support.threads import thread_record
+
+
+def saved_repository(prepared, output, *, recorded=None):
+    """Use the real scoped item adapter with complete existing audit DTOs."""
+    at = datetime(2026, 9, 30, tzinfo=UTC)
+    attempt = make_attempt(prepared, ("model-1:initial",)).model_copy(
+        update={"attempt_id": "attempt-1"})
+    attempt_body = attempt.model_dump(mode="json")
+    attempt_body["prepared"] = recorded if recorded is not None else prepared.model_dump(mode="json")
+    rows = {
+        "attempt-1": ThreadRepository.item_document(
+            "model-1", "attempt-1", 2, "attempt", attempt_body, at),
+        "draft-1": ThreadRepository.item_document("model-1", "draft-1", 3, "draft",
+            Draft(attempt_id="attempt-1", revision=1,
+                  content=output.model_dump(mode="json")).model_dump(mode="json"), at),
+    }
+
+    class SavedItems:
+        async def find_one(self, query):
+            return rows.get(query["item_id"]) if query["thread_id"] == "model-1" else None
+
+    class SavedRepository(ThreadRepository):
+        async def get(self, thread_id, scope):
+            if thread_id != "model-1" or scope.owner_id != "owner-1" or scope.project_id != "rg":
+                raise ResourceNotFound("saved modelling thread not found")
+            return thread_record(thread_id=thread_id, owner_id=scope.owner_id,
+                                 branch=prepared.inputs.branch)
+
+        async def recover_item(self, _thread_id, _scope):
+            return None
+
+    return SavedRepository({"threads": SimpleNamespace(), "thread_items": SavedItems()})
 
 
 @pytest.mark.asyncio
@@ -48,22 +84,7 @@ async def test_saved_draft_rejects_changed_prepared_identity(changed: str) -> No
     )
     stored_prepared = prepared.model_dump(mode="json")
 
-    class SavedItems:
-        async def find_one(self, query):
-            if query.get("type") == "draft":
-                return {"body": {"attempt_id": "attempt-1", "content": output.model_dump(mode="json")}}
-            return {"item_id": "attempt-1", "body": {"prepared": stored_prepared}}
-
-    class SavedRepository:
-        items = SavedItems()
-
-        async def get(self, _thread_id, _scope):
-            return {"task": "datamodel", "branch": prepared.inputs.branch}
-
-        async def recover_item(self, _thread_id, _scope):
-            return None
-
-    service = SimpleNamespace(repository=SavedRepository())
+    service = SimpleNamespace(repository=saved_repository(prepared, output, recorded=stored_prepared))
     scope = ThreadScope(project_id="rg", owner_id="owner-1")
     reference = ModellingDraftRef(model_thread_id="model-1", draft_item_id="draft-1",
                                   draft_revision=1)
@@ -72,7 +93,7 @@ async def test_saved_draft_rejects_changed_prepared_identity(changed: str) -> No
         stored_prepared["inputs"]["intent"] = "Changed but schema-valid intent"
     else:
         stored_prepared["prompt_yaml"] += "\n"
-    with pytest.raises(ValueError, match="prepared modelling inputs changed"):
+    with pytest.raises(IntegrityViolation):
         await load_saved_modelling_draft(service.repository, scope, reference,
                                         prepared.inputs.branch)
 
@@ -94,44 +115,21 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
         result = await run_modelling(prepared, service=completion)
     assert result.status == "proposed"
     output = encode_modelling_result(prepared, result)
-    class SavedItems:
-        async def find_one(self, query):
-            if query.get("type") == "draft":
-                if query.get("body.revision") != 1 or query.get("item_id") != "draft-1":
-                    return None
-                return {"body": {"revision": 1, "attempt_id": "attempt-1",
-                                 "content": output.model_dump(mode="json")}}
-            assert query["item_id"] == "attempt-1"
-            return {"item_id": "attempt-1", "body": {
-                "prepared": prepared.model_dump(mode="json"),
-            }}
-
-    class SavedRepository:
-        items = SavedItems()
-
-        async def get(self, _thread_id, scope):
-            if scope.owner_id != "owner-1":
-                raise LookupError("modelling thread not found")
-            return {"task": "datamodel", "branch": "proposal"}
-
-        async def recover_item(self, _thread_id, _scope):
-            return None
-
     reference = ModellingDraftRef(model_thread_id="model-1", draft_item_id="draft-1",
                                   draft_revision=1)
-    service = SimpleNamespace(repository=SavedRepository())
+    service = SimpleNamespace(repository=saved_repository(prepared, output))
     loaded = await load_saved_modelling_draft(
         service.repository, ThreadScope(project_id="rg", owner_id="owner-1"),
         reference, "proposal",
     )
     assert loaded.prepared.input_sha256 == prepared.input_sha256
     assert loaded.output.input_sha256 == output.input_sha256
-    with pytest.raises(LookupError):
+    with pytest.raises(ResourceNotFound):
         await load_saved_modelling_draft(
             service.repository, ThreadScope(project_id="rg", owner_id="another"),
             reference, "proposal",
         )
-    with pytest.raises(LookupError, match="draft not found"):
+    with pytest.raises(ResourceNotFound):
         await load_saved_modelling_draft(
             service.repository, ThreadScope(project_id="rg", owner_id="owner-1"),
             reference.model_copy(update={"draft_revision": 2}), "proposal",
@@ -168,12 +166,13 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
     )
     verify_candidate(candidate)
     assert resolved.candidate_sha256 == candidate.candidate_sha256
-    with pytest.raises(ValueError, match="technically valid"):
+    with pytest.raises(InvalidRequest) as invalid:
         candidate_from_modelling(
             prepared, output.model_copy(update={"status": "needs_review"}),
             prompt_source=candidate.prompt_source, prompt_text=prompt,
             policy=candidate.contract.policy, model_draft=reference,
         )
+    assert invalid.value.code == "invalid_request"
     assert candidate.authority == "draft" and candidate.model_draft == reference
     assert any(cq.cq_id.startswith("proposal:") and cq.expected is None
                for cq in candidate.contract.cqs)

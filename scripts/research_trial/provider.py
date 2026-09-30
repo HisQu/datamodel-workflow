@@ -12,10 +12,11 @@ import json
 import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 from threading import Lock
 
-from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.generation.stages.artifacts import ABoxProposal
+from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.generation.stages.artifacts import ABoxProposal
 
 from .cq_merge_fixture import CQ_MERGE_STEPS, cq_merge_reply
 from .catalogue_fixture import CATALOGUE_STEPS, catalogue_reply
@@ -224,7 +225,7 @@ def validate_human_gate_prompt(content: str, index: int, kind: str) -> None:
 
 
 def validate_template_material_prompt(
-    messages: list[dict], content: str, index: int, kind: str,
+    messages: list[dict[str, Any]], content: str, index: int, kind: str,
 ) -> None:
     if kind == "annotation":
         if ("Ada petitioned in the fictional archive." not in content
@@ -298,18 +299,18 @@ def _alice_source_id(prompt: str, kind: str, scenario: str) -> str:
                 or not re.fullmatch(r"source-[0-9a-f]{32}", item["source_id"])
                 or item["segments"][0]["segment_id"] != "header"):
             raise ValueError("Fixture source identity or text changed")
-    return next(item["source_id"] for item in sources
+    return next(str(item["source_id"]) for item in sources
                 if item["document"]["document_id"] == "99993101")
 
 
-def _bound_proposal(prompt: str, port: str) -> dict:
+def _bound_proposal(prompt: str, port: str) -> dict[str, Any]:
     _, separator, after = prompt.partition(f"Bound {port} proposal:")
     if not separator:
         raise ValueError(f"Assessment omitted bound {port} proposal")
     value, _ = json.JSONDecoder().raw_decode(after.lstrip())
     if not isinstance(value, dict):
         raise ValueError(f"Bound {port} proposal has wrong shape")
-    return value
+    return dict(value)
 
 
 def assessment_reply(prompt: str, source_id: str) -> str:
@@ -331,7 +332,7 @@ def assessment_reply(prompt: str, source_id: str) -> str:
     violation = "Less than 2 values"
     if (verification.get("status") != "failed" or shacl.get("status") != "failed"
             or "MinCountConstraintComponent" not in detail or violation not in detail
-            or tuple(ref.get("producer_id") for ref in refs) != (
+            or tuple(ref.get("producer_id") if isinstance(ref, dict) else None for ref in refs) != (
                 "tbox", "abox", "shacl")):
         raise ValueError("Assessment omitted the exact failing SHACL verification")
     return json.dumps({
@@ -402,7 +403,7 @@ def fixture_reply(scenario: str, kind: str, filename: str, source_id: str,
 
 
 def scripted_reply(scenario: str, index: int, step: tuple[str, str, str],
-                   request: dict) -> tuple[dict, str]:
+                   request: dict[str, Any]) -> tuple[dict[str, Any], str]:
     """Validate one scripted request and return its native completion message."""
     if scenario == "scoped-search":
         return scoped_search_reply(request, index)

@@ -7,7 +7,8 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from ..datamodel_snapshots.models import git_blob_sha
-from .prompts import PromptSet, PromptSource, parse_prompt_set, personal_prompt_path
+from ..errors import InvalidRequest
+from .prompts import PromptSet, PromptSource, parse_prompt_set, personal_prompt_path, resolve_prompt_blocks
 
 
 @dataclass(frozen=True)
@@ -40,18 +41,18 @@ def list_personal_branch(
     directory = personal_prompt_path(owner_id, "catalogue").rsplit("/", 1)[0]
     source = get_snapshot_source()
     if not 1 <= limit <= 100:
-        raise ValueError("personal prompt page size must be between 1 and 100")
+        raise InvalidRequest("personal prompt page size must be between 1 and 100")
     after = ""
     if cursor is None:
         commit_sha = source.resolve_ref(repository, "branch", branch).commit_sha
     else:
         commit_sha, separator, after = cursor.partition(":")
         if separator != ":" or re.fullmatch(r"[0-9a-f]{40}", commit_sha) is None:
-            raise ValueError("invalid personal prompt cursor")
+            raise InvalidRequest("invalid personal prompt cursor")
         try:
             personal_prompt_path(owner_id, after)
-        except ValueError as error:
-            raise ValueError("invalid personal prompt cursor") from error
+        except ValueError:
+            raise InvalidRequest("invalid personal prompt cursor") from None
     entries = source.list_pinned_directory(repository, commit_sha, directory)
     candidates: list[tuple[str, str, str]] = []
     for entry in entries:
@@ -166,6 +167,7 @@ async def save_personal_prompt(
         raise PermissionError("only the personal prompt owner may edit this file")
     prompt_set = parse_prompt_set(content)
     if source.path != personal_prompt_path(actor_id, prompt_set.id):
-        raise ValueError("personal prompt path must match its owner and set ID")
+        raise InvalidRequest("personal prompt path must match its owner and set ID")
+    resolve_prompt_blocks(prompt_set, source, reader=read_pinned_prompt)
     await writer(source, content)
     return prompt_set

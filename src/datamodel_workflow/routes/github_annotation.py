@@ -20,6 +20,7 @@ from ..github_io import (
     get_changelog_entry_for_tag,
 )
 from ..i18n import tr as _tr
+from .error_contracts import server_failure
 
 logger = logging.getLogger(__name__)
 
@@ -63,8 +64,9 @@ def create_github_annotation_router() -> APIRouter:
                     selected_ref_type = "tag"
                     try:
                         selected_ref_name = build_scoped_tag_name(branch_context.branch_slug, version)
-                    except ValueError as exc:
-                        raise HTTPException(status_code=400, detail=str(exc)) from exc
+                    except ValueError:
+                        raise HTTPException(400, detail={"code": "invalid_release_ref",
+                            "message": "Select a valid release version for this branch."}) from None
                 label_ref_name = selected_ref_name
                 label_payload = await asyncio.to_thread(
                     get_relevant_annotation_labels_from_github,
@@ -74,11 +76,8 @@ def create_github_annotation_router() -> APIRouter:
                 "success": True,
                 **label_payload,
             }
-        except ValueError as exc:
-            logger.error("Invalid annotation label list: %s", exc)
-            raise HTTPException(status_code=500, detail=str(exc)) from exc
-        except MovedReleaseTagError as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
+        except MovedReleaseTagError:
+            raise HTTPException(409, detail="Release tag moved; select its recorded commit.") from None
         except requests.RequestException as exc:
             if isinstance(exc, requests.HTTPError) and exc.response is not None and exc.response.status_code == 404:
                 raise HTTPException(
@@ -86,12 +85,13 @@ def create_github_annotation_router() -> APIRouter:
                     detail=_tr(
                         request, "github_annotation.labels_missing_at_ref", ref=label_ref_name
                     ),
-                ) from exc
-            logger.error("Error fetching annotation labels from GitHub: %s", exc)
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(request, "github_annotation.failed_fetch_file"),
-            ) from exc
+                ) from None
+            raise HTTPException(502, detail={"code": "github_source_unavailable",
+                "message": "The GitHub source is unavailable; retry the request."}) from None
+        except HTTPException:
+            raise
+        except Exception as error:
+            raise server_failure(error) from None
     @router.get("/api/github_annotation/tags")
     async def get_github_tags(
         request: Request,
@@ -105,12 +105,13 @@ def create_github_annotation_router() -> APIRouter:
                 _get_github_tags, ONTOLOGY_REPO_NAME, branch_context.branch_slug
             )
             return {"success": True, "tags": tag_list}
-        except requests.RequestException as exc:
-            logger.error("Error fetching tags from GitHub: %s", exc)
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(request, "github_annotation.failed_fetch_tags"),
-            )
+        except requests.RequestException:
+            raise HTTPException(502, detail={"code": "github_source_unavailable",
+                "message": "The GitHub source is unavailable; retry the request."}) from None
+        except HTTPException:
+            raise
+        except Exception as error:
+            raise server_failure(error) from None
 
     @router.get("/api/github_annotation/file/{tag}")
     async def get_github_file(
@@ -122,7 +123,11 @@ def create_github_annotation_router() -> APIRouter:
         """Get file content from a tag/version in the GitHub repository."""
         try:
             branch_context = await branch_storage.resolve_branch_context(branch)
-            tag = build_scoped_tag_name(branch_context.branch_slug, tag)
+            try:
+                tag = build_scoped_tag_name(branch_context.branch_slug, tag)
+            except ValueError:
+                raise HTTPException(400, detail={"code": "invalid_release_ref",
+                    "message": "Select a valid release version for this branch."}) from None
             content, commit_sha, blob_sha = await asyncio.to_thread(
                 _get_file_from_ref,
                 ONTOLOGY_REPO_NAME, ANNOTATION_GUIDELINES_PATH,
@@ -135,7 +140,7 @@ def create_github_annotation_router() -> APIRouter:
                 )
             except Exception as exc:
                 logger.warning(
-                    "Warning: Could not fetch changelog for %s: %s", tag, exc
+                    "Could not fetch optional changelog (%s)", type(exc).__name__
                 )
                 changelog_entry = ""
 
@@ -147,15 +152,14 @@ def create_github_annotation_router() -> APIRouter:
                 "blob_sha": blob_sha,
                 "changelog_entry": changelog_entry,
             }
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        except MovedReleaseTagError as exc:
-            raise HTTPException(status_code=409, detail=str(exc)) from exc
-        except requests.RequestException as exc:
-            logger.error("Error fetching file from GitHub: %s", exc)
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(request, "github_annotation.failed_fetch_file"),
-            )
+        except MovedReleaseTagError:
+            raise HTTPException(409, detail="Release tag moved; select its recorded commit.") from None
+        except requests.RequestException:
+            raise HTTPException(502, detail={"code": "github_source_unavailable",
+                "message": "The GitHub source is unavailable; retry the request."}) from None
+        except HTTPException:
+            raise
+        except Exception as error:
+            raise server_failure(error) from None
 
     return router

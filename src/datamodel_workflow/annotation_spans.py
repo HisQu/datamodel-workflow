@@ -14,9 +14,9 @@ class AnnotationSpanInferenceResult:
 
 def _entity_dict(entity: Any) -> dict[str, Any]:
     if hasattr(entity, "model_dump"):
-        return entity.model_dump()
+        return dict(entity.model_dump())
     if hasattr(entity, "dict"):
-        return entity.dict()
+        return dict(entity.dict())
     if isinstance(entity, dict):
         return dict(entity)
     return dict(getattr(entity, "__dict__", {}))

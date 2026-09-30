@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import InvalidRequest
+
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
@@ -60,7 +62,7 @@ async def search_current(
 ) -> CurrentSearchPage:
     """Rank indexed candidates, then admit only exact effective current revisions."""
     if type(limit) is not int or not 1 <= limit <= policy.max_results:
-        raise ValueError("search result limit exceeds the installed policy")
+        raise InvalidRequest("search result limit exceeds the installed policy")
     normalized = policy.normalized_query(query)
     match = {
         "project_id": scope.project_id, "corpus_id": scope.corpus_id,

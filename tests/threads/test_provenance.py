@@ -4,27 +4,190 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import UTC, datetime
+from copy import deepcopy
+import json
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 import yaml
 from rdflib import Graph, Literal
 from rdflib.namespace import DCTERMS, PROV, RDF
 
-from src.datamodel_workflow.content_hash import json_sha256, utf8_sha256
-from src.datamodel_workflow.generation.context import ValidationReport
-from src.datamodel_workflow.generation.modelling import prepare_modelling
-from src.datamodel_workflow.generation.modelling_output import DurableStage, ModellingOutput
-from src.datamodel_workflow.generation.saved_artifacts import SelectedSavedArtifact
-from src.datamodel_workflow.generation.stages.assessments import SavedArtifactOrigin
-from src.datamodel_workflow.generation.stages.modelling import CQProposal, ProposedQuestion
-from src.datamodel_workflow.threads.modelling_drafts import SavedModellingDraft
-from src.datamodel_workflow.threads.modelling_drafts import verified_saved_output
-from src.datamodel_workflow.threads.prepared import prepared_evidence_documents
-from src.datamodel_workflow.threads.provenance import DraftProvenance, _iri, draft_provenance_input
+from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.generation.context import ValidationReport
+from datamodel_workflow.generation.modelling import prepare_modelling
+from datamodel_workflow.generation.modelling_output import DurableStage, ModellingOutput
+from datamodel_workflow.generation.saved_artifacts import SelectedSavedArtifact
+from datamodel_workflow.generation.prompts import parse_prompt_set
+from datamodel_workflow.generation.stages.assessments import SavedArtifactOrigin
+from datamodel_workflow.generation.stages.modelling import CQProposal, ProposedQuestion
+from datamodel_workflow.threads.modelling_drafts import SavedModellingDraft, processing_prepared
+from datamodel_workflow.threads.modelling_drafts import verified_saved_output
+from datamodel_workflow.threads.models import ModellingDraftRef, ThreadScope, ThreadCreate, Attempt, ArtifactRevision
+from datamodel_workflow.threads.records import stored_item, stored_thread
+from datamodel_workflow.threads.repository import ThreadRepository
+from datamodel_workflow.text_references import DocumentRef
+from datamodel_workflow.projects.context import DatamodelSnapshotRef
+from datamodel_workflow.provenance import identity_iri as _iri
+from datamodel_workflow.threads.prepared import prepared_evidence_documents
+from datamodel_workflow.threads.provenance import (
+    DraftProvenance, draft_provenance_input, load_draft_provenance,
+)
 from tests.support.modelling import SOURCE, cq_only_recipe, modelling_inputs, source_document
 from tests.support.modelling_actions import saved_model_draft
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
+
+_GOLDEN = Path(__file__).parents[1] / "fixtures" / "provenance"
+
+
+def _thread_record(values, documents, at):
+    raw, _ = ThreadRepository.initial_documents(ThreadCreate(
+        thread_id=values["_id"], project_id=values["project_id"], owner_id=values["owner_id"],
+        task=values["task"], branch=values["branch"], documents=documents,
+        initial_message="Recorded provenance fixture intent", initial_status="needs_input",
+    ), at)
+    raw.update(values)
+    return stored_thread(raw)
+
+
+def _item_document(values):
+    """Restore the test Mongo envelope around the immutable captured payload."""
+    body = values["body"]
+    if values["type"] == "attempt":
+        prepared = body["prepared"]
+        inputs = prepared["inputs"]
+        control = Attempt(
+            attempt_id=values["item_id"], intent_item_ids=("fixture-intent",),
+            documents=tuple(DocumentRef.model_validate(source["document"]) for source in inputs["sources"]),
+            snapshot=DatamodelSnapshotRef.model_validate(inputs["snapshot"]),
+            prompt=ArtifactRevision(artifact_id=prepared["prompt_source"]["path"], revision=prepared["prompt_sha256"]),
+            connection_id=inputs["selection"]["connection_id"], model_id=inputs["selection"]["model"],
+        )
+        body = {**control.model_dump(mode="json"), **body}
+    at = values["created_at"]
+    if isinstance(at, str):
+        at = datetime.fromisoformat(at)
+    return ThreadRepository.item_document(values["thread_id"], values["item_id"],
+                                         values.get("sequence", 1), values["type"], body, at)
+
+
+def _item_record(values):
+    return stored_item(_item_document(values))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fixture_name", ("saved-workflow-v2", "unrecorded-workflow-v2"))
+async def test_saved_provenance_golden_ignores_current_parser_and_resolver(
+    fixture_name, monkeypatch,
+) -> None:
+    """Replay real scripted execution receipts, never a reconstructed recipe graph."""
+    payload = json.loads((_GOLDEN / "saved-workflow-v1.json").read_text(encoding="utf-8"))
+    if fixture_name == "unrecorded-workflow-v2":
+        payload["attempt"]["body"]["prepared"].pop("resolved_workflow")
+        payload["attempt"]["body"]["prepared"].pop("resolved_workflow_sha256")
+    for item in (payload["attempt"], payload["draft"], *payload["checkpoints"]):
+        item["created_at"] = datetime.fromisoformat(item["created_at"])
+    original = deepcopy(payload)
+
+    def unavailable(*args, **kwargs):
+        raise AssertionError("historical audit must not use today's prompt interpreter")
+
+    from datamodel_workflow.generation import pipelines, prompts
+    monkeypatch.setattr(prompts, "parse_prompt_set", unavailable)
+    monkeypatch.setattr(pipelines, "parse_prompt_set", unavailable)
+    monkeypatch.setattr(pipelines, "resolve_installed_pipeline", unavailable)
+
+    class Rows:
+        def __init__(self, values):
+            self.values = values
+
+        def sort(self, field, direction):
+            assert (field, direction) == ("sequence", 1)
+            return self
+
+        async def to_list(self, length):
+            assert length is None
+            return [_item_document(value) for value in self.values]
+
+    class Items:
+        async def find_one(self, query):
+            item = payload["draft" if query["type"] == "draft" else "attempt"]
+            assert query["thread_id"] == item["thread_id"]
+            assert query["item_id"] == item["item_id"]
+            return _item_record(item)
+
+        def find(self, query):
+            assert query["thread_id"] == payload["thread"]["_id"]
+            return Rows(payload["checkpoints"] if query["type"] == "stage_checkpoint" else [])
+
+    async def get(thread_id, scope):
+        assert thread_id == payload["thread"]["_id"] and scope.owner_id == "alice"
+        documents = tuple(DocumentRef.model_validate(source["document"])
+                          for source in payload["attempt"]["body"]["prepared"]["inputs"]["sources"])
+        return _thread_record(payload["thread"], documents, payload["attempt"]["created_at"])
+
+    async def recover_item(thread_id, scope):
+        assert thread_id == payload["thread"]["_id"]
+
+    async def item_for(thread, item_id):
+        item = payload["draft" if item_id == payload["draft"]["item_id"] else "attempt"]
+        assert thread.thread_id == item["thread_id"]
+        return _item_record(item)
+
+    async def checkpoint_items(thread, attempt_id):
+        assert thread.thread_id == payload["thread"]["_id"]
+        assert attempt_id == payload["attempt"]["item_id"]
+        return [_item_record(item) for item in payload["checkpoints"]]
+
+    repository = SimpleNamespace(items=Items(), get=get, recover_item=recover_item,
+                                 item_for=item_for, checkpoint_items=checkpoint_items)
+    history = await load_draft_provenance(
+        repository, ThreadScope(project_id="rg", owner_id="alice"),
+        ModellingDraftRef(model_thread_id="thread-1", draft_item_id="draft-1", draft_revision=1),
+    )
+    actual = draft_provenance_input(history)
+    assert actual.content == (_GOLDEN / f"{fixture_name}.nt").read_bytes()
+    assert payload == original
+    graph = Graph().parse(data=actual.content, format="nt")
+    assert graph.query(f"""ASK {{
+      ?attempt a <{PROV.Activity}> ; <{PROV.qualifiedAssociation}> ?association .
+      ?association a <{PROV.Association}> ; <{PROV.agent}> ?agent ; <{PROV.hadPlan}> ?plan .
+      ?agent a <{PROV.SoftwareAgent}> . ?plan a <{PROV.Plan}> .
+    }}""").askAnswer is True
+    outcomes = {str(label).split(":")[0]: entity
+                for entity in graph.subjects(RDF.type, PROV.Entity)
+                for label in graph.objects(entity, DCTERMS.identifier)
+                if str(label).startswith(("seed_questions:", "questions:"))}
+    activity = graph.value(outcomes["questions"], PROV.wasGeneratedBy)
+    assert ((activity, PROV.used, outcomes["seed_questions"]) in graph) == (
+        fixture_name == "saved-workflow-v2"
+    )
+    workflow = history.drafts[0].prepared.resolved_workflow
+    if workflow is not None:
+        assert workflow.stages[-1].inputs == {"cqs": "seed_questions"}
+        assert "{block.instruction}" not in workflow.stages[-1].messages[0].template
+        assert workflow.stages[-1].feedback
+        assert workflow.stages[-1].finish[0].template == "Finish from the recorded evidence."
+    else:
+        with pytest.raises(InvalidRequest):
+            processing_prepared(history.drafts[0])
+    assert b"Alice petitioned" not in actual.content
+
+
+def test_saved_workflow_hash_and_execution_units_cannot_change_after_preparation() -> None:
+    payload = json.loads((_GOLDEN / "saved-workflow-v1.json").read_text(encoding="utf-8"))
+    prepared = payload["attempt"]["body"]["prepared"]
+    prepared["resolved_workflow"]["prompt_set"]["stages"][-1]["inputs"] = {}
+    with pytest.raises(IntegrityViolation):
+        verified_saved_output(_item_record(payload["attempt"]), _item_record(payload["draft"]), project_id="rg", branch="proposal")
+    prepared["resolved_workflow_sha256"] = json_sha256(prepared["resolved_workflow"])
+    prepared["resolved_workflow"]["execution_units"][-1][1] = "invented-source"
+    prepared["resolved_workflow_sha256"] = json_sha256(prepared["resolved_workflow"])
+    with pytest.raises(IntegrityViolation):
+        verified_saved_output(_item_record(payload["attempt"]), _item_record(payload["draft"]), project_id="rg", branch="proposal")
 
 
 def _history() -> DraftProvenance:
@@ -50,7 +213,7 @@ def _history() -> DraftProvenance:
                       "content": output.model_dump(mode="json")}, "created_at": at}
     thread = {"_id": "thread-1", "project_id": "rg", "owner_id": "alice",
               "task": "datamodel", "branch": "proposal"}
-    saved = SavedModellingDraft(thread, draft, attempt, prepared, output)
+    saved = SavedModellingDraft(_thread_record(thread, (), at), _item_record(draft), _item_record(attempt), prepared, output)
     return DraftProvenance((saved,), (), (), (), ())
 
 
@@ -77,6 +240,7 @@ def test_failed_saved_stage_has_origin_without_invented_checkpoint_or_private_te
     assert not list(parsed.triples((None, PROV.startedAtTime, None)))
     assert not list(parsed.triples((None, PROV.endedAtTime, None)))
     assert not list(parsed.triples((None, RDF.type, PROV.SoftwareAgent)))
+    assert not list(parsed.triples((None, PROV.qualifiedAssociation, None)))
     assert _iri("rg", "entity:draft", ("thread-1", "draft-1")) != _iri(
         "other-project", "entity:draft", ("thread-1", "draft-1"),
     )
@@ -84,15 +248,15 @@ def test_failed_saved_stage_has_origin_without_invented_checkpoint_or_private_te
 
 def test_saved_stage_sequence_is_checked_before_audit_or_reuse() -> None:
     saved = _history().drafts[0]
-    changed = saved.draft["body"]["content"].copy()
+    changed = saved.draft.body["content"].copy()
     changed["stages"] = [{**changed["stages"][0], "stage_id": "invented"}]
-    draft = {**saved.draft, "body": {**saved.draft["body"], "content": changed}}
-    with pytest.raises(ValueError, match="stages differ from the frozen recipe"):
+    draft = saved.draft.model_copy(update={"body": {**saved.draft.body, "content": changed}})
+    with pytest.raises(IntegrityViolation):
         verified_saved_output(saved.attempt, draft, project_id="rg", branch="proposal")
-    changed_kind = saved.draft["body"]["content"].copy()
+    changed_kind = saved.draft.body["content"].copy()
     changed_kind["stages"] = [{**changed_kind["stages"][0], "proposal_kind": "model"}]
-    draft = {**saved.draft, "body": {**saved.draft["body"], "content": changed_kind}}
-    with pytest.raises(ValueError, match="stages differ from the frozen recipe"):
+    draft = saved.draft.model_copy(update={"body": {**saved.draft.body, "content": changed_kind}})
+    with pytest.raises(IntegrityViolation):
         verified_saved_output(saved.attempt, draft, project_id="rg", branch="proposal")
 
 
@@ -103,17 +267,26 @@ def test_declared_selected_cq_cannot_disappear_from_saved_stage_lineage() -> Non
     recipe["stages"][0]["messages"][-1]["template"] += "\n{input.cqs}"
     prompt_yaml = yaml.safe_dump(recipe)
     prompt_sha256 = utf8_sha256(prompt_yaml)
+    assert saved.prepared.resolved_workflow is not None
+    workflow = saved.prepared.resolved_workflow.model_copy(update={
+        "prompt_sha256": prompt_sha256,
+        "prompt_set": saved.prepared.resolved_workflow.prompt_set.model_copy(update={
+            "stages": parse_prompt_set(prompt_yaml).stages,
+        }),
+    })
     prepared = saved.prepared.model_copy(update={
         "prompt_yaml": prompt_yaml, "prompt_sha256": prompt_sha256,
+        "resolved_workflow": workflow,
+        "resolved_workflow_sha256": json_sha256(workflow.model_dump(mode="json")),
     })
     output = saved.output.model_copy(update={"prompt_sha256": prompt_sha256})
-    attempt = {**saved.attempt, "body": {"prepared": prepared.model_dump(mode="json")}}
-    draft = {**saved.draft, "body": {
-        **saved.draft["body"], "content": output.model_dump(mode="json"),
-    }}
+    attempt = saved.attempt.model_copy(update={"body": {**saved.attempt.body, "prepared": prepared.model_dump(mode="json")}})
+    draft = saved.draft.model_copy(update={"body": {
+        **saved.draft.body, "content": output.model_dump(mode="json"),
+    }})
     malformed = replace(saved, attempt=attempt, draft=draft, prepared=prepared, output=output)
     verified_saved_output(attempt, draft, project_id="rg", branch="proposal")
-    with pytest.raises(ValueError, match="lacks its selected CQ input"):
+    with pytest.raises(IntegrityViolation):
         draft_provenance_input(DraftProvenance((malformed,), (), (), (), ()))
 
 
@@ -124,11 +297,11 @@ def test_review_receipt_uses_saved_actor_and_exact_draft_without_call_text() -> 
             "decision": "changes_requested", "reviewer_id": "alice",
             "input_sha256": saved.prepared.input_sha256,
             "prompt_sha256": saved.prepared.prompt_sha256,
-            "output_sha256": json_sha256(saved.draft["body"]["content"])}
+            "output_sha256": json_sha256(saved.draft.body["content"])}
     review = {"thread_id": "thread-1", "item_id": "review-1", "type": "cq_review",
-              "body": body, "created_at": saved.draft["created_at"]}
+              "body": body, "created_at": saved.draft.created_at}
     graph = draft_provenance_input(DraftProvenance(
-        history.drafts, (), (review,), (), (),
+        history.drafts, (), (_item_record(review),), (), (),
     )).content.decode("utf-8")
     assert "changes_requested" in graph
     assert "Alice petitioned" not in graph
@@ -239,8 +412,31 @@ async def test_owner_download_historical_source_exclusion_and_human_revision(mod
     content = response.json()["content"]
     assert "human correction" not in content
     assert "Alice petitioned" not in content
+    revised_record = await database.thread_items.find_one({
+        "thread_id": "provenance-model", "item_id": revised_id,
+    })
+    foreign = source_document("foreign", "private foreign evidence").document.model_copy(
+        update={"project_id": "foreign-project"},
+    )
+    await database.thread_items.update_one(
+        {"thread_id": "provenance-model", "item_id": revised_id},
+        {"$set": {"body.human_model_edit.evidence_documents": [foreign.model_dump(mode="json")]}},
+    )
+    unrelated = await client.get(revised_path)
+    assert unrelated.status_code == 500
+    assert unrelated.json()["detail"]["code"] == "integrity_violation"
+    assert "foreign" not in unrelated.text
+    await database.thread_items.update_one(
+        {"thread_id": "provenance-model", "item_id": revised_id},
+        {"$set": {"body.human_model_edit.evidence_documents":
+                  revised_record["body"]["human_model_edit"]["evidence_documents"]}},
+    )
+    assert (await client.get(revised_path)).json() == response.json()
     await database.thread_items.update_one(
         {"thread_id": "provenance-model", "item_id": revised_id},
         {"$set": {"body.human_model_edit.parent_output_sha256": "0" * 64}},
     )
-    assert (await client.get(revised_path)).status_code == 422
+    corrupted = await client.get(revised_path)
+    assert corrupted.status_code == 500
+    assert corrupted.json()["detail"]["code"] == "integrity_violation"
+    assert "parent" not in corrupted.text

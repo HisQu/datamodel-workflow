@@ -1,4 +1,5 @@
 import React from "react";
+import "@testing-library/jest-dom";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import CQDecisionEditor from "./CQDecisionEditor";
 import CQDecisionHistory from "./CQDecisionHistory";
@@ -10,7 +11,7 @@ let nextId = 0;
 beforeEach(() => Object.defineProperty(global, "crypto", { configurable: true,
   value: { randomUUID: () => `test-${++nextId}` } }));
 
-const question = { id: "q1", question: "Who petitioned?", rationale: "Source names the petitioner.", scope: "document" };
+const question = { id: "q1", question: "Who petitioned?", rationale: "Source names the petitioner.", scope: "document" as const };
 const draft: ThreadItem = { item_id: "draft-1", sequence: 2, type: "draft", created_at: "2026-09-28T10:00:00Z",
   body: { revision: 1, content: { kind: "datamodel", schema_version: 1, stages: [
     { stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
@@ -20,7 +21,7 @@ const thread = { _id: "thread-1", task: "datamodel", status: "needs_review", rev
 const catalogueSource = { kind: "catalogue" as const, closure_sha256: "a".repeat(64),
   module_id: "abbey", cq_id: "CQ-17" };
 const catalogueQuestion = { id: "cq-local-hash", question: "Who petitioned the abbey?",
-  rationale: "Pinned catalogue question for local assessment.", scope: "document" };
+  rationale: "Pinned catalogue question for local assessment.", scope: "document" as const };
 const originalCatalogueQuestion: CQCatalogueQuestion = { cq_id: "CQ-17", module_id: "abbey",
   question: "Who petitioned the abbey?", scope: "document", query: "ASK WHERE { ?s ?p ?o }",
   expected: { reviewed_revision: "review-2", ask: true, rows: null }, origin: "historian", revision: "7",
@@ -46,13 +47,15 @@ test("one pinned catalogue question is a local unassessed collection with its or
   expect(source.textContent).toContain("abbey / CQ-17 · Who petitioned the abbey?");
   expect(source.textContent).toContain("abbey / CQ-18 · Who answered?");
   fireEvent.change(source, { target: { value: `catalogue:${catalogueSource.closure_sha256}:abbey:CQ-17` } });
+  // Native <details> state is the contract: this verifies its disclosure starts collapsed.
+  // eslint-disable-next-line testing-library/no-node-access -- Native <details>.open is the disclosure state under test.
   expect(screen.getByText(/ASK WHERE/).closest("details")?.open).toBe(false);
   fireEvent.click(screen.getByText("threads.cqCatalogueOriginal"));
   expect(await screen.findByText(/ASK WHERE/)).toBeTruthy();
   expect(screen.getByText(/threads.cqCatalogueReviewed/)).toBeTruthy();
   fireEvent.click(screen.getByText("threads.cqCatalogueExactEvidence"));
   expect(await screen.findByText(/review-2/)).toBeTruthy();
-  const collection = document.querySelector("fieldset.threads-source-selection") as HTMLElement;
+  const collection = screen.getByRole("group", { name: /threads.cqBaseCollection/ });
   expect(within(collection).getAllByRole("checkbox")).toHaveLength(1);
   fireEvent.click(within(collection).getByLabelText(/CQ-17 Who petitioned the abbey/));
   fireEvent.change(screen.getByLabelText("threads.cqAction"), { target: { value: "keep" } });
@@ -83,14 +86,14 @@ test("two pinned catalogue questions expose each original row and merge by local
   fireEvent.change(screen.getByLabelText("threads.cqCompareWith"), {
     target: { value: `catalogue:${catalogueSource.closure_sha256}:abbey:CQ-18` },
   });
-  const groups = document.querySelectorAll("fieldset.threads-source-selection");
+  const groups = screen.getAllByRole("group", { name: /threads.cq(Base|Compare)Collection/ });
   expect(groups).toHaveLength(2);
-  fireEvent.click(within(groups[0] as HTMLElement).getByText("threads.cqCatalogueOriginal"));
-  fireEvent.click(within(groups[1] as HTMLElement).getByText("threads.cqCatalogueOriginal"));
-  expect(within(groups[0] as HTMLElement).getByText(/ASK WHERE/)).toBeTruthy();
-  expect(within(groups[1] as HTMLElement).getByText(/SELECT \?answer WHERE/)).toBeTruthy();
-  fireEvent.click(within(groups[0] as HTMLElement).getByLabelText(/CQ-17 Who petitioned/));
-  fireEvent.click(within(groups[1] as HTMLElement).getByLabelText(/CQ-18 Who answered/));
+  fireEvent.click(within(groups[0]).getByText("threads.cqCatalogueOriginal"));
+  fireEvent.click(within(groups[1]).getByText("threads.cqCatalogueOriginal"));
+  expect(within(groups[0]).getByText(/ASK WHERE/)).toBeTruthy();
+  expect(within(groups[1]).getByText(/SELECT \?answer WHERE/)).toBeTruthy();
+  fireEvent.click(within(groups[0]).getByLabelText(/CQ-17 Who petitioned/));
+  fireEvent.click(within(groups[1]).getByLabelText(/CQ-18 Who answered/));
   fireEvent.change(screen.getByLabelText("threads.cqResult"), { target: { value: "Who exchanged petitions?" } });
   fireEvent.change(screen.getByLabelText("threads.cqRationale"), { target: { value: "Both questions concern the exchange." } });
   fireEvent.change(screen.getByLabelText("threads.cqReason"), { target: { value: "Consolidate the pinned questions." } });
@@ -100,7 +103,7 @@ test("two pinned catalogue questions expose each original row and merge by local
     { source: catalogueSource, source_question_ids: ["cq-local-hash"] },
     { source: { ...catalogueSource, cq_id: "CQ-18" }, source_question_ids: ["cq-second-hash"] },
   ]);
-  expect(save.mock.calls[0][0].results[0].id).not.toMatch(/cq-local-hash|cq-second-hash/);
+  expect(save.mock.calls[0][0].results![0].id).not.toMatch(/cq-local-hash|cq-second-hash/);
 });
 
 test("merges a saved decision from another owned thread into the current collection", async () => {
@@ -129,9 +132,9 @@ test("merges a saved decision from another owned thread into the current collect
   fireEvent.click(screen.getByText("threads.cqFromAnotherThread"));
   fireEvent.click(await screen.findByRole("button", { name: /Abbey study/ }));
   fireEvent.click(await screen.findByRole("button", { name: /Who answered the petition/ }));
-  const groups = document.querySelectorAll("fieldset.threads-source-selection");
+  const groups = screen.getAllByRole("group", { name: /threads.cq(Base|Compare)Collection/ });
   expect(groups).toHaveLength(2);
-  fireEvent.click(within(groups[1] as HTMLElement).getByLabelText(/Who answered the petition/));
+  fireEvent.click(within(groups[1]).getByLabelText(/Who answered the petition/));
   fireEvent.change(screen.getByLabelText("threads.cqResult"), {
     target: { value: "Who petitioned and answered?" },
   });
@@ -149,7 +152,7 @@ test("merges a saved decision from another owned thread into the current collect
     { source: { kind: "thread_decision", thread_id: "foreign", item_id: "foreign-decision" },
       source_question_ids: ["q1"] },
   ]);
-  expect(save.mock.calls[0][0].results[0].id).not.toBe("q1");
+  expect(save.mock.calls[0][0].results![0].id).not.toBe("q1");
 });
 
 test("unavailable catalogue keeps private questions usable and permits an explicit retry", async () => {
@@ -227,7 +230,7 @@ test("saves an explicit exact-source keep decision", async () => {
 
 test("keep preserves source bytes and revision-only retry reuses the operation ID", async () => {
   const spaced = { ...question, question: " Who petitioned? ", rationale: " Source names the petitioner. " };
-  const source = { ...draft, body: { ...draft.body, content: { kind: "datamodel" as const, schema_version: 1,
+  const source: ThreadItem = { ...draft, body: { ...draft.body, content: { kind: "datamodel" as const, schema_version: 1,
     stages: [{ stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
       proposal: { questions: [spaced], unresolved: [] } }] } } };
   const save = jest.fn(async (_request: CQDecisionRequest) => false);
@@ -250,7 +253,7 @@ test("keep preserves source bytes and revision-only retry reuses the operation I
 test("merge sends only selected inputs and a complete proposed result", async () => {
   Object.defineProperty(global, "crypto", { configurable: true,
     value: { randomUUID: () => "collision" } });
-  const source = { ...draft, body: { ...draft.body, content: { kind: "datamodel" as const, schema_version: 1,
+  const source: ThreadItem = { ...draft, body: { ...draft.body, content: { kind: "datamodel" as const, schema_version: 1,
     stages: [{ stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
       proposal: { questions: [question,
         { id: "q2", question: "Who held the land?", rationale: "Land record", scope: "document" },
@@ -273,7 +276,7 @@ test("merge sends only selected inputs and a complete proposed result", async ()
     source_selections: [{ source_question_ids: ["q1", "q2"] }],
     results: [{ question: "Who petitioned for the land?", rationale: "The records describe one petition.",
       scope: "document" }] });
-  expect(save.mock.calls[0][0].results[0].id).toBe("cq_collision_2");
+  expect(save.mock.calls[0][0].results![0].id).toBe("cq_collision_2");
 });
 
 test("authors multiple unassessed questions from the exact saved initial request", async () => {
@@ -366,7 +369,7 @@ test("merge selects colliding IDs from a base CQ and a valid plan in an independ
   fireEvent.change(screen.getByLabelText("threads.cqCompareWith"), {
     target: { value: "draft:artifact-draft:2:compare-plan" },
   });
-  const groups = document.querySelectorAll("fieldset.threads-source-selection");
+  const groups = screen.getAllByRole("group", { name: /threads.cq(Base|Compare)Collection/ });
   expect(groups).toHaveLength(2);
   fireEvent.click(within(groups[0] as HTMLElement).getByLabelText(/q1 Who petitioned/));
   expect((screen.getByRole("button", { name: "threads.cqSaveDecision" }) as HTMLButtonElement).disabled).toBe(true);
@@ -389,7 +392,7 @@ test("merge selects colliding IDs from a base CQ and a valid plan in an independ
     { source: { kind: "draft", item_id: "artifact-draft", revision: 2, stage_id: "compare-plan" },
       source_question_ids: ["q1"] },
   ]);
-  expect(["q1", "q_retained", "q_not_imported"]).not.toContain(first.results[0].id);
+  expect(["q1", "q_retained", "q_not_imported"]).not.toContain(first.results![0].id);
   view.rerender(<CQDecisionEditor thread={{ ...thread, revision: 5 }} items={[base, comparison]}
     busy={false} onSave={save} />);
   fireEvent.click(screen.getByRole("button", { name: "threads.cqSaveDecision" }));
@@ -434,12 +437,19 @@ test("new saved merge reopens grouped frozen sources, retained base question, an
   expect(screen.getByText(/threads.cqBaseCollection q1 → cq_merged/)).toBeTruthy();
   expect(screen.getByText(/threads.cqCompareCollection q1 → cq_merged/)).toBeTruthy();
   expect(screen.getByText(/The accounts describe one exchange/)).toBeTruthy();
+  // Native <details> state and its own content are the disclosure contract under test.
+  // eslint-disable-next-line testing-library/no-node-access -- Select the native disclosure element to inspect its open state and scoped content.
   const provenance = screen.getByText("threads.cqProvenance").closest("details")!;
   expect(provenance.open).toBe(false);
-  expect(provenance.contains(screen.getByText(/historian/))).toBe(true);
-  expect(provenance.contains(screen.getByText(/threads.cqBaseCollection q1/))).toBe(true);
-  expect(screen.getByText("Who petitioned?").closest("li")?.textContent).not.toContain("q1");
-  expect(screen.getByText("Who petitioned and answered?").closest("li")?.textContent).not.toContain("cq_merged");
+  expect(within(provenance).getByText(/historian/)).toBeTruthy();
+  expect(within(provenance).getByText(/threads.cqBaseCollection q1/)).toBeTruthy();
+  const questions = screen.getAllByRole("listitem");
+  const petitionQuestion = questions.find(row => within(row).queryByText("Who petitioned?"));
+  const mergedQuestion = questions.find(row => within(row).queryByText("Who petitioned and answered?"));
+  expect(petitionQuestion).toBeTruthy();
+  expect(mergedQuestion).toBeTruthy();
+  expect(within(petitionQuestion!).queryByText("q1")).toBeNull();
+  expect(within(mergedQuestion!).queryByText("cq_merged")).toBeNull();
 });
 
 test("catalogue decision history keeps the original pinned question and review evidence collapsed", async () => {
@@ -460,13 +470,17 @@ test("catalogue decision history keeps the original pinned question and review e
   expect(screen.getAllByText(/abbey \/ CQ-17/).length).toBeGreaterThan(0);
   expect(screen.getAllByText(/Who petitioned the abbey/).length).toBeGreaterThan(0);
   expect(screen.getByText(/threads.cqUnassessed/)).toBeTruthy();
+  // Native <details> state is the contract: this verifies its disclosure starts collapsed.
+  // eslint-disable-next-line testing-library/no-node-access -- Native <details>.open is the disclosure state under test.
   expect(screen.getByText(/ASK WHERE/).closest("details")?.open).toBe(false);
+  // Native <details> state and its own content are the disclosure contract under test.
+  // eslint-disable-next-line testing-library/no-node-access -- Select the native disclosure element to inspect its open state and scoped content.
   const provenance = screen.getByText("threads.cqProvenance").closest("details")!;
   expect(provenance.open).toBe(false);
   fireEvent.click(screen.getByText("threads.cqCatalogueOriginal"));
   expect(await screen.findByText(/ASK WHERE/)).toBeTruthy();
-  expect(provenance.textContent).toContain("cqs/abbey.json");
-  expect(provenance.textContent).toContain(catalogueSource.closure_sha256);
+  expect(within(provenance).getByText(/cqs\/abbey\.json/)).toBeTruthy();
+  expect(within(provenance).getByText(catalogueSource.closure_sha256)).toBeTruthy();
 });
 
 test("cross-thread decision history shows frozen question wording and source-qualified revision evidence", () => {
@@ -490,10 +504,29 @@ test("cross-thread decision history shows frozen question wording and source-qua
   expect(screen.getByText(/Who answered the petition/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "threads.cqOpenSourceThread" }));
   expect(onOpenThread).toHaveBeenCalledWith("foreign");
+  // Native <details> state and its own content are the disclosure contract under test.
+  // eslint-disable-next-line testing-library/no-node-access -- Select the native disclosure element to inspect its open state and scoped content.
   const provenance = screen.getByText("threads.cqProvenance").closest("details")!;
   expect(provenance.open).toBe(false);
   fireEvent.click(screen.getByText("threads.cqProvenance"));
-  expect(provenance.textContent).toContain("foreign");
-  expect(provenance.textContent).toContain("decision-1");
-  expect(provenance.textContent).toContain("decision-sha");
+  expect(within(provenance).getByText("foreign")).toBeTruthy();
+  expect(within(provenance).getByText("decision-1")).toBeTruthy();
+  expect(within(provenance).getByText("decision-sha")).toBeTruthy();
+});
+
+
+test.each([undefined, null])("CQ sources and history omit unknown timestamp %s", created_at => {
+  const undated: ThreadItem = { ...draft, created_at };
+  const decision: ThreadItem = { item_id: "decision-unknown", sequence: 3, type: "cq_decision", created_at,
+    body: { request: { operation_id: "decision-unknown", source_selections: [{
+      source: { kind: "intent", item_id: "initial" }, source_question_ids: [],
+    }], action: "author", results: [question], reason: "Saved historical question" },
+    sources: [{ kind: "intent", item_id: "initial", source_sha256: "source",
+      collection: { questions: [], unresolved: [] } }],
+    result: { questions: [question], unresolved: [] }, result_sha256: "result", links: [], actor_id: "owner" } };
+  render(<><CQDecisionEditor thread={thread} items={[undated]} busy={false}
+    onSave={jest.fn(async () => false)} /><ul><CQDecisionHistory item={decision} /></ul></>);
+  expect(screen.getByRole("option", { name: "threads.cqDraftSource cq-1 · threads.revision", hidden: true })).toBeInTheDocument();
+  expect(screen.getByText(/Saved historical question/)).toBeInTheDocument();
+  expect(screen.queryByText(/1970|Invalid Date/)).not.toBeInTheDocument();
 });

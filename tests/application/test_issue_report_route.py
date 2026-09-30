@@ -1,9 +1,9 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.routes import issues
-from src.datamodel_workflow.routes.issues import create_issue_router
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.routes import issues
+from datamodel_workflow.routes.issues import create_issue_router
 
 
 def _client() -> TestClient:

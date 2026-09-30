@@ -16,7 +16,7 @@ const source = {
   revision: "source-rev-1", text_sha256: "a".repeat(64),
 };
 const thread: Thread = {
-  _id: "thread-1", task: "annotation", branch: "main", documents: [{ ...source, revision: "source-rev-2" }],
+  current_attempt_id: null, lane: "interactive", owner_id: "owner", project_id: "rg", _id: "thread-1", task: "annotation", branch: "main", documents: [{ ...source, revision: "source-rev-2" }],
   status: "needs_review", revision: 8, current_draft: { item_id: "draft-2", revision: 2 },
   created_at: "", updated_at: "",
 };
@@ -56,9 +56,9 @@ test("thread download uses the saved draft and its exact producing attempt", () 
 test("unrelated attempts and stale draft revisions cannot be downloaded", () => {
   expect(threadAnnotationDownloadPayload(thread, draft, { ...attempt, item_id: "attempt-2" })).toBeNull();
   expect(threadAnnotationDownloadPayload(thread, { ...draft, body: { ...draft.body, revision: 1 } }, attempt)).toBeNull();
-  const { container } = render(<ThreadAnnotationDownload thread={thread} draftItem={draft}
+  render(<ThreadAnnotationDownload thread={thread} draftItem={draft}
     attemptItem={{ ...attempt, item_id: "attempt-2" }} />);
-  expect(container.querySelector("button")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
 });
 
 test("saved-draft Markdown names its frozen source, and unsaved edits can disable export", () => {

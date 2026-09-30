@@ -10,24 +10,24 @@ from gta.completion import (
     RetryPolicy,
 )
 from gta.completion.errors import RateLimitedError
-from src.datamodel_workflow.generation.context import (
+from datamodel_workflow.generation.context import (
     AnnotationDraft,
     AnnotationEntity,
     AnnotationInput,
     PreparedRun,
     StageResult,
 )
-from src.datamodel_workflow.generation.engine import (
+from datamodel_workflow.generation.engine import (
     prepare_annotation, run_annotation, validate_annotation_example,
 )
-from src.datamodel_workflow.content_hash import json_sha256
-from src.datamodel_workflow.generation.examples import AcceptedExampleRevision, Example
-from src.datamodel_workflow.generation.prompts import bundled_annotation_prompt
-from src.datamodel_workflow.generation.stages.annotate import (
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.generation.examples import AcceptedExampleRevision, Example
+from datamodel_workflow.generation.prompts import bundled_annotation_prompt
+from datamodel_workflow.generation.stages.annotate import (
     parse_annotation,
     validate_annotation,
 )
-from src.datamodel_workflow.text_references import document_reference
+from datamodel_workflow.text_references import document_reference
 
 from tests.support.annotation import annotation_inputs, SOURCE, VALID, prepared_annotation, response
 

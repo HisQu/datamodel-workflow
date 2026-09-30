@@ -41,7 +41,6 @@
     "remark-gfm": "^4.0.1",
     "remark-sectionize": "^2.1.0",
     "remark-squeeze-paragraphs": "^6.0.0",
-    "socket.io-client": "^4.8.1",
     "web-vitals": "^2.1.4"
   },
   "scripts": {
@@ -51,7 +50,11 @@
     "eject": "react-scripts eject",
     "check:component-size": "node scripts/check-component-size.cjs",
     "check:duplicate-patterns": "node scripts/check-duplicate-patterns.cjs",
-    "check:maintainability": "npm run check:component-size && npm run check:duplicate-patterns"
+    "check:maintainability": "npm run check:component-size && npm run check:duplicate-patterns",
+    "lint": "eslint src --ext .js,.jsx,.ts,.tsx --max-warnings 0 --report-unused-disable-directives",
+    "typecheck": "npm exec --yes --package=typescript@5.9.3 -- tsc --noEmit",
+    "generate:api": "python ../scripts/generate_thread_api.py",
+    "check:api": "python ../scripts/generate_thread_api.py --check"
   },
   "engines": {
     "node": ">=20.0.0"

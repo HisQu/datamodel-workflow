@@ -11,28 +11,28 @@ from fastapi import FastAPI, Header, HTTPException
 from gta.completion import Message
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from src.datamodel_workflow.extraction.candidate import prepare_candidate
-from src.datamodel_workflow.extraction.prepared import prepare_extraction
-from src.datamodel_workflow.generation.context import AnnotationInput, SourceSection
-from src.datamodel_workflow.generation.engine import prepare_annotation
-from src.datamodel_workflow.generation.examples import AcceptedExampleGroup
-from src.datamodel_workflow.generation.modelling import AnnotationSourceInput, prepare_modelling
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+from datamodel_workflow.extraction.candidate import prepare_candidate
+from datamodel_workflow.extraction.prepared import prepare_extraction
+from datamodel_workflow.generation.context import AnnotationInput, SourceSection
+from datamodel_workflow.generation.engine import prepare_annotation
+from datamodel_workflow.generation.examples import AcceptedExampleGroup
+from datamodel_workflow.generation.modelling import AnnotationSourceInput, prepare_modelling
+from datamodel_workflow.generation.prompts import (
     PromptSource, bundled_annotation_prompt, example_markers, parse_prompt_set,
 )
-from src.datamodel_workflow.generation.stages.modelling import SourceDocument
-from src.datamodel_workflow.projects.context import DatamodelSnapshotRef
-from src.datamodel_workflow.routes.thread_batches import create_batch_router
-from src.datamodel_workflow.text_references import document_reference, segment_reference
-from src.datamodel_workflow.threads.acceptance import AcceptanceService
-from src.datamodel_workflow.threads.batches import BatchService
-from src.datamodel_workflow.threads.models import ModellingDraftRef, ThreadScope
-from src.datamodel_workflow.threads.config import WorkerPolicy
-from src.datamodel_workflow.threads.repository import ThreadRepository
-from src.datamodel_workflow.threads.service import ThreadService
-from src.datamodel_workflow.threads.config import WorkflowConfig
+from datamodel_workflow.generation.stages.modelling import SourceDocument
+from datamodel_workflow.projects.context import DatamodelSnapshotRef
+from datamodel_workflow.routes.thread_batches import create_batch_router
+from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.threads.acceptance import AcceptanceService
+from datamodel_workflow.threads.batches import BatchService
+from datamodel_workflow.threads.models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.repository import ThreadRepository
+from datamodel_workflow.threads.service import ThreadService
+from datamodel_workflow.threads.config import WorkflowConfig
 from tests.support.extraction import PROMPT, SOURCE, extraction_contract
 from tests.support.modelling import (SOURCE as MODEL_SOURCE, cq_only_recipe,
                                      modelling_inputs, source_document as model_source_document)

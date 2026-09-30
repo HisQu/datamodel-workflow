@@ -1,39 +1,17 @@
+import type { components } from "./api.generated";
 import { DocumentRef } from "../types/documentRef";
 import { discoveredSourceDocuments } from "./search";
 export type { DocumentRef } from "../types/documentRef";
 
-export type ThreadStatus = "queued" | "running" | "needs_review" | "needs_input" | "failed" | "accepted" | "discarded" | "cancelled";
-export type ThreadTask = "annotation" | "datamodel" | "extraction";
-export interface ModelDraftRef { model_thread_id: string; draft_item_id: string; draft_revision: number }
+type Wire = components["schemas"];
 
-export interface Thread {
-  _id: string;
-  owner_id?: string;
-  task: ThreadTask;
-  branch: string;
-  project_id?: string;
-  documents: DocumentRef[];
-  status: ThreadStatus;
-  revision: number;
-  current_draft: { item_id: string; revision: number } | null;
-  pending_stage_review?: StageReviewGate | null;
-  model_draft?: ModelDraftRef | null;
-  intent_preview?: string;
-  message_preview?: string;
-  created_at: string;
-  updated_at: string;
-  retry_at?: string | null;
-  last_error?: string | null;
-  accepted_revision?: number;
-  continuation_source?: { thread_id: string; revision: number };
-}
+export type ThreadStatus = Thread["status"];
+export type ThreadTask = Thread["task"];
+export type ModelDraftRef = Wire["ModellingDraftRef"];
 
-export interface StageReviewGate {
-  attempt_id: string;
-  stage_id: string;
-  checkpoint_item_id: string;
-  checkpoint_sha256: string;
-}
+export type Thread = Wire["PublicThreadView"];
+
+export type StageReviewGate = Wire["StageReviewGateView"];
 
 export interface StageCheckpoint {
   schema_version: number;
@@ -61,24 +39,11 @@ export interface StageReviewDetail {
   stage_leaves: StageCheckpoint[];
 }
 
-export interface StageReviewRequest extends StageReviewGate {
-  expected_revision: number;
-  operation_id: string;
-  decision: "continue" | "changes_requested";
-  reason?: string;
-}
+export type StageReviewRequest = Wire["ReviewStage"];
 
-export interface AnnotationEntity {
-  type: string;
-  value: string;
-  start?: number;
-  end?: number;
-}
+export type AnnotationEntity = Wire["AnnotationEntity"];
 
-export interface AnnotationDraft {
-  header: AnnotationEntity[];
-  subentries: AnnotationEntity[][];
-}
+export type AnnotationDraft = Wire["AnnotationDraft"];
 
 export type ArtifactKind = "tbox" | "abox" | "shacl";
 export type ReportKind = "verification" | "assessment";
@@ -101,7 +66,7 @@ export interface DatamodelDraft {
     report?: DraftReport;
     proposal?: {
       summary?: string;
-      questions?: Array<{ id: string; question: string; rationale?: string; scope?: string }>;
+      questions?: CQQuestion[];
       unresolved?: string[];
       tbox?: string;
       tbox_removals_nt?: string;
@@ -130,7 +95,7 @@ export interface DatamodelDraft {
   [key: string]: unknown;
 }
 
-export interface ModelRdfCorrection { tbox: string; abox: string; shapes: string }
+export type ModelRdfCorrection = Pick<Wire["ReviseTerminalModel"], "tbox" | "abox" | "shapes">;
 export interface HumanModelEdit {
   parent_draft_item_id: string;
   parent_draft_revision: number;
@@ -140,7 +105,7 @@ export interface HumanModelEdit {
   changed_fields: Array<keyof ModelRdfCorrection>;
 }
 
-export interface CQQuestion { id: string; question: string; rationale?: string; scope?: string }
+export type CQQuestion = Wire["ProposedQuestion"];
 export interface CQProposal { questions: CQQuestion[]; unresolved: string[] }
 export interface SelectedCQBinding { thread_id: string; decision_item_id: string; result_sha256: string;
   proposal: CQProposal }
@@ -148,20 +113,15 @@ export interface SelectedCQPreview { thread_id: string; decision_item_id: string
   questions: CQQuestion[]; unresolved: string[] }
 export interface SelectedAnnotationRef { source_id: string; document: DocumentRef; snapshot_sha256: string;
   accepted_revision: number; content_sha256: string }
-export interface SavedArtifactSelector { thread_id: string; item_id: string; stage_id: string; sha256: string }
+export type SavedArtifactSelector = Wire["SavedArtifactSelector"];
 export interface SavedArtifactCandidate {
   selector: SavedArtifactSelector; kind: string; source_type: "draft" | "stage_checkpoint";
   created_at?: string; draft_revision?: number; summary: string;
 }
 export interface SelectedArtifactInput { alias: string; kind: string; origin: SavedArtifactSelector & {
   attempt_id?: string; created_at?: string; draft_revision?: number } }
-export type CQDecisionAction = "author" | "keep" | "reword" | "merge" | "split" | "defer" | "retire";
-export type CQDecisionSource =
-  | { kind: "intent"; item_id: string }
-  | { kind: "draft"; item_id: string; revision: number; stage_id: string }
-  | { kind: "decision"; item_id: string }
-  | { kind: "thread_decision"; thread_id: string; item_id: string }
-  | { kind: "catalogue"; closure_sha256: string; module_id: string; cq_id: string };
+export type CQDecisionAction = CQDecisionRequest["action"];
+export type CQDecisionSource = CQSourceSelection["source"];
 export interface CQCatalogueQuestion {
   cq_id: string;
   module_id: string;
@@ -185,15 +145,8 @@ export interface CQCatalogueMenu {
     questions: Array<{ source: Extract<CQDecisionSource, { kind: "catalogue" }>;
       proposal: CQQuestion; catalogue_question: CQCatalogueQuestion }> }>;
 }
-export interface CQSourceSelection { source: CQDecisionSource; source_question_ids: string[] }
-export interface CQDecisionRequest {
-  operation_id: string;
-  expected_revision: number;
-  source_selections: CQSourceSelection[];
-  action: CQDecisionAction;
-  results: CQQuestion[];
-  reason: string;
-}
+export type CQSourceSelection = Wire["CQSourceSelection"];
+export type CQDecisionRequest = Wire["SaveCQDecision"];
 export type SavedCQDecisionRequest = Omit<CQDecisionRequest, "expected_revision"> |
   { operation_id: string; source: CQDecisionSource; source_question_ids: string[];
     action: CQDecisionAction; results: CQQuestion[]; reason: string };
@@ -366,11 +319,10 @@ export function selectedReportStage(content: DatamodelDraft) {
     item.stage_id === content.selected_artifact_stage_id && item.proposal_kind === content.kind) : undefined;
 }
 
-export interface ThreadItem {
-  item_id: string;
-  sequence: number;
-  type: "user_message" | "attempt" | "draft" | "status" | string;
-  created_at: string;
+export type ThreadItemWire = Wire["PublicThreadItemView"];
+
+// The envelope comes from OpenAPI; historical bodies remain display projections.
+export type ThreadItem = Pick<ThreadItemWire, "item_id" | "sequence" | "type" | "created_at"> & {
   body: {
     text?: string;
     attempt_id?: string;
@@ -389,7 +341,7 @@ export interface ThreadItem {
     };
     [key: string]: unknown;
   };
-}
+};
 
 export type DraftReviewKind = "model_review" | "cq_review" | "artifact_review" | "extraction_review";
 export type DraftReviewDecision = "reviewed" | "changes_requested";
@@ -432,11 +384,8 @@ export function sourceDocumentsForDraft(draft: ThreadItem, attemptsById: Readonl
     ...preparedSourceDocumentsForDraft(draft, attemptsById) };
 }
 
-export interface ThreadEvents {
-  thread: Thread;
-  items: ThreadItem[];
-  next_sequence: number;
-}
+// Only the audit items remain a handwritten display projection.
+export type ThreadEvents = Wire["ThreadEventsView"];
 
 export interface ThreadCapabilities {
   can_save_intent: boolean;
@@ -458,12 +407,7 @@ export interface ThreadCapabilities {
     default_schema_term_mode?: "extend_owned" | "existing_only" };
 }
 
-export interface WorkflowContextChoice {
-  knowledge_mode: "full" | "ranked";
-  example_count: number | null;
-  interpretation_allowed: boolean | null;
-  schema_term_mode?: "extend_owned" | "existing_only";
-}
+export type WorkflowContextChoice = Wire["WorkflowContextChoice"];
 
 export interface WorkflowExampleSource {
   document: DocumentRef;
@@ -563,7 +507,7 @@ export interface ReviewedAsk {
   ask: boolean;
 }
 
-export interface RdfTerm { kind: "uri" | "literal" | "bnode"; value: string; datatype?: string | null; language?: string | null }
+export type RdfTerm = Wire["RdfTerm"];
 
 export interface ReviewedSelect {
   question_id: string;
@@ -573,16 +517,7 @@ export interface ReviewedSelect {
 
 export type ReviewedFixtureCQ = (ReviewedAsk | ReviewedSelect) & { fixture_id: string };
 
-export interface PreparePublicationRequest {
-  expected_revision: number;
-  draft_item_id: string;
-  draft_revision: number;
-  expected_head_sha: string;
-  shapes_review_revision: string;
-  reviewed_cqs: Array<ReviewedAsk | ReviewedSelect>;
-  current_sample_cqs: Array<ReviewedAsk | ReviewedSelect>;
-  reviewed_fixture_cqs: ReviewedFixtureCQ[];
-}
+export type PreparePublicationRequest = Wire["PreparePublication"];
 
 export interface PublicationPreparation {
   candidate_sha256: string;

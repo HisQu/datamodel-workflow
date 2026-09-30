@@ -6,11 +6,12 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from datamodel_workflow.errors import ResourceNotFound
 
-import src.datamodel_workflow.runtime.snapshots as runtime
-from src.datamodel_workflow.datamodel_snapshots.builder import build_snapshot
-from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from src.datamodel_workflow.datamodel_snapshots.models import (
+import datamodel_workflow.runtime.snapshots as runtime
+from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
+from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel_snapshots.models import (
     ArtifactRequest, ArtifactSource, ModuleRequest, ModuleSource, PinnedSource,
     SourceRequest, git_blob_sha,
 )
@@ -108,12 +109,12 @@ async def test_current_catalogue_resolves_once_and_lists_installed_modules(monke
 @pytest.mark.asyncio
 async def test_exact_catalogue_rejects_wrong_hash_or_uninstalled_inventory(monkeypatch):
     catalog, resolver, build, _ = _fixture(monkeypatch)
-    with pytest.raises(LookupError, match="snapshot not found"):
+    with pytest.raises(ResourceNotFound):
         await runtime.load_cq_catalogue(
             "0" * 64, ("right",), catalog=catalog, source_factory=lambda: None,
         )
     changed = catalog.model_copy(update={"root_module_ids": ("left",)})
-    with pytest.raises(LookupError, match="snapshot not found"):
+    with pytest.raises(ResourceNotFound):
         await runtime.load_cq_catalogue(
             build.closure_sha256, ("right",), catalog=changed,
             source_factory=lambda: None,

@@ -4,13 +4,22 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any, TypedDict
 
-from src.datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.content_hash import json_sha256
 
 from .fixture_source import exact_primary_source
 
+JsonObject = dict[str, Any]
 
-CATALOGUE_SOURCE = {
+
+class CatalogueSource(TypedDict):
+    id: str
+    header: str
+    subentries: list[JsonObject]
+
+
+CATALOGUE_SOURCE: CatalogueSource = {
     "id": "trial-hyp-001",
     "header": (
         "HYP-001 (fictional regest). Citation date: 12 March 1453, anno Domini.\n"
@@ -40,7 +49,7 @@ PLAN_SUMMARY = (
 )
 
 
-def _embedded(content: str, marker: str) -> object:
+def _embedded(content: str, marker: str) -> Any:
     _, found, after = content.partition(marker)
     if not found:
         raise ValueError(f"Catalogue fixture omitted {marker}")
@@ -48,7 +57,7 @@ def _embedded(content: str, marker: str) -> object:
     return value
 
 
-def catalogue_reply(request: dict, index: int, fixtures: Path) -> tuple[dict, str]:
+def catalogue_reply(request: JsonObject, index: int, fixtures: Path) -> tuple[JsonObject, str]:
     """Use the existing provider transport, typed plan/model replies and source fence."""
     if request.get("tools"):
         raise ValueError("Catalogue handoff fixture does not use provider tools")
@@ -59,6 +68,7 @@ def catalogue_reply(request: dict, index: int, fixtures: Path) -> tuple[dict, st
     source_id = exact_primary_source(
         content, CATALOGUE_SOURCE["id"], CATALOGUE_SOURCE["header"],
     )
+    reply: JsonObject
     if kind == "plan":
         if "Translate the user's research intent" not in content:
             raise ValueError("Catalogue handoff omitted the pinned plan directive")

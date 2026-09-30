@@ -7,20 +7,20 @@ import hashlib
 import pytest
 from rdflib import OWL, RDF, URIRef
 
-from src.datamodel_workflow.datamodel_snapshots import (
+from datamodel_workflow.datamodel_snapshots import (
     ModuleSource, PinnedSource, SnapshotBuildError, build_snapshot,
 )
-from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from src.datamodel_workflow.datamodel_snapshots.content_cache import (
+from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel_snapshots.content_cache import (
     MongoSnapshotCache, SnapshotIntegrityError,
 )
-from src.datamodel_workflow.datamodel_snapshots.http_rdf import HttpRdfResponse
-from src.datamodel_workflow.datamodel_snapshots.linked_data import (
+from datamodel_workflow.datamodel_snapshots.http_rdf import HttpRdfResponse
+from datamodel_workflow.datamodel_snapshots.linked_data import (
     LinkedDataDiscovery, LinkedDataDocument, LinkedDataPolicy, LinkedDataResolution,
 )
-from src.datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
-from src.datamodel_workflow.datamodel_snapshots.models import ModuleRequest, SourceRequest
-from src.datamodel_workflow.datamodel_snapshots.source import ResolvedRef
+from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
+from datamodel_workflow.datamodel_snapshots.models import ModuleRequest, SourceRequest
+from datamodel_workflow.datamodel_snapshots.source import ResolvedRef
 from tests.support.snapshots import Collection
 
 

@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from ...errors import InvalidRequest, ResourceNotFound
+
 from typing import Any, cast
 
 from .page_journal import PageJournal
-from ..models import CorpusScope, SourceConflict, utc_timestamp, valid_id
+from ..models import CorpusScope, SourceConflict, utc_timestamp, valid_request_id
 from ..repository import CorpusRepository
 from ..revision_encoding import _digest
 
@@ -39,15 +41,15 @@ class ImportReviewer:
 
     @staticmethod
     def identity(scope: CorpusScope, owner_id: str) -> Row:
-        valid_id(owner_id, "owner ID")
+        valid_request_id(owner_id, "owner ID")
         return {"project_id": scope.project_id, "corpus_id": scope.corpus_id,
                 "owner_id": owner_id}
 
     async def manifest(self, scope: CorpusScope, owner_id: str, import_id: str) -> Row:
-        valid_id(import_id, "import ID")
+        valid_request_id(import_id, "import ID")
         row = await self.manifests.find_one({"_id": import_id, **self.identity(scope, owner_id)})
         if row is None:
-            raise LookupError("import not found in owner/corpus scope")
+            raise ResourceNotFound("import not found in owner/corpus scope")
         return cast(Row, row)
 
     async def _review(self, manifest: Row) -> Row:
@@ -221,14 +223,14 @@ class ImportReviewer:
     ) -> Row:
         """Read one keyset page from the same reviewed generation."""
         if not 1 <= limit <= 100:
-            raise ValueError("review row limit must be between 1 and 100")
+            raise InvalidRequest("review row limit must be between 1 and 100")
         if after_id is not None:
-            valid_id(after_id, "review row cursor")
+            valid_request_id(after_id, "review row cursor")
         manifest = await self.manifest(scope, owner_id, import_id)
         if manifest.get("kind") in {"scan", "generation_build"}:
             raise SourceConflict("generation assembly is incomplete; retry sealing", None)
         if manifest.get("kind") != "generation":
-            raise ValueError("review rows require a sealed generation")
+            raise InvalidRequest("review rows require a sealed generation")
         receipt = await self.receipts.find_one({
             "_id": import_id, **self.identity(scope, owner_id),
         })
@@ -319,7 +321,7 @@ class ImportReviewer:
     async def record(self, scope: CorpusScope, owner_id: str, import_id: str,
                      document_id: str) -> Row:
         """Exact proposed/current/common-base text for an owner's three-way review."""
-        valid_id(document_id, "document ID")
+        valid_request_id(document_id, "document ID")
         manifest = await self.manifest(scope, owner_id, import_id)
         if manifest.get("kind") in {"scan", "generation_build"}:
             raise SourceConflict("generation assembly is incomplete; retry sealing", None)
@@ -334,7 +336,7 @@ class ImportReviewer:
                 "document_id": document_id,
             })
             if member is None:
-                raise LookupError("record not found in import")
+                raise ResourceNotFound("record not found in import")
             if member.get("unverified_absence"):
                 prior = await self.corpus.read_revision(
                     scope, document_id, member["revision"],
@@ -359,7 +361,7 @@ class ImportReviewer:
             manifest = await self.manifest(scope, owner_id, member["page_import_id"])
         item = next((row for row in manifest["rows"] if row["document_id"] == document_id), None)
         if item is None:
-            raise LookupError("record not found in import")
+            raise ResourceNotFound("record not found in import")
         proposed = await self.corpus.read_revision(
             scope, document_id, item["revision"], include_staged=True,
         )
@@ -384,7 +386,7 @@ class ImportReviewer:
 
     async def list_for(self, scope: CorpusScope, owner_id: str, *, limit: int = 50) -> list[Row]:
         if not 1 <= limit <= 100:
-            raise ValueError("limit must be between 1 and 100")
+            raise InvalidRequest("limit must be between 1 and 100")
         identity = self.identity(scope, owner_id)
         historic = await self.receipts.find(identity, {"_id": 1}).sort(
             "activated_at", -1,

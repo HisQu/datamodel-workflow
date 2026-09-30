@@ -1,0 +1,604 @@
+{
+  "thread": {
+    "_id": "thread-1",
+    "project_id": "rg",
+    "owner_id": "alice",
+    "task": "datamodel",
+    "branch": "proposal"
+  },
+  "attempt": {
+    "thread_id": "thread-1",
+    "item_id": "attempt-1",
+    "type": "attempt",
+    "body": {
+      "prepared": {
+        "kind": "datamodel",
+        "inputs": {
+          "project_id": "rg",
+          "branch": "proposal",
+          "intent": "Model petitioners in both documents.",
+          "sources": [
+            {
+              "source_id": "s1",
+              "document": {
+                "project_id": "rg",
+                "corpus_id": "corpus",
+                "document_id": "s1",
+                "revision": "v1",
+                "text_sha256": "75ac59cae267842001ed7666558106d87da95d8bcd7673c84f721d8b049b29ce"
+              },
+              "text": "Alice petitioned.",
+              "segments": [
+                {
+                  "document": {
+                    "project_id": "rg",
+                    "corpus_id": "corpus",
+                    "document_id": "s1",
+                    "revision": "v1",
+                    "text_sha256": "75ac59cae267842001ed7666558106d87da95d8bcd7673c84f721d8b049b29ce"
+                  },
+                  "segment_id": "all",
+                  "start": 0,
+                  "end": 17
+                }
+              ]
+            },
+            {
+              "source_id": "s2",
+              "document": {
+                "project_id": "rg",
+                "corpus_id": "corpus",
+                "document_id": "s2",
+                "revision": "v1",
+                "text_sha256": "29709d8a1a02188d5561cdd4e856c63cdf3f9c956bf689fc7252dda4cbe1890b"
+              },
+              "text": "Bob petitioned.",
+              "segments": [
+                {
+                  "document": {
+                    "project_id": "rg",
+                    "corpus_id": "corpus",
+                    "document_id": "s2",
+                    "revision": "v1",
+                    "text_sha256": "29709d8a1a02188d5561cdd4e856c63cdf3f9c956bf689fc7252dda4cbe1890b"
+                  },
+                  "segment_id": "all",
+                  "start": 0,
+                  "end": 15
+                }
+              ]
+            }
+          ],
+          "annotation_sources": [],
+          "examples": [],
+          "example_task": null,
+          "knowledge_config": null,
+          "example_selection_reason": "not_requested",
+          "correction": null,
+          "prior_proposal": null,
+          "snapshot": {
+            "kind": "snapshot",
+            "commit_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "closure_sha256": "9a6ddd34e21855f546aad85f07f03b5cde35f3a9e0713325594b3c2195b9cb2d"
+          },
+          "selection": {
+            "provider": "test",
+            "model": "test",
+            "connection_id": "installation",
+            "connection_mode": "api"
+          },
+          "configuration_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "base": {
+            "closure_sha256": "9a6ddd34e21855f546aad85f07f03b5cde35f3a9e0713325594b3c2195b9cb2d",
+            "modules": [
+              {
+                "path": "own.ttl",
+                "content": "@prefix own: <https://example.org/own#> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\nown:Petition a owl:Class .\n",
+                "sha256": "026a36d093c965111db5fb09e4f45d815ecd5394eec94d0ddc5bb79d54f80cb9",
+                "format": "turtle"
+              },
+              {
+                "path": "imported.ttl",
+                "content": "@prefix ext: <https://external.test/> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\next:Person a owl:Class .\n",
+                "sha256": "81bfd9ff27c643424e98007a2fa973e8f9bd7afa3da5b27e411381a784498d44",
+                "format": "turtle"
+              }
+            ],
+            "abox": {
+              "path": "base-example.ttl",
+              "content": "@prefix own: <https://example.org/own#> . own:p1 a own:Petition .",
+              "sha256": "d8d82aa2591cf0e28f515ab9c1eb191def6578910e059c2522bbd88391c224b1",
+              "format": "turtle"
+            },
+            "shapes": null,
+            "cqs": [
+              {
+                "cq_id": "known",
+                "question": "Does a petition exist?",
+                "origin": "human",
+                "revision": "review:1",
+                "module_id": "own",
+                "scope": "document",
+                "query": "ASK { ?s a <https://example.org/own#Petition> }",
+                "ordered": false,
+                "expected": {
+                  "reviewed_revision": "review:1",
+                  "ask": true,
+                  "rows": null
+                },
+                "not_applicable_reason": null,
+                "applicability_review_revision": null,
+                "source_commit_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                "reviewed_revision": "review:1"
+              }
+            ],
+            "policy": {
+              "scope": "document",
+              "inference": "none",
+              "max_seconds": 20.0,
+              "max_results": 1000,
+              "max_triples": 100000,
+              "require_reviewed": false,
+              "require_shapes": false,
+              "require_robot": false,
+              "version": "wp10-asserted-v1"
+            },
+            "owned_terms": [],
+            "unconstrained_terms": {},
+            "manifest_json": "{\"schema_version\":1,\"root_module_ids\":[\"own\",\"imported\"],\"modules\":[{\"module_id\":\"own\",\"ontology_iri\":\"https://example.org/own#ontology\",\"declaration_present\":true,\"tbox\":{\"repository\":\"HisQu/test\",\"commit_sha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"path\":\"own.ttl\",\"sha256\":\"026a36d093c965111db5fb09e4f45d815ecd5394eec94d0ddc5bb79d54f80cb9\",\"blob_sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"artifacts\":[],\"ontology_declarations\":null},{\"module_id\":\"imported\",\"ontology_iri\":\"https://external.test/ontology\",\"declaration_present\":true,\"tbox\":{\"repository\":\"HisQu/test\",\"commit_sha\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"path\":\"imported.ttl\",\"sha256\":\"81bfd9ff27c643424e98007a2fa973e8f9bd7afa3da5b27e411381a784498d44\",\"blob_sha\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\"},\"artifacts\":[],\"ontology_declarations\":null}],\"import_edges\":[],\"linked_data\":null}",
+            "shapes_origin": null,
+            "shapes_review_revision": null,
+            "accepted_examples": [
+              {
+                "fixture_id": "accepted-1",
+                "abox": {
+                  "path": "accepted.ttl",
+                  "content": "@prefix own: <https://example.org/own#> .\nown:p1 a own:Petition ; own:petitioner own:alice .\n",
+                  "sha256": "ad88d1e5806575cacc28b3381d4196325dda7e22844178e3e23cfcef13b379d5",
+                  "format": "turtle"
+                },
+                "reviewed_revision": "review:1",
+                "expected_by_cq": {
+                  "known": {
+                    "reviewed_revision": "review:1",
+                    "ask": true,
+                    "rows": null
+                  }
+                }
+              }
+            ],
+            "cq_catalogues": {},
+            "candidate_tree_sha256": null,
+            "candidate_owned_paths": [],
+            "candidate_source_hashes": {},
+            "candidate_shape_modules": []
+          },
+          "target_module_path": "own.ttl",
+          "target_module_id": "own",
+          "owned_namespaces": [
+            "https://example.org/own#"
+          ],
+          "shape_modules": [],
+          "target_shapes_path": "own-shapes.ttl",
+          "target_cqs_path": "own-cqs.json",
+          "guidelines": "",
+          "context_text": "Petition is a class in the pinned module.",
+          "index_identity_sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "interpretation_allowed": false,
+          "required_assertions": null,
+          "feedback_limit": 0,
+          "max_output_tokens": 4096,
+          "request_token_budget": 100000,
+          "temperature": null,
+          "tool_mode": "native",
+          "max_tool_rounds": 4,
+          "max_tool_calls": 12,
+          "max_provider_calls_per_stage": 12,
+          "max_total_provider_calls": 16,
+          "max_total_estimated_tokens": 120000
+        },
+        "input_sha256": "44e71801c735eee4dd11b1602f89f51556997195141054a867bdd4029a466453",
+        "prompt_source": {
+          "repository": "HisQu/test",
+          "commit_sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "path": "prompts/default/rg_modelling_v1.yaml",
+          "scope": "default",
+          "owner_id": null
+        },
+        "prompt_yaml": "blocks:\n  finish_instruction: Finish from the recorded evidence.\n  instruction: 'Translate the research intent into proposed plain-language competency\n    questions.\n\n    Keep source uncertainty visible and do not invent queries, expected answers or\n    approval.\n\n    Intent: {intent}\n\n    Sources: {sources}\n\n    Guidelines: {guidelines}\n\n    Relevant datamodel: {datamodel.relevant}\n\n    Policy: {interpretation_policy}\n\n    Return JSON matching: {proposal_schema}\n\n    '\nid: cq_stage_v1\nschema_version: 2\nstages:\n- feedback:\n  - role: user\n    template: 'Repair these validation issues:\n\n      {issues}'\n  finish:\n  - role: user\n    template: '{block.finish_instruction}'\n  id: seed_questions\n  messages:\n  - role: user\n    template: 'Translate the research intent into proposed plain-language competency\n      questions.\n\n      Keep source uncertainty visible and do not invent queries, expected answers\n      or approval.\n\n      Intent: {intent}\n\n      Sources: {sources}\n\n      Guidelines: {guidelines}\n\n      Relevant datamodel: {datamodel.relevant}\n\n      Policy: {interpretation_policy}\n\n      Return JSON matching: {proposal_schema}\n\n      '\n  parser: cq\n  validator: cq\n- feedback:\n  - role: user\n    template: 'Repair these validation issues:\n\n      {issues}'\n  finish:\n  - role: user\n    template: '{block.finish_instruction}'\n  id: questions\n  inputs:\n    cqs: seed_questions\n  messages:\n  - role: user\n    template: '{block.instruction}\n\n      Use the recorded questions: {input.cqs}'\n  parser: cq\n  validator: cq\n",
+        "prompt_sha256": "4fd134687000499e5b5f1c5ccc8c9b107c56ea8ceb69b2cf254cb312a5f8ba37",
+        "resolved_workflow": {
+          "schema_version": 1,
+          "prompt_sha256": "4fd134687000499e5b5f1c5ccc8c9b107c56ea8ceb69b2cf254cb312a5f8ba37",
+          "prompt_source_sha256": "73c46c5b76986c5fce5659bf6c953ff9b038dbea3235ddefe5b67448aa8a3ffb",
+          "prompt_set": {
+            "schema_version": 2,
+            "id": "cq_stage_v1",
+            "stages": [
+              {
+                "id": "seed_questions",
+                "parser": "cq",
+                "validator": "cq",
+                "depends_on": [],
+                "tools": [],
+                "messages": [
+                  {
+                    "role": "user",
+                    "template": "Translate the research intent into proposed plain-language competency questions.\nKeep source uncertainty visible and do not invent queries, expected answers or approval.\nIntent: {intent}\nSources: {sources}\nGuidelines: {guidelines}\nRelevant datamodel: {datamodel.relevant}\nPolicy: {interpretation_policy}\nReturn JSON matching: {proposal_schema}\n"
+                  }
+                ],
+                "feedback": [
+                  {
+                    "role": "user",
+                    "template": "Repair these validation issues:\n{issues}"
+                  }
+                ],
+                "finish": [
+                  {
+                    "role": "user",
+                    "template": "Finish from the recorded evidence."
+                  }
+                ]
+              },
+              {
+                "id": "questions",
+                "parser": "cq",
+                "validator": "cq",
+                "depends_on": [
+                  "seed_questions"
+                ],
+                "inputs": {
+                  "cqs": "seed_questions"
+                },
+                "tools": [],
+                "messages": [
+                  {
+                    "role": "user",
+                    "template": "Translate the research intent into proposed plain-language competency questions.\nKeep source uncertainty visible and do not invent queries, expected answers or approval.\nIntent: {intent}\nSources: {sources}\nGuidelines: {guidelines}\nRelevant datamodel: {datamodel.relevant}\nPolicy: {interpretation_policy}\nReturn JSON matching: {proposal_schema}\n\nUse the recorded questions: {input.cqs}"
+                  }
+                ],
+                "feedback": [
+                  {
+                    "role": "user",
+                    "template": "Repair these validation issues:\n{issues}"
+                  }
+                ],
+                "finish": [
+                  {
+                    "role": "user",
+                    "template": "Finish from the recorded evidence."
+                  }
+                ]
+              }
+            ]
+          },
+          "execution_units": [
+            [
+              "seed_questions",
+              null
+            ],
+            [
+              "questions",
+              null
+            ]
+          ],
+          "proposal_kinds": {
+            "seed_questions": "cq",
+            "questions": "cq"
+          }
+        },
+        "resolved_workflow_sha256": "439f884fee987c6ebc28dffabd95fd5da18342b8c643c106571a0d04a1149cbc"
+      }
+    },
+    "created_at": "2026-09-29T10:00:00+00:00"
+  },
+  "draft": {
+    "thread_id": "thread-1",
+    "item_id": "draft-1",
+    "type": "draft",
+    "body": {
+      "attempt_id": "attempt-1",
+      "revision": 1,
+      "content": {
+        "kind": "cqs",
+        "schema_version": 1,
+        "status": "proposed",
+        "input_sha256": "44e71801c735eee4dd11b1602f89f51556997195141054a867bdd4029a466453",
+        "prompt_sha256": "4fd134687000499e5b5f1c5ccc8c9b107c56ea8ceb69b2cf254cb312a5f8ba37",
+        "selected_cq_stage_id": "questions",
+        "report": {
+          "valid": true,
+          "issues": []
+        },
+        "stages": [
+          {
+            "stage_id": "seed_questions",
+            "source_id": null,
+            "proposal_kind": "cq",
+            "proposal": {
+              "questions": [
+                {
+                  "id": "q1",
+                  "question": "Who petitioned?",
+                  "rationale": "The saved intent asks for petitioners.",
+                  "scope": "document"
+                }
+              ],
+              "unresolved": [
+                "The source does not establish the outcome."
+              ]
+            },
+            "report": {
+              "valid": true,
+              "issues": []
+            },
+            "transcript": [
+              {
+                "role": "user",
+                "content": "Translate the research intent into proposed plain-language competency questions.\nKeep source uncertainty visible and do not invent queries, expected answers or approval.\nIntent: Model petitioners in both documents.\nSources: [{\"source_id\": \"s1\", \"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s1\", \"revision\": \"v1\", \"text_sha256\": \"75ac59cae267842001ed7666558106d87da95d8bcd7673c84f721d8b049b29ce\"}, \"text\": \"Alice petitioned.\", \"segments\": [{\"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s1\", \"revision\": \"v1\", \"text_sha256\": \"75ac59cae267842001ed7666558106d87da95d8bcd7673c84f721d8b049b29ce\"}, \"segment_id\": \"all\", \"start\": 0, \"end\": 17}]}, {\"source_id\": \"s2\", \"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s2\", \"revision\": \"v1\", \"text_sha256\": \"29709d8a1a02188d5561cdd4e856c63cdf3f9c956bf689fc7252dda4cbe1890b\"}, \"text\": \"Bob petitioned.\", \"segments\": [{\"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s2\", \"revision\": \"v1\", \"text_sha256\": \"29709d8a1a02188d5561cdd4e856c63cdf3f9c956bf689fc7252dda4cbe1890b\"}, \"segment_id\": \"all\", \"start\": 0, \"end\": 15}]}]\nGuidelines: \nWritable module: own.ttl\nWritable shape file: own-shapes.ttl\nOwned namespaces: https://example.org/own#\nRelevant datamodel: Petition is a class in the pinned module.\nPolicy: Use only explicit source statements and supplied context. Do not expand abbreviations, resolve coreference, guess identity, or add omitted entities, events or relations.\nReturn JSON matching: {\"$defs\": {\"ProposedQuestion\": {\"additionalProperties\": false, \"properties\": {\"id\": {\"pattern\": \"^[a-z][a-z0-9_-]{0,79}$\", \"title\": \"Id\", \"type\": \"string\"}, \"question\": {\"maxLength\": 2000, \"minLength\": 1, \"title\": \"Question\", \"type\": \"string\"}, \"rationale\": {\"maxLength\": 4000, \"minLength\": 1, \"title\": \"Rationale\", \"type\": \"string\"}, \"scope\": {\"default\": \"document\", \"enum\": [\"document\", \"segment\", \"corpus\"], \"title\": \"Scope\", \"type\": \"string\"}}, \"required\": [\"id\", \"question\", \"rationale\"], \"title\": \"ProposedQuestion\", \"type\": \"object\"}}, \"additionalProperties\": false, \"description\": \"Independent proposed CQ artifact, with no executable or reviewed authority.\", \"properties\": {\"questions\": {\"items\": {\"$ref\": \"#/$defs/ProposedQuestion\"}, \"maxItems\": 100, \"minItems\": 1, \"title\": \"Questions\", \"type\": \"array\"}, \"unresolved\": {\"default\": [], \"items\": {\"type\": \"string\"}, \"maxItems\": 100, \"title\": \"Unresolved\", \"type\": \"array\"}}, \"required\": [\"questions\"], \"title\": \"CQProposal\", \"type\": \"object\"}",
+                "tool_calls": [],
+                "tool_call_id": null,
+                "provider_state": null
+              },
+              {
+                "role": "assistant",
+                "content": "{\"questions\": [{\"id\": \"q1\", \"question\": \"Who petitioned?\", \"rationale\": \"The saved intent asks for petitioners.\"}], \"unresolved\": [\"The source does not establish the outcome.\"]}",
+                "tool_calls": [],
+                "tool_call_id": null,
+                "provider_state": null
+              }
+            ],
+            "usage_by_call": [
+              {
+                "input_tokens": null,
+                "output_tokens": null,
+                "cached_input_tokens": null
+              }
+            ],
+            "rounds": [
+              {
+                "response_index": 1,
+                "report": {
+                  "valid": true,
+                  "issues": []
+                }
+              }
+            ],
+            "candidate": null
+          },
+          {
+            "stage_id": "questions",
+            "source_id": null,
+            "proposal_kind": "cq",
+            "proposal": {
+              "questions": [
+                {
+                  "id": "q1",
+                  "question": "Who petitioned?",
+                  "rationale": "The saved intent asks for petitioners.",
+                  "scope": "document"
+                }
+              ],
+              "unresolved": [
+                "The source does not establish the outcome."
+              ]
+            },
+            "report": {
+              "valid": true,
+              "issues": []
+            },
+            "transcript": [
+              {
+                "role": "user",
+                "content": "Translate the research intent into proposed plain-language competency questions.\nKeep source uncertainty visible and do not invent queries, expected answers or approval.\nIntent: Model petitioners in both documents.\nSources: [{\"source_id\": \"s1\", \"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s1\", \"revision\": \"v1\", \"text_sha256\": \"75ac59cae267842001ed7666558106d87da95d8bcd7673c84f721d8b049b29ce\"}, \"text\": \"Alice petitioned.\", \"segments\": [{\"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s1\", \"revision\": \"v1\", \"text_sha256\": \"75ac59cae267842001ed7666558106d87da95d8bcd7673c84f721d8b049b29ce\"}, \"segment_id\": \"all\", \"start\": 0, \"end\": 17}]}, {\"source_id\": \"s2\", \"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s2\", \"revision\": \"v1\", \"text_sha256\": \"29709d8a1a02188d5561cdd4e856c63cdf3f9c956bf689fc7252dda4cbe1890b\"}, \"text\": \"Bob petitioned.\", \"segments\": [{\"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s2\", \"revision\": \"v1\", \"text_sha256\": \"29709d8a1a02188d5561cdd4e856c63cdf3f9c956bf689fc7252dda4cbe1890b\"}, \"segment_id\": \"all\", \"start\": 0, \"end\": 15}]}]\nGuidelines: \nWritable module: own.ttl\nWritable shape file: own-shapes.ttl\nOwned namespaces: https://example.org/own#\nRelevant datamodel: Petition is a class in the pinned module.\nPolicy: Use only explicit source statements and supplied context. Do not expand abbreviations, resolve coreference, guess identity, or add omitted entities, events or relations.\nReturn JSON matching: {\"$defs\": {\"ProposedQuestion\": {\"additionalProperties\": false, \"properties\": {\"id\": {\"pattern\": \"^[a-z][a-z0-9_-]{0,79}$\", \"title\": \"Id\", \"type\": \"string\"}, \"question\": {\"maxLength\": 2000, \"minLength\": 1, \"title\": \"Question\", \"type\": \"string\"}, \"rationale\": {\"maxLength\": 4000, \"minLength\": 1, \"title\": \"Rationale\", \"type\": \"string\"}, \"scope\": {\"default\": \"document\", \"enum\": [\"document\", \"segment\", \"corpus\"], \"title\": \"Scope\", \"type\": \"string\"}}, \"required\": [\"id\", \"question\", \"rationale\"], \"title\": \"ProposedQuestion\", \"type\": \"object\"}}, \"additionalProperties\": false, \"description\": \"Independent proposed CQ artifact, with no executable or reviewed authority.\", \"properties\": {\"questions\": {\"items\": {\"$ref\": \"#/$defs/ProposedQuestion\"}, \"maxItems\": 100, \"minItems\": 1, \"title\": \"Questions\", \"type\": \"array\"}, \"unresolved\": {\"default\": [], \"items\": {\"type\": \"string\"}, \"maxItems\": 100, \"title\": \"Unresolved\", \"type\": \"array\"}}, \"required\": [\"questions\"], \"title\": \"CQProposal\", \"type\": \"object\"}\n\nUse the recorded questions: {\"questions\":[{\"id\":\"q1\",\"question\":\"Who petitioned?\",\"rationale\":\"The saved intent asks for petitioners.\",\"scope\":\"document\"}],\"unresolved\":[\"The source does not establish the outcome.\"]}",
+                "tool_calls": [],
+                "tool_call_id": null,
+                "provider_state": null
+              },
+              {
+                "role": "assistant",
+                "content": "{\"questions\": [{\"id\": \"q1\", \"question\": \"Who petitioned?\", \"rationale\": \"The saved intent asks for petitioners.\"}], \"unresolved\": [\"The source does not establish the outcome.\"]}",
+                "tool_calls": [],
+                "tool_call_id": null,
+                "provider_state": null
+              }
+            ],
+            "usage_by_call": [
+              {
+                "input_tokens": null,
+                "output_tokens": null,
+                "cached_input_tokens": null
+              }
+            ],
+            "rounds": [
+              {
+                "response_index": 1,
+                "report": {
+                  "valid": true,
+                  "issues": []
+                }
+              }
+            ],
+            "candidate": null
+          }
+        ],
+        "assistant_messages": [
+          {
+            "stage_id": "seed_questions",
+            "source_id": null,
+            "provider": "test",
+            "model": "test",
+            "text": "Proposed questions:\n- Who petitioned?\nUnresolved:\n- The source does not establish the outcome.",
+            "text_origin": "proposal_summary",
+            "truncated": false
+          },
+          {
+            "stage_id": "questions",
+            "source_id": null,
+            "provider": "test",
+            "model": "test",
+            "text": "Proposed questions:\n- Who petitioned?\nUnresolved:\n- The source does not establish the outcome.",
+            "text_origin": "proposal_summary",
+            "truncated": false
+          }
+        ],
+        "cq_changes": []
+      }
+    },
+    "created_at": "2026-09-29T10:00:00+00:00"
+  },
+  "checkpoints": [
+    {
+      "thread_id": "thread-1",
+      "item_id": "attempt-1:checkpoint:0",
+      "type": "stage_checkpoint",
+      "sequence": 1,
+      "body": {
+        "schema_version": 1,
+        "run_id": "attempt-1",
+        "input_sha256": "44e71801c735eee4dd11b1602f89f51556997195141054a867bdd4029a466453",
+        "prompt_sha256": "4fd134687000499e5b5f1c5ccc8c9b107c56ea8ceb69b2cf254cb312a5f8ba37",
+        "prompt_source_sha256": "73c46c5b76986c5fce5659bf6c953ff9b038dbea3235ddefe5b67448aa8a3ffb",
+        "ordinal": 0,
+        "previous_checkpoint_sha256": null,
+        "stage": {
+          "stage_id": "seed_questions",
+          "source_id": null,
+          "proposal_kind": "cq",
+          "proposal": {
+            "questions": [
+              {
+                "id": "q1",
+                "question": "Who petitioned?",
+                "rationale": "The saved intent asks for petitioners.",
+                "scope": "document"
+              }
+            ],
+            "unresolved": [
+              "The source does not establish the outcome."
+            ]
+          },
+          "report": {
+            "valid": true,
+            "issues": []
+          },
+          "transcript": [
+            {
+              "role": "user",
+              "content": "Translate the research intent into proposed plain-language competency questions.\nKeep source uncertainty visible and do not invent queries, expected answers or approval.\nIntent: Model petitioners in both documents.\nSources: [{\"source_id\": \"s1\", \"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s1\", \"revision\": \"v1\", \"text_sha256\": \"75ac59cae267842001ed7666558106d87da95d8bcd7673c84f721d8b049b29ce\"}, \"text\": \"Alice petitioned.\", \"segments\": [{\"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s1\", \"revision\": \"v1\", \"text_sha256\": \"75ac59cae267842001ed7666558106d87da95d8bcd7673c84f721d8b049b29ce\"}, \"segment_id\": \"all\", \"start\": 0, \"end\": 17}]}, {\"source_id\": \"s2\", \"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s2\", \"revision\": \"v1\", \"text_sha256\": \"29709d8a1a02188d5561cdd4e856c63cdf3f9c956bf689fc7252dda4cbe1890b\"}, \"text\": \"Bob petitioned.\", \"segments\": [{\"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s2\", \"revision\": \"v1\", \"text_sha256\": \"29709d8a1a02188d5561cdd4e856c63cdf3f9c956bf689fc7252dda4cbe1890b\"}, \"segment_id\": \"all\", \"start\": 0, \"end\": 15}]}]\nGuidelines: \nWritable module: own.ttl\nWritable shape file: own-shapes.ttl\nOwned namespaces: https://example.org/own#\nRelevant datamodel: Petition is a class in the pinned module.\nPolicy: Use only explicit source statements and supplied context. Do not expand abbreviations, resolve coreference, guess identity, or add omitted entities, events or relations.\nReturn JSON matching: {\"$defs\": {\"ProposedQuestion\": {\"additionalProperties\": false, \"properties\": {\"id\": {\"pattern\": \"^[a-z][a-z0-9_-]{0,79}$\", \"title\": \"Id\", \"type\": \"string\"}, \"question\": {\"maxLength\": 2000, \"minLength\": 1, \"title\": \"Question\", \"type\": \"string\"}, \"rationale\": {\"maxLength\": 4000, \"minLength\": 1, \"title\": \"Rationale\", \"type\": \"string\"}, \"scope\": {\"default\": \"document\", \"enum\": [\"document\", \"segment\", \"corpus\"], \"title\": \"Scope\", \"type\": \"string\"}}, \"required\": [\"id\", \"question\", \"rationale\"], \"title\": \"ProposedQuestion\", \"type\": \"object\"}}, \"additionalProperties\": false, \"description\": \"Independent proposed CQ artifact, with no executable or reviewed authority.\", \"properties\": {\"questions\": {\"items\": {\"$ref\": \"#/$defs/ProposedQuestion\"}, \"maxItems\": 100, \"minItems\": 1, \"title\": \"Questions\", \"type\": \"array\"}, \"unresolved\": {\"default\": [], \"items\": {\"type\": \"string\"}, \"maxItems\": 100, \"title\": \"Unresolved\", \"type\": \"array\"}}, \"required\": [\"questions\"], \"title\": \"CQProposal\", \"type\": \"object\"}",
+              "tool_calls": [],
+              "tool_call_id": null,
+              "provider_state": null
+            },
+            {
+              "role": "assistant",
+              "content": "{\"questions\": [{\"id\": \"q1\", \"question\": \"Who petitioned?\", \"rationale\": \"The saved intent asks for petitioners.\"}], \"unresolved\": [\"The source does not establish the outcome.\"]}",
+              "tool_calls": [],
+              "tool_call_id": null,
+              "provider_state": null
+            }
+          ],
+          "usage_by_call": [
+            {
+              "input_tokens": null,
+              "output_tokens": null,
+              "cached_input_tokens": null
+            }
+          ],
+          "rounds": [
+            {
+              "response_index": 1,
+              "report": {
+                "valid": true,
+                "issues": []
+              }
+            }
+          ],
+          "candidate": null
+        },
+        "bound_inputs_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+        "rendered_messages_sha256": "21e80910a59c547624543ec04f841a4faabf4b35c325cc0735eefe7ed0b35c34",
+        "calls_used": 1,
+        "estimated_tokens_used": 4823,
+        "checkpoint_sha256": "304eee0e1a2d3a64d428c7353ad659c157abfa63f0721bfa4218971c0c480665"
+      },
+      "created_at": "2026-09-29T10:00:00+00:00"
+    },
+    {
+      "thread_id": "thread-1",
+      "item_id": "attempt-1:checkpoint:1",
+      "type": "stage_checkpoint",
+      "sequence": 2,
+      "body": {
+        "schema_version": 1,
+        "run_id": "attempt-1",
+        "input_sha256": "44e71801c735eee4dd11b1602f89f51556997195141054a867bdd4029a466453",
+        "prompt_sha256": "4fd134687000499e5b5f1c5ccc8c9b107c56ea8ceb69b2cf254cb312a5f8ba37",
+        "prompt_source_sha256": "73c46c5b76986c5fce5659bf6c953ff9b038dbea3235ddefe5b67448aa8a3ffb",
+        "ordinal": 1,
+        "previous_checkpoint_sha256": "304eee0e1a2d3a64d428c7353ad659c157abfa63f0721bfa4218971c0c480665",
+        "stage": {
+          "stage_id": "questions",
+          "source_id": null,
+          "proposal_kind": "cq",
+          "proposal": {
+            "questions": [
+              {
+                "id": "q1",
+                "question": "Who petitioned?",
+                "rationale": "The saved intent asks for petitioners.",
+                "scope": "document"
+              }
+            ],
+            "unresolved": [
+              "The source does not establish the outcome."
+            ]
+          },
+          "report": {
+            "valid": true,
+            "issues": []
+          },
+          "transcript": [
+            {
+              "role": "user",
+              "content": "Translate the research intent into proposed plain-language competency questions.\nKeep source uncertainty visible and do not invent queries, expected answers or approval.\nIntent: Model petitioners in both documents.\nSources: [{\"source_id\": \"s1\", \"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s1\", \"revision\": \"v1\", \"text_sha256\": \"75ac59cae267842001ed7666558106d87da95d8bcd7673c84f721d8b049b29ce\"}, \"text\": \"Alice petitioned.\", \"segments\": [{\"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s1\", \"revision\": \"v1\", \"text_sha256\": \"75ac59cae267842001ed7666558106d87da95d8bcd7673c84f721d8b049b29ce\"}, \"segment_id\": \"all\", \"start\": 0, \"end\": 17}]}, {\"source_id\": \"s2\", \"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s2\", \"revision\": \"v1\", \"text_sha256\": \"29709d8a1a02188d5561cdd4e856c63cdf3f9c956bf689fc7252dda4cbe1890b\"}, \"text\": \"Bob petitioned.\", \"segments\": [{\"document\": {\"project_id\": \"rg\", \"corpus_id\": \"corpus\", \"document_id\": \"s2\", \"revision\": \"v1\", \"text_sha256\": \"29709d8a1a02188d5561cdd4e856c63cdf3f9c956bf689fc7252dda4cbe1890b\"}, \"segment_id\": \"all\", \"start\": 0, \"end\": 15}]}]\nGuidelines: \nWritable module: own.ttl\nWritable shape file: own-shapes.ttl\nOwned namespaces: https://example.org/own#\nRelevant datamodel: Petition is a class in the pinned module.\nPolicy: Use only explicit source statements and supplied context. Do not expand abbreviations, resolve coreference, guess identity, or add omitted entities, events or relations.\nReturn JSON matching: {\"$defs\": {\"ProposedQuestion\": {\"additionalProperties\": false, \"properties\": {\"id\": {\"pattern\": \"^[a-z][a-z0-9_-]{0,79}$\", \"title\": \"Id\", \"type\": \"string\"}, \"question\": {\"maxLength\": 2000, \"minLength\": 1, \"title\": \"Question\", \"type\": \"string\"}, \"rationale\": {\"maxLength\": 4000, \"minLength\": 1, \"title\": \"Rationale\", \"type\": \"string\"}, \"scope\": {\"default\": \"document\", \"enum\": [\"document\", \"segment\", \"corpus\"], \"title\": \"Scope\", \"type\": \"string\"}}, \"required\": [\"id\", \"question\", \"rationale\"], \"title\": \"ProposedQuestion\", \"type\": \"object\"}}, \"additionalProperties\": false, \"description\": \"Independent proposed CQ artifact, with no executable or reviewed authority.\", \"properties\": {\"questions\": {\"items\": {\"$ref\": \"#/$defs/ProposedQuestion\"}, \"maxItems\": 100, \"minItems\": 1, \"title\": \"Questions\", \"type\": \"array\"}, \"unresolved\": {\"default\": [], \"items\": {\"type\": \"string\"}, \"maxItems\": 100, \"title\": \"Unresolved\", \"type\": \"array\"}}, \"required\": [\"questions\"], \"title\": \"CQProposal\", \"type\": \"object\"}\n\nUse the recorded questions: {\"questions\":[{\"id\":\"q1\",\"question\":\"Who petitioned?\",\"rationale\":\"The saved intent asks for petitioners.\",\"scope\":\"document\"}],\"unresolved\":[\"The source does not establish the outcome.\"]}",
+              "tool_calls": [],
+              "tool_call_id": null,
+              "provider_state": null
+            },
+            {
+              "role": "assistant",
+              "content": "{\"questions\": [{\"id\": \"q1\", \"question\": \"Who petitioned?\", \"rationale\": \"The saved intent asks for petitioners.\"}], \"unresolved\": [\"The source does not establish the outcome.\"]}",
+              "tool_calls": [],
+              "tool_call_id": null,
+              "provider_state": null
+            }
+          ],
+          "usage_by_call": [
+            {
+              "input_tokens": null,
+              "output_tokens": null,
+              "cached_input_tokens": null
+            }
+          ],
+          "rounds": [
+            {
+              "response_index": 1,
+              "report": {
+                "valid": true,
+                "issues": []
+              }
+            }
+          ],
+          "candidate": null
+        },
+        "bound_inputs_sha256": "78978ef6d6635e28b5ad600fd86daae08252cdb7f16ba16a92fa86c6c404445a",
+        "rendered_messages_sha256": "f93f9de11f18623ef44b8b13f13047dc56a5371850692efe1be588bab18bc874",
+        "calls_used": 2,
+        "estimated_tokens_used": 9707,
+        "checkpoint_sha256": "9f4cfaf829b76d7dc1d7c34523f43ae3bfff6dc69a1815d0467d88106b0aa4dd"
+      },
+      "created_at": "2026-09-29T10:00:00+00:00"
+    }
+  ]
+}

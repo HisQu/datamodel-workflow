@@ -6,15 +6,15 @@ import json
 from dataclasses import asdict
 
 
-from src.datamodel_workflow.datamodel_snapshots.models import (
+from datamodel_workflow.datamodel_snapshots.models import (
     SnapshotManifest,
     git_blob_sha,
 )
-from src.datamodel_workflow.generation.prompts import PromptSource
-from src.datamodel_workflow.generation.stages.modelling import SourceDocument
-from src.datamodel_workflow.text_references import document_reference, segment_reference
-from src.datamodel_workflow.validation.identity import digest
-from src.datamodel_workflow.validation.models import (
+from datamodel_workflow.generation.prompts import PromptSource
+from datamodel_workflow.generation.stages.modelling import SourceDocument
+from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.validation.identity import digest
+from datamodel_workflow.validation.models import (
     CompetencyQuestion,
     ContentInput,
     ExpectedAnswer,
@@ -23,12 +23,15 @@ from src.datamodel_workflow.validation.models import (
     ValidationPolicy,
 )
 
-PROMPT = """schema_version: 1
+PROMPT = """schema_version: 2
 id: extract_v1
 stages:
   - id: extract
     parser: extract
     validator: extract
+    feedback:
+      - role: user
+        template: 'Correct this extraction under the frozen contract: {issues}'
     messages:
       - role: system
         template: 'Extract asserted ABox triples from {sources}. Frozen model: {datamodel.relevant}. Constraints: {frozen_constraints}. Return {proposal_schema}. Intent: {intent}'

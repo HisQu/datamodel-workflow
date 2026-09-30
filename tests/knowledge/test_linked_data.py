@@ -9,11 +9,11 @@ import pytest
 
 from rdflib import Graph
 
-from src.datamodel_workflow.datamodel_snapshots.http_rdf import HttpRdfResponse, LinkedDataRetrievalError
-from src.datamodel_workflow.datamodel_snapshots.linked_data import (
+from datamodel_workflow.datamodel_snapshots.http_rdf import HttpRdfResponse, LinkedDataRetrievalError
+from datamodel_workflow.datamodel_snapshots.linked_data import (
     LinkedDataPolicy, canonicalize_linked_document, discover_linked_data,
 )
-from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
 
 
 ROOT = """@prefix ex: <https://example.org/core#> .

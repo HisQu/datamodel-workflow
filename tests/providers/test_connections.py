@@ -12,13 +12,13 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from gta.completion.errors import AuthenticationError
 
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.connections.models import (
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.connections.models import (
     ConnectionKeyUnavailable, ConnectionUnavailable, CreateConnection,
 )
-from src.datamodel_workflow.connections.secrets import ConnectionKeyring
-from src.datamodel_workflow.connections.service import ConnectionService
-from src.datamodel_workflow.routes.connections import create_connections_router
+from datamodel_workflow.connections.secrets import ConnectionKeyring
+from datamodel_workflow.connections.service import ConnectionService
+from datamodel_workflow.routes.connections import create_connections_router
 
 pytest_plugins = ("tests.support.mongo",)
 
@@ -191,7 +191,7 @@ async def test_route_never_returns_secret_and_rechecks_revocation_after_discover
             await ConnectionService(collection).revoke("alice", connection_id)
             return []
 
-        monkeypatch.setattr("src.datamodel_workflow.routes.connections.list_registered_model_capabilities",
+        monkeypatch.setattr("datamodel_workflow.routes.connections.list_registered_model_capabilities",
                             discover)
         checked = await client.post(f"/api/connections/{connection_id}/test")
         assert checked.status_code == 404
@@ -226,7 +226,7 @@ async def test_failed_discovery_still_checks_for_concurrent_revocation(
             await ConnectionService(collection).revoke("alice", connection_id)
             raise AuthenticationError("private transport detail")
 
-        monkeypatch.setattr("src.datamodel_workflow.routes.connections.list_registered_model_capabilities",
+        monkeypatch.setattr("datamodel_workflow.routes.connections.list_registered_model_capabilities",
                             discover)
         checked = await client.post(f"/api/connections/{connection_id}/test")
         assert checked.status_code == 404

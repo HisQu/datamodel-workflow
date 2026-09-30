@@ -3,10 +3,11 @@ from __future__ import annotations
 import logging
 import random
 from datetime import date, datetime
-from typing import Any, Optional
+from typing import Any, NotRequired, Optional, TypedDict
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request
+from .error_contracts import domain_errors
 from pydantic import BaseModel, field_validator
 
 from MongoDBAPI import RG_raw as rg_raw
@@ -27,6 +28,28 @@ from ..i18n import tr as _tr
 logger = logging.getLogger(__name__)
 
 MAX_EXPORT_REGEST_IDS = 2000
+
+
+class RegestTextSegment(TypedDict):
+    text: str
+    entities: list[dict[str, object]]
+
+
+class RegestData(TypedDict):
+    full_text: str
+    header: RegestTextSegment
+    subentries: dict[int, RegestTextSegment]
+    generation_placeholder: NotRequired[bool]
+    annotation_guideline_delta: NotRequired[dict[str, str]]
+    ontology: NotRequired[dict[str, object]]
+
+
+class RegestsMetadata(TypedDict):
+    items: list[dict[str, object]]
+    total: int
+    page: int
+    page_size: int
+    has_next: bool
 
 
 class RegestsExportRequest(BaseModel):
@@ -111,8 +134,8 @@ def create_regests_router(
         annotation_version: Optional[str] = None,
         regest_type: Optional[str] = None,
         branch: str = branch_storage.MAIN_BRANCH,
-        current_user=Depends(get_current_user),
-    ):
+        current_user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, object]:
         """
         Get a single regest with optional version specification.
         If no version is provided, returns the latest version.
@@ -148,7 +171,7 @@ def create_regests_router(
             )
 
             if not annotations and not wants_ontology_version:  # return raw
-                regesta_data = {
+                regesta_data: RegestData = {
                     "full_text": full_text,
                     "header": {"text": raw_regest.header, "entities": []},
                     "subentries": {},
@@ -297,7 +320,7 @@ def create_regests_router(
             )
 
             # Group subentry entities by index
-            entities_by_subentry = {}
+            entities_by_subentry: dict[object, list[dict[str, object]]] = {}
             for entity in normalized_subentry_entities:
                 idx = entity.get("subentry_index", 0)
                 if idx not in entities_by_subentry:
@@ -342,19 +365,16 @@ def create_regests_router(
 
         except HTTPException:
             raise
-        except Exception as exc:
-            logger.error("Error fetching regest %s: %s", regest_id, exc)
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            )
+        except Exception:
+            with domain_errors():
+                raise
 
     @router.get("/api/regests/random")
     async def get_random_regest(
         http_request: Request,
         seed: Optional[int] = None,
-        current_user=Depends(get_current_user),
-    ):
+        current_user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, object]:
         """Pick a random regest id from the full RG_raw collection and return raw payload."""
         try:
             raw_collection = await get_collection(db_name, raw_collection_name)
@@ -401,7 +421,7 @@ def create_regests_router(
                     full_text_parts.append(subentry_text)
             full_text = "\n".join(full_text_parts)
 
-            regesta_data = {
+            regesta_data: RegestData = {
                 "full_text": full_text,
                 "header": {"text": raw_regest.header, "entities": []},
                 "subentries": {},
@@ -425,12 +445,9 @@ def create_regests_router(
 
         except HTTPException:
             raise
-        except Exception as exc:
-            logger.error("Error selecting random regest: %s", exc)
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            )
+        except Exception:
+            with domain_errors():
+                raise
 
     @router.get("/api/regests/metadata")
     async def get_regests_metadata(
@@ -441,11 +458,11 @@ def create_regests_router(
         regest_id: Optional[str] = None,
         sort_by: Optional[str] = None,  # 'created_at'
         branch: str = branch_storage.MAIN_BRANCH,
-        current_user=Depends(get_current_user),
-    ):
+        current_user: dict[str, Any] = Depends(get_current_user),
+    ) -> RegestsMetadata:
         """Get paginated metadata for regests."""
         try:
-            result = {
+            result: RegestsMetadata = {
                 "items": [],
                 "total": 0,
                 "page": page,
@@ -646,19 +663,16 @@ def create_regests_router(
 
             return result
 
-        except Exception as exc:
-            logger.error("Error fetching regests metadata: %s", exc)
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            )
+        except Exception:
+            with domain_errors():
+                raise
 
     @router.get("/api/regests/neighbors/{regest_id}")
     async def get_regest_neighbors(
         regest_id: str,
         http_request: Request,
-        current_user=Depends(get_current_user),
-    ):
+        current_user: dict[str, Any] = Depends(get_current_user),
+    ) -> dict[str, object]:
         """Return previous/next regest ids based on the global RG_raw id ordering."""
         try:
             raw_collection = await get_collection(db_name, raw_collection_name)
@@ -701,21 +715,16 @@ def create_regests_router(
 
         except HTTPException:
             raise
-        except Exception as exc:
-            logger.error(
-                "Error fetching global neighbors for regest %s: %s", regest_id, exc
-            )
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            )
+        except Exception:
+            with domain_errors():
+                raise
 
     @router.post("/api/regests/export")
     async def export_regests_json(
         request: RegestsExportRequest,
         http_request: Request,
-        current_user=Depends(get_authorized_user),
-    ):
+        current_user: dict[str, Any] = Depends(get_authorized_user),
+    ) -> dict[str, object]:
         try:
             regest_ids = request.regest_ids
             branch_context = await branch_storage.resolve_branch_context(request.branch)
@@ -800,11 +809,8 @@ def create_regests_router(
             }
         except HTTPException:
             raise
-        except Exception as exc:
-            logger.error("Error exporting regests JSON: %s", exc)
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            )
+        except Exception:
+            with domain_errors():
+                raise
 
     return router

@@ -1,9 +1,17 @@
-schema_version: 1
+schema_version: 2
 id: extraction_v1
 stages:
   - id: extract
     parser: extract
     validator: extract
+    feedback:
+      - role: user
+        template: |-
+          Correct the draft extraction JSON without changing the frozen contract.
+          {issues}
+    finish:
+      - role: user
+        template: No further tool requests. Finish now with the available evidence; report gaps explicitly.
     messages:
       - role: system
         template: |

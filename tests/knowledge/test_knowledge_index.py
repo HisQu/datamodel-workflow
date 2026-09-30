@@ -6,7 +6,7 @@ from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SKOS
 import pytest
 
-from src.datamodel_workflow.knowledge import (
+from datamodel_workflow.knowledge import (
     KnowledgeConfig,
     ModuleOwnership,
     build_index,

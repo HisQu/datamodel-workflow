@@ -6,9 +6,11 @@ from unittest.mock import Mock
 import pytest
 from fastapi import HTTPException, Request
 
-from src.datamodel_workflow.api_models import OntologyUploadRequest
-from src.datamodel_workflow.datamodel_snapshots.source import ResolvedRef, StaleSnapshotError
-from src.datamodel_workflow.routes import ontology
+from datamodel_workflow.api_models import OntologyUploadRequest
+from datamodel_workflow.datamodel_snapshots.source import ResolvedRef, StaleSnapshotError
+from datamodel_workflow.routes import ontology_publication as ontology
+from datamodel_workflow.routes import ontology_branches
+from datamodel_workflow.routes.ontology import create_ontology_router
 
 
 @pytest.mark.asyncio
@@ -54,16 +56,17 @@ async def test_publish_rejects_unverified_head_before_any_write(monkeypatch, fai
 def test_thread_publication_configuration_closes_legacy_bypasses(monkeypatch, path, payload):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
-    from src.datamodel_workflow.auth import get_authorized_user
-    from src.datamodel_workflow.application_settings import ApplicationSettings
+    from datamodel_workflow.auth import get_authorized_user
+    from datamodel_workflow.application_settings import ApplicationSettings
     settings = ApplicationSettings(workflow={"publication_repository": "HisQu/fixture"})
     app = FastAPI()
-    app.include_router(ontology.create_ontology_router(settings=settings))
+    app.include_router(create_ontology_router(settings=settings))
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "reviewer"}
     write = Mock(side_effect=AssertionError("legacy publication bypassed release review"))
-    monkeypatch.setattr(ontology, "_put_github_file", write)
-    monkeypatch.setattr(ontology, "create_branch_ref", write)
-    monkeypatch.setattr(ontology, "create_tag_ref", write)
+    for owner in (ontology, ontology_branches):
+        monkeypatch.setattr(owner, "_put_github_file", write)
+        monkeypatch.setattr(owner, "create_tag_ref", write)
+    monkeypatch.setattr(ontology_branches, "create_branch_ref", write)
     with TestClient(app) as client:
         response = client.post(path, json=payload)
     assert response.status_code == 409, response.text

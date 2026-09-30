@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: shared prospective dataset checking prerequisite implemented, 2026-09-24; mapping recipes and execution remain open. Reuse the [WP21 checking boundary](workpackage21/Implementation.md); it does not confer semantic acceptance.
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): shared prospective dataset checking prerequisite implemented, 2026-09-24; mapping recipes and execution remain open. Reuse the [WP21 checking boundary](workpackage21/Implementation.md); it does not confer semantic acceptance.
 Continuation: [current ownership and next main-path priority](Workpackage26-29-Continuation.md). Raw-source import activation does not satisfy this package's semantic integration gate.
 Owner: DMW preparation/mapping boundary and shared generation/checking engine; users review source meaning.
 Plan mapping: [source preparation and integration](refactor_plan.md#36-source-preparation-and-integration), [two operating modes](refactor_plan.md#4-two-operating-modes).
@@ -59,4 +60,4 @@ Johannes selects a few representative external records and confirms meanings, tr
 - **Separation of concerns:** source correction, ontology design, extraction and provider connections retain different authority. Reuse the current source viewer, diff/review components and inbox; keep UI copy brief.
 - **Verification:** test isolation, stale revisions, replay, interruption, resource limits and the human workflow. Technical success never substitutes for historical judgement.
 
-[Implementation map](ImplementationReview.md#implementation-order) / [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) / [Overall plan](refactor_plan.md)

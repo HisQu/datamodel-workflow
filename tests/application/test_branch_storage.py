@@ -3,8 +3,36 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 import pytest
+from MongoDBAPI.annotated import AnnotatedRegestCreate
 
-from src.datamodel_workflow import branch_storage
+from datamodel_workflow import branch_storage
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("persisted", [True, False])
+async def test_annotation_conflict_requires_a_persisted_revision(monkeypatch, persisted):
+    failure = ValueError("private vendor validation detail")
+
+    class Annotations:
+        async def add_annotated_regest(self, _data):
+            raise failure
+
+        async def get_by_regest_id_and_version(self, regest_id, version):
+            assert (regest_id, version) == ("10100081", "1.0.0")
+            return object() if persisted else None
+
+    monkeypatch.setattr(branch_storage, "_repository", lambda _context: SimpleNamespace(
+        annotations=Annotations(),
+    ))
+    data = AnnotatedRegestCreate(regest_id="10100081", version="1.0.0",
+                                header_entities=[], subentry_entities=[])
+    expected = branch_storage.AnnotationAlreadyExists if persisted else ValueError
+    with pytest.raises(expected) as caught:
+        await branch_storage.add_annotated_regest(
+            branch_storage.build_branch_context("main"), data,
+        )
+    if not persisted:
+        assert caught.value is failure
 
 
 def test_collection_names_are_branch_scoped():

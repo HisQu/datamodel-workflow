@@ -1,5 +1,8 @@
 # ruff: noqa: E402
 from contextlib import asynccontextmanager
+from collections.abc import AsyncIterator
+from typing import Any
+from pymongo.asynchronous.collection import AsyncCollection
 from dataclasses import replace
 import os
 import sys
@@ -69,6 +72,7 @@ from .connections.service import COLLECTION as CONNECTIONS_COLLECTION, Connectio
 from .connections.usage import ConnectionUsageService
 from .generation.credentials import configured_provider_base_urls
 from .runtime.runners import build_runner_service
+from .runners.service import RunnerService
 from .corpus.service import CorpusService
 from .corpus.imports.service import ImportService
 from .projects.corpus_sources import installed_corpus_source, normalize_source_document_id
@@ -88,7 +92,7 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def _app_lifespan(_app: FastAPI):
+async def _app_lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await auth.ensure_auth_indexes()
     await branch_storage.ensure_main_branch()
     await ImportService(
@@ -119,8 +123,9 @@ app.include_router(create_profile_portrait_router(application_settings.portrait)
 app.include_router(create_validation_router())
 
 
-async def _connection_collection():
-    return (await get_db(DB_NAME))[CONNECTIONS_COLLECTION]
+async def _connection_collection() -> AsyncCollection[dict[str, Any]]:
+    collection: AsyncCollection[dict[str, Any]] = (await get_db(DB_NAME))[CONNECTIONS_COLLECTION]
+    return collection
 
 
 app.include_router(create_connections_router(_connection_collection))
@@ -132,7 +137,7 @@ async def _personal_connections() -> ConnectionService:
     )
 
 
-async def _runner_service():
+async def _runner_service() -> RunnerService:
     return build_runner_service(await get_db(DB_NAME), policy=application_settings.runners)
 
 
@@ -242,11 +247,13 @@ app.include_router(create_github_webhook_router(
 
 
 async def handle_request_validation_error(
-    request: Request, exc: RequestValidationError
-):
+    request: Request, exc: Exception
+) -> JSONResponse:
     """
     Log FastAPI request validation failures with sanitized payload snippets.
     """
+    if not isinstance(exc, RequestValidationError):
+        raise exc
     if should_omit_request_body_logging(request.url.path):
         sanitized_body = "<omitted for sensitive route>"
     else:
@@ -260,14 +267,14 @@ async def handle_request_validation_error(
         "Request validation failed for %s %s: errors=%s body=%s",
         request.method,
         request.url.path,
-        sanitize_validation_errors(exc.errors(), request.url.path),
+        sanitize_validation_errors(list(exc.errors()), request.url.path),
         sanitized_body,
     )
     return JSONResponse(
         status_code=422,
         content={
             "detail": jsonable_encoder(sanitize_validation_errors(
-                exc.errors(), request.url.path,
+                list(exc.errors()), request.url.path,
             )),
             "message": _tr(request, "common.request_validation_failed"),
         },
@@ -331,7 +338,7 @@ if __name__ == "__main__":
         )
 
     uvicorn.run(
-        "src.datamodel_workflow.app:app",
+        "datamodel_workflow.app:app",
         host="0.0.0.0",
         port=8000,
         workers=uvicorn_workers,

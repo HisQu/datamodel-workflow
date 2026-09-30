@@ -20,6 +20,66 @@ _ENTITY = re.compile(
 _SUBENTRY = re.compile(r"Subentry\s+(\d+)\s*:\s*$", re.IGNORECASE)
 
 
+def _parse_entities_line(
+    remainder: str, line_number: int,
+) -> tuple[list[AnnotationEntity], list[AnnotationIssue]]:
+    """Report residue before preserving the recognized entities in source order."""
+    issues: list[AnnotationIssue] = []
+    matches = list(_ENTITY.finditer(remainder))
+    entities: list[AnnotationEntity] = []
+    residue = _ENTITY.sub("", remainder).strip(" ,\t")
+    if residue:
+        issues.append(
+            AnnotationIssue(
+                code="malformed_entity",
+                location=f"line {line_number}",
+                message=residue,
+            )
+        )
+    for entity in matches:
+        entities.append(
+            AnnotationEntity(
+                type=entity.group("type").strip(),
+                value=entity.group("value"),
+            )
+        )
+
+    return entities, issues
+
+
+def _missing_annotation_sections(
+    subentry_count: int, seen: set[int], entities_seen: set[int],
+    subentries_heading_seen: bool,
+) -> list[AnnotationIssue]:
+    issues: list[AnnotationIssue] = []
+    if not subentries_heading_seen:
+        issues.append(
+            AnnotationIssue(
+                code="missing_section",
+                location="subentries",
+                message="expected Subentries heading is absent",
+            )
+        )
+    for section in range(subentry_count + 1):
+        if section not in seen:
+            issues.append(
+                AnnotationIssue(
+                    code="missing_section",
+                    location="header" if section == 0 else f"subentry_{section}",
+                    message="expected output section is absent",
+                )
+            )
+        elif section not in entities_seen:
+            issues.append(
+                AnnotationIssue(
+                    code="missing_entities",
+                    location="header" if section == 0 else f"subentry_{section}",
+                    message="expected Entities line is absent",
+                )
+            )
+    return issues
+
+
 def parse_annotation(
     raw: str,
     *,
@@ -111,54 +171,18 @@ def parse_annotation(
                 )
             entities_seen.add(current)
             remainder = stripped.split(":", 1)[1].strip()
-            matches = list(_ENTITY.finditer(remainder))
-            residue = _ENTITY.sub("", remainder).strip(" ,\t")
-            if residue:
-                issues.append(
-                    AnnotationIssue(
-                        code="malformed_entity",
-                        location=f"line {line_number}",
-                        message=residue,
-                    )
-                )
-            for entity in matches:
-                buckets[current].append(
-                    AnnotationEntity(
-                        type=entity.group("type").strip(),
-                        value=entity.group("value"),
-                    )
-                )
+            entities, entity_issues = _parse_entities_line(remainder, line_number)
+            issues.extend(entity_issues)
+            buckets[current].extend(entities)
             continue
         issues.append(
             AnnotationIssue(
                 code="unexpected_text", location=f"line {line_number}", message=stripped
             )
         )
-    if not subentries_heading_seen:
-        issues.append(
-            AnnotationIssue(
-                code="missing_section",
-                location="subentries",
-                message="expected Subentries heading is absent",
-            )
-        )
-    for section in range(subentry_count + 1):
-        if section not in seen:
-            issues.append(
-                AnnotationIssue(
-                    code="missing_section",
-                    location="header" if section == 0 else f"subentry_{section}",
-                    message="expected output section is absent",
-                )
-            )
-        elif section not in entities_seen:
-            issues.append(
-                AnnotationIssue(
-                    code="missing_entities",
-                    location="header" if section == 0 else f"subentry_{section}",
-                    message="expected Entities line is absent",
-                )
-            )
+    issues.extend(_missing_annotation_sections(
+        subentry_count, seen, entities_seen, subentries_heading_seen,
+    ))
     draft = AnnotationDraft(
         header=tuple(buckets[0]),
         subentries=tuple(tuple(bucket) for bucket in buckets[1:]),

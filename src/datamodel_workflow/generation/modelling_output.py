@@ -18,13 +18,14 @@ from ..validation.models import RdfInput, ValidationReport as ContractReport
 from .candidate import CandidateArtifacts
 from .context import AnnotationDraft, FrozenModel, GenerationTurn, ValidationReport
 from .modelling_checks import CandidateCheck
-from .modelling_inputs import PreparedModellingRun, evidence_sources
+from .modelling_inputs import (
+    ModellingEvidenceRun, PreparedModellingRun, evidence_sources, prepared_prompt_set, prepared_workflow,
+)
 from .modelling_results import ModellingResult, ModellingStageResult
 from .pipelines import (
-    resolve_installed_pipeline, terminal_artifact_stage_id,
+    terminal_artifact_stage_id,
     terminal_cq_stage_id, terminal_model_stage_ids,
 )
-from .prompts import parse_prompt_set
 from .saved_artifacts import bound_proposal
 from .search import SearchSession, parse_corpus_search_transcript
 from .stages.modelling import CQProposal, ModelProposal, PlanProposal, ProposedQuestion, SourceDocument
@@ -112,7 +113,7 @@ class ModellingOutput(FrozenModel):
 
 
 def discovered_sources(
-    prepared: PreparedModellingRun, stages: Iterable[DurableStage],
+    prepared: ModellingEvidenceRun, stages: Iterable[DurableStage],
 ) -> tuple[SourceDocument, ...]:
     """Recover exact extra evidence from the saved transcript, not another receipt."""
     policy = prepared.inputs.corpus_search_policy
@@ -122,16 +123,19 @@ def discovered_sources(
         corpus_id=inputs.sources[0].document.corpus_id,
         prepared_sources=evidence_sources(inputs),
     ) if policy is not None else None)
-    configured = {stage.id: stage for stage in resolve_installed_pipeline(
-        parse_prompt_set(prepared.prompt_yaml), "datamodel",
-    )}
+    workflow = prepared.resolved_workflow
+    configured = ({stage.id: stage for stage in workflow.stages}
+                  if workflow is not None else None)
     for stage in stages:
-        recipe = configured.get(stage.stage_id)
-        if recipe is None:
+        recipe = configured.get(stage.stage_id) if configured is not None else None
+        if configured is not None and recipe is None:
             raise ValueError("saved search stage is absent from frozen recipe")
         parse_corpus_search_transcript(
             stage.transcript, session=session,
-            allow_search="corpus_search" in recipe.tools,
+            # Old attempts have transcript receipts and a recorded search policy,
+            # but no resolved per-stage capabilities. Do not reinterpret their YAML.
+            allow_search=("corpus_search" in recipe.tools if recipe is not None
+                          else policy is not None),
         )
     if session is None:
         return ()
@@ -141,7 +145,7 @@ def discovered_sources(
 
 
 def discovered_documents(
-    prepared: PreparedModellingRun, stages: Iterable[DurableStage],
+    prepared: ModellingEvidenceRun, stages: Iterable[DurableStage],
 ) -> tuple[DocumentRef, ...]:
     return tuple(source.document for source in discovered_sources(prepared, stages))
 
@@ -159,7 +163,7 @@ def selected_proposals(
     """Select proposals through the terminal model's frozen recipe bindings."""
     if output.kind != "datamodel":
         raise ValueError("independent artifact output has no model proposal authority")
-    plan_id, model_id = terminal_model_stage_ids(prepared.prompt_yaml)
+    plan_id, model_id = terminal_model_stage_ids(prepared_workflow(prepared))
     if ((output.selected_plan_stage_id is not None and output.selected_plan_stage_id != plan_id)
             or (output.selected_model_stage_id is not None and output.selected_model_stage_id != model_id)):
         raise ValueError("saved proposal selection differs from frozen recipe")
@@ -174,7 +178,7 @@ def bound_model_plan(
     prepared: PreparedModellingRun, output: ModellingOutput,
 ) -> PlanProposal | None:
     """Resolve the terminal model's exact local or frozen external plan binding."""
-    plan_id, _ = terminal_model_stage_ids(prepared.prompt_yaml)
+    plan_id, _ = terminal_model_stage_ids(prepared_workflow(prepared))
     plan = bound_proposal(prepared.inputs.selected_artifacts, plan_id, {
         stage.stage_id: stage.proposal for stage in output.stages if stage.report.valid
     })
@@ -187,7 +191,7 @@ def selected_cq_proposal(
     """Read a valid independent CQ result bound to its frozen recipe."""
     if output.kind != "cqs":
         raise ValueError("saved output is not an independent CQ proposal")
-    stage_id = terminal_cq_stage_id(prepared.prompt_yaml)
+    stage_id = terminal_cq_stage_id(prepared_workflow(prepared))
     if (output.selected_cq_stage_id != stage_id or output.selected_plan_stage_id is not None
             or output.selected_model_stage_id is not None
             or output.selected_artifact_stage_id is not None):
@@ -217,7 +221,7 @@ def selected_artifact_proposal(
         parser_kind = "abox"
     else:
         parser_kind = "shacl"
-    stage_id = terminal_artifact_stage_id(prepared.prompt_yaml, parser_kind)
+    stage_id = terminal_artifact_stage_id(prepared_workflow(prepared), parser_kind)
     if (output.selected_artifact_stage_id != stage_id
             or any(value is not None for value in (
                 output.selected_cq_stage_id, output.selected_plan_stage_id,
@@ -442,12 +446,12 @@ def _bound_question_stage(
     prepared: PreparedModellingRun,
 ) -> tuple[str, type[CQProposal] | type[PlanProposal]] | None:
     """Find the nearest question output in the frozen terminal's typed ancestry."""
-    prompt_set = parse_prompt_set(prepared.prompt_yaml)
+    prompt_set = prepared_prompt_set(prepared)
     terminal = prompt_set.stages[-1]
     if prompt_set.schema_version != 2 or terminal.parser == "model":
-        return terminal_model_stage_ids(prepared.prompt_yaml)[0], PlanProposal
+        return terminal_model_stage_ids(prepared_workflow(prepared))[0], PlanProposal
     if terminal.parser == "cq":
-        return terminal_cq_stage_id(prepared.prompt_yaml), CQProposal
+        return terminal_cq_stage_id(prepared_workflow(prepared)), CQProposal
     by_id = {stage.id: stage for stage in prompt_set.stages}
     frontier = [terminal.id]
     seen: set[str] = set()
@@ -511,7 +515,7 @@ def encode_modelling_result(prepared: PreparedModellingRun, result: ModellingRes
     assistants = tuple(item for stage in result.stages
                        if (item := _assistant(stage, prepared)) is not None)
     report = result.stages[-1].report if result.stages else ValidationReport(valid=False)
-    prompt_set = parse_prompt_set(prepared.prompt_yaml)
+    prompt_set = prepared_prompt_set(prepared)
     terminal_kind = prompt_set.stages[-1].parser
     cq_only = prompt_set.schema_version == 2 and terminal_kind == "cq"
     artifact_kind: Literal["tbox", "abox", "shacl", "verification", "assessment"] | None = None
@@ -533,11 +537,11 @@ def encode_modelling_result(prepared: PreparedModellingRun, result: ModellingRes
             artifact_kind = "assessment"
             artifact_parser = "ai_review"
     artifact_only = artifact_kind is not None
-    cq_id = terminal_cq_stage_id(prepared.prompt_yaml) if cq_only else None
-    artifact_id = (terminal_artifact_stage_id(prepared.prompt_yaml, artifact_parser)
+    cq_id = terminal_cq_stage_id(prepared_workflow(prepared)) if cq_only else None
+    artifact_id = (terminal_artifact_stage_id(prepared_workflow(prepared), artifact_parser)
                    if artifact_parser is not None else None)
     plan_id, model_id = ((None, None) if cq_only or artifact_only
-                         else terminal_model_stage_ids(prepared.prompt_yaml))
+                         else terminal_model_stage_ids(prepared_workflow(prepared)))
     output = ModellingOutput(
         kind="cqs" if cq_only else artifact_kind if artifact_kind is not None else "datamodel",
         status=result.status, input_sha256=prepared.input_sha256,

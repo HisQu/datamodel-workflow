@@ -34,7 +34,7 @@ For long-running synchronous diagnostics under load:
 Example backend command:
 
 ```bash
-uvicorn src.datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2
+uvicorn datamodel_workflow.app:app --host 0.0.0.0 --port 8000 --workers 2
 ```
 
 If backend workers repeatedly die and frontend shows `502 Bad Gateway`, set:

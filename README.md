@@ -86,7 +86,7 @@ connections are selected and checked by that server.
 
 ### 3) Run app
 ```bash
-python -m src.datamodel_workflow.app
+python -m datamodel_workflow.app
 
 # In another Terminal
 cd frontend

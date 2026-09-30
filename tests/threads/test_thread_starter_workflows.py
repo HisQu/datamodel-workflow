@@ -7,15 +7,15 @@ import pytest
 from fastapi import FastAPI, Header
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.datamodel_snapshots.models import SourceRequest, git_blob_sha
-from src.datamodel_workflow.generation.prompt_repository import BranchPrompt, PromptWriteReceipt
-from src.datamodel_workflow.routes.prompts import create_prompt_router
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.datamodel_snapshots.models import SourceRequest, git_blob_sha
+from datamodel_workflow.generation.prompt_repository import BranchPrompt, PromptWriteReceipt
+from datamodel_workflow.routes.prompts import create_prompt_router
 from tests.support.modelling import artifact_response, model_response, plan_response, source_document
 from tests.support.modelling_actions import (
     completion_response, run_model_worker, start_model_thread,
 )
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.generation.prompts import (
     bundled_annotation_prompt, bundled_modelling_prompt,
 )
 
@@ -46,7 +46,7 @@ def _prompt_client(monkeypatch):
         saved[path] = content
         return PromptWriteReceipt("e" * 40, git_blob_sha(content.encode("utf-8")))
 
-    monkeypatch.setattr("src.datamodel_workflow.routes.prompts.read_pinned_prompt", pinned)
+    monkeypatch.setattr("datamodel_workflow.routes.prompts.read_pinned_prompt", pinned)
     app = FastAPI()
     app.dependency_overrides[get_authorized_user] = (
         lambda x_test_owner=Header(default="alice"): {"_id": x_test_owner}

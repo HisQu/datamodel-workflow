@@ -26,6 +26,12 @@ SavedProposal = (
     | ModelProposal | VerificationArtifact | AssessedArtifact
 )
 
+SAVED_PROPOSAL_TYPES: dict[SavedArtifactKind, type[SavedProposal]] = {
+    "cqs": CQProposal, "plan": PlanProposal, "tbox": TBoxProposal,
+    "abox": ABoxProposal, "shacl": SHACLProposal, "model": ModelProposal,
+    "verification": VerificationArtifact, "assessment": AssessedArtifact,
+}
+
 
 class SelectedSavedArtifact(FrozenModel):
     """Frozen proposal, original event and all source evidence for an alias."""
@@ -38,12 +44,7 @@ class SelectedSavedArtifact(FrozenModel):
 
     @model_validator(mode="after")
     def exact_proposal(self) -> Self:
-        kinds = {
-            "cqs": CQProposal, "plan": PlanProposal, "tbox": TBoxProposal,
-            "abox": ABoxProposal, "shacl": SHACLProposal, "model": ModelProposal,
-            "verification": VerificationArtifact, "assessment": AssessedArtifact,
-        }
-        if not isinstance(self.proposal, kinds[self.kind]):
+        if not isinstance(self.proposal, SAVED_PROPOSAL_TYPES[self.kind]):
             raise ValueError("selected saved artifact differs from its declared kind")
         if json_sha256(self.proposal.model_dump(mode="json")) != self.origin.sha256:
             raise ValueError("selected saved artifact differs from its original content hash")

@@ -7,14 +7,15 @@ from dataclasses import replace
 
 import pytest
 
-from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.corpus.config import CorpusPolicy
-from src.datamodel_workflow.corpus.derivatives import segment_lines
-from src.datamodel_workflow.corpus.models import CorpusScope, SourceRevision
-from src.datamodel_workflow.corpus.repository import CorpusRepository
-from src.datamodel_workflow.projects.config import ProjectConfig
-from src.datamodel_workflow.projects.corpus_sources import SourceRecord, installed_corpus_source
-from src.datamodel_workflow.text_references import document_reference, segment_text
+from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.corpus.config import CorpusPolicy
+from datamodel_workflow.corpus.derivatives import segment_lines
+from datamodel_workflow.corpus.models import CorpusScope, SourceRevision
+from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.projects.corpus_sources import SourceRecord, installed_corpus_source
+from datamodel_workflow.text_references import document_reference, segment_text
 from tests.support.corpus import corpus_client
 
 pytest_plugins = ("tests.support.mongo",)
@@ -39,7 +40,7 @@ def test_lines_recipe_keeps_exact_unicode_crlf_and_inserted_section_boundaries()
         assert segment_text(part.reference, source.text) == part.text
         assert part.text_sha256 == utf8_sha256(part.text)
     assert first.source.text_sha256 == utf8_sha256(source.text)
-    with pytest.raises(ValueError, match="exceeds 2"):
+    with pytest.raises(InvalidRequest):
         segment_lines(source, "short", max_segments=2)
 
 
@@ -181,7 +182,7 @@ async def test_store_rejects_forged_proposal_before_persistence_and_lists_withou
     forged = replace(proposal, segments=(
         replace(proposal.segments[0], text="tampered"), *proposal.segments[1:],
     ))
-    with pytest.raises(ValueError, match="does not match"):
+    with pytest.raises(IntegrityViolation):
         await repo.derivatives.save(scope, forged, reviewed_by="editor",
                                     review_reason="review")
     assert await disposable_mongo.corpus_derivatives.count_documents({}) == 0
@@ -291,7 +292,7 @@ async def test_forged_derivative_row_cannot_expose_another_corpus_parent(disposa
         "reviewed_by": "editor", "review_reason": "review",
         "reviewed_at": datetime.now(UTC),
     })
-    with pytest.raises(ValueError, match="identity"):
+    with pytest.raises(IntegrityViolation):
         await repo.derivatives.read(public, "d", proposal.name, proposal.revision)
-    with pytest.raises(ValueError, match="identity"):
+    with pytest.raises(IntegrityViolation):
         await repo.derivatives.list(public, "d")

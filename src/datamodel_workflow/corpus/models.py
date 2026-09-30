@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from ..text_references import DocumentRef
+from ..errors import InvalidRequest
 
 
 def utc_timestamp(value: datetime) -> datetime:
@@ -22,6 +23,14 @@ def valid_id(value: str, label: str, *, maximum: int = 200) -> str:
     except UnicodeEncodeError as error:
         raise ValueError(f"{label} must be valid UTF-8") from error
     return value
+
+
+def valid_request_id(value: str, label: str, *, maximum: int = 200) -> str:
+    """Command guards use domain errors; model validators keep ValueError."""
+    try:
+        return valid_id(value, label, maximum=maximum)
+    except ValueError:
+        raise InvalidRequest(f"{label} must be nonempty, valid UTF-8 and at most {maximum} characters.") from None
 
 
 @dataclass(frozen=True)

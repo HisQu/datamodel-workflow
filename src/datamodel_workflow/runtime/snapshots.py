@@ -20,6 +20,7 @@ from pymongo import MongoClient
 from ..datamodel_snapshots.builder import SnapshotBuild
 from ..datamodel_snapshots.config import SnapshotCatalog
 from ..datamodel_snapshots.resolver import SnapshotResolver
+from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 from ..validation import CompetencyQuestion, ContentInput, RdfInput, ValidationInput, ValidationPolicy
 from ..validation.catalogue import parse_cq_catalogue
 from ..validation.identity import report_identity
@@ -103,7 +104,7 @@ def load_snapshot_artifacts(
                 shapes.append(RdfInput(source.path, content, source.sha256))
             elif artifact.role == "cqs":
                 if module.module_id in catalogues:
-                    raise ValueError(f"multiple CQ catalogues for {module.module_id}")
+                    raise IntegrityViolation(f"multiple CQ catalogues for {module.module_id}")
                 catalogues[module.module_id] = ContentInput(
                     source.path, content, source.sha256,
                 )
@@ -131,9 +132,9 @@ async def load_cq_catalogue(
 ) -> PinnedCQCatalogue:
     """Read only authorized CQ blobs from one installed or cached exact closure."""
     if catalog is None:
-        raise ValueError("snapshot catalog is not configured")
+        raise RuntimeError("snapshot catalog is not configured")
     if module_ids is not None and (not module_ids or len(set(module_ids)) != len(module_ids)):
-        raise ValueError("select distinct CQ catalogue modules")
+        raise InvalidRequest("select distinct CQ catalogue modules")
 
     def read() -> PinnedCQCatalogue:
         resolver = SnapshotResolver(source_factory())
@@ -145,13 +146,13 @@ async def load_cq_catalogue(
         else:
             cached = resolver.cache.get_manifest(closure_sha256)
             if cached is None or cached.closure_sha256 != closure_sha256:
-                raise LookupError("snapshot not found for project")
+                raise ResourceNotFound("snapshot not found for project")
             manifest = cached
         if not catalog.allows_manifest(manifest):
-            raise LookupError("snapshot not found for project")
+            raise ResourceNotFound("snapshot not found for project")
         available = {module.module_id: module for module in manifest.modules}
         if module_ids is not None and any(module_id not in available for module_id in module_ids):
-            raise LookupError("CQ catalogue module is not in the selected snapshot")
+            raise ResourceNotFound("CQ catalogue module is not in the selected snapshot")
         selected = (tuple(available[module_id] for module_id in module_ids)
                     if module_ids is not None else manifest.modules)
         modules: list[CatalogueCQModule] = []
@@ -159,10 +160,10 @@ async def load_cq_catalogue(
             artifacts = tuple(artifact.source for artifact in module.artifacts
                               if artifact.role == "cqs")
             if len(artifacts) > 1:
-                raise ValueError(f"multiple CQ catalogues for {module.module_id}")
+                raise IntegrityViolation(f"multiple CQ catalogues for {module.module_id}")
             if not artifacts:
                 if module_ids is not None:
-                    raise LookupError(f"CQ catalogue is unavailable for {module.module_id}")
+                    raise ResourceNotFound(f"CQ catalogue is unavailable for {module.module_id}")
                 continue
             source, = artifacts
             questions = parse_cq_catalogue(

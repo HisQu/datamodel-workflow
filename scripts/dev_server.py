@@ -16,6 +16,7 @@ import time
 from contextlib import ExitStack
 from pathlib import Path
 from shutil import which
+from typing import TextIO
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,7 +104,10 @@ def _stop_listeners_on_port(port: int) -> None:
         if pid == os.getpid():
             continue
         try:
-            os.kill(pid, signal.SIGKILL)
+            if sys.platform == "win32":
+                os.kill(pid, signal.SIGTERM)
+            else:
+                os.kill(pid, signal.SIGKILL)
         except OSError:
             pass
 
@@ -124,7 +128,9 @@ def _backend_command() -> list[str]:
         "--python",
         "3.12",
         "uvicorn",
-        "src.datamodel_workflow.app:app",
+        "datamodel_workflow.app:app",
+        "--app-dir",
+        str(ROOT / "src"),
         "--host",
         "0.0.0.0",
         "--port",
@@ -207,7 +213,8 @@ def run_project(*, replace: bool = False, log_files: bool = True) -> int:
     print(f"Backend API:  http://localhost:{backend_port}")
     print(f"Frontend UI:  http://localhost:{frontend_port}")
     with ExitStack() as stack:
-        popen_kwargs = {}
+        backend_stdout: TextIO | None = None
+        backend_stderr: TextIO | None = None
         if log_files:
             backend_stdout_path, backend_stderr_path = _log_paths(
                 "backend",
@@ -215,14 +222,17 @@ def run_project(*, replace: bool = False, log_files: bool = True) -> int:
             )
             backend_stdout_path.parent.mkdir(parents=True, exist_ok=True)
             print(f"Backend logs:  {backend_stdout_path} | {backend_stderr_path}")
-            popen_kwargs["stdout"] = stack.enter_context(
+            backend_stdout = stack.enter_context(
                 backend_stdout_path.open("w", encoding="utf-8"),
             )
-            popen_kwargs["stderr"] = stack.enter_context(
+            backend_stderr = stack.enter_context(
                 backend_stderr_path.open("w", encoding="utf-8"),
             )
 
-        backend = subprocess.Popen(_backend_command(), cwd=ROOT, **popen_kwargs)
+        backend = subprocess.Popen(
+            _backend_command(), cwd=ROOT,
+            stdout=backend_stdout, stderr=backend_stderr,
+        )
         try:
             return run_frontend(log_files=log_files)
         finally:

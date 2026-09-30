@@ -9,11 +9,11 @@ import pytest
 from pydantic import ValidationError
 from pydantic_settings import SettingsError
 
-from src.datamodel_workflow.application_settings import (
+from datamodel_workflow.application_settings import (
     ApplicationSettings,
     load_application_settings,
 )
-from src.datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.projects.config import ProjectConfig
 
 
 def test_foundation_defaults_need_no_future_credentials():
@@ -249,7 +249,7 @@ class BlockLegacy(importlib.abc.MetaPathFinder):
         if fullname.split('.')[0] in {'gta', 'haiu', 'MongoDBAPI', 'requests_cache'}:
             raise AssertionError('Foundation imported legacy runtime: ' + fullname)
 sys.meta_path.insert(0, BlockLegacy())
-from src.datamodel_workflow.application_settings import load_application_settings
+from datamodel_workflow.application_settings import load_application_settings
 settings = load_application_settings()
 assert settings.project.project_id == 'rg'
 assert 'private-keyring-material' not in settings.model_dump_json()

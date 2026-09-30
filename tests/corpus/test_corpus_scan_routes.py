@@ -6,14 +6,14 @@ from functools import partial
 
 import pytest
 
-from src.datamodel_workflow.corpus.imports.config import CorpusImportConfig, MongoConnection
-from src.datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe, parse_import_bytes
-from src.datamodel_workflow.corpus.imports.mongo_source import MongoReadResult, MongoSourceDescriptor
-from src.datamodel_workflow.corpus.imports.scan import ScanService
-from src.datamodel_workflow.corpus.imports.service import ImportService
-from src.datamodel_workflow.projects.config import ProjectConfig
-from src.datamodel_workflow.projects.corpus_sources import installed_corpus_source
-from src.datamodel_workflow.routes import corpus_imports
+from datamodel_workflow.corpus.imports.config import CorpusImportConfig, MongoConnection
+from datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe, parse_import_bytes
+from datamodel_workflow.corpus.imports.mongo_source import MongoReadResult, MongoSourceDescriptor
+from datamodel_workflow.corpus.imports.scan import ScanService
+from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from datamodel_workflow.routes import corpus_imports
 from tests.support.corpus import corpus_client
 
 pytest_plugins = ("tests.support.mongo",)

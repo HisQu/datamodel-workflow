@@ -33,7 +33,7 @@ dependencies = [
     "pyshacl==0.40.1",
     "uv",
     "MongoDBAPI @ git+https://github.com/HisQu/MongoDBAPI.git@991f38ee3cfea14a8d908a64d53f6e4374374a0b",
-    "gta[anthropic] @ git+https://github.com/HisQu/GTA.git@e20de8e7d20c98b15b4790cd1a5a9c6caa66a002",
+    "gta[anthropic] @ git+https://github.com/HisQu/GTA.git@d76897a8fb8b1fa58aed6635f919a36190912619",
     "rg_ontology_processor @ git+https://github.com/HisQu/Ontology-Development.git@f81074ae75815e36cf5f51fe2431e7eb994f7cad",
     "embedding @ git+https://github.com/HisQu/Embedding.git@22cc250dd4d81fdbd8792136f711e0a1398031ca",
     "ontology_merging @ git+https://github.com/HisQu/ontology-merging.git@d9893887a11f269b5c4b7e323c2e5fad98ba5661",
@@ -73,6 +73,7 @@ test = [
     "ruff>=0.11,<1",
     "mypy>=1.15,<3",
     "types-PyYAML>=6,<7",
+    "types-psutil>=7,<8",
 ]
 dev = [
     "httpx2>=2.5.0",
@@ -87,8 +88,35 @@ markers = [
     "integration: requires explicitly provisioned disposable external services",
 ]
 
+# Directory discovery covers every current and future application and script module.
+# Tests share the Ruff gate and behavioral/contract checks; full fixture typing is separate debt.
+[tool.mypy]
+files = ["src/datamodel_workflow", "scripts"]
+mypy_path = "$MYPY_CONFIG_FILE_DIR/src"
+python_version = "3.12"
+strict = true
+explicit_package_bases = true
+warn_unused_configs = true
+show_error_codes = true
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+
+# The complexity report uses this threshold without exempting whole files.
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
 # The pinned ontology-merging dependency ships no py.typed marker or stubs.
 # Keep this exception at that third-party boundary; check our adapters strictly.
 [[tool.mypy.overrides]]
 module = ["ontology_merging.*"]
+ignore_missing_imports = true
+
+# These pinned storage/ontology vendors also ship no typing marker or stubs.
+# This marks only the dependency boundary; application adapters remain strict.
+[[tool.mypy.overrides]]
+module = ["MongoDBAPI.*", "rg_ontology_processor.*", "embedding.*"]
 ignore_missing_imports = true

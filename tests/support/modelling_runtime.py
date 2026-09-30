@@ -8,26 +8,26 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-import src.datamodel_workflow.runtime.modelling as runtime
-from src.datamodel_workflow.application_settings import ApplicationSettings
-from src.datamodel_workflow.content_hash import utf8_sha256
-from src.datamodel_workflow.datamodel_snapshots.builder import build_snapshot
-from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from src.datamodel_workflow.datamodel_snapshots.models import (
+import datamodel_workflow.runtime.modelling as runtime
+from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
+from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel_snapshots.models import (
     ArtifactSource,
     ModuleSource,
     PinnedSource,
     git_blob_sha,
 )
-from src.datamodel_workflow.datamodel_snapshots.models import ArtifactRequest, ModuleRequest, SourceRequest
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.datamodel_snapshots.models import ArtifactRequest, ModuleRequest, SourceRequest
+from datamodel_workflow.generation.prompts import (
     bundled_annotation_prompt,
     bundled_modelling_prompt,
 )
-from src.datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
-from src.datamodel_workflow.text_references import document_reference
-from src.datamodel_workflow.threads.config import ModellingConfig, WorkflowConfig
-from src.datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.threads.config import ModellingConfig, WorkflowConfig
+from datamodel_workflow.threads.models import ThreadScope
 from tests.support.snapshots import cached_resolver
 
 COMMIT = "a" * 40
@@ -80,8 +80,8 @@ def modelling_runtime_fixture(monkeypatch: pytest.MonkeyPatch, *, prompt_tools: 
             ]
         if annotate:
             parsed["stages"].insert(0, yaml.safe_load(bundled_annotation_prompt())["stages"][0])
-            parsed["stages"][1]["depends_on"] = ["annotate"]
-            parsed["stages"][1]["messages"][-1]["template"] += "\n{stage.annotate.output}"
+            parsed["stages"][1]["inputs"] = {"annotations": "annotate"}
+            parsed["stages"][1]["messages"][-1]["template"] += "\n{input.annotations}"
         prompt = yaml.safe_dump(parsed)
     prompt_file = pinned_source("modelling.yaml", prompt)
     files = {item.path: item for item in (tbox, shapes, cqs, guidelines, prompt_file)}

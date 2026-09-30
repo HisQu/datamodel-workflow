@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Literal, Self
 
-from gta.completion import Message, Usage
+from gta.completion import Message, Usage, connection_capabilities
+from gta.completion.models import ConnectionMode
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..content_hash import json_sha256
@@ -15,8 +16,10 @@ from ..text_references import (
     require_document_text,
     validate_text_span,
 )
+from .completion_config import SYNTHETIC_COMPLETIONS
 from .examples import AcceptedExampleRevision, Example
-from .prompts import PromptSource
+from .limits import DEFAULT_RUN_LIMITS, PositiveTokenCount, RunLimits, WorkflowFeedbackLimit
+from .prompts import PromptMessage, PromptSource, ResolvedPromptBlock
 
 
 class FrozenModel(BaseModel):
@@ -46,16 +49,28 @@ class CompletionSelection(FrozenModel):
     def consistent_test_mode(self) -> Self:
         if self.model != self.model.strip():
             raise ValueError("use the exact model ID")
-        if (self.provider == "test") != (self.model == "test"):
-            raise ValueError("test mode requires provider and model 'test'")
-        if self.provider == "test" and self.connection_id != "installation":
-            raise ValueError("test mode does not use a personal connection")
+        synthetic = SYNTHETIC_COMPLETIONS.get(self.provider)
+        if synthetic is not None:
+            if self.model != synthetic.model:
+                raise ValueError("synthetic mode requires its configured provider and model")
+            if self.connection_id != synthetic.connection_id:
+                raise ValueError("synthetic mode does not use a personal connection")
+            if self.connection_mode != "api":
+                raise ValueError("synthetic mode uses its configured mock connection")
+        elif self.model in {value.model for value in SYNTHETIC_COMPLETIONS.values()}:
+            raise ValueError("synthetic mode requires its configured provider and model")
         if self.connection_mode == "local" and (
-            self.provider not in {"openai", "google", "anthropic"}
+            connection_capabilities(self.provider, "local").supported is False
             or self.connection_id == "installation"
         ):
             raise ValueError("local mode requires a supported provider and exact device ID")
         return self
+
+    @property
+    def completion_mode(self) -> ConnectionMode:
+        """Resolve configured synthetic mode while retaining the saved selection wire."""
+        synthetic = SYNTHETIC_COMPLETIONS.get(self.provider)
+        return synthetic.connection_mode if synthetic is not None else self.connection_mode
 
 
 class SourceSection(FrozenModel):
@@ -112,9 +127,9 @@ class AnnotationInput(FrozenModel):
     context_choice: WorkflowContextChoice | None = Field(
         default=None, exclude_if=lambda value: value is None,
     )
-    feedback_limit: int = Field(default=1, ge=0, le=3, strict=True)
-    max_output_tokens: int | None = Field(default=None, gt=0)
-    request_token_budget: int | None = Field(default=None, ge=1, strict=True)
+    feedback_limit: WorkflowFeedbackLimit = DEFAULT_RUN_LIMITS.feedback_limit
+    max_output_tokens: PositiveTokenCount | None = None
+    request_token_budget: PositiveTokenCount | None = None
     temperature: float | None = None
 
     @model_validator(mode="after")
@@ -174,6 +189,9 @@ class PreparedRun(FrozenModel):
     prompt_id: str
     prompt_sha256: TextSha256
     messages: tuple[Message, ...]
+    feedback: tuple[PromptMessage, ...] = Field(default=(), exclude_if=lambda value: not value)
+    finish: tuple[Message, ...] = Field(default=(), exclude_if=lambda value: not value)
+    resolved_block_sources: dict[str, ResolvedPromptBlock] = Field(default_factory=dict, exclude_if=lambda value: not value)
     context_identity_sha256: TextSha256 | None
     example_documents: tuple[DocumentRef, ...]
     example_selection_reason: str | None
@@ -190,11 +208,15 @@ class PreparedRun(FrozenModel):
         default=None, exclude_if=lambda value: value is None,
     )
     allowed_labels: tuple[str, ...]
-    feedback_limit: int = Field(strict=True, ge=0, le=3)
-    max_output_tokens: int | None
-    request_token_budget: int | None = Field(ge=1)
+    feedback_limit: WorkflowFeedbackLimit
+    max_output_tokens: PositiveTokenCount | None
+    request_token_budget: PositiveTokenCount | None
     estimated_prompt_tokens: int = Field(ge=0)
     temperature: float | None
+
+    @property
+    def run_limits(self) -> RunLimits:
+        return RunLimits.from_model(self)
 
     @model_validator(mode="after")
     def pinned_source(self) -> Self:

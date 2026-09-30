@@ -1,9 +1,10 @@
 """Seed adapters must return identities the managed corpus can persist."""
 
 import pytest
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 
-from src.datamodel_workflow.projects.config import ProjectConfig
-from src.datamodel_workflow.projects.corpus_sources import (
+from datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.projects.corpus_sources import (
     SourceRecord, load_current_documents, normalize_source_document_id,
 )
 
@@ -23,7 +24,7 @@ async def test_source_adapter_rejects_unpersistable_revision():
         async def read_current_many(self, document_ids):
             return {"entry": SourceRecord("entry", "r" * 201, ("text",))}
 
-    with pytest.raises(ValueError, match="invalid source record"):
+    with pytest.raises(IntegrityViolation):
         await load_current_documents(
             Source(), ["entry"], project_id="project", corpus_id="corpus",
             max_characters=100,
@@ -36,7 +37,7 @@ async def test_source_selection_rejects_unpersistable_id_before_adapter_read():
         async def read_current_many(self, document_ids):
             pytest.fail("invalid selection must not reach the source adapter")
 
-    with pytest.raises(ValueError, match="distinct source documents"):
+    with pytest.raises(InvalidRequest):
         await load_current_documents(
             Source(), ["entry" * 41], project_id="project", corpus_id="corpus",
             max_characters=100,

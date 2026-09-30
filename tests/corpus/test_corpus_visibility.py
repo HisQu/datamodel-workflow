@@ -4,14 +4,15 @@ import asyncio
 import json
 
 import pytest
+from datamodel_workflow.errors import InvalidRequest
 from pymongo.errors import OperationFailure
 
-from src.datamodel_workflow.corpus.models import CorpusScope, SourceConflict
-from src.datamodel_workflow.corpus.repository import CorpusRepository
-from src.datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe, parse_import_bytes
-from src.datamodel_workflow.corpus.imports.service import ImportService
-from src.datamodel_workflow.corpus.visibility import CorpusUnavailable
-from src.datamodel_workflow.projects.corpus_sources import SourceRecord
+from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
+from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe, parse_import_bytes
+from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.corpus.visibility import CorpusUnavailable
+from datamodel_workflow.projects.corpus_sources import SourceRecord
 
 pytest_plugins = ("tests.support.mongo",)
 
@@ -95,7 +96,7 @@ async def test_listing_cursor_fences_edits_and_scope(disposable_mongo):
     page, cursor = await repo.list_current(scope, limit=1)
     assert [row.document.document_id for row in page] == ["a"]
     assert cursor is not None
-    with pytest.raises(ValueError, match="cursor"):
+    with pytest.raises(InvalidRequest):
         await repo.list_current(other, limit=1, after=cursor)
 
     await repo.save(other, "unrelated", sections=("other",), expected_revision=None,
@@ -134,9 +135,9 @@ async def test_prefix_listing_filters_before_paging_and_binds_query(disposable_m
     first, cursor = await repo.list_current(scope, limit=1, query_prefix="ab.")
     assert [row.document.document_id for row in first] == ["ab.1"]
     assert cursor is not None
-    with pytest.raises(ValueError, match="cursor"):
+    with pytest.raises(InvalidRequest):
         await repo.list_current(scope, limit=1, after=cursor, query_prefix="ab")
-    with pytest.raises(ValueError, match="cursor"):
+    with pytest.raises(InvalidRequest):
         await repo.list_current(scope, limit=1, after=cursor)
     second, end = await repo.list_current(scope, limit=1, after=cursor, query_prefix="ab.")
     assert [row.document.document_id for row in second] == ["ab.2"]
@@ -307,7 +308,7 @@ async def test_listing_cursor_roundtrips_maximum_unicode_ids(disposable_mongo):
     assert page[0].document.document_id == "界" * 200
     assert cursor is not None
     assert len(cursor) <= 2048
-    with pytest.raises(ValueError, match="cursor"):
+    with pytest.raises(InvalidRequest):
         await repo.list_current(other, limit=1, after=cursor)
     next_page, end = await repo.list_current(scope, limit=1, after=cursor)
     assert next_page[0].document.document_id == "龟" * 200

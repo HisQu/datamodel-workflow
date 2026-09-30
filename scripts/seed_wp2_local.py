@@ -20,11 +20,11 @@ from typing import Any
 from bson import json_util
 from dotenv import dotenv_values
 from pymongo import MongoClient
+from pymongo.database import Database
 
-try:
-    from .local_wp2 import LOCAL_MONGO_DB, LOCAL_MONGO_URI, ROOT, RUNTIME
-except ImportError:
-    from local_wp2 import LOCAL_MONGO_DB, LOCAL_MONGO_URI, ROOT, RUNTIME
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.local_wp2 import LOCAL_MONGO_DB, LOCAL_MONGO_URI, ROOT, RUNTIME  # noqa: E402
 
 
 TARGET_COLLECTIONS = {
@@ -38,6 +38,9 @@ SOURCE_ALLOWED_COLLECTIONS = {
     "ontologies": {"ontologies", "ontologies__main"},
 }
 
+Document = dict[str, Any]
+Bundle = dict[str, list[Document]]
+
 
 @dataclass(frozen=True)
 class SourceConfiguration:
@@ -49,7 +52,7 @@ class SourceConfiguration:
 
 @dataclass
 class Sample:
-    bundles: list[dict[str, list[dict[str, Any]]]]
+    bundles: list[Bundle]
     collections: dict[str, str]
     skipped_invalid: int
     requested: int
@@ -70,7 +73,8 @@ def source_configuration(checkout: Path) -> SourceConfiguration:
         if path.is_file():
             values.update(dotenv_values(path, interpolate=False))
     uri, database = values.get("MONGO_URI"), values.get("MONGO_DB")
-    require(bool(uri and database), "Source files must define MONGO_URI and MONGO_DB.")
+    if not isinstance(uri, str) or not uri or not isinstance(database, str) or not database:
+        raise ValueError("Source files must define MONGO_URI and MONGO_DB.")
     require("${" not in uri, "Source MONGO_URI must be an explicit connection string.")
     require(
         values.get("RG_RAW_COLLECTION", "RG_raw") == "RG_raw"
@@ -92,9 +96,10 @@ def validate_destination(uri: str, database: str) -> None:
     )
 
 
-def source_collections(database, config: SourceConfiguration) -> dict[str, str]:
+def source_collections(database: Database[Document], config: SourceConfiguration) -> dict[str, str]:
     branch = database[config.branch_registry].find_one({"branch_slug": "main"})
-    require(bool(branch), "The source database has no main branch registry record.")
+    if not branch:
+        raise ValueError("The source database has no main branch registry record.")
     require(branch.get("status") != "deleted", "The source main branch is deleted.")
     names = {
         "raw": config.raw_collection,
@@ -105,17 +110,17 @@ def source_collections(database, config: SourceConfiguration) -> dict[str, str]:
         all(name in SOURCE_ALLOWED_COLLECTIONS[kind] for kind, name in names.items()),
         "The source main branch points outside the allowed corpus collections.",
     )
-    return names
+    return {kind: str(name) for kind, name in names.items()}
 
 
-def content_hash(document: dict) -> str:
+def content_hash(document: Document) -> str:
     canonical = json_util.dumps(
         document, json_options=json_util.CANONICAL_JSON_OPTIONS, sort_keys=True
     )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def valid_bundle(bundle: dict[str, list[dict]]) -> bool:
+def valid_bundle(bundle: Bundle) -> bool:
     """Reject a whole regest when a version or either direction of a link is broken."""
     if len(bundle["raw"]) != 1:
         return False
@@ -187,7 +192,7 @@ def valid_bundle(bundle: dict[str, list[dict]]) -> bool:
 
 
 def select_sample(
-    database, config: SourceConfiguration, limit: int, related: int
+    database: Database[Document], config: SourceConfiguration, limit: int, related: int
 ) -> Sample:
     require(1 <= limit <= 1000, "The sample size must be between 1 and 1000.")
     require(0 <= related <= limit, "Related examples must be within the sample size.")
@@ -212,11 +217,12 @@ def select_sample(
         for regest_id in pair
         if isinstance(regest_id, str)
     ]
-    bundles, skipped = [], 0
+    bundles: list[Bundle] = []
+    skipped = 0
     for regest_id in candidates:
         if len(bundles) >= related:
             break
-        bundle = {
+        bundle: Bundle = {
             kind: list(
                 database[name].find({"id" if kind == "raw" else "regest_id": regest_id})
             )
@@ -241,13 +247,13 @@ def select_sample(
     return Sample(bundles, names, skipped, limit, related)
 
 
-def natural_key(kind: str, document: dict) -> dict:
+def natural_key(kind: str, document: Document) -> Document:
     if kind == "raw":
         return {"id": document["id"]}
     return {"regest_id": document["regest_id"], "version": document["version"]}
 
 
-def insert_sample(database, sample: Sample) -> dict:
+def insert_sample(database: Database[Document], sample: Sample) -> Document:
     """Insert-only, resuming partial imports without replacing local edits."""
     require(database.name == LOCAL_MONGO_DB, "Unexpected target database.")
     require(
@@ -255,7 +261,7 @@ def insert_sample(database, sample: Sample) -> dict:
         "Unexpected target MongoDB server.",
     )
     counts = {kind: {"inserted": 0, "unchanged": 0} for kind in TARGET_COLLECTIONS}
-    report = {
+    report: Document = {
         "collections": counts,
         "imported_regest_ids": [],
         "skipped_local_conflict_ids": [],
@@ -269,8 +275,8 @@ def insert_sample(database, sample: Sample) -> dict:
         raw_collection.create_index("id", unique=True, name="wp2_seed_unique_regest_id")
     for bundle in sample.bundles:
         require(valid_bundle(bundle), "The sample contains an invalid regest bundle.")
-        pending = defaultdict(list)
-        unchanged = defaultdict(int)
+        pending: defaultdict[str, list[Document]] = defaultdict(list)
+        unchanged: defaultdict[str, int] = defaultdict(int)
         conflict = False
         for kind, documents in bundle.items():
             for document in documents:
@@ -308,16 +314,18 @@ def insert_sample(database, sample: Sample) -> dict:
     return report
 
 
-def seed(checkout: Path, limit: int, related: int) -> dict:
+def seed(checkout: Path, limit: int, related: int) -> Document:
     validate_destination(LOCAL_MONGO_URI, LOCAL_MONGO_DB)
     config = source_configuration(checkout)
-    with MongoClient(
+    source_client: MongoClient[Document] = MongoClient(
         config.uri, serverSelectionTimeoutMS=10000, appname="dmw-wp2-sample-read"
-    ) as source:
+    )
+    with source_client as source:
         sample = select_sample(source[config.database], config, limit, related)
-    with MongoClient(
+    target_client: MongoClient[Document] = MongoClient(
         LOCAL_MONGO_URI, directConnection=True, serverSelectionTimeoutMS=5000
-    ) as target:
+    )
+    with target_client as target:
         report = insert_sample(target[LOCAL_MONGO_DB], sample)
     report.update(
         {

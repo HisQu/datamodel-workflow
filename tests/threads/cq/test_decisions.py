@@ -7,14 +7,16 @@ import json
 from copy import deepcopy
 
 import pytest
+from datamodel_workflow.errors import IntegrityViolation
 import yaml
 
-from src.datamodel_workflow.content_hash import json_sha256, utf8_sha256
-from src.datamodel_workflow.threads.cq import (
+from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.threads.cq import (
     load_cq_decision_item, selected_cqs_from_item,
 )
-from src.datamodel_workflow.threads.models import ThreadScope
-from src.datamodel_workflow.generation.prompts import bundled_cq_prompt
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.records import stored_item
+from datamodel_workflow.generation.prompts import bundled_cq_prompt
 from tests.support.modelling_actions import saved_model_draft
 from tests.support.modelling import cq_first_recipe, model_response, plan_response
 from tests.support.modelling_actions import (
@@ -35,7 +37,7 @@ async def test_decision_replay_scope_source_chain_and_stale_rejection(model_http
     current, source = await saved_model_draft(client, service, state, "cq-owner")
     body = {
         "operation_id": "cq-first", "expected_revision": current["revision"],
-        "source": source, "action": "reword", "source_question_ids": ["q1"],
+        "source_selections": [{"source": source, "source_question_ids": ["q1"]}], "action": "reword",
         "results": [question("q1", "Which people petitioned?")],
         "reason": "The source asks for people rather than a role.",
     }
@@ -52,9 +54,7 @@ async def test_decision_replay_scope_source_chain_and_stale_rejection(model_http
     assert item["body"]["result_sha256"] == json_sha256(item["body"]["result"])
     assert item["body"]["links"] == [{"source_selection_index": 0, "source_question_id": "q1", "result_question_id": "q1"}]
     assert item["body"]["request"] == {
-        **{key: value for key, value in body.items()
-           if key not in {"expected_revision", "source", "source_question_ids"}},
-        "source_selections": [{"source": source, "source_question_ids": ["q1"]}],
+        key: value for key, value in body.items() if key != "expected_revision"
     }
     assert not {"action", "results", "reason", "source_question_ids"} & item["body"].keys()
     replay = await client.post("/api/threads/cq-owner/cq-decisions", json=body)
@@ -76,15 +76,15 @@ async def test_decision_replay_scope_source_chain_and_stale_rejection(model_http
 
     owner = ThreadScope(project_id="rg", owner_id="alice")
     exact = await load_cq_decision_item(service, "cq-owner", owner, "cq-first", branch="proposal")
-    assert exact.item["sequence"] == item["sequence"]
+    assert exact.item.sequence == item["sequence"]
     selected = selected_cqs_from_item(exact.item,
                                       evidence_documents=exact.evidence_documents)
     assert selected.proposal.questions[0].question == "Which people petitioned?"
     assert selected.evidence_documents
     chained = await client.post("/api/threads/cq-owner/cq-decisions", json={
         "operation_id": "cq-keep", "expected_revision": saved.json()["revision"],
-        "source": {"kind": "decision", "item_id": "cq-first"},
-        "action": "keep", "source_question_ids": ["q1"],
+        "source_selections": [{"source": {"kind": "decision", "item_id": "cq-first"}, "source_question_ids": ["q1"]}],
+        "action": "keep",
         "results": [question("q1", "Which people petitioned?")],
         "reason": "Retain this clearer wording.",
     })
@@ -101,8 +101,8 @@ async def test_initial_intent_authoring_binds_saved_text_and_replays(model_http)
     thread = await start_model_thread(client, thread_id)
     body = {
         "operation_id": "first-cqs", "expected_revision": thread["revision"],
-        "source": {"kind": "intent", "item_id": f"{thread_id}:initial"},
-        "action": "author", "source_question_ids": [],
+        "source_selections": [{"source": {"kind": "intent", "item_id": f"{thread_id}:initial"}, "source_question_ids": []}],
+        "action": "author",
         "results": [question("petitioners", "Who petitioned?")],
         "reason": "Record the research question before requesting a draft.",
     }
@@ -119,7 +119,7 @@ async def test_initial_intent_authoring_binds_saved_text_and_replays(model_http)
     assert source["collection"] == {"questions": [], "unresolved": []}
     assert item["body"]["result"]["questions"] == body["results"]
     assert item["body"]["links"] == []
-    selected = selected_cqs_from_item(item)
+    selected = selected_cqs_from_item(stored_item(item))
     assert selected.proposal.questions[0].question == "Who petitioned?"
     assert "evidence_documents" not in selected.model_dump(mode="json")
     replay = await client.post(f"/api/threads/{thread_id}/cq-decisions", json=body)
@@ -129,7 +129,7 @@ async def test_initial_intent_authoring_binds_saved_text_and_replays(model_http)
                                                          "type": "cq_decision"}) == 1
     invalid = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
         **body, "operation_id": "other-cqs", "expected_revision": saved.json()["revision"],
-        "source": {"kind": "intent", "item_id": "other-message"},
+        "source_selections": [{"source": {"kind": "intent", "item_id": "other-message"}, "source_question_ids": []}],
     })
     assert invalid.status_code == 422
     foreign = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
@@ -146,21 +146,22 @@ async def test_decision_rejects_invalid_source_and_empty_result_cannot_generate(
     revision = current["revision"]
     wrong_stage = await client.post("/api/threads/cq-empty/cq-decisions", json={
         "operation_id": "wrong-stage", "expected_revision": revision,
-        "source": {**source, "stage_id": "missing"}, "action": "retire",
-        "source_question_ids": ["q1"], "results": [], "reason": "Out of scope.",
+        "source_selections": [{"source": {**source, "stage_id": "missing"}, "source_question_ids": ["q1"]}], "action": "retire",
+         "results": [], "reason": "Out of scope.",
     })
     assert wrong_stage.status_code == 422
     assert await database.thread_items.count_documents({"thread_id": "cq-empty", "type": "cq_decision"}) == 0
     retired = await client.post("/api/threads/cq-empty/cq-decisions", json={
         "operation_id": "all-retired", "expected_revision": revision,
-        "source": source, "action": "retire", "source_question_ids": ["q1"],
+        "source_selections": [{"source": source, "source_question_ids": ["q1"]}], "action": "retire",
         "results": [], "reason": "The question does not apply.",
     })
     assert retired.status_code == 200, retired.text
     item = await database.thread_items.find_one({"thread_id": "cq-empty", "item_id": "all-retired"})
     assert item["body"]["result"] == {"questions": [], "unresolved": []}
-    with pytest.raises(ValueError):
-        selected_cqs_from_item(item)
+    with pytest.raises(IntegrityViolation) as failure:
+        selected_cqs_from_item(stored_item(item))
+    assert failure.value.code == "integrity_violation"
 
 
 @pytest.mark.integration
@@ -169,8 +170,8 @@ async def test_concurrent_decisions_only_reserve_one_revision(model_http) -> Non
     client, service, database, state = model_http
     current, source = await saved_model_draft(client, service, state, "cq-race")
     base = {
-        "expected_revision": current["revision"], "source": source,
-        "action": "reword", "source_question_ids": ["q1"],
+        "expected_revision": current["revision"], "source_selections": [{"source": source, "source_question_ids": ["q1"]}],
+        "action": "reword",
         "results": [question("q1", "Which petitioner is named?")],
         "reason": "Record the named person.",
     }
@@ -192,7 +193,7 @@ async def test_retry_recovers_reserved_decision_after_interrupted_audit_write(mo
     current, source = await saved_model_draft(client, service, state, "cq-recover")
     body = {
         "operation_id": "recover-op", "expected_revision": current["revision"],
-        "source": source, "action": "reword", "source_question_ids": ["q1"],
+        "source_selections": [{"source": source, "source_question_ids": ["q1"]}], "action": "reword",
         "results": [question("q1", "Which petitioner is named?")],
         "reason": "Clarify the named person.",
     }
@@ -200,14 +201,16 @@ async def test_retry_recovers_reserved_decision_after_interrupted_audit_write(mo
 
     async def interrupted(thread_id, owner):
         thread = await service.repository.get(thread_id, owner)
-        pending = thread.get("pending_item")
-        if pending is not None and pending["item_id"] == "recover-op":
+        pending = thread.pending_item
+        if pending is not None and pending.item_id == "recover-op":
             raise RuntimeError("simulated crash after CAS reservation")
         await original(thread_id, owner)
 
     monkeypatch.setattr(service.repository, "recover_item", interrupted)
-    with pytest.raises(RuntimeError, match="simulated crash"):
-        await client.post("/api/threads/cq-recover/cq-decisions", json=body)
+    failure = await client.post("/api/threads/cq-recover/cq-decisions", json=body)
+    assert failure.status_code == 500
+    assert failure.json()["detail"]["code"] == "internal_error"
+    assert "simulated crash" not in failure.text
     monkeypatch.setattr(service.repository, "recover_item", original)
     replay = await client.post("/api/threads/cq-recover/cq-decisions", json=body)
     assert replay.status_code == 200, replay.text
@@ -240,7 +243,7 @@ async def test_midrun_decision_keeps_frozen_queued_attempt(model_http) -> None:
     before = await database.threads.find_one({"_id": "cq-midrun"})
     decision = await client.post("/api/threads/cq-midrun/cq-decisions", json={
         "operation_id": "midrun-cq", "expected_revision": queued.json()["revision"],
-        "source": source, "action": "reword", "source_question_ids": ["q1"],
+        "source_selections": [{"source": source, "source_question_ids": ["q1"]}], "action": "reword",
         "results": [question("q1", "Which petitioners are named?")],
         "reason": "Explore wording for a later attempt.",
     })
@@ -284,7 +287,7 @@ async def test_explicit_cq_stage_source_uses_its_own_exact_questions(model_http)
               "revision": current["current_draft"]["revision"], "stage_id": "questions"}
     saved = await client.post("/api/threads/cq-stage/cq-decisions", json={
         "operation_id": "cq-from-cq", "expected_revision": current["revision"],
-        "source": source, "action": "reword", "source_question_ids": ["q1"],
+        "source_selections": [{"source": source, "source_question_ids": ["q1"]}], "action": "reword",
         "results": [question("q1", "Which person petitioned?")],
         "reason": "Narrow the wording.",
     })

@@ -30,7 +30,7 @@ async def test_selected_decision_is_explicit_frozen_and_reusable_after_compactio
                 "rationale": "Distinguish named petitioners from other people.", "scope": "document"}
     saved = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
         "operation_id": "cq-names", "expected_revision": current["revision"],
-        "source": source, "action": "reword", "source_question_ids": ["q1"],
+        "source_selections": [{"source": source, "source_question_ids": ["q1"]}], "action": "reword",
         "results": [question], "reason": "Restrict this question to named people.",
     })
     assert saved.status_code == 200, saved.text
@@ -87,8 +87,8 @@ async def test_selected_decision_is_explicit_frozen_and_reusable_after_compactio
     assert repeated.status_code == 422
     later = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
         "operation_id": "cq-confirm", "expected_revision": current["revision"],
-        "source": {"kind": "decision", "item_id": "cq-names"},
-        "action": "keep", "source_question_ids": ["q1"], "results": [question],
+        "source_selections": [{"source": {"kind": "decision", "item_id": "cq-names"}, "source_question_ids": ["q1"]}],
+        "action": "keep",  "results": [question],
         "reason": "Retain these questions after inspecting the generated model.",
     })
     assert later.status_code == 200, later.text

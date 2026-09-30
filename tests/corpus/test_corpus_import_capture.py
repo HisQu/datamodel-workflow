@@ -1,16 +1,17 @@
 """Installed Mongo capture keeps page replay ahead of another source read."""
 
 import pytest
+from datamodel_workflow.errors import InvalidRequest
 
-from src.datamodel_workflow.corpus.imports.capture import capture_installed_mongo_page
-from src.datamodel_workflow.corpus.imports.config import MongoConnection
-from src.datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe, parse_import_bytes
-from src.datamodel_workflow.corpus.imports.mongo_source import (
+from datamodel_workflow.corpus.imports.capture import capture_installed_mongo_page
+from datamodel_workflow.corpus.imports.config import MongoConnection
+from datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe, parse_import_bytes
+from datamodel_workflow.corpus.imports.mongo_source import (
     MongoReadError, MongoReadResult, MongoSourceDescriptor,
 )
-from src.datamodel_workflow.corpus.imports.service import ImportService
-from src.datamodel_workflow.projects.config import ProjectConfig
-from src.datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.projects.corpus_sources import installed_corpus_source
 
 pytest_plugins = ("tests.support.mongo",)
 
@@ -51,7 +52,7 @@ async def test_capture_reconciles_staged_page_before_read_and_rejects_config_cha
     assert first["counts"]["added"] == 1
     assert await capture(connection) == first
     assert calls == [None]
-    with pytest.raises(ValueError, match="different live request"):
+    with pytest.raises(InvalidRequest):
         await capture(connection.model_copy(update={"max_time_ms": 2000}))
     assert calls == [None]
     assert await corpus.repository.current(corpus.scope, "a") is None

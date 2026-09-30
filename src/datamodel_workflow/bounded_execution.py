@@ -9,6 +9,8 @@ from multiprocessing.connection import Connection, wait
 from multiprocessing.process import BaseProcess
 from typing import TypeVar, cast
 
+from .errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+
 T = TypeVar("T")
 
 
@@ -77,6 +79,14 @@ def run_bounded(
         if result[0] is True and len(result) == 2:
             return cast(T, result[1])
         if result[0] is False and len(result) == 3:
+            # Preserve deliberate domain failures across the process boundary.
+            # Unknown exceptions retain the generic failure path, never client status.
+            if result[1] == InvalidRequest.__name__:
+                raise InvalidRequest(result[2])
+            if result[1] == ResourceNotFound.__name__:
+                raise ResourceNotFound(result[2])
+            if result[1] == IntegrityViolation.__name__:
+                raise IntegrityViolation(result[2])
             raise ValueError(f"{result[1]}: {result[2]}")
         raise ValueError(f"{label} worker returned an invalid result")
     finally:

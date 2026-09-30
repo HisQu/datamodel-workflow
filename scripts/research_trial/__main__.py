@@ -12,17 +12,24 @@ import os
 import secrets
 import shutil
 from pathlib import Path
+from typing import Any, TYPE_CHECKING
 
 import yaml
 from pymongo import MongoClient
 import requests
 
 from .. import local_wp2
+from ..dev_server import _port_is_open
 from .catalogue_fixture import (
     CATALOGUE_ID, CATALOGUE_ORIGINAL_QUESTION, CATALOGUE_SOURCE,
 )
 from .git import BRANCH, REPOSITORY as GIT_NAME, seed_repository
 from .provider import SCENARIOS, load_cursor
+
+if TYPE_CHECKING:
+    from datamodel_workflow.application_settings import ApplicationSettings
+
+Document = dict[str, Any]
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = ROOT / ".local" / "research-trial"
@@ -34,7 +41,7 @@ PROVIDER = "http://127.0.0.1:8023"
 MONGO_URI = "mongodb://127.0.0.1:27027"
 MONGO_DB = "dmw_research_trial"
 SOURCE_IDS = ("99993101", "99993102")
-SOURCES = (
+SOURCES: tuple[Document, ...] = (
     {"id": SOURCE_IDS[0], "header": "Alice petitioned.", "subentries": []},
     {"id": SOURCE_IDS[1], "header": "Bob petitioned.", "subentries": []},
 )
@@ -67,11 +74,11 @@ def _private_text(path: Path, *, length: int = 36) -> str:
 
 
 def _files() -> dict[str, bytes]:
-    from src.datamodel_workflow.generation.prompts import (
+    from datamodel_workflow.generation.prompts import (
         bundled_annotation_prompt, bundled_modelling_prompt,
     )
-    from src.datamodel_workflow.validation.catalogue import encode_cq_catalogue
-    from src.datamodel_workflow.validation.models import CompetencyQuestion
+    from datamodel_workflow.validation.catalogue import encode_cq_catalogue
+    from datamodel_workflow.validation.models import CompetencyQuestion
 
     iri = "https://example.test/model#"
     return {
@@ -101,19 +108,19 @@ def _files() -> dict[str, bytes]:
     }
 
 
-def _settings(commit: str) -> object:
-    from src.datamodel_workflow.application_settings import ApplicationSettings
-    from src.datamodel_workflow.corpus.config import CorpusSearchPolicy
-    from src.datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-    from src.datamodel_workflow.datamodel_snapshots.models import (
+def _settings(commit: str) -> ApplicationSettings:
+    from datamodel_workflow.application_settings import ApplicationSettings
+    from datamodel_workflow.corpus.config import CorpusSearchPolicy
+    from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+    from datamodel_workflow.datamodel_snapshots.models import (
         ArtifactRequest, ModuleRequest, SourceRequest,
     )
-    from src.datamodel_workflow.corpus.imports.config import CorpusImportConfig, MongoConnection
-    from src.datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe
-    from src.datamodel_workflow.extraction.config import ExtractionConfig
-    from src.datamodel_workflow.knowledge.config import KnowledgeConfig, ModuleOwnership
-    from src.datamodel_workflow.projects.config import ProjectConfig
-    from src.datamodel_workflow.threads.config import ModellingConfig, WorkflowConfig
+    from datamodel_workflow.corpus.imports.config import CorpusImportConfig, MongoConnection
+    from datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe
+    from datamodel_workflow.extraction.config import ExtractionConfig
+    from datamodel_workflow.knowledge.config import KnowledgeConfig, ModuleOwnership
+    from datamodel_workflow.projects.config import ProjectConfig
+    from datamodel_workflow.threads.config import ModellingConfig, WorkflowConfig
 
     def source(path: str) -> SourceRequest:
         return SourceRequest(GIT_NAME, "commit", commit, path)
@@ -135,10 +142,9 @@ def _settings(commit: str) -> object:
             root_module_ids=("core",),
             modules=(ModuleRequest(
                 module_id="core", ontology_iri=iri, tbox=source("core.ttl"),
-                artifacts=tuple(ArtifactRequest(role, source(path)) for role, path in (
-                    ("shapes", "shapes.ttl"), ("cqs", "cqs.json"),
-                    ("guidelines", "guidelines.md"),
-                )),
+                artifacts=(ArtifactRequest("shapes", source("shapes.ttl")),
+                           ArtifactRequest("cqs", source("cqs.json")),
+                           ArtifactRequest("guidelines", source("guidelines.md"))),
             ),),
         ),
         workflow=WorkflowConfig(
@@ -169,7 +175,7 @@ def setup() -> None:
     python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     require(python.is_file(), "Install local Python dependencies first.")
     require(not _state(), "Stop the trial before changing fixture setup.")
-    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
+    client: MongoClient[Document] = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
     try:
         client.admin.command("ping")
         database = client[MONGO_DB]
@@ -200,7 +206,7 @@ def source_fixture(phase: str) -> None:
     require(phase in {"full", "missing", "model-full", "model-missing"},
             "Unknown source fixture phase.")
     require((RUNTIME / "project.yaml").is_file(), "Run setup first.")
-    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
+    client: MongoClient[Document] = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
     try:
         client.admin.command("ping")
         collection = client[MONGO_DB][IMPORT_COLLECTION]
@@ -239,15 +245,15 @@ def example_index(*, include_model_source: bool = False,
     """Pin deterministic fixture vectors for real current source revisions."""
     from embedding.document_index import write_index
 
-    from src.datamodel_workflow.application_settings import ApplicationSettings
-    from src.datamodel_workflow.generation.examples import document_vector_id
-    from src.datamodel_workflow.text_references import (
+    from datamodel_workflow.application_settings import ApplicationSettings
+    from datamodel_workflow.generation.examples import document_vector_id
+    from datamodel_workflow.text_references import (
         DocumentRef, require_document_text,
     )
 
     config_path = RUNTIME / "project.yaml"
     require(config_path.is_file(), "Run setup first.")
-    require(local_wp2._port_is_open(8013), "Start the trial before building the example index.")
+    require(_port_is_open(8013), "Start the trial before building the example index.")
     settings = ApplicationSettings.model_validate(yaml.safe_load(config_path.read_text(encoding="utf-8")))
     require(settings.project.project_id == "rg" and settings.project.corpus_id == "rg",
             "Example index requires the named trial project and corpus.")
@@ -311,6 +317,7 @@ def _environment() -> dict[str, str]:
     env = local_wp2.runtime_environment(RUNTIME)
     env.update({
         "PYTHON_DOTENV_DISABLED": "1", "PYTHONUTF8": "1",
+        "PYTHONPATH": str(ROOT / "src"),
         "PYTHONUNBUFFERED": "1", "PYTHONNOUSERSITE": "1",
         "DMW_PROJECT_CONFIG": str(RUNTIME / "project.yaml"),
         "RESEARCH_TRIAL_GIT_REPO": str(REPOSITORY),
@@ -335,11 +342,12 @@ def _frontend_environment() -> dict[str, str]:
     return env
 
 
-def _state() -> dict:
-    return json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+def _state() -> Document:
+    state: Document = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+    return state
 
 
-def _save_state(value: dict) -> None:
+def _save_state(value: Document) -> None:
     temporary = STATE.with_suffix(".tmp")
     temporary.write_text(json.dumps(value, indent=2), encoding="utf-8")
     temporary.replace(STATE)
@@ -349,19 +357,21 @@ def start() -> None:
     require((RUNTIME / "project.yaml").is_file(), "Run setup first.")
     require(not _state(), "Trial state already exists; run status or stop.")
     load_cursor(RUNTIME / "provider-cursor.txt")
-    require(not any(local_wp2._port_is_open(port) for port in PORTS),
+    require(not any(_port_is_open(port) for port in PORTS),
             "A trial port is occupied; no process was stopped.")
-    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
+    client: MongoClient[Document] = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
     try:
         client.admin.command("ping")
     finally:
         client.close()
     python = ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     node = shutil.which("node")
+    if node is None:
+        raise RuntimeError("Install Node.js before starting the trial.")
     require(python.is_file() and bool(node) and
             (ROOT / "frontend" / "node_modules" / "react-scripts" / "scripts" / "start.js").is_file(),
             "Install local Python and frontend dependencies first.")
-    state: dict = {}
+    state: Document = {}
     env = _environment()
     try:
         state["provider"] = local_wp2.launch("provider", [str(python), "-m",
@@ -376,7 +386,7 @@ def start() -> None:
         _save_state(state)
         local_wp2.await_ready("backend", state["backend"], API + "/openapi.json", runtime=RUNTIME)
         state["worker"] = local_wp2.launch("worker", [str(python), "-m",
-            "src.datamodel_workflow.worker", "--lock-file", str(RUNTIME / "worker.lock")],
+            "datamodel_workflow.worker", "--lock-file", str(RUNTIME / "worker.lock")],
             ROOT, env, runtime=RUNTIME)
         _save_state(state)
         state["frontend"] = local_wp2.launch("frontend", [node,
@@ -425,17 +435,17 @@ def reset_replies(scenario: str = "research-loop") -> None:
 
 
 def register_accounts() -> None:
-    require(local_wp2._port_is_open(8013), "Start the trial before registering accounts.")
+    require(_port_is_open(8013), "Start the trial before registering accounts.")
     accounts = json.loads((RUNTIME / "accounts.json").read_text(encoding="utf-8"))
-    client = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
+    client: MongoClient[Document] = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
     for name in ACCOUNTS:
         account = accounts[name]
         with requests.Session() as session:
             result = session.post(API + "/auth/register", json=account, timeout=30)
             require(result.status_code in (200, 409), f"Registration for {name} failed.")
             user = client[MONGO_DB].users.find_one({"username_lc": name})
-            require(bool(user) and user.get("email_lc") == account["email"],
-                    f"Trial account {name} differs from the private setup file.")
+            if user is None or user.get("email_lc") != account["email"]:
+                raise RuntimeError(f"Trial account {name} differs from the private setup file.")
             if user.get("permission_level") != 1:
                 client[MONGO_DB].users.update_one(
                     {"_id": user["_id"], "username_lc": name},

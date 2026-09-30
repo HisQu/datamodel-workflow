@@ -109,7 +109,7 @@ a separately provisioned tier; this suite mounts routers and injects external I/
 | CI | [Workflow](../../.github/workflows/python-ci.yml) runs backend/static checks on Windows and Linux, frontend tests on Linux with Node 22. Configured and locally exercised commands; remote runners have not run in this worktree. |
 
 The previous 52-test source-review result remains historical evidence in
-[ImplementationReview](../ImplementationReview.md#verification-performed-for-this-review).
+[ImplementationReview](../archive/ImplementationReview-2026-09-22.md#verification-performed-for-this-review).
 Test-count growth is not evidence of improved model quality. No live generation,
 production Mongo/GitHub writes, full application startup, browser workflow or
 deployment was validated here. No frontend behavior changed, so frontend build and

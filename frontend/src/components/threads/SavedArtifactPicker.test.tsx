@@ -10,9 +10,7 @@ const thread = { _id: "current", task: "datamodel", branch: "main", updated_at: 
 const candidate: SavedArtifactCandidate = { kind: "plan", source_type: "stage_checkpoint", summary: "Frozen plan",
   selector: { thread_id: "source", item_id: "saved", stage_id: "research-plan", sha256: "a".repeat(64) } };
 function openChoices() {
-  const details = screen.getByText("threads.savedInputChoose").closest("details")!;
-  details.open = true;
-  fireEvent(details, new Event("toggle"));
+  fireEvent.click(screen.getByText("threads.savedInputChoose"));
 }
 
 test("browses paginated owner threads and saved outputs, retaining the exact choice when reopened", async () => {

@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: atomic generation activation, bounded page journals and durable worker-driven installed-Mongo scans implemented. Reasoned keep/exclude decisions for missing prior rows passed a [fictional browser trial](RefactorLocalAcceptance.md#paused-workflow-review-and-installed-source-absence-decisions) on 2026-09-28; real full-source and historian acceptance remain open.
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): atomic generation activation, bounded page journals and durable worker-driven installed-Mongo scans implemented. Reasoned keep/exclude decisions for missing prior rows passed a [fictional browser trial](archive/RefactorLocalAcceptance-2026-09-30.md#paused-workflow-review-and-installed-source-absence-decisions) on 2026-09-28; real full-source and historian acceptance remain open.
 Continuation: [current ownership, evidence and next main-path priority](Workpackage26-29-Continuation.md); [whole-import activation contract](workpackage27/WholeImportActivation.md).
 Owner: DMW corpus/connectors; source owners define access and refresh permissions.
 Plan mapping: [source preparation and integration](refactor_plan.md#36-source-preparation-and-integration), section 3.2 project configuration.
@@ -78,4 +79,4 @@ Johannes confirmed uploads and external connections are equally urgent (2026-09-
 - **Verification:** test isolation, stale revisions, replay, interruption, resource limits and the human workflow. Technical success never substitutes for historical judgement.
 - **Hierarchical review:** fix a defect at the boundary that owns it, reuse the existing authority, and remove obsolete downstream workarounds after callers migrate. Add a generic abstraction only when a concrete consumer needs it.
 
-[Implementation map](ImplementationReview.md#implementation-order) / [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) / [Overall plan](refactor_plan.md)

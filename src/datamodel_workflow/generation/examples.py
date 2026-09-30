@@ -191,6 +191,105 @@ def _model_evidence(record: Mapping[str, Any], primary: DocumentRef) -> tuple[Do
     return tuple(dict.fromkeys(ref for ref in references if ref != primary))
 
 
+async def _visible_model_evidence(
+    selected: Sequence[tuple[RankedHit, DocumentRef]], records: Sequence[dict[str, Any] | None],
+    task: ExampleTask, check_evidence: EvidenceChecker | None,
+) -> tuple[dict[int, tuple[DocumentRef, ...]], dict[int, str], set[DocumentRef]]:
+    model_evidence: dict[int, tuple[DocumentRef, ...]] = {}
+    incompatible: dict[int, str] = {}
+    if task == "datamodel":
+        for index, ((_, document), record) in enumerate(zip(selected, records)):
+            if not isinstance(record, Mapping):
+                continue
+            try:
+                model_evidence[index] = _model_evidence(record, document)
+            except (TypeError, ValueError) as error:
+                incompatible[index] = str(error)
+        references = tuple(dict.fromkeys(
+            reference for values in model_evidence.values() for reference in values
+        ))
+        visible_evidence: set[DocumentRef] = set()
+        if references:
+            if check_evidence is None:
+                raise ValueError("model examples require current evidence access")
+            visible_evidence = await check_evidence(references)
+    else:
+        visible_evidence = set()
+    return model_evidence, incompatible, visible_evidence
+
+
+def _accepted_content(
+    record: dict[str, Any], document: DocumentRef, task: ExampleTask, snapshot_sha256: str,
+) -> tuple[dict[str, Any] | None, str | None]:
+    provenance = record.get("provenance") or {}
+    snapshot = provenance.get("snapshot") if isinstance(provenance, dict) else None
+    if (
+        not isinstance(snapshot, dict)
+        or snapshot.get("closure_sha256") != snapshot_sha256
+    ):
+        return None, f"accepted snapshot changed: {document.document_id}"
+    content = record.get("content")
+    expected_fields = ({"draft", "report", "section_spans"} if task == "annotation"
+                       else {"explanation", "tbox", "abox"})
+    if not isinstance(content, dict) or set(content) != expected_fields:
+        return None, f"accepted {task} output unavailable: {document.document_id}"
+    return content, None
+
+
+async def _current_example_text(
+    document: DocumentRef, current_texts: Mapping[DocumentRef, str] | None, text_loader: TextLoader | None,
+) -> str | None:
+    if current_texts is not None:
+        return current_texts.get(document)
+    return await text_loader(document) if text_loader is not None else None
+
+
+def _validate_selection_request(
+    query: DocumentRef, query_text: str, max_examples: int, candidate_limit: int,
+    current_loader: CurrentLoader | None, current_documents: Sequence[DocumentRef] | None,
+    text_loader: TextLoader | None,
+) -> None:
+    if not 1 <= max_examples <= MAX_ACCEPTED_EXAMPLES:
+        raise ValueError("max_examples must be between 1 and 20")
+    if not 1 <= candidate_limit <= 10000:
+        raise ValueError("candidate_limit must be between 1 and 10000")
+    if (current_loader is None) == (current_documents is None or text_loader is None):
+        raise ValueError(
+            "supply either a current batch loader or current refs/text loader"
+        )
+    require_document_text(query, query_text)
+
+
+def _validated_example(
+    *, record: dict[str, Any], document: DocumentRef, text: str, content: dict[str, Any],
+    auxiliary: tuple[DocumentRef, ...], snapshot_sha256: str, score: float,
+    task: ExampleTask, validate_example: ExampleValidator | None,
+) -> tuple[Example | None, str | None]:
+    try:
+        require_document_text(document, text)
+    except ValueError:
+        return None, f"source text revision changed: {document.document_id}"
+    explanation = record.get("reviewed_explanation")
+    try:
+        example = Example(
+            document=document,
+            source_text=text,
+            accepted_output=deepcopy(content),
+            snapshot_sha256=snapshot_sha256,
+            score=score,
+            explanation=explanation if isinstance(explanation, str) else None,
+            accepted=_accepted_revision(record),
+            evidence_documents=auxiliary,
+        )
+        if task == "datamodel":
+            validate_model_example(example)
+        if validate_example is not None:
+            validate_example(example)
+    except (TypeError, ValueError) as exc:
+        return None, f"accepted example incompatible: {document.document_id}: {exc}"
+    return example, None
+
+
 async def select_examples(
     *,
     accepted: AcceptedExamples,
@@ -209,15 +308,9 @@ async def select_examples(
     check_evidence: EvidenceChecker | None = None,
 ) -> ExampleSelection:
     """Rank one authorized accepted set, then load only selected records/texts."""
-    if not 1 <= max_examples <= MAX_ACCEPTED_EXAMPLES:
-        raise ValueError("max_examples must be between 1 and 20")
-    if not 1 <= candidate_limit <= 10000:
-        raise ValueError("candidate_limit must be between 1 and 10000")
-    if (current_loader is None) == (current_documents is None or text_loader is None):
-        raise ValueError(
-            "supply either a current batch loader or current refs/text loader"
-        )
-    require_document_text(query, query_text)
+    _validate_selection_request(
+        query, query_text, max_examples, candidate_limit, current_loader, current_documents, text_loader,
+    )
     eligible = await accepted.eligible_document_refs(
         project_id=query.project_id,
         branch=branch,
@@ -270,26 +363,9 @@ async def select_examples(
     records = await accepted.accepted_many(scopes)
     if len(records) != len(selected):
         raise ValueError("accepted store returned an incomplete batch")
-    model_evidence: dict[int, tuple[DocumentRef, ...]] = {}
-    incompatible: dict[int, str] = {}
-    if task == "datamodel":
-        for index, ((_, document), record) in enumerate(zip(selected, records)):
-            if not isinstance(record, Mapping):
-                continue
-            try:
-                model_evidence[index] = _model_evidence(record, document)
-            except (TypeError, ValueError) as error:
-                incompatible[index] = str(error)
-        references = tuple(dict.fromkeys(
-            reference for values in model_evidence.values() for reference in values
-        ))
-        visible_evidence: set[DocumentRef] = set()
-        if references:
-            if check_evidence is None:
-                raise ValueError("model examples require current evidence access")
-            visible_evidence = await check_evidence(references)
-    else:
-        visible_evidence = set()
+    model_evidence, incompatible, visible_evidence = await _visible_model_evidence(
+        selected, records, task, check_evidence,
+    )
     examples: list[Example] = []
     warnings: list[str] = []
     for index, ((hit, document), record) in enumerate(zip(selected, records)):
@@ -299,58 +375,27 @@ async def select_examples(
         if index in incompatible:
             warnings.append(f"accepted example incompatible: {document.document_id}: {incompatible[index]}")
             continue
-        provenance = record.get("provenance") or {}
-        snapshot = provenance.get("snapshot") if isinstance(provenance, dict) else None
-        if (
-            not isinstance(snapshot, dict)
-            or snapshot.get("closure_sha256") != snapshot_sha256
-        ):
-            warnings.append(f"accepted snapshot changed: {document.document_id}")
+        content, warning = _accepted_content(record, document, task, snapshot_sha256)
+        if warning is not None:
+            warnings.append(warning)
             continue
-        content = record.get("content")
-        expected_fields = ({"draft", "report", "section_spans"} if task == "annotation"
-                           else {"explanation", "tbox", "abox"})
-        if not isinstance(content, dict) or set(content) != expected_fields:
-            warnings.append(f"accepted {task} output unavailable: {document.document_id}")
-            continue
+        assert content is not None
         auxiliary = model_evidence.get(index, ())
         if any(reference not in visible_evidence for reference in auxiliary):
             warnings.append(f"accepted example evidence unavailable: {document.document_id}")
             continue
-        text = (
-            current_texts.get(document)
-            if current_texts is not None
-            else await text_loader(document)
-            if text_loader is not None
-            else None
-        )
+        text = await _current_example_text(document, current_texts, text_loader)
         if text is None:
             warnings.append(f"source text unavailable: {document.document_id}")
             continue
-        try:
-            require_document_text(document, text)
-        except ValueError:
-            warnings.append(f"source text revision changed: {document.document_id}")
+        example, warning = _validated_example(
+            record=record, document=document, text=text, content=content, auxiliary=auxiliary,
+            snapshot_sha256=snapshot_sha256, score=hit.score, task=task, validate_example=validate_example,
+        )
+        if warning is not None:
+            warnings.append(warning)
             continue
-        explanation = record.get("reviewed_explanation")
-        try:
-            example = Example(
-                document=document,
-                source_text=text,
-                accepted_output=deepcopy(content),
-                snapshot_sha256=snapshot_sha256,
-                score=hit.score,
-                explanation=explanation if isinstance(explanation, str) else None,
-                accepted=_accepted_revision(record),
-                evidence_documents=auxiliary,
-            )
-            if task == "datamodel":
-                validate_model_example(example)
-            if validate_example is not None:
-                validate_example(example)
-        except (TypeError, ValueError) as exc:
-            warnings.append(f"accepted example incompatible: {document.document_id}: {exc}")
-            continue
+        assert example is not None
         examples.append(example)
     return ExampleSelection(
         tuple(examples),

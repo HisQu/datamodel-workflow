@@ -17,7 +17,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
 
     install_global_log_redaction()
 
-    from MongoDBAPI import database_connector  # type: ignore[import-untyped]
+    from MongoDBAPI import database_connector
 
     from .runtime.generation import WorkflowExecutor, thread_service
     from .connections.service import COLLECTION as CONNECTIONS_COLLECTION, ConnectionService

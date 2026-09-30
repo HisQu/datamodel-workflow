@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any, Literal, cast
@@ -104,7 +106,7 @@ class BatchService:
     async def summary(self, batch_id: str, scope: ThreadScope) -> MongoDocument:
         manifest = await self.batches.find_one(self._scope(batch_id, scope), SUMMARY_FIELDS)
         if manifest is None:
-            raise LookupError("batch not found in owner/project scope")
+            raise ResourceNotFound("batch not found in owner/project scope")
         return cast(MongoDocument, manifest)
 
     @staticmethod
@@ -115,7 +117,7 @@ class BatchService:
         if any(len(prepared_documents(run)) != 1
                or prepared_documents(run)[0].document_id != document_id
                for run, document_id in zip(prepared, document_ids)):
-            raise ValueError("prepared source does not match requested document")
+            raise IntegrityViolation("prepared source does not match requested document")
         first = prepared[0]
         if any(
             prepared_documents(run)[0].project_id != scope.project_id
@@ -125,17 +127,17 @@ class BatchService:
             or _shared_identity(run) != _shared_identity(first)
             for run in prepared
         ):
-            raise ValueError("batch inputs must share owner scope, intent, model and frozen configuration")
+            raise IntegrityViolation("batch inputs must share owner scope, intent, model and frozen configuration")
         if task == "extraction":
             if (not isinstance(first, PreparedExtractionRun)
                     or first.candidate.candidate_sha256 != candidate_sha256
                     or first.candidate.model_draft != model_draft):
-                raise ValueError("batch extraction candidate differs from requested saved draft")
+                raise IntegrityViolation("batch extraction candidate differs from requested saved draft")
         elif task == "datamodel":
             if any(not isinstance(run, PreparedModellingRun) for run in prepared):
-                raise ValueError("batch datamodel inputs must be prepared modelling runs")
+                raise IntegrityViolation("batch datamodel inputs must be prepared modelling runs")
         elif any(not isinstance(run, PreparedRun) for run in prepared):
-            raise ValueError("batch annotation inputs must be prepared annotations")
+            raise IntegrityViolation("batch annotation inputs must be prepared annotations")
 
     async def _prepare_children(
         self, *, document_ids: list[str], branch: str, intent: str, selection: CompletionSelection,
@@ -144,7 +146,7 @@ class BatchService:
     ) -> list[PreparedWork]:
         if (not 1 <= len(document_ids) <= self.max_batch_documents
                 or len(set(document_ids)) != len(document_ids)):
-            raise ValueError("select distinct documents within the configured batch limit")
+            raise InvalidRequest("select distinct documents within the configured batch limit")
         prepared = [await prepare(document_id, branch, intent, selection, personal_prompt, scope)
                     for document_id in document_ids]
         self._validate_prepared(prepared, document_ids, scope, branch, intent, selection,

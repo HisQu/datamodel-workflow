@@ -1,4 +1,3 @@
-import logging
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -23,17 +22,17 @@ from ..generation_placeholders import (
     is_generation_placeholder_entry,
 )
 from ..i18n import tr as _tr
+from .error_contracts import server_failure
 
 DB_NAME = branch_storage.DB_NAME
 
-logger = logging.getLogger(__name__)
 
 
 def _annotation_entity_to_dict(entity: Any) -> dict[str, Any]:
     if hasattr(entity, "model_dump"):
-        return entity.model_dump(exclude_none=True)
+        return dict(entity.model_dump(exclude_none=True))
     if hasattr(entity, "dict"):
-        return entity.dict(exclude_none=True)
+        return dict(entity.dict(exclude_none=True))
     if isinstance(entity, dict):
         return {key: value for key, value in entity.items() if value is not None}
     return {
@@ -95,7 +94,7 @@ def _build_copied_annotation_review_data(
 async def _reject_annotation_impl(
     request: AnnotationRejectRequest,
     http_request: Request,
-):
+) -> dict[str, bool | str]:
     branch_context = await branch_storage.resolve_branch_context(request.branch)
     annotation_entry = await branch_storage.get_annotated_regest_by_id_and_version(
         branch_context, request.regest_id, request.version
@@ -171,8 +170,8 @@ def create_ner_router() -> APIRouter:
         http_request: Request,
         branch: str = "main",
         target_version: str | None = None,
-        current_user=Depends(get_authorized_user),
-    ):
+        current_user: dict[str, Any] = Depends(get_authorized_user),
+    ) -> dict[str, object]:
         """List accepted annotation versions that can seed a new review draft."""
         try:
             normalized_target_version = _normalize_annotation_version_for_lookup(
@@ -222,19 +221,15 @@ def create_ner_router() -> APIRouter:
         except HTTPException:
             raise
         except Exception as e:
-            logger.error(f"Error listing NER copy sources: {e}")
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            )
+            raise server_failure(e) from None
 
     @router.get("/api/ner/versions/{regest_id}")
     async def list_ner_versions(
         regest_id: str,
         http_request: Request,
         branch: str = "main",
-        current_user=Depends(get_authorized_user),
-    ):
+        current_user: dict[str, Any] = Depends(get_authorized_user),
+    ) -> dict[str, object]:
         """List annotation versions that already exist for a regest. Placeholder
         entries are also included since .../generate excludes them as well and will
         throw an error if a generation with a placeholder is attempted."""
@@ -266,18 +261,14 @@ def create_ner_router() -> APIRouter:
         except HTTPException:
             raise
         except Exception as e:
-            logger.error(f"Error listing NER versions: {e}")
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            )
+            raise server_failure(e) from None
 
     @router.post("/api/ner/copy-draft")
     async def create_ner_copy_draft(
         request: AnnotationCopyDraftRequest,
         http_request: Request,
-        current_user=Depends(get_authorized_user),
-    ):
+        current_user: dict[str, Any] = Depends(get_authorized_user),
+    ) -> dict[str, object]:
         """Create a target annotation draft seeded from an existing annotation version."""
         try:
             if request.source_version == request.target_version:
@@ -345,8 +336,12 @@ def create_ner_router() -> APIRouter:
                 copied_annotation_id = await branch_storage.add_annotated_regest(
                     branch_context, copy_data
                 )
-            except ValueError as exc:
-                raise HTTPException(status_code=409, detail=str(exc)) from exc
+            except branch_storage.AnnotationAlreadyExists:
+                raise HTTPException(
+                    status_code=409,
+                    detail=_tr(http_request, "ner.annotation_already_exists",
+                               regest_id=request.regest_id, version=request.target_version),
+                ) from None
 
             if not copied_annotation_id:
                 raise HTTPException(
@@ -371,18 +366,14 @@ def create_ner_router() -> APIRouter:
         except HTTPException:
             raise
         except Exception as e:
-            logger.error(f"Error creating NER copy draft: {e}")
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            )
+            raise server_failure(e) from None
 
     @router.post("/api/ner/review")
     async def review_ner_annotation(
         request: AnnotationReviewRequest,
         http_request: Request,
-        current_user=Depends(get_authorized_user),
-    ):
+        current_user: dict[str, Any] = Depends(get_authorized_user),
+    ) -> dict[str, object]:
         """Fetch generated annotations for review before accepting/rejecting."""
         try:
             # Fetch the annotation from database
@@ -452,18 +443,14 @@ def create_ner_router() -> APIRouter:
         except HTTPException:
             raise
         except Exception as e:
-            logger.error(f"Error reviewing NER annotation: {e}")
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            )
+            raise server_failure(e) from None
 
     @router.post("/api/ner/accept")
     async def accept_ner_annotation(
         request: AnnotationAcceptRequest,
         http_request: Request,
-        current_user=Depends(get_authorized_user),
-    ):
+        current_user: dict[str, Any] = Depends(get_authorized_user),
+    ) -> dict[str, bool]:
         """Accept and save modified annotations to the database."""
         try:
             # Persist normalized 0-based indices to keep pipeline/indexing consistent.
@@ -501,46 +488,34 @@ def create_ner_router() -> APIRouter:
         except HTTPException:
             raise
         except Exception as e:
-            logger.error(f"Error accepting NER annotation: {e}")
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            )
+            raise server_failure(e) from None
 
     @router.post("/api/ner/reject")
     async def reject_ner_annotation(
         request: AnnotationRejectRequest,
         http_request: Request,
-        current_user=Depends(get_authorized_user),
-    ):
+        current_user: dict[str, Any] = Depends(get_authorized_user),
+    ) -> dict[str, bool | str]:
         """Reject generated annotations (allowed for permission_level >= 1)."""
         try:
             return await _reject_annotation_impl(request, http_request)
         except HTTPException:
             raise
         except Exception as e:
-            logger.error(f"Error rejecting NER annotation: {e}")
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            )
+            raise server_failure(e) from None
 
     @router.post("/api/ner/delete")
     async def delete_ner_annotation(
         request: AnnotationRejectRequest,
         http_request: Request,
-        current_user=Depends(get_authorized_root_user),
-    ):
+        current_user: dict[str, Any] = Depends(get_authorized_root_user),
+    ) -> dict[str, bool | str]:
         """Delete generated annotations (requires permission_level >= 2)."""
         try:
             return await _reject_annotation_impl(request, http_request)
         except HTTPException:
             raise
         except Exception as e:
-            logger.error(f"Error deleting NER annotation: {e}")
-            raise HTTPException(
-                status_code=500,
-                detail=_tr(http_request, "common.internal_server_error"),
-            )
+            raise server_failure(e) from None
 
     return router

@@ -2,9 +2,9 @@
 
 from fastapi import FastAPI, Header
 
-from src.datamodel_workflow.auth import get_authorized_user
-from src.datamodel_workflow.datamodel_snapshots.models import SourceRequest
-from src.datamodel_workflow.routes.prompts import create_prompt_router
+from datamodel_workflow.auth import get_authorized_user
+from datamodel_workflow.datamodel_snapshots.models import SourceRequest
+from datamodel_workflow.routes.prompts import create_prompt_router
 
 
 def app_with_git(reader, writer, *, write_branch="main", lister=None, date_reader=None):

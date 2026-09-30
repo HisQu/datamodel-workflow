@@ -157,7 +157,7 @@ async def _evaluate_partial(
 
 async def _evaluate_model(
     raw: str, stage: PromptStage, inputs: ModellingInput,
-    artifacts: StageArtifacts, legacy_plan: PlanProposal | None,
+    artifacts: StageArtifacts,
     discovered: tuple[SourceDocument, ...] = (),
 ) -> tuple[ModelProposal | None, ValidationReport, CandidateCheck | None]:
     if {"tbox", "abox", "shacl"} <= stage.inputs.keys():
@@ -174,8 +174,7 @@ async def _evaluate_model(
         if parsed_model is None or issues:
             return parsed_model, ValidationReport(valid=False, issues=issues), None
         model = parsed_model
-    bound_plan = (bound_proposal(inputs.selected_artifacts, stage.inputs["plan"], artifacts)
-                  if "plan" in stage.inputs else legacy_plan)
+    bound_plan = bound_proposal(inputs.selected_artifacts, stage.inputs["plan"], artifacts)
     if not isinstance(bound_plan, PlanProposal):
         raise RuntimeError("model stage cannot run without a parsed plan")
     candidate = await asyncio.to_thread(
@@ -193,7 +192,7 @@ async def _evaluate_model(
 
 async def evaluate_provider(
     raw: str, stage: PromptStage, inputs: ModellingInput,
-    artifacts: StageArtifacts, legacy_plan: PlanProposal | None,
+    artifacts: StageArtifacts,
     discovered: tuple[SourceDocument, ...] = (),
 ) -> tuple[StageProposal | None, ValidationReport, CandidateCheck | None]:
     """Parse one provider response and check only the contract for that stage."""
@@ -217,5 +216,5 @@ async def evaluate_provider(
                                                   inputs.selected_artifacts)
         return assessment, report, None
     if stage.parser == "model":
-        return await _evaluate_model(raw, stage, inputs, artifacts, legacy_plan, discovered)
+        return await _evaluate_model(raw, stage, inputs, artifacts, discovered)
     raise TypeError(f"unsupported provider stage: {stage.parser}")

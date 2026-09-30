@@ -9,6 +9,8 @@ import CQCatalogueEvidence from "./CQCatalogueEvidence";
 import CQThreadDecisionPicker from "./CQThreadDecisionPicker";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS, FORM_SELECT_CLASS } from "../ui/formStyles";
 
+const SCOPE_OPTIONS = ["document", "segment", "corpus"] as const;
+
 interface Props {
   api?: ApiClient;
   thread: Thread;
@@ -93,6 +95,7 @@ export default function CQDecisionEditor({ api, thread, items, busy, onSave }: P
   const selected = selectedQuestions(collections, choices);
   const inputIds = allInputIds(collections, choices);
   const sourceDate = (choice: CQSourceChoice) => {
+    if (!choice.createdAt) return "";
     const date = new Date(choice.createdAt);
     return Number.isNaN(date.getTime()) ? "" : ` · ${date.toLocaleDateString(i18n.language)}`;
   };
@@ -252,8 +255,11 @@ export default function CQDecisionEditor({ api, thread, items, busy, onSave }: P
           <label className={FORM_LABEL_CLASS} htmlFor={`threads-cq-scope-${index}`}>
           {t("threads.cqScope")}</label>
           <select id={`threads-cq-scope-${index}`} className={FORM_SELECT_CLASS} value={result.scope ?? "document"}
-            disabled={busy} onChange={event => updateResult(index, { scope: event.target.value })}>
-            {(["document", "segment", "corpus"] as const).map(scope =>
+            disabled={busy} onChange={event => {
+              const scope = SCOPE_OPTIONS.find(option => option === event.target.value);
+              if (scope) updateResult(index, { scope });
+            }}>
+            {SCOPE_OPTIONS.map(scope =>
               <option key={scope} value={scope}>{t(`threads.cqScopeOption.${scope}`)}</option>)}
           </select></>}
       </div>)}

@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from src.datamodel_workflow.generation.context import WorkflowContextChoice
-from src.datamodel_workflow.generation.modelling import (
+from datamodel_workflow.generation.context import WorkflowContextChoice
+from datamodel_workflow.generation.modelling import (
     prepare_modelling, renderable_modelling_stage_messages,
 )
-from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
-from src.datamodel_workflow.validation import run_check
-from src.datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.generation.prompts import bundled_modelling_prompt
+from datamodel_workflow.validation import run_check
+from datamodel_workflow.content_hash import utf8_sha256
 from tests.support.modelling import EX, SOURCE, modelling_base, modelling_inputs, rdf_input
 
 

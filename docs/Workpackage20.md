@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: immutable draft candidate, server-authorized preparation, durable execution
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): immutable draft candidate, server-authorized preparation, durable execution
 and inbox correction/review implemented 2026-09-25. Draft pilots now pin selected
 source membership and show persisted results/reviews. Private saved-model-draft
 PROV-O has bounded proof; extraction/accepted-export provenance mapping, reviewed
@@ -22,7 +23,7 @@ The contract itself has no RG-specific source fields or IRIs. [Workpackage16](Wo
 for second-domain configuration, not as an unrelated gate on RG release work.
 Delivery order: **WP20 candidate → WP21 bounded pilot → WP20 release approval →
 WP21 released batches**. The pilot does not require an already approved release.
-Relevant findings: **R1, R11, R12** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R1, R11, R12** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 - [4.1 Releasing a datamodel for extraction](refactor_plan.md#41-releasing-a-datamodel-for-extraction)
 - [4.2 Provenance as part of the datamodel](refactor_plan.md#42-provenance-as-part-of-the-datamodel)
@@ -144,6 +145,6 @@ D18 strictness and actual provenance module availability block production releas
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

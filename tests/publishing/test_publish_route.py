@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -10,13 +11,17 @@ from fastapi import FastAPI
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 from httpx import ASGITransport, AsyncClient
 
-from src.datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
-from src.datamodel_workflow.generation.modelling_output import encode_modelling_result
-from src.datamodel_workflow.generation.prompts import bundled_modelling_prompt
-from src.datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from src.datamodel_workflow.validation.identity import digest
-from src.datamodel_workflow.routes.thread_publishing import _query_details, create_publishing_router
-from src.datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
+from datamodel_workflow.generation.modelling_output import encode_modelling_result
+from datamodel_workflow.generation.prompts import bundled_modelling_prompt
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+from datamodel_workflow.validation.identity import digest
+from datamodel_workflow.routes.thread_publishing import _query_details, create_publishing_router
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.prepared import make_attempt, prepared_run
+from datamodel_workflow.threads.records import ThreadRecord, stored_item
+from datamodel_workflow.errors import ResourceNotFound
+from tests.support.threads import thread_record
 from tests.support.modelling import (
     SOURCE, artifact_recipe, artifact_response, assessment_recipe, assessment_response,
     cq_only_recipe, cq_response, verification_recipe,
@@ -55,10 +60,15 @@ class Collection:
 
 class Repository:
     def __init__(self, prepared: dict, output: dict) -> None:
+        frozen = prepared_run(prepared)
+        attempt = make_attempt(frozen, ("initial",)).model_copy(update={"attempt_id": "attempt"})
+        now = datetime(2026, 9, 30, tzinfo=UTC)
         self.thread = {"_id": "thread", "project_id": "rg", "owner_id": "alice",
                        "task": "datamodel", "status": "accepted", "branch": "proposal",
                        "revision": 3, "current_draft": {"item_id": "draft", "revision": 1},
-                       "current_attempt_id": "attempt", "work": {"prepared": prepared}}
+                       "current_attempt_id": "attempt", "documents": attempt.documents,
+                       "work": {"prepared": prepared, "not_before": now, "deadline": now,
+                                "deferrals": 0, "ready": False, "token": None}}
         self.items = Collection()
         self.items.rows = {
             "draft": {"thread_id": "thread", "item_id": "draft", "type": "draft",
@@ -66,7 +76,7 @@ class Repository:
                       "body": {"revision": 1, "attempt_id": "attempt", "content": output}},
             "attempt": {"thread_id": "thread", "item_id": "attempt", "type": "attempt",
                         "body.prepared.kind": "datamodel",
-                        "body": {"prepared": prepared}},
+                        "body": {**attempt.model_dump(mode="json"), "prepared": prepared}},
             "review": {"thread_id": "thread", "type": "model_review",
                        "body.draft_item_id": "draft", "body.draft_revision": 1,
                        "body.decision": "reviewed", "body.reviewer_id": "alice",
@@ -74,15 +84,32 @@ class Repository:
                                 "decision": "reviewed", "reviewer_id": "alice",
                                 "input_sha256": prepared["input_sha256"],
                                 "prompt_sha256": prepared["prompt_sha256"]}}}
+        for sequence, (item_id, row) in enumerate(self.items.rows.items(), start=1):
+            row.update({"_id": item_id, "item_id": item_id,
+                        "sequence": sequence, "created_at": now})
         self.threads = SimpleNamespace(database={"publication_preparations": Collection()})
 
     async def recover_item(self, thread_id: str, scope: ThreadScope) -> None:
         return None
 
-    async def get(self, thread_id: str, scope: ThreadScope) -> dict:
+    async def get(self, thread_id: str, scope: ThreadScope) -> ThreadRecord:
         if thread_id != "thread" or scope.owner_id != "alice":
-            raise LookupError("thread absent")
-        return self.thread
+            raise ResourceNotFound("thread absent")
+        return thread_record(**{key: value for key, value in self.thread.items() if key != "_id"},
+                             thread_id=thread_id)
+
+    async def item_for(self, thread: ThreadRecord, item_id: str):
+        row = await self.items.find_one({"thread_id": thread.thread_id, "item_id": item_id})
+        return stored_item(row) if row is not None else None
+
+    async def reviewed_model_item(self, thread: ThreadRecord, *, draft_item_id: str,
+                                  draft_revision: int, reviewer_id: str):
+        row = await self.items.find_one({
+            "thread_id": thread.thread_id, "type": "model_review",
+            "body.draft_item_id": draft_item_id, "body.draft_revision": draft_revision,
+            "body.decision": "reviewed", "body.reviewer_id": reviewer_id,
+        })
+        return stored_item(row) if row is not None else None
 
 
 def publication_app(repository: Repository, git: FakeGit, check_frozen_sources=None) -> FastAPI:

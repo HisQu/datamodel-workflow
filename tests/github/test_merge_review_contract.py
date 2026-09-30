@@ -11,9 +11,9 @@ from ontology_merging.decision_io import load_decisions
 from ontology_merging.model import EntityType
 from ontology_merging.ontology_io import extract_entities
 
-from src.datamodel_workflow.ontology_refs import ttl_sha256
-from src.datamodel_workflow import ontology_merge_review
-from src.datamodel_workflow.ontology_merge_review import (
+from datamodel_workflow.ontology_refs import ttl_sha256
+from datamodel_workflow import ontology_merge_review
+from datamodel_workflow.ontology_merge_review import (
     MergeReviewError,
     TargetOntologyContext,
     build_merge_review,

@@ -9,6 +9,7 @@ from typing import Any, cast
 from pymongo.errors import DuplicateKeyError
 
 from ..ontology_versions import normalize_branch_slug, version_sort_key
+from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
 
 
 class MongoPublicationOperations:
@@ -21,18 +22,23 @@ class MongoPublicationOperations:
 
     async def begin(self, operation_id: str, payload: Mapping[str, str]) -> Mapping[str, str]:
         if not operation_id:
-            raise ValueError("operation_id is required")
+            raise InvalidRequest("operation_id is required")
         await self.ensure_indexes()
+        collided = False
         try:
             now = datetime.now(UTC)
             await self.collection.insert_one({"_id": operation_id, **payload,
                                               "created_at": now,
                                               "commit_time": now.isoformat()})
         except DuplicateKeyError:
-            pass
+            collided = True
         stored = await self.collection.find_one({"_id": operation_id})
-        if stored is None or any(stored.get(key) != value for key, value in payload.items()):
-            raise ValueError("operation ID or version tag belongs to another candidate")
+        if stored is None:
+            if collided:
+                raise InvalidRequest("operation ID or version tag belongs to another candidate")
+            raise IntegrityViolation("new publication operation is absent from its journal")
+        if any(stored.get(key) != value for key, value in payload.items()):
+            raise InvalidRequest("operation ID or version tag belongs to another candidate")
         return cast(Mapping[str, str], stored)
 
     async def record_commit(self, operation_id: str, commit: str) -> None:
@@ -40,27 +46,39 @@ class MongoPublicationOperations:
             {"commit": {"$exists": False}}, {"commit": commit}]},
             {"$set": {"commit": commit}})
         stored = await self.collection.find_one({"_id": operation_id})
-        if stored is None or stored.get("commit") != commit:
-            raise ValueError("publication operation commit changed")
+        if stored is None:
+            raise ResourceNotFound("publication operation was not found")
+        if stored.get("commit") != commit:
+            raise IntegrityViolation("publication operation commit changed")
 
     async def record_tag(self, operation_id: str) -> None:
-        await self.collection.update_one({"_id": operation_id},
-                                         {"$set": {"tag_created": True}})
+        result = await self.collection.update_one({"_id": operation_id},
+                                                  {"$set": {"tag_created": True}})
+        if not result.matched_count:
+            raise ResourceNotFound("publication operation was not found")
 
     async def record_latest(self, operation_id: str) -> None:
         stored = await self.collection.find_one({"_id": operation_id})
-        if stored is None or not stored.get("tag_created"):
-            raise ValueError("version cannot advance before tag exists")
+        if stored is None:
+            raise ResourceNotFound("publication operation was not found")
+        if not stored.get("tag_created"):
+            raise IntegrityViolation("version cannot advance before tag exists")
         if stored.get("latest_updated"):
             return
-        slug = normalize_branch_slug(stored["branch"])
+        if any(not isinstance(stored.get(key), str) or not stored[key] for key in ("branch", "version")):
+            raise IntegrityViolation("publication operation has invalid branch or version")
+        with stored_data_errors():
+            slug = normalize_branch_slug(stored["branch"])
+            version_sort_key(stored["version"])
         version = stored["version"]
         for _ in range(8):
             current = await self.registry.find_one({"branch_slug": slug})
             if current is None:
-                raise ValueError("publication branch registry record is absent")
+                raise ResourceNotFound("publication branch registry record is absent")
             prior = current.get("latest_version")
-            if prior and version_sort_key(str(prior)) >= version_sort_key(version):
+            with stored_data_errors():
+                already_current = bool(prior) and version_sort_key(str(prior)) >= version_sort_key(version)
+            if already_current:
                 break
             result = await self.registry.update_one(
                 {"branch_slug": slug, "latest_version": prior},

@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: profile pairing/status and source-built Claude client exercised; signed installation and guided provider setup remain open. Updated 2026-09-28.
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): profile pairing/status and source-built Claude client exercised; signed installation and guided provider setup remain open. Updated 2026-09-28.
 Owner: Runner release owner and frontend owner.
 Original plan mapping: **distribution/UX portion of WP11**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -10,7 +11,7 @@ Non-technical users can install, pair, sign in, test and recover their personal 
 
 The guided setup follows [ProviderOwnership](workpackage3/ProviderOwnership.md) and the WP18 technical and release gates. Show provider-specific login only for a verified, enabled local provider path; a subscription login is not an API key. The official SDK plus stock Claude Code path has completed bounded local requests, while product deployment terms still need review. Present the observed technical path accurately without calling it one-click setup or release acceptance.
 
-The existing profile can create a one-time pairing code, refresh owner-scoped device and provider status, and revoke a paired device. The shared model picker shows only online, server-ready local runner/model entries. A locally paired client is online/ready, and the shared catalogue returned five SDK-advertised Claude entries with `local` connection mode. A neutral website-to-Claude request succeeded with reported usage. One fictional saved-draft extraction reached Claude, but its fenced JSON failed live decoding; an offline replay passed after the decoder fix. No complete DMW modelling workflow or successful reviewed live pilot is established. **Install** and **Sign in** remain guidance: there is no signed installer, provider authentication action or one-click setup. A source checkout can be run using [DMW Connect's build commands](../connect/README.md). This bounded UI does not meet W19-AC1 or W19-AC3. See [local acceptance](RefactorLocalAcceptance.md#local-runner-and-personal-connection-check).
+The existing profile can create a one-time pairing code, refresh owner-scoped device and provider status, and revoke a paired device. The shared model picker shows only online, server-ready local runner/model entries. A locally paired client is online/ready, and the shared catalogue returned five SDK-advertised Claude entries with `local` connection mode. A neutral website-to-Claude request succeeded with reported usage. One fictional saved-draft extraction reached Claude, but its fenced JSON failed live decoding; an offline replay passed after the decoder fix. No complete DMW modelling workflow or successful reviewed live pilot is established. **Install** and **Sign in** remain guidance: there is no signed installer, provider authentication action or one-click setup. A source checkout can be run using [DMW Connect's build commands](../connect/README.md). This bounded UI does not meet W19-AC1 or W19-AC3. See [local acceptance](archive/RefactorLocalAcceptance-2026-09-30.md#local-runner-and-personal-connection-check).
 
 The target is a short guided flow, not a promise that every OS and provider can
 be installed silently. The profile presents four distinct actions: **Install
@@ -22,7 +23,7 @@ signing in to a CLI and entering an API key are separate operations.
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage18](Workpackage18.md).
-Relevant findings: **R13, R14** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R13, R14** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 - [10.2 Personal runner (DMW Connect)](refactor_plan.md#102-personal-runner-dmw-connect)
 - [10.4 Usage on the profile page](refactor_plan.md#104-usage-on-the-profile-page)
@@ -86,6 +87,6 @@ See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for 
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

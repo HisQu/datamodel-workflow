@@ -15,6 +15,8 @@ const content: ExtractionDraft = { kind: "extraction", schema_version: 1, status
 test("the compact action sends the chosen saved evidence and reason, and invalidates an unmounted request", () => {
   const onDiscussModel = jest.fn(async (_index: number, _reason: string, _current: () => boolean) => {});
   const view = render(<ExtractionDraftReview content={content} reviewed={false} busy={false} onDiscussModel={onDiscussModel} />);
+  // Native <details> state is the contract: this verifies its disclosure starts collapsed.
+  // eslint-disable-next-line testing-library/no-node-access -- Native <details>.open is the disclosure state under test.
   expect(screen.getByText("threads.discussModel").closest("details")?.open).toBe(false);
   fireEvent.click(screen.getByText("threads.discussModel"));
   fireEvent.change(screen.getByLabelText("threads.discussModelEvidence"), { target: { value: "1" } });

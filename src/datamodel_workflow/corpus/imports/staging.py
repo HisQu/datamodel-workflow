@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ...errors import IntegrityViolation
+
 from typing import Any, cast
 
 from pymongo import UpdateOne
@@ -58,7 +60,7 @@ class GenerationStager:
             or row["revision"] != by_id[row["document_id"]]["revision"]
             for row in stored
         ):
-            raise ValueError("generation page replay differs from staged references")
+            raise IntegrityViolation("generation page replay differs from staged references")
 
     async def carry_unseen(
         self, scope: CorpusScope, source_key: str, generation_id: str,

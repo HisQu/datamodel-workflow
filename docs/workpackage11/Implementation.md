@@ -170,6 +170,6 @@ activation and two bounded KISSKI attempts are recorded in [RealCoreReview](Real
 they do not establish historical quality or replace the held-out evaluation.
 
 Run the repository suites and strict checks as described in
-[ImplementationReview](../ImplementationReview.md#shared-completion-gate).
+[ImplementationReview](../archive/ImplementationReview-2026-09-22.md#shared-completion-gate).
 The current test evidence and browser review are recorded in
 [ParallelImplementation](../ParallelImplementation.md#current-slice-verification).

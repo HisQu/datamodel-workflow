@@ -10,28 +10,31 @@ from gta.completion import (
     CompletionResponse, CompletionService, Message, MockAdapter, ToolCall, Usage,
 )
 
-from src.datamodel_workflow.content_hash import json_sha256
-from src.datamodel_workflow.generation.context import (
+from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.generation.context import (
     AnnotationIssue, CompletionSelection, GenerationTurn, ValidationReport,
 )
-from src.datamodel_workflow.generation.execution import (
+from datamodel_workflow.generation.limits import RunLimits
+from datamodel_workflow.generation.execution import (
     RunBudget, ToolRuntime, reserved_request_tokens, run_stage,
 )
-from src.datamodel_workflow.generation.modelling import prepare_modelling
-from src.datamodel_workflow.generation.modelling_checkpoint import (
+from datamodel_workflow.generation.modelling import prepare_modelling
+from datamodel_workflow.generation.modelling_checkpoint import (
     ModellingCheckpoint, _stage_reservations, make_checkpoint, restore_checkpoint_prefix,
 )
-from src.datamodel_workflow.generation.modelling_output import durable_stage, restore_durable_stage
-from src.datamodel_workflow.generation.modelling_render import (
+from datamodel_workflow.generation.modelling_output import durable_stage, restore_durable_stage
+from datamodel_workflow.generation.modelling_render import (
     _initial_artifacts, _values, render_modelling_stage_messages,
 )
-from src.datamodel_workflow.generation.modelling_results import ModellingStageResult
-from src.datamodel_workflow.generation.pipelines import resolve_installed_pipeline
-from src.datamodel_workflow.generation.prompts import (
+from datamodel_workflow.generation.modelling_results import ModellingStageResult
+from datamodel_workflow.generation.pipelines import resolve_installed_pipeline
+from datamodel_workflow.generation.prompts import (
     PromptMessage, PromptSet, PromptStage, bundled_cq_prompt, bundled_modelling_prompt,
     parse_prompt_set,
 )
-from src.datamodel_workflow.generation.stages.modelling import CQProposal
+from datamodel_workflow.generation.stages.modelling import CQProposal
+from tests.support.prompts import FINISH_MESSAGES
 from tests.support.knowledge import EX, request_tool_context
 from tests.support.modelling import SOURCE, cq_response, modelling_inputs
 
@@ -58,10 +61,7 @@ def _single_cq() -> tuple:
         ),),
         transcript=(*messages, response), usage_by_call=(usage,),
     )
-    budget = RunBudget(
-        prepared.inputs.max_total_provider_calls,
-        prepared.inputs.max_total_estimated_tokens,
-    )
+    budget = RunBudget(prepared.inputs.run_limits)
     assert budget.reserve(reserved_request_tokens(
         messages, (), prepared.inputs.max_output_tokens,
     ))
@@ -95,7 +95,7 @@ def test_checkpoint_roundtrip_identity_and_budget_guard() -> None:
     with pytest.raises(ValueError, match="already active"):
         state.run_budget.restore_usage(0, 0)
     with pytest.raises(ValueError, match="frozen run limits"):
-        RunBudget(1, 100).restore_usage(2, 20)
+        RunBudget(RunLimits(max_total_provider_calls=1, max_total_estimated_tokens=100)).restore_usage(2, 20)
 
 
 def test_oversized_checkpoint_is_rejected_before_stage_restore() -> None:
@@ -118,7 +118,7 @@ def test_same_prompt_bytes_from_different_git_revision_cannot_resume() -> None:
     changed = prepared.model_copy(update={"prompt_source": different_source})
     assert changed.prompt_yaml == prepared.prompt_yaml
     assert changed.prompt_sha256 == prepared.prompt_sha256
-    with pytest.raises(ValueError, match="frozen attempt"):
+    with pytest.raises(IntegrityViolation):
         restore_checkpoint_prefix(
             changed, prompt_set, stages, run_id="attempt-1", leaves=(leaf,),
         )
@@ -143,15 +143,17 @@ def test_resigned_checkpoint_mutations_fail_before_resume(
         )
 
 
-def test_review_flag_is_v2_only_and_false_keeps_legacy_serialization() -> None:
-    legacy = parse_prompt_set(bundled_modelling_prompt())
+def test_review_flag_defaults_omit_it_and_v1_authoring_is_rejected() -> None:
+    recipe = parse_prompt_set(bundled_modelling_prompt())
     assert all("review_after" not in stage.model_dump(mode="json")
-               for stage in legacy.stages)
-    with pytest.raises(ValueError, match="schema version 2"):
-        PromptSet.model_validate(legacy.model_copy(update={
-            "stages": (legacy.stages[0].model_copy(update={"review_after": True}),
-                       *legacy.stages[1:]),
-        }).model_dump(mode="json"))
+               for stage in recipe.stages)
+    gated = recipe.model_copy(update={
+        "stages": (recipe.stages[0].model_copy(update={"review_after": True}),
+                   *recipe.stages[1:]),
+    }).model_dump(mode="json")
+    assert PromptSet.model_validate(gated).stages[0].review_after
+    with pytest.raises(ValueError, match="schema_version"):
+        PromptSet.model_validate({**gated, "schema_version": 1})
 
 
 @dataclass(frozen=True)
@@ -162,6 +164,13 @@ class _Call:
     max_output_tokens: int = 32
     request_token_budget: int = 100_000
     temperature: float | None = None
+
+    @property
+    def run_limits(self) -> RunLimits:
+        return RunLimits(
+            feedback_limit=self.feedback_limit, max_output_tokens=self.max_output_tokens,
+            request_token_budget=self.request_token_budget,
+        )
 
 
 async def _evaluate(raw: str) -> tuple[str, ValidationReport]:
@@ -184,11 +193,11 @@ async def test_tool_and_feedback_reservations_match_live_budget(tool_mode: str) 
         message=Message(role="assistant", content=body, tool_calls=calls),
         usage=Usage(input_tokens=7, output_tokens=4),
     ) for body, calls in ((None, (tool_call,)), ("invalid", ()), ("final", ()))]
-    budget = RunBudget(10, 100_000)
+    budget = RunBudget(RunLimits(max_total_provider_calls=10, max_total_estimated_tokens=100_000))
     execution = await run_stage(
         _Call(), evaluate=_evaluate,
         feedback=lambda _issues: "Correct the draft",
-        service=CompletionService(MockAdapter(responses)),
+        finish=FINISH_MESSAGES, service=CompletionService(MockAdapter(responses)),
         tools=ToolRuntime(context, tool_mode=tool_mode), run_budget=budget,
     )
     stage = PromptStage(

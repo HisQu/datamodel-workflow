@@ -1,4 +1,5 @@
 import React from "react";
+import "@testing-library/jest-dom";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import ThreadConversation from "./ThreadConversation";
 import { DatamodelDraft, Thread, ThreadItem } from "../../threads/types";
@@ -46,16 +47,24 @@ test("async history replay restores the saved position when the user was reading
   updateThreadWorkspace("owner", "main", "thread-a", { scrollTop: 120, nearBottom: false });
   const props = { thread, ownerId: "owner", busy: false, onAddMessage: jest.fn(async () => true) };
   const view = render(<ThreadConversation {...props} items={[]} />);
+  // scrollTop is the browser's native scroll position; the timeline has no semantic scroll role.
+  // Locate the native scroll container because scrollTop has no semantic query.
+  // eslint-disable-next-line testing-library/no-node-access -- Resolve the browser-native scroller whose position is under test.
   const timeline = screen.getByRole("region", { name: "threads.conversation" }).querySelector(".threads-timeline") as HTMLDivElement;
   expect(timeline.scrollTop).toBe(0);
   view.rerender(<ThreadConversation {...props} items={items} />);
+  // Assert the browser-native scroll position restored by history replay.
   expect(timeline.scrollTop).toBe(120);
 });
 
 test("a conversation at the bottom follows a newly replayed message", () => {
   const props = { thread, ownerId: "owner", busy: false, onAddMessage: jest.fn(async () => true) };
   const view = render(<ThreadConversation {...props} items={items} />);
+  // scrollTop is the browser's native scroll position; the timeline has no semantic scroll role.
+  // Locate the native scroll container because scrollTop has no semantic query.
+  // eslint-disable-next-line testing-library/no-node-access -- Resolve the browser-native scroller whose position is under test.
   const timeline = screen.getByRole("region", { name: "threads.conversation" }).querySelector(".threads-timeline") as HTMLDivElement;
+  // Assert the browser-native scroll position at the bottom.
   expect(timeline.scrollTop).toBe(500);
   view.rerender(<ThreadConversation {...props} items={[...items, {
     item_id: "later", sequence: 2, type: "user_message", created_at: "2026-09-24T11:00:00Z", body: { text: "Later message" },
@@ -66,12 +75,17 @@ test("a conversation at the bottom follows a newly replayed message", () => {
 test("new activity does not pull a reader away from older messages", () => {
   const props = { thread, ownerId: "owner", busy: false, onAddMessage: jest.fn(async () => true) };
   const view = render(<ThreadConversation {...props} items={items} />);
+  // scrollTop is the browser's native scroll position; the timeline has no semantic scroll role.
+  // Locate the native scroll container because scrollTop has no semantic query.
+  // eslint-disable-next-line testing-library/no-node-access -- Resolve the browser-native scroller whose position is under test.
   const timeline = screen.getByRole("region", { name: "threads.conversation" }).querySelector(".threads-timeline") as HTMLDivElement;
+  // Seed the browser-native scroll position to model a reader above the bottom.
   timeline.scrollTop = 90;
   fireEvent.scroll(timeline);
   view.rerender(<ThreadConversation {...props} items={[...items, {
     item_id: "later", sequence: 2, type: "user_message", created_at: "2026-09-24T11:00:00Z", body: { text: "Later message" },
   }]} />);
+  // Assert new activity preserves the browser-native scroll position.
   expect(timeline.scrollTop).toBe(90);
 });
 
@@ -94,9 +108,9 @@ test("assistant summaries are replayed from persisted draft items after remount"
       assistant_messages: [{ stage_id: "plan", text: "The source makes two claims.", text_origin: "proposal_summary" }],
       report: { valid: true, issues: [] } } } }];
   const props = { thread, items: persisted, ownerId: "owner", busy: false, onAddMessage: jest.fn(async () => true) };
-  const first = render(<ThreadConversation {...props} />);
+  const view = render(<ThreadConversation {...props} />);
   expect(screen.getByText("The source makes two claims.")).toBeTruthy();
-  first.unmount();
+  view.unmount();
   render(<ThreadConversation {...props} />);
   expect(screen.getByText("The source makes two claims.")).toBeTruthy();
 });
@@ -147,8 +161,7 @@ test("an attempt replays the exact selected annotation source without a new sour
     onAddMessage={jest.fn(async () => true)} />);
   expect(screen.getByText("threads.selectedAnnotations")).toBeTruthy();
   expect(screen.getByText(/RG-1 · r2/)).toBeTruthy();
-  expect(screen.getByText(/threads.selectedAnnotationContent/).closest("details")?.textContent)
-    .toContain("a".repeat(64));
+  expect(screen.getByText("a".repeat(64))).toBeTruthy();
 });
 
 test("saved draft history replays search receipts without loading current records", () => {
@@ -195,4 +208,17 @@ test("an older attempt exposes its frozen CQ decision and exact questions", () =
   expect(screen.getByText(/decision-1/)).toBeTruthy();
   expect(screen.getByText(/Who petitioned/)).toBeTruthy();
   expect(screen.getByText(/Identity remains open/)).toBeTruthy();
+});
+
+
+test("historical messages with unknown timestamps show their content without invented dates", () => {
+  render(<ThreadConversation thread={thread} items={[
+    { ...items[0], created_at: undefined },
+    { ...items[0], item_id: "second", sequence: 2, created_at: null,
+      body: { text: "Historical follow-up" } },
+  ]} ownerId="owner" busy={false} onAddMessage={jest.fn(async () => true)} />);
+  const messages = screen.getAllByRole("listitem");
+  expect(messages[0]).toHaveTextContent("threads.youOriginal request");
+  expect(messages[1]).toHaveTextContent("threads.youHistorical follow-up");
+  expect(screen.queryByText(/1970|Invalid Date/)).not.toBeInTheDocument();
 });

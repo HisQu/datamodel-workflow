@@ -5,7 +5,7 @@ import hashlib
 import pytest
 from pydantic import ValidationError
 
-from src.datamodel_workflow.text_references import (
+from datamodel_workflow.text_references import (
     DocumentRef,
     SegmentRef,
     convert_text_span,

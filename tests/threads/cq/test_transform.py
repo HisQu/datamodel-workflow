@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+
 import pytest
 from pydantic import ValidationError
 
-from src.datamodel_workflow.threads.cq.contracts import (
+from datamodel_workflow.threads.cq.contracts import (
     CQDecisionRequest,
     decision_sources,
 )
-from src.datamodel_workflow.threads.cq.transform import transform_questions
+from datamodel_workflow.threads.cq.transform import transform_questions
 from tests.support.modelling import cq_question
 
 
@@ -122,7 +124,7 @@ def test_multi_source_merge_uses_base_order_and_distinguishes_equal_question_ids
 
 @pytest.mark.parametrize("result_id", ["a", "b", "d"])
 def test_merge_result_id_is_fresh_against_all_input_questions(result_id: str) -> None:
-    with pytest.raises(ValueError, match="fresh distinct"):
+    with pytest.raises(InvalidRequest):
         transform_questions(
             [collection("a", "b"), collection("c", "d")],
             request(
@@ -135,7 +137,7 @@ def test_merge_result_id_is_fresh_against_all_input_questions(result_id: str) ->
 
 def test_transform_rejects_invalid_action_results_and_source_selection() -> None:
     source = collection("a", "b", "c")
-    with pytest.raises(ValueError, match="exact question"):
+    with pytest.raises(InvalidRequest):
         transform_questions(
             [source],
             request(
@@ -144,7 +146,7 @@ def test_transform_rejects_invalid_action_results_and_source_selection() -> None
                 [cq_question("b", "Changed?")],
             ),
         )
-    with pytest.raises(ValueError, match="distinct"):
+    with pytest.raises(InvalidRequest):
         transform_questions(
             [source],
             request(
@@ -153,7 +155,7 @@ def test_transform_rejects_invalid_action_results_and_source_selection() -> None
                 [cq_question("part", "B1?"), cq_question("part", "B2?")],
             ),
         )
-    with pytest.raises(ValueError, match="exact source"):
+    with pytest.raises(InvalidRequest):
         transform_questions(
             [source],
             request(
@@ -195,23 +197,20 @@ def test_author_requires_single_intent_with_no_selected_question() -> None:
         )
 
 
-def test_legacy_request_normalizes_to_one_canonical_selection() -> None:
-    body = {
-        "operation_id": "old",
-        "source": {"kind": "decision", "item_id": "prior"},
-        "source_question_ids": ["q1"],
-        "action": "keep",
-        "results": [cq_question("q1", "Original?")],
-        "reason": "Keep it.",
+def test_authoring_rejects_singular_source_contract() -> None:
+    with pytest.raises(ValidationError) as failure:
+        CQDecisionRequest.model_validate({
+            "operation_id": "old",
+            "source": {"kind": "decision", "item_id": "prior"},
+            "source_question_ids": ["q1"],
+            "action": "keep", "results": [cq_question("q1", "Original?")],
+            "reason": "Keep it.",
+        })
+    assert {(error["loc"], error["type"]) for error in failure.value.errors()} == {
+        (("source_selections",), "missing"),
+        (("source",), "extra_forbidden"),
+        (("source_question_ids",), "extra_forbidden"),
     }
-    parsed = CQDecisionRequest.model_validate(body)
-    assert parsed.source_selections[0].source_question_ids == ("q1",)
-    assert len(parsed.source_selections) == 1
-    assert "source" not in parsed.model_dump(mode="json")
-    with pytest.raises(ValidationError, match="either source_selections"):
-        CQDecisionRequest.model_validate(
-            {**body, "source_selections": [selection("prior", "q1")]}
-        )
 
 
 def test_request_rejects_duplicate_sources_and_only_merge_can_combine() -> None:
@@ -255,7 +254,7 @@ def test_saved_source_snapshots_accept_exactly_one_shape() -> None:
     }
     assert len(decision_sources(old)) == 1
     assert len(decision_sources(new)) == 2
-    with pytest.raises(ValueError, match="one source snapshot shape"):
+    with pytest.raises(IntegrityViolation):
         decision_sources({**old, **new})
-    with pytest.raises(ValueError, match="one source snapshot shape"):
+    with pytest.raises(IntegrityViolation):
         decision_sources({})

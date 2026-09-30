@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import SearchReceiptList from "./SearchReceiptList";
 import { searchReceipts } from "../../threads/search";
 
@@ -46,7 +46,7 @@ test("paired search reply shows ordered exact revisions, incomplete reason, and 
   fireEvent.click(within(rows[0]).getByRole("button", { name: "threads.searchReceiptOpenCurrent" }));
   expect(onOpenDocument).toHaveBeenCalledWith("Alice");
   fireEvent.click(screen.getByText("threads.searchReceiptExact"));
-  await waitFor(() => expect(screen.getByText(/Frozen Alice text/)).toBeTruthy());
+  expect(await screen.findByText(/Frozen Alice text/)).toBeTruthy();
   expect(screen.getByText(/revision-alice-12345678/)).toBeTruthy();
 });
 

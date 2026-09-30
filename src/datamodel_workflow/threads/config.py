@@ -9,6 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SourceRequest
 from ..extraction.config import ExtractionConfig
+from ..generation.limits import (
+    DEFAULT_MAX_OUTPUT_TOKENS, DEFAULT_RUN_LIMITS, ModellingEstimatedTokens, PositiveTokenCount,
+    TotalProviderCalls, WorkflowFeedbackLimit,
+)
 from ..knowledge.config import KnowledgeConfig
 from ..projects.context import SourcePath, StableId
 from .models import FrozenModel
@@ -39,8 +43,8 @@ class ModellingConfig(BaseModel):
     )
     # Current accepted projection contains reviewed annotations, not approved model bundles.
     example_task: Literal["annotation"] | None = None
-    max_total_provider_calls: int = Field(default=16, ge=1, le=128)
-    max_total_estimated_tokens: int = Field(default=120000, ge=1, le=2000000)
+    max_total_provider_calls: TotalProviderCalls = DEFAULT_RUN_LIMITS.max_total_provider_calls
+    max_total_estimated_tokens: ModellingEstimatedTokens = DEFAULT_RUN_LIMITS.max_total_estimated_tokens
 
 
 class WorkflowConfig(BaseModel):
@@ -51,10 +55,10 @@ class WorkflowConfig(BaseModel):
     worker: WorkerPolicy = Field(default_factory=WorkerPolicy)
     max_batch_documents: int = Field(default=20, ge=1, le=200)
     max_source_characters: int = Field(default=100000, ge=1, le=1000000)
-    max_output_tokens: int = Field(default=4096, ge=1, le=32000)
-    feedback_limit: int = Field(default=1, ge=0, le=3)
+    max_output_tokens: PositiveTokenCount = Field(default=DEFAULT_MAX_OUTPUT_TOKENS, le=32000)
+    feedback_limit: WorkflowFeedbackLimit = DEFAULT_RUN_LIMITS.feedback_limit
     context_token_budget: int = Field(default=12000, ge=256, le=128000)
-    request_token_budget: int = Field(default=32768, ge=1024, le=262144)
+    request_token_budget: PositiveTokenCount = Field(default=32768, ge=1024, le=262144)
     index_path: str | None = None
     index_revision: str | None = None
     knowledge: KnowledgeConfig | None = None

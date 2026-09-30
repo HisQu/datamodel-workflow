@@ -28,7 +28,7 @@ services:
     <<: *backend
     profiles: ["reviewed-workflow"]
     container_name: dmw-annotation-worker
-    command: ["python", "-m", "src.datamodel_workflow.worker", "--lock-file", "/app/.local/workflow-worker.lock"]
+    command: ["python", "-m", "datamodel_workflow.worker", "--lock-file", "/app/.local/workflow-worker.lock"]
     ports: []
     volumes:
       - worker-state:/app/.local

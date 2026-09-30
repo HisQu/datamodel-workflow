@@ -1,7 +1,9 @@
+import type { components } from "../threads/api.generated";
+
 export interface ModelCatalogEntry {
   input_name: string;
   display_name: string;
-  provider: string;
+  provider: ModelSelection["provider"];
   provider_model_id: string;
   connection_id: string;
   connection_mode?: "api" | "local";
@@ -19,12 +21,7 @@ export function modelOptionKey(model: ModelCatalogEntry): string {
     model.provider, model.provider_model_id]);
 }
 
-export interface ModelSelection {
-  provider: string;
-  model: string;
-  connection_id: string;
-  connection_mode?: "api" | "local";
-}
+export type ModelSelection = components["schemas"]["CompletionSelection"];
 
 export interface ModelCatalogResponse {
   success: boolean;

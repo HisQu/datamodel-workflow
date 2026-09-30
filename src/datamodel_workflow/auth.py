@@ -4,12 +4,14 @@ import hashlib
 import secrets
 import logging
 from datetime import timedelta
-from typing import Any, Optional
+from typing import Any, Literal, Optional, cast
+from pymongo.asynchronous.collection import AsyncCollection
+from pymongo.errors import DuplicateKeyError, OperationFailure
 
 from fastapi import APIRouter, HTTPException, Depends, Header, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 from bson import ObjectId
-from jose import jwt, JWTError
+from jose import jwt, JWTError  # type: ignore[import-untyped]  # python-jose ships no stubs.
 from argon2 import PasswordHasher
 from fastapi.responses import JSONResponse
 
@@ -19,6 +21,7 @@ import resend
 from MongoDBAPI.database_connector import get_collection
 from .i18n import resolve_locale, t as _t
 from .profile_portrait import portrait_data_url
+from .routes.error_contracts import domain_errors, server_failure
 
 try:
     from pymongo.errors import (
@@ -29,7 +32,7 @@ try:
         InvalidOperation,
     )
 
-    TRANSIENT_AUTH_MONGO_ERRORS = (
+    TRANSIENT_AUTH_MONGO_ERRORS: tuple[type[Exception], ...] = (
         AutoReconnect,
         ConnectionFailure,
         NetworkTimeout,
@@ -71,26 +74,25 @@ if RESEND_API_KEY:
     resend.api_key = RESEND_API_KEY
 
 
-def _now_utc():
-    return datetime.datetime.utcnow().replace(tzinfo=None)
+def _now_utc() -> datetime.datetime:
+    return datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
 
 
-async def _drop_index_if_exists(coll, index_name: str):
+async def _drop_index_if_exists(coll: AsyncCollection[dict[str, Any]], index_name: str) -> None:
     try:
         await coll.drop_index(index_name)
-    except Exception as exc:
-        message = str(exc).lower()
-        if "indexnotfound" in message or "index not found" in message:
+    except OperationFailure as exc:
+        if exc.code == 27:
             return
         raise
 
 
-async def _ensure_expires_ttl_index(coll, collection_name: str):
+async def _ensure_expires_ttl_index(coll: AsyncCollection[dict[str, Any]], collection_name: str) -> None:
     index_name = "expires_at_1"
     try:
         index_info = await coll.index_information()
     except Exception as exc:
-        logger.warning("Could not inspect indexes on %s: %s", collection_name, exc)
+        logger.warning("Could not inspect indexes on %s: %s", collection_name, type(exc).__name__)
         return
 
     # Existing TTL index with expected shape.
@@ -114,7 +116,7 @@ async def _ensure_expires_ttl_index(coll, collection_name: str):
                     "Could not drop legacy non-TTL index '%s' on %s: %s",
                     existing_name,
                     collection_name,
-                    exc,
+                    type(exc).__name__,
                 )
                 return
 
@@ -132,12 +134,12 @@ async def _ensure_expires_ttl_index(coll, collection_name: str):
         logger.warning(
             "Could not ensure TTL index on %s.expires_at: %s",
             collection_name,
-            exc,
+            type(exc).__name__,
         )
 
 
 #  Index Setup (idempotent)
-async def ensure_auth_indexes():
+async def ensure_auth_indexes() -> None:
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     await users.create_index("email_lc", unique=True)
     await users.create_index("username_lc", unique=True)
@@ -169,24 +171,21 @@ def make_access_token(user_id: str) -> str:
         "exp": now + ACCESS_TTL_SECONDS,
         "iss": ISSUER,
     }
-    return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALG)
+    encoded: str = jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALG)
+    return encoded
 
 
-def verify_access_token(token: str, *, locale: str = "en") -> dict:
+def verify_access_token(token: str, *, locale: str = "en") -> dict[str, Any]:
     try:
-        decoded = jwt.decode(
+        decoded: dict[str, Any] = jwt.decode(
             token,
             JWT_SECRET,
             algorithms=[JWT_ALG],
             options={"require_exp": True},
             issuer=ISSUER,
         )
-        # print(f"DEBUG: Token decoded successfully: {decoded}")
         return decoded
     except JWTError:
-        # print(f"DEBUG: JWT decode error: {e}")
-        # print(f"DEBUG: Secret: {JWT_SECRET[:10]}...")
-        # print(f"DEBUG: Expected issuer: {ISSUER}")
         raise HTTPException(
             status_code=401,
             detail=_t("auth.invalid_or_expired_access_token", locale),
@@ -205,7 +204,7 @@ def make_csrf_token() -> str:
 
 async def store_refresh_token(
     user_id: str, token_hash_hex: str, parent_id: Optional[str] = None
-):
+) -> str:
     coll = await get_collection(DB_NAME, REFRESH_TOKENS_COLLECTION)
     doc = {
         "user_id": user_id,
@@ -219,32 +218,35 @@ async def store_refresh_token(
     return str(res.inserted_id)
 
 
-async def revoke_refresh_token(token_hash_hex: str):
+async def revoke_refresh_token(token_hash_hex: str) -> None:
     coll = await get_collection(DB_NAME, REFRESH_TOKENS_COLLECTION)
     await coll.update_one(
         {"token_hash": token_hash_hex}, {"$set": {"revoked_at": _now_utc()}}
     )
 
 
-async def find_refresh(token_hash_hex: str):
+async def find_refresh(token_hash_hex: str) -> dict[str, Any] | None:
     coll = await get_collection(DB_NAME, REFRESH_TOKENS_COLLECTION)
-    return await coll.find_one({"token_hash": token_hash_hex})
+    result: dict[str, Any] | None = await coll.find_one({"token_hash": token_hash_hex})
+    return result
 
 
-async def revoke_chain_for_user(user_id: str):
+async def revoke_chain_for_user(user_id: str) -> None:
     coll = await get_collection(DB_NAME, REFRESH_TOKENS_COLLECTION)
     await coll.update_many(
         {"user_id": user_id, "revoked_at": None}, {"$set": {"revoked_at": _now_utc()}}
     )
 
 
-def set_refresh_cookies(response: Response, refresh_token: str, csrf_token: str):
+def set_refresh_cookies(response: Response, refresh_token: str, csrf_token: str) -> None:
+    # Starlette retains validation of the environment-provided cookie policy.
+    same_site = cast(Literal["lax", "strict", "none"], COOKIE_SAMESITE)
     response.set_cookie(
         key="refresh_token",
         value=refresh_token,
         httponly=True,
         secure=COOKIE_SECURE,
-        samesite=COOKIE_SAMESITE,
+        samesite=same_site,
         domain=COOKIE_DOMAIN,
         path="/",
         max_age=REFRESH_TTL_SECONDS,
@@ -254,14 +256,14 @@ def set_refresh_cookies(response: Response, refresh_token: str, csrf_token: str)
         value=csrf_token,
         httponly=False,
         secure=COOKIE_SECURE,
-        samesite=COOKIE_SAMESITE,
+        samesite=same_site,
         domain=COOKIE_DOMAIN,
         path="/",
         max_age=REFRESH_TTL_SECONDS,
     )
 
 
-def clear_refresh_cookies(response: Response):
+def clear_refresh_cookies(response: Response) -> None:
     for k in ("refresh_token", "csrf_refresh"):
         response.delete_cookie(key=k, domain=COOKIE_DOMAIN, path="/")
 
@@ -355,7 +357,7 @@ class PasswordResetConfirmIn(BaseModel):
 #  Dependency
 async def get_current_user(
     request: Request, Authorization: Optional[str] = Header(default=None)
-):
+) -> dict[str, Any]:
     locale = resolve_locale(request.headers.get("accept-language"))
     if not Authorization or not Authorization.lower().startswith("bearer "):
         raise HTTPException(
@@ -372,36 +374,33 @@ async def get_current_user(
     if users is None:
         raise HTTPException(status_code=503, detail=_t("auth.db_unavailable", locale))
 
-    user = None
+    user: dict[str, Any] | None = None
     for attempt in range(1, 3):
         try:
             user = await users.find_one({"_id": ObjectId(user_id)}, {"portrait_data": 0})
             break
         except TRANSIENT_AUTH_MONGO_ERRORS as exc:
             if attempt >= 2:
-                logger.error("Auth DB lookup failed after retry: %s", exc)
+                logger.error("Auth DB lookup failed after retry: %s", type(exc).__name__)
                 raise HTTPException(
                     status_code=503,
                     detail=_t("auth.db_temporarily_unavailable", locale),
-                )
-            logger.warning("Transient auth DB failure, retrying once: %s", exc)
+                ) from None
+            logger.warning("Transient auth DB failure, retrying once: %s", type(exc).__name__)
             users = await get_collection(DB_NAME, USERS_COLLECTION)
             if users is None:
                 raise HTTPException(
                     status_code=503, detail=_t("auth.db_unavailable", locale)
                 )
         except Exception as exc:
-            logger.error("Unexpected auth DB failure: %s", exc)
-            raise HTTPException(
-                status_code=500, detail=_t("auth.backend_error", locale)
-            )
+            raise server_failure(exc) from None
 
     if not user:
         raise HTTPException(status_code=401, detail=_t("auth.user_not_found", locale))
     return user
 
 
-async def get_authorized_user(request: Request, user=Depends(get_current_user)):
+async def get_authorized_user(request: Request, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
     """Like get_current_user but also checks permission_level >= 1"""
     locale = resolve_locale(request.headers.get("accept-language"))
     if user.get("permission_level", 0) < 1:
@@ -413,8 +412,8 @@ async def get_authorized_user(request: Request, user=Depends(get_current_user)):
 
 async def get_authorized_root_user(
     request: Request,
-    user=Depends(get_current_user),
-):
+    user: dict[str, Any] = Depends(get_current_user),
+) -> dict[str, Any]:
     """Like get_current_user but checks permission_level >= 2 for root-specific actions."""
     locale = resolve_locale(request.headers.get("accept-language"))
     if int(user.get("permission_level") or 0) < 2:
@@ -428,7 +427,7 @@ async def get_authorized_root_user(
 #  Routes
 
 
-async def _send_verification_email(to_email: str, token: str, *, locale: str):
+async def _send_verification_email(to_email: str, token: str, *, locale: str) -> None:
     link = f"{FRONTEND_ORIGIN}/verify?token={token}"
     html = f"""
     <p>{_t("auth.verify_email.greeting", locale)}</p>
@@ -452,7 +451,7 @@ async def _send_verification_email(to_email: str, token: str, *, locale: str):
     )
 
 
-async def _send_password_reset_email(to_email: str, token: str, *, locale: str):
+async def _send_password_reset_email(to_email: str, token: str, *, locale: str) -> None:
     link = f"{FRONTEND_ORIGIN}/reset?token={token}"
     if not SEND_EMAILS:
         print(f"[DEV] Password reset link for {to_email}: {link}")
@@ -476,7 +475,7 @@ async def _send_password_reset_email(to_email: str, token: str, *, locale: str):
 
 
 @router.post("/register", response_model=UserOut)
-async def register(payload: RegisterIn, request: Request):
+async def register(payload: RegisterIn, request: Request) -> UserOut:
     locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     doc = {
@@ -489,23 +488,22 @@ async def register(payload: RegisterIn, request: Request):
         "created_at": _now_utc(),
         "updated_at": _now_utc(),
     }
-    try:
-        res = await users.insert_one(doc)
+    with domain_errors():
+        try:
+            res = await users.insert_one(doc)
+        except DuplicateKeyError:
+            raise HTTPException(409, detail=_t("auth.username_or_email_exists", locale)) from None
 
         # send verification email
         user_id = str(res.inserted_id)
         token = await _create_verification_token(user_id)
-        await _send_verification_email(doc["email"], token, locale=locale)
+        await _send_verification_email(payload.email, token, locale=locale)
 
-    except Exception as e:
-        if "duplicate key" in str(e).lower():
-            raise HTTPException(409, detail=_t("auth.username_or_email_exists", locale))
-        raise
     return user_out({**doc, "_id": res.inserted_id})
 
 
 @router.post("/login", response_model=TokenOut)
-async def login(payload: LoginIn, response: Response, request: Request):
+async def login(payload: LoginIn, response: Response, request: Request) -> TokenOut:
     locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     q = {
@@ -535,7 +533,7 @@ async def refresh(
     request: Request,
     response: Response,
     x_csrf_token: Optional[str] = Header(default=None),
-):
+) -> TokenOut | JSONResponse:
     locale = resolve_locale(request.headers.get("accept-language"))
     csrf_cookie = request.cookies.get("csrf_refresh")
     if not csrf_cookie or not x_csrf_token or csrf_cookie != x_csrf_token:
@@ -547,10 +545,12 @@ async def refresh(
 
     refresh_hash = hashlib.sha256(refresh_cookie.encode("utf-8")).hexdigest()
     doc = await find_refresh(refresh_hash)
+    expires_at = doc.get("expires_at") if doc else None
     if (
         not doc
         or doc.get("revoked_at") is not None
-        or doc.get("expires_at") < _now_utc()
+        or not isinstance(expires_at, datetime.datetime)
+        or expires_at < _now_utc()
     ):
         raise HTTPException(401, detail=_t("auth.invalid_refresh", locale))
 
@@ -577,7 +577,7 @@ async def refresh(
 
 
 @router.post("/logout")
-async def logout(request: Request, response: Response):
+async def logout(request: Request, response: Response) -> dict[str, bool]:
     refresh_cookie = request.cookies.get("refresh_token")
     if refresh_cookie:
         rh = hashlib.sha256(refresh_cookie.encode("utf-8")).hexdigest()
@@ -590,14 +590,14 @@ async def logout(request: Request, response: Response):
 
 
 @router.get("/me", response_model=UserOut)
-async def me(current=Depends(get_current_user)):
+async def me(current: dict[str, Any] = Depends(get_current_user)) -> UserOut:
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     portrait = await users.find_one({"_id": current["_id"]}, {"portrait_data": 1})
     return user_out(current, portrait.get("portrait_data") if portrait else None)
 
 
 @router.post("/verify-email/request")
-async def verify_email_request(payload: VerifyEmailRequestIn, request: Request):
+async def verify_email_request(payload: VerifyEmailRequestIn, request: Request) -> dict[str, bool | str]:
     locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     user = await users.find_one({"email_lc": norm(payload.email)})
@@ -616,7 +616,7 @@ async def verify_email_request(payload: VerifyEmailRequestIn, request: Request):
 
 
 @router.post("/verify-email/confirm")
-async def verify_email_confirm(payload: VerifyEmailConfirmIn, request: Request):
+async def verify_email_confirm(payload: VerifyEmailConfirmIn, request: Request) -> dict[str, bool]:
     locale = resolve_locale(request.headers.get("accept-language"))
     coll = await get_collection(DB_NAME, VERIFICATION_TOKENS_COLLECTION)
     tok = await coll.find_one({"token": payload.token, "purpose": "email_verification"})
@@ -637,7 +637,7 @@ async def verify_email_confirm(payload: VerifyEmailConfirmIn, request: Request):
 
 
 @router.post("/password-reset/request")
-async def password_reset_request(payload: PasswordResetRequestIn, request: Request):
+async def password_reset_request(payload: PasswordResetRequestIn, request: Request) -> dict[str, bool | str]:
     locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     user = await users.find_one({"email_lc": norm(payload.email)})
@@ -655,7 +655,7 @@ async def password_reset_request(payload: PasswordResetRequestIn, request: Reque
 @router.post("/password-reset/confirm")
 async def password_reset_confirm(
     payload: PasswordResetConfirmIn, response: Response, request: Request
-):
+) -> dict[str, bool]:
     locale = resolve_locale(request.headers.get("accept-language"))
     coll = await get_collection(DB_NAME, PASSWORD_RESET_TOKENS_COLLECTION)
     token = await coll.find_one({"token": payload.token, "purpose": "password_reset"})
@@ -685,48 +685,3 @@ async def password_reset_confirm(
     clear_refresh_cookies(response)
 
     return {"success": True}
-
-
-# Dummy cookie
-# export JAR=cookiejar.txt
-# rm -f "$JAR"
-
-# Register
-# curl -i -X POST "http://localhost:8000/auth/register" \
-#   -H "Content-Type: application/json" \
-#   -d '{"username":"alice","email":"alice@example.com","password":"testpass123"}'
-
-# Login
-# curl -i -c "$JAR" -X POST "http://localhost:8000/auth/login" \
-#   -H "Content-Type: application/json" \
-#   -d '{"login":"alice","password":"testpass123"}'
-
-# Use proteted endpoint
-# curl -i -b "$JAR" -X GET "http://localhost:8000/api/regest/10300057" \
-#   -H "Authorization: Bearer <token>"
-
-# curl -i -b "$JAR" -X GET "http://localhost:8000/auth/me" \
-#   -H "Authorization: Bearer <token>"
-
-# Refresh
-# CSRF=$(awk '$6=="csrf_refresh" {print $7}' "$JAR")
-# echo "CSRF: $CSRF"
-# NEW_ACCESS=$(curl -s -i -b "$JAR" -c "$JAR" -X POST "http://localhost:8000/auth/refresh" \
-#   -H "x-csrf-token: $CSRF" \
-#   | tail -n1 | jq -r .access_token)
-# echo "NEW_ACCESS: ${NEW_ACCESS:0:40}..."
-
-# Verify Email Request
-# curl -s -X POST "$BASE_URL/auth/verify-email/request" \
-#   -H "Content-Type: application/json" \
-#   -d '{"email":"alice@example.com"}' | tee /tmp/verify_req.json
-
-# VTOK=$(jq -r '.dev_token // empty' /tmp/verify_req.json)
-
-# Confirm (in production, user clicks link in email)
-# curl -i -X POST "$BASE_URL/auth/verify-email/confirm" \
-#   -H "Content-Type: application/json" \
-#   -d "{\"token\":\"$VTOK\"}"
-
-# Logout
-# curl -i -b "$JAR" -c "$JAR" -X POST "http://localhost:8000/auth/logout"

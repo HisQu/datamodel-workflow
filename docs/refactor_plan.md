@@ -1,128 +1,28 @@
-# DMW Refactor Plan (living intent, updated 2026-09-29)
+# DMW Refactor Plan
 
-Status: living product intent; open decisions remain for discussion by ID (`G3`,
-`C4`, `D7`, `WP5`). Current delivery evidence is in the
-[completion ledger](RefactorCompletionPlan.md); the
-[CLI guide](dmw_backend_api_cli_plan.md) documents the implemented commands.
+This document defines product intent, architecture and acceptance contracts.
+The [completion plan](RefactorCompletionPlan.md) is the only current status and
+remaining-work page. Workpackage documents specify the individual contracts;
+dated implementation records are evidence, not competing delivery orders.
 
-**Completion replanning (2026-09-28).** The
-[Refactor completion plan](RefactorCompletionPlan.md) is the single current order
-and remaining-work ledger. It groups existing contracts into seven usable
-deliveries, beginning with the complete software loop in the maintained frontend.
-The existing workpackages remain requirements and evidence; their dated “next”
-notes do not create parallel execution priorities. Full canvas authoring remains
-last. No additional workpackage or replacement engine is introduced.
+Develop in the separate refactor checkout. Patrick owns the continuing frontend
+direction; the authorized inbox prototype supplies a baseline. Existing dialogs
+are references for minimum functionality on the new inline surfaces. Johannes
+represents both operator and historian when reviewing the results.
 
-**Execution clarification (2026-09-22).** The agreed refactor develops in a separate
-worktree while preserving the original checkout. Backend work provides capabilities
-and explicit contracts; Patrick owns the continuing frontend direction, with the
-authorized [WP9a prototype](Workpackage9a.md) as a shared baseline. Inbox-style agentic
-work may intentionally change existing interactions/API shapes, with a documented
-migration for active consumers and unfinished user work. Johannes **and historians**
-define and approve good results. Current screens, payloads and bugs are evidence to
-review, not a permanent compatibility requirement. See [Workpackage1](Workpackage1.md),
-its [execution record](workpackage1/README.md), and the
-[interface dispositions](workpackage1/InterfaceInventory.md). The original draft
-below remains the design reference; these clarifications govern its execution.
+Start from Daniel's six-module Core ontology. Record the exact resolved modules,
+read-only external imports and source revisions for every new run. Development
+continues from that baseline; pre-refactor ontology migration is out of scope.
+Preserve original data separately and preserve all new source and workflow history.
 
-**Baseline and scope confirmation (2026-09-23).** Johannes confirms Daniel's six
-modules on `HisQu/Ontology-Development/core` as the starting contract. The verified
-head is `ebb982a48ba0caa76fc6456d8fcbaba8fe0210d4`, authored by Daniel Motz; development
-continues from that branch. Record an exact revision per new run/release as Core
-evolves. Selecting this baseline is settled; explicit import resolution remains
-technical integration work, not another request to choose an ontology.
-
-Pre-refactor ontology versions and generated-result migration are outside the new
-contract. They do not gate WP4/5 or rollout. Preserve the original checkout and data;
-this is a scope cut, not deletion authorization. Keep exact source history and
-acceptance audit for work created under the new baseline. Compatibility adapters
-exist only for an identified active frontend/CLI consumer and have a retirement
-condition; do not extend them to support obsolete ontology contracts.
-
-Personal threads remain owner-scoped. A person can review their own draft;
-the later CQ collaboration requirement is addressed by deliberately sharing
-selected decision evidence through [WP31](Workpackage31.md), without sharing
-private conversations or inferring team approval. Reviewer assignment queues,
-simultaneous editing and voting are not prerequisites. Revision checks, access
-control, interrupted-save recovery and D4's opt-in validated batch acceptance
-still apply. See [Workpackage5](Workpackage5.md) and [Workpackage9](Workpackage9.md).
-
-**ODK/contract amendment (2026-09-22).** Sections 3.3, 3.4, 4.1 and the related
-check/publish wording below now follow the refined execution packages: reviewed shape
-proposals, explicit CQ expected outcomes, and separate source/build identities.
-[ODKIntegration](ODKIntegration.md) explains the workflow and optional boundary;
-[Workpackage25](Workpackage25.md) specifies a small pilot. It does not add ODK to
-the main runtime or make unrelated packages wait for the pilot.
-
-**Intent-led modelling clarification (2026-09-22).** CQs still originate by translating
-the user's initial natural-language request. They guide iterative ontology/shape design;
-pre-authored questions and reviewed answers are not required to start Mode A. Candidate
-questions, executable queries and reviewed regression expectations are distinct. See
-[IntentCQWorkflow](IntentCQWorkflow.md). The bounded [Workpackage2](Workpackage2.md)
-foundation is now implemented in the refactor branch; see its
-[execution record](workpackage2/README.md). This does not implement the modelling stages.
-
-**Delivery alignment (2026-09-24).** [WP11](Workpackage11.md) and the minimum
-[WP13](Workpackage13.md) now connect prepared multi-source modelling, actual saved
-assistant replies, source evidence, explicit corrections and immutable review
-receipts through the existing worker and inbox. This implements the conversation
-boundary; it does not establish historian quality or activate the unresolved Core
-closure. The next slice is exact contract publication (WP12 with remaining WP13),
-then conversation efficiency (WP14) and verified legacy deletion (WP15). Personal
-provider setup stays in WP17-19, with explicit Install / Sign in / Update / Recheck
-states; it is not a dependency of the source-led modelling/extraction method.
-See [delivery evidence and reuse inventory](workpackage11/Implementation.md).
-
-**Corpus scope amendment (2026-09-24).** Source preparation is now part of the product:
-users can add and correct source records (including OCR mistakes), refine lemmatised
-representations, connect external datasets and bring their own corpus. This supersedes
-the blanket ingestion exclusion below; it does not authorize silently replacing source
-evidence or building a general OCR engine. [WP26](Workpackage26.md) owns corpus revisions,
-[WP27](Workpackage27.md) import/connectors and [WP28](Workpackage28.md) reviewed cleaning and
-mapping. Bring forward the generic corpus/configuration slice of [WP16](Workpackage16.md)
-in parallel with WP12-15. Existing package numbers and the optional ODK pilot (WP25)
-remain unchanged. These additions use the same two-phase research method and one engine.
-[WP29](Workpackage29.md) adds the required in-app pipeline/prompt/skill composition;
-backend-enforced corpus permissions bound dynamic source access.
-
-**CQ and flow-view continuation (2026-09-25).** [WP30](Workpackage30.md) plans
-automatic display and versioned correction of questions at their draft or module
-catalogue owner, plus a dedicated **Pipelines** tab over WP29's executable recipe.
-The flow viewer/editor comes last, after the immediate workpackages. It replaces
-the separate batch interface and makes input/output relationships and result audits
-visible while reusing the existing execution services.
-The legacy regest CQ list is not a released catalogue. A flow edit creates a
-semantic revision only when executable content changes; layout is separate.
-Single-document draft trials can precede historical approval, while released
-bulk extraction keeps the existing model, validation and acceptance gates.
-
-**CQ consolidation continuation (2026-09-27).** [WP31](Workpackage31.md) adds
-revision-bound keep, reword, merge, split and defer decisions whenever research
-requires them, including after modelling or extraction. Each decision preserves
-its exact source questions, reasons, attribution and resulting revision. A change
-of meaning requires fresh query/expected-answer review; it cannot rewrite old
-runs, approve a release or add annotation labels. CQ-Manager can supply an explicit
-captured review result through an optional adapter, with its provenance limits
-recorded. It is not a required service for running DMW pipelines.
-
-The 2026-09-28 implementation records these decisions over saved CQ/plan artifacts
-within one private thread and freezes explicitly selected results in new attempts.
-Earlier attempts stay unchanged. Initial-intent authoring, cross-thread/catalogue
-sources, shared decisions and external capture remain WP31 continuation work.
-
-**How to read this plan.** It fixes goals, ownership, the order of work, and what has to be
-decided. Prompt wording, ranking parameters, schemas and endpoint shapes are decided inside the
-work packages, with the material in view. The plan only names what those decisions must consider.
-Section 12 lists everything proposed for removal and what would be lost. Section 14 records
-decisions and explains the open ones.
-
----
+Finish the connected research journeys before full visual pipeline authoring.
+The optional ODK checking/build pilot remains a separate integration boundary.
 
 ## 0. Goals and non-goals
 
 ### Methodological purpose and acceptance
 
-**Confirmed direction, 2026-09-24.** DMW combines hermeneutic interpretation with
+DMW combines hermeneutic interpretation with
 computational modelling: researchers develop a datamodel alongside a lemmatised
 source corpus, configure workflows for their research questions, and use the
 reviewed model to extract information. The corpus adapter supplies existing
@@ -232,6 +132,9 @@ helps research. WP1–10 and WP9a alone do not complete this scenario.
 ---
 
 ## 1. Current state
+
+This section records the starting architecture before the refactor. Delivery
+status belongs only in the [completion plan](RefactorCompletionPlan.md).
 
 | Area | Size | Notes |
 |---|---|---|
@@ -392,7 +295,7 @@ modular. The plan consumes the result:
   changes derived evidence without changing the meaning of source-closure identity.
   Optional ODK/ROBOT integration consumes this contract; it does not own publishing.
 
-**Linked Data resolution and ownership (2026-09-24).** One bounded resolver
+**Linked Data resolution and ownership.** One bounded resolver
 retrieves exact external vocabulary/import definitions and freezes their bytes and
 resolution provenance in the snapshot. These dependencies are read-only; DMW may
 reference them and extend explicitly owned modules, never rewrite the resolved
@@ -563,7 +466,7 @@ refresh one source row without corrupting old evidence. See [WP16](Workpackage16
 
 ### 3.7 Configurable research pipelines and scoped skills
 
-**Architecture confirmation (2026-09-24):** corpus and research-question agnosticism is
+**Architecture contract:** corpus and research-question agnosticism is
 an invariant. Users assemble modelling/preparation/extraction pipelines inside DMW,
 edit versioned prompt sections and dynamically reference permitted source material.
 The current supported annotate/plan/model compositions are the first recipes, not the
@@ -641,7 +544,7 @@ useful behavior during migration and prove that results trace back to their exac
 inputs, steps and checks before retiring the old controls. Bring a connected overview
 and text-first prompt editing into the next composition slice; full graph authoring
 and batch-interface replacement remain the final interface slice. The current stage
-forms are an implemented interim surface, not acceptance of this intended UX.
+forms must meet these interaction requirements; completing a form is not acceptance of the intended UX.
 
 ---
 
@@ -945,8 +848,16 @@ setup is WP16/24.
   recipe pins component revisions; adopting an updated component is an explicit new
   revision, never a silent change to an existing run. Output schemas and authorization
   remain executable contracts, not mandatory prose scaffolding repeated in the UI.
+- **Referenced text components.** A named block may refer to a block in another
+  authorized recipe by repository, exact commit, path, block id and content hash.
+  Resolve it before preparation, freeze the text and its origin in the run, and
+  reject recursive references. Updating a shared component creates a new recipe
+  revision; it cannot change existing runs.
+- **Correction and finish messages are prompts.** Store them alongside each stage's
+  initial messages. Their exact text and bounded placeholders belong to the same
+  versioned prompt identity and preview, rather than Python literals.
 - **Placeholders reference data sources with parameters.** Examples: `{examples:5}`,
-  `{datamodel.relevant}`, `{document}`, `{stage.plan.output}`. A registry in code describes each
+  `{datamodel.relevant}`, `{document.header}`, `{input.plan}`. A registry in code describes each
   source: name, meaning, parameters, example output. The UI can offer the sources and explain what
   they insert. The registry is the only code a new prompt design needs.
 - **Short examples, and closing the gap (D13).** Examples show document text, the accepted result
@@ -1299,20 +1210,6 @@ Rules:
 | Personal runner | the user's own login on their PC (ChatGPT/Codex, Claude, …) | the user's PC | anything the provider's terms allow (10.3) |
 
 ### 10.2 Personal runner (DMW Connect)
-
-Current implementation status (2026-09-25): owner-scoped one-time pairing,
-revocation, outbound device authentication, durable once-only dispatch/result
-fencing and a thin local client with OS-keyring credentials are implemented under
-integration test. GTA's official Agent SDK adapter uses stock local Claude Code
-and provider-owned login; an init-only probe verified zero tools/MCP, and one
-authorized neutral Haiku request returned with usage. A locally paired device is
-online/ready and the shared catalogue returns five exact SDK-advertised Claude
-model entries with local connection mode. No complete DMW modelling pipeline has
-yet called Claude. Server-computed readiness requires an
-online paired device, signed-in state, verified capability and exact model ID;
-the deployment allowlist is empty by default. Signed installation, guided
-provider sign-in, supported OS evidence and product terms review remain open;
-see [WP18](Workpackage18.md) and [WP19](Workpackage19.md).
 
 T3 Code is the model. Its local server drives provider CLIs with the user's own logins, credentials
 never leave that machine, and clients connect through pairing and outbound connections. DMW already

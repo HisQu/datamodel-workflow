@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: prospective dataset checking, server-authorized one-record execution,
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): prospective dataset checking, server-authorized one-record execution,
 inbox correction/review, registered draft-pilot membership, durable draft
 extraction batches and source-grounded modelling handoff implemented, 2026-09-25; reviewed real pilot, released batches
 and semantic acceptance remain open.
@@ -20,7 +21,7 @@ Prerequisites: [Workpackage9](Workpackage9.md), the relevant review interface fr
 candidate contract for the bounded pilot. Released batches additionally require
 WP20's approval against that pilot evidence. Implement the executor once and use
 it in both paths; this is staged delivery, not a circular package completion gate.
-Relevant findings: **R7, R11, R12** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R7, R11, R12** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 - [4. Two operating modes](refactor_plan.md#4-two-operating-modes)
 - [4.1 Releasing a datamodel for extraction](refactor_plan.md#41-releasing-a-datamodel-for-extraction)
@@ -129,6 +130,6 @@ C14 is explicitly deferred until a real extraction project needs automation. Wit
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

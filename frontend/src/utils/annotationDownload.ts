@@ -1,11 +1,7 @@
+import type { AnnotationEntity } from "../threads/types";
 import { DownloadFormat, formatBodyForDownload } from "./download";
 
-export interface ExportAnnotationEntity {
-  type: string;
-  value: string;
-  start?: number;
-  end?: number;
-}
+export type ExportAnnotationEntity = AnnotationEntity;
 
 export function serializeAnnotationEntity(entity: ExportAnnotationEntity): ExportAnnotationEntity {
   const serialized: ExportAnnotationEntity = { type: entity.type, value: entity.value };

@@ -5,9 +5,9 @@ from dataclasses import replace
 import pytest
 from rdflib import Graph
 
-from src.datamodel_workflow.rdf import combined_rdf_input, parse_rdf
-from src.datamodel_workflow.validation.identity import digest
-from src.datamodel_workflow.validation.models import RdfInput
+from datamodel_workflow.rdf import combined_rdf_input, parse_rdf
+from datamodel_workflow.validation.identity import digest
+from datamodel_workflow.validation.models import RdfInput
 
 
 def _rdf(path: str, text: str) -> RdfInput:

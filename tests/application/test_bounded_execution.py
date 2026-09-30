@@ -6,8 +6,8 @@ import multiprocessing
 
 import pytest
 
-from src.datamodel_workflow import bounded_execution
-from src.datamodel_workflow.bounded_execution import run_bounded
+from datamodel_workflow import bounded_execution
+from datamodel_workflow.bounded_execution import run_bounded
 
 
 def _sum(left: int, right: int) -> int:

@@ -70,7 +70,8 @@ function DecisionChoices({ api, branch, currentThreadId, disabled = false, onCho
     setSelectedThread(thread); setDecisions([]); setDecisionsMore(false); setDecisionAfter(0);
     void loadDecisions(thread);
   };
-  const date = (value: string) => {
+  const date = (value: string | null | undefined) => {
+    if (!value) return "";
     const parsed = new Date(value);
     return Number.isNaN(parsed.getTime()) ? "" : parsed.toLocaleDateString(i18n.language);
   };

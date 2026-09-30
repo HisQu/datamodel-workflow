@@ -1,6 +1,6 @@
 import pytest
 
-from src.datamodel_workflow.annotation_guidelines import generate_annotation_guidelines
+from datamodel_workflow.annotation_guidelines import generate_annotation_guidelines
 
 
 def test_generate_annotation_guidelines_marks_class_list_labels():

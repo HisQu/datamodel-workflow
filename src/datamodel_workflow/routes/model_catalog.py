@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal
 
@@ -11,11 +10,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from ..auth import get_authorized_user, get_current_user
 from ..connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
 from ..connections.service import ConnectionService
-from ..i18n import tr
+from .error_contracts import server_failure
 from ..model_catalog import build_local_model_catalog, build_model_catalog
 from ..runners.service import RunnerService
 
-logger = logging.getLogger(__name__)
 
 
 def create_model_catalog_router(
@@ -49,15 +47,13 @@ def create_model_catalog_router(
                                           if connection_id != "installation" else None),
                 )
             return {"success": True, **payload}
-        except (ConnectionUnavailable, LookupError) as error:
-            raise HTTPException(404, "Connection not found") from error
-        except ConnectionKeyUnavailable as error:
-            raise HTTPException(503, "Connection encryption is unavailable") from error
-        except Exception:
-            logger.exception("Failed to build model catalogue for use_case=%s", use_case)
-            return {
-                "success": False, "message": tr(http_request, "ontology.failed_load_model_catalog"),
-                "use_case": use_case, "default_model": None, "models": [],
-            }
+        except ConnectionUnavailable:
+            raise HTTPException(404, detail={"code": "connection_not_found",
+                "message": "Connection not found."}) from None
+        except ConnectionKeyUnavailable:
+            raise HTTPException(503, detail={"code": "connection_key_unavailable",
+                "message": "Connection encryption is unavailable."}) from None
+        except Exception as error:
+            raise server_failure(error) from None
 
     return router

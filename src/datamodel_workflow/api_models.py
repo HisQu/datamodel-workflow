@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from typing import Literal, Optional
+from typing import Literal, Optional, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 from .ontology_contracts import OntologyGeneratedData
@@ -9,12 +9,12 @@ from .ontology_refs import OntologyVersionIdentity
 
 
 def _coalesce_ontology_identity(
-    value,
+    value: object,
     *,
     branch_field: str,
     version_field: str,
     default_version: str | None = None,
-):
+) -> object:
     if not isinstance(value, dict):
         return value
     data = dict(value)
@@ -22,10 +22,10 @@ def _coalesce_ontology_identity(
     if nested is None:
         if version_field not in data and default_version is None:
             return data
-        identity = OntologyVersionIdentity(
-            branch=data.get(branch_field, "main"),
-            version=data.get(version_field, default_version),
-        )
+        identity = OntologyVersionIdentity.model_validate({
+            "branch": data.get(branch_field, "main"),
+            "version": data.get(version_field, default_version),
+        })
     else:
         identity = OntologyVersionIdentity.model_validate(nested)
         if branch_field in data:
@@ -66,7 +66,7 @@ class AnnotationCopyDraftRequest(BaseModel):
 
     @field_validator("source_version", "target_version", mode="before")
     @classmethod
-    def _normalize_version(cls, value):
+    def _normalize_version(cls, value: object) -> str:
         normalized = str(value or "").strip()
         return normalized.removeprefix("v")
 
@@ -75,8 +75,8 @@ class AnnotationAcceptRequest(BaseModel):
     regest_id: str
     version: str
     branch: str = "main"
-    header_entities: list[dict]
-    subentry_entities: list[dict]
+    header_entities: list[dict[str, object]]
+    subentry_entities: list[dict[str, object]]
 
 
 class AnnotationRejectRequest(BaseModel):
@@ -95,7 +95,7 @@ class OntologyUploadRequest(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _resolve_ontology_identity(cls, value):
+    def _resolve_ontology_identity(cls, value: object) -> object:
         return _coalesce_ontology_identity(
             value,
             branch_field="branch",
@@ -113,7 +113,7 @@ class OntologyBranchCreateRequest(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def _resolve_ontology_identity(cls, value):
+    def _resolve_ontology_identity(cls, value: object) -> object:
         return _coalesce_ontology_identity(
             value,
             branch_field="branch_slug",
@@ -123,7 +123,7 @@ class OntologyBranchCreateRequest(BaseModel):
 
     @field_validator("version", mode="before")
     @classmethod
-    def _normalize_initial_version(cls, value):
+    def _normalize_initial_version(cls, value: object) -> str:
         normalized = str(value or "").strip().removeprefix("v")
         if not re.fullmatch(r"\d+\.\d+\.\d+", normalized):
             raise ValueError("Version must use semantic version format, e.g. 0.1.0.")
@@ -138,7 +138,7 @@ class OntologyBranchImportRequest(BaseModel):
 
     @field_validator("regest_ids", mode="before")
     @classmethod
-    def _normalize_regest_ids(cls, value):
+    def _normalize_regest_ids(cls, value: object) -> list[str] | None:
         if value is None:
             return None
         if not isinstance(value, list):
@@ -153,7 +153,7 @@ class OntologyBranchImportRequest(BaseModel):
         return normalized
 
     @model_validator(mode="after")
-    def _require_ids_for_subset(self):
+    def _require_ids_for_subset(self) -> Self:
         if not self.import_all and not self.regest_ids:
             raise ValueError("Provide regest_ids or set import_all to true.")
         return self
@@ -201,7 +201,7 @@ class OntologyMergeDecision(BaseModel):
     note: str = ""
 
     @model_validator(mode="after")
-    def _validate_operation_payload(self):
+    def _validate_operation_payload(self) -> Self:
         if self.operation == "merge":
             if not self.target_iri:
                 raise ValueError("Merge decisions require target_iri.")
@@ -233,7 +233,7 @@ class OntologyMergePublishRequest(BaseModel):
 
     @model_validator(mode="before") # normalize payload before normal validation happens
     @classmethod
-    def _resolve_ontology_identity(cls, value):
+    def _resolve_ontology_identity(cls, value: object) -> object:
         if not isinstance(value, dict):
             return value
         data = dict(value)
@@ -251,7 +251,7 @@ class OntologyMergePublishRequest(BaseModel):
 
     @field_validator("annotation_version", mode="before")
     @classmethod
-    def _normalize_annotation_version(cls, value):
+    def _normalize_annotation_version(cls, value: object) -> str | None:
         if value is None:
             return None
         normalized = str(value).strip()
@@ -269,7 +269,7 @@ class OntologyAcceptRequest(BaseModel):
 
     @field_validator("annotation_version", mode="before")
     @classmethod
-    def _normalize_annotation_version(cls, value):
+    def _normalize_annotation_version(cls, value: object) -> str | None:
         if value is None:
             return None
         normalized = str(value).strip()

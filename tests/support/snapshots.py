@@ -7,8 +7,9 @@ from types import SimpleNamespace
 
 from pymongo.errors import DuplicateKeyError
 
-from src.datamodel_workflow.datamodel_snapshots import PinnedSource
-from src.datamodel_workflow.datamodel_snapshots.content_cache import (
+from datamodel_workflow.datamodel_snapshots import PinnedSource
+from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel_snapshots.content_cache import (
     MongoSnapshotCache,
 )
 
@@ -50,8 +51,8 @@ def cache() -> MongoSnapshotCache:
 
 def cached_resolver(sources):
     """Production offline reader with the shared in-memory Mongo contract fake."""
-    from src.datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
-    from src.datamodel_workflow.datamodel_snapshots.source import SnapshotSource
+    from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
+    from datamodel_workflow.datamodel_snapshots.source import SnapshotSource
 
     store = cache()
     for source in sources:
@@ -66,5 +67,16 @@ def cached_resolver(sources):
 def pinned(content: bytes = b"hello") -> PinnedSource:
     return PinnedSource(repository="HisQu/Repo", commit_sha="a" * 40,
                         path="core/a.ttl", content=content)
+
+
+def catalog() -> SnapshotCatalog:
+    return SnapshotCatalog.model_validate({
+        "root_module_ids": ["a"],
+        "modules": [{
+            "module_id": "a", "ontology_iri": "https://example.org/a",
+            "tbox": {"repository": "HisQu/Repo", "ref_type": "branch",
+                     "ref_name": "main", "path": "core/a.ttl"},
+        }],
+    })
 
 

@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiClient } from "../../api/client";
-import { copyRecipe, insertRecipeStage, PersonalRecipeChoice, recipeApi, recipeContent, recipeExplicitExampleMax, RecipeDocument, RecipePreview, RecipeSet, RecipeSource, RecipeStage, RecipeStageType, RecipeStarter, RecipeStarterOmission, RecipeTask, upgradeModellingRecipe } from "../../threads/recipes";
+import { copyRecipe, insertRecipeStage, PersonalRecipeChoice, recipeApi, recipeContent, recipeExplicitExampleMax, RecipeDocument, RecipePreview, RecipeSet, RecipeSource, RecipeStage, RecipeStageType, RecipeStarter, RecipeStarterOmission, RecipeTask } from "../../threads/recipes";
 import { getThreadRecipeSelection, SavedThreadRecipe, setThreadRecipeSelection, ThreadRecipeScope } from "../../threads/workspaceMemory";
 import AppButton from "../ui/AppButton";
 import ExpandableSection from "../ui/ExpandableSection";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
 import RecipeStagesEditor from "./RecipeStagesEditor";
 import RecipeMessagesEditor from "./RecipeMessagesEditor";
+import RecipeSharedBlocksEditor from "./RecipeSharedBlocksEditor";
 
 interface Props {
   api: ApiClient; task: RecipeTask; ownerId: string | null; busy: boolean;
@@ -214,7 +215,7 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
     try {
       const copied = copyRecipe(source);
       setEditorEpoch(value => value + 1);
-      update(task === "datamodel" ? upgradeModellingRecipe(copied, stageTypes) : copied);
+      update(copied);
     } catch (cause) {
       setError(t(`threads.${cause instanceof Error ? cause.message : "recipeCompositionUnsupported"}`));
       return;
@@ -283,7 +284,8 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
     try {
       const cached = draft.stages.find(stage => stage.parser === type);
       const catalogued = (definition.execution_mode === "deterministic" || definition.starter_messages?.length) ?
-        { id: type, parser: type, validator: type, inputs: {}, tools: [], messages: definition.starter_messages ?? [] } : undefined;
+        { id: type, parser: type, validator: type, inputs: {}, tools: [], messages: definition.starter_messages ?? [],
+          feedback: definition.starter_feedback, finish: definition.starter_finish } : undefined;
       const source = cached ?? (type === "annotation" ?
         (await apiMethods.default("annotation")).prompt_set.stages[0] : catalogued ??
         starters.flatMap(starter => starter.prompt_set.stages).find(stage => stage.parser === type));
@@ -355,7 +357,6 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
         <AppButton size="sm" onClick={() => void loadPersonal()} disabled={busy || working || loading || !ownerId || !lookupId}>{t("threads.recipeLoad")}</AppButton>
       </div>}
       {visible && <div className="threads-recipe-stages">
-        {task === "datamodel" && visible.schema_version === 1 && draft && <p className="threads-hint">{t("threads.recipeUpgradeToEdit")}</p>}
         {draft && <><label className={FORM_LABEL_CLASS} htmlFor="threads-recipe-id">{t("threads.recipeId")}</label>
           <input id="threads-recipe-id" className={FORM_CONTROL_CLASS} value={draft.id} disabled={!canEdit}
             onChange={event => update({ ...draft, id: event.target.value })} />
@@ -366,9 +367,21 @@ export default function RecipeControl({ api, task, ownerId, threadId, projectId 
           <summary>{stageIndex + 1}. {stage.id}{stage.id === stage.parser ? "" : ` (${stage.parser})`}</summary>
           <RecipeMessagesEditor messages={stage.messages} busy={!draft || !canEdit}
             onChange={messages => editStage(stageIndex, current => ({ ...current, messages }))} />
+          {stage.parser !== "verify_abox" && (["feedback", "finish"] as const).map(kind => <details key={kind}>
+            <summary>{t(`threads.recipeFollowup.${kind}`)}</summary>
+            {!stage[kind]?.length && defaultDocument?.prompt_set.stages.find(item => item.parser === stage.parser)?.[kind]?.length &&
+              <AppButton size="xs" disabled={!draft || !canEdit} onClick={() => {
+                const installed = defaultDocument.prompt_set.stages.find(item => item.parser === stage.parser)?.[kind];
+                editStage(stageIndex, current => ({ ...current, [kind]: installed?.map(message => ({ ...message })) }));
+              }}>{t("threads.recipeUseInstalledFollowup")}</AppButton>}
+            <RecipeMessagesEditor messages={stage[kind] ?? []} followup={kind} busy={!draft || !canEdit}
+              onChange={messages => editStage(stageIndex, current => ({ ...current, [kind]: messages }))} />
+          </details>)}
         </details>)}
       </div>}
       {draft && <><div className="threads-actions">
+        {draft.schema_version === 2 && <RecipeSharedBlocksEditor api={api} task={task} ownerId={ownerId}
+          recipe={draft} catalogue={savedRecipes} busy={!canEdit} onChange={update} />}
         <AppButton size="sm" onClick={() => void validate()} disabled={!canEdit || !setIdPattern.test(draft.id)}>{t("threads.recipeValidate")}</AppButton>
         <AppButton size="sm" variant="primary" onClick={() => void save()} disabled={!canEdit || !validPreview || !ownerId || defaultDocument?.can_write === false}>
           {t("threads.recipeSave")}</AppButton>

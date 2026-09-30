@@ -9,7 +9,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from src.datamodel_workflow.routes.github_webhook import create_github_webhook_router
+from datamodel_workflow.routes.github_webhook import create_github_webhook_router
 
 
 def client(secret="fixture-secret"):

@@ -115,7 +115,7 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
   };
   const renameBlock = (oldId: string, nextId: string) => {
     if (!/^[a-z][a-z0-9_]{0,39}$/.test(nextId) ||
-      (nextId !== oldId && Object.hasOwn(recipe.blocks ?? {}, nextId))) return;
+      (nextId !== oldId && (Object.hasOwn(recipe.blocks ?? {}, nextId) || Object.hasOwn(recipe.block_sources ?? {}, nextId)))) return;
     const blocks = { ...recipe.blocks };
     const body = blocks[oldId];
     delete blocks[oldId];
@@ -125,6 +125,10 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
     const after = `{block.${nextId}}`;
     onChange({ ...recipe, blocks, stages: recipe.stages.map(item => ({ ...item,
       messages: item.messages.map(message => ({ ...message,
+        template: rewriteRecipeMarker(message.template, before, after) })),
+      feedback: item.feedback?.map(message => ({ ...message,
+        template: rewriteRecipeMarker(message.template, before, after) })),
+      finish: item.finish?.map(message => ({ ...message,
         template: rewriteRecipeMarker(message.template, before, after) })) })) });
     setBlockNames(previous => { const names = { ...previous }; delete names[oldId]; return names; });
   };
@@ -221,8 +225,17 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
           {t(`threads.recipeTool.${tool}`, { defaultValue: tool })} ×</AppButton>)}</div>}
       {definition?.execution_mode !== "deterministic" && <RecipeMessagesEditor key={stage.id} messages={stage.messages}
         ports={definition?.inputs.map(port => port.name)}
-        blocks={Object.keys(recipe.blocks ?? {})} materials={Object.keys(recipe.materials ?? {})}
+        blocks={Object.keys({ ...recipe.blocks, ...recipe.block_sources })} materials={Object.keys(recipe.materials ?? {})}
         busy={busy} onChange={messages => changeStage({ ...stage, messages })} onMaterialSelect={addMaterial} />}
+      {definition?.execution_mode !== "deterministic" && (["feedback", "finish"] as const).map(kind => <details key={kind}
+        aria-label={t(`threads.recipeFollowup.${kind}`)}>
+        <summary>{t(`threads.recipeFollowup.${kind}`)}</summary>
+        {!stage[kind]?.length && definition?.[`starter_${kind}`]?.length && <AppButton size="xs" disabled={busy}
+          onClick={() => changeStage({ ...stage, [kind]: definition[`starter_${kind}`]?.map(message => ({ ...message })) })}>
+          {t("threads.recipeUseInstalledFollowup")}</AppButton>}
+        <RecipeMessagesEditor messages={stage[kind] ?? []} followup={kind} blocks={Object.keys({ ...recipe.blocks, ...recipe.block_sources })}
+          busy={busy} onChange={messages => changeStage({ ...stage, [kind]: messages })} />
+      </details>)}
     </section>
     <section aria-label={t("threads.recipeTextComponents")}>
       <div className="threads-actions"><strong>{t("threads.recipeTextComponents")}</strong>
@@ -238,10 +251,12 @@ export default function RecipeStagesEditor({ recipe, types, busy, onChange, onAd
             value={blockNames[id] ?? id} disabled={busy}
             onChange={event => setBlockNames(previous => ({ ...previous, [id]: event.target.value }))} />
           <AppButton size="xs" disabled={busy || !blockNames[id] || blockNames[id] === id ||
-            !/^[a-z][a-z0-9_]{0,39}$/.test(blockNames[id]) || Object.hasOwn(recipe.blocks ?? {}, blockNames[id])}
+            !/^[a-z][a-z0-9_]{0,39}$/.test(blockNames[id]) || Object.hasOwn(recipe.blocks ?? {}, blockNames[id]) ||
+            Object.hasOwn(recipe.block_sources ?? {}, blockNames[id])}
             onClick={() => renameBlock(id, blockNames[id])}>{t("threads.recipeRenameComponent")}</AppButton>
           <label className={FORM_LABEL_CLASS} htmlFor={`${fieldPrefix}-block-${id}`}>{id}</label>
-          <AppButton size="xs" disabled={busy || recipe.stages.some(item => item.messages.some(message =>
+          <AppButton size="xs" disabled={busy || recipe.stages.some(item =>
+            [...item.messages, ...(item.feedback ?? []), ...(item.finish ?? [])].some(message =>
             recipeTemplateUsesMarker(message.template, `{block.${id}}`)))} onClick={() => {
               const blocks = { ...recipe.blocks }; delete blocks[id];
               onChange({ ...recipe, blocks: Object.keys(blocks).length ? blocks : undefined });

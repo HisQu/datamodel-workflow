@@ -8,14 +8,14 @@ from dataclasses import replace
 import pytest
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, Usage
 
-from src.datamodel_workflow.extraction.candidate import prepare_candidate
-from src.datamodel_workflow.extraction.engine import run_extraction
-from src.datamodel_workflow.extraction.config import ExtractionLimits
-from src.datamodel_workflow.extraction.prepared import prepare_extraction
-from src.datamodel_workflow.generation.context import CompletionSelection
-from src.datamodel_workflow.generation.checks import contract_issues
-from src.datamodel_workflow.generation.execution import RunBudget
-from src.datamodel_workflow.validation.models import ExpectedAnswer, RegressionResult, SectionResult
+from datamodel_workflow.extraction.candidate import prepare_candidate
+from datamodel_workflow.extraction.engine import run_extraction
+from datamodel_workflow.extraction.config import ExtractionLimits
+from datamodel_workflow.extraction.prepared import prepare_extraction
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.generation.checks import contract_issues
+from datamodel_workflow.generation.execution import RunBudget
+from datamodel_workflow.validation.models import ExpectedAnswer, RegressionResult, SectionResult
 from tests.support.extraction import PROMPT, SOURCE, extraction_contract, extraction_source
 
 EX = "https://example.test/"

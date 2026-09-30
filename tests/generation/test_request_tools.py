@@ -3,13 +3,13 @@
 from __future__ import annotations
 from dataclasses import replace
 import pytest
-from src.datamodel_workflow.generation.request_tools import (
+from datamodel_workflow.generation.request_tools import (
     ToolContextError, ToolInputError, execute_request_tool,
     tool_definitions,
 )
-from src.datamodel_workflow.generation.examples import AcceptedExampleGroup
-from src.datamodel_workflow.generation.stages.modelling import SourceDocument
-from src.datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.generation.examples import AcceptedExampleGroup
+from datamodel_workflow.generation.stages.modelling import SourceDocument
+from datamodel_workflow.text_references import document_reference, segment_reference
 
 from tests.support.knowledge import EX, request_tool_context
 

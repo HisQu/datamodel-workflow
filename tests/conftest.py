@@ -70,7 +70,7 @@ def _block_network() -> None:
 def pytest_unconfigure(config: pytest.Config) -> None:
     pytest_socket.enable_socket()
     _ENVIRONMENT.undo()
-    github_io = sys.modules.get("src.datamodel_workflow.github_io")
+    github_io = sys.modules.get("datamodel_workflow.github_io")
     if github_io is not None:
         github_io.session.close()
     if _TEMP is not None:

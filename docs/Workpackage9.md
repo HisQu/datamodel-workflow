@@ -2,7 +2,8 @@
 
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
-Status: backend implemented and tested on 2026-09-23. See the
+Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
+Historical implementation note (not current status): backend implemented and tested on 2026-09-23. See the
 [worker/API handoff](workpackage9/Implementation.md). Core activation and
 frontend integration remain separate rollout gates. The authorized
 [WP9a inbox prototype](Workpackage9a.md) provides a maintained-interface
@@ -18,7 +19,7 @@ Daniel's accepted six-module Core commit is the starting datamodel baseline. The
 ## Dependencies and plan references
 
 Prerequisites: [Workpackage5](Workpackage5.md), [Workpackage8](Workpackage8.md).
-Relevant findings: **R3, R7, R8** in the [implementation review](ImplementationReview.md#critical-findings).
+Relevant findings: **R3, R7, R8** in the [implementation review](archive/ImplementationReview-2026-09-22.md#critical-findings).
 
 Use the [interface inventory](workpackage1/InterfaceInventory.md) to distinguish essential behavior, transition interfaces, intentional inbox changes and unused interfaces. It does not freeze the current frontend or legacy payloads.
 
@@ -95,6 +96,6 @@ See the [backward audit and assigned refactoring](ArchitectureAlignment.md) for 
 - **Full modularity:** organize modules hierarchically by concern. Keep routes thin, algorithms separate from I/O, and control flow shallow; use focused functions instead of deeply nested loops or generic orchestration frameworks.
 - **Functional core:** prefer pure transformations with explicit inputs and outputs, and small I/O boundaries where applicable. Rewrite and trim to needed functionality; serve this infrastructure first, generalize through demonstrated reuse.
 - **Separation of concerns comes first:** keep call paths short and persisted state minimal, with one authority for each fact. Reuse the existing frontend and UX routines; make user-visible changes deliberate and reviewable.
-- **Verification:** apply the [shared completion gate](ImplementationReview.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
+- **Verification:** apply the [shared completion gate](archive/ImplementationReview-2026-09-22.md#shared-completion-gate), including strict checks on new modules, focused behavioral tests, frontend compatibility where relevant, and a replacement/deletion inventory.
 
-[Implementation map](ImplementationReview.md#implementation-order) · [Overall plan](refactor_plan.md)
+[Implementation map](archive/ImplementationReview-2026-09-22.md#implementation-order) · [Overall plan](refactor_plan.md)

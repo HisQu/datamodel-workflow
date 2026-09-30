@@ -56,8 +56,6 @@ export default function WorkflowOverview({ recipe, selectedId, onSelect, types =
         .map(([port, source]) => ({
           id: `${source}-${stage.id}-${port}`, source, target: stage.id, label: t(`threads.recipePort.${port}`),
         })));
-    if (recipe.schema_version === 1) recipe.stages.forEach(stage => (stage.depends_on ?? []).forEach(source =>
-      edges.push({ id: `${source}-${stage.id}`, source, target: stage.id })));
     return { nodes, edges };
   }, [recipe, selectedId, t, types]);
   const previousCount = useRef(nodes.length);
