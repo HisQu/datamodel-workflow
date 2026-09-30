@@ -133,7 +133,7 @@ export default function OntologyReviewSnippetViewer({
         <OntologyViewer
           model={data.snippet_viewer_model}
           rawTtl={data.tbox}
-          rawEditable={editingTbox}
+          rawEditable={editingTbox && !savingTbox}
           rawValue={rawTtl}
           rawPanelHeight={editingTbox ? "45vh" : 420}
           title={t("ontologyViewer.title")}
@@ -164,7 +164,7 @@ export default function OntologyReviewSnippetViewer({
           <div className="flex flex-wrap justify-end gap-2">{editControls}</div>
           <TtlMonacoEditor
             rawTtl={data.tbox}
-            rawEditable={editingTbox}
+            rawEditable={editingTbox && !savingTbox}
             rawValue={rawTtl}
             onRawChange={onTboxDraftChange}
             className="min-h-[420px]"
