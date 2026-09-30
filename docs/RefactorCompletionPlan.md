@@ -158,6 +158,14 @@ in their support owner. The complete final suite remains due after A9's remainin
 dependency, parameter/helper and mechanical formatting changes. This slice does
 not close A9 or begin A6.
 
+**Ready for independent re-check — A9, direct dependencies:** unused direct
+runtime declarations for Werkzeug and the Python `uv` package, and the optional
+Black tooling declaration, were removed. Lock refresh deletes the Python `uv`
+package without changing dependency pins or upgrading packages. Werkzeug and
+Black remain required transitively by the pinned MongoDBAPI package. The existing
+frozen test-requirements export and `uv lock --check` pass; active environments
+were not synchronized. Parameter/helper and formatting cleanup remain open.
+
 **CI review receipt:** the cost-control workflow is committed separately and passes
 actionlint 1.7.12, including its dynamic OS matrix and concurrency expressions.
 Routine PR/dev checks use Linux; manual dispatch and main pushes also use Windows.

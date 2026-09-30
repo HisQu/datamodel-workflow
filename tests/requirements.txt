@@ -488,5 +488,4 @@ websockets==16.1
 werkzeug==3.1.8
     # via
     #   -c .local/test-constraints.txt
-    #   -r .local/test-requirements.in
     #   mongodbapi
