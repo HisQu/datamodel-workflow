@@ -15,6 +15,7 @@ from gta.completion import (
 )
 
 from .token_accounting import output_reservation_tokens
+from .applicability import require_applicable_sources
 from .context import (
     AnnotationDraft,
     AnnotationInput,
@@ -188,6 +189,7 @@ def prepare_annotation(
 ) -> PreparedRun:
     """Preview entrypoint; loads no data and makes no provider call."""
     prompt_set = prepare_prompt(prompt_yaml, source)
+    require_applicable_sources(prompt_set.applicability, (inputs.document,))
     validate_followup_messages(prompt_set, feedback_limit=inputs.feedback_limit)
     resolve_installed_pipeline(prompt_set, "annotation")
     allowed, categories = parse_annotation_guidelines(inputs.guidelines)
@@ -250,6 +252,7 @@ def prepare_annotation(
         prompt_set_id=prompt_set.id,
         prompt_id="annotate",
         prompt_sha256=hashlib.sha256(prompt_yaml.encode("utf-8")).hexdigest(),
+        applicability=prompt_set.applicability,
         messages=messages,
         feedback=expanded_stage_messages(prompt_set, "annotate", kind="feedback"),
         resolved_block_sources=prompt_set.resolved_block_sources,

@@ -499,7 +499,7 @@ requires-dist = [
     { name = "embedding", git = "https://github.com/HisQu/Embedding.git?rev=d283d9b08892eac390d9f87a1ebbeba973c45c68" },
     { name = "fastapi", specifier = ">=0.100.0" },
     { name = "flake8", marker = "extra == 'dev'" },
-    { name = "gta", extras = ["anthropic"], git = "https://github.com/HisQu/GTA.git?rev=8d699a188eb50de2f303254fb43e6295350cd4db" },
+    { name = "gta", extras = ["anthropic"], git = "https://github.com/HisQu/GTA.git?rev=3c28ed1e8eb1da8b18bd80f7be287bcdb5758441" },
     { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=991f38ee3cfea14a8d908a64d53f6e4374374a0b" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=130ca9bf26565f30344ff844e1ff48052997a8fe" },
@@ -679,7 +679,7 @@ wheels = [
 [[package]]
 name = "gta"
 version = "0.4.0a1"
-source = { git = "https://github.com/HisQu/GTA.git?rev=8d699a188eb50de2f303254fb43e6295350cd4db#8d699a188eb50de2f303254fb43e6295350cd4db" }
+source = { git = "https://github.com/HisQu/GTA.git?rev=3c28ed1e8eb1da8b18bd80f7be287bcdb5758441#3c28ed1e8eb1da8b18bd80f7be287bcdb5758441" }
 dependencies = [
     { name = "backoff" },
     { name = "google-genai" },

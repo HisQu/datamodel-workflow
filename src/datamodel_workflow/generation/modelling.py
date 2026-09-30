@@ -26,6 +26,7 @@ from .prompts import PREPARED_ANNOTATIONS, PREPARED_CQS, PromptDefinition, Promp
 from .execution import RunBudget, StageExecution, ToolRuntime, run_stage
 from .limits import RunLimits
 from .token_accounting import output_reservation_tokens
+from .applicability import require_applicable_sources
 from .engine import (
     format_annotation_example, parse_annotation_guidelines, validate_annotation_example,
     validate_reviewed_annotation_content,
@@ -126,6 +127,7 @@ def prepare_modelling(
 ) -> PreparedModellingRun:
     """Freeze exact source/prompt/base bytes before a caller persists and runs them."""
     prompt_set = prepare_prompt(prompt_yaml, source)
+    require_applicable_sources(prompt_set.applicability, (item.document for item in inputs.sources))
     for stage in prompt_set.stages:
         markers = {name for name, _ in stage_placeholders(prompt_set, stage.id)}
         if "interpretation_policy" in markers:

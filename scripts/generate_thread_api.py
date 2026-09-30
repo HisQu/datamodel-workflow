@@ -66,6 +66,7 @@ def thread_schema() -> dict[str, object]:
             prepare_extraction=unavailable, prepare_model=unavailable,
             prepare_released_run=unavailable,
             max_batch_documents=1, check_frozen_sources=unavailable,
+            check_reprocessing_sources=unavailable,
         ))
         return app.openapi()
 

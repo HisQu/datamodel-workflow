@@ -17,6 +17,7 @@ from ..text_references import (
     validate_text_span,
 )
 from .completion_config import SYNTHETIC_COMPLETIONS
+from .applicability import RecipeApplicability
 from .examples import AcceptedExampleRevision, Example
 from .limits import DEFAULT_RUN_LIMITS, MAX_ACCEPTED_EXAMPLES, PositiveTokenCount, RunLimits, WorkflowFeedbackLimit
 from .prompts import PromptMessage, PromptSource, ResolvedPromptBlock
@@ -44,9 +45,16 @@ class CompletionSelection(FrozenModel):
     model: str = Field(min_length=1)
     connection_id: str = Field(default="installation", min_length=1, max_length=120)
     connection_mode: Literal["api", "local"] = "api"
+    provider_session_retention: Literal["provider"] | None = Field(
+        default=None, exclude_if=lambda value: value is None,
+    )
 
     @model_validator(mode="after")
     def consistent_test_mode(self) -> Self:
+        if self.provider_session_retention is not None and not connection_capabilities(
+            self.provider, self.connection_mode,
+        ).supports_retained_sessions:
+            raise ValueError("selected connection does not support retained provider sessions")
         if self.model != self.model.strip():
             raise ValueError("use the exact model ID")
         synthetic = SYNTHETIC_COMPLETIONS.get(self.provider)
@@ -189,6 +197,7 @@ class PreparedRun(FrozenModel):
     prompt_set_id: str
     prompt_id: str
     prompt_sha256: TextSha256
+    applicability: RecipeApplicability | None = Field(default=None, exclude_if=lambda value: value is None)
     messages: tuple[Message, ...]
     feedback: tuple[PromptMessage, ...] = Field(default=(), exclude_if=lambda value: not value)
     finish: tuple[Message, ...] = Field(default=(), exclude_if=lambda value: not value)

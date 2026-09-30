@@ -110,6 +110,23 @@ class CurrentCorpusAccess:
         if len(await self.visible_frozen_sources(owner_id, selected)) != len(selected):
             raise CorpusReadAccessDenied("frozen source is no longer visible")
 
+    async def require_readonly_sources(
+        self, owner_id: str, references: Sequence[DocumentRef],
+    ) -> None:
+        """Check the same live grant and published pins without source recovery writes."""
+        self.require_read(owner_id, self.installed.project_id, self.installed.corpus_id)
+        from ..corpus.repository import CorpusRepository
+        if self.database is None:
+            raise RuntimeError("current corpus access has no source repository")
+        selected = tuple(dict.fromkeys(references))
+        if any((reference.project_id, reference.corpus_id) != (
+                self.installed.project_id, self.installed.corpus_id) for reference in selected):
+            raise CorpusReadAccessDenied("frozen source is no longer visible")
+        visible = await CorpusRepository(self.database).visible_references(
+            CorpusScope(self.installed.project_id, self.installed.corpus_id), selected)
+        if len(visible) != len(selected):
+            raise CorpusReadAccessDenied("frozen source is no longer visible")
+
     async def search_current(
         self, owner_id: str, query: str, *, limit: int, policy: CorpusSearchPolicy,
     ) -> CurrentSearchPage:

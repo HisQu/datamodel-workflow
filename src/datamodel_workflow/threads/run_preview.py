@@ -77,6 +77,8 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
         }
         return {
             "task": "annotation", "prepared_input_sha256": prepared_input_sha256(prepared),
+            **({"applicability": prepared.applicability.model_dump(mode="json")}
+               if prepared.applicability is not None else {}),
             "prompt": {"source": prepared.prompt_source.model_dump(mode="json"),
                        "sha256": prepared.prompt_sha256, "set_id": prepared.prompt_set_id},
             "selection": prepared.selection.model_dump(mode="json"),
@@ -102,6 +104,8 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
     selected_examples = tuple(example for group in groups for example in group.examples)
     view = {
         "task": "datamodel", "prepared_input_sha256": prepared_input_sha256(prepared),
+        **({"applicability": prompt_set.applicability.model_dump(mode="json")}
+           if prompt_set.applicability is not None else {}),
         "prompt": {"source": prepared.prompt_source.model_dump(mode="json"),
                    "sha256": prepared.prompt_sha256, "set_id": prompt_set.id},
         "selection": inputs.selection.model_dump(mode="json"),

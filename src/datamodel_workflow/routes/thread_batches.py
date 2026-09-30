@@ -35,6 +35,7 @@ from .thread_contracts import (
 )
 from .thread_extraction import PrepareExtraction, ReleasedPrepare, SavedCandidateFactory
 from .thread_modelling import PrepareModel, read_pinned_catalogue
+from .thread_reprocessing import create_reprocessing_router
 
 
 class BatchRequest(RequestModel):
@@ -106,6 +107,7 @@ def create_batch_router(
     max_batch_documents: int,
     check_frozen_sources: CheckFrozenSources,
     usage_policy: ResourceUsagePolicy | None = None,
+    check_reprocessing_sources: CheckFrozenSources | None = None,
 ) -> APIRouter:
     router = APIRouter(prefix="/api/thread-batches", tags=["thread batches"])
     scope = thread_scope_dependency(project_id=project_id, corpus_policy=corpus_policy)
@@ -114,6 +116,10 @@ def create_batch_router(
         return BatchService(await service_factory(), max_batch_documents=max_batch_documents)
 
     Owner = Annotated[ThreadScope, Depends(scope)]
+
+    if check_reprocessing_sources is not None:
+        router.include_router(create_reprocessing_router(scope=scope, batch_service=batch_service,
+            check_branch=check_branch, check_sources=check_reprocessing_sources))
 
     async def read_catalogue(closure_sha256: str | None,
                              module_ids: tuple[str, ...] | None) -> PinnedCQCatalogue:

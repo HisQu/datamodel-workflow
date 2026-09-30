@@ -259,6 +259,60 @@ class CorpusRepository:
 
     async def current_many_with_version(self, scope: CorpusScope,
                                         ids: Sequence[str]) -> tuple[int, dict[str, SourceRevision]]:
+        identifiers = self._current_ids(ids)
+        if not identifiers:
+            return await self.visibility_version(scope), {}
+        await self.visibility.require_transactions()
+        for _ in range(3):
+            version, heads, rows, count = await self._current_snapshot(scope, identifiers)
+            pending = [head for head in heads if head.get("pending_revision")]
+            if pending:
+                for head in pending:
+                    await self._flush_pending(head)
+                continue
+            return version, self._current_revisions(identifiers, rows, count)
+        raise CorpusUnavailable("corpus head repair did not settle; retry the same operation")
+
+    async def current_references(self, scope: CorpusScope,
+                                 ids: Sequence[str]) -> tuple[int, dict[str, DocumentRef]]:
+        """Read exact managed pins without repairing or bootstrapping source evidence."""
+        identifiers = self._current_ids(ids)
+        await self.visibility.require_transactions()
+        version, heads, rows, count = await self._current_snapshot(scope, identifiers)
+        if any(head.get("pending_revision") for head in heads):
+            raise CorpusUnavailable("source publication is pending; retry the preview")
+        current = self._current_revisions(identifiers, rows, count)
+        return version, {identifier: row.document for identifier, row in current.items()}
+
+    async def visible_references(self, scope: CorpusScope,
+                                 references: Sequence[DocumentRef]) -> set[DocumentRef]:
+        """Check current or published historical pins without recovering journals."""
+        selected = tuple(dict.fromkeys(references))
+        _, current = await self.current_references(scope, tuple(dict.fromkeys(
+            reference.document_id for reference in selected)))
+        visible = set()
+        for reference in selected:
+            if (reference.project_id, reference.corpus_id) != (scope.project_id, scope.corpus_id):
+                continue
+            if reference.document_id not in current:
+                continue
+            if current[reference.document_id] == reference:
+                visible.add(reference)
+                continue
+            row = await self.revisions.find_one({"_id": _revision_key(scope, reference.document_id, reference.revision)})
+            if await self._published_revision(scope, reference.document_id, reference.revision, row):
+                assert row is not None
+                if _as_revision(row).document == reference:
+                    visible.add(reference)
+        return visible
+
+    async def _published_revision(self, scope: CorpusScope, document_id: str,
+                                  revision: str, row: Row | None, *, session: Any = None) -> bool:
+        return bool(row and (row["activated"] or await self.generations.published(
+            scope, document_id, revision, session=session)))
+
+    @staticmethod
+    def _current_ids(ids: Sequence[str]) -> tuple[str, ...]:
         identifiers = tuple(ids)
         if isinstance(ids, (str, bytes)) or len(identifiers) > 10_000:
             raise InvalidRequest("source batch exceeds 10000 IDs")
@@ -266,41 +320,34 @@ class CorpusRepository:
             valid_request_id(identifier, "document ID")
         if len(set(identifiers)) != len(identifiers):
             raise InvalidRequest("source batch has duplicate IDs")
-        if not identifiers:
-            return await self.visibility_version(scope), {}
-        await self.visibility.require_transactions()
-        for _ in range(3):
-            async with _read_snapshot(self.heads.database) as session:
-                version = await self.visibility.version(scope, session=session)
-                heads = await self.heads.find({
-                    "project_id": scope.project_id, "corpus_id": scope.corpus_id,
-                    "document_id": {"$in": list(identifiers)},
-                }, session=session).limit(len(identifiers) + 1).to_list(len(identifiers) + 1)
-                members = await self.generations.current_members(
-                    scope, identifiers, session=session,
-                )
-                head_by_id = {head["document_id"]: head for head in heads}
-                selected = {
-                    identifier: self._effective_revision(head_by_id.get(identifier),
-                                                         members.get(identifier))
-                    for identifier in identifiers
-                }
-                keys = [_revision_key(scope, identifier, revision)
-                        for identifier, revision in selected.items() if revision]
-                rows = await self.revisions.find({
-                    "_id": {"$in": keys},
-                }, session=session).limit(len(keys)).to_list(len(keys)) if keys else []
-            pending = [head for head in heads if head.get("pending_revision")]
-            if pending:
-                for head in pending:
-                    await self._flush_pending(head)
-                continue
-            by_id = {row["document_id"]: _as_revision(row) for row in rows}
-            if len(by_id) != len(keys):
-                raise IntegrityViolation("effective corpus revision is missing")
-            return version, {identifier: by_id[identifier] for identifier in identifiers
-                             if identifier in by_id}
-        raise CorpusUnavailable("corpus head repair did not settle; retry the same operation")
+        return identifiers
+
+    async def _current_snapshot(self, scope: CorpusScope,
+                                identifiers: tuple[str, ...]) -> tuple[int, list[Row], list[Row], int]:
+        async with _read_snapshot(self.heads.database) as session:
+            version = await self.visibility.version(scope, session=session)
+            heads = await self.heads.find({
+                "project_id": scope.project_id, "corpus_id": scope.corpus_id,
+                "document_id": {"$in": list(identifiers)},
+            }, session=session).limit(len(identifiers) + 1).to_list(len(identifiers) + 1)
+            if len(heads) > len(identifiers):
+                raise IntegrityViolation("duplicate corpus heads")
+            members = await self.generations.current_members(scope, identifiers, session=session)
+            head_by_id = {head["document_id"]: head for head in heads}
+            selected = {identifier: self._effective_revision(head_by_id.get(identifier), members.get(identifier))
+                        for identifier in identifiers}
+            keys = [_revision_key(scope, identifier, revision)
+                    for identifier, revision in selected.items() if revision]
+            rows = await self.revisions.find({"_id": {"$in": keys}}, session=session).limit(len(keys)).to_list(len(keys)) if keys else []
+        return version, heads, rows, len(keys)
+
+    @staticmethod
+    def _current_revisions(identifiers: tuple[str, ...], rows: list[Row],
+                           count: int) -> dict[str, SourceRevision]:
+        by_id = {row["document_id"]: _as_revision(row) for row in rows}
+        if len(by_id) != count:
+            raise IntegrityViolation("effective corpus revision is missing")
+        return {identifier: by_id[identifier] for identifier in identifiers if identifier in by_id}
 
     @staticmethod
     def _effective_revision(head: Row | None, member: Row | None) -> str | None:
@@ -455,11 +502,8 @@ class CorpusRepository:
                 }, session=session).limit(len(keys)).to_list(len(keys))
                 by_revision = {row["document"]["revision"]: row for row in rows}
                 selected_row = by_revision.get(selected_id)
-                activated = bool(selected_row and (
-                    selected_row["activated"] or await self.generations.published(
-                        scope, document_id, selected_id, session=session,
-                    )
-                ))
+                activated = await self._published_revision(scope, document_id, selected_id,
+                                                           selected_row, session=session)
             if head and head.get("pending_revision"):
                 await self._flush_pending(head)
                 continue

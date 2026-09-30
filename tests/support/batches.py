@@ -57,11 +57,12 @@ def request(batch_id: str, document_ids: list[str] | None = None) -> dict[str, A
 
 
 @pytest_asyncio.fixture
-async def batch_env(disposable_mongo):
+async def batch_env(disposable_mongo, request):
+    workflow = WorkflowConfig(**getattr(request, "param", {}))
     repository = ThreadRepository(disposable_mongo)
     service = ThreadService(repository, AcceptanceService(disposable_mongo), policy=WorkerPolicy())
     await repository.ensure_indexes()
-    await BatchService(service, max_batch_documents=WorkflowConfig().max_batch_documents).ensure_indexes()
+    await BatchService(service, max_batch_documents=workflow.max_batch_documents).ensure_indexes()
     prepared_calls: list[str] = []
     padding = [0]
     draft = ModellingDraftRef(model_thread_id="model", draft_item_id="draft", draft_revision=1)
@@ -208,7 +209,7 @@ async def batch_env(disposable_mongo):
                                            prepare_extraction=prepare_extraction_item,
                                            prepare_released_run=prepare_released_run,
                                            prepare_model=prepare_model,
-                                           max_batch_documents=WorkflowConfig().max_batch_documents,
+                                           max_batch_documents=workflow.max_batch_documents,
                                            check_frozen_sources=check_frozen_sources))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield SimpleNamespace(db=disposable_mongo, repository=repository, service=service,

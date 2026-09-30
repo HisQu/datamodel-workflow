@@ -13,8 +13,7 @@ from pymongo.errors import DuplicateKeyError
 from pymongo.write_concern import WriteConcern
 
 from ..content_hash import json_sha256
-from ..extraction.config import ExtractionLimits
-from ..extraction.prepared import PreparedExtractionRun
+from ..extraction.prepared import PreparedExtractionRun, extraction_configuration_sha256
 from ..generation.context import CompletionSelection, PreparedRun, WorkflowContextChoice
 from ..generation.modelling import PreparedModellingRun
 from ..generation.limits import OutputChoice
@@ -79,10 +78,7 @@ def batch_state(manifest: MongoDocument, threads: list[MongoDocument | None]) ->
 def _shared_identity(run: PreparedWork) -> tuple[object, ...]:
     """One frozen batch contract; per-document source/input hashes may differ."""
     if isinstance(run, PreparedExtractionRun):
-        return ("extraction", run.candidate.candidate_sha256,
-                run.candidate.contract_sha256, run.release, run.mapping_recipe,
-                run.candidate.model_draft, run.selection,
-                run.model_dump(include=set(ExtractionLimits.model_fields)))
+        return ("extraction", extraction_configuration_sha256(run))
     if isinstance(run, PreparedModellingRun):
         inputs = run.inputs
         return ("datamodel", run.prompt_source, run.prompt_sha256,

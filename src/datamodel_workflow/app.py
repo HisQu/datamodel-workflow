@@ -181,6 +181,13 @@ async def _check_thread_sources(
     ).require_frozen_sources(scope.owner_id, references)
 
 
+async def _check_reprocessing_sources(
+    repository: ThreadRepository, scope: ThreadScope, references: tuple[DocumentRef, ...],
+) -> None:
+    await replace(current_corpus_access, database=repository.threads.database).require_readonly_sources(
+        scope.owner_id, references)
+
+
 def _current_export_config() -> ExportConfig:
     return load_application_settings(environ=application_environment).exports
 
@@ -247,6 +254,7 @@ app.include_router(create_batch_router(
     catalogue_reader=_thread_catalogue_reader,
     max_batch_documents=application_settings.workflow.max_batch_documents,
     check_frozen_sources=_check_thread_sources,
+    check_reprocessing_sources=_check_reprocessing_sources,
     saved_candidate=partial(
         prepare_saved_modelling_candidate, application_settings,
         check_frozen_sources=_check_thread_sources,

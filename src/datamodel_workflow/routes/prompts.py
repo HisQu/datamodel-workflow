@@ -232,6 +232,8 @@ def create_prompt_router(
                     "set_id": set_id, "source": source.model_dump(mode="json"),
                     "prompt_sha256": utf8_sha256(pinned.content),
                     "blob_sha": pinned.blob_sha,
+                    **({"applicability": prompt_set.applicability.model_dump(mode="json")}
+                       if prompt_set.applicability is not None else {}),
                 })
             return {"items": items, "next_cursor": page.next_cursor}
 

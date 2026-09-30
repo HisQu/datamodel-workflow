@@ -13,6 +13,7 @@ from ..content_hash import json_sha256
 from ..corpus.mapping import MappingRecipe
 from ..errors import IntegrityViolation
 from ..generation.context import CompletionSelection
+from ..generation.applicability import require_applicable_sources
 from ..generation.token_accounting import output_reservation_tokens
 from ..generation.prompts import validate_followup_messages
 from ..generation.stages.modelling import SourceDocument
@@ -28,6 +29,13 @@ def extraction_input_sha256(value: Mapping[str, Any], candidate_sha256: str) -> 
         **{key: item for key, item in value.items() if key not in {"candidate", "kind"}},
         "candidate_sha256": candidate_sha256,
     })
+
+
+def extraction_configuration_sha256(prepared: PreparedExtractionRun) -> str:
+    """Compare frozen execution policy independently of document-specific rendering."""
+    return extraction_input_sha256(prepared.model_dump(mode="json", exclude={
+        "candidate", "source", "messages", "messages_sha256", "messages_input_sha256",
+    }), prepared.candidate.candidate_sha256)
 
 
 class PreparedExtractionRun(ExtractionLimits):
@@ -100,12 +108,15 @@ def prepare_extraction(
     """Freeze the validated candidate and run limits in one serializable envelope."""
     verify_candidate(candidate)
     if isinstance(candidate, MappingCandidate):
+        if mapping_recipe is not None:
+            require_applicable_sources(mapping_recipe.applicability, (source.document,))
         return deepcopy(PreparedExtractionRun(
             candidate=candidate, source=source, intent=intent, selection=selection,
             mapping_recipe=mapping_recipe, release=release,
             **limits.model_dump(include=set(ExtractionLimits.model_fields), exclude={"estimated_output_tokens"}),
             estimated_output_tokens=(limits.estimated_output_tokens if limits.max_output_tokens is None else None),
         ))
+    require_applicable_sources(candidate.prompt_set.applicability, (source.document,))
     output_reservation_tokens(limits.max_output_tokens, limits.estimated_output_tokens)
     validate_followup_messages(candidate.prompt_set, feedback_limit=limits.feedback_limit)
     from .engine import render_extraction_messages

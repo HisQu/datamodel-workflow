@@ -39,6 +39,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/thread-batches/{batch_id}/reprocessing-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Preview */
+        post: operations["preview_api_thread_batches__batch_id__reprocessing_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/thread-batches/{batch_id}/usage": {
         parameters: {
             query?: never;
@@ -1123,6 +1140,8 @@ export interface components {
              * @enum {string}
              */
             provider: "openai" | "google" | "kisski" | "anthropic" | "test";
+            /** Provider Session Retention */
+            provider_session_retention?: "provider" | null;
         };
         /** ContinuationSourceView */
         ContinuationSourceView: {
@@ -1698,6 +1717,85 @@ export interface components {
             expected_revision: number;
             /** Refresh Document Ids */
             refresh_document_ids?: string[];
+        };
+        /**
+         * ReprocessingBatchFields
+         * @description Existing batch request fields; fresh preparation still owns effective limits.
+         */
+        ReprocessingBatchFields: {
+            /** Branch */
+            branch: string;
+            /** Candidate Sha256 */
+            candidate_sha256: string;
+            /** Document Ids */
+            document_ids: string[];
+            /** Intent */
+            intent: string;
+            output_choice: components["schemas"]["OutputChoice"] | null;
+            /** Release Sha256 */
+            release_sha256: string;
+            selection: components["schemas"]["CompletionSelection"] | null;
+            /**
+             * Task
+             * @default extraction
+             * @constant
+             */
+            task?: "extraction";
+        };
+        /** ReprocessingMember */
+        ReprocessingMember: {
+            current_source: components["schemas"]["DocumentRef"] | null;
+            /** Document Id */
+            document_id: string;
+            prior: components["schemas"]["ReprocessingPins"] | null;
+            /** Reasons */
+            reasons: ("release_changed" | "configuration_changed" | "source_changed" | "source_unavailable" | "missing_prior" | "prior_not_accepted" | "unknown_prior")[];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "unavailable" | "reprocess" | "unchanged";
+        };
+        /** ReprocessingPins */
+        ReprocessingPins: {
+            /** Configuration Sha256 */
+            configuration_sha256: string;
+            /** Input Sha256 */
+            input_sha256: string;
+            release: components["schemas"]["ExtractionReleaseRef"];
+            source: components["schemas"]["DocumentRef"];
+        };
+        /** ReprocessingPreview */
+        ReprocessingPreview: {
+            batch_request: components["schemas"]["ReprocessingBatchFields"] | null;
+            /** Branch */
+            branch: string;
+            /** Corpus Id */
+            corpus_id: string;
+            /** Corpus Version */
+            corpus_version: number;
+            /** Document Ids */
+            document_ids: string[];
+            /** Members */
+            members: components["schemas"]["ReprocessingMember"][];
+            /** Prior Batch Id */
+            prior_batch_id: string;
+            /** Target Configuration Sha256 */
+            target_configuration_sha256: string;
+            target_release: components["schemas"]["ExtractionReleaseRef"];
+            /** Target Thread Id */
+            target_thread_id: string;
+        };
+        /** ReprocessingRequest */
+        ReprocessingRequest: {
+            /** Corpus Id */
+            corpus_id: string;
+            /** Document Ids */
+            document_ids: string[];
+            /** Target Release Sha256 */
+            target_release_sha256: string;
+            /** Target Thread Id */
+            target_thread_id: string;
         };
         /** ReviewedCQ */
         ReviewedCQ: {
@@ -2307,6 +2405,43 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_thread_batches__batch_id__reprocessing_preview_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReprocessingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReprocessingPreview"];
                 };
             };
             /** @description Validation Error */

@@ -330,7 +330,8 @@ async def extraction_visible(service: AcceptanceService, record: MongoDocument |
     if record is None:
         return False
     operation_id = record["provenance"]["operation_id"]
-    operation = await service.operations.find_one({"_id": operation_id, "state": "complete"})
+    operation = await service.operations.find_one({"_id": operation_id, "state": "complete"},
+                                                {"dataset_published": 1, "record.dataset.key": 1})
     if operation is None:
         return False
     if operation.get("dataset_published"):

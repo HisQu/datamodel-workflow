@@ -126,7 +126,7 @@ google-genai==1.75.0
     # via
     #   -c .local/test-constraints.txt
     #   gta
-gta @ git+https://github.com/HisQu/GTA.git@8d699a188eb50de2f303254fb43e6295350cd4db
+gta @ git+https://github.com/HisQu/GTA.git@3c28ed1e8eb1da8b18bd80f7be287bcdb5758441
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in

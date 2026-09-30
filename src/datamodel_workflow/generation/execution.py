@@ -8,10 +8,12 @@ from time import monotonic
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
 from typing import Generic, Literal, Protocol, TypeVar
+from uuid import uuid4
 
 from gta.completion import (
     CompletionRequest, CompletionResponse, CompletionService, Credentials, Message, ToolCall,
     ToolDefinition, Usage, connection_capabilities,
+    RetainedSessionContext, SessionState,
 )
 from gta.completion.errors import RateLimitedError
 from ..errors import InvalidRequest
@@ -193,6 +195,8 @@ class _StageProgress(Generic[Output]):
     """Live transcript and reservations for one stage; never a stored run contract."""
 
     messages: tuple[Message, ...]
+    session_context: RetainedSessionContext | None = None
+    session: SessionState | None = None
     turns: list[GenerationTurn] = field(default_factory=list)
     usage_by_call: list[Usage] = field(default_factory=list)
     output: Output | None = None
@@ -250,6 +254,7 @@ async def _complete_round(
         tools=definitions, tool_mode=tools.tool_mode if tools else "native",
         max_output_tokens=limits.max_output_tokens,
         temperature=prepared.temperature,
+        session_context=progress.session_context, session=progress.session,
     )
     try:
         response = await (asyncio.wait_for(
@@ -269,6 +274,7 @@ async def _complete_round(
         return None
     progress.provider_calls += 1
     progress.usage_by_call.append(response.usage)
+    progress.session = response.session
     return response
 
 
@@ -358,6 +364,12 @@ async def run_stage(
             search_policy=tools.search_session.policy if tools.search_session else None,
         ) if tools else ()
     )
+    if prepared.selection.provider_session_retention is not None and not (
+        definitions and tools is not None and tools.tool_mode == "emulated"
+    ):
+        progress.session_context = RetainedSessionContext(
+            connection_id=prepared.selection.connection_id, scope=uuid4().hex,
+        )
     max_provider_calls = tools.max_provider_calls if tools else prepared.run_limits.feedback_limit + 1
     while progress.provider_calls < max_provider_calls:
         response = await _complete_round(

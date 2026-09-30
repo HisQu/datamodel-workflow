@@ -16,6 +16,7 @@ from ..errors import InvalidRequest
 from ..text_references import DocumentRef
 from .examples import EXAMPLE_TASKS, ExampleTask
 from .limits import MAX_ACCEPTED_EXAMPLES
+from .applicability import RecipeApplicability
 
 _PART = re.compile(r"\{\{|\}\}|\{(?P<source>[a-z][a-z0-9_.]*)(?::(?P<count>\d+))?\}")
 _COMPONENT_ID = re.compile(r"[a-z][a-z0-9_]{0,39}\Z")
@@ -202,6 +203,7 @@ class PromptDefinition(BaseModel):
 
     schema_version: int
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]*$")
+    applicability: RecipeApplicability | None = Field(default=None, exclude_if=lambda value: value is None)
     stages: tuple[PromptStage, ...] = Field(min_length=1)
     based_on: PromptBasedOn | None = Field(default=None, exclude_if=lambda value: value is None)
     blocks: dict[str, str] = Field(default_factory=dict, exclude_if=lambda value: not value)

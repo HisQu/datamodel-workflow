@@ -11,7 +11,8 @@ from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_
 from datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe, parse_import_bytes
 from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe, map_source
 from datamodel_workflow.errors import InvalidRequest
-from datamodel_workflow.extraction.candidate import prepare_candidate
+from datamodel_workflow.extraction.candidate import prepare_candidate, prepare_mapping_candidate
+from datamodel_workflow.generation.applicability import RecipeApplicability
 from datamodel_workflow.extraction.engine import check_extraction_proposal
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.generation.context import CompletionSelection
@@ -61,6 +62,29 @@ def _shaped_contract():
     manifest = manifest.model_copy(update={"modules": modules})
     return replace(contract, shapes=shapes, closure_sha256=manifest.closure_sha256,
                    manifest_json=manifest.model_dump_json().encode())
+
+
+def test_mapping_applicability_fences_direct_and_prepared_use_without_rebinding_recipe():
+    source, original = _source(), _recipe()
+    assert "applicability" not in original.model_dump(mode="json")
+    assert MappingRecipe.model_validate_json(original.model_dump_json()).sha256 == original.sha256
+    condition = RecipeApplicability.model_validate({"corpora": [
+        {"project_id": source.document.project_id, "corpus_id": source.document.corpus_id},
+    ]})
+    scoped = original.model_copy(update={"applicability": condition})
+    assert scoped.sha256 != original.sha256
+    assert map_source(scoped, source).evidence == map_source(original, source).evidence
+    candidate = prepare_mapping_candidate(extraction_contract(), scoped.sha256)
+    prepared = prepare_extraction(candidate, source=source, intent="Map", selection=None, mapping_recipe=scoped)
+    assert prepared.mapping_recipe == scoped
+    assert prepared.mapping_recipe.sha256 == candidate.recipe_sha256
+    foreign = _source(project="other", corpus=source.document.corpus_id)
+    with pytest.raises(InvalidRequest):
+        map_source(scoped, foreign)
+    with pytest.raises(InvalidRequest):
+        prepare_extraction(candidate, source=foreign, intent="Map", selection=None, mapping_recipe=scoped)
+    assert prepared.mapping_recipe.sha256 == candidate.recipe_sha256
+    assert prepared.source.document == source.document
 
 
 def test_imported_field_mapping_preserves_original_quote_and_deterministic_source_identity():

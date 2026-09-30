@@ -15,6 +15,7 @@ from ..content_hash import json_sha256
 from ..errors import InvalidRequest
 from ..extraction.models import ExtractionProposal
 from ..generation.context import FrozenModel
+from ..generation.applicability import RecipeApplicability, require_applicable_sources
 from ..generation.stages.modelling import AssertionEvidence, SourceDocument
 from ..rdf import canonical_rdf_input
 from ..text_references import SegmentRef, segment_text
@@ -56,6 +57,7 @@ class MappingRecipe(FrozenModel):
     version: Literal[1] = 1
     recipe_id: str = Field(min_length=1, max_length=200)
     revision: str = Field(min_length=1, max_length=200)
+    applicability: RecipeApplicability | None = Field(default=None, exclude_if=lambda value: value is None)
     subject_namespace: str = Field(min_length=1, max_length=2000)
     class_iri: str = Field(min_length=1, max_length=2000)
     class_evidence_segment_id: str = Field(min_length=1, max_length=200)
@@ -122,6 +124,7 @@ def _evidence(
 def map_source(recipe: MappingRecipe, source: SourceDocument) -> ExtractionProposal:
     """Map exact source fields without provider calls or review/release authority."""
 
+    require_applicable_sources(recipe.applicability, (source.document,))
     segments = {segment.segment_id: segment for segment in source.segments}
     class_segment = segments.get(recipe.class_evidence_segment_id)
     if class_segment is None:
