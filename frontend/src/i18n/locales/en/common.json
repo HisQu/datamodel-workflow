@@ -774,6 +774,7 @@
     "source": "Branch {{branch}} • {{version}}",
     "version": "Ontology version",
     "file": "Ontology file",
+    "allFiles": "All files combined",
     "chooseVersion": "Choose a version...",
     "loadingVersions": "Loading versions...",
     "errorLoading": "Error loading: {{error}}",

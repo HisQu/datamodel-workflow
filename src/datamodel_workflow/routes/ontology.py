@@ -646,16 +646,11 @@ async def _build_ontology_viewer_response(
     scoped_tag = build_scoped_tag_name(branch_context.branch_slug, tag)
 
     files: list[dict[str, Any]] = []
+    processed_ttl_contents: list[tuple[str, str]] = []
     ontology_ref = None
     context_entry = generation_context_entry()
     for entry in ontology_file_manifest():
         try:
-            raw_ttl, _, _ = _get_file_from_ref(
-                ONTOLOGY_REPO_NAME,
-                entry.raw_path,
-                ref_type="tag",
-                ref_name=scoped_tag,
-            )
             processed_ttl, commit_sha, blob_sha = _get_file_from_ref(
                 ONTOLOGY_REPO_NAME,
                 entry.processed_path,
@@ -687,13 +682,16 @@ async def _build_ontology_viewer_response(
                 "filename": entry.filename,
                 "raw_path": entry.raw_path,
                 "processed_path": entry.processed_path,
-                "raw_ttl": raw_ttl,
+                # "Raw" is the viewer's Turtle text mode, not the repository's
+                # files/raw variant. Both viewer modes use processed ontology TTL.
+                "raw_ttl": processed_ttl,
                 "processed_ttl_sha256": ttl_sha256(processed_ttl),
                 "blob_sha": blob_sha,
                 "commit_sha": commit_sha,
                 "model": model,
             }
         )
+        processed_ttl_contents.append((entry.filename, processed_ttl))
         if entry.id == context_entry.id:
             ontology_ref = build_ontology_ref(
                 ref_type="tag",
@@ -704,6 +702,35 @@ async def _build_ontology_viewer_response(
                 file_path=entry.processed_path,
                 repo_name=ONTOLOGY_REPO_NAME,
             ).model_dump()
+
+    combined_ttl = "\n\n".join(
+        f"# ------------------------------------------------------------------------------ {filename} ------------------------------------------------------------------------------\n\n{content.rstrip()}"
+        for filename, content in processed_ttl_contents
+    )
+    combined_graph = ontology_viewer.parse_and_union_ttl_contents(
+        content for _, content in processed_ttl_contents
+    )
+    combined_model = ontology_viewer.build_ontology_viewer_model_from_graph(
+        graph=combined_graph,
+        ttl_content=combined_ttl,
+        branch=branch_context.branch_slug,
+        version=f"{scoped_tag}:all",
+    )
+    files.insert(
+        0,
+        {
+            "id": "all",
+            "label": "all",
+            "filename": "all-files.ttl",
+            "raw_path": None,
+            "processed_path": None,
+            "raw_ttl": combined_ttl,
+            "processed_ttl_sha256": ttl_sha256(combined_ttl),
+            "blob_sha": None,
+            "commit_sha": None,
+            "model": combined_model,
+        },
+    )
 
     return {
         "success": True,

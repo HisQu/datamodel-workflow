@@ -8,7 +8,7 @@ import { withBranchQuery } from "../../../ontologyBranch/branchUrls";
 import { normalizeTagVersion, useGithubTags } from "../../../hooks/useGithubTags";
 import { useOntologyFileManifest } from "../../../hooks/useOntologyFileManifest";
 import { ontologyVersionIdentity } from "../../../types/ontologyContracts";
-import { ArrowDownTrayIcon } from "@heroicons/react/20/solid";
+import { ArrowDownTrayIcon, ChevronDownIcon } from "@heroicons/react/20/solid";
 import {
   calculateNextVersion,
   formatVersionWithPrefix,
@@ -365,32 +365,37 @@ export default function OntologyViewerPage({
 
       {!viewerLoading && selectedViewerFile ? (
         <div className="space-y-3">
-          <div className="max-w-md px-4 sm:px-0">
-            <label htmlFor="ontology-viewer-file" className="app-label app-label-spaced">
-              {t("ontologyViewer.file")}
-            </label>
-            <select
-              id="ontology-viewer-file"
-              className="app-select"
-              value={selectedViewerFile.id}
-              onChange={(event) => {
-                onViewerParamsChange({
-                  ontology_file: event.target.value,
-                  ontology_entity_iri: null,
-                });
-              }}
-            >
-              {viewerResponse?.files?.map((file) => (
-                <option key={file.id} value={file.id}>
-                  {file.label}
-                </option>
-              ))}
-            </select>
-          </div>
           <OntologyViewer
             model={selectedViewerFile.model}
             rawTtl={selectedViewerFile.raw_ttl || ""}
             rawEditable={false}
+            hideHeading
+            leadingControl={
+              <div className="relative inline-flex min-w-0">
+                <select
+                  id="ontology-viewer-file"
+                  aria-label={t("ontologyViewer.file")}
+                  className="app-button app-button-secondary app-button-sm app-select inline-flex min-w-[13rem] max-w-[22rem] cursor-pointer items-center justify-start pr-9 text-left focus:outline-none"
+                  value={selectedViewerFile.id}
+                  onChange={(event) => {
+                    onViewerParamsChange({
+                      ontology_file: event.target.value,
+                      ontology_entity_iri: null,
+                    });
+                  }}
+                >
+                  {viewerResponse?.files?.map((file) => (
+                    <option key={file.id} value={file.id}>
+                      {file.id === "all" ? t("ontologyViewer.allFiles") : file.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDownIcon
+                  aria-hidden="true"
+                  className="app-text-muted pointer-events-none absolute right-2 h-4 w-4 self-center"
+                />
+              </div>
+            }
             displayMode={displayMode}
             entityType={entityType}
             selectedEntityIri={selectedEntityIriFromUrl}

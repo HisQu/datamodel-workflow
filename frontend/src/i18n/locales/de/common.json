@@ -769,6 +769,7 @@
     "source": "Branch {{branch}} • {{version}}",
     "version": "Ontologie-Version",
     "file": "Ontologie-Datei",
+    "allFiles": "Alle Dateien zusammen",
     "chooseVersion": "Wähle eine Version...",
     "loadingVersions": "Lade Versionen...",
     "errorLoading": "Fehler beim Laden: {{error}}",

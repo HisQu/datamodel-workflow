@@ -33,6 +33,8 @@ interface OntologyViewerProps {
   rawPanelHeight?: string | number;
   title?: string;
   sourceLabel?: string;
+  hideHeading?: boolean;
+  leadingControl?: React.ReactNode;
   compact?: boolean;
   highlightedEntityIris?: readonly string[] | ReadonlySet<string>;
   highlightedEntityTitle?: string;
@@ -65,6 +67,8 @@ export default function OntologyViewer({
   rawPanelHeight,
   title,
   sourceLabel,
+  hideHeading = false,
+  leadingControl,
   compact = false,
   highlightedEntityIris,
   highlightedEntityTitle,
@@ -163,19 +167,22 @@ export default function OntologyViewer({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2
-            className={classNames(
-              "app-title font-semibold",
-              compact ? "text-base" : "text-xl"
-            )}
-          >
-            {resolvedTitle}
-          </h2>
-          <p className={classNames("app-text-muted mt-1", compact ? "text-xs" : "text-sm")}>
-            {resolvedSourceLabel}
-          </p>
-        </div>
+        {!hideHeading ? (
+          <div>
+            <h2
+              className={classNames(
+                "app-title font-semibold",
+                compact ? "text-base" : "text-xl"
+              )}
+            >
+              {resolvedTitle}
+            </h2>
+            <p className={classNames("app-text-muted mt-1", compact ? "text-xs" : "text-sm")}>
+              {resolvedSourceLabel}
+            </p>
+          </div>
+        ) : null}
+        {leadingControl}
         <div className="flex flex-wrap items-center justify-end gap-2">
           {!hideDisplayModeControls ? (
             <>
