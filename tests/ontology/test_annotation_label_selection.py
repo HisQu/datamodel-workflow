@@ -22,33 +22,37 @@ def _documents():
     }
 
 
-def test_options_preserve_document_iris_and_exclude_ambiguous_local_names():
+def test_options_preserve_every_class_iri_including_identical_local_names():
     assert extract_annotation_label_options(_documents()) == [
-        {"id": "Document", "label": "Document", "iri": "https://example.org/two/Document"},
-        {"id": "Fallback", "label": "Fallback", "iri": "https://example.org/one#Fallback"},
-        {"id": "Person", "label": "Person", "iri": "https://example.org/one#Person"},
+        {"id": "https://example.org/two/Document", "label": "Document", "iri": "https://example.org/two/Document"},
+        {"id": "https://example.org/one#Fallback", "label": "Fallback", "iri": "https://example.org/one#Fallback"},
+        {"id": "https://example.org/one#Person", "label": "Person", "iri": "https://example.org/one#Person"},
+        {"id": "https://example.org/one#Shared", "label": "Shared", "iri": "https://example.org/one#Shared"},
+        {"id": "https://example.org/two/Shared", "label": "Shared", "iri": "https://example.org/two/Shared"},
     ]
     assert extract_annotation_label_options(list(_documents().values())) == extract_annotation_label_options(_documents())
 
 
 def test_authored_selection_preserves_order_and_deduplicates_without_selecting_all():
     assert resolve_annotation_label_selection(_documents(), ["Person", "Document", "Person"]) == (
-        ["Person", "Document"], "Person\nDocument\n",
+        ["https://example.org/one#Person", "https://example.org/two/Document"],
+        "https://example.org/one#Person\nhttps://example.org/two/Document\n",
     )
 
 
 def test_carry_forward_retains_only_authored_resolving_labels():
     assert resolve_annotation_label_selection(
         _documents(), None, existing_content="Person Shared Missing Document Person",
-    ) == (["Person", "Document"], "Person\nDocument\n")
+    ) == (["https://example.org/one#Person", "https://example.org/two/Document"],
+          "https://example.org/one#Person\nhttps://example.org/two/Document\n")
 
 
-@pytest.mark.parametrize("selection", [[], ["Missing"], ["Shared"], [" Person"], [""], "Person"])
+@pytest.mark.parametrize("selection", [[], ["Missing"], ["https://example.org/Missing"], ["Shared"], [" Person"], [""], "Person"])
 def test_invalid_selection_is_intentional_rejection_with_positive_control(selection):
     with pytest.raises(InvalidRequest) as failure:
         resolve_annotation_label_selection(_documents(), selection)
     assert failure.value.code == "invalid_request"
-    assert resolve_annotation_label_selection(_documents(), ["Person"])[0] == ["Person"]
+    assert resolve_annotation_label_selection(_documents(), ["Person"])[0] == ["https://example.org/one#Person"]
 
 
 @pytest.mark.parametrize("existing", [None, "Missing Shared"])
@@ -56,4 +60,18 @@ def test_absent_or_obsolete_policy_never_selects_all_options(existing):
     with pytest.raises(InvalidRequest) as failure:
         resolve_annotation_label_selection(_documents(), None, existing_content=existing)
     assert failure.value.code == "invalid_request"
-    assert resolve_annotation_label_selection(_documents(), None, existing_content="Person")[0] == ["Person"]
+    assert resolve_annotation_label_selection(_documents(), None, existing_content="Person")[0] == ["https://example.org/one#Person"]
+
+
+def test_exact_iri_selection_and_carry_preserve_same_named_classes_without_guessing():
+    documents = _documents()
+    documents["two"] += ' <https://example.org/two/Person> a owl:Class .'
+    iris = ["https://example.org/one#Person", "https://example.org/two/Person"]
+    options = extract_annotation_label_options(documents)
+    assert all(iri in {option["id"] for option in options} for iri in iris)
+    assert resolve_annotation_label_selection(documents, iris + [iris[0]]) == (iris, "\n".join(iris) + "\n")
+    assert resolve_annotation_label_selection(documents, None, existing_content="\n".join(iris))[0] == iris
+    assert resolve_annotation_label_selection(documents, None, existing_content="Person Document")[0] == ["https://example.org/two/Document"]
+    with pytest.raises(InvalidRequest) as failure:
+        resolve_annotation_label_selection(documents, ["Person"])
+    assert failure.value.code == "invalid_request"

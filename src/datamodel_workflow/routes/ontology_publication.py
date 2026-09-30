@@ -61,7 +61,7 @@ def _validate_turtle_content(ttl_content: str) -> None:
         raise InvalidRequest("Ontology Turtle content is empty.")
     try:
         Graph().parse(data=ttl_content, format="turtle")
-    except (SyntaxError, ValueError, ParserError):
+    except (SyntaxError, ValueError, ParserError, IndexError):
         raise InvalidRequest("Invalid Turtle/RDF syntax.") from None
 
 

@@ -106,11 +106,12 @@ def test_read_token_takes_precedence_over_public_access(monkeypatch, unconfigure
     [
         lambda: github_io._put_github_file("repo", "ontology.ttl", "ttl", "message", branch="main"),
         lambda: github_io.create_branch_ref("repo", "draft"),
+        lambda: github_io.create_branch_at_commit("repo", "draft", "commit-sha"),
         lambda: github_io.delete_branch_ref("repo", "draft"),
         lambda: github_io.create_tag_ref("repo", "main_v1.0.0", "commit-sha"),
         lambda: github_io.delete_tag_ref("repo", "main_v1.0.0"),
     ],
-    ids=["put-file", "create-branch", "delete-branch", "create-tag", "delete-tag"],
+    ids=["put-file", "create-branch", "create-pinned-branch", "delete-branch", "create-tag", "delete-tag"],
 )
 @pytest.mark.parametrize("read_token", ["", "test-read-token"])
 def test_read_access_never_authorizes_writes_or_their_preflight_http(
@@ -119,14 +120,17 @@ def test_read_access_never_authorizes_writes_or_their_preflight_http(
     monkeypatch.setattr(github_io, "GITHUB_PUBLIC_READS", True)
     monkeypatch.setattr(github_io, "GITHUB_READ_TOKEN", read_token)
     http = Mock(side_effect=AssertionError("Unauthenticated mutation attempted HTTP"))
+    source = Mock(side_effect=AssertionError("Unauthenticated mutation attempted source preflight"))
+    monkeypatch.setattr(github_io, "get_snapshot_source", source)
     monkeypatch.setattr(github_io.session, "get", http)
-    for method in ("post", "put", "delete"):
+    for method in ("get", "post", "put", "delete", "patch", "request"):
         monkeypatch.setattr(github_io.requests, method, http)
 
     assert not unconfigured_auth.is_configured()
     with pytest.raises(RuntimeError):
         write()
     http.assert_not_called()
+    source.assert_not_called()
 
 
 def test_metadata_reads_never_reuse_stale_results_or_persist_headers(monkeypatch):

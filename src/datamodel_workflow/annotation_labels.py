@@ -5,7 +5,7 @@ from typing import Literal
 
 from rdflib import Graph, OWL, RDF, RDFS, URIRef
 from rdflib.term import Literal as RDFLiteral
-from rg_ontology_processor.mark_annotation_labels import parse_class_names
+from rg_ontology_processor.mark_annotation_labels import parse_class_names, resolve_annotation_classes
 
 from .errors import IntegrityViolation, InvalidRequest, stored_data_errors
 from .ontology_defaults import ANNOTATION_RELEVANT_LABELS_PATH
@@ -46,17 +46,13 @@ def _display_label(graph: Graph, class_iri: URIRef, identifier: str) -> str:
 def extract_annotation_label_options(
     ontology_contents: Mapping[str, str] | Sequence[str],
 ) -> list[dict[str, str]]:
-    """Offer unambiguous class identifiers without selecting any of them."""
+    """Offer each declared class by its exact IRI without selecting any of them."""
     graph = annotation_ontology_graph(ontology_contents)
-    iris_by_identifier: dict[str, set[URIRef]] = {}
-    for class_iri in graph.subjects(RDF.type, OWL.Class):
-        if isinstance(class_iri, URIRef):
-            iris_by_identifier.setdefault(_class_identifier(class_iri), set()).add(class_iri)
-    options: list[dict[str, str]] = []
-    for identifier, iris in iris_by_identifier.items():
-        if identifier and len(iris) == 1:
-            class_iri = next(iter(iris))
-            options.append({"id": identifier, "label": _display_label(graph, class_iri, identifier), "iri": str(class_iri)})
+    classes = {class_iri for class_iri in graph.subjects(RDF.type, OWL.Class) if isinstance(class_iri, URIRef)}
+    options = [
+        {"id": str(class_iri), "label": _display_label(graph, class_iri, _class_identifier(class_iri)), "iri": str(class_iri)}
+        for class_iri in classes
+    ]
     return sorted(options, key=lambda option: (option["label"].casefold(), option["id"].casefold(), option["id"]))
 
 
@@ -67,8 +63,31 @@ def parse_relevant_annotation_labels(content: str) -> list[str]:
 
 def carried_annotation_labels(options: Sequence[Mapping[str, str]], content: str) -> list[str]:
     """Retain the authored selection only where it still resolves unambiguously."""
-    available = {option["id"] for option in options}
-    return [label for label in parse_relevant_annotation_labels(content) if label in available]
+    graph = _option_class_graph(options)
+    selected: list[str] = []
+    for label in parse_relevant_annotation_labels(content):
+        try:
+            selected.extend(_resolve_selected_classes(graph, [label]))
+        except InvalidRequest:
+            continue
+    return list(dict.fromkeys(selected))
+
+
+def _option_class_graph(options: Sequence[Mapping[str, str]]) -> Graph:
+    graph = Graph()
+    for option in options:
+        graph.add((URIRef(option["iri"]), RDF.type, OWL.Class))
+    return graph
+
+
+def _resolve_selected_classes(graph: Graph, labels: list[str]) -> list[str]:
+    try:
+        resolved, missing = resolve_annotation_classes(graph, labels)
+    except ValueError:
+        raise InvalidRequest("Annotation labels contain ambiguous class identifiers; use exact IRIs.") from None
+    if missing:
+        raise InvalidRequest("Annotation labels contain unknown class identifiers.")
+    return list(dict.fromkeys(str(class_iri) for _, class_iri in resolved))
 
 
 def resolve_annotation_label_selection(
@@ -79,7 +98,6 @@ def resolve_annotation_label_selection(
 ) -> tuple[list[str], str]:
     """Validate an authored selection, or carry the existing reviewed selection."""
     options = extract_annotation_label_options(ontology_contents)
-    available = {option["id"] for option in options}
     if annotation_labels is None:
         if existing_content is None:
             raise InvalidRequest("Annotation labels must be explicitly selected.")
@@ -87,9 +105,10 @@ def resolve_annotation_label_selection(
     else:
         if isinstance(annotation_labels, str):
             raise InvalidRequest("Annotation labels must be a list of class identifiers.")
-        selected = list(dict.fromkeys(annotation_labels))
-        if any(not label or label.strip() != label or label not in available for label in selected):
-            raise InvalidRequest("Annotation labels contain unknown or ambiguous class identifiers.")
+        labels = list(dict.fromkeys(annotation_labels))
+        if any(not label or label.strip() != label for label in labels):
+            raise InvalidRequest("Annotation labels must contain non-empty class identifiers.")
+        selected = _resolve_selected_classes(_option_class_graph(options), labels)
     if not selected:
         raise InvalidRequest("At least one annotation label must be selected.")
     return selected, "\n".join(selected) + "\n"

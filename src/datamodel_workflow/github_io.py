@@ -416,6 +416,8 @@ def create_branch_ref(
     """Create a new branch pointing to the head commit of the source branch,
     and return the commit SHA.
     """
+    # Establish mutation authority before resolving or caching the source ref.
+    _get_github_headers()
     commit_sha = get_head_commit_sha(repo_name, source_branch)
     create_branch_at_commit(repo_name, branch_name, commit_sha)
     return commit_sha

@@ -25,6 +25,8 @@ const manifest = ["core", "geo"].map((id) => ({
   id, label: id, filename: `${id}.ttl`, raw_path: id, processed_path: id,
   generation_context: id === "core",
 }));
+const corePerson = "https://example.org/core#Person";
+const geoPerson = "https://example.org/geo#Person";
 
 beforeEach(() => {
   mockGet.mockImplementation(async (path: string) => {
@@ -36,7 +38,7 @@ beforeEach(() => {
     } })) };
   });
   mockPost.mockImplementation(async (path: string) => path.includes("annotation-label-options")
-    ? { success: true, options: [{ id: "Person", label: "Person", iri: "urn:Person" }], selected_labels: ["Person"] }
+    ? { success: true, options: [corePerson, geoPerson].map((iri) => ({ id: iri, label: "Person", iri })), selected_labels: [corePerson] }
     : { success: true, branch: { branch_slug: "research" } });
   mockFetchJSON.mockResolvedValue({ success: true });
 });
@@ -88,6 +90,9 @@ test.each([
   fireEvent.click(screen.getByRole("button", { name: continueName }));
   const labelContinue = await screen.findByRole("button", { name: "annotationLabelEditor.continue" });
   await waitFor(() => expect(labelContinue).toBeEnabled());
+  expect(screen.getByRole("checkbox", { name: `Person ${corePerson}` })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: `Person ${geoPerson}` })).not.toBeChecked();
+  fireEvent.click(screen.getByRole("checkbox", { name: `Person ${geoPerson}` }));
   fireEvent.click(labelContinue);
   fireEvent.change(screen.getByLabelText("versionBump.commitMessage"), { target: { value: "Reviewed release" } });
   fireEvent.click(screen.getByRole("button", { name: "versionBump.create" }));
@@ -95,7 +100,7 @@ test.each([
   expect(mockPost).toHaveBeenCalledWith("/api/github_ontology/annotation-label-options", {
     branch: "main", ontology_files: expectedFiles,
   });
-  const expectedRelease = { ontology_files: expectedFiles, annotation_labels: ["Person"],
+  const expectedRelease = { ontology_files: expectedFiles, annotation_labels: [corePerson, geoPerson],
     ontology_identity: { branch: consumer === "branch" ? "research" : "main", version: consumer === "branch" ? "0.0.1" : "3.0.1" } };
   await waitFor(() => {
     const release = consumer === "branch"

@@ -31,12 +31,17 @@ def _uploads():
 def _client():
     app = FastAPI()
     app.include_router(ontology_branches.create_ontology_branches_router(ApplicationSettings()))
+    app.include_router(ontology_publication.create_ontology_publication_router(ApplicationSettings()))
     app.dependency_overrides[get_current_user] = lambda: {"_id": "reader"}
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "editor"}
     return TestClient(app)
 
 
-@pytest.mark.parametrize("existing, selected", [(None, []), ("Class4 Missing Class0", ["Class4", "Class0"])])
+@pytest.mark.parametrize("existing, selected", [
+    (None, []),
+    ("Class4 Missing Class0", ["https://example.org/ontology/Class4", "https://example.org/ontology/Class0"]),
+    ("https://example.org/ontology/Class4", ["https://example.org/ontology/Class4"]),
+])
 def test_label_options_read_only_authored_selection_at_pinned_head(monkeypatch, existing, selected):
     async def resolve(_branch):
         return ontology_branches.branch_storage.build_branch_context("proposal")
@@ -55,20 +60,23 @@ def test_label_options_read_only_authored_selection_at_pinned_head(monkeypatch, 
     })
     assert response.status_code == 200
     payload = response.json()
-    assert [option["id"] for option in payload["options"]] == [f"Class{i}" for i in range(6)]
+    assert [option["id"] for option in payload["options"]] == [f"https://example.org/ontology/Class{i}" for i in range(6)]
     assert payload["selected_labels"] == selected
     assert payload["source"]["commit_sha"] == HEAD
     assert reads == [(ANNOTATION_RELEVANT_LABELS_PATH, HEAD)]
 
 
-@pytest.mark.parametrize("invalid", ["missing", "duplicate", "unknown", "malformed"])
-def test_complete_file_contract_rejects_invalid_options_before_reading_policy(monkeypatch, invalid):
+@pytest.mark.parametrize("path", ["annotation-label-options", "upload"])
+@pytest.mark.parametrize("invalid", ["missing", "duplicate", "unknown", "malformed", "truncated_predicate", "truncated_list"])
+def test_complete_file_contract_rejects_invalid_options_before_reading_policy(monkeypatch, invalid, path):
     async def resolve(_branch):
         return ontology_branches.branch_storage.build_branch_context("proposal")
 
     monkeypatch.setattr(ontology_branches.branch_storage, "resolve_branch_context", resolve)
     reads = []
     monkeypatch.setattr(ontology_branches, "get_head_commit_sha", lambda *_: reads.append("read"))
+    monkeypatch.setattr(ontology_publication, "get_head_commit_sha", lambda *_: HEAD)
+    monkeypatch.setattr(ontology_publication, "commit_files", lambda *_args, **_kwargs: pytest.fail("Invalid input attempted a Git commit"))
     uploads = _uploads()
     if invalid == "missing":
         uploads.pop()
@@ -76,15 +84,23 @@ def test_complete_file_contract_rejects_invalid_options_before_reading_policy(mo
         uploads.append(uploads[0])
     elif invalid == "unknown":
         uploads[0]["id"] = "not-a-module"
-    else:
+    elif invalid == "malformed":
         uploads[0]["ttl_content"] = "not valid Turtle"
-    response = _client().post("/api/github_ontology/annotation-label-options", json={"ontology_files": uploads})
+    else:
+        uploads[0]["ttl_content"] = '@prefix : <https://example.org/> . :s :p' + (" (" if invalid == "truncated_list" else "")
+    response = _client().post(f"/api/github_ontology/{path}", json={
+        "version": "1.0.0", "changelog_entry": "Changes", "ontology_files": uploads,
+    })
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "invalid_request"
     assert reads == []
 
 
-@pytest.mark.parametrize("labels", [["Class0", "Class4"], None])
+@pytest.mark.parametrize("labels", [
+    ["Class0", "Class4"],
+    ["https://example.org/ontology/Class0", "https://example.org/ontology/Class4"],
+    None,
+])
 def test_branch_creation_prepares_selected_policy_before_creating_pinned_branch(monkeypatch, labels):
     effects = []
 
@@ -99,8 +115,8 @@ def test_branch_creation_prepares_selected_policy_before_creating_pinned_branch(
         effects.append("publish")
         prepared = kwargs["prepared_release"]
         assert len(prepared.files) == 14
-        assert prepared.annotation_labels == ("Class0", "Class4")
-        assert prepared.files[ANNOTATION_RELEVANT_LABELS_PATH] == "Class0\nClass4\n"
+        assert prepared.annotation_labels == ("https://example.org/ontology/Class0", "https://example.org/ontology/Class4")
+        assert prepared.files[ANNOTATION_RELEVANT_LABELS_PATH] == "https://example.org/ontology/Class0\nhttps://example.org/ontology/Class4\n"
         assert "#### Label: Class0" in prepared.files[ANNOTATION_GUIDELINES_PATH]
         assert "#### Label: Class1" not in prepared.files[ANNOTATION_GUIDELINES_PATH]
         assert kwargs["expected_head"] == HEAD
@@ -124,7 +140,7 @@ def test_branch_creation_prepares_selected_policy_before_creating_pinned_branch(
         "annotation_labels": labels, "changelog_entry": "Initial branch",
     })
     assert response.status_code == 200
-    assert response.json()["annotation_labels"] == ["Class0", "Class4"]
+    assert response.json()["annotation_labels"] == ["https://example.org/ontology/Class0", "https://example.org/ontology/Class4"]
     assert effects == [("proposal", HEAD), "publish", "record"]
 
 

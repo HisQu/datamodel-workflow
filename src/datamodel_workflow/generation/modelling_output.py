@@ -9,13 +9,14 @@ from typing import Any, Literal, cast
 
 from gta.completion import Message, Usage
 from ontology_merging.patch import PatchPlan
+from rdflib.term import Node
 from pydantic import Field, TypeAdapter
 
 from ..content_hash import utf8_sha256
 from ..text_references import DocumentRef
 from ..rdf import parse_rdf, verify_file
 from ..validation.models import RdfInput, ValidationReport as ContractReport
-from .candidate import CandidateArtifacts
+from .candidate import CandidateArtifacts, candidate_patch_plan
 from .context import AnnotationDraft, FrozenModel, GenerationTurn, ValidationReport
 from .modelling_checks import CandidateCheck
 from .modelling_inputs import (
@@ -319,7 +320,7 @@ def _restore_rdf_file(value: DurableRdfFile) -> RdfInput:
 
 
 def _restore_patch(value: DurablePatch, *, max_triples: int) -> PatchPlan:
-    def triples(content: str) -> set[tuple[object, object, object]]:
+    def triples(content: str) -> set[tuple[Node, Node, Node]]:
         if not content:
             return set()
         patch = RdfInput(
@@ -328,10 +329,7 @@ def _restore_patch(value: DurablePatch, *, max_triples: int) -> PatchPlan:
         )
         return set(parse_rdf(patch, max_triples=max_triples))
 
-    return PatchPlan(
-        staged_additions=triples(value.additions_nt),
-        staged_removals=triples(value.removals_nt),
-    )
+    return candidate_patch_plan(triples(value.additions_nt), triples(value.removals_nt))
 
 
 def _restore_candidate(

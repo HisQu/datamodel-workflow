@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ontology_merging.patch import PatchPlan
+from ontology_merging.apply import apply_patch
+from ontology_merging.model import OntologyDocument, OntologyDocumentPart
 from rdflib import BNode, Graph, URIRef
 from rdflib.compare import isomorphic
 from rdflib.namespace import OWL, RDF
@@ -27,6 +29,30 @@ from .stages.modelling import ModelProposal
 
 _MAX_TRIPLES = 100_000
 Triple = tuple[Node, Node, Node]
+# The candidate contract permits one previously authorized writable graph.
+# Durable patches store its triples, while source files retain path/hash identity.
+CANDIDATE_TARGET_DOCUMENT_ID = "candidate-target"
+
+
+def candidate_patch_plan(additions: set[Triple], removals: set[Triple]) -> PatchPlan:
+    """Bind live and restored candidate triples to their single logical target."""
+    return PatchPlan(
+        staged_additions_by_document={CANDIDATE_TARGET_DOCUMENT_ID: additions} if additions else {},
+        staged_removals_by_document={CANDIDATE_TARGET_DOCUMENT_ID: removals} if removals else {},
+    )
+
+
+def _apply_target_patch(patch: PatchPlan, target: Graph) -> Graph:
+    """Apply an owned candidate patch to a copy of the selected graph only."""
+    changed_documents = set(patch.staged_additions_by_document) | set(patch.staged_removals_by_document)
+    if not changed_documents <= {CANDIDATE_TARGET_DOCUMENT_ID}:
+        raise ValueError("candidate patch must address only its selected target")
+    document = OntologyDocument.from_parts((OntologyDocumentPart(
+        document_id=CANDIDATE_TARGET_DOCUMENT_ID, graph=target,
+    ),))
+    result_graphs: dict[str, Graph] = apply_patch(target_document=document, patch_plan=patch).graphs
+    return result_graphs[CANDIDATE_TARGET_DOCUMENT_ID]
+
 
 
 @dataclass(frozen=True)
@@ -226,10 +252,7 @@ def _plan(
         for _, predicate, obj in staged_additions | staged_removals
     ):
         raise ValueError("ontology identity/import declarations require snapshot review")
-    return PatchPlan(
-        staged_additions=staged_additions,
-        staged_removals=staged_removals,
-    )
+    return candidate_patch_plan(staged_additions, staged_removals)
 
 
 def _patch_nt(triples: set[Triple]) -> str:
@@ -272,13 +295,14 @@ def candidate_tbox(
         max_triples=max_triples,
     )
     tbox_patch = _plan(target, others, snippet, removals, owned_namespaces)
+    candidate_graph = _apply_target_patch(tbox_patch, target) if tbox_patch.has_changes() else target
     if schema_term_mode == "existing_only":
         base_terms = set().union(*(declared_terms(graph) for graph in (target, *others)))
-        new_terms = declared_terms(tbox_patch.apply_to_copy(target)) - base_terms
+        new_terms = declared_terms(candidate_graph) - base_terms
         # A class/property can appear as the subject of a schema axiom without
         # an rdf:type declaration. Do not let that evade the pinned vocabulary.
         new_terms.update(
-            str(subject) for subject, predicate, obj in tbox_patch.staged_additions
+            str(subject) for subject, predicate, obj in tbox_patch.all_staged_additions()
             if isinstance(subject, URIRef) and str(subject) not in base_terms
             and (is_schema_axiom_predicate(predicate)
                  or (predicate == RDF.type and obj == OWL.Restriction))
@@ -292,13 +316,13 @@ def candidate_tbox(
     if tbox_patch.has_changes():
         candidate_modules[index] = canonical_rdf_input(
             target_module_path,
-            tbox_patch.apply_to_copy(target),
+            candidate_graph,
             format=base_modules[index].format,
         )
 
     return TBoxCandidate(
         tuple(candidate_modules), tbox_patch,
-        _patch_nt(tbox_patch.staged_additions), _patch_nt(tbox_patch.staged_removals),
+        _patch_nt(tbox_patch.all_staged_additions()), _patch_nt(tbox_patch.all_staged_removals()),
     )
 
 
@@ -336,18 +360,18 @@ def candidate_shapes(
     if shape_index is None:
         if shape_patch.has_changes():
             candidate_shape_list.append(canonical_rdf_input(
-                target_shapes_path, shape_patch.apply_to_copy(shape_target),
+                target_shapes_path, _apply_target_patch(shape_patch, shape_target),
             ))
     elif shape_patch.has_changes():
         candidate_shape_list[shape_index] = canonical_rdf_input(
-            target_shapes_path, shape_patch.apply_to_copy(shape_target),
+            target_shapes_path, _apply_target_patch(shape_patch, shape_target),
             format=shape_modules[shape_index].format,
         )
     candidate_shape_modules = tuple(candidate_shape_list)
     return ShapeCandidate(
         candidate_shape_modules, _combined_shapes(candidate_shape_modules, max_triples),
-        shape_patch, _patch_nt(shape_patch.staged_additions),
-        _patch_nt(shape_patch.staged_removals),
+        shape_patch, _patch_nt(shape_patch.all_staged_additions()),
+        _patch_nt(shape_patch.all_staged_removals()),
     )
 
 

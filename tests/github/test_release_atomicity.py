@@ -130,7 +130,7 @@ async def test_release_commits_all_files_and_tags_exact_commit(remote, release):
     for entry in ontology.ontology_file_manifest():
         assert remote.tree[entry.raw_path] == release.raw[entry.id]
         assert remote.tree[entry.processed_path] == release.processed[entry.id]
-    assert remote.tree[ontology.ANNOTATION_RELEVANT_LABELS_PATH] == "Person\n"
+    assert remote.tree[ontology.ANNOTATION_RELEVANT_LABELS_PATH] == "https://hisqu.de/rgo#Person\n"
     assert remote.tree[ontology.ANNOTATION_GUIDELINES_PATH] == "guidelines"
     assert remote.tree[ontology.VERSION_FILE] == "2.0.0\n"
     assert remote.tree[ontology.CHANGELOG_FILE].endswith("previous changelog")

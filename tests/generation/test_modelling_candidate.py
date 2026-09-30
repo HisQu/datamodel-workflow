@@ -78,8 +78,8 @@ def test_one_target_changes_and_unchanged_sources_keep_exact_bytes() -> None:
     candidate = _graph(result.modules[0])
     assert (URIRef(OWN + "NewTerm"), None, None) in candidate
     assert (URIRef(OWN + "Petition"), RDFS.label, None) in candidate
-    assert len(result.tbox_patch.staged_additions) == 1
-    assert not result.tbox_patch.staged_removals
+    assert len(result.tbox_patch.all_staged_additions()) == 1
+    assert not result.tbox_patch.all_staged_removals()
 
 
 @pytest.mark.parametrize("declaration", ["owl:Class", "owl:ObjectProperty", "owl:DatatypeProperty"])
@@ -152,7 +152,7 @@ def test_changed_existing_value_needs_explicit_owned_removal() -> None:
     )
     labels = tuple(_graph(changed.modules[0]).objects(URIRef(OWN + "Petition"), RDFS.label))
     assert tuple(map(str, labels)) == ("New",)
-    assert len(changed.tbox_patch.staged_removals) == 1
+    assert len(changed.tbox_patch.all_staged_removals()) == 1
 
 
 def test_same_namespace_other_module_term_is_read_only() -> None:
@@ -235,7 +235,7 @@ def test_imports_and_ontology_identity_need_separate_snapshot_review() -> None:
         _model(tbox=PREFIXES + header + "own:NewTerm a owl:Class .\n"),
         **kwargs,
     )
-    assert len(unchanged.tbox_patch.staged_additions) == 1
+    assert len(unchanged.tbox_patch.all_staged_additions()) == 1
     for statement in (
         "own:ontology owl:imports <https://external.test/changed> .\n",
         "own:ontology owl:versionIRI <https://example.org/own/v2> .\n",

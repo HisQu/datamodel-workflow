@@ -1,79 +1,70 @@
 # Annotation Labellist Versioning Contract
 
-This documents the target contract. The current labels endpoint defaults to
-`main`; callers can specify a branch or ontology version to fetch its list.
+This contract covers the retained Git ontology module editors and release
+adapters. Upload, branch creation, and merge publication validate the complete
+six-module manifest and process the files together. These adapters do not define
+the current snapshot workflow: that workflow freezes its selected snapshot,
+module closure, profile, and authored label/guideline artifacts. Its ontology
+context is not restricted to `rgo_core`.
 
-## Release identity
+## Release identity and selection
 
-The annotation labellist belongs to an ontology release. It uses the same
-ontology branch, semantic version, and branch-scoped Git tag as the ontology
-file set. It does not have an independent version number. A release tag is the
-historical snapshot for the ontology files, labellist, and annotation
-guidelines together.
+The Git labellist belongs to the ontology release, with the same branch,
+semantic version, and branch-scoped tag as its ontology files and guidelines.
+It has no independent version number. The canonical path remains
+`files/guidelines/relevant-labels.md`.
 
-The canonical Git path remains
-`files/guidelines/relevant-labels.md`. Its contents are newline-delimited
-stable class identifiers, preserving the format consumed by the current
-guideline generator. A release request will carry the selected identifiers as
-`annotation_labels: string[]`; the backend writes those values to the canonical
-path and passes the same values to guideline generation.
+New releases store the explicitly authored selection as newline-delimited,
+full class IRIs. `annotation_labels: string[]` carries that selection; the same
+resolved IRIs produce the stored labellist and guidelines. Selection order is
+preserved and duplicates are removed. An empty selection, an unknown class, or
+an ambiguous short name is rejected. Discovering a class does not select it.
 
-## Selectable label options
+Existing authored full IRIs are preserved when the classes remain available.
+Historical local names can be carried into a new release only when the SDK
+resolver identifies exactly one class. Missing or ambiguous historical entries
+are excluded from the proposed carry-forward list; they are never guessed.
+An omitted release selection uses this existing authored list and is rejected
+if no labels remain. New branch preparation reads the inherited selection from
+its pinned base commit. Historical release files are not rewritten.
 
-The backend extracts options from the combined contents of the ontology files
-for the release being prepared. Extraction considers explicitly declared
-`owl:Class` resources across all files, deduplicated by the same local class
-identifier used by guideline generation. An identifier that maps to multiple
-class IRIs is omitted because the current guideline generator cannot resolve it
-unambiguously.
+## Selectable options and editor behavior
 
-Each extracted option has this shape:
+`POST /api/github_ontology/annotation-label-options` accepts a branch and the
+complete proposed `ontology_files` set. It offers every explicitly declared
+URI `owl:Class` across the processed files, deduplicated by full IRI. Classes
+with identical local names in different namespaces remain separate options:
 
 ```json
 {
-  "id": "Person",
+  "id": "https://hisqu.de/rgo#Person",
   "label": "Person",
   "iri": "https://hisqu.de/rgo#Person"
 }
 ```
 
-`id` is the stored value. `label` is the first English `rdfs:label` (including
-language tags such as `en-GB`) or, if none exists, the identifier itself. `iri`
-identifies the class for UI disambiguation and future callers. Options are
-returned in deterministic display-label order.
+The editor treats `id` as an opaque value. Display text uses a deterministically
+chosen English `rdfs:label`, including tags such as `en-GB`, or the local class
+identifier when no English label exists. Options are sorted deterministically
+by display text and IRI.
 
-`POST /api/github_ontology/annotation-label-options` accepts a branch and the
-complete proposed `ontology_files` set. It returns `options` and
-`selected_labels`, where the selection is the current branch labellist filtered
-to identifiers still available in the proposed ontology.
+The response includes `options`, canonical full-IRI `selected_labels`, and the
+commit identity used to read the existing policy. The wired upload, branch,
+and merge editors preselect that authored list, let the user change it, and
+submit the resulting IRIs before their version step. They do not select all
+ontology classes automatically. Backend validation and guideline preparation
+finish before branch creation or release writes.
 
-## Editor behavior
+## Historical reads
 
-The editor receives the extracted options and the previous labellist. It
-preselects previous identifiers that still appear in the options. Identifiers
-that are no longer available are omitted. The submitted `annotation_labels`
-must be a subset of the extracted option IDs.
+`GET /api/github_annotation/labels?branch=...` reads the current branch list.
+With `ontology_version=...`, it reads the corresponding branch-scoped release
+tag and reports `available: false` if the labellist is absent. It never
+substitutes a newer list. Available responses preserve the historical authored
+content and report the resolved commit and file blob identities. Explicit
+version and ref selectors also support pinned reads; moved release tags are
+rejected rather than silently changing the selected revision.
 
-`GET /api/github_annotation/labels?branch=...` reads the current list from that
-branch. Supplying `ontology_version=...` reads the corresponding branch-scoped
-tag instead and returns `available: false` when the list is absent. Release
-requests for ontology upload, branch creation, and merge publish accept
-`annotation_labels`. Until their frontend editors are wired, an omitted value
-preserves the current branch list after filtering it against the new ontology;
-the release is rejected if no labels remain.
-
-Merge, ontology upload, and ontology branch creation all use this contract.
-Each flow prepares its resulting ontology contents first, then asks the user to
-review the labellist before the existing version bump step. The initial
-labellist for a new branch is selected from the labels extracted from that
-branch's provided ontology files.
-
-## Historical reads and migration
-
-Historical reads resolve the labellist from the selected branch-scoped ontology
-tag. If the file is absent at that tag, the viewer reports the labellist as
-unavailable; it does not substitute a newer list. Older branches can start
-versioning their labellist with their next ontology release. That release asks
-the user to select labels from its ontology contents and stores the first
-versioned list aligned with that ontology version. No historical tags need to
-be rewritten.
+An older branch can start recording a reviewed full-IRI list in its next
+release. That new release stores the list alongside its ontology and
+guidelines; archived tags and their original label spelling stay unchanged.
