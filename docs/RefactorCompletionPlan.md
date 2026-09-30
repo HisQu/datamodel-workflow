@@ -61,6 +61,15 @@ event and hash. Saved-result lookup rechecks exact sources, snapshot and current
 access. Listing uses already-audited projections; it does not repeat provider calls
 or evidence discovery. These capabilities belong to D2, not separate executors.
 
+Patrick's [merge viewer #185](https://github.com/HisQu/datamodel-workflow/pull/185)
+and [Core workflow #184](https://github.com/HisQu/datamodel-workflow/pull/184) are
+merged into `dev`, in that order. The combined changes pass 104 targeted backend
+tests, six frontend tests and TypeScript checking. Review fixes protect in-flight
+edits, publish the module set in one commit and preserve competing release tags.
+This refactor branch still needs integration with that new `dev` baseline: the
+merge inventory has 25 conflicting paths. Map publication, labels and viewer
+contracts to the current module owners, then rerun the refactor's gates.
+
 Old completed history remains readable. Older modelling/extraction attempts without
 the frozen prompt facts need a fresh prepare. Saved personal recipes using the retired
 `interpretation_policy` need an explicit upgrade from the new default; existing
