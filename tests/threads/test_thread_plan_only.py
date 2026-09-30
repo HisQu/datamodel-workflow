@@ -10,7 +10,6 @@ from datamodel_workflow.content_hash import json_sha256
 from datamodel_workflow.generation.modelling_output import ModellingOutput, selected_proposals
 from datamodel_workflow.threads.models import ThreadScope
 from datamodel_workflow.threads.modelling_drafts import reviewed_model_output
-from datamodel_workflow.threads.prepared import prepared_run
 from datamodel_workflow.threads.repository import ThreadConflict
 from tests.support.modelling import model_response, plan_response
 from tests.support.modelling_actions import completion_response, run_model_worker, start_model_thread
@@ -51,7 +50,7 @@ async def test_plan_review_correction_and_exact_reuse_into_model(model_http) -> 
     draft_id = current["current_draft"]["item_id"]
     original_draft = await database.thread_items.find_one({"thread_id": thread_id, "item_id": draft_id})
     original_attempt = await database.thread_items.find_one({"thread_id": thread_id, "item_id": current["current_attempt_id"]})
-    content = original_draft["body"]["content"]
+    content = (await service.repository.decode_item(original_draft)).body.content.model_dump(mode="json")
     assert current["status"] == "needs_review" and content["kind"] == "plan"
     assert content["selected_artifact_stage_id"] == "plan" and content["report"]["valid"]
     assert "selected_model_stage_id" not in content
@@ -108,7 +107,7 @@ async def test_plan_review_correction_and_exact_reuse_into_model(model_http) -> 
         **correction_body, "expected_prepared_sha256": next_preview.json()["prepared_input_sha256"],
     })
     assert revised_run.status_code == 202, revised_run.text
-    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
+    frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": thread_id})))).model_dump(mode="json")
     assert frozen["inputs"]["prior_proposal"]["artifact"] == content["stages"][0]["proposal"]
     assert frozen["inputs"]["prior_proposal"]["plan"] is None
     assert frozen["inputs"]["prior_proposal"]["artifact_kind"] == "plan"
@@ -119,8 +118,8 @@ async def test_plan_review_correction_and_exact_reuse_into_model(model_http) -> 
     await run_model_worker(service, state)
     current = (await client.get(f"/api/threads/{thread_id}")).json()
     revised_draft = await database.thread_items.find_one({"thread_id": thread_id, "item_id": current["current_draft"]["item_id"]})
-    assert revised_draft["body"]["content"]["cq_changes"][0]["kind"] == "revised"
-    assert revised_draft["body"]["content"]["cq_changes"][0]["previous"]["question"] == "Who petitioned?"
+    assert (await service.repository.decode_item(revised_draft)).body.content.model_dump(mode="json")["cq_changes"][0]["kind"] == "revised"
+    assert (await service.repository.decode_item(revised_draft)).body.content.model_dump(mode="json")["cq_changes"][0]["previous"]["question"] == "Who petitioned?"
 
     # Reuse the original exact plan after a correction, without rerunning planning.
     menu = await client.get(f"/api/threads/{thread_id}/saved-artifacts", params={"kind": "plan"})
@@ -142,8 +141,10 @@ async def test_plan_review_correction_and_exact_reuse_into_model(model_http) -> 
     await run_model_worker(service, state)
     recipient = (await client.get(f"/api/threads/{recipient_id}")).json()
     recipient_draft = await database.thread_items.find_one({"thread_id": recipient_id, "item_id": recipient["current_draft"]["item_id"]})
-    frozen = prepared_run((await database.threads.find_one({"_id": recipient_id}))["work"]["prepared"])
-    selected = selected_proposals(frozen, ModellingOutput.model_validate_json(json.dumps(recipient_draft["body"]["content"])))
+    frozen = await service.repository.prepared_for(await service.repository.get(
+        recipient_id, ThreadScope(project_id="rg", owner_id="alice")
+    ))
+    selected = selected_proposals(frozen, ModellingOutput.model_validate_json(json.dumps((await service.repository.decode_item(recipient_draft)).body.content.model_dump(mode="json"))))
     assert selected.plan.model_dump(mode="json") == content["stages"][0]["proposal"]
     assert selected.model is not None and recipient["status"] == "needs_review"
     assert [len(calls) for calls in state["calls"]] == [1, 1, 1]
@@ -181,7 +182,7 @@ async def test_invalid_plan_review_and_correction_retain_original_audit(model_ht
     await run_model_worker(service, state)
     current = (await client.get(f"/api/threads/{thread_id}")).json()
     original = await database.thread_items.find_one({"thread_id": thread_id, "item_id": current["current_draft"]["item_id"]})
-    assert current["status"] == "needs_input" and original["body"]["content"]["kind"] == "plan"
+    assert current["status"] == "needs_input" and (await service.repository.decode_item(original)).body.content.model_dump(mode="json")["kind"] == "plan"
     rejected = await client.post(f"/api/threads/{thread_id}/review", json=review_body(current))
     assert rejected.status_code == 409
     changes = await client.post(f"/api/threads/{thread_id}/review", json=review_body(current, decision="changes_requested"))
@@ -274,7 +275,7 @@ async def test_independent_plan_replaces_prior_model_question_view_and_review(mo
         thread_id, note.json()["revision"], intent_item_id="revise-new-plan", prior_draft_item_id=plan["current_draft"]["item_id"],
     ))
     assert correction.status_code == 202, correction.text
-    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
+    frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": thread_id})))).model_dump(mode="json")
     prior = frozen["inputs"]["prior_proposal"]
     assert prior["model"] is None and prior["plan"] is None
     assert prior["artifact_kind"] == "plan" and prior["artifact"]["questions"][0]["id"] == "q2"
@@ -282,4 +283,4 @@ async def test_independent_plan_replaces_prior_model_question_view_and_review(mo
     await run_model_worker(service, state)
     corrected = (await client.get(f"/api/threads/{thread_id}")).json()
     draft = await database.thread_items.find_one({"thread_id": thread_id, "item_id": corrected["current_draft"]["item_id"]})
-    assert draft["body"]["content"]["kind"] == "plan" and draft["body"]["content"]["cq_changes"] == []
+    assert (await service.repository.decode_item(draft)).body.content.model_dump(mode="json")["kind"] == "plan" and (await service.repository.decode_item(draft)).body.content.model_dump(mode="json")["cq_changes"] == []

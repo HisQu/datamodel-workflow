@@ -1,3 +1,4 @@
+import { assertionEvidence, modelProposal, modellingStage, planProposal, stageCheckpoint, stageCheckpointItem, tboxProposal } from "../../threads/testFixtures";
 import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiClient } from "../../api/client";
@@ -15,16 +16,16 @@ const gate: StageReviewGate = { attempt_id: "attempt-1", stage_id: "ontology",
 const leaf: StageCheckpoint = { schema_version: 1, run_id: "run-1", input_sha256: "b".repeat(64),
   prompt_sha256: "c".repeat(64), prompt_source_sha256: "1".repeat(64),
   ordinal: 1, previous_checkpoint_sha256: null,
-  stage: { stage_id: "ontology", proposal_kind: "tbox", source_id: null,
-    proposal: { summary: "Ontology gate output", tbox: "<urn:x> <urn:p> <urn:y> ." },
-    report: { valid: true, issues: [] } }, bound_inputs_sha256: "d".repeat(64),
+  stage: modellingStage({ stage_id: "ontology", proposal_kind: "tbox", source_id: null,
+    proposal: tboxProposal({ summary: "Ontology gate output", tbox: "<urn:x> <urn:p> <urn:y> ." }),
+    report: { valid: true, issues: [] } }), bound_inputs_sha256: "d".repeat(64),
   rendered_messages_sha256: "e".repeat(64), calls_used: 1, estimated_tokens_used: 50,
   checkpoint_sha256: gate.checkpoint_sha256 };
 const detail: StageReviewDetail = { gate, stage_leaves: [leaf],
   source_refs: [{ source_id: "source-a", document: { project_id: "rg", corpus_id: "rg",
     document_id: "RG-1", revision: `r${"1".repeat(64)}`, text_sha256: "8".repeat(64) } }], annotation_sources: [],
   bound_inputs: [{ port: "plan", producer_id: "plan", kind: "plan", sha256: "f".repeat(64),
-    proposal: { summary: "Frozen plan" } }] };
+    proposal: planProposal({ summary: "Frozen plan" }) }] };
 const client = (response: StageReviewDetail): ApiClient => ({ get: jest.fn().mockResolvedValue(response),
   post: jest.fn(), put: jest.fn() });
 
@@ -75,9 +76,9 @@ test("a pending decision cannot be sent twice", async () => {
 
 test("annotation gate renders spans against frozen prepared source text", async () => {
   const annotationGate = { ...gate, stage_id: "annotate" };
-  const annotationLeaf: StageCheckpoint = { ...leaf, stage: { stage_id: "annotate", source_id: "source-a",
+  const annotationLeaf: StageCheckpoint = { ...leaf, stage: modellingStage({ stage_id: "annotate", source_id: "source-a",
     proposal_kind: "annotation", report: { valid: true, issues: [] },
-    proposal: { header: [{ type: "PERSON", value: "Ada", start: 0, end: 3 }], subentries: [] } } };
+    proposal: { header: [{ type: "PERSON", value: "Ada", start: 0, end: 3 }], subentries: [] } }) };
   const annotationDetail: StageReviewDetail = { ...detail, gate: annotationGate,
     stage_leaves: [annotationLeaf], bound_inputs: [], annotation_sources: [{ source_id: "source-a",
       header: { text: "Ada frozen source", start: 0, end: 17 }, subentries: [], allowed_labels: ["PERSON"] }] };
@@ -94,16 +95,16 @@ test("paused stage resolves discovered evidence alias from an earlier frozen sea
     hits: [{ score: 2, source: { source_id: "source-discovered",
       document: { project_id: "rg", corpus_id: "rg", document_id: "RG-17",
         revision: "rev-17", text_sha256: "7".repeat(64) }, text: "Frozen petition", segments: [] } }] };
-  const searchLeaf: StageCheckpoint = { ...leaf, stage: { stage_id: "ontology", proposal_kind: "model",
-    proposal: { evidence: [{ source_id: "source-discovered", segment_id: "part-1",
-      quote: "Frozen petition", basis: "explicit" }] }, report: { valid: true, issues: [] } } };
-  const priorSourceDocuments = checkpointSourceDocumentsByRun([{
+  const searchLeaf: StageCheckpoint = { ...leaf, stage: modellingStage({ stage_id: "ontology", proposal_kind: "model",
+    proposal: modelProposal({ evidence: [assertionEvidence({ source_id: "source-discovered", segment_id: "part-1",
+      quote: "Frozen petition", basis: "explicit" })] }), report: { valid: true, issues: [] } }) };
+  const priorSourceDocuments = checkpointSourceDocumentsByRun([stageCheckpointItem({
     item_id: "previous-checkpoint", type: "stage_checkpoint", sequence: 1, created_at: "",
-    body: { ...leaf, run_id: "attempt-1", stage: { stage_id: "search", transcript: [
+    body: stageCheckpoint({ ...leaf, run_id: "attempt-1", stage: modellingStage({ stage_id: "search", transcript: [
       { role: "assistant", tool_calls: [{ id: "search-1", name: "corpus_search" }] },
       { role: "tool", tool_call_id: "search-1", content: JSON.stringify(receipt) },
-    ] } },
-  }]).get("attempt-1");
+    ] }) }),
+  })]).get("attempt-1");
   render(<StageReviewPanel api={client({ ...detail, stage_leaves: [searchLeaf] })}
     threadId="thread-1" gate={gate} busy={false} onOpenDocument={onOpenDocument}
     priorSourceDocuments={priorSourceDocuments}

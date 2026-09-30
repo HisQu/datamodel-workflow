@@ -4,7 +4,7 @@ import json
 from typing import Any, Optional
 
 from .generation_placeholders import is_generation_placeholder_entry
-from .ontology_contracts import OntologyGeneratedData
+from .ontology_contracts import OntologyGeneratedData, OntologyPromptTokenReport
 
 
 def _normalize_prompt_text(value: Any) -> str:
@@ -60,16 +60,8 @@ def build_generated_data_from_entry(
         else ontology_entry.get("prompt_token_report")
         or ontology_entry.get("promptTokenReport")
     )
-    if not isinstance(prompt_token_report, dict):
+    if not isinstance(prompt_token_report, (dict, OntologyPromptTokenReport)):
         prompt_token_report = {}
-    ontology_context = (
-        getattr(ontology_entry, "ontology_context", None)
-        or getattr(ontology_entry, "ontologyContext", None)
-        if not isinstance(ontology_entry, dict)
-        else ontology_entry.get("ontology_context") or ontology_entry.get("ontologyContext")
-    )
-    if not isinstance(ontology_context, dict):
-        ontology_context = {}
     ontology_ref = (
         getattr(ontology_entry, "ontology_ref", None)
         or getattr(ontology_entry, "ontologyRef", None)
@@ -92,6 +84,5 @@ def build_generated_data_from_entry(
             "generation_placeholder": is_generation_placeholder_entry(ontology_entry),
             "ontologyRef": ontology_ref,
             "promptTokenReport": prompt_token_report,
-            "ontologyContext": ontology_context,
         }
     )

@@ -41,7 +41,8 @@ def create_extraction_export_router(
 ) -> APIRouter:
     router = APIRouter()
 
-    @router.post("/download")
+    @router.post("/download", response_class=Response, response_model=None,
+                 responses={200: {"content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}}}})
     async def download(reference: AcceptedExtractionRef, owner: ThreadScope = Depends(scope)) -> Response:
         with export_errors():
             await check_branch(reference.branch)

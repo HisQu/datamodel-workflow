@@ -37,6 +37,7 @@ from ..services.ontology_files import (
 )
 from ..i18n import tr as _tr
 from ..services import ontology_viewer
+from .ontology_read_responses import (OntologyFilesView, OntologyManifestView, OntologyRefPage, OntologyTagPage, OntologyVersionFilesView, OntologyViewerView)
 from .error_contracts import domain_errors, request_data_errors
 
 
@@ -153,20 +154,20 @@ class _OntologyReadEndpoints:
         self.settings = settings
         self.configuration_hash = configuration_sha256(settings)
 
-    async def get_ontology_manifest(self, current_user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
-        return {"success": True, **ontology_manifest_payload()}
+    async def get_ontology_manifest(self, current_user: dict[str, Any] = Depends(get_current_user)) -> OntologyManifestView:
+        return OntologyManifestView.model_validate({"success": True, **ontology_manifest_payload()})
 
 
     async def get_ontology_tags(self,
         http_request: Request,
         branch: str = branch_storage.MAIN_BRANCH,
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> dict[str, object]:
+    ) -> OntologyTagPage:
         """Get all available tags from the Ontology-Development repository."""
         try:
             branch_context = await branch_storage.resolve_branch_context(branch)
             tag_list = _get_github_tags(ONTOLOGY_REPO_NAME, branch_context.branch_slug)
-            return {"success": True, "tags": tag_list}
+            return OntologyTagPage.model_validate({"success": True, "tags": tag_list})
         except requests.RequestException as e:
             logger.warning("Ontology tags source unavailable: %s", type(e).__name__)
             raise HTTPException(
@@ -182,13 +183,13 @@ class _OntologyReadEndpoints:
         http_request: Request,
         include_tags: bool = True,
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> dict[str, object]:
+    ) -> OntologyRefPage:
         """List ontology refs available for branch-aware selection."""
         try:
             branches = await branch_storage.list_branches()
             refs = await asyncio.to_thread(ontology_refs, branches, include_tags)
 
-            return {
+            return OntologyRefPage.model_validate({
                 "success": True,
                 "repo": (
                     f"HisQu/{ONTOLOGY_REPO_NAME}"
@@ -196,7 +197,7 @@ class _OntologyReadEndpoints:
                     else DEFAULT_ONTOLOGY_FAMILY_ID
                 ),
                 "refs": refs,
-            }
+            })
         except requests.RequestException as exc:
             logger.warning("Ontology refs source unavailable: %s", type(exc).__name__)
             raise HTTPException(
@@ -215,7 +216,7 @@ class _OntologyReadEndpoints:
         base_ref_name: str | None = None,
         project_id: str | None = None,
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> dict[str, object]:
+    ) -> OntologyFilesView:
         """Get raw and processed ontology files from an explicit GitHub ref."""
         if not current_user.get("_id"):
             raise HTTPException(status_code=401, detail="Authentication required.")
@@ -238,10 +239,10 @@ class _OntologyReadEndpoints:
                 configuration_sha256=self.configuration_hash,
                 datamodel=selector,
             )
-            return await asyncio.to_thread(
+            return OntologyFilesView.model_validate(await asyncio.to_thread(
                 read_ontology_files, settings=self.settings, context=context,
                 fetch_file=_get_file_from_ref,
-            )
+            ))
 
         except ProjectAccessError as exc:
             raise HTTPException(status_code=403, detail=str(exc)) from None
@@ -266,10 +267,10 @@ class _OntologyReadEndpoints:
         http_request: Request,
         branch: str = branch_storage.MAIN_BRANCH,
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> dict[str, object]:
+    ) -> OntologyViewerView:
         """Get a presentation-oriented ontology viewer model for a tag/version."""
         try:
-            return await _build_ontology_viewer_response(tag=tag, branch=branch)
+            return OntologyViewerView.model_validate(await _build_ontology_viewer_response(tag=tag, branch=branch))
 
         except HTTPException:
             raise
@@ -294,10 +295,10 @@ class _OntologyReadEndpoints:
         http_request: Request,
         branch: str = branch_storage.MAIN_BRANCH,
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> dict[str, object]:
+    ) -> OntologyVersionFilesView:
         """Get ttl file (raw and processed) from a tag/version."""
         try:
-            return await version_files(tag=tag, branch=branch)
+            return OntologyVersionFilesView.model_validate(await version_files(tag=tag, branch=branch))
 
         except MovedReleaseTagError:
             raise HTTPException(
@@ -319,10 +320,10 @@ class _OntologyReadEndpoints:
 def create_ontology_reads_router(source_settings: ApplicationSettings) -> APIRouter:
     router = APIRouter()
     endpoints = _OntologyReadEndpoints(source_settings)
-    router.get("/api/github_ontology/file-manifest")(endpoints.get_ontology_manifest)
-    router.get("/api/github_ontology/tags")(endpoints.get_ontology_tags)
-    router.get("/api/github_ontology/refs")(endpoints.get_ontology_refs)
-    router.get("/api/github_ontology/files/by-ref")(endpoints.get_ontology_files_by_ref)
-    router.get("/api/github_ontology/viewer/{tag}")(endpoints.get_ontology_viewer_model)
-    router.get("/api/github_ontology/files/{tag}")(endpoints.get_ontology_files)
+    router.get("/api/github_ontology/file-manifest", response_model=OntologyManifestView, response_model_exclude_unset=True)(endpoints.get_ontology_manifest)
+    router.get("/api/github_ontology/tags", response_model=OntologyTagPage, response_model_exclude_unset=True)(endpoints.get_ontology_tags)
+    router.get("/api/github_ontology/refs", response_model=OntologyRefPage, response_model_exclude_unset=True)(endpoints.get_ontology_refs)
+    router.get("/api/github_ontology/files/by-ref", response_model=OntologyFilesView, response_model_exclude_unset=True)(endpoints.get_ontology_files_by_ref)
+    router.get("/api/github_ontology/viewer/{tag}", response_model=OntologyViewerView, response_model_exclude_unset=True)(endpoints.get_ontology_viewer_model)
+    router.get("/api/github_ontology/files/{tag}", response_model=OntologyVersionFilesView, response_model_exclude_unset=True)(endpoints.get_ontology_files)
     return router

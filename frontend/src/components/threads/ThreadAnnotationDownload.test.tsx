@@ -1,3 +1,4 @@
+import { annotationOutput, attemptItem, draftItem } from "../../threads/testFixtures";
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Thread, ThreadItem } from "../../threads/types";
@@ -20,19 +21,19 @@ const thread: Thread = {
   status: "needs_review", revision: 8, current_draft: { item_id: "draft-2", revision: 2 },
   created_at: "", updated_at: "",
 };
-const attempt: ThreadItem = {
+const attempt: ThreadItem = attemptItem({
   item_id: "attempt-1", sequence: 2, type: "attempt", created_at: "",
-  body: { prepared: { document: source, header: { text: "Alice" }, subentries: [{ text: "Bob" }],
+  body: { prepared: { document: source, header: { start: 0, end: "Alice".length, text: "Alice" }, subentries: [{ start: 0, end: "Bob".length, text: "Bob" }],
     snapshot: { commit_sha: "commit-1", closure_sha256: "closure-1" } } },
-};
-const draft: ThreadItem = {
+});
+const draft: ThreadItem = draftItem({
   item_id: "draft-2", sequence: 3, type: "draft", created_at: "",
-  body: { attempt_id: "attempt-1", revision: 2, content: {
+  body: { attempt_id: "attempt-1", revision: 2, content: annotationOutput({
     draft: { header: [{ type: "Person", value: "Alice", start: 0, end: 5 }],
       subentries: [[{ type: "Person", value: "Bob", start: 0, end: 3 }]] },
     report: { valid: true, issues: [] },
-  } },
-};
+  }) },
+});
 
 test("thread download uses the saved draft and its exact producing attempt", () => {
   render(<ThreadAnnotationDownload thread={thread} draftItem={draft} attemptItem={attempt} />);

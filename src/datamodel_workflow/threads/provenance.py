@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from ..errors import IntegrityViolation, ResourceNotFound, stored_data_errors
 
-import json
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -34,7 +33,10 @@ from .modelling_drafts import (
 )
 from .models import HumanModelEdit, ModellingDraftRef, ThreadScope
 from .repository import ThreadRepository
-from .records import ThreadItemRecord, stored_item
+from .records import (
+    AcceptedItem, ArtifactReviewItem, CQReviewItem, DraftItem, ModelReviewItem,
+    StageCheckpointItem, StageReviewItem,
+)
 
 
 PROVENANCE_PROJECTOR_VERSION = 4
@@ -44,17 +46,15 @@ _REVIEWS = ("model_review", "cq_review", "artifact_review")
 @dataclass(frozen=True)
 class DraftProvenance:
     drafts: tuple[SavedModellingDraft, ...]  # chosen revision, then human-edit parents
-    checkpoints: tuple[ThreadItemRecord, ...]
-    reviews: tuple[ThreadItemRecord, ...]
-    stage_reviews: tuple[ThreadItemRecord, ...]
-    acceptances: tuple[ThreadItemRecord, ...]
+    checkpoints: tuple[StageCheckpointItem, ...]
+    reviews: tuple[ModelReviewItem | CQReviewItem | ArtifactReviewItem, ...]
+    stage_reviews: tuple[StageReviewItem, ...]
+    acceptances: tuple[AcceptedItem, ...]
     submissions: tuple[SubmissionReceipt, ...] = ()
 
 
-def _human_edit(item: ThreadItemRecord) -> HumanModelEdit | None:
-    with stored_data_errors():
-        raw = item.body.get("human_model_edit")
-        return HumanModelEdit.model_validate_json(json.dumps(raw)) if raw is not None else None
+def _human_edit(item: DraftItem) -> HumanModelEdit | None:
+    return item.body.human_model_edit
 
 
 async def load_draft_provenance(
@@ -86,7 +86,7 @@ async def load_draft_provenance(
             raise IntegrityViolation("human edit parent belongs to another attempt")
         if (prior_revision is not None and next_revision >= prior_revision
                 or expected_parent_hash is not None
-                and json_sha256(item.body["content"]) != expected_parent_hash):
+                and json_sha256(item.body.content.model_dump(mode="json", exclude_unset=True)) != expected_parent_hash):
             raise IntegrityViolation("human edit parent differs from saved draft revision or hash")
         drafts.append(saved)
         edit = _human_edit(item)
@@ -98,7 +98,7 @@ async def load_draft_provenance(
             raise IntegrityViolation("human edit provenance differs from owner or parent revision")
         next_id, next_revision = edit.parent_draft_item_id, edit.parent_draft_revision
         expected_parent_hash = edit.parent_output_sha256
-        prior_revision = item.body["revision"]
+        prior_revision = item.body.revision
 
     checkpoints = await _recorded_checkpoints(repository, drafts[-1])
 
@@ -109,53 +109,52 @@ async def load_draft_provenance(
 
 async def _recorded_reviews(
     repository: ThreadRepository, scope: ThreadScope, drafts: list[SavedModellingDraft],
-    checkpoints: tuple[ThreadItemRecord, ...],
-) -> tuple[tuple[ThreadItemRecord, ...], tuple[ThreadItemRecord, ...], tuple[ThreadItemRecord, ...]]:
+    checkpoints: tuple[StageCheckpointItem, ...],
+) -> tuple[tuple[ModelReviewItem | CQReviewItem | ArtifactReviewItem, ...], tuple[StageReviewItem, ...], tuple[AcceptedItem, ...]]:
     thread_id = drafts[0].thread.thread_id
     draft_ids = {draft.draft.item_id: draft for draft in drafts}
     review_rows = await repository.items.find({
         "thread_id": thread_id, "type": {"$in": [*_REVIEWS, "stage_review", "accepted"]},
     }).sort("sequence", 1).to_list(length=None)
-    reviews: list[ThreadItemRecord] = []
-    stage_reviews: list[ThreadItemRecord] = []
-    acceptances: list[ThreadItemRecord] = []
+    reviews: list[ModelReviewItem | CQReviewItem | ArtifactReviewItem] = []
+    stage_reviews: list[StageReviewItem] = []
+    acceptances: list[AcceptedItem] = []
     checkpoint_ids = {row.item_id: row for row in checkpoints}
     for raw_row in review_rows:
-        row = stored_item(raw_row)
-        body = row.body
-        if row.type in _REVIEWS and body.get("draft_item_id") in draft_ids:
-            draft = draft_ids[body["draft_item_id"]]
-            if (body.get("draft_revision") != draft.draft.body["revision"]
-                    or body.get("input_sha256") != draft.prepared.input_sha256
-                    or body.get("prompt_sha256") != draft.prepared.prompt_sha256
-                    or body.get("output_sha256") not in {
-                        None, json_sha256(draft.draft.body["content"]),
-                    }
-                    or body.get("reviewer_id") != scope.owner_id):
+        row = await repository.decode_item(raw_row)
+        if row.type in {"model_review", "cq_review", "artifact_review"}:
+            body = row.body
+            if body.draft_item_id not in draft_ids:
+                continue
+            draft = draft_ids[body.draft_item_id]
+            if (body.draft_revision != draft.draft.body.revision
+                    or body.input_sha256 != draft.prepared.input_sha256
+                    or body.prompt_sha256 != draft.prepared.prompt_sha256
+                    or body.output_sha256 != json_sha256(draft.draft.body.content.model_dump(mode="json", exclude_unset=True))
+                    or body.reviewer_id != scope.owner_id):
                 raise IntegrityViolation("review does not bind the exact saved draft")
             reviews.append(row)
         elif row.type == "stage_review":
-            request = body.get("request", {})
-            checkpoint = checkpoint_ids.get(request.get("checkpoint_item_id"))
+            request = row.body.request
+            checkpoint = checkpoint_ids.get(request.checkpoint_item_id)
             if checkpoint is not None:
-                if (request.get("checkpoint_sha256") != checkpoint.body["checkpoint_sha256"]
-                        or request.get("attempt_id") != checkpoint.body["run_id"]
-                        or body.get("reviewer_id") != scope.owner_id):
+                if (request.checkpoint_sha256 != checkpoint.body.checkpoint_sha256
+                        or request.attempt_id != checkpoint.body.run_id
+                        or row.body.reviewer_id != scope.owner_id):
                     raise IntegrityViolation("stage review differs from its checkpoint")
                 stage_reviews.append(row)
-        elif row.type == "accepted" and body.get("draft_item_id") in draft_ids:
+        elif row.type == "accepted" and row.body.draft_item_id in draft_ids:
             acceptances.append(row)
     return tuple(reviews), tuple(stage_reviews), tuple(acceptances)
 
 
 async def _recorded_checkpoints(
     repository: ThreadRepository, draft: SavedModellingDraft,
-) -> tuple[ThreadItemRecord, ...]:
+) -> tuple[StageCheckpointItem, ...]:
     attempt_id = draft.attempt.item_id
     rows = tuple(await repository.checkpoint_items(draft.thread, attempt_id))
     with stored_data_errors():
-        leaves = tuple(ModellingCheckpoint.model_validate_json(json.dumps(row.body))
-                       for row in rows)
+        leaves = tuple(row.body for row in rows)
         if any(row.item_id != f"{attempt_id}:checkpoint:{leaf.ordinal}"
                for row, leaf in zip(rows, leaves, strict=True)):
             raise IntegrityViolation("checkpoint item identity differs from frozen stage")
@@ -247,10 +246,10 @@ def _draft_revision(
 ) -> None:
     item = saved.draft
     body = item.body
-    content_hash = json_sha256(body["content"])
+    content_hash = json_sha256(body.content.model_dump(mode="json", exclude_unset=True))
     draft = _entity(graph, project_id, "draft", (item.thread_id, item.item_id,
-                                                  body["revision"], content_hash),
-                    f"{item.thread_id}/{item.item_id}#{body['revision']}:{content_hash}")
+                                                  body.revision, content_hash),
+                    f"{item.thread_id}/{item.item_id}#{body.revision}:{content_hash}")
     draft_entities[item.item_id] = draft
     persisted_at(graph, draft, item.created_at)
     edit = _human_edit(item)
@@ -259,7 +258,7 @@ def _draft_revision(
         return
     parent = draft_entities[edit.parent_draft_item_id]
     activity = _activity(graph, project_id, "human-edit",
-                         (item.thread_id, item.item_id, body["revision"], content_hash))
+                         (item.thread_id, item.item_id, body.revision, content_hash))
     graph.add((activity, PROV.used, parent))
     graph.add((activity, PROV.wasAssociatedWith,
                _person(graph, project_id, edit.editor_id)))
@@ -324,7 +323,7 @@ def _stage_inputs(
 
 
 type CheckpointIndex = dict[
-    tuple[str, str, str | None], tuple[ThreadItemRecord, ModellingCheckpoint],
+    tuple[str, str, str | None], tuple[StageCheckpointItem, ModellingCheckpoint],
 ]
 
 
@@ -395,7 +394,7 @@ def _stages(
 
 
 def _review(
-    graph: Graph, project_id: str, item: ThreadItemRecord,
+    graph: Graph, project_id: str, item: ModelReviewItem | CQReviewItem | ArtifactReviewItem | StageReviewItem,
     draft_entities: dict[str, URIRef],
 ) -> None:
     match item.type:
@@ -405,19 +404,20 @@ def _review(
             raise IntegrityViolation("recorded item is not a supported review")
     body = item.body
     receipt = _entity(graph, project_id, "review",
-                      (item.thread_id, item.item_id, json_sha256(body)), item.item_id)
-    if item.type in _REVIEWS:
-        target = draft_entities[body["draft_item_id"]]
-        decision = body["decision"]
+                      (item.thread_id, item.item_id, json_sha256(body.model_dump(mode="json", exclude_unset=True))), item.item_id)
+    decision: str
+    if item.type != "stage_review":
+        target = draft_entities[item.body.draft_item_id]
+        decision = item.body.decision
     else:
-        request = body["request"]
+        request = item.body.request
         target = _iri(project_id, "entity:checkpoint", (item.thread_id,
-                          request["checkpoint_item_id"], request["checkpoint_sha256"]))
-        decision = request["decision"]
+                          request.checkpoint_item_id, request.checkpoint_sha256))
+        decision = request.decision
     emit_recorded_event(graph, RecordedEvent(
         kind=kind, project_id=project_id,
         identity=(item.thread_id, item.item_id), output=receipt,
-        inputs=(target,), actor=_person(graph, project_id, body["reviewer_id"]),
+        inputs=(target,), actor=_person(graph, project_id, body.reviewer_id),
         created_at=item.created_at,
         value=decision,
     ))
@@ -433,7 +433,7 @@ def draft_provenance_graph(history: DraftProvenance) -> Graph:
         checkpoints: CheckpointIndex = {}
         matched: set[str] = set()
         for item in history.checkpoints:
-            leaf = ModellingCheckpoint.model_validate_json(json.dumps(item.body))
+            leaf = item.body
             key = (leaf.run_id, leaf.stage.stage_id, leaf.stage.source_id)
             if key in checkpoints:
                 raise IntegrityViolation("duplicate checkpoint stage identity")
@@ -443,7 +443,7 @@ def draft_provenance_graph(history: DraftProvenance) -> Graph:
             if attempt_id not in attempts:
                 attempts[attempt_id] = _attempt_inputs(graph, project_id, saved)
             _draft_revision(graph, project_id, saved, attempts[attempt_id], draft_entities)
-            if saved.draft.body.get("human_model_edit") is None:
+            if saved.draft.body.human_model_edit is None:
                 _stages(graph, project_id, saved, attempts[attempt_id],
                         draft_entities[saved.draft.item_id], checkpoints, matched)
         if matched != {item.item_id for item in history.checkpoints}:
@@ -451,23 +451,23 @@ def draft_provenance_graph(history: DraftProvenance) -> Graph:
         for attempt_id, attempt in attempts.items():
             emit_submission_receipts(graph, project_id, attempt,
                 tuple(receipt for receipt in history.submissions if receipt.attempt_id == attempt_id))
-        for item in (*history.reviews, *history.stage_reviews):
-            _review(graph, project_id, item, draft_entities)
-        for item in history.acceptances:
+        for review_item in (*history.reviews, *history.stage_reviews):
+            _review(graph, project_id, review_item, draft_entities)
+        for accepted_item in history.acceptances:
             receipt = _entity(graph, project_id, "acceptance",
-                              (item.thread_id, item.item_id, json_sha256(item.body)),
-                              item.item_id)
+                              (accepted_item.thread_id, accepted_item.item_id, json_sha256(accepted_item.body.model_dump(mode="json", exclude_unset=True))),
+                              accepted_item.item_id)
             # The thread audit records the operation ID, not the acting person.
             emit_recorded_event(graph, RecordedEvent(
                 kind="acceptance", project_id=project_id,
-                identity=(item.thread_id, item.item_id), output=receipt,
-                inputs=(draft_entities[item.body["draft_item_id"]],),
-                created_at=item.created_at,
+                identity=(accepted_item.thread_id, accepted_item.item_id), output=receipt,
+                inputs=(draft_entities[accepted_item.body.draft_item_id],),
+                created_at=accepted_item.created_at,
             ))
         selected = history.drafts[0].draft
         projection = _entity(graph, project_id, "projection", (
             PROVENANCE_PROJECTOR_VERSION, selected.thread_id, selected.item_id,
-            selected.body["revision"],
+            selected.body.revision,
         ), f"PROV-O projection v{PROVENANCE_PROJECTOR_VERSION}")
         graph.add((projection, DCTERMS.conformsTo,
                    URIRef(f"{_URN}projection:v{PROVENANCE_PROJECTOR_VERSION}")))

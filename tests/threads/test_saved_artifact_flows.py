@@ -15,13 +15,15 @@ from datamodel_workflow.generation.modelling_inputs import evidence_sources
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt
 from datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
 from datamodel_workflow.threads.models import ModellingDraftRef, ThreadScope
-from datamodel_workflow.threads.prepared import prepared_evidence_documents, prepared_run
+from datamodel_workflow.threads.prepared import prepared_evidence_documents
 from datamodel_workflow.threads.run_preview import prepared_input_sha256
 from tests.support.modelling import artifact_recipe, artifact_response, model_response, source_document
 from tests.support.modelling_actions import (
     completion_response, run_model_worker, saved_model_draft, saved_search_model_draft,
     start_model_thread,
 )
+
+from tests.support.threads import hydrated_item_document
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -79,8 +81,8 @@ async def test_saved_plan_model_can_be_edited_reviewed_and_used_for_draft_extrac
         **body, "expected_prepared_sha256": view["prepared_input_sha256"],
     })
     assert queued.status_code == 202, queued.text
-    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
-    prepared = prepared_run(frozen)
+    thread = await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice"))
+    prepared = await service.repository.prepared_for(thread)
     assert prepared_input_sha256(prepared) == view["prepared_input_sha256"]
     selected = prepared.inputs.selected_artifacts[0]
     assert (selected.alias, selected.kind, selected.origin.thread_id) == (
@@ -102,7 +104,7 @@ async def test_saved_plan_model_can_be_edited_reviewed_and_used_for_draft_extrac
     original_attempt = await database.thread_items.find_one({
         "thread_id": thread_id, "item_id": current["current_attempt_id"],
     })
-    content = original["body"]["content"]
+    content = (await hydrated_item_document(service.repository, original))["body"]["content"]
     assert content["selected_plan_stage_id"] == "external.saved_plan"
     selected_output = selected_proposals(prepared, ModellingOutput.model_validate_json(json.dumps(content)))
     assert selected_output.plan == selected.proposal
@@ -177,11 +179,13 @@ async def test_discovered_evidence_survives_two_saved_artifact_reuses_and_curren
     original_attempt = await database.thread_items.find_one({
         "thread_id": "search-origin", "item_id": source["current_attempt_id"],
     })
-    original_prepared = prepared_run(original_attempt["body"]["prepared"])
+    original_prepared = await service.repository.prepared_for(
+        await service.repository.get(original_attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), original_attempt["item_id"],
+    )
     original_draft = await database.thread_items.find_one({
         "thread_id": "search-origin", "item_id": source["current_draft"]["item_id"],
     })
-    original_output = ModellingOutput.model_validate_json(json.dumps(original_draft["body"]["content"]))
+    original_output = ModellingOutput.model_validate_json(json.dumps((await hydrated_item_document(service.repository, original_draft))["body"]["content"]))
     assert discovered_sources(original_prepared, original_output.stages[:1]) == ()
     assert discovered_sources(original_prepared, original_output.stages) == (discovered,)
     state["modelling_input_overrides"] = {
@@ -211,7 +215,9 @@ async def test_discovered_evidence_survives_two_saved_artifact_reuses_and_curren
     inherited_attempt = await database.thread_items.find_one({
         "thread_id": "inherited-tbox", "type": "attempt",
     })
-    inherited_prepared = prepared_run(inherited_attempt["body"]["prepared"])
+    inherited_prepared = await service.repository.prepared_for(
+        await service.repository.get(inherited_attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), inherited_attempt["item_id"],
+    )
     assert discovered.document in prepared_evidence_documents(inherited_prepared)
     assert inherited_prepared.inputs.selected_artifacts[0].origin.thread_id == "search-origin"
     assert inherited_prepared.inputs.corpus_search_policy is None
@@ -277,7 +283,9 @@ async def test_discovered_evidence_survives_two_saved_artifact_reuses_and_curren
     plan_attempt = await database.thread_items.find_one({
         "thread_id": "reuse-earlier-plan", "type": "attempt",
     })
-    plan_prepared = prepared_run(plan_attempt["body"]["prepared"])
+    plan_prepared = await service.repository.prepared_for(
+        await service.repository.get(plan_attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), plan_attempt["item_id"],
+    )
     assert plan_prepared.inputs.reference_materials == ()
     assert plan_prepared.inputs.selected_artifacts[0].evidence_documents == tuple(
         source.document for source in original_prepared.inputs.sources
@@ -309,8 +317,10 @@ async def test_saved_model_keeps_discovered_citation_and_original_source_text(mo
     original_draft = await database.thread_items.find_one({
         "thread_id": "cited-model-origin", "item_id": source["current_draft"]["item_id"],
     })
-    origin_prepared = prepared_run(original_attempt["body"]["prepared"])
-    origin_output = ModellingOutput.model_validate_json(json.dumps(original_draft["body"]["content"]))
+    origin_prepared = await service.repository.prepared_for(
+        await service.repository.get(original_attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), original_attempt["item_id"],
+    )
+    origin_output = ModellingOutput.model_validate_json(json.dumps((await hydrated_item_document(service.repository, original_draft))["body"]["content"]))
     assert discovered_sources(origin_prepared, origin_output.stages) == (discovered,)
     saved_model = selected_proposals(origin_prepared, origin_output).model
     assert saved_model is not None
@@ -350,8 +360,8 @@ async def test_saved_model_keeps_discovered_citation_and_original_source_text(mo
         **body, "expected_prepared_sha256": view["prepared_input_sha256"],
     })
     assert queued.status_code == 202, queued.text
-    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
-    prepared = prepared_run(frozen)
+    thread = await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice"))
+    prepared = await service.repository.prepared_for(thread)
     assert prepared_input_sha256(prepared) == view["prepared_input_sha256"]
     assert prepared.inputs.reference_materials == (discovered,)
     assert next(item for item in evidence_sources(prepared.inputs)
@@ -368,7 +378,7 @@ async def test_saved_model_keeps_discovered_citation_and_original_source_text(mo
     draft = await database.thread_items.find_one({
         "thread_id": thread_id, "item_id": current["current_draft"]["item_id"],
     })
-    output = ModellingOutput.model_validate_json(json.dumps(draft["body"]["content"]))
+    output = ModellingOutput.model_validate_json(json.dumps((await hydrated_item_document(service.repository, draft))["body"]["content"]))
     assert output.report.valid is True
     assert selected_proposals(prepared, output).model == saved_model
     assert await database.thread_items.find_one({
@@ -421,8 +431,9 @@ async def test_saved_rdf_parts_run_deterministic_verification_with_original_orig
         **body, "expected_prepared_sha256": view["prepared_input_sha256"],
     })
     assert queued.status_code == 202, queued.text
-    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
-    assert prepared_input_sha256(prepared_run(frozen)) == view["prepared_input_sha256"]
+    thread = await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice"))
+    prepared = await service.repository.prepared_for(thread)
+    assert prepared_input_sha256(prepared) == view["prepared_input_sha256"]
 
     state["fixtures"].append([])
     await run_model_worker(service, state)
@@ -432,7 +443,7 @@ async def test_saved_rdf_parts_run_deterministic_verification_with_original_orig
     item = await database.thread_items.find_one({
         "thread_id": thread_id, "item_id": current["current_draft"]["item_id"],
     })
-    output = item["body"]["content"]
+    output = (await hydrated_item_document(service.repository, item))["body"]["content"]
     assert output["kind"] == "verification"
     assert [stage["stage_id"] for stage in output["stages"]] == ["verify_saved"]
     report = output["stages"][-1]["proposal"]

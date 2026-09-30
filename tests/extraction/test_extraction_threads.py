@@ -26,7 +26,7 @@ from datamodel_workflow.threads.models import (
     ThreadCreate,
     ThreadScope,
 )
-from datamodel_workflow.threads.prepared import prepared_run
+from datamodel_workflow.threads.prepared import PreparedWork
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.queue import ThreadQueue, queued_work, now_utc
 from tests.support.threads import thread_record
@@ -73,7 +73,7 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
     queued = await service.run_prepared(
         "extract-one", SCOPE, prepared, thread.revision,
     )
-    stored = prepared_run(queued.work.prepared)
+    stored = await repository.prepared_for(queued)
     assert stored == prepared
     assert stored.candidate.candidate_sha256 == prepared.candidate.candidate_sha256
     assert stored.source.document == prepared.source.document
@@ -92,14 +92,12 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
     await worker.run(stop=asyncio.Event(), until_idle=True)
     finished = await repository.get("extract-one", SCOPE)
     assert finished.status == "needs_input"
-    draft = await repository.items.find_one({
-        "thread_id": "extract-one", "item_id": finished.current_draft.item_id,
-    })
-    assert draft is not None
-    content = draft["body"]["content"]
-    assert content["kind"] == "extraction"
-    assert content["candidate_sha256"] == prepared.candidate.candidate_sha256
-    assert not content["report"]["valid"]
+    draft = await repository.item_for(finished, finished.current_draft.item_id)
+    assert draft is not None and draft.type == "draft"
+    content = draft.body.content
+    assert content.kind == "extraction"
+    assert content.candidate_sha256 == prepared.candidate.candidate_sha256
+    assert not content.report.valid
     assert await disposable_mongo.accepted_results.count_documents({}) == 0
 
     with pytest.raises(ThreadConflict):
@@ -132,17 +130,20 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
         "extract-one", SCOPE, prepared, finished.revision,
     )
     assert retried.status == "queued"
-    assert prepared_run(retried.work.prepared) == prepared
+    assert await repository.prepared_for(retried) == prepared
     with pytest.raises(ThreadConflict):
         await service.retry("extract-one", SCOPE, prepared, finished.revision)
 
 
 @pytest.mark.asyncio
 async def test_extraction_rate_limit_never_auto_replays_partially_spent_run() -> None:
-    async def rate_limited(_payload: dict[str, object], _context):
+    async def rate_limited(_payload: PreparedWork, _context):
         raise RateLimitedError(retry_after=1.0)
 
-    work = queued_work({"kind": "extraction"}, POLICY, now_utc())
+    prepared = _prepared()
+    work = queued_work(prepared, POLICY, now_utc())
+    work.pop("prepared")
+    work["attempt_item_id"] = "attempt"
     work["token"] = "claim"
     claimed = thread_record(
         thread_id="thread", project_id="test", owner_id="owner", task="extraction",
@@ -151,11 +152,12 @@ async def test_extraction_rate_limit_never_auto_replays_partially_spent_run() ->
     queue = create_autospec(ThreadQueue, instance=True)
     queue.fail.return_value = True
     queue.checkpoints.return_value = ()
-    queue.repository = SimpleNamespace(get=AsyncMock(return_value=claimed))
+    queue.repository = SimpleNamespace(get=AsyncMock(return_value=claimed),
+                                       prepared_for=AsyncMock(return_value=prepared))
     execute = AsyncMock(side_effect=rate_limited)
     worker = ThreadWorker(queue, execute, policy=POLICY)
     await worker._execute(claimed)
-    queue.require_executable_release.assert_awaited_once_with(claimed)
+    queue.require_executable_release.assert_awaited_once_with(claimed, prepared)
     execute.assert_awaited_once()
     queue.fail.assert_awaited_once()
     assert queue.fail.await_args.args[1] == "rate_limited_model_run"

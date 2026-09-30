@@ -23,7 +23,7 @@ from .batch_inputs import BatchMemberInputs
 from .discovery import (HISTORY_PAGE_SIZE, HISTORY_QUERY_TIMEOUT_MS, created_at_filter,
                         history_search, older_than)
 from .prepared import (CheckFrozenSources, PreparedWork, make_attempt, prepared_documents,
-                       prepared_evidence_documents, prepared_payload)
+                       prepared_evidence_documents)
 from .queue import queued_work
 from .repository import MongoDocument, ThreadConflict, check_document_budget
 from .run_preview import prepared_input_sha256, prepared_preview
@@ -211,17 +211,17 @@ class BatchService:
         )
         return {"task": "datamodel", "prepared_input_sha256": self._preview_hash(document_ids, prepared),
                 "items": [{"document_id": document_id,
-                           "preview": prepared_preview(cast(PreparedModellingRun, run))}
+                           "preview": prepared_preview(cast(PreparedModellingRun, run)).model_dump(mode="json", exclude_unset=True)}
                           for document_id, run in zip(document_ids, prepared)]}
 
-    def _child_documents(self, batch_id: str, scope: ThreadScope, branch: str,
+    async def _child_documents(self, batch_id: str, scope: ThreadScope, branch: str,
                          intent: str, prepared: list[PreparedWork], at: datetime,
                          task: BatchTask, model_draft: ModellingDraftRef | None,
                          ) -> list[tuple[MongoDocument, MongoDocument, MongoDocument]]:
         repository = self.service.repository
         children = []
         for position, run in enumerate(prepared):
-            payload = prepared_payload(run)
+            stored = await repository.store_prepared(run)
             thread_id = batch_thread_id(batch_id, position)
             request = ThreadCreate(
                 **scope.model_dump(), thread_id=thread_id, task=task,
@@ -231,7 +231,7 @@ class BatchService:
             thread, first = repository.initial_documents(request, at)
             attempt = make_attempt(run, (first["item_id"],))
             body, changes = repository.attempt_state(attempt,
-                queued_work(payload, self.service.policy, at))
+                queued_work(stored, self.service.policy, at), stored)
             thread.update({
                 "revision": 2, "next_sequence": 3, "pending_item": None,
                 "batch_id": batch_id,
@@ -287,7 +287,7 @@ class BatchService:
                 raise ThreadConflict("prepared cohort changed since preview")
         repository = self.service.repository
         at = datetime.now(UTC)
-        children = self._child_documents(batch_id, scope, branch, intent, prepared, at,
+        children = await self._child_documents(batch_id, scope, branch, intent, prepared, at,
                                          task, model_draft)
         references = tuple(dict.fromkeys(
             document for run in prepared for document in prepared_evidence_documents(run)

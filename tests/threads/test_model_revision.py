@@ -28,7 +28,7 @@ async def test_terminal_model_edit_rechecks_and_requires_fresh_owner_review(mode
         "thread_id": "human-model", "item_id": current["current_draft"]["item_id"],
     })
     assert original is not None
-    content = original["body"]["content"]
+    content = (await service.repository.decode_item(original)).body.content.model_dump(mode="json", exclude_unset=True)
     tbox = content["stages"][-1]["proposal"]["tbox"]
     changed = tbox + ('\n<https://example.org/own#Petition> '
                        '<http://www.w3.org/2000/01/rdf-schema#comment> "human correction" .\n')
@@ -51,7 +51,7 @@ async def test_terminal_model_edit_rechecks_and_requires_fresh_owner_review(mode
         "thread_id": "human-model", "item_id": revised["current_draft"]["item_id"],
     })
     assert revised_item is not None
-    edited = revised_item["body"]["content"]
+    edited = (await service.repository.decode_item(revised_item)).body.content.model_dump(mode="json", exclude_unset=True)
     assert edited["report"]["valid"] is True
     assert edited["stages"][-1]["proposal"]["tbox"] == changed
     assert 'human correction' in edited["stages"][-1]["candidate"]["tbox_patch"]["additions_nt"]
@@ -92,7 +92,7 @@ async def test_invalid_rdf_is_saved_as_unreviewable_revision_then_correctable(mo
         "thread_id": "human-invalid", "item_id": current["current_draft"]["item_id"],
     })
     assert original is not None
-    content = original["body"]["content"]
+    content = (await service.repository.decode_item(original)).body.content.model_dump(mode="json", exclude_unset=True)
     endpoint = "/api/threads/human-invalid/model-draft"
     broken = await client.put(endpoint, json=edit_body(current, content, tbox="not Turtle"))
     assert broken.status_code == 200, broken.text
@@ -102,7 +102,7 @@ async def test_invalid_rdf_is_saved_as_unreviewable_revision_then_correctable(mo
         "thread_id": "human-invalid", "item_id": invalid["current_draft"]["item_id"],
     })
     assert invalid_item is not None
-    assert invalid_item["body"]["content"]["report"]["valid"] is False
+    assert (await service.repository.decode_item(invalid_item)).body.content.model_dump(mode="json", exclude_unset=True)["report"]["valid"] is False
     assert (await client.post("/api/threads/human-invalid/review", json={
         "expected_revision": invalid["revision"],
         "draft_item_id": invalid["current_draft"]["item_id"],
@@ -111,7 +111,7 @@ async def test_invalid_rdf_is_saved_as_unreviewable_revision_then_correctable(mo
     assert (await client.put(endpoint, json=edit_body(current, content,
         tbox=content["stages"][-1]["proposal"]["tbox"]))).status_code == 409
     repaired = await client.put(endpoint, json=edit_body(
-        invalid, invalid_item["body"]["content"],
+        invalid, (await service.repository.decode_item(invalid_item)).body.content.model_dump(mode="json", exclude_unset=True),
         tbox=content["stages"][-1]["proposal"]["tbox"],
     ))
     assert repaired.status_code == 200, repaired.text
@@ -131,7 +131,7 @@ async def test_search_discovery_is_rechecked_and_frozen_into_human_edit(model_ht
         "thread_id": "human-search", "item_id": source["item_id"],
     })
     assert item is not None
-    content = item["body"]["content"]
+    content = (await service.repository.decode_item(item)).body.content.model_dump(mode="json", exclude_unset=True)
     tbox = content["stages"][-1]["proposal"]["tbox"]
     changed = tbox + ('\n<https://example.org/own#Petition> '
                        '<http://www.w3.org/2000/01/rdf-schema#comment> "human evidence" .\n')
@@ -149,4 +149,4 @@ async def test_search_discovery_is_rechecked_and_frozen_into_human_edit(model_ht
     assert revised_item is not None
     refs = revised_item["body"]["human_model_edit"]["evidence_documents"]
     assert discovered.document.model_dump(mode="json") in refs
-    assert revised_item["body"]["content"]["report"]["valid"] is True
+    assert (await service.repository.decode_item(revised_item)).body.content.model_dump(mode="json", exclude_unset=True)["report"]["valid"] is True

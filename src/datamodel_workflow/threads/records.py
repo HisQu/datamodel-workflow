@@ -3,14 +3,22 @@
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 from datetime import datetime
-from typing import Any, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, TypeAdapter, field_validator, model_validator
 
 from ..errors import IntegrityViolation, stored_data_errors
+from ..content_hash import json_sha256
 from ..text_references import DocumentRef, ReferenceId, TextSha256
-from .models import Attempt, Draft, ModellingDraftRef, Status, ThreadScope, declared_reference_fields
+from .models import ModellingDraftRef, Status, ThreadScope, declared_reference_fields
+from .context_models import CarryContext
+from .item_bodies import (
+    AcceptedBody, ArtifactReviewBody, AttemptBody, CarryForwardBody, CompactionBody,
+    CQDecisionBody, CQReviewBody, DocumentsBody, DraftBody, ExtractionReviewBody,
+    ModelReviewBody, StageCheckpointBody, StageReviewBody, StatusBody, UserMessageBody,
+)
 
 
 class StoredEnvelope(BaseModel):
@@ -41,9 +49,8 @@ class CheckpointHead(StoredEnvelope):
 
 
 class WorkState(StoredEnvelope):
-    # The owning prepared_run/audit_modelling_run codecs validate frozen contents.
-    # Inbox and scheduler envelope reads must not reinterpret archived workflows.
-    prepared: dict[str, Any]
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+    attempt_item_id: ReferenceId
     not_before: datetime
     deadline: datetime
     deferrals: int = Field(ge=0)
@@ -54,14 +61,6 @@ class WorkState(StoredEnvelope):
     active_seconds_used: float = Field(default=0, ge=0)
     last_error: str | None = None
 
-    @field_validator("prepared")
-    @classmethod
-    def installed_kind(cls, value: dict[str, Any]) -> dict[str, Any]:
-        if value.get("kind", "annotation") not in {"annotation", "datamodel", "extraction"}:
-            raise ValueError("stored work has an unknown workflow kind")
-        return value
-
-
 ItemKind = Literal[
     "user_message", "documents", "attempt", "draft", "status", "accepted",
     "model_review", "cq_review", "artifact_review", "extraction_review", "stage_checkpoint",
@@ -69,31 +68,115 @@ ItemKind = Literal[
 ]
 
 
-class ThreadItemRecord(StoredEnvelope):
+class ItemEnvelope(StoredEnvelope):
+    _stored_body: dict[str, Any] | None = PrivateAttr(default=None)
+    _hydrated_body_sha256: str | None = PrivateAttr(default=None)
     storage_id: str = Field(alias="_id")
     item_id: ReferenceId
     thread_id: ReferenceId
     sequence: int = Field(ge=1)
-    type: ItemKind
-    body: dict[str, Any]
     created_at: datetime | None = None
 
-    @model_validator(mode="after")
-    def selected_body_contract(self) -> Self:
-        if self.type == "user_message":
-            if not isinstance(self.body.get("text"), str) or not self.body["text"].strip():
-                raise ValueError("stored user message must contain text")
-        elif self.type == "attempt":
-            Attempt.model_validate_json(json.dumps({
-                key: value for key, value in self.body.items() if key in Attempt.model_fields
-            }))
-        elif self.type == "draft":
-            Draft.model_validate_json(json.dumps(self.body))
-        return self
+    @field_validator("body", mode="before", check_fields=False)
+    @classmethod
+    def payload_contract(cls, value: Any) -> Any:
+        if isinstance(value, dict):
+            return TypeAdapter(cls.model_fields["body"].annotation).validate_json(json.dumps(value))
+        return value
 
     def storage_document(self) -> dict[str, Any]:
         """Serialize only when the repository writes or returns audit item bytes."""
-        return self.model_dump(mode="python", by_alias=True, exclude_unset=True)
+        value = self.model_dump(mode="python", by_alias=True, exclude_unset=True)
+        value["body"] = self.model_dump(mode="json", by_alias=True, exclude_unset=True)["body"]
+        if self._stored_body is not None:
+            if json_sha256(value["body"]) != self._hydrated_body_sha256:
+                raise IntegrityViolation("Hydrated audit body changed after immutable storage")
+            value["body"] = deepcopy(self._stored_body)
+        return value
+
+
+class UserMessageItem(ItemEnvelope):
+    type: Literal["user_message"]
+    body: UserMessageBody
+
+
+class DocumentsItem(ItemEnvelope):
+    type: Literal["documents"]
+    body: DocumentsBody
+
+
+class AttemptItem(ItemEnvelope):
+    type: Literal["attempt"]
+    body: AttemptBody
+
+
+class DraftItem(ItemEnvelope):
+    type: Literal["draft"]
+    body: DraftBody
+
+
+class StatusItem(ItemEnvelope):
+    type: Literal["status"]
+    body: StatusBody
+
+
+class AcceptedItem(ItemEnvelope):
+    type: Literal["accepted"]
+    body: AcceptedBody
+
+
+class ModelReviewItem(ItemEnvelope):
+    type: Literal["model_review"]
+    body: ModelReviewBody
+
+
+class CQReviewItem(ItemEnvelope):
+    type: Literal["cq_review"]
+    body: CQReviewBody
+
+
+class ArtifactReviewItem(ItemEnvelope):
+    type: Literal["artifact_review"]
+    body: ArtifactReviewBody
+
+
+class ExtractionReviewItem(ItemEnvelope):
+    type: Literal["extraction_review"]
+    body: ExtractionReviewBody
+
+
+class StageCheckpointItem(ItemEnvelope):
+    type: Literal["stage_checkpoint"]
+    body: StageCheckpointBody
+
+
+class StageReviewItem(ItemEnvelope):
+    type: Literal["stage_review"]
+    body: StageReviewBody
+
+
+class CQDecisionItem(ItemEnvelope):
+    type: Literal["cq_decision"]
+    body: CQDecisionBody
+
+
+class CarryForwardItem(ItemEnvelope):
+    type: Literal["carry_forward"]
+    body: CarryForwardBody
+
+
+class CompactionItem(ItemEnvelope):
+    type: Literal["compaction"]
+    body: CompactionBody
+
+
+ThreadItemRecord = Annotated[
+    UserMessageItem | DocumentsItem | AttemptItem | DraftItem | StatusItem | AcceptedItem
+    | ModelReviewItem | CQReviewItem | ArtifactReviewItem | ExtractionReviewItem
+    | StageCheckpointItem | StageReviewItem | CQDecisionItem | CarryForwardItem | CompactionItem,
+    Field(discriminator="type"),
+]
+THREAD_ITEM: TypeAdapter[ThreadItemRecord] = TypeAdapter(ThreadItemRecord)
 
 
 class ThreadRecord(ThreadScope):
@@ -117,7 +200,7 @@ class ThreadRecord(ThreadScope):
     model_draft: ModellingDraftRef | None = None
     accepted_revision: int | None = Field(default=None, ge=1)
     continuation_source: ContinuationPointer | None = None
-    continuation_pending: dict[str, Any] | None = None
+    continuation_pending: CarryContext | None = None
     initial_document_ids: tuple[ReferenceId, ...] = ()
     intent_preview: str | None = None
     message_preview: str | None = None
@@ -154,6 +237,8 @@ class ThreadRecord(ThreadScope):
             self.work is None or self.work.token is None or self.current_attempt_id is None
         ):
             raise ValueError("running thread lacks its work claim")
+        if self.work is not None and self.work.attempt_item_id != self.current_attempt_id:
+            raise ValueError("stored work pointer differs from its current attempt")
         return self
 
     def require_work(self) -> WorkState:
@@ -181,17 +266,24 @@ class ThreadRecord(ThreadScope):
         value = self.model_dump(mode="python", by_alias=True, exclude_unset=True)
         value["documents"] = [document.model_dump(mode="json") for document in self.documents]
         value["initial_document_ids"] = list(self.initial_document_ids)
+        if self.pending_item is not None:
+            value["pending_item"] = self.pending_item.storage_document()
+        if self.continuation_pending is not None:
+            value["continuation_pending"] = self.continuation_pending.model_dump(mode="json", exclude_unset=True)
         return value
 
 
 def stored_thread(value: dict[str, Any]) -> ThreadRecord:
     with stored_data_errors():
+        if isinstance(value.get("continuation_pending"), dict):
+            value = {**value, "continuation_pending": CarryContext.model_validate_json(
+                json.dumps(value["continuation_pending"]))}
         return ThreadRecord.model_validate(value)
 
 
 def stored_item(value: dict[str, Any]) -> ThreadItemRecord:
     with stored_data_errors():
-        return ThreadItemRecord.model_validate(value)
+        return THREAD_ITEM.validate_python(value)
 
 
 def may_reselect_after_connection_failure(thread: ThreadRecord) -> bool:

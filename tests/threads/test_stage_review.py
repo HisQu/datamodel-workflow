@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 import pytest
 import yaml
 from gta.completion import CompletionService, MockAdapter
@@ -13,7 +15,7 @@ from datamodel_workflow.generation.modelling import prepare_modelling, run_model
 from datamodel_workflow.generation.prompts import bundled_artifact_stages_prompt
 from datamodel_workflow.runtime.generation import WorkflowExecutor
 from datamodel_workflow.threads.models import ThreadScope
-from datamodel_workflow.threads.prepared import make_attempt, prepared_payload, prepared_run
+from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.threads.queue import queued_work, now_utc
 from datamodel_workflow.threads.repository import ThreadConflict
 from datamodel_workflow.threads.worker import ExecutionContext
@@ -77,6 +79,9 @@ async def test_gate_resumes_exact_prefix_after_restart_without_provider_replay(m
         "thread_id": thread_id, "item_id": gate["checkpoint_item_id"],
         "type": "stage_checkpoint",
     })
+    assert set(checkpoint["body"]) == {"run_id", "ordinal", "input_sha256", "prompt_sha256",
+                                       "checkpoint_sha256", "checkpoint"}
+    checkpoint = (await service.repository.decode_item(checkpoint)).model_dump(mode="json")
     assert checkpoint["body"]["checkpoint_sha256"] == gate["checkpoint_sha256"]
     assert checkpoint["body"]["input_sha256"]
     assert checkpoint["body"]["prompt_sha256"]
@@ -89,7 +94,10 @@ async def test_gate_resumes_exact_prefix_after_restart_without_provider_replay(m
     gate_view = await client.get(f"/api/threads/{thread_id}/stage-review")
     assert gate_view.status_code == 200, gate_view.text
     assert gate_view.json()["gate"] == gate
-    assert gate_view.json()["stage_leaves"] == [checkpoint["body"]]
+    checkpoint_view = deepcopy(checkpoint["body"])
+    for message in checkpoint_view["stage"]["transcript"]:
+        message.pop("provider_state", None)
+    assert gate_view.json()["stage_leaves"] == [checkpoint_view]
     assert gate_view.json()["bound_inputs"] == []
     retry = await client.post(f"/api/threads/{thread_id}/retry", json={
         "expected_revision": paused["revision"],
@@ -100,13 +108,12 @@ async def test_gate_resumes_exact_prefix_after_restart_without_provider_replay(m
     ))
     assert another.status_code == 409
     scope = ThreadScope(project_id="rg", owner_id="alice")
-    stored = await database.threads.find_one({"_id": thread_id})
-    frozen = prepared_run(stored["work"]["prepared"])
+    frozen = await service.repository.prepared_for(await service.repository.get(thread_id, scope))
     with pytest.raises(ThreadConflict):
         await service.repository.add_attempt(
             thread_id, scope, make_attempt(frozen, (f"{thread_id}:initial",)),
             paused["revision"], work=queued_work(
-                stored["work"]["prepared"], service.policy, now_utc(),
+                frozen, service.policy, now_utc(),
             ),
         )
     with pytest.raises(ThreadConflict):
@@ -153,7 +160,7 @@ async def test_gate_resumes_exact_prefix_after_restart_without_provider_replay(m
     final_draft = await database.thread_items.find_one({
         "thread_id": thread_id, "item_id": finished["current_draft"]["item_id"],
     })
-    stages = final_draft["body"]["content"]["stages"]
+    stages = (await service.repository.decode_item(final_draft)).body.content.model_dump(mode="json", exclude_unset=True)["stages"]
     assert [item["stage_id"] for item in stages] == ["tbox", "abox"]
     assert stages[0] == stage
     assert len(state["calls"]) == 2
@@ -309,7 +316,7 @@ async def test_terminal_resume_finalizes_offline_without_provider_credentials() 
     assert first.status == "paused" and len(leaves) == 1
     executor = WorkflowExecutor(1, connections=None)
     outcome = await executor(
-        prepared_payload(prepared),
+        prepared,
         ExecutionContext(owner_id="alice", thread_id="offline-thread",
                          attempt_id="offline-attempt", claim_token="claim",
                          resume=tuple(leaves), on_checkpoint=checkpoint, project_id="rg"),

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .ontology_responses import OntologyPublicationResponse, OntologyMergePublishedResponse
 from .error_contracts import domain_errors, server_failure
 
 import asyncio
@@ -237,12 +238,12 @@ def require_legacy_publication(source_settings: ApplicationSettings) -> None:
 def create_ontology_publication_router(source_settings: ApplicationSettings) -> APIRouter:
     router = APIRouter()
 
-    @router.post("/api/github_ontology/upload")
+    @router.post("/api/github_ontology/upload", response_model=OntologyPublicationResponse, response_model_exclude_unset=True)
     async def upload_ontology_files(
         payload: OntologyUploadRequest,
         http_request: Request,
         current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, object]:
+    ) -> OntologyPublicationResponse:
         """
         Upload and process ttl ontology file.
         Processes it using uuid_to_label and pushes to the Ontology-Development repository.
@@ -263,17 +264,17 @@ def create_ontology_publication_router(source_settings: ApplicationSettings) -> 
                     http_request=http_request,
                     current_user=current_user,
                 )
-                return response
+                return OntologyPublicationResponse.model_validate(response)
 
             except requests.RequestException as e:
                 raise server_failure(e) from None
 
-    @router.post("/api/ontology/merge-publish")
+    @router.post("/api/ontology/merge-publish", response_model=OntologyMergePublishedResponse, response_model_exclude_unset=True)
     async def publish_prepared_ontology_merge(
         request: OntologyMergePublishRequest,
         http_request: Request,
         current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, object]:
+    ) -> OntologyMergePublishedResponse:
         """Publish a prepared merge to Git and then finalize the ontology snippet."""
         require_legacy_publication(source_settings)
         with domain_errors():
@@ -376,12 +377,12 @@ def create_ontology_publication_router(source_settings: ApplicationSettings) -> 
                         },
                     )
 
-                return {
+                return OntologyMergePublishedResponse.model_validate({
                     **upload_response,
                     "ontology_id": str(persisted_ontology.mongo_id),
                     "snippet_persisted": True,
                     "abox_persisted": True,
-                }
+                })
             except HTTPException:
                 raise
             except requests.RequestException as exc:

@@ -9,6 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from gta.capabilities import ProviderType
 from gta.completion import Credentials
 
+from .provider_responses import ModelCatalogue
+
 from ..auth import get_authorized_user, get_current_user
 from ..connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
 from ..connections.service import ConnectionService
@@ -29,14 +31,14 @@ def create_model_catalog_router(
     router = APIRouter(tags=["model catalogue"])
     policy = routing_policy or ConnectionRoutingPolicy()
 
-    @router.get("/api/models/catalog")
+    @router.get("/api/models/catalog", response_model=ModelCatalogue, response_model_exclude_unset=True)
     async def catalogue(
         http_request: Request,
         use_case: str = "general",
         connection_id: str = "installation",
         connection_mode: Literal["api", "local"] = "api",
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> dict[str, Any]:
+    ) -> ModelCatalogue:
         if (connection_mode == "local" or connection_id != "installation"
                 or "installation" in policy.allowed_routes):
             await get_authorized_user(http_request, current_user)
@@ -55,7 +57,7 @@ def create_model_catalog_router(
                                               if connection_id != "installation" else None),
                         routing_policy=policy, installation_credentials=installation_credentials,
                     )
-                return {"success": True, **payload}
+                return ModelCatalogue.model_validate({"success": True, **payload})
             except ConnectionUnavailable:
                 raise HTTPException(404, detail={"code": "connection_not_found",
                     "message": "Connection not found."}) from None

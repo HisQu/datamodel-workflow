@@ -12,10 +12,8 @@ from rdflib.namespace import DCTERMS, PROV
 from datamodel_workflow.content_hash import json_sha256
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
-from datamodel_workflow.generation.modelling import PreparedModellingRun
 from datamodel_workflow.generation.saved_artifacts import SavedArtifactSelector
 from datamodel_workflow.provenance import identity_iri
-from datamodel_workflow.text_references import DocumentRef
 from datamodel_workflow.threads.cq.decisions import load_cq_decision_item
 from datamodel_workflow.threads.event_provenance import _cq_event_input
 from datamodel_workflow.threads.models import ThreadScope
@@ -26,6 +24,8 @@ from tests.support.modelling import (
 from tests.support.modelling_actions import (
     completion_response, run_model_worker, saved_model_draft, start_model_thread,
 )
+
+from tests.support.threads import hydrated_item_document
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -75,7 +75,7 @@ async def test_paused_question_stage_consolidates_then_seeds_next_attempt(model_
     checkpoint = await database.thread_items.find_one({
         "thread_id": thread_id, "item_id": gate["checkpoint_item_id"],
     })
-    proposal = checkpoint["body"]["stage"]["proposal"]
+    proposal = (await hydrated_item_document(service.repository, checkpoint))["body"]["stage"]["proposal"]
     menu = await client.get(f"/api/threads/{thread_id}/saved-artifacts", params={"kind": kind})
     assert menu.status_code == 200, menu.text
     selector = menu.json()["items"][0]["selector"]
@@ -131,7 +131,7 @@ async def test_paused_question_stage_consolidates_then_seeds_next_attempt(model_
     attempt = await database.thread_items.find_one({
         "thread_id": thread_id, "item_id": finished["current_attempt_id"],
     })
-    assert attempt["body"]["prepared"]["inputs"]["selected_cqs"]["proposal"] == recorded["body"]["result"]
+    assert (await service.repository.prepared_for(await service.repository.get(attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), attempt["item_id"])).inputs.selected_cqs.proposal.model_dump(mode="json") == recorded["body"]["result"]
     assert await database.thread_items.find_one({"_id": checkpoint["_id"]}) == checkpoint
 
 
@@ -147,7 +147,7 @@ async def test_saved_draft_cq_source_checks_private_identity_hash_and_live_linea
     menu = await client.get("/api/threads/cq-producer/saved-artifacts", params={"kind": "plan"})
     selector = menu.json()["items"][0]["selector"]
     draft = await database.thread_items.find_one({"thread_id": "cq-producer", "item_id": source["item_id"]})
-    plan = next(stage["proposal"] for stage in draft["body"]["content"]["stages"]
+    plan = next(stage["proposal"] for stage in (await hydrated_item_document(service.repository, draft))["body"]["content"]["stages"]
                 if stage["proposal_kind"] == "plan")
     question = plan["questions"][0]
     body = _decision_body(target["revision"], selector, question)
@@ -164,7 +164,7 @@ async def test_saved_draft_cq_source_checks_private_identity_hash_and_live_linea
     attempt = await database.thread_items.find_one({
         "thread_id": "cq-producer", "item_id": draft["body"]["attempt_id"],
     })
-    document = DocumentRef.model_validate(attempt["body"]["prepared"]["inputs"]["sources"][0]["document"])
+    document = (await service.repository.prepared_for(await service.repository.get(attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), attempt["item_id"])).inputs.sources[0].document
     state["excluded_sources"] = {document}
     revoked = await client.post("/api/threads/cq-consumer/cq-decisions", json=body)
     assert revoked.status_code == 403
@@ -180,10 +180,10 @@ async def test_saved_draft_cq_source_checks_private_identity_hash_and_live_linea
 
     loaded = await load_cq_decision_item(service, "cq-consumer", scope, "consolidate",
                                         branch="proposal", check_frozen_sources=check)
-    assert loaded.item.body["sources"][0]["origin"]["thread_id"] == "cq-producer"
-    assert loaded.item.body["sources"][0]["origin"]["draft_revision"] == 1
+    assert loaded.item.body.sources[0].origin.thread_id == "cq-producer"
+    assert loaded.item.body.sources[0].origin.draft_revision == 1
     graph = Graph().parse(data=_cq_event_input(loaded, scope).content, format="nt")
-    producer_origin = loaded.item.body["sources"][0]["origin"]
+    producer_origin = loaded.item.body.sources[0].origin.model_dump(mode="json")
     artifact_entity = identity_iri("rg", "entity:saved-artifact", producer_origin)
     producer_record = identity_iri("rg", "entity:saved-record", ("cq-producer", source["item_id"], 1))
     producer_attempt = identity_iri("rg", "activity:attempt", ("cq-producer", draft["body"]["attempt_id"]))
@@ -198,7 +198,7 @@ async def test_saved_draft_cq_source_checks_private_identity_hash_and_live_linea
         "document_ids": ["s1"],
     })
     assert preview.status_code == 200, preview.text
-    prepared = PreparedModellingRun.model_validate_json(json.dumps(attempt["body"]["prepared"]))
+    prepared = await service.repository.prepared_for(await service.repository.get(attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), attempt["item_id"])
     with pytest.raises(InvalidRequest) as rejection:
         await resolve_saved_artifact(service.repository, scope, branch="proposal",
             selector=SavedArtifactSelector.model_validate(selector), kind="plan", alias="seed",

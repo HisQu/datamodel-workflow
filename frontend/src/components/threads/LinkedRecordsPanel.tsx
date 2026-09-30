@@ -22,7 +22,8 @@ export default function LinkedRecordsPanel({ thread, items = [], busy, onOpenDoc
   const referenceFor = (id: string) => thread?.documents.find(document => document.document_id === id);
   const target = input.trim();
   const canEdit = thread?.status === "needs_input" || thread?.status === "needs_review" || thread?.status === "failed";
-  const currentContent = items.find(item => item.type === "draft" && item.item_id === thread?.current_draft?.item_id)?.body.content;
+  const currentDraft = items.find(item => item.type === "draft" && item.item_id === thread?.current_draft?.item_id);
+  const currentContent = currentDraft?.type === "draft" ? currentDraft.body.content : undefined;
   const reviewed = Boolean(thread && (hasCurrentDraftReview(thread, items, "model_review") ||
     hasCurrentDraftReview(thread, items, "cq_review") || (isArtifactDraft(currentContent) ?
     hasCurrentDraftReview(thread, items, "artifact_review", currentContent.kind,

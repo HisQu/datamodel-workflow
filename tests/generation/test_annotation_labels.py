@@ -63,12 +63,12 @@ def test_label_route_uses_review_branch_and_version(monkeypatch):
 
     calls = []
 
-    def fetch(*, ref_type="branch", ref_name="main"):
+    def fetch(_repo_name, _file_path, *, ref_type="branch", ref_name="main"):
         calls.append((ref_type, ref_name))
-        return {"labels": ["Person"], "source": {"commit_sha": "a" * 40}}
+        return "Person\n", "a" * 40, "b" * 40
 
     monkeypatch.setattr(github_annotation.branch_storage, "resolve_branch_context", resolve)
-    monkeypatch.setattr(github_annotation, "get_relevant_annotation_labels_from_github", fetch)
+    monkeypatch.setattr(github_io, "_get_file_from_ref", fetch)
     response = _client().get(
         "/api/github_annotation/labels", params={"branch": "other", "version": "1.2.3"},
     )
@@ -79,11 +79,11 @@ def test_label_route_uses_review_branch_and_version(monkeypatch):
 def test_label_route_keeps_unversioned_main_compatibility(monkeypatch):
     calls = []
 
-    def fetch(*, ref_type="branch", ref_name="main"):
+    def fetch(_repo_name, _file_path, *, ref_type="branch", ref_name="main"):
         calls.append((ref_type, ref_name))
-        return {"labels": ["Person"], "source": {}}
+        return "Person\n", "a" * 40, "b" * 40
 
-    monkeypatch.setattr(github_annotation, "get_relevant_annotation_labels_from_github", fetch)
+    monkeypatch.setattr(github_io, "_get_file_from_ref", fetch)
     response = _client().get("/api/github_annotation/labels")
     assert response.status_code == 200
     assert calls == [("branch", "main")]
@@ -92,11 +92,11 @@ def test_label_route_keeps_unversioned_main_compatibility(monkeypatch):
 def test_label_route_accepts_explicit_pinned_commit(monkeypatch):
     calls = []
 
-    def fetch(*, ref_type="branch", ref_name="main"):
+    def fetch(_repo_name, _file_path, *, ref_type="branch", ref_name="main"):
         calls.append((ref_type, ref_name))
-        return {"labels": ["Person"], "source": {"commit_sha": ref_name}}
+        return "Person\n", ref_name, "b" * 40
 
-    monkeypatch.setattr(github_annotation, "get_relevant_annotation_labels_from_github", fetch)
+    monkeypatch.setattr(github_io, "_get_file_from_ref", fetch)
     response = _client().get(
         "/api/github_annotation/labels",
         params={"ref_type": "commit", "ref_name": "a" * 40},
@@ -162,14 +162,12 @@ def test_historical_label_display_keeps_pinned_identity_and_rejects_mixed_refs(m
 
     calls = []
 
-    def fetch(*, ref_type, ref_name):
+    def fetch(_repo_name, _file_path, *, ref_type, ref_name):
         calls.append((ref_type, ref_name))
-        return {"labels": ["Person"], "content": "Person\n", "source": {
-            "commit_sha": "a" * 40, "blob_sha": "b" * 40,
-        }}
+        return "Person\n", "a" * 40, "b" * 40
 
     monkeypatch.setattr(github_annotation.branch_storage, "resolve_branch_context", resolve)
-    monkeypatch.setattr(github_annotation, "get_relevant_annotation_labels_from_github", fetch)
+    monkeypatch.setattr(github_io, "_get_file_from_ref", fetch)
     client = _client()
     response = client.get(
         "/api/github_annotation/labels", params={"branch": "other", "ontology_version": "1.2.3"},

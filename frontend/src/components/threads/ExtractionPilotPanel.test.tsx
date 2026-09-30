@@ -1,14 +1,15 @@
+import { threadFixture } from "../../threads/testFixtures";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiClient } from "../../api/client";
-import { Thread } from "../../threads/types";
+
 import ExtractionPilotPanel from "./ExtractionPilotPanel";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 const document = { project_id: "test", corpus_id: "records", document_id: "record-1",
   revision: "1", text_sha256: "a".repeat(64) };
-const thread = { _id: "t1", task: "extraction", branch: "main", status: "needs_input",
-  revision: 4, documents: [document], current_draft: null } as Thread;
+const thread = threadFixture({ _id: "t1", task: "extraction", branch: "main", status: "needs_input",
+  revision: 4, documents: [document], current_draft: null });
 const candidate = { ready: true, candidate_sha256: "b".repeat(64) };
 const pilot = { pilot_id: "pilot1", thread_id: "t1", candidate_sha256: candidate.candidate_sha256,
   created_at: "2026-09-25T00:00:00Z", authority: "draft", release_authorized: false,

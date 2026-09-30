@@ -28,15 +28,22 @@ class IssueReportRequest(BaseModel):
         return stripped
 
 
+class IssueReportResponse(BaseModel):
+    success: bool
+    issue_url: str | None
+    issue_number: int | None
+    message: str
+
+
 def create_issue_router() -> APIRouter:
     router = APIRouter()
 
-    @router.post("/api/issues/report")
+    @router.post("/api/issues/report", response_model=IssueReportResponse)
     async def report_issue(
         payload: IssueReportRequest,
         request: Request,
         current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, object]:
+    ) -> IssueReportResponse:
         if not is_github_auth_configured():
             raise HTTPException(
                 status_code=503,
@@ -62,11 +69,8 @@ def create_issue_router() -> APIRouter:
             )
 
         issue = response.json()
-        return {
-            "success": True,
-            "issue_url": issue.get("html_url"),
-            "issue_number": issue.get("number"),
-            "message": _tr(request, "issues.create_success"),
-        }
+        return IssueReportResponse(success=True, issue_url=issue.get("html_url"),
+                                   issue_number=issue.get("number"),
+                                   message=_tr(request, "issues.create_success"))
 
     return router

@@ -11,6 +11,8 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
+from .provider_responses import RunnerCredential, RunnerPage, RunnerPairing
+
 from ..auth import get_authorized_user
 from ..runners.dispatch import RunnerSessionBusy
 from ..runners.service import RunnerService
@@ -155,32 +157,32 @@ def create_runners_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/api/runners", tags=["personal runners"])
 
-    @router.post("/pairings", status_code=201)
+    @router.post("/pairings", status_code=201, response_model=RunnerPairing, response_model_exclude_unset=True)
     async def create_pairing(
         user: dict[str, Any] = Depends(get_authorized_user),
         runners: RunnerService = Depends(service_factory),
-    ) -> dict[str, Any]:
-        return await runners.create_pairing(str(user["_id"]))
+    ) -> RunnerPairing:
+        return RunnerPairing.model_validate(await runners.create_pairing(str(user["_id"])))
 
-    @router.post("/pairings/exchange", status_code=201)
+    @router.post("/pairings/exchange", status_code=201, response_model=RunnerCredential, response_model_exclude_unset=True)
     async def exchange_pairing(
         body: ExchangeRequest,
         runners: RunnerService = Depends(service_factory),
-    ) -> dict[str, Any]:
+    ) -> RunnerCredential:
         result = await runners.exchange(body.code, body.label)
         if result is None:
             raise HTTPException(400, "Pairing code invalid or expired")
-        return result
+        return RunnerCredential.model_validate(result)
 
-    @router.get("")
+    @router.get("", response_model=RunnerPage, response_model_exclude_unset=True)
     async def list_runners(
         after: str | None = None,
         limit: int = Query(default=100, ge=1, le=100),
         user: dict[str, Any] = Depends(get_authorized_user),
         runners: RunnerService = Depends(service_factory),
-    ) -> dict[str, Any]:
+    ) -> RunnerPage:
         items, next_cursor = await runners.list_page(str(user["_id"]), after=after, limit=limit)
-        return {"items": items, "next_cursor": next_cursor}
+        return RunnerPage.model_validate({"items": items, "next_cursor": next_cursor})
 
     @router.delete("/{device_id}", status_code=204)
     async def revoke_runner(

@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from datamodel_workflow.errors import IntegrityViolation
 
+import json
+from copy import deepcopy
+from datamodel_workflow.threads.context_models import CQQuestionCollection
 from types import SimpleNamespace
 from datetime import UTC, datetime
 
-from tests.support.threads import thread_record
+from tests.support.threads import decode_fixture_item, stored_preparation, thread_record
 
 import pytest
 import yaml
@@ -45,7 +48,8 @@ def _item(raw):
 
 def _attempt_body(prepared):
     attempt = make_attempt(prepared, ("initial",)).model_copy(update={"attempt_id": "attempt"})
-    return {**attempt.model_dump(mode="json"), "prepared": prepared.model_dump(mode="json")}
+    return {**attempt.model_dump(mode="json"), "kind": "datamodel", "input_sha256": prepared.input_sha256, "prompt_sha256": prepared.prompt_sha256,
+                        "prepared": stored_preparation(prepared).model_dump(mode="json")}
 
 
 @pytest.mark.asyncio
@@ -71,6 +75,11 @@ async def test_search_backed_cq_draft_requires_current_discovered_source() -> No
     class Repository:
         items = Items()
         item_for = ThreadRepository.item_for
+        decode_item = staticmethod(decode_fixture_item)
+
+        async def prepared_for(self, thread, attempt_id=None):
+            assert attempt_id == "attempt"
+            return prepared
 
         async def recover_item(self, _thread_id, _scope):
             return None
@@ -113,7 +122,7 @@ async def test_search_backed_cq_draft_requires_current_discovered_source() -> No
         service, "model", scope, expected_revision=3,
         request=decision, check_frozen_sources=check,
     )
-    assert saved.body["sources"][0]["source_sha256"]
+    assert saved.body.sources[0].source_sha256
     assert len(written) == 1
 
 
@@ -182,7 +191,7 @@ async def test_search_decision_lineage_rechecks_source_before_reuse(model_http) 
         **next_turn, "expected_prepared_sha256": preview.json()["prepared_input_sha256"],
     })
     assert queued.status_code == 202, queued.text
-    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
+    frozen = (await service.repository.prepared_for(await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice")))).model_dump(mode="json")
     assert discovered.document.model_dump(mode="json") in frozen["inputs"]["selected_cqs"][
         "evidence_documents"
     ]
@@ -217,6 +226,11 @@ async def _shared_lineage():
     class Repository:
         items = Items()
         item_for = ThreadRepository.item_for
+        decode_item = staticmethod(decode_fixture_item)
+
+        async def prepared_for(self, thread, attempt_id=None):
+            assert attempt_id == "attempt"
+            return prepared
 
         async def get(self, _thread_id, _scope):
             return thread_record(thread_id=_thread_id, project_id=_scope.project_id, owner_id=_scope.owner_id)
@@ -241,6 +255,7 @@ async def _shared_lineage():
         service, thread_id, scope, "proposal", (draft,), check,
     )
     def decision(identifier, sequence, sources):
+        sources = [source.model_dump(mode="json") if hasattr(source, "model_dump") else source for source in sources]
         action = "merge" if len(sources) > 1 else "keep"
         request = CQDecisionRequest.model_validate({
             "operation_id": identifier,
@@ -255,14 +270,15 @@ async def _shared_lineage():
             "reason": "Review source lineage.",
         })
         result, _ = transform_questions(
-            [source["collection"] for source in sources], request,
+            [CQQuestionCollection.model_validate_json(json.dumps(source["collection"])) for source in sources], request,
         )
         item = {
             "thread_id": thread_id, "item_id": identifier, "type": "cq_decision",
             "sequence": sequence,
             "body": {"request": request.model_dump(mode="json"),
-                     "sources": sources, "result": result,
-                     "result_sha256": json_sha256(result)},
+                     "sources": sources, "result": result.model_dump(mode="json"),
+                     "result_sha256": json_sha256(result.model_dump(mode="json")),
+                     "links": [], "actor_id": scope.owner_id},
         }
         records[("cq_decision", identifier)] = item
         return item
@@ -302,7 +318,7 @@ async def test_shared_ancestor_is_checked_once_for_ordered_sources() -> None:
     snapshots = await resolve_cq_sources(
         service, thread_id, scope, "proposal", selections, check,
     )
-    assert [source["item_id"] for source in snapshots] == ["b", "c"]
+    assert [source.item_id for source in snapshots] == ["b", "c"]
     assert len(checked) == 1
     access["allowed"] = False
     with pytest.raises(CorpusReadAccessDenied):
@@ -312,7 +328,7 @@ async def test_shared_ancestor_is_checked_once_for_ordered_sources() -> None:
 
 
 @pytest.mark.asyncio
-async def test_legacy_singular_request_and_source_remain_readable() -> None:
+async def test_malformed_singular_saved_decision_is_rejected_at_storage_boundary() -> None:
     service, thread_id, scope, records, root, discovered, checked, _, check = (
         await _shared_lineage()
     )
@@ -322,11 +338,11 @@ async def test_legacy_singular_request_and_source_remain_readable() -> None:
     old["request"]["source_question_ids"] = selection["source_question_ids"]
     old["source"] = old.pop("sources")[0]
     checked.clear()
-    references = await require_cq_decision_lineage(
-        service, thread_id, scope, "proposal", root, check,
-    )
-    assert discovered.document in references
-    assert checked == [references]
+    with pytest.raises(IntegrityViolation):
+        await require_cq_decision_lineage(
+            service, thread_id, scope, "proposal", root, check,
+        )
+    assert checked == []
 
 
 @pytest.mark.asyncio
@@ -341,38 +357,30 @@ async def test_saved_lineage_rejects_foreign_stale_corrupt_and_cyclic_edges() ->
         await require_cq_decision_lineage(
             service, thread_id, scope, "proposal", foreign, check,
         )
-    original = root.body["sources"][0]
-    root.body["sources"][0] = {**original, "source_sha256": "0" * 64}
+    original_body = root.body.model_dump(mode="json")
+    def modified(source_id=None, *, corrupt=False, change_request=False):
+        body = deepcopy(original_body)
+        if source_id is not None:
+            body["sources"][0]["item_id"] = source_id
+        if corrupt:
+            body["sources"][0]["source_sha256"] = "0" * 64
+        if change_request:
+            body["request"]["source_selections"][0]["source"]["item_id"] = source_id
+        return _item({"thread_id": thread_id, "item_id": root.item_id, "type": "cq_decision",
+                      "sequence": root.sequence, "body": body})
     with pytest.raises(IntegrityViolation):
-        await require_cq_decision_lineage(
-            service, thread_id, scope, "proposal", root, check,
-        )
-    root.body["sources"][0] = original
+        await require_cq_decision_lineage(service, thread_id, scope, "proposal", modified(corrupt=True), check)
     records[("cq_decision", "foreign")] = {
         **records[("cq_decision", "b")], "thread_id": "other", "item_id": "foreign",
     }
-    selected_source = root.body["request"]["source_selections"][0]["source"]
-    root.body["sources"][0] = {**original, "item_id": "foreign"}
-    with pytest.raises(IntegrityViolation):
-        await require_cq_decision_lineage(
-            service, thread_id, scope, "proposal", root, check,
-        )
-    selected_source["item_id"] = "foreign"
-    with pytest.raises(IntegrityViolation):
-        await require_cq_decision_lineage(
-            service, thread_id, scope, "proposal", root, check,
-        )
-    root.body["sources"][0] = original
-    selected_source["item_id"] = "b"
+    for change_request in (False, True):
+        with pytest.raises(IntegrityViolation):
+            await require_cq_decision_lineage(
+                service, thread_id, scope, "proposal", modified("foreign", change_request=change_request), check,
+            )
     records[("cq_decision", "b")]["sequence"] = root.sequence
     with pytest.raises(IntegrityViolation):
-        await require_cq_decision_lineage(
-            service, thread_id, scope, "proposal", root, check,
-        )
+        await require_cq_decision_lineage(service, thread_id, scope, "proposal", root, check)
     records[("cq_decision", "b")]["sequence"] = 20
-    root.body["sources"][0] = {**original, "item_id": "root"}
-    selected_source["item_id"] = "root"
     with pytest.raises(IntegrityViolation):
-        await require_cq_decision_lineage(
-            service, thread_id, scope, "proposal", root, check,
-        )
+        await require_cq_decision_lineage(service, thread_id, scope, "proposal", modified("root", change_request=True), check)

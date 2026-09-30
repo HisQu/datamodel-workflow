@@ -1,3 +1,4 @@
+import { cqDecisionItem, resolvedIntentSource } from "../../threads/testFixtures";
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiClient } from "../../api/client";
@@ -11,15 +12,15 @@ const sourceThread = (id: string, title: string): Thread => ({ current_attempt_i
   branch: "scholarly", documents: [], status: "needs_review", revision: 1,
   current_draft: null, intent_preview: title, created_at: "2026-09-27T10:00:00Z",
   updated_at: "2026-09-28T10:00:00Z" });
-const item = (id: string, question: string, sequence = 4): ThreadItem => ({ item_id: id,
+const item = (id: string, question: string, sequence = 4): ReturnType<typeof cqDecisionItem> => (cqDecisionItem({ item_id: id,
   type: "cq_decision", sequence, created_at: "2026-09-28T11:00:00Z", body: {
     request: { operation_id: id, source_selections: [{ source: { kind: "intent", item_id: "initial" },
       source_question_ids: [] }], action: "author", reason: "Research question", results: [
       { id: "q1", question, rationale: "Historian asks", scope: "document" }] },
-    sources: [{ kind: "intent", item_id: "initial", source_sha256: "a", collection: { questions: [], unresolved: [] } }],
+    sources: [resolvedIntentSource({ kind: "intent", item_id: "initial", source_sha256: "a", collection: { questions: [], unresolved: [] } })],
     result: { questions: [{ id: "q1", question, rationale: "Historian asks", scope: "document" }],
       unresolved: [] }, result_sha256: "b", links: [], actor_id: "owner",
-  } });
+  } }));
 
 test("pages same-branch modelling threads and picks only a saved decision with questions", async () => {
   const other = sourceThread("other", "Abbey petitions");
@@ -89,7 +90,7 @@ test("late decision pages cannot replace choices for a newly selected thread", a
 
 test("thread and decision pagination can reach a later selectable question", async () => {
   const firstThreads = Array.from({ length: 50 }, (_, index) => sourceThread(`thread-${index}`, `Study ${index}`));
-  const emptyDecision = (sequence: number): ThreadItem => ({ ...item(`empty-${sequence}`, "Omitted", sequence),
+  const emptyDecision = (sequence: number): ReturnType<typeof cqDecisionItem> => ({ ...item(`empty-${sequence}`, "Omitted", sequence),
     body: { ...item(`empty-${sequence}`, "Omitted", sequence).body,
       result: { questions: [], unresolved: [] } } });
   const get = jest.fn(async (path: string) => path.startsWith("/api/threads?") ?

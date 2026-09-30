@@ -23,7 +23,7 @@ from datamodel_workflow.text_references import document_reference
 from datamodel_workflow.threads.models import ModellingDraftRef, ThreadCreate, ThreadScope
 from datamodel_workflow.threads.pilots import ExtractionPilots
 from datamodel_workflow.threads.config import WorkerPolicy
-from datamodel_workflow.threads.prepared import make_attempt, prepared_payload, prepared_run
+from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.service import ThreadService
 from datamodel_workflow.threads.worker import ThreadWorker
@@ -270,8 +270,10 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
         assert claimed is not None
         assert await service.queue.finish(claimed, {
             "kind": "extraction", "candidate_sha256": candidate.candidate_sha256,
-            "run_input_sha256": prepared_run(claimed.work.prepared).input_sha256,
-            "report": {"valid": True},
+            "run_input_sha256": (await repository.prepared_for(claimed)).input_sha256,
+            "report": {"valid": True}, "schema_version": 1, "status": "proposed",
+            "proposal": None, "checker_report": None, "unassessed_cqs": [],
+            "interpretation_present": False, "turns": [],
         }, valid=True)
         pending = await repository.get("pilot", SCOPE)
         review = {
@@ -304,18 +306,20 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
         next_thread = next_run.json()["thread"]
         assert next_thread["current_attempt_id"] != stored.current_attempt_id
         old_draft = await repository.items.find_one({"thread_id": "pilot", "item_id": old_draft_id})
-        assert old_draft["body"]["content"]["candidate_sha256"] == candidate.candidate_sha256
+        assert (await repository.decode_item(old_draft)).body.content.model_dump(mode="json")["candidate_sha256"] == candidate.candidate_sha256
         next_attempt = await repository.items.find_one({
             "thread_id": "pilot", "item_id": next_thread["current_attempt_id"],
         })
         assert next_attempt["body"]["intent_item_ids"] == ["correction-1"]
-        assert next_attempt["body"]["prepared"]["intent"] == "Extract people and their roles."
+        assert (await repository.prepared_for(await repository.get("pilot", SCOPE))).intent == "Extract people and their roles."
         claimed = await service.queue.claim()
         assert claimed is not None
         assert await service.queue.finish(claimed, {
             "kind": "extraction", "candidate_sha256": candidate.candidate_sha256,
-            "run_input_sha256": prepared_run(claimed.work.prepared).input_sha256,
-            "report": {"valid": True},
+            "run_input_sha256": (await repository.prepared_for(claimed)).input_sha256,
+            "report": {"valid": True}, "schema_version": 1, "status": "proposed",
+            "proposal": None, "checker_report": None, "unassessed_cqs": [],
+            "interpretation_present": False, "turns": [],
         }, valid=True)
         revised = await repository.get("pilot", SCOPE)
         final_review = await client.post("/api/threads/pilot/extraction-review", json={
@@ -343,7 +347,7 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
                                             selection=CompletionSelection.model_validate(SELECTION))
         await service.queue.enqueue(
             "pilot-later", SCOPE, make_attempt(later_prepared, ("pilot-later:initial",)),
-            prepared_payload(later_prepared), later.revision, policy=service.policy,
+            later_prepared, later.revision, policy=service.policy,
         )
         later_claim = await service.queue.claim()
         assert later_claim is not None
@@ -405,7 +409,7 @@ async def test_pilot_membership_survives_link_refresh_and_is_owner_scoped(dispos
     service = ThreadService(repository, object(), policy=WorkerPolicy())
     await service.queue.enqueue(
         "membership", SCOPE, make_attempt(prepared, ("membership:initial",)),
-        prepared_payload(prepared), refreshed.revision, policy=service.policy,
+        prepared, refreshed.revision, policy=service.policy,
     )
     claimed = await service.queue.claim()
     assert claimed is not None and await service.queue.fail(claimed, "provider_unavailable")

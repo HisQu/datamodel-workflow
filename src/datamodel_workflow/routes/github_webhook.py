@@ -9,9 +9,15 @@ import json
 from collections.abc import Callable
 
 from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel
 
 from ..datamodel_snapshots.source import SnapshotSource
 from ..projects.context import RefType
+
+
+class SnapshotWebhookResponse(BaseModel):
+    success: bool
+    invalidated: bool
 
 
 def create_github_webhook_router(
@@ -20,8 +26,8 @@ def create_github_webhook_router(
 ) -> APIRouter:
     router = APIRouter()
 
-    @router.post("/api/github/snapshot-webhook")
-    async def snapshot_webhook(request: Request) -> dict[str, bool]:
+    @router.post("/api/github/snapshot-webhook", response_model=SnapshotWebhookResponse)
+    async def snapshot_webhook(request: Request) -> SnapshotWebhookResponse:
         if not secret:
             raise HTTPException(503, "GitHub webhook is not configured.")
         body = await request.body()
@@ -33,9 +39,9 @@ def create_github_webhook_router(
             raise HTTPException(401, "Invalid GitHub webhook signature.")
         event = request.headers.get("X-GitHub-Event")
         if event == "ping":
-            return {"success": True, "invalidated": False}
+            return SnapshotWebhookResponse(success=True, invalidated=False)
         if event != "push":
-            return {"success": True, "invalidated": False}
+            return SnapshotWebhookResponse(success=True, invalidated=False)
         try:
             payload = json.loads(body)
             repository = payload["repository"]["full_name"]
@@ -58,6 +64,6 @@ def create_github_webhook_router(
         await asyncio.to_thread(
             source_factory().invalidate, repository, ref_type=ref_type, ref_name=ref_name,
         )
-        return {"success": True, "invalidated": True}
+        return SnapshotWebhookResponse(success=True, invalidated=True)
 
     return router

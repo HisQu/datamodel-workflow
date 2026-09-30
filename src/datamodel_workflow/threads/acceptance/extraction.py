@@ -231,8 +231,8 @@ async def extraction_record(
     emit_recorded_event(graph, RecordedEvent(kind="acceptance", project_id=command.project_id,
         identity=(command.thread_id, command.operation_id), output=accepted_entity,
         inputs=(dataset_entity, entity(graph, command.project_id, "draft", (
-            reviewed.draft.thread_id, reviewed.draft.item_id, reviewed.draft.body["revision"],
-            json_sha256(reviewed.draft.body["content"])))), actor=person(graph, command.project_id, command.owner_id),
+            reviewed.draft.thread_id, reviewed.draft.item_id, reviewed.draft.body.revision,
+            json_sha256(reviewed.draft.body.content.model_dump(mode="json", exclude_unset=True))))), actor=person(graph, command.project_id, command.owner_id),
         created_at=accepted_at, value="Explicit reviewed extraction acceptance."))
     provenance = canonical_rdf_input("@acceptance/provenance.nt", graph, format="nt")
     member_entry = {"member_id": member_id, "revision": member.revision,
@@ -249,11 +249,11 @@ async def extraction_record(
         "report": TypeAdapter(ValidationReport).dump_python(checked.report, mode="json"),
         "report_sha256": checked.report.report_sha256}
     record = {"accepted_at": accepted_at.isoformat(), "content": {"summary": proposal.summary, "abox": proposal.abox},
-        "provenance": {"thread_id": command.thread_id, "attempt_id": reviewed.draft.body["attempt_id"],
+        "provenance": {"thread_id": command.thread_id, "attempt_id": reviewed.draft.body.attempt_id,
             "draft_item_id": command.draft_item_id, "draft_revision": command.draft_revision,
             "operation_id": command.operation_id, "owner_id": command.owner_id,
             "review_item_id": reviewed.review.item_id, "release_sha256": command.release_sha256,
-            "output_sha256": json_sha256(reviewed.draft.body["content"]),
+            "output_sha256": json_sha256(reviewed.draft.body.content.model_dump(mode="json", exclude_unset=True)),
             "evidence_documents": [value.model_dump(mode="json") for value in prospective.sources]},
         "member": member_entry, "dataset": dataset, "rdf_provenance": TypeAdapter(RdfInput).dump_python(provenance, mode="json")}
     record["record_sha256"] = json_sha256(record)

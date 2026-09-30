@@ -37,7 +37,8 @@ def thread_schema() -> dict[str, object]:
     # must not depend on local application settings or credentials.
     with patch.dict(os.environ, {"PYTHON_DOTENV_DISABLED": "1"}, clear=True):
         sys.path.insert(0, str(ROOT / "src"))
-        from fastapi import FastAPI
+        from fastapi import FastAPI, Response
+        from fastapi.routing import APIRoute
         from datamodel_workflow.routes.thread_batches import create_batch_router
         from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
         from datamodel_workflow.routes.thread_publishing import create_publishing_router
@@ -68,6 +69,13 @@ def thread_schema() -> dict[str, object]:
             max_batch_documents=1, check_frozen_sources=unavailable,
             check_reprocessing_sources=unavailable,
         ))
+        for route in app.routes:
+            if isinstance(route, APIRoute) and route.response_model is None:
+                if route.response_class is not Response:
+                    raise AssertionError(f"Missing concrete response model: {route.path}")
+                binary = route.responses.get(200, {}).get("content", {}).get("application/zip", {}).get("schema")
+                if binary != {"type": "string", "format": "binary"}:
+                    raise AssertionError(f"Missing binary response contract: {route.path}")
         return app.openapi()
 
 

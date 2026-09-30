@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.content_hash import json_sha256
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.models import ThreadCreate, ThreadScope
 from datamodel_workflow.threads.queue import ThreadQueue, queued_work
@@ -79,19 +80,20 @@ def test_pending_item_cannot_escape_or_corrupt_its_reservation(change):
         stored_thread(raw)
 
 
-def test_work_datetimes_and_claim_are_validated_without_reinterpreting_frozen_payload():
+def test_work_datetimes_and_claim_are_validated_with_only_an_attempt_pointer():
     raw, _item = initial()
     at = raw["created_at"]
-    raw.update(status="running", current_attempt_id="attempt", work=queued_work(
-        {"kind": "datamodel", "archived_payload": {"private": "unchanged"}},
-        WorkerPolicy(), at,
-    ))
+    work = queued_work({}, WorkerPolicy(), at)
+    work.pop("prepared")
+    work["attempt_item_id"] = "attempt"
+    raw.update(status="running", current_attempt_id="attempt", work=work)
     raw["work"]["token"] = "claim"
     record = stored_thread(raw)
     assert record.require_work().not_before == at
     assert record.require_work().deadline > at
     assert record.require_claim_token() == "claim"
-    assert record.require_work().prepared == raw["work"]["prepared"]
+    assert record.require_work().attempt_item_id == "attempt"
+    assert "prepared" not in record.require_work().model_dump()
     for field in ("not_before", "deadline"):
         corrupt = deepcopy(raw)
         corrupt["work"][field] = "2026-09-30T00:00:00Z"
@@ -110,16 +112,32 @@ def test_existing_body_models_validate_selected_item_kinds(kind, body):
         stored_item(item)
 
 
-def test_attempt_envelope_retains_historical_extension_facts_but_validates_known_fields():
+def test_attempt_envelope_rejects_opaque_extension_facts_and_validates_known_fields():
     _raw, item = initial()
     body = make_attempt(prepared_annotation(), ("record:initial",)).model_dump(mode="json")
-    body["private_historical_metadata"] = {"recorded": "opaque factual value"}
     item.update(type="attempt", body=body)
-    assert stored_item(item).body == body
+    assert stored_item(item).body.attempt_id == body["attempt_id"]
     assert stored_item(item).storage_document()["body"] == body
+    body["opaque_metadata"] = {"recorded": "untyped value"}
+    with pytest.raises(IntegrityViolation):
+        stored_item(item)
+    body.pop("opaque_metadata")
     body["attempt_id"] = 42
     with pytest.raises(IntegrityViolation):
         stored_item(item)
+
+
+@pytest.mark.parametrize("kind", [
+    "user_message", "documents", "attempt", "draft", "status", "accepted", "model_review",
+    "cq_review", "artifact_review", "extraction_review", "stage_checkpoint", "stage_review",
+    "cq_decision", "carry_forward", "compaction",
+])
+def test_every_item_kind_rejects_an_unvalidated_empty_payload(kind):
+    _raw, item = initial()
+    item.update(type=kind, body={})
+    with pytest.raises(IntegrityViolation) as failure:
+        stored_item(item)
+    assert failure.value.code == "integrity_violation"
 
 
 @pytest.mark.asyncio
@@ -179,23 +197,36 @@ async def test_repository_reads_and_scoped_selectors_keep_exact_audit_identity(d
     await repository.items.insert_one(first)
     thread = await repository.get("record", ThreadScope(project_id="rg", owner_id="alice"))
     at = raw["created_at"]
+
+    def checkpoint(run_id, ordinal):
+        body = {"schema_version": 1, "run_id": run_id, "ordinal": ordinal,
+                "input_sha256": "1" * 64, "prompt_sha256": "2" * 64,
+                "prompt_source_sha256": "3" * 64, "previous_checkpoint_sha256": None,
+                "stage": {"stage_id": "plan", "source_id": None, "proposal_kind": None,
+                          "proposal": None, "report": {"valid": False, "issues": []}, "transcript": [],
+                          "usage_by_call": [], "rounds": [], "candidate": None},
+                "bound_inputs_sha256": "4" * 64, "rendered_messages_sha256": "5" * 64,
+                "calls_used": 0, "estimated_tokens_used": 0}
+        return {**body, "checkpoint_sha256": json_sha256(body)}
+
+    review_hashes = {"input_sha256": "1" * 64, "prompt_sha256": "2" * 64, "output_sha256": "3" * 64}
     bodies = [
-        ("stage_checkpoint", {"run_id": "attempt", "ordinal": 0}),
-        ("stage_checkpoint", {"run_id": "other-attempt", "ordinal": 0}),
-        ("stage_checkpoint", {"run_id": "attempt", "ordinal": 1}),
+        ("stage_checkpoint", checkpoint("attempt", 0)),
+        ("stage_checkpoint", checkpoint("other-attempt", 0)),
+        ("stage_checkpoint", checkpoint("attempt", 1)),
         ("model_review", {"draft_item_id": "draft", "draft_revision": 1,
-                          "reviewer_id": "alice", "decision": "reviewed"}),
+                          "reviewer_id": "alice", "decision": "reviewed", **review_hashes}),
         ("model_review", {"draft_item_id": "draft", "draft_revision": 2,
-                          "reviewer_id": "alice", "decision": "reviewed"}),
+                          "reviewer_id": "alice", "decision": "reviewed", **review_hashes}),
         ("model_review", {"draft_item_id": "draft", "draft_revision": 1,
-                          "reviewer_id": "bob", "decision": "reviewed"}),
+                          "reviewer_id": "bob", "decision": "reviewed", **review_hashes}),
     ]
     for sequence, (kind, body) in enumerate(bodies, start=2):
-        await repository.items.insert_one(repository.item_document(
-            "record", f"item-{sequence}", sequence, kind, body, at))
-    await repository.items.insert_one(repository.item_document(
+        await repository.items.insert_one(await repository.storage.freeze(stored_item(repository.item_document(
+            "record", f"item-{sequence}", sequence, kind, body, at))))
+    await repository.items.insert_one(await repository.storage.freeze(stored_item(repository.item_document(
         "other-thread", "private-item", 1, "stage_checkpoint",
-        {"run_id": "attempt", "ordinal": 0}, at))
+        checkpoint("attempt", 0), at))))
     assert [row.item_id for row in await repository.checkpoint_items(
         thread, "attempt", through_ordinal=0)] == ["item-2"]
     assert [row.item_id for row in await repository.checkpoint_items(
@@ -205,16 +236,19 @@ async def test_repository_reads_and_scoped_selectors_keep_exact_audit_identity(d
     assert (await repository.review_decision_item(thread, "draft", "model_review")).item_id == "item-5"
     assert await repository.review_decision_item(thread, "draft", "cq_review") is None
     assert await repository.review_decision_item(thread, "other-draft", "model_review") is None
+    extraction_review = {"draft_revision": 1, "decision": "reviewed", "candidate_sha256": "1" * 64,
+                         "run_input_sha256": "2" * 64, "reviewer_id": "alice", "authority": "draft",
+                         "release_authorized": False}
     await repository.items.insert_one(repository.item_document(
         "other-thread", "private-review", 2, "extraction_review",
-        {"draft_item_id": "draft"}, at))
+        {"draft_item_id": "draft", **extraction_review}, at))
     await repository.items.insert_one(repository.item_document(
         "record", "same-type-other-draft", 8, "extraction_review",
-        {"draft_item_id": "other-draft"}, at))
+        {"draft_item_id": "other-draft", **extraction_review}, at))
     assert await repository.extraction_review_item(thread, "draft") is None
     await repository.items.insert_one(repository.item_document(
         "record", "exact-review", 9, "extraction_review",
-        {"draft_item_id": "draft"}, at))
+        {"draft_item_id": "draft", **extraction_review}, at))
     assert (await repository.extraction_review_item(thread, "draft")).item_id == "exact-review"
     assert await repository.item_for(thread, "private-item") is None
     assert (await repository.items_for("record", thread))[0].item_id == first["item_id"]

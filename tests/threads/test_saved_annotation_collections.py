@@ -11,10 +11,12 @@ from datamodel_workflow.generation.context import ValidationReport
 from datamodel_workflow.generation.prompts import bundled_annotation_prompt, bundled_modelling_prompt
 from datamodel_workflow.generation.saved_artifacts import AnnotationCollection
 from datamodel_workflow.threads.modelling_drafts import reusable_stage_proposal
-from datamodel_workflow.threads.prepared import prepared_run
 from datamodel_workflow.generation.modelling_output import DurableStage
 from tests.support.modelling import artifact_stage, model_response, plan_response, source_document
 from tests.support.modelling_actions import completion_response, run_model_worker, start_model_thread
+
+from datamodel_workflow.threads.models import ThreadScope
+from tests.support.threads import hydrated_item_document
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -77,13 +79,20 @@ async def _saved_annotations(model_http, paused):
                                                "item_id": candidate["selector"]["item_id"]})
     attempt_id = origin["current_attempt_id"]
     attempt = await database.thread_items.find_one({"thread_id": "annotations-origin", "item_id": attempt_id})
-    prepared = prepared_run(attempt["body"]["prepared"])
+    prepared = await service.repository.prepared_for(
+        await service.repository.get(attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), attempt["item_id"],
+    )
     if paused:
         assert item["body"]["ordinal"] == 1
         rows = await database.thread_items.find({"thread_id": "annotations-origin", "type": "stage_checkpoint"}).sort("sequence", 1).to_list()
-        stages = tuple(DurableStage.model_validate_json(json.dumps(row["body"]["stage"])) for row in rows)
+        hydrated_stages = []
+        for row in rows:
+            leaf = await service.repository.decode_item(row)
+            assert leaf.type == "stage_checkpoint"
+            hydrated_stages.append(leaf.body.stage)
+        stages = tuple(hydrated_stages)
     else:
-        stages = tuple(DurableStage.model_validate_json(json.dumps(stage)) for stage in item["body"]["content"]["stages"])
+        stages = tuple(DurableStage.model_validate_json(json.dumps(stage)) for stage in (await hydrated_item_document(service.repository, item))["body"]["content"]["stages"])
     _, collection = reusable_stage_proposal(prepared, stages, "annotate", expected_kinds={"annotation"})
     assert isinstance(collection, AnnotationCollection)
     payload = collection.model_dump(mode="json")
@@ -113,7 +122,9 @@ async def test_saved_collection_preview_and_execution_keep_bytes_and_origin(mode
     })
     assert queued.status_code == 202, queued.text
     current = await database.threads.find_one({"_id": "annotations-recipient"})
-    frozen = prepared_run(current["work"]["prepared"])
+    frozen = await service.repository.prepared_for(
+        await service.repository.get(current["_id"], ThreadScope(project_id="rg", owner_id="alice")),
+    )
     selected, = frozen.inputs.selected_artifacts
     assert selected.proposal.model_dump(mode="json") == payload
     assert selected.origin.thread_id == "annotations-origin"
@@ -137,9 +148,9 @@ async def test_saved_collection_preview_and_execution_keep_bytes_and_origin(mode
     recipient = (await client.get("/api/threads/annotations-recipient")).json()
     assert recipient["status"] == "needs_review"
     result = await database.thread_items.find_one({"thread_id": "annotations-recipient", "type": "draft"})
-    assert result["body"]["content"]["report"]["valid"] is True
+    assert (await hydrated_item_document(service.repository, result))["body"]["content"]["report"]["valid"] is True
     if consumer == "assessment":
-        target = result["body"]["content"]["stages"][0]["proposal"]["target"]
+        target = (await hydrated_item_document(service.repository, result))["body"]["content"]["stages"][0]["proposal"]["target"]
         assert target["kind"] == "annotations"
         assert target["producer_id"] == "annotate"
         assert target["origin"] == selected.origin.model_dump(mode="json")

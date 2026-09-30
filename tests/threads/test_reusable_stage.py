@@ -20,7 +20,7 @@ from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.threads.saved_artifacts import SavedArtifactSelector, resolve_saved_artifact
 from tests.support.modelling import SOURCE, cq_only_recipe, cq_response, modelling_inputs, plan_response
-from tests.support.threads import thread_record
+from tests.support.threads import decode_fixture_item, stored_preparation, thread_record
 
 
 def frozen_output():
@@ -47,7 +47,8 @@ async def test_cq_and_artifact_adapters_use_shared_stage_leaf_and_keep_owner_and
         "draft": ThreadRepository.item_document("producer", "draft", 2, "draft",
                     {"revision": 1, "attempt_id": "attempt", "content": output.model_dump(mode="json")}, at),
         "attempt": ThreadRepository.item_document("producer", "attempt", 1, "attempt",
-                    {**attempt.model_dump(mode="json"), "prepared": prepared.model_dump(mode="json")}, at),
+                    {**attempt.model_dump(mode="json"), "kind": "datamodel", "input_sha256": prepared.input_sha256, "prompt_sha256": prepared.prompt_sha256,
+                        "prepared": stored_preparation(prepared).model_dump(mode="json")}, at),
     }
     class Items:
         async def find_one(self, query):
@@ -55,6 +56,11 @@ async def test_cq_and_artifact_adapters_use_shared_stage_leaf_and_keep_owner_and
     class Repository:
         items = Items()
         item_for = ThreadRepository.item_for
+        decode_item = staticmethod(decode_fixture_item)
+
+        async def prepared_for(self, thread, attempt_id=None):
+            assert attempt_id == "attempt"
+            return prepared
         async def get(self, _thread_id, scope):
             if scope.owner_id != "owner":
                 raise ResourceNotFound("thread not found")
@@ -90,9 +96,8 @@ async def test_cq_and_artifact_adapters_use_shared_stage_leaf_and_keep_owner_and
                                             check_frozen_sources=check)
     (snapshot,) = await cqs()
     resolved = await artifact()
-    assert snapshot["attempt_item_id"] == resolved.selected.origin.attempt_id == "attempt"
-    assert snapshot["collection"]["questions"] == [question.model_dump(mode="json")
-                                                    for question in resolved.selected.proposal.questions]
+    assert snapshot.attempt_item_id == resolved.selected.origin.attempt_id == "attempt"
+    assert snapshot.collection.questions == resolved.selected.proposal.questions
     assert calls == [{"cq", "plan"}, {"cq"}]
     assert checked and all(documents == references for documents in checked)
     with pytest.raises(InvalidRequest) as rejection:

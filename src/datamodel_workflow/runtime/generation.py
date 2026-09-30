@@ -71,7 +71,7 @@ from ..routes.thread_contracts import StartAnnotation
 from .snapshots import get_snapshot_source
 from ..threads.acceptance import AcceptanceService
 from ..threads.models import ThreadScope
-from ..threads.prepared import PreparedWork, prepared_evidence_documents, prepared_run
+from ..threads.prepared import PreparedWork, prepared_evidence_documents
 from ..threads.repository import MongoDocument, ThreadRepository
 from ..threads.service import ThreadService
 from ..threads.worker import ExecutionContext, PausedRun
@@ -425,9 +425,8 @@ class WorkflowExecutor:
         return factory(), credentials
 
     async def __call__(
-        self, payload: MongoDocument, context: ExecutionContext,
+        self, prepared: PreparedWork, context: ExecutionContext,
     ) -> tuple[MongoDocument, bool] | PausedRun:
-        prepared = prepared_run(payload)
         needs_provider = (
             prepared.mapping_recipe is None if isinstance(prepared, PreparedExtractionRun)
             else not isinstance(prepared, PreparedModellingRun)

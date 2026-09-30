@@ -30,14 +30,14 @@ No new narrow workflow variants are being added. These fixes belong to the exist
 deliveries, chiefly D2/D4/D6; they do not create another workpackage series.
 
 - [x] **Q7/Q11:** automatic strict application/script checking; typed retained backend modules; ontology routes split without losing endpoints.
-- [ ] **Q3:** generated thread-envelope contracts, frontend lint and drift checks are implemented. Typed event/preview responses and replacing their handwritten payload interfaces remain under N3. The earlier frontend already had CRA ESLint configuration.
+- [ ] **Q3:** generated item/event/preview contracts replace handwritten frontend payload interfaces; lint and drift checks pass. A4 is ready for independent re-check. The earlier frontend already had CRA ESLint configuration.
 - [x] **Q8/Q9/Q10:** recipe text owns correction, finish, interpretation and schema instructions; code supplies selected facts and enforces output/access contracts. GTA owns provider capabilities; shared run limits distinguish workflow policy from engine capacity.
 - [x] **P1/P4:** new attempts freeze resolved steps, formatted static inputs and prompt components, bound to the exact input and checkpoint. Extraction records its initial message bytes. Shared blocks are pinned by source/hash. The old-format history decision remains under N5/Q4.
 - [x] **P5:** CQ and saved-stage reuse share verification. Public accepted examples retain their different visibility and eligibility rules.
-- [ ] **Q1/Q2:** typed core envelopes, explicit public thread fields and sanitized unexpected failures are implemented. Rule-level error codes and typed item payloads remain under N2/N3.
+- [ ] **Q1/Q2:** typed item bodies, explicit public fields and rule-level rejections are implemented. A3/A4 are ready for independent re-check; these boxes remain open until that review.
 - [x] **P3:** common symbolic provenance covers modelling, annotation, extraction, CQ decisions, source corrections and imports. Frozen recipes are plans; unknown historical actors/times stay unknown. P2's FCO mapping is deferred to Lotta.
 - [x] **Q6:** reported hotspots are below the complexity threshold; shared scope and limits have one owner. The ratchet checks router assembly and each endpoint; inline `noqa` cannot bypass it. Six reviewed catch allowances cover failure boundaries. Q5's recurring parameter/input groups remain open.
-- [ ] **Q12:** message-regex assertions and unused auth fakes were removed. N4 still requires precise rule-code assertions so a rejection for the wrong reason fails the test.
+- [ ] **Q12:** message-regex assertions and unused auth fakes were removed; rejection tests now assert the exact rule code. A3 is ready for independent re-check.
 - [x] **Q13/S4:** one current status page and an ordered review guide with verification receipts in [PR183](https://github.com/HisQu/datamodel-workflow/pull/183).
 - [x] **P1/S1 tooling:** evaluation verifies the recorded workflow identity and frozen steps, including the source pin, rather than parsing the current recipe.
 
@@ -69,7 +69,27 @@ feedback; stored-data and engine invariants remain internal failures. Blanket
 modelling/merge rewraps and generic rejection assertions were removed. Sandbox
 transport preserves caller codes/subtypes and sanitized worker diagnostics. Domain
 tests now assert the exact rule with valid neighboring inputs. This receipt does
-not close N2/N4; typed payloads and byte references are the next cleanup item.
+not close N2/N4; A4's implementation receipt follows.
+
+**Ready for independent re-check — A4:** all fifteen audit item kinds have typed
+bodies. JSON routes have explicit response contracts, and generated thread types
+replace handwritten payload definitions. Public transcripts omit private provider
+replay state; annotation review retains the exact frozen sections and labels.
+Preparations, saved outputs and checkpoints use the existing immutable snapshot
+byte store, with verified references and compact pending reservations. Hydration
+preserves recorded hashes and messages without rerunning current semantic checks.
+
+A read-only size check used the cached fifteen-module Core closure
+`23efb5579913fc4712aeee4cca3574b67bde5a1ce25ea7168c13be7d3c47b7b3`
+and cached RG record `10100081`: the fresh current-format attempt was **1,799 BSON
+bytes**, its thread including the pending attempt **2,610 bytes**, and the referenced
+preparation root **26,220 bytes**. The earlier embedded attempt was 605,264 bytes.
+Exact hydration and workflow hashes match. This preparation-only measurement used
+an explicit proof target for CQs; it is not a model run or scientific approval.
+Focused storage, corruption, recovery, privacy and disposable-Mongo checks pass;
+all 85 frontend suites (440 tests), type checking and lint pass. Windows/Linux
+backend typing, Ruff, complexity and generated API drift gates pass. The combined
+backend suite remains due after A9. No cleanup item is marked closed here.
 
 **CI review receipt:** the cost-control workflow is committed separately and passes
 actionlint 1.7.12, including its dynamic OS matrix and concurrency expressions.
@@ -242,10 +262,9 @@ application boundary. [Assertion provenance](workpackage20/AssertionProvenance.m
 documents the mapping and retained contribution. Public namespace/FCO agreement
 and scientific acceptance remain open.
 
-Old completed history remains readable. Older modelling/extraction attempts without
-the frozen prompt facts need a fresh prepare. Saved personal recipes using the retired
-`interpretation_policy` need an explicit upgrade from the new default; existing
-facts and history are not silently rewritten.
+The current stored format is the forward baseline. Johannes approved removing the
+unreleased old-format readers and resetting the two local refactor databases in A8.
+No migration or archive for those deprecated test records is required.
 
 **Retained test choices (Q7/Q12):** tests are linted and behavior-checked, not all
 strictly typed. The evaluation-baseline checklist still tests diagnostic strings;
@@ -272,11 +291,11 @@ acceptance gate. This is not a claim of zero maintenance debt.
 5. **Release infrastructure:** provide a dedicated read-only original-Mongo account
    and accepted RDF-store/provider deployment settings before release.
 
-The old local test-history deletion decision remains open. The fixed local database
-contains 29 threads and two user accounts; a whole-database reset would also remove
-unrelated corpus/configuration state. Prefer an archive and a scoped removal of
-obsolete workflow data, with users, credentials and corpus retained. No data has
-been deleted. Review the remaining old-format consumers before removing their codec.
+**Approved A8 scope:** reset and reseed only the loopback databases
+`dmw_refactor_wp2` and `dmw_research_trial`, including their deprecated test threads,
+accounts and corpus/configuration fixtures. No export is required. The reset follows
+the preceding cleanup items; no data has been deleted yet. The server database and
+original checkout are excluded.
 
 Continue D2–D6 against their existing contracts and verification gates. Manual
 real-model evaluation and D7 follow implementation. Do not close a delivery from

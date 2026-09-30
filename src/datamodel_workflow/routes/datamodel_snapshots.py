@@ -17,6 +17,7 @@ from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
 from ..datamodel_snapshots.source import SnapshotSource, SnapshotSourceError
 from ..datamodel_snapshots.resolver import SnapshotResolution, SnapshotResolver
 from ..errors import IntegrityViolation
+from .snapshot_responses import SnapshotView
 from .error_contracts import domain_errors, server_failure
 
 
@@ -34,7 +35,7 @@ def current_snapshot_response(result: SnapshotResolution) -> dict[str, Any]:
         warnings.append("A configured release tag moved from its first observed commit.")
     return {
         "closure_sha256": result.closure_sha256,
-        "manifest": result.build.manifest.model_dump(mode="json"),
+        "manifest": result.build.manifest,
         "freshness": result.freshness, "warnings": warnings,
     }
 
@@ -54,12 +55,12 @@ def create_snapshot_router(
             raise HTTPException(status_code=409, detail="Snapshot catalog is not configured.")
         return catalog
 
-    @router.get("/api/datamodel/snapshots/current")
+    @router.get("/api/datamodel/snapshots/current", response_model=SnapshotView, response_model_exclude_unset=True)
     async def current_snapshot(
         project_id: str | None = None,
         allow_stale: bool = False,
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> dict[str, Any]:
+    ) -> SnapshotView:
         selected = checked_catalog(project_id, current_user)
         try:
             result = await asyncio.to_thread(
@@ -81,14 +82,14 @@ def create_snapshot_router(
         except Exception:
             with domain_errors():
                 raise
-        return current_snapshot_response(result)
+        return SnapshotView.model_validate(current_snapshot_response(result))
 
-    @router.get("/api/datamodel/snapshots/{closure_sha256}")
+    @router.get("/api/datamodel/snapshots/{closure_sha256}", response_model=SnapshotView, response_model_exclude_unset=True)
     async def historical_snapshot(
         closure_sha256: Annotated[str, Path(pattern=r"^[0-9a-f]{64}$")],
         project_id: str | None = None,
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> dict[str, Any]:
+    ) -> SnapshotView:
         selected = checked_catalog(project_id, current_user)
         try:
             resolver = SnapshotResolver(source_factory())
@@ -107,11 +108,11 @@ def create_snapshot_router(
                 raise
         if build is None:
             raise HTTPException(status_code=404, detail="Snapshot not found for project.")
-        return {
+        return SnapshotView.model_validate({
             "closure_sha256": build.closure_sha256,
-            "manifest": build.manifest.model_dump(mode="json"),
+            "manifest": build.manifest,
             "freshness": "historical",
             "warnings": ["This pinned snapshot does not verify the current Git ref."],
-        }
+        })
 
     return router

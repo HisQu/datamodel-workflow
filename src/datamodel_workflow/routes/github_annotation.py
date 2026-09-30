@@ -23,6 +23,7 @@ from ..github_io import (
 )
 from ..i18n import tr as _tr
 from ..ontology_defaults import ANNOTATION_RELEVANT_LABELS_PATH
+from .annotation_responses import AnnotationLabelsResponse, GitHubTagsResponse, AnnotationGuidelineResponse
 from .error_contracts import domain_errors
 
 logger = logging.getLogger(__name__)
@@ -54,20 +55,20 @@ async def _selected_label_ref(
             "message": "Select a valid release version for this branch."}) from None
 
 
-def _unavailable_label_payload(ref_name: str) -> dict[str, object]:
-    return {
+def _unavailable_label_payload(ref_name: str) -> AnnotationLabelsResponse:
+    return AnnotationLabelsResponse.model_validate({
         "success": True, "available": False, "labels": [], "version": ref_name,
         "source": {
             "repo": f"{REPO_OWNER}/{ONTOLOGY_REPO_NAME}",
             "path": ANNOTATION_RELEVANT_LABELS_PATH, "ref": ref_name, "ref_type": "tag",
         },
-    }
+    })
 
 
 def create_github_annotation_router() -> APIRouter:
     router = APIRouter()
 
-    @router.get("/api/github_annotation/labels")
+    @router.get("/api/github_annotation/labels", response_model=AnnotationLabelsResponse, response_model_exclude_unset=True)
     async def get_annotation_labels(
         request: Request,
         branch: str = branch_storage.MAIN_BRANCH,
@@ -76,7 +77,7 @@ def create_github_annotation_router() -> APIRouter:
         ref_type: Literal["branch", "tag", "commit"] | None = None,
         ref_name: str | None = None,
         current_user: object = Depends(get_current_user),
-    ) -> dict[str, object]:
+    ) -> AnnotationLabelsResponse:
         """Read the authored label selection at the requested source revision."""
         label_ref_name = branch
         with domain_errors():
@@ -90,11 +91,11 @@ def create_github_annotation_router() -> APIRouter:
                     get_relevant_annotation_labels_from_github,
                     ref_type=selected_ref_type, ref_name=label_ref_name,
                 )
-                return {
+                return AnnotationLabelsResponse.model_validate({
                     "success": True,
                     "available": True,
                     **label_payload,
-                }
+                })
             except MovedReleaseTagError:
                 raise HTTPException(409, detail="Release tag moved; select its recorded commit.") from None
             except requests.RequestException as exc:
@@ -102,7 +103,7 @@ def create_github_annotation_router() -> APIRouter:
                     isinstance(exc, requests.HTTPError) and exc.response is not None and exc.response.status_code == 404
                 )
                 if missing and ontology_version is not None:
-                    return _unavailable_label_payload(label_ref_name)
+                    return AnnotationLabelsResponse.model_validate(_unavailable_label_payload(label_ref_name))
                 if missing:
                     raise HTTPException(
                         status_code=404,
@@ -112,12 +113,12 @@ def create_github_annotation_router() -> APIRouter:
                     ) from None
                 raise HTTPException(502, detail={"code": "github_source_unavailable",
                     "message": "The GitHub source is unavailable; retry the request."}) from None
-    @router.get("/api/github_annotation/tags")
+    @router.get("/api/github_annotation/tags", response_model=GitHubTagsResponse, response_model_exclude_unset=True)
     async def get_github_tags(
         request: Request,
         branch: str = branch_storage.MAIN_BRANCH,
         current_user: object = Depends(get_current_user),
-    ) -> dict[str, object]:
+    ) -> GitHubTagsResponse:
         """Get all available tags from the GitHub repository."""
         with domain_errors():
             try:
@@ -125,18 +126,18 @@ def create_github_annotation_router() -> APIRouter:
                 tag_list = await asyncio.to_thread(
                     _get_github_tags, ONTOLOGY_REPO_NAME, branch_context.branch_slug
                 )
-                return {"success": True, "tags": tag_list}
+                return GitHubTagsResponse.model_validate({"success": True, "tags": tag_list})
             except requests.RequestException:
                 raise HTTPException(502, detail={"code": "github_source_unavailable",
                     "message": "The GitHub source is unavailable; retry the request."}) from None
 
-    @router.get("/api/github_annotation/file/{tag}")
+    @router.get("/api/github_annotation/file/{tag}", response_model=AnnotationGuidelineResponse, response_model_exclude_unset=True)
     async def get_github_file(
         tag: str,
         request: Request,
         branch: str = branch_storage.MAIN_BRANCH,
         current_user: object = Depends(get_current_user),
-    ) -> dict[str, object]:
+    ) -> AnnotationGuidelineResponse:
         """Get file content from a tag/version in the GitHub repository."""
         with domain_errors():
             try:
@@ -162,14 +163,14 @@ def create_github_annotation_router() -> APIRouter:
                     )
                     changelog_entry = ""
 
-                return {
+                return AnnotationGuidelineResponse.model_validate({
                     "success": True,
                     "content": content,
                     "version": tag,
                     "commit_sha": commit_sha,
                     "blob_sha": blob_sha,
                     "changelog_entry": changelog_entry,
-                }
+                })
             except MovedReleaseTagError:
                 raise HTTPException(409, detail="Release tag moved; select its recorded commit.") from None
             except requests.RequestException:

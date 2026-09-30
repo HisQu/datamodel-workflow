@@ -345,7 +345,6 @@ async def test_deterministic_verification_suffix_needs_no_provider_service(monke
     assert completed.stages[-1].stage_id == "verify_abox"
     assert completed.stages[-1].turns == ()
     from datamodel_workflow.runtime import generation as runtime
-    from datamodel_workflow.threads.prepared import prepared_payload
     from datamodel_workflow.threads.worker import ExecutionContext
 
     def reject_current_parser(*_args, **_kwargs):
@@ -353,7 +352,7 @@ async def test_deterministic_verification_suffix_needs_no_provider_service(monke
 
     monkeypatch.setattr("datamodel_workflow.generation.prompts.parse_prompt_set", reject_current_parser)
     output = await runtime.WorkflowExecutor(1)(
-        prepared_payload(prepared), ExecutionContext(
+        prepared, ExecutionContext(
             owner_id="reviewer", thread_id="thread", attempt_id="attempt-offline",
             claim_token="claim", resume=tuple(leaves), on_checkpoint=save,
          project_id="rg",),

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Iterable, Mapping
-from typing import cast
+from typing import Literal as TypingLiteral, cast
 
 from pyparsing import ParseBaseException, ParseResults
 from rdflib import BNode, Graph, Literal, URIRef
@@ -86,7 +86,7 @@ def _readonly_query(query: str) -> tuple[str, CompValue]:
     return operation, translateQuery(parsed).algebra
 
 
-def readonly_query_details(query: str) -> tuple[str, tuple[str, ...]]:
+def readonly_query_details(query: str) -> tuple[TypingLiteral["ASK", "SELECT"], tuple[str, ...]]:
     """Describe a CQ only when the checker will permit its query syntax."""
     operation, algebra = _readonly_query(query)
     if operation == "AskQuery":

@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from .annotation_responses import SuccessResponse
+from .ontology_responses import (OntologyMergeReviewResponse, OntologyMergeDebugResponse,
+    OntologyMergeConflictsResponse, OntologyMergeAppliedResponse)
 from .error_contracts import domain_errors, server_failure
 
 import asyncio
@@ -42,7 +45,7 @@ async def review_ontology_merge(
     request: OntologyMergeReviewRequest,
     http_request: Request,
     current_user: dict[str, Any] = Depends(get_authorized_user),
-) -> dict[str, object]:
+) -> OntologyMergeReviewResponse:
     """Match a generated TBox against a selected target ontology version."""
     with domain_errors():
         try:
@@ -83,7 +86,7 @@ async def review_ontology_merge(
                 target_context=target_context,
                 branch=branch_context.branch_slug,
             )
-            return {"success": True, "data": data}
+            return OntologyMergeReviewResponse.model_validate({"success": True, "data": data})
         except HTTPException:
             raise
         except requests.RequestException as exc:
@@ -94,7 +97,7 @@ async def update_ontology_merge_review_tbox(
     request: OntologyMergeTboxUpdateRequest,
     http_request: Request,
     current_user: dict[str, Any] = Depends(get_authorized_user),
-) -> dict[str, bool]:
+) -> SuccessResponse:
     """Validate and persist only the generated TBox used by merge review."""
     with domain_errors():
         try:
@@ -133,7 +136,7 @@ async def update_ontology_merge_review_tbox(
                     ),
                 )
 
-            return {"success": True}
+            return SuccessResponse.model_validate({"success": True})
         except HTTPException:
             raise
 
@@ -142,7 +145,7 @@ async def update_ontology_merge_review_abox(
     request: OntologyMergeAboxUpdateRequest,
     http_request: Request,
     current_user: dict[str, Any] = Depends(get_authorized_user),
-) -> dict[str, bool]:
+) -> SuccessResponse:
     """Validate and persist only the generated ABox used by merge review."""
     with domain_errors():
         try:
@@ -181,7 +184,7 @@ async def update_ontology_merge_review_abox(
                     ),
                 )
 
-            return {"success": True}
+            return SuccessResponse.model_validate({"success": True})
         except HTTPException:
             raise
 
@@ -190,7 +193,7 @@ async def write_ontology_merge_decisions_debug(
     request: OntologyMergeDecisionDebugRequest,
     http_request: Request,
     current_user: dict[str, Any] = Depends(get_authorized_user),
-) -> dict[str, object]:
+) -> OntologyMergeDebugResponse:
     """Validate current primary decisions and write package-compatible debug JSON."""
     with domain_errors():
         try:
@@ -228,11 +231,11 @@ async def write_ontology_merge_decisions_debug(
                 generated_tbox=str(ontology_entry.tbox or ""),
                 target_context=target_context,
             )
-            return {
+            return OntologyMergeDebugResponse.model_validate({
                 "success": True,
                 "debug_path": debug_path,
                 "decisions": normalized_decisions,
-            }
+            })
         except HTTPException:
             raise
         except requests.RequestException as exc:
@@ -250,7 +253,7 @@ async def prepare_ontology_merge(
     request: OntologyMergePrepareRequest,
     http_request: Request,
     current_user: dict[str, Any] = Depends(get_authorized_user),
-) -> dict[str, object]:
+) -> OntologyMergeConflictsResponse | OntologyMergeAppliedResponse:
     """Evaluate decisions and prepare a merged ontology when conflict-free."""
     with domain_errors():
         try:
@@ -293,7 +296,7 @@ async def prepare_ontology_merge(
                 target_context=target_context,
             )
             if merge_result.response["status"] == "conflicts":
-                return merge_result.response
+                return OntologyMergeConflictsResponse.model_validate(merge_result.response)
 
             edited_snippet_turtle = merge_result.edited_snippet_turtle
             if edited_snippet_turtle is None:
@@ -306,11 +309,11 @@ async def prepare_ontology_merge(
                     "The merge package did not return the edited ABox graph."
                 )
 
-            return {
+            return OntologyMergeAppliedResponse.model_validate({
                 **merge_result.response,
                 "edited_snippet_tbox": edited_snippet_turtle,
                 "edited_snippet_abox": edited_abox_turtle,
-            }
+            })
         except HTTPException:
             raise
         except requests.RequestException as exc:
@@ -327,9 +330,12 @@ async def prepare_ontology_merge(
 
 def create_ontology_merge_router() -> APIRouter:
     router = APIRouter()
-    router.post("/api/ontology/merge-review")(review_ontology_merge)
-    router.patch("/api/ontology/merge-review/tbox")(update_ontology_merge_review_tbox)
-    router.patch("/api/ontology/merge-review/abox")(update_ontology_merge_review_abox)
-    router.post("/api/ontology/merge-decisions/debug")(write_ontology_merge_decisions_debug)
-    router.post("/api/ontology/merge-prepare")(prepare_ontology_merge)
+    router.post("/api/ontology/merge-review", response_model=OntologyMergeReviewResponse,
+                response_model_exclude_unset=True)(review_ontology_merge)
+    router.patch("/api/ontology/merge-review/tbox", response_model=SuccessResponse)(update_ontology_merge_review_tbox)
+    router.patch("/api/ontology/merge-review/abox", response_model=SuccessResponse)(update_ontology_merge_review_abox)
+    router.post("/api/ontology/merge-decisions/debug", response_model=OntologyMergeDebugResponse,
+                response_model_exclude_unset=True)(write_ontology_merge_decisions_debug)
+    router.post("/api/ontology/merge-prepare", response_model=OntologyMergeConflictsResponse | OntologyMergeAppliedResponse,
+                response_model_exclude_unset=True)(prepare_ontology_merge)
     return router

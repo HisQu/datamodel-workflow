@@ -1,12 +1,13 @@
+import { threadFixture } from "../../threads/testFixtures";
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import SavedArtifactPicker from "./SavedArtifactPicker";
 import { ApiClient } from "../../api/client";
-import { SavedArtifactCandidate, Thread } from "../../threads/types";
+import { SavedArtifactCandidate } from "../../threads/types";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) }));
 
-const thread = { _id: "current", task: "datamodel", branch: "main", updated_at: "2026-09-29T10:00:00Z" } as Thread;
+const thread = threadFixture({ _id: "current", task: "datamodel", branch: "main", updated_at: "2026-09-29T10:00:00Z" });
 const candidate: SavedArtifactCandidate = { kind: "plan", source_type: "stage_checkpoint", summary: "Frozen plan",
   selector: { thread_id: "source", item_id: "saved", stage_id: "research-plan", sha256: "a".repeat(64) } };
 function openChoices() {

@@ -1,3 +1,4 @@
+import { fixturePromptSource } from "../../threads/testFixtures";
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import { WorkflowPreview } from "../../threads/types";
@@ -11,8 +12,8 @@ test("a prepared model preview identifies its selected accepted annotation and e
     revision: "r7", text_sha256: "d".repeat(64) };
   const preview: WorkflowPreview = {
     task: "datamodel", prepared_input_sha256: "p".repeat(64),
-    prompt: { source: { commit_sha: "c".repeat(40) }, sha256: "q".repeat(64), set_id: "recipe" },
-    selection: {}, sources: [document], examples: [], example_selection_reason: null,
+    prompt: { source: { ...fixturePromptSource, commit_sha: "c".repeat(40) }, sha256: "q".repeat(64), set_id: "recipe" },
+    selection: { model: "test", provider: "test" }, sources: [document], examples: [], example_actual_count: 0, example_sources: [], example_selection_warnings: [], example_selection_reason: null,
     context: { identity_sha256: null, knowledge_mode: "full", interpretation_allowed: false },
     selected_annotations: [{ source_id: "source-rg-1", document, snapshot_sha256: "s".repeat(64),
       accepted_revision: 3, content_sha256: "a".repeat(64) }],

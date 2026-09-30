@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, stored_data_errors
+from ..errors import IntegrityViolation
 
-import json
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
 from typing import Literal
@@ -15,8 +14,9 @@ from ..extraction.prepared import PreparedExtractionRun
 from ..extraction.release import require_current_provenance_mapping, release_reference
 from .config import WorkerPolicy
 from .models import Attempt, Draft, ThreadScope, transition_status
-from .records import ThreadRecord, stored_thread
-from .prepared import prepared_run
+from .records import ThreadRecord
+from .prepared import PreparedWork
+from .preparation_storage import StoredPreparedWork
 from .repository import (
     MongoDocument, ThreadConflict, ThreadRepository, ThreadRevisionConflict,
 )
@@ -30,7 +30,7 @@ def scope_of(thread: ThreadRecord) -> ThreadScope:
     return ThreadScope(project_id=thread.project_id, owner_id=thread.owner_id)
 
 
-def queued_work(prepared: MongoDocument, policy: WorkerPolicy, at: datetime,
+def queued_work(prepared: PreparedWork | StoredPreparedWork, policy: WorkerPolicy, at: datetime,
                 *, ready: bool = True) -> MongoDocument:
     return {
         "prepared": prepared,
@@ -48,9 +48,10 @@ class ThreadQueue:
     def __init__(self, repository: ThreadRepository) -> None:
         self.repository = repository
 
-    async def require_executable_release(self, claimed: ThreadRecord) -> None:
+    async def require_executable_release(
+        self, claimed: ThreadRecord, prepared: PreparedWork,
+    ) -> None:
         """Check released work against its scoped authority before dispatch."""
-        prepared = prepared_run(claimed.require_work().prepared)
         if not isinstance(prepared, PreparedExtractionRun) or prepared.release is None:
             return
         from .extraction_releases import ExtractionReleases
@@ -77,7 +78,7 @@ class ThreadQueue:
         thread_id: str,
         scope: ThreadScope,
         attempt: Attempt,
-        prepared: MongoDocument,
+        prepared: PreparedWork | StoredPreparedWork,
         expected_revision: int,
         *,
         policy: WorkerPolicy,
@@ -112,7 +113,7 @@ class ThreadQueue:
                         "status": "queued",
                         "lane": lane,
                         "work.not_before": {"$lte": at},
-                        "work.prepared": {"$exists": True},
+                        "work.attempt_item_id": {"$exists": True},
                         "work.ready": True,
                         "accept_operation_id": None,
                     },
@@ -122,7 +123,7 @@ class ThreadQueue:
                     break
             if candidate is None:
                 return None
-            candidate = stored_thread(candidate)
+            candidate = await self.repository.decode_thread(candidate)
             scope = scope_of(candidate)
             token = uuid4().hex
             try:
@@ -181,9 +182,9 @@ class ThreadQueue:
             raise ThreadConflict("checkpoint attempt is no longer current", thread)
         await self.repository.recover_item(thread_id, scope)
         rows = await self.repository.checkpoint_items(thread, attempt_id)
-        with stored_data_errors():
-            leaves = tuple(ModellingCheckpoint.model_validate_json(json.dumps(row.body))
-                           for row in rows)
+        leaves = tuple(row.body for row in rows if row.type == "stage_checkpoint")
+        if len(leaves) != len(rows):
+            raise IntegrityViolation("checkpoint prefix contains another audit kind")
         head = thread.require_work().checkpoint_head
         if bool(leaves) != bool(head) or (head and (
             rows[-1].item_id != head.item_id
@@ -200,9 +201,11 @@ class ThreadQueue:
         """Append one valid leaf; a review gate and its leaf share the audited CAS."""
         token = claimed.require_claim_token()
         attempt_id = claimed.require_attempt_id()
-        prepared = claimed.require_work().prepared
-        if (leaf.run_id != attempt_id or leaf.input_sha256 != prepared.get("input_sha256")
-                or leaf.prompt_sha256 != prepared.get("prompt_sha256")
+        attempt = await self.repository.item_for(claimed, attempt_id)
+        if attempt is None or attempt.type != "attempt":
+            raise IntegrityViolation("checkpoint has no frozen attempt audit")
+        if (leaf.run_id != attempt_id or leaf.input_sha256 != attempt.body.input_sha256
+                or leaf.prompt_sha256 != attempt.body.prompt_sha256
                 or active_seconds_used < 0):
             raise IntegrityViolation("checkpoint differs from the frozen attempt")
         item_id = f"{attempt_id}:checkpoint:{leaf.ordinal}"
@@ -357,7 +360,7 @@ class ThreadQueue:
                         "_id": {"$gt": after},
                         "status": "running",
                         "work.token": {"$ne": None},
-                        "work.prepared": {"$exists": True},
+                        "work.attempt_item_id": {"$exists": True},
                     }
                 )
                 .sort("_id", 1)
@@ -368,6 +371,6 @@ class ThreadQueue:
                 return count
             for row in rows:
                 count += int(
-                    await self.fail(stored_thread(row), "worker_interrupted")
+                    await self.fail(await self.repository.decode_thread(row), "worker_interrupted")
                 )
             after = rows[-1]["_id"]

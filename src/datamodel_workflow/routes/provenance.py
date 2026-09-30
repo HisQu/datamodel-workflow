@@ -23,8 +23,8 @@ from .thread_contracts import thread_errors
 from .thread_responses import ProvenanceView
 
 
-def provenance_response(result: RdfInput) -> dict[str, str]:
-    return {"format": "nt", "sha256": result.sha256, "content": result.content.decode("utf-8")}
+def provenance_response(result: RdfInput) -> ProvenanceView:
+    return ProvenanceView(format="nt", sha256=result.sha256, content=result.content.decode("utf-8"))
 
 
 def create_thread_provenance_router(
@@ -37,7 +37,7 @@ def create_thread_provenance_router(
     @router.get("/{thread_id}/drafts/{draft_item_id}/provenance", response_model=ProvenanceView)
     async def draft_provenance(
         thread_id: str, draft_item_id: str, revision: int = Query(ge=1), owner: ThreadScope = Depends(scope),
-    ) -> dict[str, str]:
+    ) -> ProvenanceView:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
@@ -55,7 +55,7 @@ def create_thread_provenance_router(
     @router.get("/{thread_id}/cq-decisions/{item_id}/provenance", response_model=ProvenanceView)
     async def cq_provenance(
         thread_id: str, item_id: str, owner: ThreadScope = Depends(scope),
-    ) -> dict[str, str]:
+    ) -> ProvenanceView:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
@@ -82,7 +82,7 @@ def create_source_provenance_router(
     async def source_provenance(
         document_id: str = Query(min_length=1, max_length=200),
         revision: str = Query(min_length=1, max_length=200), user: dict[str, Any] = Depends(reader),
-    ) -> dict[str, str]:
+    ) -> ProvenanceView:
         with source_errors():
             service = await service_factory()
             document_id = service.lookup_document_id(document_id)
@@ -100,7 +100,7 @@ def create_import_provenance_router(
     router = APIRouter()
 
     @router.get("/imports/{import_id}/provenance", response_model=ProvenanceView)
-    async def activation_provenance(import_id: str, user: dict[str, Any] = Depends(importer)) -> dict[str, str]:
+    async def activation_provenance(import_id: str, user: dict[str, Any] = Depends(importer)) -> ProvenanceView:
         with import_errors():
             corpus, imports = await services()
             receipt = await load_import_activation(imports, corpus.scope, str(user["_id"]), import_id)

@@ -2,14 +2,24 @@
 
 from __future__ import annotations
 
+import json
+from fastapi.encoders import jsonable_encoder
+
 from ..errors import IntegrityViolation, InvalidRequest
 
-from typing import Any
+from typing import Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
 
 from gta.completion import Message, estimate_tokens
 
 from ..content_hash import json_sha256
-from ..generation.context import PreparedRun, prepared_example_sources
+from ..generation.context import (CompletionSelection, PreparedExampleSource, PreparedRun, prepared_example_sources)
+from ..generation.applicability import RecipeApplicability
+from ..generation.prompts import PromptSource, SavedArtifactKind
+from ..generation.saved_artifacts import SavedArtifactOrigin
+from ..generation.stages.modelling import ProposedQuestion
+from ..text_references import DocumentRef
 from ..generation.execution import estimated_request_tokens
 from ..generation.token_accounting import output_reservation_tokens
 from ..generation.modelling_inputs import prepared_prompt_set
@@ -17,6 +27,118 @@ from ..generation.modelling import PreparedModellingRun, renderable_modelling_st
 from ..generation.modelling_inputs import evidence_sources
 from ..generation.request_tools import tool_definitions
 from .prepared import PreparedWork, prepared_payload
+from ..corpus.config import CorpusSearchPolicy
+
+
+class PreviewModel(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="ignore", from_attributes=True)
+
+
+class PreviewMessage(PreviewModel):
+    role: str
+    content: str
+
+
+class PreviewCall(PreviewModel):
+    source_id: str | None = None
+    messages: list[PreviewMessage]
+    estimated_prompt_tokens: int
+    estimated_request_tokens: int
+
+
+class PreviewStage(PreviewModel):
+    stage_id: str
+    parser: str
+    depends_on: list[str]
+    inputs: dict[str, str] = Field(default_factory=dict)
+    status: Literal["ready", "awaiting_output"]
+    messages: list[PreviewMessage] | None = None
+    estimated_prompt_tokens: int | None = None
+    estimated_request_tokens: int | None = None
+    source_id: str | None = None
+    sources: list[PreviewCall] | None = None
+    tools: list[str] | None = None
+
+
+class PreviewPrompt(PreviewModel):
+    source: PromptSource
+    sha256: str
+    set_id: str
+
+
+class PreviewContext(PreviewModel):
+    identity_sha256: str | None
+    knowledge_mode: Literal["full", "ranked"]
+    interpretation_allowed: bool | None
+
+
+class PreviewMaterial(PreviewModel):
+    alias: str
+    document: DocumentRef
+    source_id: str
+    role: Literal["primary", "reference"]
+
+
+class PreviewExampleGroup(PreviewModel):
+    task: Literal["annotation", "datamodel"]
+    examples: list[DocumentRef]
+    example_sources: list[PreparedExampleSource]
+    requested_count: int | None
+    actual_count: int
+    selection_reason: str
+    selection_warnings: list[str]
+
+
+class SelectedCQPreview(PreviewModel):
+    thread_id: str
+    decision_item_id: str
+    result_sha256: str
+    questions: list[ProposedQuestion]
+    unresolved: list[str]
+
+
+class SelectedArtifactPreview(PreviewModel):
+    alias: str
+    kind: SavedArtifactKind
+    origin: SavedArtifactOrigin
+
+
+class SelectedAnnotationPreview(PreviewModel):
+    source_id: str
+    document: DocumentRef
+    snapshot_sha256: str
+    accepted_revision: int
+    content_sha256: str
+
+
+class PreviewSearchPolicy(PreviewModel):
+    query_mode: Literal["terms_any"]
+    ranking: Literal["text_score_desc"]
+    policy: CorpusSearchPolicy
+
+
+class WorkflowPreview(PreviewModel):
+    task: Literal["annotation", "datamodel"]
+    prepared_input_sha256: str
+    applicability: RecipeApplicability | None = None
+    prompt: PreviewPrompt
+    selection: CompletionSelection
+    sources: list[DocumentRef]
+    reference_materials: list[DocumentRef] = Field(default_factory=list)
+    materials: list[PreviewMaterial] = Field(default_factory=list)
+    examples: list[DocumentRef]
+    example_groups: list[PreviewExampleGroup] = Field(default_factory=list)
+    example_requested_count: int | None = None
+    example_actual_count: int
+    example_sources: list[PreparedExampleSource]
+    example_selection_reason: str | None
+    example_selection_warnings: list[str]
+    context: PreviewContext
+    stages: list[PreviewStage]
+    selected_cqs: SelectedCQPreview | None = None
+    selected_annotations: list[SelectedAnnotationPreview] = Field(default_factory=list)
+    selected_artifacts: list[SelectedArtifactPreview] = Field(default_factory=list)
+    corpus_search: PreviewSearchPolicy | None = None
 
 
 def prepared_input_sha256(prepared: PreparedWork) -> str:
@@ -24,13 +146,13 @@ def prepared_input_sha256(prepared: PreparedWork) -> str:
     return json_sha256(prepared_payload(prepared))
 
 
-def _messages(messages: tuple[Message, ...]) -> list[dict[str, str]]:
+def _messages(messages: tuple[Message, ...]) -> list[PreviewMessage]:
     if any(item.content is None for item in messages):
         raise IntegrityViolation("initial prompt message has no text content")
-    return [{"role": item.role, "content": item.content or ""} for item in messages]
+    return [PreviewMessage(role=item.role, content=item.content or "") for item in messages]
 
 
-def _stage_previews(prepared: PreparedModellingRun) -> list[dict[str, Any]]:
+def _stage_previews(prepared: PreparedModellingRun) -> list[PreviewStage]:
     prompt_set = prepared_prompt_set(prepared)
     stages = prompt_set.stages
     by_id = {stage.id: stage for stage in stages}
@@ -50,7 +172,7 @@ def _stage_previews(prepared: PreparedModellingRun) -> list[dict[str, Any]]:
             "estimated_prompt_tokens": estimate_tokens(messages).tokens,
             "estimated_request_tokens": request_tokens,
         })
-    previews: list[dict[str, Any]] = []
+    previews: list[PreviewStage] = []
     for stage in stages:
         rendered = calls.get(stage.id, [])
         preview: dict[str, Any] = {
@@ -61,11 +183,11 @@ def _stage_previews(prepared: PreparedModellingRun) -> list[dict[str, Any]]:
         if rendered:
             preview.update({"sources": rendered} if stage.parser == "annotation" else rendered[0])
             preview["tools"] = list(stage.tools)
-        previews.append(preview)
+        previews.append(PreviewStage.model_validate(preview))
     return previews
 
 
-def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, Any]:
+def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> WorkflowPreview:
     """Render available inputs; identify bindings that need earlier stage outputs."""
     if isinstance(prepared, PreparedRun):
         stage = {
@@ -75,7 +197,7 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
             "estimated_prompt_tokens": prepared.estimated_prompt_tokens,
             "estimated_request_tokens": prepared.estimated_prompt_tokens,
         }
-        return {
+        return WorkflowPreview.model_validate_json(json.dumps(jsonable_encoder({
             "task": "annotation", "prepared_input_sha256": prepared_input_sha256(prepared),
             **({"applicability": prepared.applicability.model_dump(mode="json")}
                if prepared.applicability is not None else {}),
@@ -97,7 +219,7 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
                 "interpretation_allowed": None,
             },
             "stages": [stage],
-        }
+        })))
     prompt_set = prepared_prompt_set(prepared)
     inputs = prepared.inputs
     groups = inputs.example_groups
@@ -173,4 +295,4 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> dict[str, 
             "query_mode": "terms_any", "ranking": "text_score_desc",
             "policy": inputs.corpus_search_policy.model_dump(mode="json"),
         }
-    return view
+    return WorkflowPreview.model_validate_json(json.dumps(jsonable_encoder(view, exclude_unset=True)))

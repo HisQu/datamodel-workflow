@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import asdict
 from collections.abc import Callable
-from typing import Any, Literal, TypeVar
+from typing import Literal, TypeVar
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -27,6 +27,7 @@ from ..validation.datasets import (
     member_fingerprint,
 )
 from ..validation.identity import digest, report_identity
+from .validation_responses import DraftIntegrationResponse, DraftValidationResponse
 from .error_contracts import domain_errors
 
 _CHECK_SLOTS = asyncio.Semaphore(2)
@@ -187,28 +188,28 @@ class IntegrationCheckRequest(BaseModel):
 def create_validation_router() -> APIRouter:
     router = APIRouter()
 
-    @router.post("/api/validation/check")
+    @router.post("/api/validation/check", response_model=DraftValidationResponse, response_model_exclude_unset=True)
     async def check_draft(
         payload: DraftValidationRequest,
         current_user: object = Depends(get_current_user),
-    ) -> dict[str, Any]:
+    ) -> DraftValidationResponse:
         del current_user
         with domain_errors():
             candidate = payload.as_input(payload.abox.as_input())
             report_identity(candidate)
         report = await _checked_job(lambda: run_check(candidate))
-        return {
+        return DraftValidationResponse.model_validate({
             "kind": "draft_validation",
             "source_trust": "client_supplied_unverified",
             "release_eligible": False,
             "report": {**asdict(report), "blocking": report.blocking},
-        }
+        })
 
-    @router.post("/api/validation/integration/check")
+    @router.post("/api/validation/integration/check", response_model=DraftIntegrationResponse, response_model_exclude_unset=True)
     async def check_integration_draft(
         payload: IntegrationCheckRequest,
         current_user: object = Depends(get_current_user),
-    ) -> dict[str, Any]:
+    ) -> DraftIntegrationResponse:
         del current_user
         # The composer replaces this placeholder before checking; the HTTP
         # caller has no way to supply a forged union graph.
@@ -223,7 +224,7 @@ def create_validation_router() -> APIRouter:
             project_id=payload.project_id, corpus_id=payload.corpus_id,
         ))
         composition = checked.composition
-        return {
+        return DraftIntegrationResponse.model_validate({
             "kind": "draft_integration_validation",
             "source_trust": "client_supplied_unverified",
             "release_eligible": False,
@@ -251,6 +252,6 @@ def create_validation_router() -> APIRouter:
             },
             "check_sha256": checked.check_sha256,
             "report": {**asdict(checked.report), "blocking": checked.report.blocking},
-        }
+        })
 
     return router

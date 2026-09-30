@@ -1,3 +1,4 @@
+import { modelProposal, modellingOutput, modellingStage } from "../../threads/testFixtures";
 import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { DatamodelDraft } from "../../threads/types";
@@ -12,17 +13,17 @@ jest.mock("../ontology/TtlMonacoEditor", () => ({
     onChange={event => onRawChange(event.target.value)} />,
 }));
 
-const content: DatamodelDraft = {
+const content: DatamodelDraft = modellingOutput({
   kind: "datamodel", schema_version: 1, selected_model_stage_id: "terminal",
   stages: [
-    { stage_id: "earlier", proposal_kind: "model", proposal: {
+    modellingStage({ stage_id: "earlier", proposal_kind: "model", proposal: modelProposal({
       tbox: "old tbox", abox: "old abox", shapes: "old shapes",
-    } },
-    { stage_id: "terminal", proposal_kind: "model", proposal: {
+    }) }),
+    modellingStage({ stage_id: "terminal", proposal_kind: "model", proposal: modelProposal({
       tbox: "current tbox", abox: "current abox", shapes: "current shapes",
-    } },
+    }) }),
   ],
-};
+});
 
 test("edits the selected terminal model and keeps text after failed or rejected saves", async () => {
   const onSave = jest.fn().mockResolvedValueOnce(false).mockRejectedValueOnce(new Error("Save failed"))
@@ -60,7 +61,7 @@ test("busy or incomplete proposals cannot start an RDF correction", () => {
   const view = render(<ModelDraftEditor content={content} busy={true} onSave={onSave} />);
   expect((screen.getByRole("button", { name: "threads.editModelRdf" }) as HTMLButtonElement).disabled).toBe(true);
   view.rerender(<ModelDraftEditor content={{ ...content, stages: [
-    { stage_id: "terminal", proposal_kind: "model", proposal: { tbox: "only TBox" } },
+    modellingStage({ stage_id: "terminal", proposal_kind: "model", proposal: null }),
   ] }} busy={false} onSave={onSave} />);
   expect(screen.queryByRole("button", { name: "threads.editModelRdf" })).toBeNull();
 });

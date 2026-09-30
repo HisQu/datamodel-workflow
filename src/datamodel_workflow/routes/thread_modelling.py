@@ -29,15 +29,15 @@ from ..threads.modelling import (
     review_modelling,
 )
 from ..threads.records import ThreadRecord
-from ..threads.repository import MongoDocument, ThreadConflict
+from ..threads.repository import ThreadConflict
 from ..threads.stage_review import decide_stage_review, stage_review_context
 from ..threads.prepared import CheckFrozenSources, prepared_documents
-from ..threads.run_preview import prepared_input_sha256, prepared_preview
+from ..threads.run_preview import WorkflowPreview, prepared_input_sha256, prepared_preview
 from ..generation.saved_artifacts import SavedArtifactKind
 from ..threads.saved_artifacts import SavedArtifactSelector, saved_artifact_candidates
 from ..threads.service import ThreadService
 from .thread_contracts import RevisionRequest, public_thread, thread_errors
-from .thread_responses import PublicThreadView
+from .thread_responses import PublicThreadView, CQCatalogueView, SavedArtifactsView, StageReviewDetail
 from .provenance import create_thread_provenance_router
 
 
@@ -169,34 +169,34 @@ def create_modelling_router(
             raise ThreadConflict("source changed since the thread linked it", thread)
         return service, prepared
 
-    @router.post("/{thread_id}/model-preview")
+    @router.post("/{thread_id}/model-preview", response_model=WorkflowPreview, response_model_exclude_unset=True)
     async def model_preview(
         thread_id: str, body: RunModel, owner: ThreadScope = Depends(scope),
-    ) -> dict[str, object]:
+    ) -> WorkflowPreview:
         with thread_errors():
             _, prepared = await prepared_turn(thread_id, body, owner)
             return prepared_preview(prepared)
 
-    @router.get("/{thread_id}/saved-artifacts")
+    @router.get("/{thread_id}/saved-artifacts", response_model=SavedArtifactsView, response_model_exclude_unset=True)
     async def saved_artifacts(
         thread_id: str, kind: SavedArtifactKind | None = None,
         after_sequence: int = Query(default=0, ge=0),
         limit: int = Query(default=100, ge=1, le=200),
         owner: ThreadScope = Depends(scope),
-    ) -> dict[str, object]:
+    ) -> SavedArtifactsView:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
             await check_branch(thread.branch)
-            return await saved_artifact_candidates(
+            return SavedArtifactsView.from_wire(await saved_artifact_candidates(
                 service.repository, owner, thread_id, branch=thread.branch,
                 kind=kind, after_sequence=after_sequence, limit=limit,
-            )
+            ))
 
     @router.post("/{thread_id}/model", status_code=202, response_model=PublicThreadView, response_model_exclude_unset=True)
     async def model(
         thread_id: str, body: RunModel, owner: ThreadScope = Depends(scope),
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service, prepared = await prepared_turn(thread_id, body, owner)
             if (body.expected_prepared_sha256 is not None
@@ -215,20 +215,20 @@ def create_modelling_router(
         await check_branch(thread.branch)
         return service, thread
 
-    @router.get("/{thread_id}/cq-catalogue")
+    @router.get("/{thread_id}/cq-catalogue", response_model=CQCatalogueView, response_model_exclude_unset=True)
     async def cq_catalogue(
         thread_id: str, owner: ThreadScope = Depends(scope),
-    ) -> dict[str, object]:
+    ) -> CQCatalogueView:
         with thread_errors():
             _service, thread = await authorized_service(thread_id, owner)
             if thread.task != "datamodel":
                 raise InvalidRequest("thread is not a modelling thread", code="thread.modelling.task_required")
-            return catalogue_menu(await read_catalogue(None, None))
+            return CQCatalogueView.from_wire(catalogue_menu(await read_catalogue(None, None)))
 
     @router.post("/{thread_id}/continue", response_model=PublicThreadView, response_model_exclude_unset=True)
     async def continue_thread(
         thread_id: str, body: RevisionRequest, owner: ThreadScope = Depends(scope),
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service, _ = await authorized_service(thread_id, owner)
             return public_thread(await continue_modelling(
@@ -238,7 +238,7 @@ def create_modelling_router(
     @router.post("/{thread_id}/review", response_model=PublicThreadView, response_model_exclude_unset=True)
     async def review(
         thread_id: str, body: ReviewModel, owner: ThreadScope = Depends(scope),
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service, _ = await authorized_service(thread_id, owner)
             return public_thread(await review_modelling(
@@ -248,7 +248,7 @@ def create_modelling_router(
     @router.put("/{thread_id}/model-draft", response_model=PublicThreadView, response_model_exclude_unset=True)
     async def edit_model_draft(
         thread_id: str, body: ReviseTerminalModel, owner: ThreadScope = Depends(scope),
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service, _ = await authorized_service(thread_id, owner)
             return public_thread(await revise_terminal_model(
@@ -256,19 +256,19 @@ def create_modelling_router(
                 check_frozen_sources=check_frozen_sources,
             ))
 
-    @router.get("/{thread_id}/stage-review")
+    @router.get("/{thread_id}/stage-review", response_model=StageReviewDetail, response_model_exclude_unset=True)
     async def pending_stage_review(
         thread_id: str, owner: ThreadScope = Depends(scope),
-    ) -> dict[str, object]:
+    ) -> StageReviewDetail:
         with thread_errors():
             service, _ = await authorized_service(thread_id, owner)
             _thread, context = await stage_review_context(service, thread_id, owner)
-            return context
+            return StageReviewDetail.from_wire(context)
 
     @router.post("/{thread_id}/stage-review", response_model=PublicThreadView, response_model_exclude_unset=True)
     async def stage_review(
         thread_id: str, body: ReviewStage, owner: ThreadScope = Depends(scope),
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service, _ = await authorized_service(thread_id, owner)
             return public_thread(await decide_stage_review(
@@ -278,7 +278,7 @@ def create_modelling_router(
     @router.post("/{thread_id}/cq-decisions", response_model=PublicThreadView, response_model_exclude_unset=True)
     async def cq_decision(
         thread_id: str, body: SaveCQDecision, owner: ThreadScope = Depends(scope),
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service, _ = await authorized_service(thread_id, owner)
             await save_cq_decision(

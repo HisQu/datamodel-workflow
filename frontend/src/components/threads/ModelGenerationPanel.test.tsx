@@ -1,10 +1,11 @@
+import { attemptItem, cqDecisionItem, cqQuestion, cqRequest, draftItem, fixtureDocument, threadFixture, userMessageItem } from "../../threads/testFixtures";
 import React from "react";
 import "@testing-library/jest-dom";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ModelGenerationPanel from "./ModelGenerationPanel";
 import { RecipeSet } from "../../threads/recipes";
 import { ApiClient } from "../../api/client";
-import { SavedArtifactCandidate, Thread, ThreadItem } from "../../threads/types";
+import { SavedArtifactCandidate, ThreadItem } from "../../threads/types";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) }));
 jest.mock("../../hooks/useModelCatalog", () => {
@@ -14,15 +15,15 @@ jest.mock("../../hooks/useModelCatalog", () => {
     setSelectedModel: jest.fn(), loading: false, error: null, unavailableProviders: [], reload }) };
 });
 
-const thread = {
+const thread = threadFixture({
   _id: "thread-1", task: "datamodel", status: "needs_review", branch: "main", revision: 5,
   current_draft: { item_id: "draft-1", revision: 1 },
-  documents: [{ document_id: "RG-1" }, { document_id: "RG-2" }],
-} as Thread;
+  documents: [{ ...fixtureDocument, document_id: "RG-1" }, { ...fixtureDocument, document_id: "RG-2" }],
+});
 const items: ThreadItem[] = [
-  { item_id: "request", sequence: 1, type: "user_message", created_at: "", body: { text: "Original" } },
-  { item_id: "draft-1", sequence: 2, type: "draft", created_at: "", body: {} },
-  { item_id: "correction", sequence: 3, type: "user_message", created_at: "", body: { text: "Correct the source reading" } },
+  userMessageItem({ item_id: "request", sequence: 1, type: "user_message", created_at: "", body: { text: "Original" } }),
+  draftItem({ item_id: "draft-1", sequence: 2, type: "draft", created_at: "", body: {} }),
+  userMessageItem({ item_id: "correction", sequence: 3, type: "user_message", created_at: "", body: { text: "Correct the source reading" } }),
 ];
 const activeRecipe: RecipeSet = { schema_version: 2, id: "default", stages: [] };
 const preparedHash = "h".repeat(64);
@@ -72,8 +73,8 @@ test("a previous draft requires a newly saved correction before another provider
 
 test("a failed attempt without a current draft does not reuse an older draft as its prior", async () => {
   const onRun = jest.fn(async () => {});
-  const failedItems: ThreadItem[] = [...items, { item_id: "attempt-2", sequence: 4, type: "attempt", created_at: "", body: {} },
-    { item_id: "new-message", sequence: 5, type: "user_message", created_at: "", body: { text: "Try the revised reading" } }];
+  const failedItems: ThreadItem[] = [...items, attemptItem({ item_id: "attempt-2", sequence: 4, type: "attempt", created_at: "", body: {} }),
+    userMessageItem({ item_id: "new-message", sequence: 5, type: "user_message", created_at: "", body: { text: "Try the revised reading" } })];
   render(<ModelGenerationPanel api={previewApi} thread={{ ...thread, current_draft: null, status: "failed" }}
     items={failedItems} ready reasons={[]} busy={false} workflow={{ recipe: null, pending: false, activeRecipe }} onRun={onRun} />);
   await previewThenRun("threads.runWorkflow");
@@ -96,9 +97,9 @@ test("the persistent saved recipe passes its exact revision to a new model attem
 
 test("a saved decision affects a new attempt only after explicit selection", async () => {
   const onRun = jest.fn(async () => {});
-  const decision: ThreadItem = { item_id: "decision-1", sequence: 3, type: "cq_decision",
-    created_at: "2026-09-28T10:00:00Z", body: { request: { reason: "Consolidated sources" },
-      result: { questions: [{ id: "q1", question: "Who petitioned?" }], unresolved: [] } } };
+  const decision: ThreadItem = cqDecisionItem({ item_id: "decision-1", sequence: 3, type: "cq_decision",
+    created_at: "2026-09-28T10:00:00Z", body: { request: cqRequest({ reason: "Consolidated sources" }),
+      result: { questions: [cqQuestion({ id: "q1", question: "Who petitioned?" })], unresolved: [] } } });
   render(<ModelGenerationPanel api={previewApi} thread={thread} items={[items[0], items[1], decision]}
     ready reasons={[]} busy={false} workflow={{ recipe: null, pending: false, activeRecipe }} onRun={onRun} />);
   expect(screen.getByText("threads.saveCorrectionFirst")).toBeTruthy();
@@ -173,9 +174,9 @@ test("clearing a chosen input rejects a late preview and recipe/scope changes re
 
 
 test.each([undefined, null])("saved CQ selection omits unknown timestamp %s", created_at => {
-  const decision: ThreadItem = { item_id: "undated-decision", sequence: 3, type: "cq_decision", created_at,
-    body: { request: { reason: "Historical question" },
-      result: { questions: [{ id: "q1", question: "Who petitioned?" }], unresolved: [] } } };
+  const decision: ThreadItem = cqDecisionItem({ item_id: "undated-decision", sequence: 3, type: "cq_decision", created_at,
+    body: { request: cqRequest({ reason: "Historical question" }),
+      result: { questions: [cqQuestion({ id: "q1", question: "Who petitioned?" })], unresolved: [] } } });
   render(<ModelGenerationPanel api={previewApi} thread={thread} items={[...items, decision]}
     ready reasons={[]} busy={false} workflow={{ recipe: null, pending: false, activeRecipe }}
     onRun={jest.fn(async () => {})} />);

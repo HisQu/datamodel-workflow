@@ -1,7 +1,8 @@
+import { attemptItem, draftItem, extractionReviewItem, fixtureDocument, threadFixture, userMessageItem } from "../../threads/testFixtures";
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiClient } from "../../api/client";
-import { Thread, ThreadItem } from "../../threads/types";
+import { ThreadItem } from "../../threads/types";
 import ExtractionRunPanel from "./ExtractionRunPanel";
 
 const mockT = (key: string) => key;
@@ -13,9 +14,9 @@ jest.mock("../../hooks/useModelCatalog", () => {
     setSelectedModel: jest.fn(), loading: false, error: null, unavailableProviders: [], reload }) };
 });
 
-const thread = { _id: "t1", task: "extraction", branch: "main", status: "needs_input", revision: 4,
-  documents: [{ document_id: "RG-1" }, { document_id: "RG-2" }], current_draft: null } as Thread;
-const message: ThreadItem = { item_id: "intent-1", sequence: 1, type: "user_message", created_at: "", body: { text: "Extract claims" } };
+const thread = threadFixture({ _id: "t1", task: "extraction", branch: "main", status: "needs_input", revision: 4,
+  documents: [{ ...fixtureDocument, document_id: "RG-1" }, { ...fixtureDocument, document_id: "RG-2" }], current_draft: null });
+const message: ThreadItem = userMessageItem({ item_id: "intent-1", sequence: 1, type: "user_message", created_at: "", body: { text: "Extract claims" } });
 const candidate = { ready: true, authority: "draft", release_authorized: false, candidate_sha256: "a".repeat(64),
   snapshot_sha256: "b".repeat(64), prompt_sha256: "c".repeat(64), document_scope: "document", has_shapes: true, cq_count: 2 };
 const api = (get: jest.Mock) => ({ get, post: jest.fn(), put: jest.fn() }) as unknown as ApiClient;
@@ -32,7 +33,7 @@ test("a draft run binds one selected linked record, latest saved intent and cand
 
 test("a new draft requires a saved correction after the last attempt", async () => {
   const onRun = jest.fn(async () => {});
-  const attempt: ThreadItem = { item_id: "attempt-1", sequence: 2, type: "attempt", created_at: "", body: {} };
+  const attempt: ThreadItem = attemptItem({ item_id: "attempt-1", sequence: 2, type: "attempt", created_at: "", body: {} });
   render(<ExtractionRunPanel api={api(jest.fn().mockResolvedValue(candidate))} thread={thread} items={[message, attempt]}
     ready reasons={[]} busy={false} onRun={onRun} />);
   await screen.findByText("threads.saveCorrectionFirst");
@@ -42,17 +43,17 @@ test("a new draft requires a saved correction after the last attempt", async () 
 
 test("changes requested require a message newer than the review receipt", async () => {
   const onRun = jest.fn(async () => {});
-  const draft: ThreadItem = { item_id: "draft-1", sequence: 2, type: "draft", created_at: "", body: {} };
-  const premature: ThreadItem = { item_id: "premature", sequence: 3, type: "user_message", created_at: "", body: { text: "Before review" } };
-  const review: ThreadItem = { item_id: "review-1", sequence: 4, type: "extraction_review", created_at: "",
-    body: { decision: "changes_requested" } };
+  const draft: ThreadItem = draftItem({ item_id: "draft-1", sequence: 2, type: "draft", created_at: "", body: {} });
+  const premature: ThreadItem = userMessageItem({ item_id: "premature", sequence: 3, type: "user_message", created_at: "", body: { text: "Before review" } });
+  const review: ThreadItem = extractionReviewItem({ item_id: "review-1", sequence: 4, type: "extraction_review", created_at: "",
+    body: { decision: "changes_requested" } });
   const view = render(<ExtractionRunPanel api={api(jest.fn().mockResolvedValue(candidate))} thread={thread}
     items={[message, draft, premature, review]} ready reasons={[]} busy={false} onRun={onRun} />);
   await screen.findByText("threads.saveCorrectionFirst");
   expect((screen.getByRole("button", { name: "threads.startExtraction" }) as HTMLButtonElement).disabled).toBe(true);
   view.rerender(<ExtractionRunPanel api={api(jest.fn().mockResolvedValue(candidate))} thread={thread}
-    items={[message, draft, premature, review, { item_id: "correction", sequence: 5, type: "user_message", created_at: "",
-      body: { text: "After review" } }]} ready reasons={[]} busy={false} onRun={onRun} />);
+    items={[message, draft, premature, review, userMessageItem({ item_id: "correction", sequence: 5, type: "user_message", created_at: "",
+      body: { text: "After review" } })]} ready reasons={[]} busy={false} onRun={onRun} />);
   await waitFor(() => expect((screen.getByRole("button", { name: "threads.startExtraction" }) as HTMLButtonElement).disabled).toBe(false));
   fireEvent.click(screen.getByRole("button", { name: "threads.startExtraction" }));
   expect(onRun).toHaveBeenCalledWith({ provider: "test", model: "model", connection_id: "installation" }, "RG-1", "correction", "a".repeat(64));

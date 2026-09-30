@@ -1,3 +1,4 @@
+import { cqDecisionItem, cqQuestion, draftItem, modellingOutput, modellingStage, planProposal, resolvedArtifactSource, resolvedDraftSource, resolvedIntentSource, threadFixture, userMessageItem } from "../../threads/testFixtures";
 import React from "react";
 import "@testing-library/jest-dom";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -5,7 +6,7 @@ import CQDecisionEditor from "./CQDecisionEditor";
 import CQDecisionHistory from "./CQDecisionHistory";
 import { cqSourceKey } from "../../threads/cqDecisions";
 import { ApiClient } from "../../api/client";
-import { CQCatalogueMenu, CQCatalogueQuestion, CQDecisionRequest, Thread, ThreadItem } from "../../threads/types";
+import { CQCatalogueMenu, CQCatalogueQuestion, CQDecisionRequest, ThreadItem } from "../../threads/types";
 
 jest.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }) }));
 let nextId = 0;
@@ -13,12 +14,12 @@ beforeEach(() => Object.defineProperty(global, "crypto", { configurable: true,
   value: { randomUUID: () => `test-${++nextId}` } }));
 
 const question = { id: "q1", question: "Who petitioned?", rationale: "Source names the petitioner.", scope: "document" as const };
-const draft: ThreadItem = { item_id: "draft-1", sequence: 2, type: "draft", created_at: "2026-09-28T10:00:00Z",
-  body: { revision: 1, content: { kind: "datamodel", schema_version: 1, stages: [
-    { stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
-      proposal: { questions: [question], unresolved: [] } },
-  ] } } };
-const thread = { _id: "thread-1", task: "datamodel", status: "needs_review", revision: 4 } as Thread;
+const draft: ThreadItem = draftItem({ item_id: "draft-1", sequence: 2, type: "draft", created_at: "2026-09-28T10:00:00Z",
+  body: { revision: 1, content: modellingOutput({ kind: "datamodel", schema_version: 1, stages: [
+    modellingStage({ stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
+      proposal: { questions: [question], unresolved: [] } }),
+  ] }) } });
+const thread = threadFixture({ _id: "thread-1", task: "datamodel", status: "needs_review", revision: 4 });
 const catalogueSource = { kind: "catalogue" as const, closure_sha256: "a".repeat(64),
   module_id: "abbey", cq_id: "CQ-17" };
 const catalogueQuestion = { id: "cq-local-hash", question: "Who petitioned the abbey?",
@@ -34,7 +35,7 @@ const catalogueMenu: CQCatalogueMenu = { closure_sha256: catalogueSource.closure
   questions: [{ source: catalogueSource, proposal: catalogueQuestion,
     catalogue_question: originalCatalogueQuestion },
     { source: { ...catalogueSource, cq_id: "CQ-18" },
-      proposal: { ...catalogueQuestion, id: "cq-second-hash", question: "Who answered?" },
+      proposal: cqQuestion({ ...catalogueQuestion, id: "cq-second-hash", question: "Who answered?" }),
       catalogue_question: { ...originalCatalogueQuestion, cq_id: "CQ-18", question: "Who answered?" } }],
 }] };
 
@@ -111,15 +112,15 @@ test("merges a saved decision from another owned thread into the current collect
   const foreignThread = { ...thread, _id: "foreign", branch: "main", intent_preview: "Abbey study",
     updated_at: "2026-09-28T10:00:00Z" };
   const foreignQuestion = { ...question, question: "Who answered the petition?" };
-  const foreignItem: ThreadItem = { item_id: "foreign-decision", type: "cq_decision", sequence: 5,
+  const foreignItem: ThreadItem = cqDecisionItem({ item_id: "foreign-decision", type: "cq_decision", sequence: 5,
     created_at: "2026-09-28T11:00:00Z", body: {
       request: { operation_id: "foreign-decision", source_selections: [{ source: { kind: "intent", item_id: "initial" },
         source_question_ids: [] }], action: "author", results: [foreignQuestion], reason: "Record question" },
-      sources: [{ kind: "intent", item_id: "initial", source_sha256: "source",
-        collection: { questions: [], unresolved: [] } }],
+      sources: [resolvedIntentSource({ kind: "intent", item_id: "initial", source_sha256: "source",
+        collection: { questions: [], unresolved: [] } })],
       result: { questions: [foreignQuestion], unresolved: [] }, result_sha256: "foreign-sha",
       links: [], actor_id: "owner",
-    } };
+    } });
   const get = jest.fn(async (path: string) => path.endsWith("/cq-catalogue") ?
     { closure_sha256: "", modules: [] } : path.startsWith("/api/threads?") ?
       [foreignThread] : [foreignItem]);
@@ -176,7 +177,7 @@ test("late catalogue results cannot populate a different open thread", async () 
   const nextMenu: CQCatalogueMenu = { ...catalogueMenu,
     modules: catalogueMenu.modules.map(module => ({ ...module, questions: [
       { source: { ...catalogueSource, cq_id: "CQ-new" },
-        proposal: { ...catalogueQuestion, id: "cq-new", question: "What changed?" },
+        proposal: cqQuestion({ ...catalogueQuestion, id: "cq-new", question: "What changed?" }),
         catalogue_question: { ...originalCatalogueQuestion, cq_id: "CQ-new", question: "What changed?" } },
     ] })) };
   const get = jest.fn((path: string) => path.includes("thread-1") ? old : Promise.resolve(nextMenu));
@@ -231,9 +232,9 @@ test("saves an explicit exact-source keep decision", async () => {
 
 test("keep preserves source bytes and revision-only retry reuses the operation ID", async () => {
   const spaced = { ...question, question: " Who petitioned? ", rationale: " Source names the petitioner. " };
-  const source: ThreadItem = { ...draft, body: { ...draft.body, content: { kind: "datamodel" as const, schema_version: 1,
-    stages: [{ stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
-      proposal: { questions: [spaced], unresolved: [] } }] } } };
+  const source: ThreadItem = { ...draft, body: { ...draft.body, content: modellingOutput({ kind: "datamodel" as const, schema_version: 1,
+    stages: [modellingStage({ stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
+      proposal: { questions: [spaced], unresolved: [] } })] }) } };
   const save = jest.fn(async (_request: CQDecisionRequest) => false);
   const view = render(<CQDecisionEditor thread={thread} items={[source]} busy={false} onSave={save} />);
   fireEvent.click(screen.getByText("threads.cqConsolidation"));
@@ -254,13 +255,13 @@ test("keep preserves source bytes and revision-only retry reuses the operation I
 test("merge sends only selected inputs and a complete proposed result", async () => {
   Object.defineProperty(global, "crypto", { configurable: true,
     value: { randomUUID: () => "collision" } });
-  const source: ThreadItem = { ...draft, body: { ...draft.body, content: { kind: "datamodel" as const, schema_version: 1,
-    stages: [{ stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
+  const source: ThreadItem = { ...draft, body: { ...draft.body, content: modellingOutput({ kind: "datamodel" as const, schema_version: 1,
+    stages: [modellingStage({ stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
       proposal: { questions: [question,
         { id: "q2", question: "Who held the land?", rationale: "Land record", scope: "document" },
         { id: "q3", question: "When?", rationale: "Date source", scope: "document" },
         { id: "cq_collision", question: "Unselected collision", rationale: "Identity", scope: "document" }],
-        unresolved: [] } }] } } };
+        unresolved: [] } })] }) } };
   const save = jest.fn(async (_request: CQDecisionRequest) => true);
   render(<CQDecisionEditor thread={thread} items={[source]} busy={false} onSave={save} />);
   fireEvent.click(screen.getByText("threads.cqConsolidation"));
@@ -282,10 +283,10 @@ test("merge sends only selected inputs and a complete proposed result", async ()
 
 test("authors multiple unassessed questions from the exact saved initial request", async () => {
   const save = jest.fn(async (_request: CQDecisionRequest) => true);
-  const initial: ThreadItem = { item_id: "thread-1:initial", sequence: 1, type: "user_message",
-    created_at: "2026-09-28T09:00:00Z", body: { text: "Trace who sought the abbey land." } };
-  const later: ThreadItem = { item_id: "later", sequence: 3, type: "user_message",
-    created_at: "2026-09-28T12:00:00Z", body: { text: "Correction with a different source." } };
+  const initial: ThreadItem = userMessageItem({ item_id: "thread-1:initial", sequence: 1, type: "user_message",
+    created_at: "2026-09-28T09:00:00Z", body: { text: "Trace who sought the abbey land." } });
+  const later: ThreadItem = userMessageItem({ item_id: "later", sequence: 3, type: "user_message",
+    created_at: "2026-09-28T12:00:00Z", body: { text: "Correction with a different source." } });
   render(<CQDecisionEditor thread={thread} items={[later, initial]} busy={false} onSave={save} />);
   fireEvent.click(screen.getByText("threads.cqConsolidation"));
   fireEvent.change(screen.getByLabelText("threads.cqBaseSource"), { target: { value: "intent:thread-1:initial" } });
@@ -309,14 +310,14 @@ test("authors multiple unassessed questions from the exact saved initial request
 });
 
 test("saved intent history shows its exact source text and result separately", () => {
-  const item: ThreadItem = { item_id: "decision-author", sequence: 2, type: "cq_decision",
+  const item: ThreadItem = cqDecisionItem({ item_id: "decision-author", sequence: 2, type: "cq_decision",
     created_at: "2026-09-28T11:00:00Z", body: {
-      request: { operation_id: "decision-author", source: { kind: "intent", item_id: "thread-1:initial" },
-        action: "author", source_question_ids: [], results: [question], reason: "Record the initial interpretation." },
-      source: { kind: "intent", item_id: "thread-1:initial", intent_text: "Who sought the land?",
-        source_sha256: "source-hash", collection: { questions: [], unresolved: [] } },
+      request: { operation_id: "decision-author", source_selections: [{ source: { kind: "intent", item_id: "thread-1:initial" }, source_question_ids: [] }],
+        action: "author", results: [question], reason: "Record the initial interpretation." },
+      sources: [resolvedIntentSource({ kind: "intent", item_id: "thread-1:initial", intent_text: "Who sought the land?",
+        source_sha256: "source-hash", collection: { questions: [], unresolved: [] } })],
       result: { questions: [question], unresolved: [] }, result_sha256: "result-hash", links: [], actor_id: "historian",
-    } };
+    } });
   render(<ol><CQDecisionHistory item={item} /></ol>);
   fireEvent.click(screen.getByText("threads.cqDecisionHistory"));
   expect(screen.getByText(/Who sought the land/)).toBeTruthy();
@@ -325,16 +326,16 @@ test("saved intent history shows its exact source text and result separately", (
 });
 
 test("history shows exact selected input, resulting question and attribution", () => {
-  const item: ThreadItem = { item_id: "decision-1", sequence: 3, type: "cq_decision",
+  const item: ThreadItem = cqDecisionItem({ item_id: "decision-1", sequence: 3, type: "cq_decision",
     created_at: "2026-09-28T11:00:00Z", body: {
-      request: { operation_id: "decision-1", source: { kind: "draft", item_id: "draft-1", revision: 1,
-        stage_id: "cq-1" }, action: "reword", source_question_ids: ["q1"],
+      request: { operation_id: "decision-1", source_selections: [{ source: { kind: "draft", item_id: "draft-1", revision: 1,
+        stage_id: "cq-1" }, source_question_ids: ["q1"] }], action: "reword",
         results: [{ ...question, question: "Which person petitioned?" }], reason: "Clarify the role." },
-      source: { kind: "draft", item_id: "draft-1", revision: 1, stage_id: "cq-1",
-        source_sha256: "abc", collection: { questions: [question], unresolved: [] } },
+      sources: [resolvedDraftSource({ kind: "draft", item_id: "draft-1", revision: 1, stage_id: "cq-1",
+        source_sha256: "abc", collection: { questions: [question], unresolved: [] } })],
       result: { questions: [{ ...question, question: "Which person petitioned?" }], unresolved: [] },
-      result_sha256: "def", links: [{ source_question_id: "q1", result_question_id: "q1" }], actor_id: "historian",
-    } };
+      result_sha256: "def", links: [{ source_selection_index: 0, source_question_id: "q1", result_question_id: "q1" }], actor_id: "historian",
+    } });
   render(<ol><CQDecisionHistory item={item} /></ol>);
   fireEvent.click(screen.getByText("threads.cqDecisionHistory"));
   expect(screen.getByText(/Who petitioned/)).toBeTruthy();
@@ -347,18 +348,18 @@ test("history shows exact selected input, resulting question and attribution", (
 test("merge selects colliding IDs from a base CQ and a valid plan in an independent artifact draft", async () => {
   const baseQuestion = { ...question, question: "Who petitioned?" };
   const compareQuestion = { ...question, question: "Who answered the petition?" };
-  const base: ThreadItem = { ...draft, item_id: "base-draft", body: { revision: 1,
-    content: { kind: "cqs", schema_version: 1, stages: [{ stage_id: "base-cq", proposal_kind: "cq",
+  const base: ThreadItem = { ...draft, item_id: "base-draft", body: { ...draft.body, revision: 1,
+    content: modellingOutput({ kind: "cqs", schema_version: 1, stages: [modellingStage({ stage_id: "base-cq", proposal_kind: "cq",
       report: { valid: true, issues: [] }, proposal: { questions: [
-        baseQuestion, { ...question, id: "q_retained", question: "What was retained?" }], unresolved: [] } }] } } };
+        baseQuestion, cqQuestion({ ...question, id: "q_retained", question: "What was retained?" })], unresolved: [] } })] }) } };
   const comparison: ThreadItem = { ...draft, item_id: "artifact-draft", sequence: 3,
-    body: { revision: 2, content: { kind: "shacl", schema_version: 1, stages: [
-      { stage_id: "invalid-plan", proposal_kind: "plan", report: { valid: false, issues: [] },
-        proposal: { questions: [compareQuestion], unresolved: [] } },
-      { stage_id: "compare-plan", proposal_kind: "plan", report: { valid: true, issues: [] },
-        proposal: { questions: [compareQuestion,
-          { ...question, id: "q_not_imported", question: "What was excluded?" }], unresolved: [] } },
-    ] } } };
+    body: { ...draft.body, revision: 2, content: modellingOutput({ kind: "shacl", schema_version: 1, stages: [
+      modellingStage({ stage_id: "invalid-plan", proposal_kind: "plan", report: { valid: false, issues: [] },
+        proposal: planProposal({ questions: [compareQuestion], unresolved: [] }) }),
+      modellingStage({ stage_id: "compare-plan", proposal_kind: "plan", report: { valid: true, issues: [] },
+        proposal: planProposal({ questions: [compareQuestion,
+          cqQuestion({ ...question, id: "q_not_imported", question: "What was excluded?" })], unresolved: [] }) }),
+    ] }) } };
   const save = jest.fn(async (_request: CQDecisionRequest) => false);
   const view = render(<CQDecisionEditor thread={thread} items={[base, comparison]} busy={false} onSave={save} />);
   fireEvent.click(screen.getByText("threads.cqConsolidation"));
@@ -405,8 +406,8 @@ test("merge selects colliding IDs from a base CQ and a valid plan in an independ
 test("new saved merge reopens grouped frozen sources, retained base question, and qualified lineage", () => {
   const baseQuestion = { ...question, question: "Who petitioned?" };
   const comparison = { ...question, question: "Who answered?" };
-  const merged = { ...question, id: "cq_merged", question: "Who petitioned and answered?" };
-  const item: ThreadItem = { item_id: "decision-merged", sequence: 4, type: "cq_decision",
+  const merged = cqQuestion({ ...question, id: "cq_merged", question: "Who petitioned and answered?" });
+  const item: ThreadItem = cqDecisionItem({ item_id: "decision-merged", sequence: 4, type: "cq_decision",
     created_at: "2026-09-28T11:00:00Z", body: {
       request: { operation_id: "merge-1", source_selections: [
         { source: { kind: "draft", item_id: "base-draft", revision: 1, stage_id: "base-cq" },
@@ -415,20 +416,20 @@ test("new saved merge reopens grouped frozen sources, retained base question, an
           source_question_ids: ["q1"] },
       ], action: "merge", results: [merged], reason: "The accounts describe one exchange." },
       sources: [
-        { kind: "draft", item_id: "base-draft", revision: 1, stage_id: "base-cq",
+        resolvedDraftSource({ kind: "draft", item_id: "base-draft", revision: 1, stage_id: "base-cq",
           source_sha256: "base-sha", collection: { questions: [baseQuestion,
-            { ...question, id: "q_retained", question: "What remained?" }], unresolved: [] } },
-        { kind: "draft", item_id: "artifact-draft", revision: 2, stage_id: "compare-plan",
+            cqQuestion({ ...question, id: "q_retained", question: "What remained?" })], unresolved: [] } }),
+        resolvedDraftSource({ kind: "draft", item_id: "artifact-draft", revision: 2, stage_id: "compare-plan",
           source_sha256: "compare-sha", collection: { questions: [comparison,
-            { ...question, id: "q_not_imported", question: "What was excluded?" }], unresolved: [] } },
+            cqQuestion({ ...question, id: "q_not_imported", question: "What was excluded?" })], unresolved: [] } }),
       ],
-      result: { questions: [merged, { ...question, id: "q_retained", question: "What remained?" }],
+      result: { questions: [merged, cqQuestion({ ...question, id: "q_retained", question: "What remained?" })],
         unresolved: [] },
       result_sha256: "result-sha", actor_id: "historian", links: [
         { source_selection_index: 0, source_question_id: "q1", result_question_id: "cq_merged" },
         { source_selection_index: 1, source_question_id: "q1", result_question_id: "cq_merged" },
       ],
-    } };
+    } });
   render(<ol><CQDecisionHistory item={item} /></ol>);
   fireEvent.click(screen.getByText("threads.cqDecisionHistory"));
   expect(screen.getAllByText(/Who petitioned/)).toHaveLength(2);
@@ -454,7 +455,7 @@ test("new saved merge reopens grouped frozen sources, retained base question, an
 });
 
 test("catalogue decision history keeps the original pinned question and review evidence collapsed", async () => {
-  const item: ThreadItem = { item_id: "catalogue-decision", sequence: 5, type: "cq_decision",
+  const item: ThreadItem = cqDecisionItem({ item_id: "catalogue-decision", sequence: 5, type: "cq_decision",
     created_at: "2026-09-28T11:00:00Z", body: {
       request: { operation_id: "catalogue-decision", source_selections: [
         { source: catalogueSource, source_question_ids: [catalogueQuestion.id] },
@@ -465,7 +466,7 @@ test("catalogue decision history keeps the original pinned question and review e
       result: { questions: [catalogueQuestion], unresolved: [] }, result_sha256: "result-sha",
       links: [{ source_selection_index: 0, source_question_id: catalogueQuestion.id,
         result_question_id: catalogueQuestion.id }], actor_id: "owner",
-    } };
+    } });
   render(<ol><CQDecisionHistory item={item} /></ol>);
   fireEvent.click(screen.getByText("threads.cqDecisionHistory"));
   expect(screen.getAllByText(/abbey \/ CQ-17/).length).toBeGreaterThan(0);
@@ -486,7 +487,7 @@ test("catalogue decision history keeps the original pinned question and review e
 
 test("cross-thread decision history shows frozen question wording and source-qualified revision evidence", () => {
   const crossSource = { kind: "thread_decision" as const, thread_id: "foreign", item_id: "decision-1" };
-  const item: ThreadItem = { item_id: "local-merge", sequence: 7, type: "cq_decision",
+  const item: ThreadItem = cqDecisionItem({ item_id: "local-merge", sequence: 7, type: "cq_decision",
     created_at: "2026-09-28T11:00:00Z", body: {
       request: { operation_id: "local-merge", source_selections: [
         { source: crossSource, source_question_ids: ["q1"] },
@@ -497,7 +498,7 @@ test("cross-thread decision history shows frozen question wording and source-qua
       result: { questions: [{ ...question, question: "Who answered the petition?" }], unresolved: [] },
       result_sha256: "result-sha", links: [{ source_selection_index: 0, source_question_id: "q1",
         result_question_id: "q1" }], actor_id: "owner",
-    } };
+    } });
   const onOpenThread = jest.fn();
   render(<ol><CQDecisionHistory item={item} onOpenThread={onOpenThread} /></ol>);
   fireEvent.click(screen.getByText("threads.cqDecisionHistory"));
@@ -524,13 +525,13 @@ test("saved artifact history keeps selector identity, provenance and source-thre
     selector: { ...savedSource.selector, item_id: "saved-2" } }));
   expect(cqSourceKey(savedSource)).not.toBe(cqSourceKey({ ...savedSource,
     selector: { ...savedSource.selector, sha256: "other-hash" } }));
-  const item: ThreadItem = { item_id: "saved-artifact-decision", sequence: 8, type: "cq_decision",
+  const item: ThreadItem = cqDecisionItem({ item_id: "saved-artifact-decision", sequence: 8, type: "cq_decision",
     body: { request: { operation_id: "saved-artifact-decision", source_selections: [
       { source: savedSource, source_question_ids: ["q1"] },
     ], action: "keep", results: [question], reason: "Keep the saved question." },
-    sources: [{ ...savedSource, source_sha256: "artifact-sha",
-      collection: { questions: [question], unresolved: [] } }],
-    result: { questions: [question], unresolved: [] }, result_sha256: "result-sha", links: [], actor_id: "owner" } };
+    sources: [resolvedArtifactSource({ ...savedSource, source_sha256: "artifact-sha",
+      collection: { questions: [question], unresolved: [] } })],
+    result: { questions: [question], unresolved: [] }, result_sha256: "result-sha", links: [], actor_id: "owner" } });
   const onOpenThread = jest.fn();
   render(<ol><CQDecisionHistory item={item} onOpenThread={onOpenThread} /></ol>);
   fireEvent.click(screen.getByText("threads.cqDecisionHistory"));
@@ -545,13 +546,13 @@ test("saved artifact history keeps selector identity, provenance and source-thre
 
 test.each([undefined, null])("CQ sources and history omit unknown timestamp %s", created_at => {
   const undated: ThreadItem = { ...draft, created_at };
-  const decision: ThreadItem = { item_id: "decision-unknown", sequence: 3, type: "cq_decision", created_at,
+  const decision: ThreadItem = cqDecisionItem({ item_id: "decision-unknown", sequence: 3, type: "cq_decision", created_at,
     body: { request: { operation_id: "decision-unknown", source_selections: [{
       source: { kind: "intent", item_id: "initial" }, source_question_ids: [],
     }], action: "author", results: [question], reason: "Saved historical question" },
-    sources: [{ kind: "intent", item_id: "initial", source_sha256: "source",
-      collection: { questions: [], unresolved: [] } }],
-    result: { questions: [question], unresolved: [] }, result_sha256: "result", links: [], actor_id: "owner" } };
+    sources: [resolvedIntentSource({ kind: "intent", item_id: "initial", source_sha256: "source",
+      collection: { questions: [], unresolved: [] } })],
+    result: { questions: [question], unresolved: [] }, result_sha256: "result", links: [], actor_id: "owner" } });
   render(<><CQDecisionEditor thread={thread} items={[undated]} busy={false}
     onSave={jest.fn(async () => false)} /><ul><CQDecisionHistory item={decision} /></ul></>);
   expect(screen.getByRole("option", { name: "threads.cqDraftSource cq-1 · threads.revision", hidden: true })).toBeInTheDocument();

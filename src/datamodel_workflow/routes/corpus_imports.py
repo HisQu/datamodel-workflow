@@ -22,6 +22,7 @@ from ..corpus.imports.mongo_source import MongoReadError, MongoReadResult
 from ..corpus.revision_encoding import MAX_LISTING_CURSOR
 from ..corpus.service import CorpusService
 from ..errors import InvalidRequest
+from .import_responses import (AbsenceDecisionResult, CorpusRecordPage, ImportCapabilities, ImportPage, ImportPreview, ImportRecord, ImportRowPage, ScanPage, ScanView)
 from .error_contracts import request_data_errors
 from .request_body import bounded_request
 from .provenance import create_import_provenance_router
@@ -109,26 +110,26 @@ def create_import_router(
         corpus, imports = await services()
         return corpus, ScanService(imports, connections=config.connections, reader=mongo_reader)
 
-    @router.get("/records")
+    @router.get("/records", response_model=CorpusRecordPage, response_model_exclude_unset=True)
     async def records(user: Reader, after: str | None = Query(default=None, max_length=MAX_LISTING_CURSOR),
                       limit: int = Query(default=50, ge=1, le=100),
-                      q: str = Query(default="", max_length=120)) -> dict[str, Any]:
+                      q: str = Query(default="", max_length=120)) -> CorpusRecordPage:
         with import_errors():
             corpus = await service_factory()
             rows, cursor = await corpus.repository.list_current(
                 corpus.scope, after=after, limit=limit, query_prefix=q,
             )
-            return {"items": [{"document_id": row.document.document_id,
+            return CorpusRecordPage.model_validate({"items": [{"document_id": row.document.document_id,
                                "current": row.document.model_dump(),
                                "preview": "\n".join(row.sections)[:180]} for row in rows],
-                    "next_after": cursor}
+                    "next_after": cursor})
 
-    @router.get("/import-capabilities")
-    async def capabilities(user: Reader) -> dict[str, Any]:
-        return import_capabilities(config, can_edit(user))
+    @router.get("/import-capabilities", response_model=ImportCapabilities, response_model_exclude_unset=True)
+    async def capabilities(user: Reader) -> ImportCapabilities:
+        return ImportCapabilities.model_validate(import_capabilities(config, can_edit(user)))
 
-    @router.post("/imports/upload", status_code=201)
-    async def upload(request: Request, user: Importer) -> dict[str, Any]:
+    @router.post("/imports/upload", status_code=201, response_model=ImportPreview, response_model_exclude_unset=True)
+    async def upload(request: Request, user: Importer) -> ImportPreview:
         bounded = bounded_request(
             request, max_bytes=config.limits.max_bytes + 64 * 1024,
             detail="Upload exceeds the installed byte limit",
@@ -164,13 +165,13 @@ def create_import_router(
                 source={"kind": "upload", "connection_id": f"upload:{user['_id']}", "locator": filename},
                 raw=raw, recipe=recipe, parsed=parsed, rights=rights,
             )
-            return await imports.assemble_generation(
+            return ImportPreview.model_validate(await imports.assemble_generation(
                 corpus.scope, str(user["_id"]), operation_id=f"{operation}-generation",
                 page_import_ids=(page["import_id"],),
-            )
+            ))
 
-    @router.post("/imports/mongo", status_code=201)
-    async def mongo(body: MongoImportRequest, user: Importer) -> dict[str, Any]:
+    @router.post("/imports/mongo", status_code=201, response_model=ImportPreview, response_model_exclude_unset=True)
+    async def mongo(body: MongoImportRequest, user: Importer) -> ImportPreview:
         with import_errors():
             connection = next((item for item in config.connections if item.source_id == body.connection_id), None)
             if connection is None:
@@ -182,108 +183,108 @@ def create_import_router(
             )
             if page is None:
                 raise InvalidRequest("No source records in this page", code="corpus.import.page_empty")
-            return page
+            return ImportPreview.model_validate(page)
 
-    @router.post("/imports/generations", status_code=201)
-    async def seal_generation(body: GenerationSeal, user: Importer) -> dict[str, Any]:
+    @router.post("/imports/generations", status_code=201, response_model=ImportPreview, response_model_exclude_unset=True)
+    async def seal_generation(body: GenerationSeal, user: Importer) -> ImportPreview:
         with import_errors():
             corpus, imports = await services()
-            return await imports.assemble_generation(
+            return ImportPreview.model_validate(await imports.assemble_generation(
                 corpus.scope, str(user["_id"]), operation_id=body.operation_id,
                 page_import_ids=tuple(body.page_import_ids),
-            )
+            ))
 
-    @router.post("/imports/scans", status_code=202)
-    async def start_scan(body: ScanStart, user: Importer) -> dict[str, Any]:
+    @router.post("/imports/scans", status_code=202, response_model=ScanView, response_model_exclude_unset=True)
+    async def start_scan(body: ScanStart, user: Importer) -> ScanView:
         with import_errors():
             corpus, scans = await scan_services()
-            return await scans.start(corpus.scope, str(user["_id"]), body.operation_id,
-                                     body.connection_id)
+            return ScanView.model_validate(await scans.start(corpus.scope, str(user["_id"]), body.operation_id,
+                                     body.connection_id))
 
-    @router.get("/imports/scans")
+    @router.get("/imports/scans", response_model=ScanPage, response_model_exclude_unset=True)
     async def list_scans(
         user: Importer, after: str | None = Query(default=None, min_length=1, max_length=200),
         limit: int = Query(default=50, ge=1, le=50),
-    ) -> dict[str, Any]:
+    ) -> ScanPage:
         with import_errors():
             corpus, scans = await scan_services()
-            return await scans.list_for(corpus.scope, str(user["_id"]), after=after, limit=limit)
+            return ScanPage.model_validate(await scans.list_for(corpus.scope, str(user["_id"]), after=after, limit=limit))
 
-    @router.get("/imports/scans/{scan_id}")
-    async def scan_status(scan_id: str, user: Importer) -> dict[str, Any]:
+    @router.get("/imports/scans/{scan_id}", response_model=ScanView, response_model_exclude_unset=True)
+    async def scan_status(scan_id: str, user: Importer) -> ScanView:
         with import_errors():
             corpus, scans = await scan_services()
-            return await scans.status(corpus.scope, str(user["_id"]), scan_id)
+            return ScanView.model_validate(await scans.status(corpus.scope, str(user["_id"]), scan_id))
 
-    @router.post("/imports/scans/{scan_id}/resume", status_code=202)
-    async def resume_scan(scan_id: str, user: Importer) -> dict[str, Any]:
+    @router.post("/imports/scans/{scan_id}/resume", status_code=202, response_model=ScanView, response_model_exclude_unset=True)
+    async def resume_scan(scan_id: str, user: Importer) -> ScanView:
         with import_errors():
             corpus, scans = await scan_services()
-            return await scans.resume(corpus.scope, str(user["_id"]), scan_id)
+            return ScanView.model_validate(await scans.resume(corpus.scope, str(user["_id"]), scan_id))
 
-    @router.post("/imports/scans/{scan_id}/stop")
-    async def stop_scan(scan_id: str, user: Importer) -> dict[str, Any]:
+    @router.post("/imports/scans/{scan_id}/stop", response_model=ScanView, response_model_exclude_unset=True)
+    async def stop_scan(scan_id: str, user: Importer) -> ScanView:
         with import_errors():
             corpus, scans = await scan_services()
-            return await scans.stop(corpus.scope, str(user["_id"]), scan_id)
+            return ScanView.model_validate(await scans.stop(corpus.scope, str(user["_id"]), scan_id))
 
-    @router.post("/imports/scans/{scan_id}/seal", status_code=201)
-    async def seal_scan(scan_id: str, user: Importer) -> dict[str, Any]:
+    @router.post("/imports/scans/{scan_id}/seal", status_code=201, response_model=ImportPreview, response_model_exclude_unset=True)
+    async def seal_scan(scan_id: str, user: Importer) -> ImportPreview:
         with import_errors():
             corpus, scans = await scan_services()
-            return await scans.seal(corpus.scope, str(user["_id"]), scan_id)
+            return ImportPreview.model_validate(await scans.seal(corpus.scope, str(user["_id"]), scan_id))
 
-    @router.get("/imports")
-    async def recent(user: Importer) -> dict[str, Any]:
+    @router.get("/imports", response_model=ImportPage, response_model_exclude_unset=True)
+    async def recent(user: Importer) -> ImportPage:
         with import_errors():
             corpus, imports = await services()
-            return {"items": await imports.list_for(corpus.scope, str(user["_id"]))}
+            return ImportPage.model_validate({"items": await imports.list_for(corpus.scope, str(user["_id"]))})
 
-    @router.get("/imports/{import_id}")
-    async def review(import_id: str, user: Importer) -> dict[str, Any]:
+    @router.get("/imports/{import_id}", response_model=ImportPreview, response_model_exclude_unset=True)
+    async def review(import_id: str, user: Importer) -> ImportPreview:
         with import_errors():
             corpus, imports = await services()
-            return await imports.preview(corpus.scope, str(user["_id"]), import_id)
+            return ImportPreview.model_validate(await imports.preview(corpus.scope, str(user["_id"]), import_id))
 
-    @router.get("/imports/{import_id}/rows")
+    @router.get("/imports/{import_id}/rows", response_model=ImportRowPage, response_model_exclude_unset=True)
     async def review_rows(
         import_id: str, user: Importer,
         expected_preview_sha256: str = Query(pattern=r"^[0-9a-f]{64}$"),
         after_id: str | None = Query(default=None, min_length=1, max_length=200),
         limit: int = Query(default=100, ge=1, le=100),
-    ) -> dict[str, Any]:
+    ) -> ImportRowPage:
         with import_errors():
             corpus, imports = await services()
-            return await imports.rows(
+            return ImportRowPage.model_validate(await imports.rows(
                 corpus.scope, str(user["_id"]), import_id,
                 expected_preview_sha256=expected_preview_sha256,
                 after_id=after_id, limit=limit,
-            )
+            ))
 
-    @router.get("/imports/{import_id}/record")
+    @router.get("/imports/{import_id}/record", response_model=ImportRecord, response_model_exclude_unset=True)
     async def record(import_id: str, user: Importer,
-                     document_id: str = Query(min_length=1, max_length=200)) -> dict[str, Any]:
+                     document_id: str = Query(min_length=1, max_length=200)) -> ImportRecord:
         with import_errors():
             corpus, imports = await services()
-            return await imports.record(corpus.scope, str(user["_id"]), import_id, document_id)
+            return ImportRecord.model_validate(await imports.record(corpus.scope, str(user["_id"]), import_id, document_id))
 
-    @router.post("/imports/{import_id}/absence-decisions")
+    @router.post("/imports/{import_id}/absence-decisions", response_model=AbsenceDecisionResult, response_model_exclude_unset=True)
     async def decide_absence(import_id: str, body: AbsenceDecision,
-                             user: Importer) -> dict[str, Any]:
+                             user: Importer) -> AbsenceDecisionResult:
         with import_errors():
             corpus, imports = await services()
-            return await imports.decide_absence(
+            return AbsenceDecisionResult.model_validate(await imports.decide_absence(
                 corpus.scope, str(user["_id"]), import_id,
                 operation_id=body.operation_id, document_id=body.document_id,
                 action=body.action, reason=body.reason,
                 expected_preview_sha256=body.expected_preview_sha256,
-            )
+            ))
 
-    @router.post("/imports/{import_id}/activate")
-    async def activate(import_id: str, body: ImportActivation, user: Importer) -> dict[str, Any]:
+    @router.post("/imports/{import_id}/activate", response_model=ImportPreview, response_model_exclude_unset=True)
+    async def activate(import_id: str, body: ImportActivation, user: Importer) -> ImportPreview:
         with import_errors():
             corpus, imports = await services()
-            return await imports.activate(corpus.scope, str(user["_id"]), import_id, body.expected_preview_sha256)
+            return ImportPreview.model_validate(await imports.activate(corpus.scope, str(user["_id"]), import_id, body.expected_preview_sha256))
 
     router.include_router(create_import_provenance_router(services=services, importer=importer))
     return router

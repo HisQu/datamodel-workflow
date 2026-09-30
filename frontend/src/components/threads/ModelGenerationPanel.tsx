@@ -79,13 +79,14 @@ export default function ModelGenerationPanel({ api, ownerId = null, thread, item
         disabled={busy} onChange={event => setCQDecisionId(event.target.value)}>
         <option value="">{t("threads.cqRunNoSelection")}</option>
         {decisions.map(item => {
-          const decision = item.body as unknown as CQDecisionBody;
+          if (item.type !== "cq_decision") return null;
+          const decision: CQDecisionBody = item.body;
           const recordedDate = item.created_at ? new Date(item.created_at) : null;
           const date = recordedDate && !Number.isNaN(recordedDate.getTime()) ?
             recordedDate.toLocaleDateString() : null;
-          return <option key={item.item_id} value={item.item_id} disabled={!decision.result.questions.length}>
+          return <option key={item.item_id} value={item.item_id} disabled={!(decision.result.questions ?? []).length}>
             {t(date ? "threads.cqRunOption" : "threads.cqRunOptionUndated", {
-              count: decision.result.questions.length, date, reason: decision.request.reason })}
+              count: (decision.result.questions ?? []).length, date, reason: decision.request.reason })}
           </option>;
         })}
       </select>

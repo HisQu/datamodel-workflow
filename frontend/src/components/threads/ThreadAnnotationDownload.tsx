@@ -14,13 +14,14 @@ interface Props {
 export function threadAnnotationDownloadPayload(
   thread: Thread, draftItem: ThreadItem, attemptItem: ThreadItem | undefined,
 ) {
+  if (draftItem.type !== "draft") return null;
   const content = draftItem.body.content;
   const revision = draftItem.body.revision;
-  const prepared = attemptItem?.body.prepared;
+  const prepared = attemptItem?.type === "attempt" ? attemptItem.body.prepared : undefined;
   if (thread.task !== "annotation" || draftItem.type !== "draft" ||
       !thread.current_draft || thread.current_draft.item_id !== draftItem.item_id ||
       thread.current_draft.revision !== revision || typeof revision !== "number" ||
-      !content || content.kind !== undefined || !content.draft ||
+      !content || "kind" in content || !content.draft ||
       attemptItem?.type !== "attempt" || draftItem.body.attempt_id !== attemptItem.item_id ||
       !prepared?.document || !prepared.header || !Array.isArray(prepared.subentries) ||
       !prepared.snapshot || content.draft.subentries.length !== prepared.subentries.length) return null;

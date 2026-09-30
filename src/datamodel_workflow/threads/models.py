@@ -122,16 +122,21 @@ class HumanAnnotationEdit(HumanDraftEdit):
     """Annotation edit ancestry; entity changes remain in the versioned draft."""
 
 
-class Draft(FrozenModel):
+class DraftMetadata(FrozenModel):
     attempt_id: ReferenceId
     revision: int = Field(strict=True, ge=1)
-    content: dict[str, Any]
     annotation_links: tuple[ReferenceId, ...] = ()
     ontology_links: tuple[ReferenceId, ...] = ()
     human_model_edit: HumanModelEdit | None = None
     human_annotation_edit: HumanAnnotationEdit | None = Field(
         default=None, exclude_if=lambda value: value is None,
     )
+
+
+class Draft(DraftMetadata):
+    """Write command; the repository validates its complete output before persistence."""
+
+    content: dict[str, Any]
 
 
 class AcceptedScope(FrozenModel):

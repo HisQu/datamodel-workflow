@@ -198,7 +198,7 @@ export default function ThreadBatchPanel({ api, ownerId = null, branch, ready, d
         hash: candidate.candidate_sha256.slice(0, 12),
       })}</p>}
       {extractionSource && (!savedExtractionReady || candidateError || (candidate && !exactCandidate)) &&
-        <p role="alert" className="threads-notice">{candidateError || candidate?.reason || t("threads.draftBatchUnavailable")}</p>}
+        <p role="alert" className="threads-notice">{candidateError || t("threads.draftBatchUnavailable")}</p>}
       {!extractionSource && task === "annotation" && !ready &&
         <p className="threads-notice">{t("threads.generationUnavailable")}</p>}
       {!extractionSource && task === "datamodel" && <>

@@ -9,14 +9,68 @@ from __future__ import annotations
 import hashlib
 from typing import Any
 
+from bson import BSON
 from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
 from .models import PinnedSource, SnapshotManifest, git_blob_sha
+from ..errors import InvalidRequest
+
+MONGO_DOCUMENT_BUDGET = 15 * 1024 * 1024
 
 
 class SnapshotIntegrityError(ValueError):
     """Stored content or identity disagrees with its address."""
+
+
+def frozen_blob_document(content: bytes) -> dict[str, Any]:
+    """One address and write policy for generated immutable bytes, in the source store."""
+    sha256 = hashlib.sha256(content).hexdigest()
+    document = {"_id": f"frozen:{sha256}", "sha256": sha256, "content": content}
+    if len(BSON.encode(document)) > MONGO_DOCUMENT_BUDGET:
+        raise InvalidRequest("Immutable bytes exceed the MongoDB document storage budget",
+                             code="snapshot.storage.document_limit")
+    return document
+
+
+def frozen_blob_content(document: dict[str, Any] | None, sha256: str) -> bytes | None:
+    """Check bytes even when an existing Git or linked-data row supplies them."""
+    if document is None:
+        return None
+    content = document.get("content")
+    if (not isinstance(content, bytes) or document.get("sha256") != sha256
+            or hashlib.sha256(content).hexdigest() != sha256):
+        raise SnapshotIntegrityError("Stored frozen blob hash mismatch")
+    return content
+
+
+class AsyncSnapshotBlobs:
+    """Motor I/O adapter for the same immutable byte owner used by snapshots."""
+
+    def __init__(self, database: Any) -> None:
+        self.database = database
+
+    async def ensure_indexes(self) -> None:
+        await self.database["dmw_snapshot_blobs"].create_index("sha256")
+
+    async def get_blob(self, sha256: str) -> bytes | None:
+        document = await self.database["dmw_snapshot_blobs"].find_one({"sha256": sha256})
+        return frozen_blob_content(document, sha256)
+
+    async def put_blob(self, content: bytes) -> str:
+        document = frozen_blob_document(content)
+        sha256: str = document["sha256"]
+        prior = await self.get_blob(sha256)
+        if prior is not None:
+            if prior != content:
+                raise SnapshotIntegrityError("Conflicting immutable frozen bytes")
+            return sha256
+        try:
+            await self.database["dmw_snapshot_blobs"].insert_one(document)
+        except DuplicateKeyError:
+            if await self.get_blob(sha256) != content:
+                raise SnapshotIntegrityError("Conflicting immutable frozen bytes") from None
+        return sha256
 
 
 def _blob_key(repository: str, commit_sha: str, path: str) -> str:
@@ -34,6 +88,24 @@ class MongoSnapshotCache:
         self.refs = refs
         self.blobs = blobs
         self.manifests = manifests
+
+    def get_blob(self, sha256: str) -> bytes | None:
+        return frozen_blob_content(self.blobs.find_one({"sha256": sha256}), sha256)
+
+    def put_blob(self, content: bytes) -> str:
+        document = frozen_blob_document(content)
+        sha256: str = document["sha256"]
+        prior = self.get_blob(sha256)
+        if prior is not None:
+            if prior != content:
+                raise SnapshotIntegrityError("Conflicting immutable frozen bytes")
+            return sha256
+        try:
+            self.blobs.insert_one(document)
+        except DuplicateKeyError:
+            if self.get_blob(sha256) != content:
+                raise SnapshotIntegrityError("Conflicting immutable frozen bytes") from None
+        return sha256
 
     def get_ref(self, repository: str, ref_type: str, ref_name: str) -> dict[str, Any] | None:
         document: dict[str, Any] | None = self.refs.find_one(

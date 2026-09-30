@@ -27,7 +27,7 @@ from ..threads.service import ThreadService
 from ..validation.review import CQReviewQuestion, ReviewedCQ, cq_review_questions
 from .extraction_releases import PublishedPrepare
 from .thread_contracts import RevisionRequest, public_thread, thread_errors
-from .thread_responses import DraftExtractionThreadView, PublicReference
+from .thread_responses import DraftExtractionThreadView, PublicReference, ExtractionPilotPage, ExtractionPilotView
 
 
 class CandidateFactory(Protocol):
@@ -137,10 +137,10 @@ def create_extraction_router(
             raise HTTPException(503, "Saved modelling draft extraction is not configured")
         return await saved_candidate_factory(service, owner, draft, branch)
 
-    @router.post("/{thread_id}/pilots", status_code=201)
+    @router.post("/{thread_id}/pilots", status_code=201, response_model=ExtractionPilotView, response_model_exclude_unset=True)
     async def register_pilot(
         thread_id: str, body: RegisterPilot, owner: ThreadScope = Depends(scope),
-    ) -> dict[str, object]:
+    ) -> ExtractionPilotView:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
@@ -154,42 +154,42 @@ def create_extraction_router(
                 model_draft=draft,
             )
             if existing is not None:
-                return existing
+                return ExtractionPilotView.from_wire(existing)
             selected = await selected_candidate(service, owner, draft, thread.branch, body.publication_operation_id)
             if selected.candidate_sha256 != body.candidate_sha256:
                 raise ThreadConflict("extraction candidate changed; refresh its summary", thread)
-            return await pilots.register(
+            return ExtractionPilotView.from_wire(await pilots.register(
                 thread_id, owner, pilot_id=body.pilot_id,
                 expected_revision=body.expected_revision,
                 candidate_sha256=selected.candidate_sha256,
                 model_draft=draft,
-            )
+            ))
 
-    @router.get("/{thread_id}/pilots")
+    @router.get("/{thread_id}/pilots", response_model=ExtractionPilotPage, response_model_exclude_unset=True)
     async def list_pilots(
         thread_id: str, after: str | None = Query(default=None, max_length=120),
         limit: int = Query(default=20, ge=1, le=200),
         owner: ThreadScope = Depends(scope),
-    ) -> dict[str, object]:
+    ) -> ExtractionPilotPage:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
             await check_branch(thread.branch)
-            return await ExtractionPilots(service.repository.threads.database).list(
+            return ExtractionPilotPage.from_wire(await ExtractionPilots(service.repository.threads.database).list(
                 thread_id, owner, after=after, limit=limit,
-            )
+            ))
 
-    @router.get("/{thread_id}/pilots/{pilot_id}")
+    @router.get("/{thread_id}/pilots/{pilot_id}", response_model=ExtractionPilotView, response_model_exclude_unset=True)
     async def pilot(
         thread_id: str, pilot_id: str, owner: ThreadScope = Depends(scope),
-    ) -> dict[str, object]:
+    ) -> ExtractionPilotView:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
             await check_branch(thread.branch)
-            return await ExtractionPilots(service.repository.threads.database).get(
+            return ExtractionPilotView.from_wire(await ExtractionPilots(service.repository.threads.database).get(
                 thread_id, pilot_id, owner,
-            )
+            ))
 
     @router.get("/extraction-candidate", response_model=ExtractionCandidateView)
     async def candidate(
@@ -197,7 +197,7 @@ def create_extraction_router(
         draft_item_id: str | None = Query(default=None),
         draft_revision: int | None = Query(default=None, ge=1),
         owner: ThreadScope = Depends(scope),
-    ) -> dict[str, object]:
+    ) -> ExtractionCandidateView:
         with thread_errors():
             parts = (model_thread_id, draft_item_id, draft_revision)
             selected: ExtractionContract
@@ -214,7 +214,7 @@ def create_extraction_router(
                 model_thread = await service.repository.get(draft.model_thread_id, owner)
                 await check_branch(model_thread.branch)
                 selected = await selected_candidate(service, owner, draft, model_thread.branch)
-            return {
+            return ExtractionCandidateView.from_wire({
                 "ready": True,
                 "authority": "draft",
                 "release_authorized": False,
@@ -226,13 +226,13 @@ def create_extraction_router(
                 "cq_count": len(selected.contract.cqs),
                 "cqs": cq_review_questions(selected.contract.cqs),
                 "model_draft": selected.model_draft.model_dump(mode="json") if selected.model_draft else None,
-            }
+            })
 
     @router.post("/{thread_id}/extract", status_code=202, response_model=DraftExtractionThreadView, response_model_exclude_unset=True)
     async def extract(
         thread_id: str, body: RunExtraction,
         owner: ThreadScope = Depends(scope),
-    ) -> dict[str, object]:
+    ) -> DraftExtractionThreadView:
         with thread_errors():
             service = await service_factory()
             thread, intent = await extraction_intent(
@@ -278,14 +278,14 @@ def create_extraction_router(
                 expected_revision=body.expected_revision,
                 intent_item_id=body.intent_item_id,
             )
-            return {"thread": public_thread(queued), "authority": "released" if prepared.release else "draft",
-                    "release_authorized": prepared.release is not None}
+            return DraftExtractionThreadView.from_wire({"thread": public_thread(queued), "authority": "released" if prepared.release else "draft",
+                    "release_authorized": prepared.release is not None})
 
     @router.post("/{thread_id}/extraction-review", response_model=DraftExtractionThreadView, response_model_exclude_unset=True)
     async def review(
         thread_id: str, body: ReviewExtraction,
         owner: ThreadScope = Depends(scope),
-    ) -> dict[str, object]:
+    ) -> DraftExtractionThreadView:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
@@ -294,7 +294,7 @@ def create_extraction_router(
                 service, thread_id, owner, **body.model_dump(exclude={"current_sample_cqs"}),
                 current_sample_cqs=body.current_sample_cqs,
             )
-            return {"thread": public_thread(reviewed), "authority": "draft",
-                    "release_authorized": False}
+            return DraftExtractionThreadView.from_wire({"thread": public_thread(reviewed), "authority": "draft",
+                    "release_authorized": False})
 
     return router

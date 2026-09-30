@@ -110,8 +110,9 @@ async def test_non_rg_revision_flows_through_modelling_review_and_explicit_refre
             "intent_item_id": "reports-model:initial",
         })
         assert queued.status_code == 202, queued.text
-        stored = await disposable_mongo.threads.find_one({"_id": "reports-model"})
-        frozen = PreparedModellingRun.model_validate_json(json.dumps(stored["work"]["prepared"]))
+        thread = await service.repository.get("reports-model", ThreadScope(project_id="reports", owner_id="reader"))
+        frozen = await service.repository.prepared_for(thread)
+        assert isinstance(frozen, PreparedModellingRun)
         assert frozen.inputs.sources[0].document == first.document
         assert frozen.inputs.project_id == "reports"
         assert frozen.prompt_source.commit_sha == COMMIT
@@ -148,8 +149,8 @@ async def test_non_rg_revision_flows_through_modelling_review_and_explicit_refre
             "rationale": "The request asks for people.",
         }]}
 
-        async def execute(payload, _owner_id):
-            prepared = PreparedModellingRun.model_validate_json(json.dumps(payload))
+        async def execute(prepared, _context):
+            assert isinstance(prepared, PreparedModellingRun)
             replies = [CompletionResponse(message=Message(role="assistant", content=json.dumps(item)))
                        for item in (plan, *([model] * 5))]
             async with CompletionService(MockAdapter(replies)) as completion:
@@ -194,9 +195,9 @@ async def test_non_rg_revision_flows_through_modelling_review_and_explicit_refre
             "prior_draft_item_id": draft["item_id"],
         })
         assert next_attempt.status_code == 202, next_attempt.text
-        next_stored = await disposable_mongo.threads.find_one({"_id": "reports-model"})
-        next_frozen = PreparedModellingRun.model_validate_json(
-            json.dumps(next_stored["work"]["prepared"]))
+        next_thread = await service.repository.get("reports-model", thread)
+        next_frozen = await service.repository.prepared_for(next_thread)
+        assert isinstance(next_frozen, PreparedModellingRun)
         assert next_frozen.inputs.sources[0].document == corrected.document
         assert next_frozen.inputs.sources[0].text == "Alicia petitioned."
         items = (await client.get("/api/threads/reports-model/items")).json()

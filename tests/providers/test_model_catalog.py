@@ -179,7 +179,8 @@ def test_personal_catalogue_requires_authorized_account(monkeypatch, query):
 
     async def catalog(**kwargs):
         called.append(kwargs)
-        return {"models": []}
+        return {"use_case": kwargs["use_case"], "default_model": None, "default_provider": None,
+                "models": [], "provider_status": {}, "connection_status": {}}
 
     monkeypatch.setattr("datamodel_workflow.routes.model_catalog.build_model_catalog", catalog)
     with TestClient(app) as client:
@@ -286,7 +287,8 @@ def test_installation_discovery_requires_authorized_account_when_enabled(monkeyp
     called = []
     async def catalog(**kwargs):
         called.append(kwargs)
-        return {"models": []}
+        return {"use_case": kwargs["use_case"], "default_model": None, "default_provider": None,
+                "models": [], "provider_status": {}, "connection_status": {}}
     monkeypatch.setattr("datamodel_workflow.routes.model_catalog.build_model_catalog", catalog)
     with TestClient(app) as client:
         assert client.get("/api/models/catalog").status_code == 403

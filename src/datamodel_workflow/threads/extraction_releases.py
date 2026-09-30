@@ -168,7 +168,7 @@ class ExtractionReleases:
                 raise IntegrityViolation("Pilot result differs from its registered source and candidate")
             members.append(PilotMemberEvidence(
                 source=loaded.prepared.source.document, thread_id=loaded.thread.thread_id,
-                attempt_id=loaded.draft.body["attempt_id"], draft_item_id=loaded.draft.item_id,
+                attempt_id=loaded.draft.body.attempt_id, draft_item_id=loaded.draft.item_id,
                 draft_revision=member["draft_revision"], review_item_id=loaded.review.item_id,
                 run_input_sha256=loaded.prepared.input_sha256,
                 output_sha256=json_sha256(loaded.output.model_dump(mode="json")),

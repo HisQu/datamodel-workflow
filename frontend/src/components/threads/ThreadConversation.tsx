@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AssessedArtifact, isArtifactDraft, isReportDraft, isReviewArtifactKind, selectedArtifactStage, selectedReportStage,
-  selectedModelStage, sourceDocumentsForDraft, StageCheckpoint, Thread, ThreadItem, VerificationArtifact } from "../../threads/types";
+import { isModellingDraft, isAttemptItem, isArtifactDraft, isReportDraft, isReviewArtifactKind, selectedArtifactStage, selectedReportStage,
+  selectedModelStage, sourceDocumentsForDraft, StageCheckpoint, Thread, ThreadItem } from "../../threads/types";
 import { getThreadWorkspace, threadWorkspaceGeneration, updateThreadWorkspace } from "../../threads/workspaceMemory";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS } from "../ui/formStyles";
@@ -48,7 +48,7 @@ export default function ThreadConversation({ api, thread, items, ownerId, busy, 
   const nearBottom = useRef(getThreadWorkspace(ownerId, thread.branch, thread._id).nearBottom);
   const ordered = useMemo(() => [...items].sort((left, right) => left.sequence - right.sequence), [items]);
   const checkpointDocuments = useMemo(() => checkpointSourceDocumentsByRun(ordered), [ordered]);
-  const attemptsById = useMemo(() => new Map<string, ThreadItem>(items.filter(item => item.type === "attempt")
+  const attemptsById = useMemo(() => new Map(items.filter(isAttemptItem)
     .map(item => [item.item_id, item] as const)), [items]);
   const lastSequence = ordered.length ? ordered[ordered.length - 1].sequence : 0;
   const canPost = thread.status === "needs_input" || thread.status === "needs_review" || thread.status === "failed";
@@ -106,7 +106,7 @@ export default function ThreadConversation({ api, thread, items, ownerId, busy, 
               <SelectedSavedArtifactEvidence artifacts={item.body.prepared.inputs.selected_artifacts} />}
         </details></li>;
         if (item.type === "stage_checkpoint") {
-          const checkpoint = item.body as unknown as StageCheckpoint;
+          const checkpoint: StageCheckpoint = item.body;
           return <li className="threads-artifact" key={item.item_id}><details>
             <summary>{t("threads.stageReviewCheckpoint", { id: checkpoint.stage?.stage_id ?? "?" })}
               {checkpoint.stage?.source_id ? ` · ${checkpoint.stage.source_id}` : ""}
@@ -116,14 +116,15 @@ export default function ThreadConversation({ api, thread, items, ownerId, busy, 
           </details></li>;
         }
         if (item.type === "draft") {
-          const modelling = item.body.content?.kind === "datamodel" ? item.body.content : null;
-          const cqs = item.body.content?.kind === "cqs" ? item.body.content : null;
+          const content = item.body.content;
+          const modelling = isModellingDraft(content) && content.kind === "datamodel" ? content : null;
+          const cqs = isModellingDraft(content) && content.kind === "cqs" ? content : null;
           const artifact = isArtifactDraft(item.body.content) ? item.body.content : null;
           const assessed = isReportDraft(item.body.content) ? item.body.content : null;
-          const extraction = item.body.content?.kind === "extraction" ? item.body.content : null;
+          const extraction = "kind" in content && content.kind === "extraction" ? content : null;
           const reportProposal = assessed ? selectedReportStage(assessed)?.proposal : undefined;
-          const verification = assessed?.kind === "verification" ? reportProposal as unknown as VerificationArtifact | undefined : undefined;
-          const assessment = assessed?.kind === "assessment" ? reportProposal as unknown as AssessedArtifact | undefined : undefined;
+          const verification = assessed?.kind === "verification" && reportProposal && "contract_report" in reportProposal ? reportProposal : undefined;
+          const assessment = assessed?.kind === "assessment" && reportProposal && "assessment" in reportProposal ? reportProposal : undefined;
           const sourceDocuments = modelling || cqs || artifact || extraction ? sourceDocumentsForDraft(item, attemptsById) : {};
           const searchStages = (modelling ?? cqs ?? artifact ?? assessed)?.stages ?? [];
           const report = item.body.content?.report;
@@ -164,7 +165,7 @@ export default function ThreadConversation({ api, thread, items, ownerId, busy, 
                 <ReportDraftReview content={assessed} revision={revision ?? undefined} />}
             </details> : artifact ? <details><summary>{heading}</summary>
               {item.item_id === thread.current_draft?.item_id ?
-                <p>{selectedArtifactStage(artifact)?.proposal?.summary || t("threads.draftSaved")}</p> :
+                <p>{(() => { const proposal = selectedArtifactStage(artifact)?.proposal; return proposal && "summary" in proposal ? proposal.summary : undefined; })() || t("threads.draftSaved")}</p> :
                 <ArtifactDraftReview content={artifact} revision={revision ?? undefined}
                   sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} />}
             </details> : modelling ? <details><summary>{heading}</summary>
@@ -196,8 +197,7 @@ export default function ThreadConversation({ api, thread, items, ownerId, busy, 
               transcript={stage.transcript} onOpenDocument={onOpenDocument} />)}
           </li>;
         }
-        const stageReview = item.type === "stage_review" ? item.body.request as
-          { stage_id?: string; decision?: "continue" | "changes_requested"; reason?: string | null } | undefined : undefined;
+        const stageReview = item.type === "stage_review" ? item.body.request : undefined;
         const heading = <>{item.type === "stage_review" ?
           `${t("threads.stageReviewHistory")} · ${t(`threads.stageReviewDecision.${stageReview?.decision ?? ""}`)}` :
           t(`threads.item.${item.type}`, { defaultValue: item.type })}{timestamp}</>;

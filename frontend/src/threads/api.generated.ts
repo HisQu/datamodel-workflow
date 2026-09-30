@@ -968,6 +968,26 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ABoxProposal */
+        ABoxProposal: {
+            /** Abox */
+            abox: string;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence?: components["schemas"]["AssertionEvidence"][];
+            /** Summary */
+            summary: string;
+        };
+        /** AcceptanceReceipt */
+        AcceptanceReceipt: {
+            /** Accepted Revision */
+            accepted_revision: number;
+            /** Operation Id */
+            operation_id: string;
+            scope: components["schemas"]["AcceptedScope"];
+        };
         /** AcceptDraft */
         AcceptDraft: {
             /** Draft Item Id */
@@ -978,6 +998,24 @@ export interface components {
             expected_accepted_revision: number;
             /** Operation Id */
             operation_id: string;
+        };
+        /**
+         * AcceptedExampleRevision
+         * @description Existing accepted slot and producer identity, frozen with selected bytes.
+         */
+        AcceptedExampleRevision: {
+            /** Attempt Id */
+            attempt_id: string;
+            /** Draft Item Id */
+            draft_item_id: string;
+            /** Draft Revision */
+            draft_revision: number;
+            /** Operation Id */
+            operation_id: string;
+            /** Revision */
+            revision: number;
+            /** Thread Id */
+            thread_id: string;
         };
         /** AcceptedExtractionRef */
         AcceptedExtractionRef: {
@@ -990,6 +1028,28 @@ export interface components {
             /** Release Sha256 */
             release_sha256: string;
             source: components["schemas"]["DocumentRef"];
+        };
+        /** AcceptedScope */
+        AcceptedScope: {
+            /** Branch */
+            branch: string;
+            document: components["schemas"]["DocumentRef"];
+            /** Project Id */
+            project_id: string;
+            /** Snapshot Sha256 */
+            snapshot_sha256: string;
+            /** Task */
+            task: string;
+        };
+        /** AcceptedView */
+        AcceptedView: {
+            /** Accepted Revision */
+            accepted_revision: number;
+            /** Draft Item Id */
+            draft_item_id: string;
+            /** Operation Id */
+            operation_id: string;
+            scope: components["schemas"]["AcceptedScope"];
         };
         /** AcceptExtraction */
         AcceptExtraction: {
@@ -1019,6 +1079,11 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * AnnotationCollection
+         * @description Typed annotation collection with the existing JSON-array binding shape.
+         */
+        AnnotationCollection: components["schemas"]["SourceAnnotation"][];
         /** AnnotationDraft */
         AnnotationDraft: {
             /** Header */
@@ -1036,6 +1101,91 @@ export interface components {
             type: string;
             /** Value */
             value: string;
+        };
+        /** AnnotationIssue */
+        AnnotationIssue: {
+            /** Code */
+            code: string;
+            /** Location */
+            location: string;
+            /** Message */
+            message: string;
+        };
+        /** AnnotationOutputView */
+        AnnotationOutputView: {
+            /** Copied From */
+            copied_from?: string | null;
+            draft: components["schemas"]["AnnotationDraft"] | null;
+            report: components["schemas"]["datamodel_workflow__generation__context__ValidationReport"];
+            /** Section Spans */
+            section_spans: [
+                number,
+                number
+            ][];
+            /** Status */
+            status?: ("valid" | "needs_review") | null;
+            /**
+             * Turns
+             * @default []
+             */
+            turns?: components["schemas"]["GenerationTurnView"][];
+        };
+        /** AnnotationPreparationView */
+        AnnotationPreparationView: {
+            /** Allowed Labels */
+            allowed_labels: string[];
+            document: components["schemas"]["DocumentRef"];
+            /** Estimated Output Tokens */
+            estimated_output_tokens?: number | null;
+            /** Estimated Prompt Tokens */
+            estimated_prompt_tokens: number;
+            /** Example Documents */
+            example_documents: components["schemas"]["DocumentRef"][];
+            /** Example Selection Reason */
+            example_selection_reason: string | null;
+            header: components["schemas"]["SourceSection"];
+            /** Intent */
+            intent: string;
+            /** Max Output Tokens */
+            max_output_tokens: number | null;
+            /** Messages */
+            messages: components["schemas"]["PreviewMessage"][];
+            /** Prompt Id */
+            prompt_id: string;
+            /** Prompt Set Id */
+            prompt_set_id: string;
+            /** Prompt Sha256 */
+            prompt_sha256: string;
+            prompt_source: components["schemas"]["PromptSource"];
+            /** Request Token Budget */
+            request_token_budget: number | null;
+            selection: components["schemas"]["CompletionSelection"];
+            snapshot: components["schemas"]["DatamodelSnapshotRef"];
+            /** Subentries */
+            subentries: components["schemas"]["SourceSection"][];
+            /** Temperature */
+            temperature: number | null;
+        };
+        /**
+         * AnnotationSourceInput
+         * @description Server-selected sections and labels for one exact source revision.
+         */
+        AnnotationSourceInput: {
+            /** Allowed Labels */
+            allowed_labels: string[];
+            /**
+             * Category Names
+             * @default []
+             */
+            category_names?: string[];
+            header: components["schemas"]["SourceSection"];
+            /** Source Id */
+            source_id: string;
+            /**
+             * Subentries
+             * @default []
+             */
+            subentries?: components["schemas"]["SourceSection"][];
         };
         /** ApproveRelease */
         ApproveRelease: {
@@ -1057,6 +1207,198 @@ export interface components {
             publication_operation_id: string;
             review: components["schemas"]["ScientificReview"];
         };
+        /** ArtifactRef */
+        ArtifactRef: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "annotations" | "cqs" | "plan" | "tbox" | "abox" | "shacl" | "model" | "verification" | "assessment";
+            origin?: components["schemas"]["SavedArtifactOrigin"] | null;
+            /** Producer Id */
+            producer_id: string;
+            /** Sha256 */
+            sha256: string;
+        };
+        /** ArtifactReviewView */
+        ArtifactReviewView: {
+            /**
+             * Artifact Kind
+             * @enum {string}
+             */
+            artifact_kind: "plan" | "tbox" | "abox" | "shacl" | "verification" | "assessment";
+            /** Artifact Stage Id */
+            artifact_stage_id?: string | null;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "reviewed" | "changes_requested";
+            /** Draft Item Id */
+            draft_item_id: string;
+            /** Draft Revision */
+            draft_revision: number;
+            /** Input Sha256 */
+            input_sha256: string;
+            /** Output Sha256 */
+            output_sha256: string;
+            /** Prompt Sha256 */
+            prompt_sha256: string;
+            /** Proposal Sha256 */
+            proposal_sha256?: string | null;
+            /** Reviewer Id */
+            reviewer_id: string;
+        };
+        /** ArtifactRevision */
+        ArtifactRevision: {
+            /** Artifact Id */
+            artifact_id: string;
+            /** Revision */
+            revision: string;
+        };
+        /**
+         * AssertionEvidence
+         * @description A claim links one ABox triple to an exact selected source span.
+         */
+        AssertionEvidence: {
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "explicit" | "interpretation" | "unresolved";
+            /** End */
+            end: number;
+            object: components["schemas"]["RdfTerm"];
+            /** Predicate Iri */
+            predicate_iri: string;
+            /** Quote */
+            quote: string;
+            /** Rationale */
+            rationale?: string | null;
+            /** Segment Id */
+            segment_id: string;
+            /** Source Id */
+            source_id: string;
+            /** Start */
+            start: number;
+            /** Subject Iri */
+            subject_iri: string;
+        };
+        /** AssessedArtifact */
+        AssessedArtifact: {
+            assessment: components["schemas"]["AssessmentProposal"];
+            target: components["schemas"]["ArtifactRef"];
+            verification?: components["schemas"]["ArtifactRef"] | null;
+        };
+        /** AssessmentCitation */
+        AssessmentCitation: {
+            /**
+             * Input
+             * @enum {string}
+             */
+            input: "artifact" | "verification";
+            /** Pointer */
+            pointer: string;
+            /** Quote */
+            quote: string;
+        };
+        /** AssessmentFinding */
+        AssessmentFinding: {
+            /** Citations */
+            citations: components["schemas"]["AssessmentCitation"][];
+            /** Observation */
+            observation: string;
+            /** Rationale */
+            rationale: string;
+            /** Recommendation */
+            recommendation?: string | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "info" | "concern" | "critical";
+        };
+        /** AssessmentProposal */
+        AssessmentProposal: {
+            /**
+             * Findings
+             * @default []
+             */
+            findings?: components["schemas"]["AssessmentFinding"][];
+            /** Summary */
+            summary: string;
+        };
+        /** AssistantSummary */
+        AssistantSummary: {
+            /** Model */
+            model: string;
+            /** Provider */
+            provider: string;
+            /** Source Id */
+            source_id: string | null;
+            /** Stage Id */
+            stage_id: string;
+            /** Text */
+            text: string;
+            /**
+             * Text Origin
+             * @enum {string}
+             */
+            text_origin: "proposal_summary" | "raw_response";
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated?: boolean;
+        };
+        /** AttemptView */
+        AttemptView: {
+            /** Attempt Id */
+            attempt_id: string;
+            /** Candidate Sha256 */
+            candidate_sha256?: string | null;
+            /** Connection Id */
+            connection_id?: string | null;
+            /** Context Identity Sha256 */
+            context_identity_sha256?: string | null;
+            /**
+             * Cqs
+             * @default []
+             */
+            cqs?: components["schemas"]["ArtifactRevision"][];
+            /** Documents */
+            documents: components["schemas"]["DocumentRef"][];
+            /**
+             * Example Documents
+             * @default []
+             */
+            example_documents?: components["schemas"]["DocumentRef"][];
+            /** Example Selection Reason */
+            example_selection_reason?: string | null;
+            /** Input Sha256 */
+            input_sha256?: string | null;
+            /** Intent Item Ids */
+            intent_item_ids: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "annotation" | "datamodel" | "extraction";
+            mapping_recipe?: components["schemas"]["ArtifactRevision"] | null;
+            /** Model Id */
+            model_id?: string | null;
+            prepared?: components["schemas"]["PreparationDisplay"] | null;
+            prompt?: components["schemas"]["ArtifactRevision"] | null;
+            /** Prompt Sha256 */
+            prompt_sha256?: string | null;
+            /**
+             * Shapes
+             * @default []
+             */
+            shapes?: components["schemas"]["ArtifactRevision"][];
+            snapshot: components["schemas"]["DatamodelSnapshotRef"];
+            source_document?: components["schemas"]["DocumentRef"] | null;
+        };
         /** BatchMemberInputs */
         BatchMemberInputs: {
             /** Artifact Inputs */
@@ -1064,6 +1406,29 @@ export interface components {
                 [key: string]: components["schemas"]["SavedArtifactSelector"];
             };
             cq_decision?: components["schemas"]["ThreadDecisionCQSource"] | null;
+        };
+        /** BatchMemberView */
+        BatchMemberView: {
+            /** Document Id */
+            document_id: string;
+            /** Draft Item Id */
+            draft_item_id: string | null;
+            /** Last Error */
+            last_error: string | null;
+            pending_stage_review?: components["schemas"]["StageReviewGateView"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "needs_review" | "needs_input" | "failed" | "accepted" | "discarded" | "cancelled";
+            /** Thread Id */
+            thread_id: string;
+        };
+        /** BatchPreviewItem */
+        BatchPreviewItem: {
+            /** Document Id */
+            document_id: string;
+            preview: components["schemas"]["WorkflowPreview"];
         };
         /** BatchRequest */
         BatchRequest: {
@@ -1096,6 +1461,78 @@ export interface components {
              */
             task?: "annotation" | "datamodel" | "extraction";
         };
+        /** CapabilityContextOptions */
+        CapabilityContextOptions: {
+            /** Default Example Count */
+            default_example_count: number | null;
+            /** Default Interpretation Allowed */
+            default_interpretation_allowed: boolean;
+            /**
+             * Default Knowledge Mode
+             * @enum {string}
+             */
+            default_knowledge_mode: "full" | "ranked";
+            /** Default Schema Term Mode */
+            default_schema_term_mode?: ("extend_owned" | "existing_only") | null;
+            /** Interpretation Allowed */
+            interpretation_allowed: boolean;
+            /** Knowledge Modes */
+            knowledge_modes: ("full" | "ranked")[];
+            /** Max Example Count */
+            max_example_count: number;
+            /** Schema Term Modes */
+            schema_term_modes?: ("extend_owned" | "existing_only")[];
+        };
+        /** CapabilityStages */
+        CapabilityStages: {
+            /** Annotation */
+            annotation: boolean;
+            /**
+             * Datamodel
+             * @default false
+             */
+            datamodel?: boolean;
+            /**
+             * Extraction
+             * @default false
+             */
+            extraction?: boolean;
+            /** Intent */
+            intent: boolean;
+        };
+        /** CarriedLineage */
+        CarriedLineage: {
+            /** Item Id */
+            item_id: string;
+            /** Thread Id */
+            thread_id: string;
+        };
+        /** CarriedMessage */
+        CarriedMessage: {
+            /** Item Id */
+            item_id: string;
+            /** Text */
+            text: string;
+            /** Thread Id */
+            thread_id: string;
+        };
+        /** CarriedQuestion */
+        CarriedQuestion: {
+            question: components["schemas"]["ProposedQuestion"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "linked_unassessed" | "unlinked_unassessed";
+        };
+        /** CarryForwardView */
+        CarryForwardView: {
+            context: components["schemas"]["ContinuationPreview"];
+            /** Source Revision */
+            source_revision: number;
+            /** Source Thread Id */
+            source_thread_id: string;
+        };
         /** CatalogueCQSource */
         CatalogueCQSource: {
             /** Closure Sha256 */
@@ -1110,12 +1547,97 @@ export interface components {
             /** Module Id */
             module_id: string;
         };
+        /** CatalogueModuleView */
+        CatalogueModuleView: {
+            /** Module Id */
+            module_id: string;
+            /** Questions */
+            questions: components["schemas"]["CatalogueQuestionView"][];
+            source: components["schemas"]["ManifestSource"];
+        };
+        /** CatalogueQuestionView */
+        CatalogueQuestionView: {
+            catalogue_question: components["schemas"]["CompetencyQuestion"];
+            proposal: components["schemas"]["ProposedQuestion"];
+            source: components["schemas"]["CatalogueCQSource"];
+        };
+        /** CheckpointView */
+        CheckpointView: {
+            /** Bound Inputs Sha256 */
+            bound_inputs_sha256: string;
+            /** Calls Used */
+            calls_used: number;
+            /** Checkpoint Sha256 */
+            checkpoint_sha256: string;
+            /** Estimated Tokens Used */
+            estimated_tokens_used: number;
+            /** Input Sha256 */
+            input_sha256: string;
+            /** Ordinal */
+            ordinal: number;
+            /** Previous Checkpoint Sha256 */
+            previous_checkpoint_sha256?: string | null;
+            /** Prompt Sha256 */
+            prompt_sha256: string;
+            /** Prompt Source Sha256 */
+            prompt_source_sha256: string;
+            /** Rendered Messages Sha256 */
+            rendered_messages_sha256: string;
+            /** Resolved Workflow Sha256 */
+            resolved_workflow_sha256?: string | null;
+            /** Run Id */
+            run_id: string;
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: 1;
+            stage: components["schemas"]["StageView"];
+        };
+        /** CompactionView */
+        CompactionView: {
+            context: components["schemas"]["ContinuationPreview"];
+        };
         /** CompactThread */
         CompactThread: {
             /** Expected Revision */
             expected_revision: number;
             /** Operation Id */
             operation_id: string;
+        };
+        /** CompetencyQuestion */
+        CompetencyQuestion: {
+            /** Applicability Review Revision */
+            applicability_review_revision?: string | null;
+            /** Cq Id */
+            cq_id: string;
+            expected?: components["schemas"]["ExpectedAnswer"] | null;
+            /** Module Id */
+            module_id: string;
+            /** Not Applicable Reason */
+            not_applicable_reason?: string | null;
+            /**
+             * Ordered
+             * @default false
+             */
+            ordered?: boolean;
+            /** Origin */
+            origin: string;
+            /** Query */
+            query?: string | null;
+            /** Question */
+            question: string;
+            /** Reviewed Revision */
+            reviewed_revision?: string | null;
+            /** Revision */
+            revision: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "document" | "segment" | "corpus";
+            /** Source Commit Sha */
+            source_commit_sha?: string | null;
         };
         /**
          * CompletionSelection
@@ -1143,6 +1665,38 @@ export interface components {
             /** Provider Session Retention */
             provider_session_retention?: "provider" | null;
         };
+        /** ContinuationPreview */
+        ContinuationPreview: {
+            /** Active Corrections */
+            active_corrections: components["schemas"]["CarriedMessage"][];
+            /**
+             * Cq Changes
+             * @default []
+             */
+            cq_changes?: components["schemas"]["CQChange"][];
+            current_draft: components["schemas"]["PublicCarriedDraft"] | null;
+            extraction_exception?: components["schemas"]["ExtractionExceptionContext"] | null;
+            /**
+             * Lineage
+             * @default []
+             */
+            lineage?: components["schemas"]["CarriedLineage"][];
+            original_intent: components["schemas"]["CarriedMessage"];
+            /** Pending Notes */
+            pending_notes: components["schemas"]["CarriedMessage"][];
+            prior_draft?: components["schemas"]["PublicCarriedDraft"] | null;
+            /** Questions */
+            questions: components["schemas"]["CarriedQuestion"][];
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: 1;
+            /** Source Refs */
+            source_refs: components["schemas"]["DocumentRef"][];
+            /** Unresolved */
+            unresolved: string[];
+        };
         /** ContinuationSourceView */
         ContinuationSourceView: {
             /** Revision */
@@ -1164,6 +1718,154 @@ export interface components {
             /** New Thread Id */
             new_thread_id: string;
         };
+        /**
+         * CorpusSearchPolicy
+         * @description Installed bounds for lexical discovery over effective current revisions.
+         */
+        CorpusSearchPolicy: {
+            /**
+             * Candidate Cap
+             * @default 200
+             */
+            candidate_cap?: number;
+            /**
+             * Default Results
+             * @default 5
+             */
+            default_results?: number;
+            /**
+             * Max Query Characters
+             * @default 200
+             */
+            max_query_characters?: number;
+            /**
+             * Max Query Terms
+             * @default 8
+             */
+            max_query_terms?: number;
+            /**
+             * Max Results
+             * @default 10
+             */
+            max_results?: number;
+            /**
+             * Max Segments Per Result
+             * @default 20
+             */
+            max_segments_per_result?: number;
+            /**
+             * Max Source Characters
+             * @default 6000
+             */
+            max_source_characters?: number;
+            /**
+             * Max Total Discovered Characters
+             * @default 30000
+             */
+            max_total_discovered_characters?: number;
+            /**
+             * Query Timeout Ms
+             * @default 1500
+             */
+            query_timeout_ms?: number;
+        };
+        /** CQCatalogueView */
+        CQCatalogueView: {
+            /** Closure Sha256 */
+            closure_sha256: string;
+            /** Modules */
+            modules: components["schemas"]["CatalogueModuleView"][];
+        };
+        /** CQChange */
+        CQChange: {
+            current?: components["schemas"]["ProposedQuestion"] | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "added" | "revised" | "dropped";
+            previous?: components["schemas"]["ProposedQuestion"] | null;
+            /** Question Id */
+            question_id: string;
+            /** Rationale */
+            rationale?: string | null;
+            /**
+             * Rationale Source
+             * @default none
+             * @enum {string}
+             */
+            rationale_source?: "proposal" | "none";
+        };
+        /** CQDecisionLink */
+        CQDecisionLink: {
+            /** Result Question Id */
+            result_question_id: string;
+            /** Source Question Id */
+            source_question_id: string;
+            /** Source Selection Index */
+            source_selection_index: number;
+        };
+        /** CQDecisionRequest */
+        CQDecisionRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "author" | "keep" | "reword" | "merge" | "split" | "defer" | "retire";
+            /** Operation Id */
+            operation_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Results
+             * @default []
+             */
+            results?: components["schemas"]["ProposedQuestion"][];
+            /** Source Selections */
+            source_selections: components["schemas"]["CQSourceSelection"][];
+        };
+        /** CQDecisionView */
+        CQDecisionView: {
+            /** Actor Id */
+            actor_id: string;
+            /** Links */
+            links: components["schemas"]["CQDecisionLink"][];
+            request: components["schemas"]["CQDecisionRequest"];
+            result: components["schemas"]["CQQuestionCollection"];
+            /** Result Sha256 */
+            result_sha256: string;
+            /** Sources */
+            sources: (components["schemas"]["ResolvedDraftCQSource"] | components["schemas"]["ResolvedArtifactCQSource"] | components["schemas"]["ResolvedIntentCQSource"] | components["schemas"]["ResolvedCatalogueCQSource"] | components["schemas"]["ResolvedDecisionCQSource"] | components["schemas"]["ResolvedThreadDecisionCQSource"])[];
+        };
+        /**
+         * CQProposal
+         * @description Independent proposed CQ artifact, with no executable or reviewed authority.
+         */
+        CQProposal: {
+            /** Questions */
+            questions: components["schemas"]["ProposedQuestion"][];
+            /**
+             * Unresolved
+             * @default []
+             */
+            unresolved?: string[];
+        };
+        /**
+         * CQQuestionCollection
+         * @description Unassessed questions; intent and retire decisions may have no questions.
+         */
+        CQQuestionCollection: {
+            /**
+             * Questions
+             * @default []
+             */
+            questions?: components["schemas"]["ProposedQuestion"][];
+            /**
+             * Unresolved
+             * @default []
+             */
+            unresolved?: string[];
+        };
         /** CQResult */
         CQResult: {
             comparison: components["schemas"]["SectionResult"];
@@ -1184,8 +1886,11 @@ export interface components {
         CQReviewQuestion: {
             /** Query */
             query: string;
-            /** Query Kind */
-            query_kind: string;
+            /**
+             * Query Kind
+             * @enum {string}
+             */
+            query_kind: "ASK" | "SELECT" | "unsupported";
             /** Question */
             question: string;
             /** Question Id */
@@ -1194,6 +1899,30 @@ export interface components {
             scope: string;
             /** Variables */
             variables: string[];
+        };
+        /** CQReviewView */
+        CQReviewView: {
+            /** Cq Sha256 */
+            cq_sha256?: string | null;
+            /** Cq Stage Id */
+            cq_stage_id?: string | null;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "reviewed" | "changes_requested";
+            /** Draft Item Id */
+            draft_item_id: string;
+            /** Draft Revision */
+            draft_revision: number;
+            /** Input Sha256 */
+            input_sha256: string;
+            /** Output Sha256 */
+            output_sha256: string;
+            /** Prompt Sha256 */
+            prompt_sha256: string;
+            /** Reviewer Id */
+            reviewer_id: string;
         };
         /** CQSourceSelection */
         CQSourceSelection: {
@@ -1208,6 +1937,80 @@ export interface components {
             item_id: string;
             /** Revision */
             revision: number;
+        };
+        /** ValidationReport */
+        datamodel_workflow__generation__context__ValidationReport: {
+            /**
+             * Issues
+             * @default []
+             */
+            issues?: components["schemas"]["AnnotationIssue"][];
+            /** Valid */
+            valid: boolean;
+        };
+        /** ValidationReport */
+        datamodel_workflow__validation__models__ValidationReport: {
+            catalogue: components["schemas"]["SectionResult"];
+            /** Cqs */
+            cqs: components["schemas"]["CQResult"][];
+            /** Input Hashes */
+            input_hashes: {
+                [key: string]: string;
+            };
+            /**
+             * Regressions
+             * @default []
+             */
+            regressions?: components["schemas"]["RegressionResult"][];
+            /** Report Sha256 */
+            report_sha256: string;
+            robot: components["schemas"]["SectionResult"];
+            shacl: components["schemas"]["SectionResult"];
+            /**
+             * Shape Suggestions
+             * @default []
+             */
+            shape_suggestions?: components["schemas"]["ShapeSuggestion"][];
+            shape_syntax: components["schemas"]["SectionResult"];
+            syntax: components["schemas"]["SectionResult"];
+            /** Tool Versions */
+            tool_versions?: {
+                [key: string]: string;
+            };
+            /**
+             * Unsupported Derivations
+             * @default []
+             */
+            unsupported_derivations?: string[];
+            vocabulary: components["schemas"]["SectionResult"];
+        };
+        /** DatamodelBatchPreview */
+        DatamodelBatchPreview: {
+            /** Items */
+            items: components["schemas"]["BatchPreviewItem"][];
+            /** Prepared Input Sha256 */
+            prepared_input_sha256: string;
+            /**
+             * Task
+             * @constant
+             */
+            task: "datamodel";
+        };
+        /**
+         * DatamodelSnapshotRef
+         * @description Reference emitted by a resolved closure, rather than an individual file read.
+         */
+        DatamodelSnapshotRef: {
+            /** Closure Sha256 */
+            closure_sha256: string;
+            /** Commit Sha */
+            commit_sha: string;
+            /**
+             * Kind
+             * @default snapshot
+             * @constant
+             */
+            kind?: "snapshot";
         };
         /** DecisionCQSource */
         DecisionCQSource: {
@@ -1235,6 +2038,11 @@ export interface components {
             /** Text Sha256 */
             text_sha256: string;
         };
+        /** DocumentsView */
+        DocumentsView: {
+            /** Documents */
+            documents: components["schemas"]["DocumentRef"][];
+        };
         /** DraftCQSource */
         DraftCQSource: {
             /** Item Id */
@@ -1260,11 +2068,88 @@ export interface components {
             release_authorized: boolean;
             thread: components["schemas"]["PublicThreadView"];
         };
+        /** DraftView */
+        DraftView: {
+            /**
+             * Annotation Links
+             * @default []
+             */
+            annotation_links?: string[];
+            /** Attempt Id */
+            attempt_id: string;
+            /** Content */
+            content: components["schemas"]["AnnotationOutputView"] | components["schemas"]["ModellingOutputView"] | components["schemas"]["ExtractionOutputView"];
+            human_annotation_edit?: components["schemas"]["HumanAnnotationEdit"] | null;
+            human_model_edit?: components["schemas"]["HumanModelEdit"] | null;
+            /**
+             * Ontology Links
+             * @default []
+             */
+            ontology_links?: string[];
+            /** Revision */
+            revision: number;
+        };
+        /** DurableCandidate */
+        DurableCandidate: {
+            contract_report: components["schemas"]["datamodel_workflow__validation__models__ValidationReport"] | null;
+            /** Evidence Coverage Assessed */
+            evidence_coverage_assessed: boolean;
+            /** Modules */
+            modules: components["schemas"]["DurableRdfFile"][];
+            /** Shape Modules */
+            shape_modules: components["schemas"]["DurableRdfFile"][];
+            shape_patch: components["schemas"]["DurablePatch"] | null;
+            shapes: components["schemas"]["DurableRdfFile"] | null;
+            tbox_patch: components["schemas"]["DurablePatch"] | null;
+            /** Warnings */
+            warnings: string[];
+        };
+        /** DurablePatch */
+        DurablePatch: {
+            /** Additions Nt */
+            additions_nt: string;
+            /** Removals Nt */
+            removals_nt: string;
+        };
+        /** DurableRdfFile */
+        DurableRdfFile: {
+            /** Content */
+            content: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "turtle" | "nt";
+            /** Path */
+            path: string;
+            /** Sha256 */
+            sha256: string;
+        };
+        /** DurableRound */
+        DurableRound: {
+            report: components["schemas"]["datamodel_workflow__generation__context__ValidationReport"];
+            /** Response Index */
+            response_index: number;
+        };
         /** EditDraft */
         EditDraft: {
             draft: components["schemas"]["AnnotationDraft"];
             /** Expected Revision */
             expected_revision: number;
+        };
+        /**
+         * ExpectedAnswer
+         * @description An oracle exists only with an explicit review revision.
+         */
+        ExpectedAnswer: {
+            /** Ask */
+            ask?: boolean | null;
+            /** Reviewed Revision */
+            reviewed_revision: string;
+            /** Rows */
+            rows?: {
+                [key: string]: components["schemas"]["RdfTerm"];
+            }[] | null;
         };
         /** ExportProgress */
         ExportProgress: {
@@ -1311,7 +2196,7 @@ export interface components {
             pending_operation: boolean;
             /** Release Sha256 */
             release_sha256: string;
-            report: components["schemas"]["ValidationReport"];
+            report: components["schemas"]["datamodel_workflow__validation__models__ValidationReport"];
             source: components["schemas"]["DocumentRef"];
         };
         /** ExtractionAcceptanceState */
@@ -1358,6 +2243,155 @@ export interface components {
             /** Snapshot Sha256 */
             snapshot_sha256: string;
         };
+        /** ExtractionExceptionContext */
+        ExtractionExceptionContext: {
+            /** Attempt Id */
+            attempt_id: string;
+            /**
+             * Authority
+             * @constant
+             */
+            authority: "draft";
+            /** Candidate Sha256 */
+            candidate_sha256: string;
+            /** Draft Item Id */
+            draft_item_id: string;
+            /** Draft Revision */
+            draft_revision: number;
+            evidence: components["schemas"]["AssertionEvidence"];
+            /** Evidence Index */
+            evidence_index: number;
+            model_draft: components["schemas"]["ModellingDraftRef"] | null;
+            observed_report: components["schemas"]["ObservedExtractionReport"];
+            /** Reason */
+            reason: string;
+            /**
+             * Release Authorized
+             * @constant
+             */
+            release_authorized: false;
+            /** Run Input Sha256 */
+            run_input_sha256: string;
+            source: components["schemas"]["DocumentRef"];
+            /** Source Revision */
+            source_revision: number;
+            /** Source Thread Id */
+            source_thread_id: string;
+        };
+        /** ExtractionOutputView */
+        ExtractionOutputView: {
+            /** Candidate Sha256 */
+            candidate_sha256: string;
+            checker_report: components["schemas"]["datamodel_workflow__validation__models__ValidationReport"] | null;
+            /** Interpretation Present */
+            interpretation_present: boolean;
+            /**
+             * Kind
+             * @constant
+             */
+            kind: "extraction";
+            proposal: components["schemas"]["ExtractionProposal"] | null;
+            report: components["schemas"]["datamodel_workflow__generation__context__ValidationReport"];
+            /** Run Input Sha256 */
+            run_input_sha256: string;
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: 1;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "needs_review";
+            /** Turns */
+            turns: components["schemas"]["GenerationTurnView"][];
+            /** Unassessed Cqs */
+            unassessed_cqs: string[];
+        };
+        /** ExtractionPilotMember */
+        ExtractionPilotMember: {
+            /** Attempt Id */
+            attempt_id?: string | null;
+            /** Draft Item Id */
+            draft_item_id?: string | null;
+            /** Draft Revision */
+            draft_revision?: number | null;
+            /** Review Item Id */
+            review_item_id?: string | null;
+            source: components["schemas"]["DocumentRef"];
+            /** Status */
+            status: string;
+            /** Technical Valid */
+            technical_valid?: boolean | null;
+            /** Thread Id */
+            thread_id?: string | null;
+            /** Unassessed Cqs */
+            unassessed_cqs?: string[];
+        };
+        /** ExtractionPilotPage */
+        ExtractionPilotPage: {
+            /** Items */
+            items: components["schemas"]["ExtractionPilotSummary"][];
+            /** Next After */
+            next_after: string | null;
+        };
+        /** ExtractionPilotSummary */
+        ExtractionPilotSummary: {
+            /** Candidate Sha256 */
+            candidate_sha256: string;
+            /** Created At */
+            created_at: string;
+            model_draft?: components["schemas"]["ModellingDraftRef"] | null;
+            /** Pilot Id */
+            pilot_id: string;
+            /** Thread Id */
+            thread_id: string;
+        };
+        /** ExtractionPilotView */
+        ExtractionPilotView: {
+            /**
+             * Authority
+             * @constant
+             */
+            authority: "draft";
+            /** Candidate Sha256 */
+            candidate_sha256: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Created At */
+            created_at: string;
+            /** Members */
+            members: components["schemas"]["ExtractionPilotMember"][];
+            model_draft?: components["schemas"]["ModellingDraftRef"] | null;
+            /** Pilot Id */
+            pilot_id: string;
+            /**
+             * Release Authorized
+             * @constant
+             */
+            release_authorized: false;
+            /** Thread Id */
+            thread_id: string;
+            /** Total */
+            total: number;
+            /** Unassessed Cq Count */
+            unassessed_cq_count: number;
+        };
+        /**
+         * ExtractionProposal
+         * @description A sourced draft contains instance assertions and proof only.
+         */
+        ExtractionProposal: {
+            /** Abox */
+            abox: string;
+            /** Evidence */
+            evidence: components["schemas"]["AssertionEvidence"][];
+            /** Summary */
+            summary: string;
+        };
         /** ExtractionReleaseRef */
         ExtractionReleaseRef: {
             /** Candidate Sha256 */
@@ -1392,10 +2426,83 @@ export interface components {
             release_authorized: true;
             review?: components["schemas"]["ScientificReview"] | null;
         };
+        /** ExtractionReviewView */
+        ExtractionReviewView: {
+            /** Assessment Sha256 */
+            assessment_sha256?: string | null;
+            /**
+             * Authority
+             * @constant
+             */
+            authority: "draft";
+            /** Candidate Sha256 */
+            candidate_sha256: string;
+            /** Current Sample Cqs */
+            current_sample_cqs?: components["schemas"]["ReviewedCQ"][] | null;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "reviewed" | "changes_requested";
+            /** Draft Item Id */
+            draft_item_id: string;
+            /** Draft Revision */
+            draft_revision: number;
+            /**
+             * Release Authorized
+             * @constant
+             */
+            release_authorized: false;
+            /** Reviewer Id */
+            reviewer_id: string;
+            /** Run Input Sha256 */
+            run_input_sha256: string;
+        };
+        /** GenerationTurnView */
+        GenerationTurnView: {
+            assistant_message?: components["schemas"]["TranscriptMessageView"] | null;
+            /** Messages */
+            messages: components["schemas"]["TranscriptMessageView"][];
+            /** Raw Response */
+            raw_response: string;
+            report: components["schemas"]["datamodel_workflow__generation__context__ValidationReport"];
+            usage: components["schemas"]["Usage"];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HumanAnnotationEdit
+         * @description Annotation edit ancestry; entity changes remain in the versioned draft.
+         */
+        HumanAnnotationEdit: {
+            /** Editor Id */
+            editor_id: string;
+            /** Evidence Documents */
+            evidence_documents: components["schemas"]["DocumentRef"][];
+            /** Parent Draft Item Id */
+            parent_draft_item_id: string;
+            /** Parent Draft Revision */
+            parent_draft_revision: number;
+            /** Parent Output Sha256 */
+            parent_output_sha256: string;
+        };
+        /** HumanModelEdit */
+        HumanModelEdit: {
+            /** Changed Fields */
+            changed_fields: ("tbox" | "abox" | "shapes")[];
+            /** Editor Id */
+            editor_id: string;
+            /** Evidence Documents */
+            evidence_documents: components["schemas"]["DocumentRef"][];
+            /** Parent Draft Item Id */
+            parent_draft_item_id: string;
+            /** Parent Draft Revision */
+            parent_draft_revision: number;
+            /** Parent Output Sha256 */
+            parent_output_sha256: string;
         };
         /** IntentCQSource */
         IntentCQSource: {
@@ -1406,6 +2513,20 @@ export interface components {
              * @enum {string}
              */
             kind: "intent";
+        };
+        JsonValue: unknown;
+        /** ManifestSource */
+        ManifestSource: {
+            /** Blob Sha */
+            blob_sha: string;
+            /** Commit Sha */
+            commit_sha: string;
+            /** Path */
+            path: string;
+            /** Repository */
+            repository: string;
+            /** Sha256 */
+            sha256: string;
         };
         /**
          * ModellingDraftRef
@@ -1433,6 +2554,168 @@ export interface components {
             new_thread_id: string;
             /** Reason */
             reason: string;
+        };
+        /** ModellingInputsDisplay */
+        ModellingInputsDisplay: {
+            /** Intent */
+            intent: string;
+            /**
+             * Selected Annotations
+             * @default []
+             */
+            selected_annotations?: components["schemas"]["SelectedAnnotationPreview"][];
+            /**
+             * Selected Artifacts
+             * @default []
+             */
+            selected_artifacts?: components["schemas"]["SelectedArtifactPreview"][];
+            selected_cqs?: components["schemas"]["SelectedCQs"] | null;
+            /** Sources */
+            sources: components["schemas"]["PreparationSource"][];
+        };
+        /** ModellingOutputView */
+        ModellingOutputView: {
+            /** Assistant Messages */
+            assistant_messages: components["schemas"]["AssistantSummary"][];
+            /**
+             * Cq Changes
+             * @default []
+             */
+            cq_changes?: components["schemas"]["CQChange"][];
+            /** Input Sha256 */
+            input_sha256: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "datamodel" | "cqs" | "plan" | "tbox" | "abox" | "shacl" | "verification" | "assessment";
+            /** Prompt Sha256 */
+            prompt_sha256: string;
+            report: components["schemas"]["datamodel_workflow__generation__context__ValidationReport"];
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: 1;
+            /** Selected Artifact Stage Id */
+            selected_artifact_stage_id?: string | null;
+            /** Selected Cq Stage Id */
+            selected_cq_stage_id?: string | null;
+            /** Selected Model Stage Id */
+            selected_model_stage_id?: string | null;
+            /** Selected Plan Stage Id */
+            selected_plan_stage_id?: string | null;
+            /** Stages */
+            stages: components["schemas"]["StageView"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "proposed" | "needs_review";
+        };
+        /**
+         * ModelProposal
+         * @description The self-contained snippet remains separate from a writable owned patch.
+         */
+        ModelProposal: {
+            /** Abox */
+            abox: string;
+            /**
+             * Evidence
+             * @default []
+             */
+            evidence?: components["schemas"]["AssertionEvidence"][];
+            /**
+             * Queries
+             * @default []
+             */
+            queries?: components["schemas"]["ProposedQuery"][];
+            /**
+             * Shape Removals Nt
+             * @default
+             */
+            shape_removals_nt?: string;
+            /** Shapes */
+            shapes: string;
+            /** Summary */
+            summary: string;
+            /** Tbox */
+            tbox: string;
+            /**
+             * Tbox Removals Nt
+             * @default
+             */
+            tbox_removals_nt?: string;
+        };
+        /** ModelReviewView */
+        ModelReviewView: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "reviewed" | "changes_requested";
+            /** Draft Item Id */
+            draft_item_id: string;
+            /** Draft Revision */
+            draft_revision: number;
+            /** Input Sha256 */
+            input_sha256: string;
+            /** Output Sha256 */
+            output_sha256: string;
+            /** Prompt Sha256 */
+            prompt_sha256: string;
+            /** Reviewer Id */
+            reviewer_id: string;
+        };
+        /** ObservedCheck */
+        ObservedCheck: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "passed" | "failed" | "skipped" | "unavailable";
+        };
+        /** ObservedChecker */
+        ObservedChecker: {
+            /** Cqs */
+            cqs: components["schemas"]["ObservedCQCheck"][];
+            shacl: components["schemas"]["ObservedShapeCheck"];
+        };
+        /** ObservedCQCheck */
+        ObservedCQCheck: {
+            comparison: components["schemas"]["ObservedCheck"];
+            /** Cq Id */
+            cq_id: string;
+            execution: components["schemas"]["ObservedCheck"];
+        };
+        /** ObservedExtractionReport */
+        ObservedExtractionReport: {
+            checker: components["schemas"]["ObservedChecker"] | null;
+            /** Checker Report Sha256 */
+            checker_report_sha256: string | null;
+            /** Issue Counts */
+            issue_counts: {
+                [key: string]: number;
+            };
+            /**
+             * Issue Details
+             * @constant
+             */
+            issue_details: "saved extraction draft item";
+            /** Unassessed Cqs */
+            unassessed_cqs: string[];
+            /** Valid */
+            valid: boolean;
+        };
+        /** ObservedShapeCheck */
+        ObservedShapeCheck: {
+            /** Detail */
+            detail: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "passed" | "failed" | "skipped" | "unavailable";
         };
         /**
          * OutputChoice
@@ -1469,6 +2752,57 @@ export interface components {
             /** Repository */
             repository: string;
         };
+        /**
+         * PlanProposal
+         * @description A model's proposed interpretation, before CQ catalogue promotion.
+         */
+        PlanProposal: {
+            /** Questions */
+            questions: components["schemas"]["ProposedQuestion"][];
+            /** Summary */
+            summary: string;
+            /**
+             * Unresolved
+             * @default []
+             */
+            unresolved?: string[];
+        };
+        /** PreparationDisplay */
+        PreparationDisplay: {
+            /**
+             * Allowed Labels
+             * @default []
+             */
+            allowed_labels?: string[];
+            document?: components["schemas"]["DocumentRef"] | null;
+            header?: components["schemas"]["SourceSection"] | null;
+            inputs?: components["schemas"]["ModellingInputsDisplay"] | null;
+            snapshot?: components["schemas"]["DatamodelSnapshotRef"] | null;
+            source?: components["schemas"]["PreparationSource"] | null;
+            /**
+             * Subentries
+             * @default []
+             */
+            subentries?: components["schemas"]["SourceSection"][];
+        };
+        /** PreparationSource */
+        PreparationSource: {
+            document: components["schemas"]["DocumentRef"];
+            /** Source Id */
+            source_id: string;
+        };
+        /** PreparedExampleSource */
+        PreparedExampleSource: {
+            accepted: components["schemas"]["AcceptedExampleRevision"] | null;
+            /** Accepted Output Sha256 */
+            accepted_output_sha256: string;
+            document: components["schemas"]["DocumentRef"];
+            /**
+             * Evidence Documents
+             * @default []
+             */
+            evidence_documents?: components["schemas"]["DocumentRef"][];
+        };
         /** PreparePublication */
         PreparePublication: {
             /** Current Sample Cqs */
@@ -1495,6 +2829,49 @@ export interface components {
             /** Publication Operation Id */
             publication_operation_id: string;
         };
+        /** PreviewCall */
+        PreviewCall: {
+            /** Estimated Prompt Tokens */
+            estimated_prompt_tokens: number;
+            /** Estimated Request Tokens */
+            estimated_request_tokens: number;
+            /** Messages */
+            messages: components["schemas"]["PreviewMessage"][];
+            /** Source Id */
+            source_id?: string | null;
+        };
+        /** PreviewContext */
+        PreviewContext: {
+            /** Identity Sha256 */
+            identity_sha256: string | null;
+            /** Interpretation Allowed */
+            interpretation_allowed: boolean | null;
+            /**
+             * Knowledge Mode
+             * @enum {string}
+             */
+            knowledge_mode: "full" | "ranked";
+        };
+        /** PreviewExampleGroup */
+        PreviewExampleGroup: {
+            /** Actual Count */
+            actual_count: number;
+            /** Example Sources */
+            example_sources: components["schemas"]["PreparedExampleSource"][];
+            /** Examples */
+            examples: components["schemas"]["DocumentRef"][];
+            /** Requested Count */
+            requested_count: number | null;
+            /** Selection Reason */
+            selection_reason: string;
+            /** Selection Warnings */
+            selection_warnings: string[];
+            /**
+             * Task
+             * @enum {string}
+             */
+            task: "annotation" | "datamodel";
+        };
         /** PreviewExtractionAcceptance */
         PreviewExtractionAcceptance: {
             /** Corpus Cqs */
@@ -1505,6 +2882,101 @@ export interface components {
             draft_revision: number;
             /** Expected Dataset Revision */
             expected_dataset_revision: number;
+        };
+        /** PreviewMaterial */
+        PreviewMaterial: {
+            /** Alias */
+            alias: string;
+            document: components["schemas"]["DocumentRef"];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "primary" | "reference";
+            /** Source Id */
+            source_id: string;
+        };
+        /** PreviewMessage */
+        PreviewMessage: {
+            /** Content */
+            content: string;
+            /** Role */
+            role: string;
+        };
+        /** PreviewPrompt */
+        PreviewPrompt: {
+            /** Set Id */
+            set_id: string;
+            /** Sha256 */
+            sha256: string;
+            source: components["schemas"]["PromptSource"];
+        };
+        /** PreviewSearchPolicy */
+        PreviewSearchPolicy: {
+            policy: components["schemas"]["CorpusSearchPolicy"];
+            /**
+             * Query Mode
+             * @constant
+             */
+            query_mode: "terms_any";
+            /**
+             * Ranking
+             * @constant
+             */
+            ranking: "text_score_desc";
+        };
+        /** PreviewStage */
+        PreviewStage: {
+            /** Depends On */
+            depends_on: string[];
+            /** Estimated Prompt Tokens */
+            estimated_prompt_tokens?: number | null;
+            /** Estimated Request Tokens */
+            estimated_request_tokens?: number | null;
+            /** Inputs */
+            inputs?: {
+                [key: string]: string;
+            };
+            /** Messages */
+            messages?: components["schemas"]["PreviewMessage"][] | null;
+            /** Parser */
+            parser: string;
+            /** Source Id */
+            source_id?: string | null;
+            /** Sources */
+            sources?: components["schemas"]["PreviewCall"][] | null;
+            /** Stage Id */
+            stage_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ready" | "awaiting_output";
+            /** Tools */
+            tools?: string[] | null;
+        };
+        /** PromptSource */
+        PromptSource: {
+            /** Commit Sha */
+            commit_sha: string;
+            /** Owner Id */
+            owner_id?: string | null;
+            /** Path */
+            path: string;
+            /** Repository */
+            repository: string;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "default" | "personal";
+        };
+        /** ProposedQuery */
+        ProposedQuery: {
+            /** Query */
+            query: string;
+            /** Question Id */
+            question_id: string;
         };
         /** ProposedQuestion */
         ProposedQuestion: {
@@ -1533,6 +3005,94 @@ export interface components {
             /** Sha256 */
             sha256: string;
         };
+        /** PublicAcceptedItem */
+        PublicAcceptedItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["AcceptedView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "accepted";
+        };
+        /** PublicArtifactReviewItem */
+        PublicArtifactReviewItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["ArtifactReviewView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "artifact_review";
+        };
+        /** PublicationPreparation */
+        PublicationPreparation: {
+            /** Acknowledgement Sha256 */
+            acknowledgement_sha256: string;
+            /** Candidate Sha256 */
+            candidate_sha256: string;
+            /** Expected Head Sha */
+            expected_head_sha: string;
+            /** Owned Source Review */
+            owned_source_review: {
+                [key: string]: string;
+            };
+            report: components["schemas"]["ValidationReportView"];
+            /** Source And Output Hashes */
+            source_and_output_hashes: {
+                [key: string]: string;
+            };
+        };
+        /** PublicationReadiness */
+        PublicationReadiness: {
+            /** Accepted Fixture Ids */
+            accepted_fixture_ids: string[];
+            /** Blockers */
+            blockers: string[];
+            /** Draft Item Id */
+            draft_item_id: string | null;
+            /** Draft Revision */
+            draft_revision: number | null;
+            /** Existing Questions */
+            existing_questions: components["schemas"]["CQReviewQuestion"][];
+            /** Expected Head Sha */
+            expected_head_sha: string;
+            /** Expected Revision */
+            expected_revision: number;
+            /** Questions */
+            questions: components["schemas"]["CQReviewQuestion"][];
+            /** Required Fixture Question Ids */
+            required_fixture_question_ids: string[];
+            /** Shape Review Status */
+            shape_review_status: string;
+        };
+        /** PublicationReceipt */
+        PublicationReceipt: {
+            /** Candidate Sha256 */
+            candidate_sha256: string;
+            /** Commit Sha */
+            commit_sha: string;
+            /** Tag */
+            tag: string;
+        };
         /** PublicationRelease */
         PublicationRelease: {
             /** Commit Sha */
@@ -1545,14 +3105,11 @@ export interface components {
             /** Tag */
             tag: string;
         };
-        /** PublicThreadItemView */
-        PublicThreadItemView: {
+        /** PublicAttemptItem */
+        PublicAttemptItem: {
             /** Id */
             _id: string;
-            /** Body */
-            body: {
-                [key: string]: unknown;
-            };
+            body: components["schemas"]["AttemptView"];
             /** Created At */
             created_at?: string | null;
             /** Item Id */
@@ -1562,11 +3119,243 @@ export interface components {
             /** Thread Id */
             thread_id: string;
             /**
-             * Type
+             * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
-            type: "user_message" | "documents" | "attempt" | "draft" | "status" | "accepted" | "model_review" | "cq_review" | "artifact_review" | "extraction_review" | "stage_checkpoint" | "stage_review" | "cq_decision" | "carry_forward" | "compaction";
+            type: "attempt";
         };
+        /** PublicCarriedDraft */
+        PublicCarriedDraft: {
+            /** Artifact */
+            artifact?: components["schemas"]["PlanProposal"] | components["schemas"]["TBoxProposal"] | components["schemas"]["ABoxProposal"] | components["schemas"]["SHACLProposal"] | components["schemas"]["VerificationArtifact"] | components["schemas"]["AssessedArtifact"] | null;
+            /** Artifact Kind */
+            artifact_kind?: ("plan" | "tbox" | "abox" | "shacl" | "verification" | "assessment") | null;
+            cqs?: components["schemas"]["CQProposal"] | null;
+            /** Item Id */
+            item_id: string;
+            model?: components["schemas"]["ModelProposal"] | null;
+            plan?: components["schemas"]["PlanProposal"] | null;
+            /** Review */
+            review?: ("reviewed" | "changes_requested") | null;
+            /** Revision */
+            revision: number;
+            /** Thread Id */
+            thread_id: string;
+        };
+        /** PublicCarryForwardItem */
+        PublicCarryForwardItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["CarryForwardView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "carry_forward";
+        };
+        /** PublicCompactionItem */
+        PublicCompactionItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["CompactionView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "compaction";
+        };
+        /** PublicCQDecisionItem */
+        PublicCQDecisionItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["CQDecisionView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "cq_decision";
+        };
+        /** PublicCQReviewItem */
+        PublicCQReviewItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["CQReviewView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "cq_review";
+        };
+        /** PublicDocumentsItem */
+        PublicDocumentsItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["DocumentsView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "documents";
+        };
+        /** PublicDraftItem */
+        PublicDraftItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["DraftView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "draft";
+        };
+        /** PublicExtractionReviewItem */
+        PublicExtractionReviewItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["ExtractionReviewView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "extraction_review";
+        };
+        /** PublicModelReviewItem */
+        PublicModelReviewItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["ModelReviewView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "model_review";
+        };
+        /** PublicStageCheckpointItem */
+        PublicStageCheckpointItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["CheckpointView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stage_checkpoint";
+        };
+        /** PublicStageReviewItem */
+        PublicStageReviewItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["StageReviewView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "stage_review";
+        };
+        /** PublicStatusItem */
+        PublicStatusItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["StatusView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "status";
+        };
+        /**
+         * PublicThreadItemView
+         * @description Discriminated public item; storage additions are omitted by each projection.
+         */
+        PublicThreadItemView: components["schemas"]["PublicUserMessageItem"] | components["schemas"]["PublicDocumentsItem"] | components["schemas"]["PublicAttemptItem"] | components["schemas"]["PublicDraftItem"] | components["schemas"]["PublicStatusItem"] | components["schemas"]["PublicAcceptedItem"] | components["schemas"]["PublicModelReviewItem"] | components["schemas"]["PublicCQReviewItem"] | components["schemas"]["PublicArtifactReviewItem"] | components["schemas"]["PublicExtractionReviewItem"] | components["schemas"]["PublicStageCheckpointItem"] | components["schemas"]["PublicStageReviewItem"] | components["schemas"]["PublicCQDecisionItem"] | components["schemas"]["PublicCarryForwardItem"] | components["schemas"]["PublicCompactionItem"];
         /** PublicThreadView */
         PublicThreadView: {
             /** Id */
@@ -1622,6 +3411,25 @@ export interface components {
             /** Updated At */
             updated_at: string;
         };
+        /** PublicUserMessageItem */
+        PublicUserMessageItem: {
+            /** Id */
+            _id: string;
+            body: components["schemas"]["UserMessageView"];
+            /** Created At */
+            created_at?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Sequence */
+            sequence: number;
+            /** Thread Id */
+            thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "user_message";
+        };
         /** PublishPublication */
         PublishPublication: {
             /** Acknowledgement Sha256 */
@@ -1652,6 +3460,24 @@ export interface components {
             language?: string | null;
             /** Value */
             value: string;
+        };
+        /**
+         * RecipeApplicability
+         * @description Manual selection may use only these corpora; absence leaves scope unrestricted.
+         */
+        RecipeApplicability: {
+            /** Corpora */
+            corpora: components["schemas"]["RecipeCorpus"][];
+        };
+        /**
+         * RecipeCorpus
+         * @description One explicitly named project and corpus already present in source references.
+         */
+        RecipeCorpus: {
+            /** Corpus Id */
+            corpus_id: string;
+            /** Project Id */
+            project_id: string;
         };
         /** RegisterPilot */
         RegisterPilot: {
@@ -1796,6 +3622,124 @@ export interface components {
             target_release_sha256: string;
             /** Target Thread Id */
             target_thread_id: string;
+        };
+        /** ResolvedArtifactCQSource */
+        ResolvedArtifactCQSource: {
+            collection: components["schemas"]["CQQuestionCollection"];
+            /** Input Sha256 */
+            input_sha256: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "saved_artifact";
+            origin: components["schemas"]["SavedArtifactOrigin"];
+            /** Prompt Sha256 */
+            prompt_sha256: string;
+            /**
+             * Proposal Kind
+             * @enum {string}
+             */
+            proposal_kind: "cqs" | "plan";
+            selector: components["schemas"]["SavedArtifactSelector"];
+            /** Source Sha256 */
+            source_sha256: string;
+        };
+        /** ResolvedCatalogueCQSource */
+        ResolvedCatalogueCQSource: {
+            catalogue_question: components["schemas"]["CompetencyQuestion"];
+            catalogue_source: components["schemas"]["ManifestSource"];
+            /** Closure Sha256 */
+            closure_sha256: string;
+            collection: components["schemas"]["CQQuestionCollection"];
+            /** Cq Id */
+            cq_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "catalogue";
+            /** Module Id */
+            module_id: string;
+            /** Source Sha256 */
+            source_sha256: string;
+        };
+        /** ResolvedDecisionCQSource */
+        ResolvedDecisionCQSource: {
+            collection: components["schemas"]["CQQuestionCollection"];
+            /** Item Id */
+            item_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "decision";
+            /** Source Decision Sha256 */
+            source_decision_sha256: string;
+            /** Source Sha256 */
+            source_sha256: string;
+        };
+        /** ResolvedDraftCQSource */
+        ResolvedDraftCQSource: {
+            /** Attempt Item Id */
+            attempt_item_id: string;
+            collection: components["schemas"]["CQQuestionCollection"];
+            /** Input Sha256 */
+            input_sha256: string;
+            /** Item Id */
+            item_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "draft";
+            /** Prompt Sha256 */
+            prompt_sha256: string;
+            /**
+             * Proposal Kind
+             * @enum {string}
+             */
+            proposal_kind: "cq" | "plan";
+            /** Revision */
+            revision: number;
+            /** Source Sha256 */
+            source_sha256: string;
+            /** Stage Id */
+            stage_id: string;
+        };
+        /** ResolvedIntentCQSource */
+        ResolvedIntentCQSource: {
+            collection: components["schemas"]["CQQuestionCollection"];
+            /** Intent Sequence */
+            intent_sequence: number;
+            /** Intent Text */
+            intent_text: string;
+            /** Item Id */
+            item_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "intent";
+            /** Source Sha256 */
+            source_sha256: string;
+        };
+        /** ResolvedThreadDecisionCQSource */
+        ResolvedThreadDecisionCQSource: {
+            collection: components["schemas"]["CQQuestionCollection"];
+            /** Item Id */
+            item_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "thread_decision";
+            /** Source Decision Sha256 */
+            source_decision_sha256: string;
+            /** Source Sha256 */
+            source_sha256: string;
+            /** Thread Id */
+            thread_id: string;
         };
         /** ReviewedCQ */
         ReviewedCQ: {
@@ -1975,6 +3919,26 @@ export interface components {
             /** Source Selections */
             source_selections: components["schemas"]["CQSourceSelection"][];
         };
+        /** SavedArtifactCandidateView */
+        SavedArtifactCandidateView: {
+            /** Created At */
+            created_at?: string | null;
+            /** Draft Revision */
+            draft_revision?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "annotations" | "cqs" | "plan" | "tbox" | "abox" | "shacl" | "model" | "verification" | "assessment";
+            selector: components["schemas"]["SavedArtifactSelector"];
+            /**
+             * Source Type
+             * @enum {string}
+             */
+            source_type: "draft" | "stage_checkpoint";
+            /** Summary */
+            summary: string;
+        };
         /**
          * SavedArtifactCQSource
          * @description Exact private CQ or plan output from a completed stage, including a pause.
@@ -1986,6 +3950,26 @@ export interface components {
              */
             kind: "saved_artifact";
             selector: components["schemas"]["SavedArtifactSelector"];
+        };
+        /**
+         * SavedArtifactOrigin
+         * @description Original saved event; a recipe alias never becomes its producer.
+         */
+        SavedArtifactOrigin: {
+            /** Attempt Id */
+            attempt_id: string;
+            /** Created At */
+            created_at?: string | null;
+            /** Draft Revision */
+            draft_revision?: number | null;
+            /** Item Id */
+            item_id: string;
+            /** Sha256 */
+            sha256: string;
+            /** Stage Id */
+            stage_id: string;
+            /** Thread Id */
+            thread_id: string;
         };
         /**
          * SavedArtifactSelector
@@ -2000,6 +3984,13 @@ export interface components {
             stage_id: string;
             /** Thread Id */
             thread_id: string;
+        };
+        /** SavedArtifactsView */
+        SavedArtifactsView: {
+            /** Items */
+            items: components["schemas"]["SavedArtifactCandidateView"][];
+            /** Next After Sequence */
+            next_after_sequence: number | null;
         };
         /** ScientificReview */
         ScientificReview: {
@@ -2030,6 +4021,72 @@ export interface components {
              */
             status: "passed" | "failed" | "skipped" | "unavailable";
         };
+        /** SelectedAnnotationPreview */
+        SelectedAnnotationPreview: {
+            /** Accepted Revision */
+            accepted_revision: number;
+            /** Content Sha256 */
+            content_sha256: string;
+            document: components["schemas"]["DocumentRef"];
+            /** Snapshot Sha256 */
+            snapshot_sha256: string;
+            /** Source Id */
+            source_id: string;
+        };
+        /** SelectedArtifactPreview */
+        SelectedArtifactPreview: {
+            /** Alias */
+            alias: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "annotations" | "cqs" | "plan" | "tbox" | "abox" | "shacl" | "model" | "verification" | "assessment";
+            origin: components["schemas"]["SavedArtifactOrigin"];
+        };
+        /** SelectedCQPreview */
+        SelectedCQPreview: {
+            /** Decision Item Id */
+            decision_item_id: string;
+            /** Questions */
+            questions: components["schemas"]["ProposedQuestion"][];
+            /** Result Sha256 */
+            result_sha256: string;
+            /** Thread Id */
+            thread_id: string;
+            /** Unresolved */
+            unresolved: string[];
+        };
+        /**
+         * SelectedCQs
+         * @description One saved decision's exact, unassessed questions selected for a new attempt.
+         */
+        SelectedCQs: {
+            /** Decision Item Id */
+            decision_item_id: string;
+            /**
+             * Evidence Documents
+             * @default []
+             */
+            evidence_documents?: components["schemas"]["DocumentRef"][];
+            proposal: components["schemas"]["CQProposal"];
+            /** Result Sha256 */
+            result_sha256: string;
+            /** Thread Id */
+            thread_id: string;
+        };
+        /** SHACLProposal */
+        SHACLProposal: {
+            /**
+             * Shape Removals Nt
+             * @default
+             */
+            shape_removals_nt?: string;
+            /** Shapes */
+            shapes: string;
+            /** Summary */
+            summary: string;
+        };
         /**
          * ShapeSuggestion
          * @description Review proposal only; never automatically added to checked SHACL.
@@ -2052,6 +4109,62 @@ export interface components {
             /** Value Class */
             value_class?: string | null;
         };
+        /** ShareExampleView */
+        ShareExampleView: {
+            /** Accepted Revision */
+            accepted_revision: number;
+            /** Eligible */
+            eligible: boolean;
+            /** Shared */
+            shared: boolean;
+        };
+        /**
+         * SourceAnnotation
+         * @description One annotation in the exact ordered collection consumed by later stages.
+         */
+        SourceAnnotation: {
+            annotation: components["schemas"]["AnnotationDraft"];
+            document: components["schemas"]["DocumentRef"];
+            /** Source Id */
+            source_id: string;
+        };
+        /** SourceSection */
+        SourceSection: {
+            /** End */
+            end: number;
+            /** Start */
+            start: number;
+            /** Text */
+            text: string;
+        };
+        /** StageBoundInput */
+        StageBoundInput: {
+            /** Binding Id */
+            binding_id?: string | null;
+            /** Kind */
+            kind: ("annotations" | "cqs" | "plan" | "tbox" | "abox" | "shacl" | "model" | "verification" | "assessment") | ("annotation" | "cq") | null;
+            origin?: components["schemas"]["SavedArtifactOrigin"] | null;
+            /** Port */
+            port: string;
+            /** Producer Id */
+            producer_id?: string | null;
+            /** Proposal */
+            proposal: components["schemas"]["CQProposal"] | components["schemas"]["PlanProposal"] | components["schemas"]["TBoxProposal"] | components["schemas"]["ABoxProposal"] | components["schemas"]["SHACLProposal"] | components["schemas"]["ModelProposal"] | components["schemas"]["VerificationArtifact"] | components["schemas"]["AssessedArtifact"] | components["schemas"]["AnnotationCollection"];
+            /** Sha256 */
+            sha256: string;
+        };
+        /** StageReviewDetail */
+        StageReviewDetail: {
+            /** Annotation Sources */
+            annotation_sources: components["schemas"]["AnnotationSourceInput"][];
+            /** Bound Inputs */
+            bound_inputs: components["schemas"]["StageBoundInput"][];
+            gate: components["schemas"]["StageReviewGateView"];
+            /** Source Refs */
+            source_refs: components["schemas"]["StageSourceRef"][];
+            /** Stage Leaves */
+            stage_leaves: components["schemas"]["CheckpointView"][];
+        };
         /** StageReviewGateView */
         StageReviewGateView: {
             /** Attempt Id */
@@ -2062,6 +4175,57 @@ export interface components {
             checkpoint_sha256: string;
             /** Stage Id */
             stage_id: string;
+        };
+        /** StageReviewRequest */
+        StageReviewRequest: {
+            /** Attempt Id */
+            attempt_id: string;
+            /** Checkpoint Item Id */
+            checkpoint_item_id: string;
+            /** Checkpoint Sha256 */
+            checkpoint_sha256: string;
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "continue" | "changes_requested";
+            /** Expected Revision */
+            expected_revision: number;
+            /** Reason */
+            reason: string | null;
+            /** Stage Id */
+            stage_id: string;
+        };
+        /** StageReviewView */
+        StageReviewView: {
+            request: components["schemas"]["StageReviewRequest"];
+            /** Reviewer Id */
+            reviewer_id: string;
+        };
+        /** StageSourceRef */
+        StageSourceRef: {
+            document: components["schemas"]["DocumentRef"];
+            /** Source Id */
+            source_id: string;
+        };
+        /** StageView */
+        StageView: {
+            candidate: components["schemas"]["DurableCandidate"] | null;
+            /** Proposal */
+            proposal: components["schemas"]["AnnotationDraft"] | components["schemas"]["CQProposal"] | components["schemas"]["PlanProposal"] | components["schemas"]["ModelProposal"] | components["schemas"]["TBoxProposal"] | components["schemas"]["ABoxProposal"] | components["schemas"]["SHACLProposal"] | components["schemas"]["VerificationArtifact"] | components["schemas"]["AssessedArtifact"] | null;
+            /** Proposal Kind */
+            proposal_kind: ("annotation" | "cq" | "plan" | "model" | "tbox" | "abox" | "shacl" | "verification" | "assessment") | null;
+            report: components["schemas"]["datamodel_workflow__generation__context__ValidationReport"];
+            /** Rounds */
+            rounds: components["schemas"]["DurableRound"][];
+            /** Source Id */
+            source_id: string | null;
+            /** Stage Id */
+            stage_id: string;
+            /** Transcript */
+            transcript: components["schemas"]["TranscriptMessageView"][];
+            /** Usage By Call */
+            usage_by_call: components["schemas"]["Usage"][];
         };
         /** StartAnnotation */
         StartAnnotation: {
@@ -2157,6 +4321,111 @@ export interface components {
             /** Thread Id */
             thread_id: string;
         };
+        /** StatusView */
+        StatusView: {
+            /**
+             * From
+             * @enum {string}
+             */
+            from: "queued" | "running" | "needs_review" | "needs_input" | "failed" | "accepted" | "discarded" | "cancelled";
+            /** Reason */
+            reason?: string | null;
+            /**
+             * To
+             * @enum {string}
+             */
+            to: "queued" | "running" | "needs_review" | "needs_input" | "failed" | "accepted" | "discarded" | "cancelled";
+        };
+        /** TBoxProposal */
+        TBoxProposal: {
+            /** Summary */
+            summary: string;
+            /** Tbox */
+            tbox: string;
+            /**
+             * Tbox Removals Nt
+             * @default
+             */
+            tbox_removals_nt?: string;
+        };
+        /** ThreadBatchView */
+        ThreadBatchView: {
+            /** Authority */
+            authority?: ("draft" | "released") | null;
+            /** Batch Id */
+            batch_id: string;
+            /** Branch */
+            branch: string;
+            /** Candidate Sha256 */
+            candidate_sha256?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished */
+            finished: number;
+            /** Items */
+            items: components["schemas"]["BatchMemberView"][];
+            model_draft?: components["schemas"]["ModellingDraftRef"] | null;
+            /** Release Authorized */
+            release_authorized?: boolean | null;
+            /** Release Sha256 */
+            release_sha256?: string | null;
+            /**
+             * Task
+             * @enum {string}
+             */
+            task: "annotation" | "datamodel" | "extraction";
+            /** Total */
+            total: number;
+        };
+        /** ThreadCapabilities */
+        ThreadCapabilities: {
+            /** Annotation Ready */
+            annotation_ready: boolean;
+            /** Can Save Intent */
+            can_save_intent: boolean;
+            /** Connection Routes */
+            connection_routes?: string[];
+            context_options?: components["schemas"]["CapabilityContextOptions"] | null;
+            /**
+             * Datamodel Generation Ready
+             * @default false
+             */
+            datamodel_generation_ready?: boolean;
+            /** Datamodel Reasons */
+            datamodel_reasons?: string[];
+            /**
+             * Extraction Ready
+             * @default false
+             */
+            extraction_ready?: boolean;
+            /** Extraction Reasons */
+            extraction_reasons?: string[];
+            /**
+             * Max Batch Documents
+             * @default 0
+             */
+            max_batch_documents?: number;
+            /**
+             * Publication Ready
+             * @default false
+             */
+            publication_ready?: boolean;
+            /** Publication Reason */
+            publication_reason?: string | null;
+            /** Reasons */
+            reasons: string[];
+            /**
+             * Saved Extraction Ready
+             * @default false
+             */
+            saved_extraction_ready?: boolean;
+            /** Saved Extraction Reasons */
+            saved_extraction_reasons?: string[];
+            stages: components["schemas"]["CapabilityStages"];
+        };
         /** ThreadDecisionCQSource */
         ThreadDecisionCQSource: {
             /** Item Id */
@@ -2176,6 +4445,43 @@ export interface components {
             /** Next Sequence */
             next_sequence: number;
             thread: components["schemas"]["PublicThreadView"];
+        };
+        /** ToolCall */
+        ToolCall: {
+            /** Arguments */
+            arguments?: {
+                [key: string]: components["schemas"]["JsonValue"];
+            };
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /** TranscriptMessageView */
+        TranscriptMessageView: {
+            /** Content */
+            content?: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "system" | "developer" | "user" | "assistant" | "tool";
+            /** Tool Call Id */
+            tool_call_id?: string | null;
+            /**
+             * Tool Calls
+             * @default []
+             */
+            tool_calls?: components["schemas"]["ToolCall"][];
+        };
+        /** Usage */
+        Usage: {
+            /** Cached Input Tokens */
+            cached_input_tokens?: number | null;
+            /** Input Tokens */
+            input_tokens?: number | null;
+            /** Output Tokens */
+            output_tokens?: number | null;
         };
         /** UsagePolicy */
         UsagePolicy: {
@@ -2226,6 +4532,11 @@ export interface components {
             /** Unknown Calls */
             unknown_calls: number;
         };
+        /** UserMessageView */
+        UserMessageView: {
+            /** Text */
+            text: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -2239,8 +4550,10 @@ export interface components {
             /** Error Type */
             type: string;
         };
-        /** ValidationReport */
-        ValidationReport: {
+        /** ValidationReportView */
+        ValidationReportView: {
+            /** Blocking */
+            blocking: boolean;
             catalogue: components["schemas"]["SectionResult"];
             /** Cqs */
             cqs: components["schemas"]["CQResult"][];
@@ -2248,32 +4561,49 @@ export interface components {
             input_hashes: {
                 [key: string]: string;
             };
-            /**
-             * Regressions
-             * @default []
-             */
-            regressions?: components["schemas"]["RegressionResult"][];
+            /** Regressions */
+            regressions: components["schemas"]["RegressionResult"][];
             /** Report Sha256 */
             report_sha256: string;
             robot: components["schemas"]["SectionResult"];
             shacl: components["schemas"]["SectionResult"];
-            /**
-             * Shape Suggestions
-             * @default []
-             */
-            shape_suggestions?: components["schemas"]["ShapeSuggestion"][];
+            /** Shape Suggestions */
+            shape_suggestions: components["schemas"]["ShapeSuggestion"][];
             shape_syntax: components["schemas"]["SectionResult"];
             syntax: components["schemas"]["SectionResult"];
             /** Tool Versions */
-            tool_versions?: {
+            tool_versions: {
                 [key: string]: string;
             };
-            /**
-             * Unsupported Derivations
-             * @default []
-             */
-            unsupported_derivations?: string[];
+            /** Unsupported Derivations */
+            unsupported_derivations: string[];
             vocabulary: components["schemas"]["SectionResult"];
+        };
+        /** VerificationArtifact */
+        VerificationArtifact: {
+            abox: components["schemas"]["ArtifactRef"];
+            /** Candidate Tree Sha256 */
+            candidate_tree_sha256: string;
+            contract_report: components["schemas"]["datamodel_workflow__validation__models__ValidationReport"];
+            /**
+             * Current Cq Comparison Status
+             * @default unassessed
+             * @constant
+             */
+            current_cq_comparison_status?: "unassessed";
+            /**
+             * Scope
+             * @default abox_against_selected_tbox_shacl
+             * @constant
+             */
+            scope?: "abox_against_selected_tbox_shacl";
+            shacl: components["schemas"]["ArtifactRef"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "passed" | "failed" | "unassessed";
+            tbox: components["schemas"]["ArtifactRef"];
         };
         /**
          * WorkflowContextChoice
@@ -2292,6 +4622,48 @@ export interface components {
             knowledge_mode?: "full" | "ranked";
             /** Schema Term Mode */
             schema_term_mode?: ("extend_owned" | "existing_only") | null;
+        };
+        /** WorkflowPreview */
+        WorkflowPreview: {
+            applicability?: components["schemas"]["RecipeApplicability"] | null;
+            context: components["schemas"]["PreviewContext"];
+            corpus_search?: components["schemas"]["PreviewSearchPolicy"] | null;
+            /** Example Actual Count */
+            example_actual_count: number;
+            /** Example Groups */
+            example_groups?: components["schemas"]["PreviewExampleGroup"][];
+            /** Example Requested Count */
+            example_requested_count?: number | null;
+            /** Example Selection Reason */
+            example_selection_reason: string | null;
+            /** Example Selection Warnings */
+            example_selection_warnings: string[];
+            /** Example Sources */
+            example_sources: components["schemas"]["PreparedExampleSource"][];
+            /** Examples */
+            examples: components["schemas"]["DocumentRef"][];
+            /** Materials */
+            materials?: components["schemas"]["PreviewMaterial"][];
+            /** Prepared Input Sha256 */
+            prepared_input_sha256: string;
+            prompt: components["schemas"]["PreviewPrompt"];
+            /** Reference Materials */
+            reference_materials?: components["schemas"]["DocumentRef"][];
+            /** Selected Annotations */
+            selected_annotations?: components["schemas"]["SelectedAnnotationPreview"][];
+            /** Selected Artifacts */
+            selected_artifacts?: components["schemas"]["SelectedArtifactPreview"][];
+            selected_cqs?: components["schemas"]["SelectedCQPreview"] | null;
+            selection: components["schemas"]["CompletionSelection"];
+            /** Sources */
+            sources: components["schemas"]["DocumentRef"][];
+            /** Stages */
+            stages: components["schemas"]["PreviewStage"][];
+            /**
+             * Task
+             * @enum {string}
+             */
+            task: "annotation" | "datamodel";
         };
     };
     responses: never;
@@ -2330,9 +4702,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["ThreadBatchView"][];
                 };
             };
             /** @description Validation Error */
@@ -2367,9 +4737,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ThreadBatchView"];
                 };
             };
             /** @description Validation Error */
@@ -2402,9 +4770,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ThreadBatchView"];
                 };
             };
             /** @description Validation Error */
@@ -2509,9 +4875,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["DatamodelBatchPreview"];
                 };
             };
             /** @description Validation Error */
@@ -2699,9 +5063,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AcceptanceReceipt"];
                 };
             };
             /** @description Validation Error */
@@ -2738,9 +5100,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["WorkflowPreview"];
                 };
             };
             /** @description Validation Error */
@@ -2810,9 +5170,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ContinuationPreview"];
                 };
             };
             /** @description Validation Error */
@@ -2956,9 +5314,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CQCatalogueView"];
                 };
             };
             /** @description Validation Error */
@@ -3286,9 +5642,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AcceptanceReceipt"];
                 };
             };
             /** @description Validation Error */
@@ -3543,9 +5897,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["WorkflowPreview"];
                 };
             };
             /** @description Validation Error */
@@ -3618,9 +5970,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ExtractionPilotPage"];
                 };
             };
             /** @description Validation Error */
@@ -3657,9 +6007,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ExtractionPilotView"];
                 };
             };
             /** @description Validation Error */
@@ -3693,9 +6041,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ExtractionPilotView"];
                 };
             };
             /** @description Validation Error */
@@ -3732,9 +6078,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublicationPreparation"];
                 };
             };
             /** @description Validation Error */
@@ -3767,9 +6111,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PublicationReadiness"];
                 };
             };
             /** @description Validation Error */
@@ -3806,9 +6148,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
+                    "application/json": components["schemas"]["PublicationReceipt"];
                 };
             };
             /** @description Validation Error */
@@ -3956,9 +6296,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["SavedArtifactsView"];
                 };
             };
             /** @description Validation Error */
@@ -3991,9 +6329,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: boolean | number;
-                    };
+                    "application/json": components["schemas"]["ShareExampleView"];
                 };
             };
             /** @description Validation Error */
@@ -4030,9 +6366,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AcceptanceReceipt"];
                 };
             };
             /** @description Validation Error */
@@ -4065,9 +6399,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["StageReviewDetail"];
                 };
             };
             /** @description Validation Error */
@@ -4168,9 +6500,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ThreadCapabilities"];
                 };
             };
             /** @description Validation Error */
@@ -4341,7 +6671,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/zip": string;
                 };
             };
             /** @description Validation Error */
@@ -4514,9 +6844,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["AnnotationPreparationView"];
                 };
             };
             /** @description Validation Error */

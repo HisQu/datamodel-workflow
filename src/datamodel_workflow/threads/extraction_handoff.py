@@ -7,7 +7,6 @@ from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 from datetime import UTC, datetime
 import json
 from collections import Counter
-from typing import Any
 
 from ..extraction.output import ExtractionOutput
 from ..extraction.prepared import PreparedExtractionRun
@@ -15,8 +14,8 @@ from ..generation.stages.modelling import AssertionEvidence
 from ..text_references import validate_text_span
 from .carry_forward import carry_forward
 from .context_items import context_audit_item
+from .context_models import CarryContext, ExtractionExceptionContext
 from .models import ThreadCreate, ThreadScope
-from .prepared import prepared_run
 from .records import ThreadRecord, stored_thread
 from .repository import ThreadConflict, ThreadRepository
 
@@ -41,15 +40,15 @@ def _selected_evidence(
     return selected
 
 
-def render_exception_diagnostic(exception: dict[str, Any]) -> str:
+def render_exception_diagnostic(exception: ExtractionExceptionContext) -> str:
     """Supply labelled diagnostic data to Mode A without instruction authority."""
-    evidence = exception["evidence"]
-    report = exception["observed_report"]
+    evidence = exception.evidence
+    report = exception.observed_report
     data = {
-        "source": exception["source"], "selected_evidence": evidence,
-        "candidate_sha256": exception["candidate_sha256"],
-        "run_input_sha256": exception["run_input_sha256"],
-        "validation": report,
+        "source": exception.source.model_dump(mode="json"), "selected_evidence": evidence.model_dump(mode="json"),
+        "candidate_sha256": exception.candidate_sha256,
+        "run_input_sha256": exception.run_input_sha256,
+        "validation": report.model_dump(mode="json"),
     }
     diagnostic = json.dumps({"extraction_diagnostic": data}, ensure_ascii=False, sort_keys=True)
     if len(diagnostic) > 16_000:
@@ -61,7 +60,7 @@ async def extraction_exception_context(
     repository: ThreadRepository, source: ThreadRecord, scope: ThreadScope, *,
     new_thread_id: str, draft_item_id: str, draft_revision: int,
     evidence_index: int, reason: str,
-) -> tuple[ThreadCreate, dict[str, Any]]:
+) -> tuple[ThreadCreate, CarryContext]:
     """Read exact immutable attempt/draft items; never infer a model defect."""
     if (source.task != "extraction" or not source.is_current_draft(draft_item_id, draft_revision) or source.current_attempt_id is None):
         raise ThreadConflict("select the current saved extraction draft", source)
@@ -70,16 +69,17 @@ async def extraction_exception_context(
     if (draft is None or draft.type != "draft"
             or attempt is None or attempt.type != "attempt"):
         raise IntegrityViolation("saved extraction audit is incomplete")
-    prepared = prepared_run(attempt.body["prepared"])
+    prepared = await repository.prepared_for(source, attempt.item_id)
     if not isinstance(prepared, PreparedExtractionRun):
         raise IntegrityViolation("selected attempt is not an extraction")
-    with stored_data_errors():
-        content = ExtractionOutput.model_validate_json(json.dumps(draft.body["content"]))
-    if (draft.body["attempt_id"] != attempt.item_id
-            or draft.body["revision"] != draft_revision
+    content = draft.body.content
+    if not isinstance(content, ExtractionOutput):
+        raise IntegrityViolation("selected draft is not an extraction")
+    if (draft.body.attempt_id != attempt.item_id
+            or draft.body.revision != draft_revision
             or content.candidate_sha256 != prepared.candidate.candidate_sha256
             or content.run_input_sha256 != prepared.input_sha256
-            or attempt.body["documents"] != [prepared.source.document.model_dump(mode="json")]
+            or attempt.body.documents != (prepared.source.document,)
             or prepared.source.document not in source.documents):
         raise IntegrityViolation("saved extraction identities differ")
     selected = _selected_evidence(content, prepared, evidence_index)
@@ -91,7 +91,7 @@ async def extraction_exception_context(
         initial_message=reason.strip(), initial_status="queued",
     )
     checker = content.checker_report
-    exception: dict[str, Any] = {
+    exception = ExtractionExceptionContext.model_validate_json(json.dumps({
         "source_thread_id": source.thread_id, "source_revision": source.revision,
         "attempt_id": attempt.item_id, "draft_item_id": draft_item_id,
         "draft_revision": draft_revision, "evidence_index": evidence_index,
@@ -116,9 +116,9 @@ async def extraction_exception_context(
             } if checker else None),
             "unassessed_cqs": list(content.unassessed_cqs),
         },
-    }
+    }))
     draft_thread, first = ThreadRepository.initial_documents(request, datetime.now(UTC))
     context = carry_forward(stored_thread(draft_thread), [context_audit_item(first)])
     render_exception_diagnostic(exception)
-    context["extraction_exception"] = exception
+    context = context.model_copy(update={"extraction_exception": exception})
     return request, context

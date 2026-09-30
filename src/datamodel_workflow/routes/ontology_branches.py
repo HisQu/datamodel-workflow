@@ -33,31 +33,33 @@ from .ontology_publication import (
     _process_ontology_file_set, _prepare_ontology_file_release,
     _read_optional_release_file, _write_ontology_file_release_to_github,
 )
+from .ontology_responses import (OntologyBranchesResponse, OntologyLabelOptionsResponse,
+    OntologyBranchCreatedResponse, OntologyBranchImportResponse)
 from .error_contracts import domain_errors
 
 
 def create_ontology_branches_router(source_settings: ApplicationSettings) -> APIRouter:
     router = APIRouter()
 
-    @router.get("/api/github_ontology/branches")
+    @router.get("/api/github_ontology/branches", response_model=OntologyBranchesResponse, response_model_exclude_unset=True)
     async def get_ontology_branches(
         http_request: Request, current_user: dict[str, Any] = Depends(get_current_user)
-    ) -> dict[str, object]:
+    ) -> OntologyBranchesResponse:
         try:
             branches = await branch_storage.list_branches()
-            return {
+            return OntologyBranchesResponse.model_validate({
                 "success": True,
                 "branches": [branch.model_dump() for branch in branches],
-            }
+            })
         except Exception:
             with domain_errors():
                 raise
 
-    @router.post("/api/github_ontology/annotation-label-options")
+    @router.post("/api/github_ontology/annotation-label-options", response_model=OntologyLabelOptionsResponse, response_model_exclude_unset=True)
     async def get_annotation_label_options(
         payload: OntologyLabelOptionsRequest,
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> dict[str, object]:
+    ) -> OntologyLabelOptionsResponse:
         """Offer classes from the complete proposed file set and the pinned selection."""
         with domain_errors():
             try:
@@ -67,7 +69,7 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                 options = extract_annotation_label_options(processed)
                 commit_sha = get_head_commit_sha(ONTOLOGY_REPO_NAME, context.github_branch)
                 existing = _read_optional_release_file(ANNOTATION_RELEVANT_LABELS_PATH, commit_sha)
-                return {
+                return OntologyLabelOptionsResponse.model_validate({
                     "success": True, "branch": context.branch_slug, "options": options,
                     "selected_labels": carried_annotation_labels(options, existing or ""),
                     "source": {
@@ -75,7 +77,7 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                         "ref_type": "commit", "ref": commit_sha,
                         "commit_sha": commit_sha, "path": ANNOTATION_RELEVANT_LABELS_PATH,
                     },
-                }
+                })
             except branch_storage.BranchValidationError:
                 raise InvalidRequest("Select a valid ontology branch.", code="ontology.branch.invalid") from None
             except branch_storage.BranchNotFoundError:
@@ -84,12 +86,12 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                 raise HTTPException(502, detail={"code": "github_source_unavailable",
                     "message": "The GitHub source is unavailable; retry the request."}) from None
 
-    @router.post("/api/github_ontology/branches")
+    @router.post("/api/github_ontology/branches", response_model=OntologyBranchCreatedResponse, response_model_exclude_unset=True)
     async def create_ontology_branch(
         payload: OntologyBranchCreateRequest,
         http_request: Request,
         current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, object]:
+    ) -> OntologyBranchCreatedResponse:
         require_legacy_publication(source_settings)
         with domain_errors():
             try:
@@ -124,7 +126,7 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                     branch_slug=branch_slug, branch_name=payload.branch_name,
                     creator_id=str(current_user["_id"]), latest_version=identity.version,
                 )
-                return {**response, "branch": record.model_dump()}
+                return OntologyBranchCreatedResponse.model_validate({**response, "branch": record.model_dump()})
             except branch_storage.BranchAlreadyExistsError as exc:
                 raise HTTPException(409, detail=str(exc)) from None
             except GitHubPublicationConflictError:
@@ -132,12 +134,12 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
             except requests.RequestException:
                 raise HTTPException(502, detail=_tr(http_request, "common.internal_server_error")) from None
 
-    @router.post("/api/github_ontology/branches/import")
+    @router.post("/api/github_ontology/branches/import", response_model=OntologyBranchImportResponse, response_model_exclude_unset=True)
     async def import_ontology_branch_examples(
         payload: OntologyBranchImportRequest,
         http_request: Request,
         current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, object]:
+    ) -> OntologyBranchImportResponse:
         """
         Import entries from one branch to another. This can be done by either specifying a list of regest_ids to import or by copying all entries. The import starts from the latest annotations and copies their linked ontologies (if present) as well.
         """
@@ -149,7 +151,7 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                 creator_id=str(current_user["_id"]),
                 annotator_id=str(current_user["_id"]),
             )
-            return {"success": True, **result.model_dump()}
+            return OntologyBranchImportResponse.model_validate({"success": True, **result.model_dump()})
         except branch_storage.BranchValidationError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from None
         except branch_storage.BranchNotFoundError as exc:

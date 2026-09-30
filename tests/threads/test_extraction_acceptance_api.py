@@ -24,7 +24,6 @@ pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
 
 async def _api(database, monkeypatch):
-    import datamodel_workflow.routes.extraction_acceptance as route
     import datamodel_workflow.threads.acceptance.extraction as domain
     import datamodel_workflow.threads.extraction as drafts
     from datamodel_workflow.threads.extraction_releases import ExtractionReleases
@@ -47,9 +46,11 @@ async def _api(database, monkeypatch):
     async def thread_get(thread_id, scope):
         if thread_id != "mine" or scope != owner:
             raise ResourceNotFound("Thread not found")
-        return SimpleNamespace(branch="main", require_work=lambda: SimpleNamespace(prepared={}))
+        return SimpleNamespace(branch="main")
+    async def frozen(_thread):
+        return prepared
     async def factory():
-        return SimpleNamespace(repository=SimpleNamespace(get=thread_get), acceptance=acceptance)
+        return SimpleNamespace(repository=SimpleNamespace(get=thread_get, prepared_for=frozen), acceptance=acceptance)
     async def branch(_branch):
         if flags["branch_denied"]:
             raise ResourceNotFound("Branch not found")
@@ -63,7 +64,6 @@ async def _api(database, monkeypatch):
         assert thread_id == "mine" and scope.project_id == owner.project_id
         return SimpleNamespace(thread=SimpleNamespace(branch="main"), prepared=prepared,
             output=SimpleNamespace(proposal=SimpleNamespace(summary="No person.", abox="")))
-    monkeypatch.setattr(route, "prepared_run", lambda _value: prepared)
     monkeypatch.setattr(ExtractionReleases, "get", release_get)
     monkeypatch.setattr(drafts, "load_reviewed_extraction", reviewed)
     monkeypatch.setattr(domain, "release_reference", lambda _release: reference)
@@ -113,7 +113,10 @@ async def test_accept_json_decodes_explicit_cq_outcomes_without_nested_dataclass
     async def accept(command):
         calls.append(command)
         assert command.corpus_expectations == {"canonical:corpus": ExpectedAnswer(reviewed_revision="review:2", ask=False)}
-        return {"accepted_revision": 1}
+        return {"accepted_revision": 1, "operation_id": command.operation_id,
+                "scope": {"project_id": command.project_id, "branch": "main", "task": "extraction",
+                          "snapshot_sha256": reference.release_sha256,
+                          "document": command.document.model_dump(mode="json")}}
     monkeypatch.setattr(service, "accept_extraction", accept)
     body = {"operation_id": "accept:1", "draft_item_id": "draft:1", "draft_revision": 1,
         "expected_accepted_revision": 0, "release_sha256": reference.release_sha256,

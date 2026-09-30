@@ -6,22 +6,21 @@ from __future__ import annotations
 from ..errors import InvalidRequest
 
 from collections.abc import Awaitable, Callable
-from typing import Any
+from ..threads.context_models import CarryContext
 
 from fastapi import APIRouter, Depends
 from pydantic import Field
 
-from ..text_references import DocumentRef
 from ..threads.carry_forward import carry_forward
 from ..threads.context_items import context_items
 from ..threads.extraction_handoff import extraction_exception_context
 from ..threads.fork import fork_thread
 from ..threads.models import ThreadCreate, ThreadScope
 from ..threads.records import ThreadRecord
-from ..threads.repository import MongoDocument, ThreadConflict
+from ..threads.repository import ThreadConflict
 from ..threads.service import ThreadService
 from .thread_contracts import RevisionRequest, public_thread, thread_errors
-from .thread_responses import PublicThreadView
+from .thread_responses import ContinuationPreview, PublicThreadView
 
 
 class CompactThread(RevisionRequest):
@@ -43,7 +42,7 @@ class ModellingException(ContinueInNewThread):
 
 async def _context(
     service: ThreadService, thread_id: str, owner: ThreadScope
-) -> tuple[ThreadRecord, dict[str, Any]]:
+) -> tuple[ThreadRecord, CarryContext]:
     repository = service.repository
     await repository.recover_item(thread_id, owner)
     thread = await repository.get(thread_id, owner)
@@ -59,20 +58,20 @@ def create_continuation_router(
 ) -> APIRouter:
     router = APIRouter()
 
-    @router.get("/{thread_id}/continuation-preview")
+    @router.get("/{thread_id}/continuation-preview", response_model=ContinuationPreview)
     async def preview(
         thread_id: str, owner: ThreadScope = Depends(scope)
-    ) -> dict[str, object]:
+    ) -> ContinuationPreview:
         with thread_errors():
             service = await service_factory()
             thread, context = await _context(service, thread_id, owner)
             await check_branch(thread.branch)
-            return context
+            return ContinuationPreview.model_validate(context)
 
     @router.post("/{thread_id}/compact", response_model=PublicThreadView, response_model_exclude_unset=True)
     async def compact(
         thread_id: str, body: CompactThread, owner: ThreadScope = Depends(scope)
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service = await service_factory()
             thread, context = await _context(service, thread_id, owner)
@@ -94,7 +93,7 @@ def create_continuation_router(
                 item_id=body.operation_id,
                 kind="compaction",
                 body={
-                    "context": context,
+                    "context": context.model_dump(mode="json"),
                     "through_sequence": thread.next_sequence - 1,
                 },
                 expected_revision=body.expected_revision,
@@ -105,7 +104,7 @@ def create_continuation_router(
     @router.post("/{thread_id}/continue-in-new-thread", status_code=201, response_model=PublicThreadView, response_model_exclude_unset=True)
     async def continue_new(
         thread_id: str, body: ContinueInNewThread, owner: ThreadScope = Depends(scope)
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service = await service_factory()
             source, context = await _context(service, thread_id, owner)
@@ -119,9 +118,8 @@ def create_continuation_router(
             request = ThreadCreate(
                 **owner.model_dump(), thread_id=body.new_thread_id,
                 task="datamodel", branch=source.branch,
-                documents=tuple(DocumentRef.model_validate(doc)
-                                for doc in context["source_refs"]),
-                initial_message=context["original_intent"]["text"],
+                documents=context.source_refs,
+                initial_message=context.original_intent.text,
                 initial_status="queued",
             )
             return public_thread(await fork_thread(
@@ -133,7 +131,7 @@ def create_continuation_router(
     async def modelling_exception(
         thread_id: str, body: ModellingException,
         owner: ThreadScope = Depends(scope),
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             if body.new_thread_id == thread_id:
                 raise InvalidRequest("new thread ID must differ from source", code="thread.continuation.id_collision")
@@ -154,7 +152,7 @@ def create_continuation_router(
                 repository._scope(body.new_thread_id, owner)
             )
             request: ThreadCreate | None = None
-            context: dict[str, Any] | None = None
+            context: CarryContext | None = None
             if existing is None:
                 if source.revision != body.expected_revision:
                     raise ThreadConflict("stale thread revision", source)

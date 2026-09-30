@@ -36,6 +36,7 @@ from .thread_contracts import (
 from .thread_extraction import PrepareExtraction, ReleasedPrepare, SavedCandidateFactory
 from .thread_modelling import PrepareModel, read_pinned_catalogue
 from .thread_reprocessing import create_reprocessing_router
+from .thread_responses import DatamodelBatchPreview, ThreadBatchView
 
 
 class BatchRequest(RequestModel):
@@ -156,21 +157,21 @@ def create_batch_router(
 
         return prepare_item
 
-    @router.post("/preview")
-    async def preview(body: BatchRequest, owner: Owner) -> dict[str, Any]:
+    @router.post("/preview", response_model=DatamodelBatchPreview, response_model_exclude_unset=True)
+    async def preview(body: BatchRequest, owner: Owner) -> DatamodelBatchPreview:
         with thread_errors():
             if body.task != "datamodel":
                 raise InvalidRequest("cohort preview requires a datamodel task", code="thread.batch.datamodel_required")
             await check_branch(body.branch)
-            return await (await batch_service()).preview(
+            return DatamodelBatchPreview.from_wire(await (await batch_service()).preview(
                 scope=owner, branch=body.branch, intent=body.intent,
                 document_ids=body.document_ids, selection=body.selection,
                 personal_prompt=body.personal_prompt,
                 prepare=modelling_items(body),
-            )
+            ))
 
-    @router.post("", status_code=202)
-    async def start(body: StartBatch, owner: Owner) -> dict[str, Any]:
+    @router.post("", status_code=202, response_model=ThreadBatchView, response_model_exclude_unset=True)
+    async def start(body: StartBatch, owner: Owner) -> ThreadBatchView:
         with thread_errors():
             await check_branch(body.branch)
             service = await batch_service()
@@ -235,7 +236,7 @@ def create_batch_router(
                     )
                 item_preparer = prepare_extraction_item
 
-            return await service.start(
+            return ThreadBatchView.from_wire(await service.start(
                 batch_id=body.batch_id, scope=owner, branch=body.branch,
                 intent=body.intent, document_ids=body.document_ids,
                 selection=body.selection, personal_prompt=body.personal_prompt,
@@ -247,9 +248,9 @@ def create_batch_router(
                 member_inputs=body.member_inputs,
                 output_choice=body.output_choice,
                 check_frozen_sources=check_frozen_sources,
-            )
+            ))
 
-    @router.get("")
+    @router.get("", response_model=list[ThreadBatchView], response_model_exclude_unset=True)
     async def listing(owner: Owner, branch: str, after: str = "",
                       limit: int = Query(default=HISTORY_PAGE_SIZE, ge=1, le=HISTORY_PAGE_LIMIT),
                       task: BatchTask | None = None, document_id: str | None = None,
@@ -257,14 +258,14 @@ def create_batch_router(
                       q: str | None = Query(default=None, max_length=HISTORY_SEARCH_LENGTH),
                       corpus_id: str | None = Query(default=None, min_length=1, max_length=120),
                       created_after: datetime | None = None,
-                      created_before: datetime | None = None) -> list[dict[str, Any]]:
+                      created_before: datetime | None = None) -> list[ThreadBatchView]:
         with thread_errors():
             await check_branch(branch)
-            return await (await batch_service()).list_for(
+            return [ThreadBatchView.from_wire(row) for row in await (await batch_service()).list_for(
                 owner, branch, after=after, limit=limit, task=task, document_id=document_id,
                 status=status, q=q, corpus_id=corpus_id,
                 created_after=created_after, created_before=created_before,
-            )
+            )]
 
     @router.get("/{batch_id}/usage", response_model=UsageSummary)
     async def usage(batch_id: str, owner: Owner) -> UsageSummary:
@@ -281,12 +282,12 @@ def create_batch_router(
                             if item["kind"] == "batch")
             return await meter.resource_summary(resource)
 
-    @router.get("/{batch_id}")
-    async def status(batch_id: str, owner: Owner) -> dict[str, Any]:
+    @router.get("/{batch_id}", response_model=ThreadBatchView, response_model_exclude_unset=True)
+    async def status(batch_id: str, owner: Owner) -> ThreadBatchView:
         with thread_errors():
             service = await batch_service()
             manifest = await service.summary(batch_id, owner)
             await check_branch(manifest["branch"])
-            return await service.status(batch_id, owner)
+            return ThreadBatchView.from_wire(await service.status(batch_id, owner))
 
     return router

@@ -194,10 +194,12 @@ async def test_prepared_model_consumes_current_accepted_annotations_without_rege
     )
     first = await runtime.prepare_modelling_request(**options)
     assert [item.accepted_revision for item in first.inputs.selected_annotations] == [1, 1]
-    assert [stage["stage_id"] for stage in prepared_preview(first)["stages"]] == [
+    assert [stage.stage_id for stage in prepared_preview(first).stages] == [
         "plan", "model_a", "replan", "model_b",
     ]
-    assert "Header first" in prepared_preview(first)["stages"][0]["messages"][-1]["content"]
+    messages = prepared_preview(first).stages[0].messages
+    assert messages is not None
+    assert "Header first" in messages[-1].content
     revision = 2
     second = await runtime.prepare_modelling_request(**options)
     assert second.input_sha256 != first.input_sha256
@@ -564,7 +566,7 @@ async def test_shared_executor_persists_test_provider_modelling_draft(
     from datamodel_workflow.threads.worker import ExecutionContext
 
     content, valid = await generation_runtime.WorkflowExecutor(1)(
-        prepared.model_dump(mode="json"), ExecutionContext("operator", "thread", "attempt", "claim", project_id="rg"),
+        prepared, ExecutionContext("operator", "thread", "attempt", "claim", project_id="rg"),
     )
     assert content["kind"] == "datamodel"
     assert content["status"] == "needs_review"
@@ -665,10 +667,10 @@ async def test_composed_starter_freezes_and_renders_both_example_tasks(
     assert "examples" not in prepared.inputs.model_dump(mode="json")
     assert auxiliary_document in prepared_evidence_documents(prepared)
     preview = prepared_preview(prepared)
-    assert [group["actual_count"] for group in preview["example_groups"]] == [1, 1]
-    assert preview["example_groups"][1]["example_sources"][0]["evidence_documents"] == [
-        auxiliary_document.model_dump(mode="json"),
-    ]
+    assert [group.actual_count for group in preview.example_groups] == [1, 1]
+    assert preview.example_groups[1].example_sources[0].evidence_documents == (
+        auxiliary_document,
+    )
     annotation_stage, _plan, model_stage = recipe.stages
     annotation_messages = render_modelling_stage_messages(
         recipe, annotation_stage, prepared.inputs, _values(prepared.inputs),

@@ -20,7 +20,7 @@ from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.threads.records import stored_item
 from datamodel_workflow.threads.repository import ThreadRepository
 from tests.support.extraction import extraction_contract, extraction_source
-from tests.support.threads import thread_record
+from tests.support.threads import stored_preparation, thread_record
 
 
 def _item(item_id, kind, body, sequence):
@@ -47,14 +47,16 @@ async def test_mapped_event_projects_frozen_recipe_and_rejects_relabelled_identi
     assert result.report.valid, result.report.issues
     content = encode_extraction_result(prepared, result).model_dump(mode="json")
     attempt = make_attempt(prepared, ("initial",)).model_copy(update={"attempt_id": "attempt"})
-    body = {**attempt.model_dump(mode="json"), "prepared": prepared.model_dump(mode="json")}
+    body = {**attempt.model_dump(mode="json"), "kind": "extraction", "input_sha256": prepared.input_sha256,
+            "candidate_sha256": prepared.candidate.candidate_sha256, "source_document": prepared.source.document.model_dump(mode="json"),
+            "prepared": stored_preparation(prepared).model_dump(mode="json")}
     assert not any(name in body for name in ("prompt", "model_id", "connection_id"))
     assert body["mapping_recipe"] == {"artifact_id": recipe.recipe_id, "revision": recipe.sha256}
     history = ThreadDraftEvents(
         thread_record(thread_id="mapped", project_id="test", owner_id="alice", task="extraction",
                       documents=(source.document,)),
         (_item("draft", "draft", Draft(attempt_id="attempt", revision=1, content=content).model_dump(mode="json"), 2),),
-        _item("attempt", "attempt", body, 1),
+        _item("attempt", "attempt", body, 1), prepared,
     )
 
     def forbidden(*_args, **_kwargs):
@@ -78,9 +80,8 @@ async def test_mapped_event_projects_frozen_recipe_and_rejects_relabelled_identi
     changed["mapping_recipe"]["revision"] = "0" * 64
     with pytest.raises(IntegrityViolation):
         thread_draft_events_input(ThreadDraftEvents(history.thread, history.drafts,
-                                                   _item("attempt", "attempt", changed, 1)))
-    changed = deepcopy(body)
-    changed["prepared"]["mapping_recipe"]["class_rationale"] = "A different semantic decision."
+                                                   _item("attempt", "attempt", changed, 1), prepared))
+    changed_prepared = prepared.model_copy(update={"mapping_recipe": recipe.model_copy(update={"class_rationale": "A different semantic decision."})})
     with pytest.raises(IntegrityViolation):
         thread_draft_events_input(ThreadDraftEvents(history.thread, history.drafts,
-                                                   _item("attempt", "attempt", changed, 1)))
+                                                   history.attempt, changed_prepared))

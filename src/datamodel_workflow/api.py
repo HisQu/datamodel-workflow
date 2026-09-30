@@ -3,6 +3,9 @@ from __future__ import annotations
 from typing import Any
 
 import requests
+from pydantic import ValidationError
+
+from .auth_responses import TokenResponse
 
 class WorkflowHTTPError(RuntimeError):
     def __init__(self, status_code: int, body: Any) -> None:
@@ -32,9 +35,11 @@ class WorkflowHTTPClient:
         body = self._body(response)
         if response.status_code != 200:
             raise WorkflowHTTPError(response.status_code, body)
-        if not isinstance(body, dict) or not isinstance(body.get("access_token"), str):
-            raise WorkflowHTTPError(502, {"detail": "Authentication response lacks access_token"})
-        self._token = body["access_token"]
+        try:
+            token = TokenResponse.model_validate(body)
+        except ValidationError:
+            raise WorkflowHTTPError(502, {"detail": "Authentication response lacks access_token"}) from None
+        self._token = token.access_token
         return self._token
 
     @staticmethod

@@ -1,41 +1,97 @@
-"""Load the bounded audit window needed by the pure carry-forward projection."""
+"""Typed bounded audit projections used by the pure carry-forward projector."""
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, stored_data_errors
-from typing import Any, Protocol
-from pydantic import BaseModel, ConfigDict, Field
-from ..text_references import ReferenceId
+import json
+from typing import Annotated, Literal
 
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+
+from ..errors import IntegrityViolation, stored_data_errors
+from ..generation.modelling import PreparedModellingRun
+from ..generation.modelling_inputs import PriorModellingProposal
+from ..generation.saved_artifacts import selected_saved_artifact
+from ..generation.stages.modelling import PlanProposal
+from ..generation.pipelines import INDEPENDENT_ARTIFACT_PARSERS, terminal_artifact_stage_id, terminal_model_stage_ids
+from ..text_references import ReferenceId
+from .context_models import CarryContext
+from .item_bodies import DraftBody, UserMessageBody
 from .models import Attempt, ThreadScope
-from .records import ItemKind, ThreadRecord
+from .prepared import PreparedWork
+from .records import ThreadRecord
 from .repository import MongoDocument, ThreadConflict, ThreadRepository
 
 
-class ContextAuditFacts(Protocol):
-    @property
-    def item_id(self) -> str: ...
-    @property
-    def type(self) -> ItemKind: ...
-    @property
-    def sequence(self) -> int: ...
-    @property
-    def body(self) -> dict[str, Any]: ...
-
-
-class ContextAuditItem(BaseModel):
-    """The bounded context query, intentionally excluding large prepared payloads."""
-
+class ContextProjection(BaseModel):
     model_config = ConfigDict(frozen=True, strict=True, extra="ignore")
     item_id: ReferenceId
-    type: ItemKind
     sequence: int = Field(ge=1)
-    body: dict[str, Any]
+
+
+class ContextPreparation(BaseModel):
+    model_config = ConfigDict(frozen=True, strict=True, extra="forbid")
+    model_stages: tuple[str, str] | None = None
+    bound_plan: PlanProposal | None = None
+    terminal_artifacts: tuple[tuple[str, str], ...] = ()
+    prior_proposal: PriorModellingProposal | None = None
+
+
+class ContextAttemptBody(BaseModel):
+    model_config = ConfigDict(frozen=True, strict=True, extra="ignore")
+    intent_item_ids: tuple[ReferenceId, ...] = ()
+
+
+class ContextReviewBody(BaseModel):
+    model_config = ConfigDict(frozen=True, strict=True, extra="ignore")
+    draft_item_id: ReferenceId
+    draft_revision: int = Field(ge=1)
+    decision: Literal["reviewed", "changes_requested"]
+
+
+class ContextCheckpointBody(BaseModel):
+    model_config = ConfigDict(frozen=True, strict=True, extra="ignore")
+    context: CarryContext
+
+
+class ContextMessageItem(ContextProjection):
+    type: Literal["user_message"]
+    body: UserMessageBody
+
+
+class ContextAttemptItem(ContextProjection):
+    type: Literal["attempt"]
+    body: ContextAttemptBody
+    frozen_attempt: Attempt | None = None
+    preparation: ContextPreparation | None = None
+
+
+class ContextDraftItem(ContextProjection):
+    type: Literal["draft"]
+    body: DraftBody
+
+
+class ContextReviewItem(ContextProjection):
+    type: Literal["model_review", "cq_review", "artifact_review"]
+    body: ContextReviewBody
+
+
+class ContextCheckpointItem(ContextProjection):
+    type: Literal["carry_forward", "compaction"]
+    body: ContextCheckpointBody
+
+
+ContextAuditItem = Annotated[
+    ContextMessageItem | ContextAttemptItem | ContextDraftItem | ContextReviewItem | ContextCheckpointItem,
+    Field(discriminator="type"),
+]
+ContextAuditFacts = ContextAuditItem
+_CONTEXT_CODEC: TypeAdapter[ContextAuditItem] = TypeAdapter(ContextAuditItem)
 
 
 def context_audit_item(value: MongoDocument) -> ContextAuditItem:
+    """Decode this deliberately partial query contract at its sole boundary."""
     with stored_data_errors():
-        return ContextAuditItem.model_validate(value)
+        return _CONTEXT_CODEC.validate_json(json.dumps(value, default=str))
 
 
 async def _selected_corrections(
@@ -46,7 +102,7 @@ async def _selected_corrections(
     present = {item.item_id for item in items}
     selected_ids = {
         message_id for item in items if item.type == "attempt"
-        for message_id in item.body.get("intent_item_ids", ())
+        for message_id in item.body.intent_item_ids
     }
     if selected_message_id is not None:
         selected_ids.add(selected_message_id)
@@ -111,34 +167,64 @@ async def context_items(
             break
         after = page[-1].sequence
     items.extend(await _selected_corrections(repository, thread_id, items, selected_message_id))
-    for item_id, kind in (
-        (thread.current_attempt_id, "attempt"),
-        ((thread.current_draft.item_id if thread.current_draft else None), "draft"),
-    ):
-        if item_id:
-            projection = ({"item_id": 1, "sequence": 1, "type": 1,
-                           **{f"body.{name}": 1 for name in Attempt.model_fields},
-                           "body.prepared.kind": 1, "body.prepared.prompt_yaml": 1}
-                          if kind == "attempt" else None)
-            document = await repository.items.find_one({
-                "thread_id": thread_id, "item_id": item_id, "type": kind,
-            }, projection)
-            if document is None:
-                raise IntegrityViolation('current audit item is missing')
-            items.append(context_audit_item(document))
-    current_draft = next((item for item in reversed(items)
-                          if item.type == "draft" and item.item_id ==
-                          (thread.current_draft.item_id if thread.current_draft else None)), None)
-    if current_draft is not None:
-        draft_attempt_id = current_draft.body["attempt_id"]
-        if not any(item.type == "attempt" and item.item_id == draft_attempt_id
-                   and isinstance(item.body.get("prepared"), dict)
-                   for item in items):
-            attempt_document = await repository.items.find_one({
-                "thread_id": thread_id, "item_id": draft_attempt_id, "type": "attempt",
-            }, {"item_id": 1, "sequence": 1, "type": 1,
-                "body.prepared.kind": 1, "body.prepared.prompt_yaml": 1})
-            if attempt_document is None:
-                raise IntegrityViolation("draft's frozen attempt audit is missing")
-            items.append(context_audit_item(attempt_document))
+    prepared_cache: dict[str, PreparedWork] = {}
+
+    if thread.current_attempt_id is not None:
+        items.append(await _frozen_attempt(repository, thread, thread.current_attempt_id, prepared_cache))
+    if thread.current_draft is not None:
+        item = await repository.item_for(thread, thread.current_draft.item_id)
+        if item is None or item.type != "draft":
+            raise IntegrityViolation("current draft audit is missing")
+        items.append(ContextDraftItem(type="draft", item_id=item.item_id,
+                                      sequence=item.sequence, body=item.body))
+        if item.body.attempt_id != thread.current_attempt_id:
+            items.append(await _frozen_attempt(repository, thread, item.body.attempt_id, prepared_cache))
     return items
+
+
+def context_preparation(prepared: PreparedWork) -> ContextPreparation | None:
+    preparation = None
+    if isinstance(prepared, PreparedModellingRun):
+        workflow = prepared.resolved_workflow
+        if workflow is None:
+            raise IntegrityViolation("modelling attempt lacks its frozen workflow")
+        model_stages = (terminal_model_stage_ids(workflow)
+                        if workflow.stages[-1].parser == "model" else None)
+        terminal_parsers: dict[str, Literal["cq", "plan", "tbox", "abox", "shacl", "verify_abox", "ai_review"]] = {
+            kind: parser for kind, parser in INDEPENDENT_ARTIFACT_PARSERS.items()
+        }
+        terminal_parsers["cqs"] = "cq"
+        terminals = tuple(
+            (kind, terminal_artifact_stage_id(workflow, parser))
+            for kind, parser in terminal_parsers.items()
+            if workflow.stages[-1].parser == parser
+        )
+        bound_plan = None
+        if model_stages is not None and model_stages[0].startswith("external."):
+            selected_plan = selected_saved_artifact(prepared.inputs.selected_artifacts, model_stages[0]).proposal
+            if not isinstance(selected_plan, PlanProposal):
+                raise IntegrityViolation("frozen model plan binding has another proposal type")
+            bound_plan = selected_plan
+        preparation = ContextPreparation(
+            model_stages=model_stages, bound_plan=bound_plan, terminal_artifacts=terminals,
+            prior_proposal=prepared.inputs.prior_proposal,
+        )
+    return preparation
+
+
+async def _frozen_attempt(
+    repository: ThreadRepository, thread: ThreadRecord, item_id: str, prepared_cache: dict[str, PreparedWork],
+) -> ContextAttemptItem:
+    item = await repository.item_for(thread, item_id)
+    if item is None or item.type != "attempt":
+        raise IntegrityViolation("current frozen attempt audit is missing")
+    if item_id not in prepared_cache:
+        prepared_cache[item_id] = await repository.prepared_for(thread, item_id)
+    prepared = prepared_cache[item_id]
+    preparation = context_preparation(prepared)
+    metadata = Attempt(**{name: getattr(item.body, name) for name in Attempt.model_fields})
+    return ContextAttemptItem(
+        type="attempt", item_id=item.item_id, sequence=item.sequence,
+        body=ContextAttemptBody(intent_item_ids=item.body.intent_item_ids),
+        frozen_attempt=metadata, preparation=preparation,
+    )

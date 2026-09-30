@@ -7,6 +7,8 @@ from typing import Any, NotRequired, Optional, TypedDict
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request
+from .regest_responses import (RegestResponse, RandomRegestResponse, RegestsMetadataResponse,
+    RegestNeighborsResponse, RegestsExportResponse)
 from .error_contracts import domain_errors
 from pydantic import BaseModel, field_validator
 
@@ -458,9 +460,9 @@ def create_regests_router(
 ) -> APIRouter:
     router = APIRouter()
 
-    @router.get("/api/regest/{regest_id}")
-    @router.get("/api/regest/{regest_id}/{version}")
-    @router.get("/api/regest/{regest_id}/{ontology_version}/{annotation_version}")
+    @router.get("/api/regest/{regest_id}", response_model=RegestResponse, response_model_exclude_unset=True)
+    @router.get("/api/regest/{regest_id}/{version}", response_model=RegestResponse, response_model_exclude_unset=True)
+    @router.get("/api/regest/{regest_id}/{ontology_version}/{annotation_version}", response_model=RegestResponse, response_model_exclude_unset=True)
     async def get_single_regest(
         regest_id: str,
         http_request: Request,
@@ -470,7 +472,7 @@ def create_regests_router(
         regest_type: Optional[str] = None,
         branch: str = branch_storage.MAIN_BRANCH,
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> dict[str, object]:
+    ) -> RegestResponse:
         """
         Get a single regest with optional version specification.
         If no version is provided, returns the latest version.
@@ -500,7 +502,7 @@ def create_regests_router(
             )
 
             if not annotations and not wants_ontology_version:  # return raw
-                return {"success": True, "type": "raw", "data": _raw_regest_data(raw_regest)}
+                return RegestResponse.model_validate({"success": True, "type": "raw", "data": _raw_regest_data(raw_regest)})
 
             selected_annotation, selected_ontology = await _select_regest_versions(
                 annotations, branch_context, regest_id, http_request, version=version,
@@ -536,7 +538,7 @@ def create_regests_router(
                 }
                 entry_type = "ontology"
 
-            return {"success": True, "type": entry_type, "data": regesta_data}
+            return RegestResponse.model_validate({"success": True, "type": entry_type, "data": regesta_data})
 
         except HTTPException:
             raise
@@ -544,12 +546,12 @@ def create_regests_router(
             with domain_errors():
                 raise
 
-    @router.get("/api/regests/random")
+    @router.get("/api/regests/random", response_model=RandomRegestResponse, response_model_exclude_unset=True)
     async def get_random_regest(
         http_request: Request,
         seed: Optional[int] = None,
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> dict[str, object]:
+    ) -> RandomRegestResponse:
         """Pick a random regest id from the full RG_raw collection and return raw payload."""
         try:
             raw_collection = await get_collection(db_name, raw_collection_name)
@@ -590,7 +592,7 @@ def create_regests_router(
                     detail=_tr(http_request, "regest.not_found", regest_id=regest_id),
                 )
 
-            return {
+            return RandomRegestResponse.model_validate({
                 "success": True,
                 "id": regest_id,
                 "ordinal_index": random_index + 1,
@@ -598,7 +600,7 @@ def create_regests_router(
                 "seed": seed,
                 "type": "raw",
                 "data": _raw_regest_data(raw_regest),
-            }
+            })
 
         except HTTPException:
             raise
@@ -606,7 +608,7 @@ def create_regests_router(
             with domain_errors():
                 raise
 
-    @router.get("/api/regests/metadata")
+    @router.get("/api/regests/metadata", response_model=RegestsMetadataResponse, response_model_exclude_unset=True)
     async def get_regests_metadata(
         http_request: Request,
         page: int = 1,
@@ -616,7 +618,7 @@ def create_regests_router(
         sort_by: Optional[str] = None,  # 'created_at'
         branch: str = branch_storage.MAIN_BRANCH,
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> RegestsMetadata:
+    ) -> RegestsMetadataResponse:
         """Get paginated metadata for regests."""
         try:
             result: RegestsMetadata = {
@@ -654,18 +656,18 @@ def create_regests_router(
                 )
             result["has_next"] = offset + len(result["items"]) < result["total"]
 
-            return result
+            return RegestsMetadataResponse.model_validate(result)
 
         except Exception:
             with domain_errors():
                 raise
 
-    @router.get("/api/regests/neighbors/{regest_id}")
+    @router.get("/api/regests/neighbors/{regest_id}", response_model=RegestNeighborsResponse, response_model_exclude_unset=True)
     async def get_regest_neighbors(
         regest_id: str,
         http_request: Request,
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> dict[str, object]:
+    ) -> RegestNeighborsResponse:
         """Return previous/next regest ids based on the global RG_raw id ordering."""
         try:
             raw_collection = await get_collection(db_name, raw_collection_name)
@@ -699,12 +701,12 @@ def create_regests_router(
                 .to_list(length=1)
             )
 
-            return {
+            return RegestNeighborsResponse.model_validate({
                 "success": True,
                 "id": regest_id,
                 "previous_id": previous_docs[0]["id"] if previous_docs else None,
                 "next_id": next_docs[0]["id"] if next_docs else None,
-            }
+            })
 
         except HTTPException:
             raise
@@ -712,12 +714,12 @@ def create_regests_router(
             with domain_errors():
                 raise
 
-    @router.post("/api/regests/export")
+    @router.post("/api/regests/export", response_model=RegestsExportResponse, response_model_exclude_unset=True)
     async def export_regests_json(
         request: RegestsExportRequest,
         http_request: Request,
         current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, object]:
+    ) -> RegestsExportResponse:
         try:
             regest_ids = request.regest_ids
             branch_context = await branch_storage.resolve_branch_context(request.branch)
@@ -793,13 +795,13 @@ def create_regests_router(
                 )
 
             found_count = len(regest_ids) - len(missing_regest_ids)
-            return {
+            return RegestsExportResponse.model_validate({
                 "success": True,
                 "requested_count": len(regest_ids),
                 "found_count": found_count,
                 "missing_regest_ids": missing_regest_ids,
                 "items": items,
-            }
+            })
         except HTTPException:
             raise
         except Exception:

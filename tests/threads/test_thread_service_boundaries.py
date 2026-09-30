@@ -38,8 +38,11 @@ def _document(name: str):
 
 
 def _thread(*, prepared=None, with_work: bool = True, **changes):
-    work = (queued_work(prepared.model_dump(mode="json"), WorkerPolicy(), now_utc())
+    work = (queued_work(prepared, WorkerPolicy(), now_utc())
             if prepared and with_work else None)
+    if work is not None:
+        work.pop("prepared")
+        work["attempt_item_id"] = "attempt-1"
     return thread_record(
         thread_id="thread", owner_id=SCOPE.owner_id, task="annotation", branch="main",
         documents=(prepared.document,) if prepared else (_document("original"),),
@@ -103,11 +106,14 @@ async def test_copy_keeps_invalid_draft_in_needs_input(monkeypatch):
         current_draft={"item_id": "draft-1", "revision": 1},
         current_attempt_id="attempt-1",
     )
+    copied_work = queued_work(prepared, WorkerPolicy(), now_utc(), ready=False)
+    copied_work.pop("prepared")
+    copied_work["attempt_item_id"] = "attempt-2"
     copied = thread_record(
         thread_id="copy", owner_id=SCOPE.owner_id, task="annotation", branch="other",
         documents=(prepared.document,), status="queued", revision=2,
         current_attempt_id="attempt-2",
-        work=queued_work(prepared.model_dump(mode="json"), WorkerPolicy(), now_utc(), ready=False),
+        work=copied_work,
     )
     original_content = {
         "draft": {"header": [], "subentries": []},
@@ -119,14 +125,11 @@ async def test_copy_keeps_invalid_draft_in_needs_input(monkeypatch):
     ).model_dump(mode="json"))
     repository = SimpleNamespace(
         get=AsyncMock(),
+        prepared_for=AsyncMock(return_value=prepared),
         item_for=AsyncMock(return_value=original),
         add_draft=AsyncMock(),
     )
     service = ThreadService(repository, object(), policy=WorkerPolicy())
-    monkeypatch.setattr(
-        "datamodel_workflow.threads.service.prepared_run",
-        lambda _: prepared_annotation(),
-    )
     repository.get.side_effect = [source, copied]
     service.start = AsyncMock(return_value=copied)
     await service.copy("thread", SCOPE, new_thread_id="copy", branch="other")
@@ -153,18 +156,14 @@ async def test_service_edit_derives_review_state_from_pinned_source(monkeypatch)
     ).model_dump(mode="json"))
     repository = SimpleNamespace(
         get=AsyncMock(side_effect=[thread, thread]),
+        prepared_for=AsyncMock(return_value=prepared.model_copy(update={
+            "header": SourceSection(text="Real", start=0, end=4),
+            "subentries": (), "allowed_labels": ("Person",),
+        })),
         item_for=AsyncMock(return_value=parent),
         add_draft=AsyncMock(),
     )
     service = ThreadService(repository, object(), policy=WorkerPolicy())
-    monkeypatch.setattr(
-        "datamodel_workflow.threads.service.prepared_run",
-        lambda _: prepared.model_copy(update={
-            "header": SourceSection(text="Real", start=0, end=4),
-            "subentries": (),
-            "allowed_labels": ("Person",),
-        }),
-    )
     await service.edit(
         "thread",
         SCOPE,

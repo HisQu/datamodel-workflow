@@ -5,7 +5,7 @@ export interface CQSourceChoice {
   key: string;
   createdAt?: string | null;
   source: CQDecisionSource;
-  proposal: CQProposal;
+  proposal: Required<CQProposal>;
   intentText?: string;
   catalogueEvidence?: { source: CQCatalogueMenu["modules"][number]["source"];
     question: CQCatalogueQuestion };
@@ -37,26 +37,17 @@ export function cqSourceKey(source: CQDecisionSource): string {
 export function cqThreadDecisionChoice(thread: Thread, item: ThreadItem): CQSourceChoice | null {
   if (thread.task !== "datamodel" || item.type !== "cq_decision") return null;
   const decision = readCQDecision(item.body);
-  if (!decision?.body.result.questions.length) return null;
+  if (!decision?.body.result.questions?.length) return null;
   const source: CQDecisionSource = { kind: "thread_decision", thread_id: thread._id, item_id: item.item_id };
   return { key: cqSourceKey(source), source, createdAt: item.created_at,
-    proposal: decision.body.result,
+    proposal: { questions: decision.body.result.questions ?? [], unresolved: decision.body.result.unresolved ?? [] },
     otherThread: { title: thread.intent_preview || thread.message_preview || "" } };
 }
 
-/** Historical singular decisions are projected as one-source decisions without rewriting them. */
-export function readCQDecision(value: unknown): ReadCQDecision | null {
-  const body = value as CQDecisionBody | null;
-  if (!body?.request || !Array.isArray(body.result?.questions) || !Array.isArray(body.result?.unresolved))
-    return null;
-  const request = body.request;
-  const selections = "source_selections" in request ? request.source_selections :
-    [{ source: request.source, source_question_ids: request.source_question_ids }];
-  const sources = body.sources ?? (body.source ? [body.source] : []);
-  if (!Array.isArray(selections) || !Array.isArray(sources) || selections.length !== sources.length ||
-      !selections.length || !Array.isArray(body.links)) return null;
-  return { body, selections, sources, action: request.action, reason: request.reason,
-    links: body.links.map(link => ({ ...link, source_selection_index: link.source_selection_index ?? 0 })) };
+/** The API codec already normalizes historical decisions to the current contract. */
+export function readCQDecision(body: CQDecisionBody): ReadCQDecision {
+  return { body, selections: body.request.source_selections, sources: body.sources,
+    action: body.request.action, reason: body.request.reason, links: body.links };
 }
 
 export function cqSourceChoices(items: readonly ThreadItem[], threadId: string,
@@ -68,24 +59,24 @@ export function cqSourceChoices(items: readonly ThreadItem[], threadId: string,
         proposal: { questions: [], unresolved: [] }, intentText: item.body.text }];
     }
     const decision = item.type === "cq_decision" ? readCQDecision(item.body) : null;
-    if (decision?.body.result.questions.length) {
+    if (decision?.body.result.questions?.length) {
       const source: CQDecisionSource = { kind: "decision", item_id: item.item_id };
       return [{ key: cqSourceKey(source), createdAt: item.created_at, source,
-        proposal: decision.body.result }];
+        proposal: { questions: decision.body.result.questions, unresolved: decision.body.result.unresolved ?? [] } }];
     }
+    if (item.type !== "draft") return [];
     const content = item.body.content;
-    if (item.type !== "draft" || !content || !("stages" in content)) return [];
+    if (!("stages" in content)) return [];
     const revision = Number(item.body.revision);
     if (!Number.isInteger(revision)) return [];
-    return (content.stages ?? []).filter(stage =>
-      (stage.proposal_kind === "cq" || stage.proposal_kind === "plan") &&
-      stage.report?.valid === true && Boolean(stage.proposal?.questions?.length))
-      .map(stage => {
-        const source: CQDecisionSource = { kind: "draft", item_id: item.item_id,
-          revision, stage_id: stage.stage_id };
-        return { key: cqSourceKey(source), createdAt: item.created_at, source,
-          proposal: { questions: stage.proposal!.questions!, unresolved: stage.proposal?.unresolved ?? [] } };
-      });
+    return content.stages.flatMap<CQSourceChoice>(stage => {
+      const proposal = stage.proposal;
+      if ((stage.proposal_kind !== "cq" && stage.proposal_kind !== "plan") ||
+          !stage.report.valid || !proposal || !("questions" in proposal) || !proposal.questions.length) return [];
+      const source: CQDecisionSource = { kind: "draft", item_id: item.item_id, revision, stage_id: stage.stage_id };
+      return [{ key: cqSourceKey(source), createdAt: item.created_at, source,
+        proposal: { questions: proposal.questions, unresolved: proposal.unresolved ?? [] } }];
+    });
   });
   const catalogueChoices = catalogue?.modules.flatMap(module => module.questions.map(question => ({
     key: cqSourceKey(question.source), createdAt: "", source: question.source,

@@ -7,6 +7,7 @@ from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, store
 
 import asyncio
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC
 from typing import cast
@@ -29,9 +30,9 @@ from .modelling_drafts import (
     load_saved_modelling_audit, processing_prepared, reusable_stage_proposal, verified_reusable_stage,
 )
 from .models import ModellingDraftRef, ThreadScope
-from .prepared import CheckFrozenSources, prepared_evidence_documents, prepared_run
+from .prepared import CheckFrozenSources, prepared_evidence_documents, PreparedWork
 from .repository import ThreadRepository
-from .records import ThreadItemRecord
+from .records import AttemptItem, StageCheckpointItem, ThreadItemRecord
 @dataclass(frozen=True)
 class ResolvedSavedArtifact:
     """A typed value and its original frozen citation text, ready for preparation."""
@@ -48,27 +49,25 @@ def _created_at(item: ThreadItemRecord) -> str | None:
 
 
 async def _verified_checkpoint_prefix(
-    repository: ThreadRepository, scope: ThreadScope, item: ThreadItemRecord, branch: str,
+    repository: ThreadRepository, scope: ThreadScope, item: StageCheckpointItem, branch: str,
     *, through_ordinal: int,
 ) -> tuple[PreparedModellingRun, tuple[ModellingCheckpoint, ...], CheckpointResume]:
-    attempt_id = item.body.get("run_id")
-    if not isinstance(attempt_id, str):
-        raise IntegrityViolation("saved checkpoint has no frozen modelling attempt identity")
+    attempt_id = item.body.run_id
     thread = await repository.get(item.thread_id, scope)
     attempt = await repository.item_for(thread, attempt_id)
-    if attempt is None or attempt.type != "attempt" or attempt.body["prepared"].get("kind") != "datamodel":
+    if attempt is None or attempt.type != "attempt":
         raise IntegrityViolation("saved checkpoint has no frozen modelling attempt")
+    prepared = await repository.prepared_for(thread, attempt_id)
     rows = await repository.checkpoint_items(thread, attempt_id, through_ordinal=through_ordinal)
     return await asyncio.to_thread(
-        _restore_saved_prefix, attempt, rows, scope.project_id, branch, through_ordinal,
+        _restore_saved_prefix, prepared, attempt, rows, scope.project_id, branch, through_ordinal,
     )
 
 
 def _restore_saved_prefix(
-    attempt: ThreadItemRecord, rows: list[ThreadItemRecord], project_id: str, branch: str,
+    prepared: PreparedWork, attempt: AttemptItem, rows: list[StageCheckpointItem], project_id: str, branch: str,
     through_ordinal: int,
 ) -> tuple[PreparedModellingRun, tuple[ModellingCheckpoint, ...], CheckpointResume]:
-    prepared = prepared_run(attempt.body["prepared"])
     if isinstance(prepared, PreparedModellingRun):
         prepared_prompt_set(prepared)
     with stored_data_errors():
@@ -81,7 +80,7 @@ def _restore_saved_prefix(
                 or any(row.item_id != f"{attempt_id}:checkpoint:{index}"
                        for index, row in enumerate(rows))):
             raise IntegrityViolation("saved checkpoint is not an exact durable prefix")
-        leaves = tuple(ModellingCheckpoint.model_validate_json(json.dumps(row.body)) for row in rows)
+        leaves = tuple(row.body for row in rows)
         prompt = prepared_prompt_set(prepared)
         stages = prompt.stages
         restored = restore_checkpoint_prefix(
@@ -91,17 +90,17 @@ def _restore_saved_prefix(
 
 
 async def _checkpoint_stage(
-    repository: ThreadRepository, scope: ThreadScope, item: ThreadItemRecord, branch: str,
+    repository: ThreadRepository, scope: ThreadScope, item: StageCheckpointItem, branch: str,
 ) -> tuple[PreparedModellingRun, DurableStage, SavedProposal, tuple[DocumentRef, ...], tuple[SourceDocument, ...], str]:
     prepared, leaves, restored = await _verified_checkpoint_prefix(
-        repository, scope, item, branch, through_ordinal=item.body["ordinal"],
+        repository, scope, item, branch, through_ordinal=item.body.ordinal,
     )
     stage = _verified_checkpoint_stage(item, leaves)
-    proposal = _checkpoint_proposal(prepared, leaves, item.body["ordinal"], restored)
+    proposal = _checkpoint_proposal(prepared, leaves, item.body.ordinal, restored)
     references, sources = await asyncio.to_thread(
         _saved_evidence, prepared, tuple(leaf.stage for leaf in leaves),
     )
-    return prepared, stage, proposal, references, sources, item.body["run_id"]
+    return prepared, stage, proposal, references, sources, item.body.run_id
 
 
 def _checkpoint_proposal(
@@ -122,14 +121,14 @@ def _checkpoint_proposal(
 
 
 def _verified_checkpoint_stage(
-    item: ThreadItemRecord, leaves: tuple[ModellingCheckpoint, ...],
+    item: StageCheckpointItem, leaves: tuple[ModellingCheckpoint, ...],
 ) -> DurableStage:
     with stored_data_errors():
-        ordinal: int = item.body["ordinal"]
-        attempt_id = item.body["run_id"]
+        ordinal: int = item.body.ordinal
+        attempt_id = item.body.run_id
         if (ordinal >= len(leaves)
                 or leaves[ordinal].run_id != attempt_id
-                or leaves[ordinal].checkpoint_sha256 != item.body["checkpoint_sha256"]
+                or leaves[ordinal].checkpoint_sha256 != item.body.checkpoint_sha256
                 or item.item_id != f"{attempt_id}:checkpoint:{ordinal}"):
             raise IntegrityViolation("saved checkpoint differs from its verified prefix")
         return leaves[ordinal].stage
@@ -178,7 +177,7 @@ async def load_saved_artifact(
         loaded = await load_saved_modelling_audit(
             repository, scope, ModellingDraftRef(
                 model_thread_id=selector.thread_id, draft_item_id=selector.item_id,
-                draft_revision=item.body["revision"],
+                draft_revision=item.body.revision,
             ), branch,
         )
         prepared, output = processing_prepared(loaded), loaded.output
@@ -189,7 +188,7 @@ async def load_saved_artifact(
         stage, references, sources = verified.stage, verified.evidence_documents, verified.evidence_sources
         proposal = verified.proposal
         attempt_id = loaded.attempt.item_id
-        draft_revision = item.body["revision"]
+        draft_revision = item.body.revision
     else:
         prepared, stage, proposal, references, sources, attempt_id = await _checkpoint_stage(
             repository, scope, item, branch,
@@ -235,21 +234,21 @@ async def resolve_saved_artifact(
     )
 
 async def _verified_page_prefixes(
-    repository: ThreadRepository, scope: ThreadScope, page: list[ThreadItemRecord], branch: str,
+    repository: ThreadRepository, scope: ThreadScope, page: Sequence[ThreadItemRecord], branch: str,
 ) -> dict[str, tuple[PreparedModellingRun, tuple[ModellingCheckpoint, ...], CheckpointResume]]:
     """Verify each attempt once through its last checkpoint on this candidate page."""
-    max_checkpoint: dict[str, ThreadItemRecord] = {}
+    max_checkpoint: dict[str, StageCheckpointItem] = {}
     for item in page:
         if item.type == "stage_checkpoint":
-            attempt_id = item.body["run_id"]
-            if (attempt_id not in max_checkpoint or item.body["ordinal"]
-                    > max_checkpoint[attempt_id].body["ordinal"]):
+            attempt_id = item.body.run_id
+            if (attempt_id not in max_checkpoint or item.body.ordinal
+                    > max_checkpoint[attempt_id].body.ordinal):
                 max_checkpoint[attempt_id] = item
     verified_prefixes = {}
     for attempt_id, item in max_checkpoint.items():
         try:
             verified_prefixes[attempt_id] = await _verified_checkpoint_prefix(
-                repository, scope, item, branch, through_ordinal=item.body["ordinal"],
+                repository, scope, item, branch, through_ordinal=item.body.ordinal,
             )
         except InvalidRequest:
             # Old attempts remain auditable but cannot advertise unresolved reuse.
@@ -275,7 +274,7 @@ async def saved_artifact_candidates(
             loaded = await load_saved_modelling_audit(
                 repository, scope, ModellingDraftRef(
                     model_thread_id=thread_id, draft_item_id=item.item_id,
-                    draft_revision=item.body["revision"],
+                    draft_revision=item.body.revision,
                 ), branch,
             )
             try:
@@ -294,16 +293,18 @@ async def saved_artifact_candidates(
                 except InvalidRequest:
                     continue
                 proposals.append((stages[index], proposal))
-        else:
-            if item.body["run_id"] not in verified_prefixes:
+        elif item.type == "stage_checkpoint":
+            if item.body.run_id not in verified_prefixes:
                 continue
-            prepared, leaves, restored = verified_prefixes[item.body["run_id"]]
+            prepared, leaves, restored = verified_prefixes[item.body.run_id]
             stage = _verified_checkpoint_stage(item, leaves)
             try:
-                proposal = _checkpoint_proposal(prepared, leaves, item.body["ordinal"], restored)
+                proposal = _checkpoint_proposal(prepared, leaves, item.body.ordinal, restored)
             except InvalidRequest:
                 continue
             proposals = [(stage, proposal)]
+        else:
+            raise IntegrityViolation("saved artifact query returned an unexpected item type")
         for stage, proposal in proposals:
             artifact_kind = saved_artifact_kind(stage.proposal_kind or "")
             if artifact_kind not in SAVED_ARTIFACT_KINDS or kind is not None and artifact_kind != kind:
@@ -316,7 +317,7 @@ async def saved_artifact_candidates(
                 ).model_dump(mode="json"),
                 "kind": artifact_kind, "source_type": item.type,
                 **({"created_at": at} if (at := _created_at(item)) is not None else {}),
-                **({"draft_revision": item.body["revision"]} if item.type == "draft" else {}),
+                **({"draft_revision": item.body.revision} if item.type == "draft" else {}),
                 "summary": f"{artifact_kind}: {stage.stage_id}",
             })
     return {"items": candidates,

@@ -18,7 +18,7 @@ from ..generation.token_accounting import output_reservation_tokens
 from ..generation.prompts import validate_followup_messages
 from ..generation.stages.modelling import SourceDocument
 from ..text_references import TextSha256
-from .candidate import ExtractionCandidate, ExtractionContract, MappingCandidate, verify_candidate
+from .candidate import ExtractionCandidate, ExtractionContract, MappingCandidate, verify_candidate, verify_recorded_candidate
 from .config import ExtractionLimits
 from .release import ExtractionReleaseRef
 
@@ -67,7 +67,7 @@ class PreparedExtractionRun(ExtractionLimits):
                 or len(self.source.text) > self.max_source_characters):
             raise ValueError("extraction inputs exceed configured text limits")
         if self.candidate.tool_versions is not None:
-            verify_candidate(self.candidate)
+            verify_recorded_candidate(self.candidate)
         if (self.selection is None) == (self.mapping_recipe is None):
             raise ValueError("Extraction needs either a provider selection or a deterministic mapping recipe.")
         if isinstance(self.candidate, MappingCandidate):

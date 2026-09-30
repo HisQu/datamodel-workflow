@@ -37,7 +37,7 @@ from datamodel_workflow.threads.models import (
     ThreadScope,
 )
 from datamodel_workflow.threads.repository import ThreadRepository
-from datamodel_workflow.threads.service import ThreadService, prepared_run
+from datamodel_workflow.threads.service import ThreadService
 from datamodel_workflow.threads.worker import ThreadWorker
 from tests.support.annotation_routes import POLICY, PROMPT, SNAPSHOT, WORKFLOW
 
@@ -217,7 +217,16 @@ async def test_scoped_cq_discovery_filters_before_page_limits(http_workflow):
     }, headers={"x-test-owner": "bob"})).json()] == ["model-bob"]
 
     records = [service.repository.item_document(
-        "model-old", f"cq-{sequence}", sequence, kind, {"text": "Later context"} if kind == "user_message" else {}, datetime.now(UTC),
+        "model-old", f"cq-{sequence}", sequence, kind, {"text": "Later context"} if kind == "user_message" else {
+            "request": {"operation_id": f"cq-{sequence}", "source_selections": [{
+                "source": {"kind": "intent", "item_id": "model-old:initial"}, "source_question_ids": [],
+            }], "action": "author", "results": [{"id": "q1", "question": "Who?", "rationale": "Research"}], "reason": "Clarify question"},
+            "sources": [{"kind": "intent", "item_id": "model-old:initial", "intent_sequence": 1,
+                         "intent_text": "Research", "collection": {"questions": [], "unresolved": []},
+                         "source_sha256": "a" * 64}],
+            "result": {"questions": [], "unresolved": []}, "result_sha256": "b" * 64,
+            "links": [], "actor_id": "alice",
+        }, datetime.now(UTC),
     ) for sequence, kind in ((2, "cq_decision"), (3, "user_message"),
                              (4, "cq_decision"))]
     await database.thread_items.insert_many(records)
@@ -389,7 +398,7 @@ async def test_source_refresh_is_explicit_scoped_and_keeps_previous_audit(http_w
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_save_intent_discover_and_promote_same_thread(http_workflow):
-    client, _, database, prepared_count = http_workflow
+    client, service, database, prepared_count = http_workflow
     intent = {key: value for key, value in start_payload("saved").items()
               if key != "selection"}
     intent["document_ids"] = [intent.pop("document_id"), "source-2"]
@@ -443,7 +452,9 @@ async def test_save_intent_discover_and_promote_same_thread(http_workflow):
     assert await database.thread_items.count_documents({"thread_id": "saved", "type": "user_message"}) == 2
     attempt = await database.thread_items.find_one({"thread_id": "saved", "type": "attempt"})
     assert attempt["body"]["intent_item_ids"] == ["saved:initial", "saved-note"]
-    assert "Also check Roma" in attempt["body"]["prepared"]["messages"][1]["content"]
+    assert "Also check Roma" in (await service.repository.prepared_for(await service.repository.get(
+        "saved", ThreadScope(project_id="rg", owner_id="alice")
+    ))).messages[1].content
 
 
 @pytest.mark.integration
@@ -725,7 +736,7 @@ async def test_history_dates_corpus_and_exact_recorded_recipe_pin(http_workflow)
     # The historical selector must use the immutable audit item, even when work
     # now holds a later recipe selection. Listing never revalidates live recipes.
     await database.threads.update_one({"_id": "history-a"}, {"$set": {
-        "work.prepared.prompt_source.commit_sha": "f" * 40,
+        "work.last_error": "connection_unavailable",
     }})
     filters = {"corpus_id": "rg", "created_after": timestamp.isoformat(),
                "created_before": "2026-09-20T14:00:00+02:00", "limit": 1,
@@ -828,12 +839,9 @@ async def test_preview_worker_edit_accept_replay_and_scope(http_workflow):
         branch="main",
         task="annotation",
         snapshot_sha256=SNAPSHOT.closure_sha256,
-        document=prepared_run(
-            (
-                await service.repository.get(
-                    "t1", ThreadScope(project_id="rg", owner_id="alice")
-                )).work.prepared
-        ).document,
+        document=(await service.repository.prepared_for(await service.repository.get(
+            "t1", ThreadScope(project_id="rg", owner_id="alice")
+        ))).document,
     )
     result = await service.acceptance.accepted_only(scope)
     assert result and result["revision"] == 1
@@ -879,7 +887,7 @@ async def test_copy_retains_pins_and_review_state_then_stale_cancel_retry(
     copy_stored = await service.repository.get(
         "copy", ThreadScope(project_id="rg", owner_id="alice")
     )
-    assert copy_stored.work.prepared == origin_stored.work.prepared
+    assert await service.repository.prepared_for(copy_stored) == await service.repository.prepared_for(origin_stored)
     assert (
         copy_stored.current_draft.revision
         == original["current_draft"]["revision"]
@@ -962,8 +970,8 @@ async def test_copy_of_invalid_draft_retains_invalid_review_report(http_workflow
     stored = await database.thread_items.find_one(
         {"thread_id": "invalid-copy", "type": "draft"}
     )
-    assert stored["body"]["content"]["report"]["valid"] is False
-    assert stored["body"]["content"]["copied_from"] == "invalid"
+    assert (await service.repository.decode_item(stored)).body.content.model_dump(mode="json")["report"]["valid"] is False
+    assert (await service.repository.decode_item(stored)).body.content.model_dump(mode="json")["copied_from"] == "invalid"
 
 
 @pytest.mark.integration

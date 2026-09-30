@@ -16,7 +16,6 @@ from ..generation.modelling_inputs import PreparedModellingRun
 from ..generation.prompts import PREPARED_CQS
 from ..generation.saved_artifacts import bound_artifact_ref, selected_saved_artifact
 from .models import ThreadScope, transition_status
-from .prepared import prepared_run
 from .queue import now_utc
 from .records import ThreadRecord
 from .repository import ThreadRevisionConflict
@@ -36,7 +35,7 @@ async def stage_review_context(
             or gate is None or thread.current_draft is not None
             or thread.current_attempt_id != gate.attempt_id):
         raise ThreadConflict("thread has no pending stage review", thread)
-    prepared = prepared_run(thread.require_work().prepared)
+    prepared = await repository.prepared_for(thread)
     if not isinstance(prepared, PreparedModellingRun):
         raise IntegrityViolation("pending stage review has no frozen modelling attempt")
     work = thread.require_work()
@@ -110,7 +109,7 @@ async def decide_stage_review(
                "reason": explanation}
     existing = await repository.item_for(thread, operation_id)
     if existing is not None:
-        if existing.type == "stage_review" and existing.body.get("request") == request:
+        if existing.type == "stage_review" and existing.body.request.model_dump(mode="json") == request:
             return thread
         raise ThreadConflict("stage review operation ID was reused", thread)
     if thread.revision != expected_revision:

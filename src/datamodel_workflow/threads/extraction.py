@@ -6,7 +6,6 @@ from ..errors import InvalidRequest
 
 from typing import TYPE_CHECKING, Literal
 from dataclasses import dataclass
-import json
 from uuid import uuid4
 
 from ..extraction.prepared import PreparedExtractionRun
@@ -17,10 +16,10 @@ from ..validation.review import ReviewedCQ, reviewed_answers
 from ..validation.identity import report_identity
 from ..errors import IntegrityViolation, stored_data_errors
 from .prepared import CheckFrozenSources, prepared_evidence_documents
-from .records import ThreadItemRecord
+from .records import DraftItem, ExtractionReviewItem
 from .repository import ThreadRepository
 from .models import ThreadScope
-from .prepared import make_attempt, prepared_payload, prepared_run
+from .prepared import make_attempt
 from .records import ThreadRecord, may_reselect_after_connection_failure
 from .repository import ThreadRevisionConflict
 from .repository import ThreadConflict
@@ -50,14 +49,14 @@ async def extraction_intent(
         if current is None:
             if not may_reselect_after_connection_failure(thread):
                 raise ThreadConflict("retry the frozen attempt before starting a correction", thread)
-            return thread, str(message.body["text"])
+            return thread, str(message.body.text)
         review = await repository.extraction_review_item(thread, current.item_id)
-        if (review is None or review.body.get("draft_revision") != current.revision
-                or review.body.get("decision") != "changes_requested"):
+        if (review is None or review.type != "extraction_review" or review.body.draft_revision != current.revision
+                or review.body.decision != "changes_requested"):
             raise ThreadConflict("request changes to the current draft before a new pilot", thread)
         if message.sequence <= review.sequence:
             raise InvalidRequest("save a new instruction after requesting changes", code="thread.extraction.new_instruction_required")
-    return thread, str(message.body["text"])
+    return thread, str(message.body.text)
 
 
 async def enqueue_extraction(
@@ -70,7 +69,7 @@ async def enqueue_extraction(
         raise ThreadConflict("source changed since the thread linked it", thread)
     await service.queue.enqueue(
         thread_id, scope, make_attempt(prepared, (intent_item_id,)),
-        prepared_payload(prepared), expected_revision, policy=service.policy,
+        prepared, expected_revision, policy=service.policy,
     )
     return await service.repository.get(thread_id, scope)
 
@@ -94,22 +93,21 @@ async def review_extraction(
         raise ThreadConflict("draft audit is incomplete", thread)
     if await repository.extraction_review_item(thread, draft_item_id) is not None:
         raise ThreadConflict("this draft already has a review decision", thread)
-    content = item.body["content"]
-    prepared = prepared_run(thread.require_work().prepared)
+    content = item.body.content
+    prepared = await repository.prepared_for(thread)
     if (not isinstance(prepared, PreparedExtractionRun)
-            or content.get("kind") != "extraction"
-            or item.body["attempt_id"] != thread.current_attempt_id
-            or content.get("candidate_sha256") != prepared.candidate.candidate_sha256
-            or content.get("run_input_sha256") != prepared.input_sha256):
+            or not isinstance(content, ExtractionOutput)
+            or item.body.attempt_id != thread.current_attempt_id
+            or content.candidate_sha256 != prepared.candidate.candidate_sha256
+            or content.run_input_sha256 != prepared.input_sha256):
         raise ThreadConflict("draft identities differ from the current prepared run", thread)
-    if decision == "reviewed" and content.get("report", {}).get("valid") is not True:
+    if decision == "reviewed" and content.report.valid is not True:
         raise ThreadConflict("resolve the technical validation failures before review", thread)
     assessment = None
     if current_sample_cqs is not None:
         if decision != "reviewed":
             raise InvalidRequest("CQ outcomes belong to an explicit reviewed decision", code="thread.extraction.cq_decision_required")
-        with stored_data_errors():
-            output = ExtractionOutput.model_validate_json(json.dumps(content))
+        output = content
         if output.proposal is None:
             raise InvalidRequest("CQ review requires the exact instance-data proposal", code="thread.extraction.cq_proposal_missing")
         assessment = await check_extraction_proposal(
@@ -121,8 +119,8 @@ async def review_extraction(
         thread_id, scope, item_id=uuid4().hex, kind="extraction_review",
         body={
             "draft_item_id": draft_item_id, "draft_revision": draft_revision,
-            "decision": decision, "candidate_sha256": content["candidate_sha256"],
-            "run_input_sha256": content["run_input_sha256"],
+            "decision": decision, "candidate_sha256": content.candidate_sha256,
+            "run_input_sha256": content.run_input_sha256,
             "reviewer_id": scope.owner_id, "authority": "draft",
             "release_authorized": False,
             **({"current_sample_cqs": [item.model_dump(mode="json") for item in current_sample_cqs],
@@ -143,8 +141,8 @@ class ReviewedExtraction:
     thread: ThreadRecord
     prepared: PreparedExtractionRun
     output: ExtractionOutput
-    draft: ThreadItemRecord
-    review: ThreadItemRecord
+    draft: DraftItem
+    review: ExtractionReviewItem
     assessment: ExtractionResult
 
 
@@ -159,23 +157,24 @@ async def load_reviewed_extraction(
         raise ThreadConflict("Select the latest extraction result for review.", thread)
     draft = await repository.item_for(thread, draft_item_id)
     review = await repository.extraction_review_item(thread, draft_item_id)
-    if (draft is None or draft.type != "draft" or draft.body["revision"] != draft_revision
-            or review is None or review.body.get("decision") != "reviewed"
-            or review.body.get("draft_revision") != draft_revision
-            or review.body.get("reviewer_id") != scope.owner_id):
+    if (draft is None or draft.type != "draft" or draft.body.revision != draft_revision
+            or review is None or review.type != "extraction_review" or review.body.decision != "reviewed"
+            or review.body.draft_revision != draft_revision
+            or review.body.reviewer_id != scope.owner_id):
         raise ThreadConflict("Extraction needs an exact explicit owner review.", thread)
-    attempt = await repository.item_for(thread, draft.body["attempt_id"])
+    attempt = await repository.item_for(thread, draft.body.attempt_id)
     if attempt is None or attempt.type != "attempt" or attempt.item_id != thread.current_attempt_id:
         raise ThreadConflict("A newer extraction attempt invalidates this result.", thread)
-    prepared = prepared_run(attempt.body["prepared"])
+    prepared = await repository.prepared_for(thread, attempt.item_id)
     if not isinstance(prepared, PreparedExtractionRun):
         raise IntegrityViolation("Extraction draft refers to another prepared workflow.")
-    with stored_data_errors():
-        output = ExtractionOutput.model_validate_json(json.dumps(draft.body["content"]))
+    output = draft.body.content
+    if not isinstance(output, ExtractionOutput):
+        raise IntegrityViolation("Extraction draft refers to another output kind.")
     if (output.candidate_sha256 != prepared.candidate.candidate_sha256
             or output.run_input_sha256 != prepared.input_sha256
-            or review.body.get("candidate_sha256") != output.candidate_sha256
-            or review.body.get("run_input_sha256") != output.run_input_sha256):
+            or review.body.candidate_sha256 != output.candidate_sha256
+            or review.body.run_input_sha256 != output.run_input_sha256):
         raise IntegrityViolation("Extraction review differs from its frozen run and output.")
     await check_sources(repository, scope, prepared_evidence_documents(prepared))
     if output.proposal is None or not output.report.valid:
@@ -189,16 +188,16 @@ async def load_reviewed_extraction(
     if (original_identity != output.checker_report.report_sha256
             or original_hashes != output.checker_report.input_hashes):
         raise IntegrityViolation("Extraction checks are missing or changed.")
-    raw_reviews = review.body.get("current_sample_cqs")
-    if not isinstance(raw_reviews, list):
+    raw_reviews = review.body.current_sample_cqs
+    if raw_reviews is None:
         raise InvalidRequest("Review the exact source's CQ outcomes before approval or acceptance.", code="extraction.acceptance.cq_review_required")
     with stored_data_errors():
-        answers = reviewed_answers([ReviewedCQ.model_validate(value) for value in raw_reviews])
+        answers = reviewed_answers([ReviewedCQ(question_id=value.question_id, reviewed_revision=value.reviewed_revision, ask=value.ask, rows=list(value.rows) if value.rows is not None else None) for value in raw_reviews])
     assessment = await check_extraction_proposal(
         prepared, output.proposal, current_sample_expectations=answers,
     )
     if (not assessment.report.valid or assessment.unassessed_cqs
             or assessment.checker_report is None
-            or review.body.get("assessment_sha256") != assessment.checker_report.report_sha256):
+            or review.body.assessment_sha256 != assessment.checker_report.report_sha256):
         raise IntegrityViolation("Reviewed CQ outcomes are missing or changed.")
     return ReviewedExtraction(thread, prepared, output, draft, review, assessment)

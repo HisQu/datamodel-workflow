@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from ..errors import IntegrityViolation
 
-from typing import Any
+from .context_models import CarryContext
+from .item_bodies import CarryForwardBody
 
 from .models import ThreadCreate, ThreadScope
 from .records import ContinuationPointer, ThreadItemRecord, ThreadRecord
@@ -13,11 +14,11 @@ from .repository import ThreadConflict
 from .service import ThreadService
 
 
-def _carry_context(target: ThreadRecord, carried: ThreadItemRecord | None) -> dict[str, Any]:
+def _carry_context(target: ThreadRecord, carried: ThreadItemRecord | None) -> CarryContext:
     """Read recorded carry context, or its reserved pre-completion value."""
     if carried is not None and carried.type != "carry_forward":
         raise IntegrityViolation("linked thread carry item has an unexpected type")
-    saved = carried.body["context"] if carried is not None else target.continuation_pending
+    saved = carried.body.context if carried is not None else target.continuation_pending
     if saved is None:
         raise ThreadConflict("linked thread audit is incomplete", target)
     return saved
@@ -26,7 +27,7 @@ def _carry_context(target: ThreadRecord, carried: ThreadItemRecord | None) -> di
 async def fork_thread(
     service: ThreadService, source: ThreadRecord, scope: ThreadScope, *,
     source_revision: int, new_thread_id: str, request: ThreadCreate | None,
-    context: dict[str, Any] | None,
+    context: CarryContext | None,
     exception_identity: dict[str, object] | None = None,
 ) -> ThreadRecord:
     """Create a dormant target, reserve its link item, then expose it for input."""
@@ -34,7 +35,7 @@ async def fork_thread(
     carry_id = f"{new_thread_id}:carry"
     origin = {"thread_id": source.thread_id, "revision": source_revision}
 
-    async def existing_context() -> tuple[ThreadRecord | None, dict[str, Any] | None, bool]:
+    async def existing_context() -> tuple[ThreadRecord | None, CarryContext | None, bool]:
         if await repository.threads.find_one(repository._scope(new_thread_id, scope)) is None:
             return None, None, False
         await repository.recover_item(new_thread_id, scope)
@@ -44,7 +45,8 @@ async def fork_thread(
         carried = await repository.item_for(target, carry_id)
         saved = _carry_context(target, carried)
         if exception_identity is not None and any(
-            saved.get("extraction_exception", {}).get(key) != value
+            saved.extraction_exception is None or
+            saved.extraction_exception.model_dump(mode="json").get(key) != value
             for key, value in exception_identity.items()
         ):
             raise ThreadConflict("new thread ID belongs to another exception", target)
@@ -81,8 +83,8 @@ async def fork_thread(
     try:
         await repository._record(
             new_thread_id, scope, item_id=carry_id, kind="carry_forward",
-            body={"source_thread_id": source.thread_id, "source_revision": source_revision,
-                  "context": saved},
+            body=CarryForwardBody(source_thread_id=source.thread_id, source_revision=source_revision,
+                                  context=saved).model_dump(mode="json"),
             expected_revision=target.revision, changes={"status": "needs_input"},
             required={"status": "queued", "continuation_source": origin},
         )

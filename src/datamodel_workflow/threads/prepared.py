@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias, cast
 from uuid import uuid4
 
 from ..datamodel_snapshots.models import SnapshotManifest
-from ..extraction.candidate import ExtractionCandidate, verify_candidate
+from ..extraction.candidate import ExtractionCandidate, verify_recorded_candidate
 from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import PreparedRun
 from ..generation.modelling import PreparedModellingRun
@@ -77,12 +77,8 @@ def prepared_evidence_documents(prepared: PreparedWork) -> tuple[DocumentRef, ..
 
 def prepared_payload(prepared: PreparedWork) -> dict[str, Any]:
     if isinstance(prepared, PreparedExtractionRun):
-        verify_candidate(prepared.candidate)
+        verify_recorded_candidate(prepared.candidate)
     encoded = prepared.model_dump_json()
-    # A thread temporarily holds both work and its pending audit reservation.
-    # Leave room for metadata below MongoDB's 16 MiB document limit.
-    if len(encoded.encode("utf-8")) > 7 * 1024 * 1024:
-        raise InvalidRequest("prepared workflow exceeds the 7 MiB storage budget", code="thread.preparation.storage_limit")
     return cast(dict[str, Any], json.loads(encoded))
 
 

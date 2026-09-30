@@ -13,6 +13,7 @@ from ...content_hash import json_sha256
 from ...datamodel_snapshots.models import ManifestSource
 from ...generation.stages.modelling import ProposedQuestion
 from ...validation.models import CompetencyQuestion
+from ..context_models import CQQuestionCollection, ResolvedCatalogueCQSource
 from .contracts import CatalogueCQSource
 
 
@@ -92,7 +93,7 @@ def catalogue_menu(catalogue: PinnedCQCatalogue) -> dict[str, Any]:
 
 def catalogue_snapshot(
     catalogue: PinnedCQCatalogue, source: CatalogueCQSource,
-) -> dict[str, Any]:
+) -> ResolvedCatalogueCQSource:
     """Freeze one complete original row and its one-question local proposal."""
     if catalogue.closure_sha256 != source.closure_sha256:
         raise InvalidRequest("pinned CQ closure differs from the selected closure", code="cq.catalogue.closure_mismatch")
@@ -105,14 +106,10 @@ def catalogue_snapshot(
     question = next((q for q in module.questions if q.cq_id == source.cq_id), None)
     if question is None:
         raise ResourceNotFound("selected pinned CQ was not found in its module")
-    collection = {
-        "questions": [_proposal(module.module_id, question).model_dump(mode="json")],
-        "unresolved": [],
-    }
-    return {
-        **source.model_dump(mode="json"),
-        "catalogue_source": module.source.model_dump(mode="json"),
-        "catalogue_question": _question_row(question),
-        "collection": collection,
-        "source_sha256": json_sha256(collection),
-    }
+    collection = CQQuestionCollection(questions=(_proposal(module.module_id, question),))
+    return ResolvedCatalogueCQSource(
+        kind="catalogue", closure_sha256=source.closure_sha256,
+        module_id=source.module_id, cq_id=source.cq_id,
+        catalogue_source=module.source, catalogue_question=question,
+        collection=collection, source_sha256=json_sha256(collection.model_dump(mode="json")),
+    )

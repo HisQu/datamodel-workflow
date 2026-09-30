@@ -1,8 +1,9 @@
+import { annotationOutput, assertionEvidence, assistantSummary, attemptItem, draftItem, modelProposal, modellingOutput, modellingStage, preparedInputs, threadFixture, userMessageItem } from "../../threads/testFixtures";
 import React from "react";
 import "@testing-library/jest-dom";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import ThreadConversation from "./ThreadConversation";
-import { DatamodelDraft, Thread, ThreadItem } from "../../threads/types";
+import { DatamodelDraft, ThreadItem } from "../../threads/types";
 import { ApiClient } from "../../api/client";
 import { clearThreadWorkspaceMemory, getThreadWorkspace, updateThreadWorkspace } from "../../threads/workspaceMemory";
 
@@ -10,9 +11,9 @@ jest.mock("react-i18next", () => ({ useTranslation: () => ({
   t: (key: string) => key, i18n: { language: "en" },
 }) }));
 
-const thread = { _id: "thread-a", branch: "main", task: "datamodel", status: "needs_input" } as Thread;
-const items: ThreadItem[] = [{ item_id: "first", sequence: 1, type: "user_message",
-  created_at: "2026-09-24T10:00:00Z", body: { text: "Original request" } }];
+const thread = threadFixture({ _id: "thread-a", branch: "main", task: "datamodel", status: "needs_input" });
+const items: Array<ReturnType<typeof userMessageItem>> = [userMessageItem({ item_id: "first", sequence: 1, type: "user_message",
+  created_at: "2026-09-24T10:00:00Z", body: { text: "Original request" } })];
 
 beforeEach(() => {
   clearThreadWorkspaceMemory();
@@ -22,19 +23,19 @@ beforeEach(() => {
 
 test.each(["datamodel", "cqs", "tbox", "abox", "shacl", "verification", "assessment"] as const)(
   "saved %s draft exposes exact provenance download", kind => {
-    const draft: ThreadItem = { item_id: "draft-7", sequence: 2, type: "draft",
+    const draft: ThreadItem = draftItem({ item_id: "draft-7", sequence: 2, type: "draft",
       created_at: "2026-09-24T11:00:00Z", body: { revision: 7,
-        content: { kind, schema_version: 1, report: { valid: false, issues: [] } } } };
+        content: modellingOutput({ kind, schema_version: 1, report: { valid: false, issues: [] } }) } });
     const current = { ...thread, current_draft: { item_id: draft.item_id, revision: 7 } };
     render(<ThreadConversation api={{} as ApiClient} thread={current} items={[...items, draft]}
       ownerId="owner" busy={false} onAddMessage={jest.fn(async () => true)} />);
     expect(screen.getByRole("button", { name: "threads.downloadProvenance" })).toBeTruthy();
   });
 
-test("unsaved and annotation drafts do not offer model provenance", () => {
-  const draft: ThreadItem = { item_id: "draft-7", sequence: 2, type: "draft",
-    created_at: "2026-09-24T11:00:00Z", body: { content: { kind: "datamodel", schema_version: 1 } } };
-  const props = { api: {} as ApiClient, thread, items: [...items, draft], ownerId: "owner",
+test("a conversation without saved drafts and annotation drafts do not offer model provenance", () => {
+  const draft: ThreadItem = draftItem({ item_id: "draft-7", sequence: 2, type: "draft",
+    created_at: "2026-09-24T11:00:00Z", body: { content: annotationOutput() } });
+  const props = { api: {} as ApiClient, thread, items: [...items], ownerId: "owner",
     busy: false, onAddMessage: jest.fn(async () => true) };
   const view = render(<ThreadConversation {...props} />);
   expect(screen.queryByRole("button", { name: "threads.downloadProvenance" })).toBeNull();
@@ -66,9 +67,9 @@ test("a conversation at the bottom follows a newly replayed message", () => {
   const timeline = screen.getByRole("region", { name: "threads.conversation" }).querySelector(".threads-timeline") as HTMLDivElement;
   // Assert the browser-native scroll position at the bottom.
   expect(timeline.scrollTop).toBe(500);
-  view.rerender(<ThreadConversation {...props} items={[...items, {
+  view.rerender(<ThreadConversation {...props} items={[...items, userMessageItem({
     item_id: "later", sequence: 2, type: "user_message", created_at: "2026-09-24T11:00:00Z", body: { text: "Later message" },
-  }]} />);
+  })]} />);
   expect(timeline.scrollTop).toBe(500);
 });
 
@@ -82,9 +83,9 @@ test("new activity does not pull a reader away from older messages", () => {
   // Seed the browser-native scroll position to model a reader above the bottom.
   timeline.scrollTop = 90;
   fireEvent.scroll(timeline);
-  view.rerender(<ThreadConversation {...props} items={[...items, {
+  view.rerender(<ThreadConversation {...props} items={[...items, userMessageItem({
     item_id: "later", sequence: 2, type: "user_message", created_at: "2026-09-24T11:00:00Z", body: { text: "Later message" },
-  }]} />);
+  })]} />);
   // Assert new activity preserves the browser-native scroll position.
   expect(timeline.scrollTop).toBe(90);
 });
@@ -103,10 +104,10 @@ test("a save resolving after logout cannot repopulate cleared message memory", a
 });
 
 test("assistant summaries are replayed from persisted draft items after remount", () => {
-  const persisted: ThreadItem[] = [...items, { item_id: "draft-1", sequence: 2, type: "draft",
-    created_at: "2026-09-24T11:00:00Z", body: { content: { kind: "datamodel", schema_version: 1,
-      assistant_messages: [{ stage_id: "plan", text: "The source makes two claims.", text_origin: "proposal_summary" }],
-      report: { valid: true, issues: [] } } } }];
+  const persisted: ThreadItem[] = [...items, draftItem({ item_id: "draft-1", sequence: 2, type: "draft",
+    created_at: "2026-09-24T11:00:00Z", body: { content: modellingOutput({ kind: "datamodel", schema_version: 1,
+      assistant_messages: [assistantSummary({ stage_id: "plan", text: "The source makes two claims.", text_origin: "proposal_summary" })],
+      report: { valid: true, issues: [] } }) } })];
   const props = { thread, items: persisted, ownerId: "owner", busy: false, onAddMessage: jest.fn(async () => true) };
   const view = render(<ThreadConversation {...props} />);
   expect(screen.getByText("The source makes two claims.")).toBeTruthy();
@@ -116,23 +117,23 @@ test("assistant summaries are replayed from persisted draft items after remount"
 });
 
 test("a human model revision is labelled separately from the original provider trace", () => {
-  const earlier: ThreadItem = { item_id: "draft-1", sequence: 2, type: "draft",
-    created_at: "2026-09-24T11:00:00Z", body: { revision: 1, content: {
+  const earlier: ThreadItem = draftItem({ item_id: "draft-1", sequence: 2, type: "draft",
+    created_at: "2026-09-24T11:00:00Z", body: { revision: 1, content: modellingOutput({
       kind: "datamodel", schema_version: 1, selected_model_stage_id: "model",
-      assistant_messages: [{ stage_id: "model", text: "Provider summary", text_origin: "proposal_summary" }],
-      stages: [{ stage_id: "model", proposal_kind: "model", proposal: {
+      assistant_messages: [assistantSummary({ stage_id: "model", text: "Provider summary", text_origin: "proposal_summary" })],
+      stages: [modellingStage({ stage_id: "model", proposal_kind: "model", proposal: modelProposal({
         summary: "Original proposal", tbox: "old", abox: "old", shapes: "old",
-      } }], report: { valid: true, issues: [] },
-    } } };
-  const corrected: ThreadItem = { item_id: "draft-2", sequence: 3, type: "draft",
+      }) })], report: { valid: true, issues: [] },
+    }) } });
+  const corrected: ThreadItem = draftItem({ item_id: "draft-2", sequence: 3, type: "draft",
     created_at: "2026-09-24T12:00:00Z", body: { revision: 2, human_model_edit: {
       parent_draft_item_id: "draft-1", parent_draft_revision: 1,
       parent_output_sha256: "a".repeat(64), editor_id: "private-owner-id",
       evidence_documents: [{ project_id: "rg", corpus_id: "rg", document_id: "RG-1",
         revision: "r1", text_sha256: "b".repeat(64) }], changed_fields: ["tbox"],
-    }, content: { ...(earlier.body.content as DatamodelDraft), stages: [{ stage_id: "model", proposal_kind: "model",
-      proposal: { summary: "Corrected proposal", tbox: "new", abox: "old", shapes: "old" },
-    }] } } };
+    }, content: { ...(earlier.body.content as DatamodelDraft), stages: [modellingStage({ stage_id: "model", proposal_kind: "model",
+      proposal: modelProposal({ summary: "Corrected proposal", tbox: "new", abox: "old", shapes: "old" }),
+    })] } } });
   render(<ThreadConversation thread={{ ...thread, current_draft: { item_id: "draft-2", revision: 2 } }}
     items={[...items, earlier, corrected]} ownerId="owner" busy={false}
     onAddMessage={jest.fn(async () => true)} />);
@@ -152,11 +153,11 @@ test("a human model revision is labelled separately from the original provider t
 test("an attempt replays the exact selected annotation source without a new source lookup", () => {
   const document = { project_id: "p", corpus_id: "c", document_id: "RG-1", revision: "r2",
     text_sha256: "d".repeat(64) };
-  const attempt: ThreadItem = { item_id: "attempt-annotation", sequence: 2, type: "attempt",
-    created_at: "2026-09-24T11:00:00Z", body: { prepared: { inputs: { selected_annotations: [{
+  const attempt: ThreadItem = attemptItem({ item_id: "attempt-annotation", sequence: 2, type: "attempt",
+    created_at: "2026-09-24T11:00:00Z", body: { prepared: { inputs: preparedInputs({ selected_annotations: [{
       source_id: "source-rg-1", document, snapshot_sha256: "s".repeat(64),
       accepted_revision: 4, content_sha256: "a".repeat(64),
-    }] } } } };
+    }] }) } } });
   render(<ThreadConversation thread={thread} items={[...items, attempt]} ownerId="owner" busy={false}
     onAddMessage={jest.fn(async () => true)} />);
   expect(screen.getByText("threads.selectedAnnotations")).toBeTruthy();
@@ -172,14 +173,14 @@ test("saved draft history replays search receipts without loading current record
     hits: [{ score: 1, source: { source_id: "search-1", document: { project_id: "p", corpus_id: "c",
       document_id: "RG-17", revision: "revision-12345678", text_sha256: "a".repeat(64) },
       text: exactText, segments: [] } }] };
-  const history: ThreadItem[] = [{ item_id: "draft-search", sequence: 1, type: "draft",
-    created_at: "2026-09-24T11:00:00Z", body: { content: { kind: "datamodel", schema_version: 1,
-      selected_model_stage_id: "model", stages: [{ stage_id: "model", proposal_kind: "model",
-        proposal: { evidence: [{ source_id: "search-1", segment_id: "segment-1",
-          quote: "Court record", basis: "explicit" }] }, transcript: [
+  const history: ThreadItem[] = [draftItem({ item_id: "draft-search", sequence: 1, type: "draft",
+    created_at: "2026-09-24T11:00:00Z", body: { content: modellingOutput({ kind: "datamodel", schema_version: 1,
+      selected_model_stage_id: "model", stages: [modellingStage({ stage_id: "model", proposal_kind: "model",
+        proposal: modelProposal({ evidence: [assertionEvidence({ source_id: "search-1", segment_id: "segment-1",
+          quote: "Court record", basis: "explicit" })] }), transcript: [
         { role: "assistant", tool_calls: [{ id: "lookup-1", name: "corpus_search" }] },
         { role: "tool", tool_call_id: "lookup-1", content: JSON.stringify(receipt) },
-      ] }] } } }];
+      ] })] }) } })];
   const props = { thread, items: history, ownerId: "owner", busy: false,
     onAddMessage: jest.fn(async () => true), onOpenDocument: jest.fn() };
   const view = render(<ThreadConversation {...props} />);
@@ -196,12 +197,12 @@ test("saved draft history replays search receipts without loading current record
 });
 
 test("an older attempt exposes its frozen CQ decision and exact questions", () => {
-  const attempt: ThreadItem = { item_id: "attempt-1", sequence: 2, type: "attempt",
-    created_at: "2026-09-28T10:00:00Z", body: { prepared: { inputs: { selected_cqs: {
+  const attempt: ThreadItem = attemptItem({ item_id: "attempt-1", sequence: 2, type: "attempt",
+    created_at: "2026-09-28T10:00:00Z", body: { prepared: { inputs: preparedInputs({ selected_cqs: {
       thread_id: "thread-a", decision_item_id: "decision-1", result_sha256: "a".repeat(64),
       proposal: { questions: [{ id: "q1", question: "Who petitioned?", rationale: "Source wording",
         scope: "document" }], unresolved: ["Identity remains open"] },
-    } } } } };
+    } }) } } });
   render(<ThreadConversation thread={thread} items={[...items, attempt]} ownerId="owner" busy={false}
     onAddMessage={jest.fn(async () => true)} />);
   fireEvent.click(screen.getByText("threads.item.attempt"));

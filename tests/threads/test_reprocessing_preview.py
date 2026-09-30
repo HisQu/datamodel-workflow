@@ -31,6 +31,9 @@ from datamodel_workflow.threads.batches import BatchService
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.models import AcceptedScope, ThreadScope
 from datamodel_workflow.threads.repository import ThreadRepository
+from datamodel_workflow.threads.models import Attempt
+from datamodel_workflow.threads.queue import queued_work, now_utc
+from datamodel_workflow.threads.prepared import prepared_run
 from datamodel_workflow.threads.service import ThreadService
 from tests.support.extraction import PROMPT, SOURCE, extraction_contract
 
@@ -103,6 +106,9 @@ async def _environment(database, monkeypatch, *, count=2, maximum=200):
     target = deepcopy(await database.threads.find_one({"_id": "prior_000"}))
     target.update({"_id": "target", "lane": "interactive", "batch_id": None})
     await database.threads.insert_one(target)
+    for row in await database.thread_items.find({"thread_id": "prior_000"}).to_list(None):
+        copied = {**row, "thread_id": "target", "_id": "target:" + row["item_id"]}
+        await database.thread_items.insert_one(copied)
     async def release_get(_self, scope, sha, *, branch):
         assert scope == owner and branch == "main"
         return SimpleNamespace(reference=reference.model_copy(update={"release_sha256": sha}))
@@ -181,7 +187,15 @@ async def test_exact_source_or_configuration_change_selects_conservatively(dispo
             payload["max_output_tokens"] = 1000
         else:
             payload["request_token_budget"] = 30000
-        await disposable_mongo.threads.update_one({"_id": "target"}, {"$set": {"work.prepared": payload}})
+        repository = ThreadRepository(disposable_mongo)
+        target = await repository.get("target", env.owner)
+        item = await repository.item_for(target, target.current_attempt_id)
+        assert item.type == "attempt"
+        stored = await repository.store_prepared(prepared_run(payload))
+        attempt = Attempt.model_validate(item.body.model_dump(include=set(Attempt.model_fields)))
+        body, _ = repository.attempt_state(attempt, queued_work(stored, WorkerPolicy(), now_utc()), stored)
+        await disposable_mongo.thread_items.update_one({"thread_id": "target", "item_id": item.item_id},
+                                                       {"$set": {"body": body}})
     before = await _snapshot(disposable_mongo)
     response = await _post(env)
     assert response.status_code == 200, response.text
@@ -244,8 +258,11 @@ async def test_scope_and_bounds_fail_without_repair_or_provider_calls(disposable
 @pytest.mark.parametrize("change", ["batch_link", "document"])
 async def test_corrupt_prior_child_identity_rejects_instead_of_guessing(disposable_mongo, monkeypatch, change):
     env = await _environment(disposable_mongo, monkeypatch)
-    field, value = ("batch_id", "elsewhere") if change == "batch_link" else ("work.prepared.source.document.document_id", "elsewhere")
-    await disposable_mongo.threads.update_one({"_id": "prior_001"}, {"$set": {field: value}})
+    if change == "batch_link":
+        await disposable_mongo.threads.update_one({"_id": "prior_001"}, {"$set": {"batch_id": "elsewhere"}})
+    else:
+        await disposable_mongo.thread_items.update_one({"thread_id": "prior_001", "type": "attempt"},
+            {"$set": {"body.prepared.source.document.document_id": "elsewhere"}})
     response = await _post(env)
     assert response.status_code == 500, response.text
     assert response.json()["detail"]["code"] == "integrity_violation"

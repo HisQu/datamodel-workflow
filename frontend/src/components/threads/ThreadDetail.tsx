@@ -1,3 +1,4 @@
+import { isAttemptItem, selectedModelStage } from "../../threads/types";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AnnotationDraft, AnnotationEntity, CQDecisionRequest, ContinuationPreview, currentDraftReview, draftReviewDecision, hasCurrentDraftReview, isArtifactDraft, isReportDraft, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, preparedSourceDocumentsForDraft, selectedArtifactStage, selectedReportStage, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
@@ -81,17 +82,16 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const pendingGate = thread.pending_stage_review ?? null;
   const checkpointDocuments = useMemo(() => checkpointSourceDocumentsByRun(items), [items]);
   const draftItem = pendingGate ? undefined : [...items].reverse().find(item => item.type === "draft" && item.item_id === thread.current_draft?.item_id);
-  const content = draftItem?.body.content;
-  const savedDraft = thread.task === "annotation" && content?.kind === undefined ? content?.draft : undefined;
-  const modelDraft = thread.task === "datamodel" && content?.kind === "datamodel" ? content : null;
-  const cqDraft = thread.task === "datamodel" && content?.kind === "cqs" ? content : null;
+  const content = draftItem?.type === "draft" ? draftItem.body.content : undefined;
+  const savedDraft = thread.task === "annotation" && content && !("kind" in content) ? content?.draft : undefined;
+  const modelDraft = thread.task === "datamodel" && content && "kind" in content && content.kind === "datamodel" ? content : null;
+  const cqDraft = thread.task === "datamodel" && content && "kind" in content && content.kind === "cqs" ? content : null;
   const artifactDraft = thread.task === "datamodel" && isArtifactDraft(content) ? content : null;
   const reportDraft = thread.task === "datamodel" && isReportDraft(content) ? content : null;
   const independentDraft = artifactDraft ?? reportDraft;
-  const extractionDraft = thread.task === "extraction" && content?.kind === "extraction" ? content : null;
-  const exceptionContext = items.find(item => item.type === "carry_forward" &&
-    Boolean((item.body.context as { extraction_exception?: unknown } | undefined)?.extraction_exception))?.body.context as
-    { extraction_exception?: { source_thread_id?: string; draft_item_id?: string; draft_revision?: number } } | undefined;
+  const extractionDraft = thread.task === "extraction" && content && "kind" in content && content.kind === "extraction" ? content : null;
+  const carryItem = items.find(item => item.type === "carry_forward" && Boolean(item.body.context.extraction_exception));
+  const exceptionContext = carryItem?.type === "carry_forward" ? carryItem.body.context : undefined;
   const exceptionSource = exceptionContext?.extraction_exception;
   const modelReview = currentDraftReview(thread, items, "model_review");
   const cqReview = currentDraftReview(thread, items, "cq_review");
@@ -100,21 +100,21 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
   const independentStage = artifactDraft ? selectedArtifactStage(artifactDraft) :
     reportDraft ? selectedReportStage(reportDraft) : undefined;
   const extractionReviewRecorded = hasCurrentDraftReview(thread, items, "extraction_review");
-  const modelStage = [...(modelDraft?.stages ?? [])].reverse().find(stage => stage.proposal_kind === "model");
+  const modelStage = modelDraft ? selectedModelStage(modelDraft) : undefined;
   const shapeReviewText = (modelStage?.candidate?.shape_modules ?? []).map(file =>
     `${file.path}\n${file.content}`).join("\n\n") || modelStage?.proposal?.shapes || "";
-  const attemptsById = useMemo(() => new Map<string, ThreadItem>(items.filter(item => item.type === "attempt")
+  const attemptsById = useMemo(() => new Map(items.filter(isAttemptItem)
     .map(item => [item.item_id, item] as const)), [items]);
   const sourceDocuments = draftItem ? sourceDocumentsForDraft(draftItem, attemptsById) : {};
   const modelSourceIds = draftItem ? Array.from(new Set(Object.values(
     preparedSourceDocumentsForDraft(draftItem, attemptsById)))) : [];
   const shareCandidate = thread.task === "datamodel" && thread.status === "accepted" &&
     Boolean(thread.current_draft) && !pendingGate;
-  const draftAttempt = draftItem?.body.attempt_id ? attemptsById.get(draftItem.body.attempt_id) : undefined;
+  const draftAttempt = draftItem?.type === "draft" ? attemptsById.get(draftItem.body.attempt_id) : undefined;
   const prepared = draftAttempt?.body.prepared;
   const modelIntent = draftAttempt?.body.prepared?.inputs?.intent ?? "";
   const extractionDefaultsReady = Boolean(modelSourceIds.length && modelIntent.trim());
-  const report = draftItem?.body.content?.report;
+  const report = content?.report;
   const [edit, setEdit] = useState<AnnotationDraft | null>(null);
   const [dirty, setDirty] = useState(false);
   const [recipe, setRecipe] = useState<PersonalRecipeChoice | null>(null);
@@ -295,7 +295,7 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
       {prepared?.document && <p className="threads-hint">{t("threads.frozenTarget", { id: prepared.document.document_id, revision: prepared.document.revision })}</p>}
       {report && <div className={report.valid ? "threads-notice" : "threads-error"}>
         {report.valid ? t("threads.validDraft") : t("threads.invalidDraft")}
-        {report.issues?.length > 0 && <ul>{report.issues.map((issue, index) => <li key={index}>{issue.location}: {issue.message}</li>)}</ul>}
+        {(report.issues?.length ?? 0) > 0 && <ul>{report?.issues?.map((issue, index) => <li key={index}>{issue.location}: {issue.message}</li>)}</ul>}
       </div>}
       <ThreadDraftEditor title={t("threads.header")} text={prepared?.header?.text ?? ""} entities={edit.header} labels={labels} editable={canEditDraft}
         onChange={entities => updateSection(-1, entities)} />

@@ -207,7 +207,7 @@ async def test_worker_next_provider_dispatch_rechecks_newly_discovered_ref(
     monkeypatch.setattr(runtime, "run_modelling", run)
     with pytest.raises(CorpusReadAccessDenied):
         await WorkflowExecutor(1, corpus_access=Access())(
-            prepared.model_dump(mode="json"), ExecutionContext("owner", "thread", "attempt", "claim", project_id="rg"),
+            prepared, ExecutionContext("owner", "thread", "attempt", "claim", project_id="rg"),
         )
     assert checked[0] == tuple(source.document for source in prepared.inputs.sources)
     assert discovered.document in checked[-1]
@@ -248,7 +248,7 @@ async def test_worker_restored_search_checks_discovered_ref_before_deterministic
 
     with pytest.raises(CorpusReadAccessDenied):
         await WorkflowExecutor(1, corpus_access=Access())(
-            prepared.model_dump(mode="json"),
+            prepared,
             ExecutionContext("owner", "thread", "attempt", "claim", resume=(leaf,),
                              on_checkpoint=unexpected_checkpoint, project_id="rg"),
         )
@@ -303,7 +303,7 @@ async def test_worker_restored_nonsearch_prior_checks_access_before_deterministi
 
     with pytest.raises(CorpusReadAccessDenied):
         await WorkflowExecutor(1, corpus_access=Access())(
-            prepared.model_dump(mode="json"),
+            prepared,
             ExecutionContext("owner", "thread", "attempt", "claim", resume=(leaf,),
                              on_checkpoint=unexpected_checkpoint, project_id="rg"),
         )

@@ -1,7 +1,5 @@
 """Complete ontology files yield options without conferring annotation selection."""
 
-from types import SimpleNamespace
-
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -126,12 +124,18 @@ def test_branch_creation_prepares_selected_policy_before_creating_pinned_branch(
         assert "#### Label: Class1" not in prepared.files[ANNOTATION_GUIDELINES_PATH]
         assert kwargs["expected_head"] == HEAD
         assert kwargs["update_latest_version"] is False
-        return {"success": True, "annotation_labels": list(prepared.annotation_labels), "commit": "c" * 40}, kwargs["branch_context"]
+        identity = kwargs["version_identity"]
+        return {"success": True, "annotation_labels": list(prepared.annotation_labels), "commit": "c" * 40,
+                "version": identity.version, "tag": identity.tag_name, "files": {}, "message": "Published"}, kwargs["branch_context"]
 
     async def record(**kwargs):
         effects.append("record")
         assert kwargs["latest_version"] == "0.1.0"
-        return SimpleNamespace(model_dump=lambda: {"branch_slug": "proposal"})
+        context = ontology_branches.branch_storage.build_branch_context("proposal")
+        return ontology_branches.branch_storage.OntologyBranchInDB(
+            branch_slug="proposal", branch_name="Proposal", github_branch=context.github_branch,
+            annotation_collection=context.annotation_collection, ontology_collection=context.ontology_collection,
+        )
 
     monkeypatch.setattr(ontology_branches.branch_storage, "get_branch", absent)
     monkeypatch.setattr(ontology_branches, "get_tag_ref_sha", lambda *_: None)

@@ -60,7 +60,7 @@ async def test_independent_artifact_review_is_exact_and_has_no_model_authority(
     assert current["status"] == "needs_review"
     draft_id = current["current_draft"]["item_id"]
     draft = await database.thread_items.find_one({"thread_id": thread_id, "item_id": draft_id})
-    content = draft["body"]["content"]
+    content = (await service.repository.decode_item(draft)).body.content.model_dump(mode="json")
     assert content["kind"] == kind and content["selected_artifact_stage_id"] == kind
     assert content["stages"][-1]["candidate"] is None
     assert content.get("selected_model_stage_id") is None
@@ -157,7 +157,7 @@ async def test_checked_or_assessed_artifact_review_binds_exact_output_without_mo
     assert current["status"] == "needs_review"
     draft_id = current["current_draft"]["item_id"]
     draft = await database.thread_items.find_one({"thread_id": thread_id, "item_id": draft_id})
-    content = draft["body"]["content"]
+    content = (await service.repository.decode_item(draft)).body.content.model_dump(mode="json")
     stage_id = "verify_abox" if kind == "verification" else "ai_review"
     assert content["kind"] == kind
     assert content["selected_artifact_stage_id"] == stage_id
@@ -263,11 +263,11 @@ async def test_checked_or_assessed_correction_carries_exact_prior_artifact(
         prior_draft_item_id=draft_id,
     ))
     assert revised.status_code == 202, revised.text
-    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
+    frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": thread_id})))).model_dump(mode="json")
     prior = frozen["inputs"]["prior_proposal"]
     assert prior["artifact_ref"] == f"{thread_id}/{draft_id}/1"
     assert prior["artifact_kind"] == kind
-    assert prior["artifact"] == draft["body"]["content"]["stages"][-1]["proposal"]
+    assert prior["artifact"] == (await service.repository.decode_item(draft)).body.content.model_dump(mode="json")["stages"][-1]["proposal"]
     assert prior.get("model") is None
 
 
@@ -307,11 +307,11 @@ async def test_revision_carries_exact_partial_across_reload_and_preserves_old_at
         "expected_prepared_sha256": preview.json()["prepared_input_sha256"],
     })
     assert revised.status_code == 202, revised.text
-    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
+    frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": thread_id})))).model_dump(mode="json")
     prior = frozen["inputs"]["prior_proposal"]
     assert prior["artifact_ref"] == f"{thread_id}/{old_draft_id}/1"
     assert prior["artifact_kind"] == kind
-    assert prior["artifact"] == old_draft["body"]["content"]["stages"][-1]["proposal"]
+    assert prior["artifact"] == (await service.repository.decode_item(old_draft)).body.content.model_dump(mode="json")["stages"][-1]["proposal"]
     assert prior.get("model") is None
     next_payload = json.loads(artifact_response(kind))
     next_payload["summary"] = "Clarified petitioner property."
@@ -360,11 +360,11 @@ async def test_revision_carries_exact_partial_across_reload_and_preserves_old_at
         fork_id, forked.json()["revision"],
     ))
     assert continued.status_code == 202, continued.text
-    fork_prepared = (await database.threads.find_one({"_id": fork_id}))["work"]["prepared"]
+    fork_prepared = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": fork_id})))).model_dump(mode="json")
     fork_prior = fork_prepared["inputs"]["prior_proposal"]
     assert fork_prior["artifact_ref"] == f"{thread_id}/{second_draft_id}/1"
     assert fork_prior["artifact_kind"] == kind
-    assert fork_prior["artifact"] == second_draft["body"]["content"]["stages"][-1]["proposal"]
+    assert fork_prior["artifact"] == (await service.repository.decode_item(second_draft)).body.content.model_dump(mode="json")["stages"][-1]["proposal"]
     assert fork_prior.get("model") is None
     assert "Check the property domain again." in fork_prepared["inputs"]["correction"]
     note = await client.post(f"/api/threads/{thread_id}/messages", json={
@@ -377,9 +377,9 @@ async def test_revision_carries_exact_partial_across_reload_and_preserves_old_at
         prior_draft_item_id=invalid_id,
     ))
     assert fourth.status_code == 202, fourth.text
-    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
+    frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": thread_id})))).model_dump(mode="json")
     prior = frozen["inputs"]["prior_proposal"]
     assert prior["artifact_ref"] == f"{thread_id}/{second_draft_id}/1"
     assert prior["artifact_kind"] == kind
-    assert prior["artifact"] == second_draft["body"]["content"]["stages"][-1]["proposal"]
+    assert prior["artifact"] == (await service.repository.decode_item(second_draft)).body.content.model_dump(mode="json")["stages"][-1]["proposal"]
     assert prior.get("model") is None

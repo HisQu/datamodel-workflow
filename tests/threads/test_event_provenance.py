@@ -46,7 +46,8 @@ async def _draft_http(database, kind, *, proposal=None):
         prepared = prepared_annotation()
         source = prepared.document
         messages = prepared.messages
-        content = {"draft": {"header": [], "subentries": [[]]}, "report": {"valid": True}}
+        content = {"draft": {"header": [], "subentries": [[]]}, "report": {"valid": True},
+                   "section_spans": [[section.start, section.end] for section in (prepared.header, *prepared.subentries)]}
     else:
         prepared = prepare_extraction(
             prepare_candidate(prompt_source=SOURCE, prompt_text=PROMPT, contract=extraction_contract()),
@@ -56,7 +57,8 @@ async def _draft_http(database, kind, *, proposal=None):
         messages = ()
         content = {"kind": "extraction", "candidate_sha256": prepared.candidate.candidate_sha256,
                    "run_input_sha256": prepared.input_sha256, "report": {"valid": True},
-                   "checker_report": {"historical_version": "original-not-recomputed"}}
+                   "checker_report": None, "status": "proposed", "proposal": None,
+                   "unassessed_cqs": [], "interpretation_present": False}
         if proposal is not None:
             content["proposal"] = proposal
     content["turns"] = [GenerationTurn(
@@ -158,13 +160,13 @@ async def test_extraction_historical_hashes_do_not_reapply_current_checker(dispo
         assert len(list(graph.subjects(RDF.type, PROV.Person))) == 1
         assert list(graph.triples((None, PROV.value, None)))
         assert (await client.get(path, params={"revision": 1})).json() == projected.json()
-        await disposable_mongo.thread_items.update_one({"thread_id": "extraction", "type": "attempt"},
-                                                      {"$set": {"body.prepared.candidate.prompt_set": {
-                                                          "invented_resolved_stage": "not bound by the original candidate",
-                                                      }}})
+        attempt_row = await disposable_mongo.thread_items.find_one({"thread_id": "extraction", "type": "attempt"})
+        address = attempt_row["body"]["prepared"]["payload"]["sha256"]
+        await disposable_mongo.thread_items.update_one({"_id": attempt_row["_id"]},
+            {"$set": {"body.prepared.payload.sha256": "0" * 64}})
         assert (await client.get(path, params={"revision": 1})).status_code == 500
-        await disposable_mongo.thread_items.update_one({"thread_id": "extraction", "type": "attempt"},
-                                                      {"$set": {"body.prepared.candidate.prompt_set": _prepared.candidate.prompt_set.model_dump(mode="json")}})
+        await disposable_mongo.thread_items.update_one({"_id": attempt_row["_id"]},
+            {"$set": {"body.prepared.payload.sha256": address}})
         assert (await client.get(path, params={"revision": 1})).json() == projected.json()
         assert (await client.get(path, params={"revision": 0})).status_code == 422
         assert (await client.get(path, params={"revision": 1}, headers={"x-owner": "bob"})).status_code == 404
@@ -174,7 +176,7 @@ async def test_extraction_historical_hashes_do_not_reapply_current_checker(dispo
         await disposable_mongo.thread_items.update_one({"thread_id": "extraction", "type": "extraction_review"},
                                                       {"$set": {"body.run_input_sha256": _prepared.input_sha256}})
         await disposable_mongo.thread_items.update_one({"thread_id": "extraction", "type": "draft"},
-                                                      {"$set": {"body.content.run_input_sha256": "0" * 64}})
+                                                      {"$set": {"body.content.sha256": "0" * 64}})
         assert (await client.get(path, params={"revision": 1})).status_code == 500
 
 

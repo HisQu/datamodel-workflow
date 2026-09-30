@@ -10,6 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from gta.capabilities import list_registered_model_capabilities
 from gta.completion.errors import GTAProviderError
 
+from .provider_responses import ConnectionPage, ConnectionTestResult
+
 from ..auth import get_authorized_user
 from ..connections.models import (
     ConnectionKeyUnavailable, ConnectionMetadata, ConnectionUnavailable, CreateConnection,
@@ -34,20 +36,20 @@ def create_connections_router(
     async def usage_service() -> ConnectionUsageService:
         return ConnectionUsageService((await collection_factory()).database)
 
-    @router.get("")
+    @router.get("", response_model=ConnectionPage, response_model_exclude_unset=True)
     async def list_connections(
         after: str | None = None,
         limit: int = Query(default=100, ge=1, le=100),
         status: Literal["active"] | None = None,
         user: dict[str, Any] = Depends(get_authorized_user),
         connections: ConnectionService = Depends(service),
-    ) -> dict[str, Any]:
+    ) -> ConnectionPage:
         items, next_cursor = await connections.list_page(
             str(user["_id"]), after=after, limit=limit, status=status,
         )
-        return {"items": items, "next_cursor": next_cursor}
+        return ConnectionPage.model_validate({"items": items, "next_cursor": next_cursor})
 
-    @router.post("", status_code=201)
+    @router.post("", status_code=201, response_model=ConnectionMetadata, response_model_exclude_unset=True)
     async def create_connection(
         body: CreateConnection,
         user: dict[str, Any] = Depends(get_authorized_user),
@@ -67,12 +69,12 @@ def create_connections_router(
         if not await connections.revoke(str(user["_id"]), connection_id):
             raise HTTPException(404, "Connection not found")
 
-    @router.post("/{connection_id}/test")
+    @router.post("/{connection_id}/test", response_model=ConnectionTestResult, response_model_exclude_unset=True)
     async def test_connection(
         connection_id: str,
         user: dict[str, Any] = Depends(get_authorized_user),
         connections: ConnectionService = Depends(service),
-    ) -> dict[str, Any]:
+    ) -> ConnectionTestResult:
         owner_id = str(user["_id"])
         metadata = await connections.metadata(owner_id, connection_id)
         if metadata is None or metadata.status != "active":
@@ -92,13 +94,13 @@ def create_connections_router(
         current = await connections.metadata(owner_id, connection_id)
         if current is None or current.status != "active":
             raise HTTPException(404, "Connection not found")
-        return {
+        return ConnectionTestResult.model_validate({
             "status": "unavailable" if models is None else "available",
             "model_count": None if models is None else len(models),
             "checked_at": datetime.now(timezone.utc),
-        }
+        })
 
-    @router.get("/{connection_id}/usage")
+    @router.get("/{connection_id}/usage", response_model=UsageSummary, response_model_exclude_unset=True)
     async def connection_usage(
         connection_id: str,
         user: dict[str, Any] = Depends(get_authorized_user),
@@ -109,7 +111,7 @@ def create_connections_router(
         except ConnectionUnavailable as error:
             raise HTTPException(404, "Connection not found") from error
 
-    @router.put("/{connection_id}/usage-policy")
+    @router.put("/{connection_id}/usage-policy", response_model=UsageSummary, response_model_exclude_unset=True)
     async def update_usage_policy(
         connection_id: str,
         body: UsagePolicyUpdate,

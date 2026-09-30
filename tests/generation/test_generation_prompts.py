@@ -25,6 +25,7 @@ from datamodel_workflow.generation.prompt_repository import (
     write_personal_branch,
 )
 from datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob_sha
+from datamodel_workflow.errors import IntegrityViolation
 
 
 def source(scope="personal", owner="one") -> PromptSource:
@@ -283,12 +284,12 @@ def test_personal_git_write_returns_exact_new_commit_and_blob(monkeypatch):
         return unverified
 
     monkeypatch.setattr("datamodel_workflow.github_io._put_github_file", put_unverified)
-    with pytest.raises(RuntimeError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         write_personal_branch(
             "HisQu/Prompts", "prompt-edits",
             personal_prompt_path("alice", "rg_annotation_v1"), content, None,
         )
-    assert type(failure.value) is RuntimeError
+    assert failure.value.code == "integrity_violation"
     assert len(calls) == 2
     assert calls[-1][0][2] == content
     assert calls[-1][1] == {"branch": "prompt-edits", "sha": None}

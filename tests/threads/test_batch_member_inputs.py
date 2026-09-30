@@ -3,6 +3,7 @@
 from copy import deepcopy
 
 import pytest
+from datamodel_workflow.threads.models import ThreadScope
 import yaml
 
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt
@@ -64,11 +65,13 @@ async def test_cohort_freezes_each_members_exact_producer_and_replays_original_i
     prepared_body = {**body, "expected_prepared_sha256": view["prepared_input_sha256"]}
     queued = await client.post("/api/thread-batches", json=prepared_body)
     assert queued.status_code == 202, queued.text
-    original = [await database.threads.find_one({"_id": f"cohort_{position:03d}"}) for position in range(2)]
+    owner = ThreadScope(project_id="rg", owner_id="alice")
+    original = [await service.repository.prepared_for(
+        await service.repository.get(f"cohort_{position:03d}", owner)) for position in range(2)]
     for position, document_id in enumerate(("s1", "s2")):
-        frozen = original[position]["work"]["prepared"]["inputs"]
-        assert frozen["selected_artifacts"][0]["origin"]["thread_id"] == f"questions-{document_id}"
-        assert [source["document"]["document_id"] for source in frozen["sources"]] == [document_id]
+        frozen = original[position].inputs
+        assert frozen.selected_artifacts[0].origin.thread_id == f"questions-{document_id}"
+        assert [source.document.document_id for source in frozen.sources] == [document_id]
     state["fixtures"].extend([[completion_response(plan_response())], [completion_response(plan_response())]])
     await run_model_worker(service, state)
     assert (await client.get("/api/thread-batches/cohort")).json()["finished"] == 2
@@ -83,7 +86,8 @@ async def test_cohort_freezes_each_members_exact_producer_and_replays_original_i
         attempt = await database.thread_items.find_one({
             "thread_id": f"cohort_{position:03d}", "type": "attempt",
         })
-        assert attempt["body"]["prepared"] == original[position]["work"]["prepared"]
+        assert await service.repository.prepared_for(
+            await service.repository.get(f"cohort_{position:03d}", owner), attempt["item_id"]) == original[position]
 
 
 async def test_cohort_rejects_wrong_member_missing_alias_foreign_owner_and_changed_preview(model_http):

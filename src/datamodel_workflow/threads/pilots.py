@@ -10,10 +10,11 @@ from typing import Any, Literal, cast
 from pymongo.errors import DuplicateKeyError
 from pydantic import BaseModel, ConfigDict
 
-from ..extraction.prepared import extraction_input_sha256
+from ..extraction.prepared import PreparedExtractionRun
+from ..extraction.output import ExtractionOutput
 from ..text_references import DocumentRef
 from .models import ModellingDraftRef, Status, ThreadScope
-from .context_items import context_audit_item
+from .records import stored_item
 from .repository import MongoDocument, ThreadConflict, ThreadRepository
 
 
@@ -36,10 +37,10 @@ class PilotReviewFact(BaseModel):
 
 def _pilot_review_fact(row: MongoDocument) -> PilotReviewFact:
     with stored_data_errors():
-        item = context_audit_item(row)
+        item = stored_item(row)
         if item.type != "extraction_review":
             raise IntegrityViolation("pilot review projection has the wrong audit kind")
-        return PilotReviewFact(item_id=item.item_id, decision=item.body["decision"])
+        return PilotReviewFact(item_id=item.item_id, decision=item.body.decision)
 
 
 def _pilot_attempt_fact(row: MongoDocument) -> PilotAttemptFact:
@@ -99,9 +100,9 @@ class ExtractionPilots:
             "model_draft": model_draft.model_dump(mode="json") if model_draft else None,
         }
         await self.repository.items.create_index([
-            ("type", 1), ("body.prepared.kind", 1),
-            ("body.prepared.candidate.candidate_sha256", 1),
-            ("body.prepared.source.document.document_id", 1),
+            ("type", 1), ("body.kind", 1),
+            ("body.candidate_sha256", 1),
+            ("body.source_document.document_id", 1),
             ("created_at", -1),
         ])
         try:
@@ -175,9 +176,9 @@ class ExtractionPilots:
         cursor = await self.repository.items.aggregate([{
             "$match": {
             "type": "attempt",
-            "body.prepared.kind": "extraction",
-            "body.prepared.candidate.candidate_sha256": plan["candidate_sha256"],
-            "body.prepared.source.document": source,
+            "body.kind": "extraction",
+            "body.candidate_sha256": plan["candidate_sha256"],
+            "body.source_document": source,
             },
         }, {"$lookup": {
             "from": "threads", "localField": "thread_id", "foreignField": "_id",
@@ -196,16 +197,15 @@ class ExtractionPilots:
         if not attempts:
             return {"source": source, "status": "missing"}
         attempt = _pilot_attempt_fact(attempts[0])
-        frozen = await self.repository.items.find_one(
-            {"_id": attempt.storage_id, "thread_id": attempt.thread_id,
-             "item_id": attempt.attempt_id, "type": "attempt"},
-            projection={"body.prepared.candidate": 0},
-        )
-        if frozen is None:
-            raise IntegrityViolation("pilot attempt disappeared during projection")
-        input_sha256 = extraction_input_sha256(
-            context_audit_item(frozen).body["prepared"], plan["candidate_sha256"],
-        )
+        thread = await self.repository.get(attempt.thread_id, ThreadScope(
+            project_id=plan["project_id"], owner_id=plan["owner_id"],
+        ))
+        prepared = await self.repository.prepared_for(thread, attempt.attempt_id)
+        if (not isinstance(prepared, PreparedExtractionRun)
+                or prepared.source.document != document
+                or prepared.candidate.candidate_sha256 != plan["candidate_sha256"]):
+            raise IntegrityViolation("pilot membership differs from its frozen preparation")
+        input_sha256 = prepared.input_sha256
         fact: MongoDocument = {
             "source": source, "thread_id": attempt.thread_id,
             "attempt_id": attempt.attempt_id,
@@ -213,35 +213,35 @@ class ExtractionPilots:
         draft = await self.repository.items.find_one({
             "thread_id": attempt.thread_id, "type": "draft",
             "body.attempt_id": attempt.attempt_id,
-        }, projection={"item_id": 1, "sequence": 1, "type": 1, "body.revision": 1,
-                       "body.content.kind": 1, "body.content.candidate_sha256": 1,
-                       "body.content.run_input_sha256": 1,
-                       "body.content.report.valid": 1,
-                       "body.content.unassessed_cqs": 1}, sort=[("sequence", -1)])
+        }, sort=[("sequence", -1)])
         if draft is None:
             fact["status"] = (attempt.thread_status if attempt.current_attempt_id == attempt.attempt_id
                               else "no_draft")
             return fact
-        draft_fact = context_audit_item(draft)
-        content = draft_fact.body.get("content", {})
+        draft_fact = await self.repository.item_for(thread, draft["item_id"])
+        if draft_fact is None or draft_fact.type != "draft":
+            raise IntegrityViolation("pilot draft has the wrong audit kind")
+        content = draft_fact.body.content
+        if not isinstance(content, ExtractionOutput):
+            raise IntegrityViolation("pilot draft has the wrong output kind")
         fact.update({
-            "draft_item_id": draft_fact.item_id, "draft_revision": draft_fact.body["revision"],
-            "unassessed_cqs": content.get("unassessed_cqs", []),
-            "technical_valid": content.get("report", {}).get("valid") is True,
+            "draft_item_id": draft_fact.item_id, "draft_revision": draft_fact.body.revision,
+            "unassessed_cqs": list(content.unassessed_cqs),
+            "technical_valid": content.report.valid is True,
         })
-        if (content.get("kind") != "extraction"
-                or content.get("candidate_sha256") != plan["candidate_sha256"]
-                or content.get("run_input_sha256") != input_sha256):
+        if (content.kind != "extraction"
+                or content.candidate_sha256 != plan["candidate_sha256"]
+                or content.run_input_sha256 != input_sha256):
             fact["status"] = "identity_mismatch"
             return fact
         review = await self.repository.items.find_one({
             "thread_id": attempt.thread_id, "type": "extraction_review",
             "body.draft_item_id": draft_fact.item_id,
-            "body.draft_revision": draft_fact.body["revision"],
-            "body.candidate_sha256": content["candidate_sha256"],
-            "body.run_input_sha256": content.get("run_input_sha256"),
+            "body.draft_revision": draft_fact.body.revision,
+            "body.candidate_sha256": content.candidate_sha256,
+            "body.run_input_sha256": content.run_input_sha256,
             "body.authority": "draft", "body.release_authorized": False,
-        }, projection={"item_id": 1, "sequence": 1, "type": 1, "body.decision": 1})
+        })
         if review is None:
             fact["status"] = "technical_failed" if not fact["technical_valid"] else "needs_review"
         else:

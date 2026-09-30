@@ -215,7 +215,7 @@ def test_selected_source_annotation_is_frozen_and_rendered_without_annotation_st
     assert first[0] == "plan"
     assert json.dumps(expected, ensure_ascii=False) in first[2][-1].content
     preview = prepared_preview(prepared)
-    assert [item["accepted_revision"] for item in preview["selected_annotations"]] == [2, 2]
+    assert [item.accepted_revision for item in preview.selected_annotations] == [2, 2]
     assert "selected_annotations" not in modelling_inputs().model_dump(mode="json")
 
 

@@ -29,6 +29,7 @@ from .queue import ThreadQueue, scope_of
 from ..runtime.work_scheduler import WorkScheduler, WorkSource
 from .repository import MongoDocument
 from .records import ThreadRecord
+from .prepared import PreparedWork
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +59,7 @@ class PausedRun:
     """A committed stage gate, distinct from a terminal reviewable draft."""
 
 
-Execute = Callable[[MongoDocument, ExecutionContext], Awaitable[tuple[MongoDocument, bool] | PausedRun]]
+Execute = Callable[[PreparedWork, ExecutionContext], Awaitable[tuple[MongoDocument, bool] | PausedRun]]
 
 
 def _needs_input_reason(
@@ -141,14 +142,15 @@ class ThreadWorker:
 
     async def _execution_context(
         self, claimed: ThreadRecord,
-    ) -> tuple[ExecutionContext, float] | None:
+    ) -> tuple[PreparedWork, ExecutionContext, float] | None:
         """Restore verified progress and freeze the active-time checkpoint callback."""
         try:
+            prepared = await self.queue.repository.prepared_for(claimed)
             if claimed.task == "extraction":
-                await self.queue.require_executable_release(claimed)
+                await self.queue.require_executable_release(claimed, prepared)
             resume = (await self.queue.checkpoints(
                 claimed.thread_id, scope_of(claimed), claimed.require_attempt_id(),
-            ) if (claimed.require_work().prepared.get("kind") == "datamodel"
+            ) if (claimed.task == "datamodel"
                   and claimed.require_work().checkpoint_head) else ())
         except UnsupportedProvenanceMapping:
             await self.queue.fail(claimed, "provenance_mapping_requires_republish")
@@ -171,7 +173,7 @@ class ThreadWorker:
             ):
                 raise RuntimeError("worker claim changed before checkpoint persistence")
 
-        return ExecutionContext(
+        return prepared, ExecutionContext(
             owner_id=claimed.owner_id, thread_id=claimed.thread_id,
             attempt_id=claimed.require_attempt_id(),
             claim_token=claimed.require_claim_token(),
@@ -195,7 +197,7 @@ class ThreadWorker:
 
     async def _rate_limited_execution(self, claimed: ThreadRecord, error: RateLimitedError) -> None:
         """Defer replayable annotation work, but never rebill a staged model run."""
-        if claimed.require_work().prepared.get("kind") in {"datamodel", "extraction"}:
+        if claimed.task in {"datamodel", "extraction"}:
             # Earlier stages may have spent tokens; replaying the whole run would bill twice.
             await self.queue.fail(claimed, "rate_limited_model_run")
         else:
@@ -205,11 +207,11 @@ class ThreadWorker:
         prepared_context = await self._execution_context(claimed)
         if prepared_context is None:
             return
-        context, remaining = prepared_context
+        prepared, context, remaining = prepared_context
         cancelled_by_owner = asyncio.Event()
         monitor_failed = asyncio.Event()
         execution = asyncio.ensure_future(self.execute(
-            claimed.require_work().prepared, context,
+            prepared, context,
         ))
         monitor = asyncio.create_task(
             self._watch_claim(claimed, execution, cancelled_by_owner, monitor_failed)

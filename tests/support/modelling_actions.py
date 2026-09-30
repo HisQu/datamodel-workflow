@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from typing import Literal
 
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
@@ -17,6 +16,10 @@ from datamodel_workflow.generation.modelling_output import encode_modelling_resu
 from datamodel_workflow.generation.prompts import parse_prompt_set
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.service import ThreadService
+from datamodel_workflow.threads.prepared import PreparedWork, make_attempt
+from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.threads.queue import queued_work, now_utc
+from datamodel_workflow.threads.records import DraftItem
 from datamodel_workflow.threads.worker import PausedRun, ThreadWorker
 from tests.support.modelling import model_response, plan_response, search_output
 
@@ -24,8 +27,8 @@ POLICY = WorkerPolicy(poll_seconds=0.01)
 
 
 async def run_model_worker(service: ThreadService, state: dict[str, object]) -> None:
-    async def execute(payload: dict[str, object], context) -> tuple[dict[str, object], bool] | PausedRun:
-        prepared = PreparedModellingRun.model_validate_json(json.dumps(payload))
+    async def execute(prepared: PreparedWork, context) -> tuple[dict[str, object], bool] | PausedRun:
+        assert isinstance(prepared, PreparedModellingRun)
         fixtures = state["fixtures"]
         assert isinstance(fixtures, list)
         responses = fixtures.pop(0)
@@ -102,16 +105,26 @@ async def saved_search_model_draft(
     """Install a genuinely executed search transcript into one saved draft audit."""
     current, source = await saved_model_draft(client, service, state, thread_id)
     prepared, output, discovered = await search_output(model=True, search_stage=search_stage)
-    encoded = prepared.model_dump(mode="json")
+    stored = await service.repository.store_prepared(prepared)
+    thread = await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice"))
+    attempt = await service.repository.item_for(thread, thread.require_attempt_id())
+    assert attempt.type == "attempt"
+    command = make_attempt(prepared, attempt.body.intent_item_ids).model_copy(update={"attempt_id": attempt.item_id})
+    body, _ = service.repository.attempt_state(command, queued_work(stored, service.policy, now_utc()), stored)
     await database.thread_items.update_one(
         {"thread_id": thread_id, "item_id": current["current_attempt_id"]},
-        {"$set": {"body.prepared": encoded}},
+        {"$set": {"body": body}},
     )
+    draft = await service.repository.item_for(thread, source["item_id"])
+    assert draft.type == "draft"
+    revised = DraftItem.model_validate({
+        **draft.model_dump(mode="python", by_alias=True, exclude_unset=True),
+        "body": {**draft.body.model_dump(mode="json", exclude_unset=True),
+                 "content": output.model_dump(mode="json")},
+    })
+    document = await service.repository.storage.freeze(revised)
     await database.thread_items.update_one(
         {"thread_id": thread_id, "item_id": source["item_id"]},
-        {"$set": {"body.content": output.model_dump(mode="json")}},
-    )
-    await database.threads.update_one(
-        {"_id": thread_id}, {"$set": {"work.prepared": encoded}},
+        {"$set": {"body": document["body"]}},
     )
     return current, source, discovered

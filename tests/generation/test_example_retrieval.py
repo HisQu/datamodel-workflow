@@ -383,7 +383,13 @@ async def test_accepted_many_preserves_order_missing_and_acceptance_visibility(
     assert (
         records[1] == records[2] == await service.accepted_only(accepted_scope(first))
     )
-    assert records[1]["content"] == {}
+    content = records[1]["content"]
+    assert set(content) == {"draft", "report", "section_spans"}
+    assert content["draft"]["header"] == [
+        {"type": "Person", "value": "one", "start": 0, "end": 3},
+    ]
+    assert content["report"]["valid"] is True
+    assert content["section_spans"] == [[0, 3]]
     with pytest.raises(InvalidRequest) as error:
         await service.accepted_many([accepted_scope(first)] * 101)
     assert error.value.code == "thread.acceptance.batch_limit"

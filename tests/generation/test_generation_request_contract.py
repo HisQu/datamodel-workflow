@@ -119,6 +119,7 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
             "ontology_family_id": "HisQu/Ontology-Development",
         }
         ontology_context = {"workspace": "canonical"}
+        private_metadata = {"private": "archived internal blob"}
 
     payload = _build_generated_data_from_ontology_entry(_Entry())
 
@@ -127,7 +128,10 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
     assert payload.prompts.user == "usr prompt"
     assert payload.ontology_ref is not None
     assert payload.ontology_ref.ref_name == "main_v1.0.0"
-    assert payload.ontology_context["workspace"] == "canonical"
+    assert payload.tbox == "tbox"
+    assert payload.abox == "abox"
+    public = payload.model_dump(by_alias=True)
+    assert {"ontology_context", "ontologyContext", "private_metadata"}.isdisjoint(public)
 
 
 def test_build_generated_data_from_entry_normalizes_prompt_cr_artifacts():

@@ -50,8 +50,9 @@ async def test_datamodel_cohort_preview_freezes_independent_children_and_replays
         child = await env.repository.get(f"model_batch_{position:03d}", scope())
         assert child.task == "datamodel" and child.lane == "batch"
         assert [item.document_id for item in child.documents] == [document_id]
-        assert child.work.prepared["kind"] == "datamodel"
-        assert child.work.prepared["prompt_sha256"] == view["items"][position]["preview"]["prompt"]["sha256"]
+        prepared = await env.repository.prepared_for(child)
+        assert prepared.kind == "datamodel"
+        assert (await env.repository.prepared_for(child)).prompt_sha256 == view["items"][position]["preview"]["prompt"]["sha256"]
     replay = await env.client.post("/api/thread-batches", json={
         **body, "expected_prepared_sha256": view["prepared_input_sha256"],
     })
@@ -93,8 +94,9 @@ async def test_saved_ner_opa_cohort_runs_two_independent_reviewable_models(batch
     assert started.status_code == 202, started.text
     for position in range(2):
         child = await env.repository.get(f"ner_opa_cohort_{position:03d}", scope())
-        assert child.work.prepared["prompt_yaml"] == saved_yaml
-        assert child.work.prepared["prompt_source"]["scope"] == "personal"
+        prepared = await env.repository.prepared_for(child)
+        assert prepared.prompt_yaml == saved_yaml
+        assert prepared.prompt_source.scope == "personal"
 
     evidence = json.loads(model_response())["evidence"][0]
     state = {"fixtures": [
@@ -188,7 +190,7 @@ async def test_datamodel_material_alias_can_be_primary_for_one_child(batch_env):
     for position in range(2):
         child = await env.repository.get(f"model_material_{position:03d}", scope())
         assert len(child.documents) == 1
-        assert child.work.prepared["prompt_sha256"] == items[position]["preview"]["prompt"]["sha256"]
+        assert (await env.repository.prepared_for(child)).prompt_sha256 == items[position]["preview"]["prompt"]["sha256"]
 
 
 @pytest.mark.integration

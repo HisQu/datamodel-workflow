@@ -193,7 +193,8 @@ def test_legacy_tag_route_fetches_changelog_and_files_off_event_loop(monkeypatch
 
     def files(**kwargs):
         off_loop()
-        return {"success": True, "files": {}}
+        return {"success": True, "ref_type": "tag", "ref_name": "main_v1.2.3", "base_ref_name": None,
+                "files": {"ttl_raw": None, "ttl_processed": None}, "ontology_ref": None}
 
     monkeypatch.setattr(ontology_routes.branch_storage, "resolve_branch_context", branch_context)
     monkeypatch.setattr(ontology_routes, "get_changelog_entry_for_tag", changelog)

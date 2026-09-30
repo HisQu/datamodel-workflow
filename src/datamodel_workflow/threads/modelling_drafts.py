@@ -5,9 +5,8 @@ from __future__ import annotations
 from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
 
 import asyncio
-import json
 from dataclasses import dataclass
-from typing import Any, Literal, cast
+from typing import Literal, cast
 from collections.abc import Collection
 
 from ..content_hash import json_sha256
@@ -24,17 +23,17 @@ from ..generation.saved_artifacts import (
 )
 from ..text_references import DocumentRef
 from .models import ModellingDraftRef, ThreadScope
-from .prepared import CheckFrozenSources, prepared_evidence_documents
-from .history import HistoricalModellingRun, audit_modelling_run
-from .records import ThreadItemRecord, ThreadRecord
+from .prepared import CheckFrozenSources, PreparedWork, prepared_evidence_documents
+from .history import HistoricalModellingRun
+from .records import AttemptItem, DraftItem, ModelReviewItem, CQReviewItem, ThreadRecord
 from .repository import ThreadConflict, ThreadRepository
 
 
 @dataclass(frozen=True)
 class SavedModellingDraft:
     thread: ThreadRecord
-    draft: ThreadItemRecord
-    attempt: ThreadItemRecord
+    draft: DraftItem
+    attempt: AttemptItem
     prepared: PreparedModellingRun | HistoricalModellingRun
     output: ModellingOutput
 
@@ -120,19 +119,19 @@ def verified_reusable_stage(
 
 
 def verified_saved_output(
-    attempt: ThreadItemRecord, draft: ThreadItemRecord, *, project_id: str, branch: str,
-) -> tuple[PreparedModellingRun | HistoricalModellingRun, ModellingOutput]:
+    prepared: PreparedWork, attempt: AttemptItem, draft: DraftItem, *, project_id: str, branch: str,
+) -> tuple[PreparedModellingRun, ModellingOutput]:
     """Decode one frozen attempt/result pair independently of current source access."""
     with stored_data_errors():
-        if draft.body["attempt_id"] != attempt.item_id:
+        if draft.body.attempt_id != attempt.item_id:
             raise IntegrityViolation("selected modelling draft differs from its frozen attempt")
-        recorded = attempt.body["prepared"]
-        if recorded.get("kind") != "datamodel":
+        if not isinstance(prepared, PreparedModellingRun) or attempt.body.kind != "datamodel":
             raise IntegrityViolation("selected modelling attempt belongs to another task")
-        prepared = audit_modelling_run(recorded)
         if prepared.inputs.project_id != project_id or prepared.inputs.branch != branch:
             raise IntegrityViolation("selected modelling attempt belongs to another project or branch")
-        output = ModellingOutput.model_validate_json(json.dumps(draft.body["content"]))
+        output = draft.body.content
+        if not isinstance(output, ModellingOutput):
+            raise IntegrityViolation("selected modelling draft belongs to another task")
         if output.input_sha256 != prepared.input_sha256 or output.prompt_sha256 != prepared.prompt_sha256:
             raise IntegrityViolation("selected modelling draft differs from its frozen attempt")
         workflow = prepared.resolved_workflow
@@ -160,13 +159,14 @@ async def load_saved_modelling_audit(
     selected_branch = thread.branch
     await repository.recover_item(draft.model_thread_id, scope)
     item = await repository.item_for(thread, draft.draft_item_id)
-    if item is None or item.type != "draft" or item.body["revision"] != draft.draft_revision:
+    if item is None or item.type != "draft" or item.body.revision != draft.draft_revision:
         raise ResourceNotFound("selected modelling draft not found")
-    attempt = await repository.item_for(thread, item.body["attempt_id"])
-    if attempt is None or attempt.type != "attempt" or attempt.body["prepared"].get("kind") != "datamodel":
+    attempt = await repository.item_for(thread, item.body.attempt_id)
+    if attempt is None or attempt.type != "attempt" or attempt.body.kind != "datamodel":
         raise IntegrityViolation("selected modelling draft has no frozen attempt")
+    frozen = await repository.prepared_for(thread, attempt.item_id)
     prepared, output = await asyncio.to_thread(
-        verified_saved_output, attempt, item,
+        verified_saved_output, frozen, attempt, item,
         project_id=scope.project_id, branch=selected_branch,
     )
     return SavedModellingDraft(thread, item, attempt, prepared, output)
@@ -218,8 +218,8 @@ def draft_evidence_documents(
 @dataclass(frozen=True)
 class ReviewedModellingOutput:
     thread: ThreadRecord
-    draft: ThreadItemRecord
-    review: ThreadItemRecord
+    draft: DraftItem
+    review: ModelReviewItem | CQReviewItem
     prepared: PreparedModellingRun
     output: ModellingOutput
     output_sha256: str
@@ -269,8 +269,9 @@ async def reviewed_cq_output(
         raise IntegrityViolation("reviewed CQ output has no selected question stage")
     _, proposal = reusable_stage_proposal(reviewed.prepared, reviewed.output.stages, stage_id, expected_kinds={"cq"})
     if (not isinstance(proposal, CQProposal)
-            or reviewed.review.body.get("cq_stage_id") != stage_id
-            or reviewed.review.body.get("cq_sha256") != json_sha256(proposal.model_dump(mode="json"))):
+            or reviewed.review.type != "cq_review"
+            or reviewed.review.body.cq_stage_id != stage_id
+            or reviewed.review.body.cq_sha256 != json_sha256(proposal.model_dump(mode="json"))):
         raise IntegrityViolation("CQ review differs from its exact proposed questions")
     return ReviewedCQOutput(reviewed.thread, reviewed.draft, reviewed.review, reviewed.prepared,
         reviewed.output, reviewed.output_sha256, reviewed.evidence_documents, proposal)
@@ -294,19 +295,18 @@ async def _reviewed_output(
     if (thread.status != "accepted" or not thread.is_current_draft(draft_item_id, draft_revision)
             or (expected_revision is not None and thread.revision != expected_revision)):
         raise ThreadConflict("reviewed output requires the current owner draft", thread)
-    if draft.body.get("attempt_id") != thread.current_attempt_id:
+    if draft.body.attempt_id != thread.current_attempt_id:
         raise ThreadConflict("reviewed draft belongs to another modelling attempt", thread)
     review = await repository.review_decision_item(thread, draft_item_id, review_kind)
-    if (review is None or review.body.get("draft_revision") != draft_revision
-            or review.body.get("decision") != "reviewed" or review.body.get("reviewer_id") != scope.owner_id):
+    if (review is None or review.type not in ("model_review", "cq_review") or review.body.draft_revision != draft_revision
+            or review.body.decision != "reviewed" or review.body.reviewer_id != scope.owner_id):
         raise ThreadConflict("current draft has no exact owner review", thread)
-    content: dict[str, Any] = draft.body["content"]
-    output_sha256 = json_sha256(content)
+    output_sha256 = json_sha256(draft.body.content.model_dump(mode="json", exclude_unset=True))
     body = review.body
-    if (body.get("input_sha256") != prepared.input_sha256
-            or body.get("prompt_sha256") != prepared.prompt_sha256
-            or (body.get("output_sha256") is not None
-                and body["output_sha256"] != output_sha256)):
+    if (body.input_sha256 != prepared.input_sha256
+            or body.prompt_sha256 != prepared.prompt_sha256
+            or (body.output_sha256 is not None
+                and body.output_sha256 != output_sha256)):
         raise IntegrityViolation("review does not bind the saved output")
     if output.kind != kind or output.report.valid is not True:
         raise ThreadConflict("reviewed output does not provide the selected valid result", thread)

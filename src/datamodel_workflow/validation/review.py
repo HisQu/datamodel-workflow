@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pyparsing import ParseException
 
@@ -17,15 +19,15 @@ class CQReviewQuestion(BaseModel):
     question: str
     scope: str
     query: str
-    query_kind: str
+    query_kind: Literal["ASK", "SELECT", "unsupported"]
     variables: tuple[str, ...]
 
 
-def query_details(query: str) -> tuple[str, list[str]]:
+def query_details(query: str) -> tuple[Literal["ASK", "SELECT", "unsupported"], list[str]]:
     try:
         kind, variables = readonly_query_details(query)
     except (ParseException, ValueError, TypeError):
-        kind, variables = "unsupported", ()
+        return "unsupported", []
     return kind, list(variables)
 
 

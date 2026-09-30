@@ -11,7 +11,9 @@ from MongoDBAPI import database_connector
 from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.corpus.models import CorpusScope
 from datamodel_workflow.corpus.repository import CorpusRepository
-from datamodel_workflow.generation.context import AnnotationDraft, AnnotationEntity, ValidationReport
+from datamodel_workflow.generation.context import AnnotationDraft, AnnotationEntity, AnnotationInput, CompletionSelection, SourceSection, ValidationReport
+from datamodel_workflow.generation.engine import prepare_annotation
+from datamodel_workflow.generation.prompts import bundled_annotation_prompt, PromptSource
 from datamodel_workflow.generation.stages.modelling import SourceDocument
 from datamodel_workflow.projects.context import DatamodelSnapshotRef
 from datamodel_workflow.runtime import modelling as modelling_runtime
@@ -19,9 +21,10 @@ from datamodel_workflow.generation.prompts import PersonalPromptChoice
 from datamodel_workflow.connections.models import ConnectionUnavailable
 from datamodel_workflow.threads.worker import ThreadWorker
 from datamodel_workflow.threads.queue import ThreadQueue
+from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.models import (
-    AcceptCommand, ArtifactRevision, Attempt, Draft, ThreadCreate, ThreadScope,
+    AcceptCommand, Draft, ThreadCreate, ThreadScope,
 )
 from datamodel_workflow.text_references import document_reference, segment_reference
 from tests.support.modelling import (
@@ -97,17 +100,18 @@ async def test_selected_accepted_annotation_is_public_but_run_rechecks_slot_and_
         ))
         current = await service.repository.get(producer_id, owner)
         queue = ThreadQueue(service.repository)
-        await queue.enqueue(
-            producer_id, owner, Attempt(
-                attempt_id=f"{producer_id}:attempt",
-                intent_item_ids=(f"{producer_id}:initial",), documents=(document,),
-                snapshot=DatamodelSnapshotRef(
-                    commit_sha=snapshot.commit_sha, closure_sha256=snapshot.closure_sha256,
-                ),
-                prompt=ArtifactRevision(artifact_id="prompt", revision="v1"),
-                connection_id="test", model_id="test",
-            ), {"kind": "annotation"}, current.revision, policy=WorkerPolicy(),
-        )
+        prepared = prepare_annotation(AnnotationInput(
+                document=document, document_text="Alice petitioned.", intent="Find people",
+                header=SourceSection(text="Alice petitioned.", start=0, end=17), subentries=(),
+                snapshot=DatamodelSnapshotRef(commit_sha=snapshot.commit_sha, closure_sha256=snapshot.closure_sha256),
+                selection=CompletionSelection(provider="test", model="test"),
+                guidelines="#### Label: Person", feedback_limit=0, configuration_sha256="d" * 64, max_output_tokens=2048,
+            ), prompt_yaml=bundled_annotation_prompt(), source=PromptSource(
+                repository="HisQu/test", commit_sha="c" * 40, path="annotation.yaml", scope="default",
+            ))
+        await queue.enqueue(producer_id, owner, make_attempt(prepared, (f"{producer_id}:initial",)).model_copy(
+            update={"attempt_id": f"{producer_id}:attempt"},
+        ), prepared, current.revision, policy=WorkerPolicy())
         current = await queue.claim()
         assert current is not None and current.thread_id == producer_id
         draft = AnnotationDraft(header=(AnnotationEntity(
@@ -172,7 +176,7 @@ async def test_selected_accepted_annotation_is_public_but_run_rechecks_slot_and_
         **body, "expected_prepared_sha256": fresh.json()["prepared_input_sha256"],
     })
     assert queued.status_code == 202, queued.text
-    frozen = (await database.threads.find_one({"_id": "bob-model"}))["work"]["prepared"]
+    frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": "bob-model"})))).model_dump(mode="json")
     assert [item["accepted_revision"] for item in frozen["inputs"]["selected_annotations"]] == [2]
     state["fixtures"].append([completion_response("invalid plan")])
     await run_model_worker(service, state)
@@ -183,7 +187,7 @@ async def test_selected_accepted_annotation_is_public_but_run_rechecks_slot_and_
         "expected_revision": failed["revision"],
     })
     assert retried.status_code == 202, retried.text
-    assert (await database.threads.find_one({"_id": "bob-model"}))["work"]["prepared"] == frozen
+    assert (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": "bob-model"})))).model_dump(mode="json") == frozen
 
 
 @pytest.mark.integration
@@ -224,7 +228,7 @@ async def test_search_draft_revision_freezes_prior_evidence_and_rechecks_after_p
         **body, "expected_prepared_sha256": preview.json()["prepared_input_sha256"],
     })
     assert queued.status_code == 202, queued.text
-    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
+    frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": thread_id})))).model_dump(mode="json")
     assert discovered.document.model_dump(mode="json") in frozen["inputs"]["prior_proposal"][
         "evidence_documents"
     ]
@@ -330,7 +334,7 @@ async def test_revoked_connection_can_start_new_model_attempt_without_new_messag
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_model_route_freezes_selected_personal_recipe(model_http) -> None:
-    client, _, database, state = model_http
+    client, service, database, state = model_http
     thread = await start_model_thread(client, "personal-recipe")
     choice = {"owner_id": "colleague", "set_id": "rg_modelling_v1", "commit_sha": "e" * 40}
     response = await client.post(
@@ -341,7 +345,7 @@ async def test_model_route_freezes_selected_personal_recipe(model_http) -> None:
     assert response.status_code == 202, response.text
     assert state["choices"] == [PersonalPromptChoice.model_validate(choice)]
     stored = await database.threads.find_one({"_id": "personal-recipe"})
-    prepared = stored["work"]["prepared"]
+    prepared = (await service.repository.prepared_for(await service.repository.get(stored["_id"], ThreadScope(project_id=stored["project_id"], owner_id=stored["owner_id"])))) .model_dump(mode="json")
     assert prepared["prompt_source"]["scope"] == "personal"
     assert prepared["prompt_source"]["path"] == "prompts/personal/colleague/rg_modelling_v1.yaml"
     assert prepared["prompt_source"]["commit_sha"] == "e" * 40
@@ -496,7 +500,7 @@ async def test_model_scope_source_guards_and_frozen_retry(model_http) -> None:
     queued = await client.post("/api/threads/guarded/model", json=body)
     assert queued.status_code == 202, queued.text
     saved = await database.threads.find_one({"_id": "guarded"})
-    frozen = saved["work"]["prepared"]
+    frozen = (await service.repository.prepared_for(await service.repository.get(saved["_id"], ThreadScope(project_id=saved["project_id"], owner_id=saved["owner_id"])))) .model_dump(mode="json")
     assert (await client.post("/api/threads/guarded/messages", json={
         "expected_revision": queued.json()["revision"], "message_id": "queued-note",
         "text": "A note cannot alter a queued attempt.",
@@ -521,7 +525,7 @@ async def test_model_scope_source_guards_and_frozen_retry(model_http) -> None:
     })
     assert retry.status_code == 202, retry.text
     repeated = await database.threads.find_one({"_id": "guarded"})
-    assert repeated["work"]["prepared"] == frozen
+    assert (await service.repository.prepared_for(await service.repository.get(repeated["_id"], ThreadScope(project_id=repeated["project_id"], owner_id=repeated["owner_id"])))) .model_dump(mode="json") == frozen
     assert state["preparations"] == [(("s1", "s2"), "Model petitioners in both documents.",
                                      "proposal", "alice"),
                                     (("s1", "s2"), "Model petitioners in both documents.",
@@ -560,7 +564,7 @@ async def test_failed_attempt_without_draft_can_take_explicit_correction(model_h
     ))
     assert second.status_code == 202, second.text
     stored = await database.threads.find_one({"_id": "interrupted"})
-    inputs = stored["work"]["prepared"]["inputs"]
+    inputs = (await service.repository.prepared_for(await service.repository.get(stored["_id"], ThreadScope(project_id=stored["project_id"], owner_id=stored["owner_id"])))) .model_dump(mode="json")["inputs"]
     assert inputs["intent"] == "Model petitioners in both documents."
     assert inputs["correction"] == "Use the same evidence and add dates."
     assert inputs["prior_proposal"] is None
@@ -595,7 +599,7 @@ async def test_invalid_plan_draft_can_take_new_correction_without_replaying_it(m
     ))
     assert next_run.status_code == 202, next_run.text
     stored = await database.threads.find_one({"_id": "invalid-plan"})
-    inputs = stored["work"]["prepared"]["inputs"]
+    inputs = (await service.repository.prepared_for(await service.repository.get(stored["_id"], ThreadScope(project_id=stored["project_id"], owner_id=stored["owner_id"])))) .model_dump(mode="json")["inputs"]
     assert inputs["intent"] == "Model petitioners in both documents."
     assert inputs["correction"] == "Ask which person petitioned, then propose the relation."
     assert inputs["prior_proposal"]["artifact_ref"].startswith(f"invalid-plan/{prior_id}/")

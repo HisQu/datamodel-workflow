@@ -12,6 +12,8 @@ from tests.support.modelling_actions import (
     completion_response, run_model_worker, saved_model_draft, start_model_thread,
 )
 
+from datamodel_workflow.threads.models import ThreadScope
+
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
 
@@ -69,7 +71,9 @@ async def test_selected_decision_is_explicit_frozen_and_reusable_after_compactio
         **body, "expected_prepared_sha256": view["prepared_input_sha256"],
     })
     assert queued.status_code == 202, queued.text
-    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
+    frozen = (await service.repository.prepared_for(
+        await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice")),
+    )).model_dump(mode="json")
     selected = frozen["inputs"]["selected_cqs"]
     assert selected["decision_item_id"] == "cq-names"
     assert selected["proposal"]["questions"] == [question]
@@ -110,5 +114,5 @@ async def test_selected_decision_is_explicit_frozen_and_reusable_after_compactio
         **body, "expected_prepared_sha256": view["prepared_input_sha256"],
     })
     assert stale.status_code == 409
-    assert (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"] == frozen
+    assert (await service.repository.prepared_for(await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice")))).model_dump(mode="json") == frozen
     assert len(state["calls"]) == 2

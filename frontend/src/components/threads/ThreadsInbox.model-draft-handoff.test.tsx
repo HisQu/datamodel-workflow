@@ -1,3 +1,4 @@
+import { userMessageItem as mockUserMessageItem } from "../../threads/testFixtures";
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ThreadsInbox from "./ThreadsInbox";
@@ -29,8 +30,8 @@ jest.mock("../../threads/useThreadList", () => ({ useThreadList: () => ({
 }) }));
 jest.mock("../../threads/useThreadEvents", () => ({ useThreadEvents: (_api: unknown, selectedId: string | null) => ({
   thread: mockRows.find(row => row._id === selectedId) ?? null,
-  items: selectedId === "extraction-1" ? [{ item_id: "intent-1", sequence: 1, type: "user_message",
-    created_at: "", body: { text: "Source intent" } }] : [],
+  items: selectedId === "extraction-1" ? [mockUserMessageItem({ item_id: "intent-1", sequence: 1, type: "user_message",
+    created_at: "", body: { text: "Source intent" } })] : [],
   loading: false, error: null, refresh: jest.fn(async () => {}), adopt: jest.fn(),
 }) }));
 jest.mock("../../threads/workspaceMemory", () => ({ setThreadWorkspaceOwner: jest.fn() }));

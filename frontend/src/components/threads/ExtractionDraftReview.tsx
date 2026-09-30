@@ -22,12 +22,14 @@ export default function ExtractionDraftReview({ content, revision, reviewed, bus
   const [reason, setReason] = useState("");
   const choiceVersion = useRef(0);
   useEffect(() => () => { choiceVersion.current += 1; }, []);
+  const issues = content.report.issues ?? [];
+  const unassessedCqs = content.unassessed_cqs ?? [];
   return <section className="threads-review" aria-label={t("threads.extractionDraftReview")}>
     <div className="threads-section-heading"><h3>{t("threads.extractionDraftReview")}</h3>
       {revision != null && <span>{t("threads.revision", { revision })}</span>}</div>
     <p className={content.report.valid ? "threads-notice" : "threads-error"}>
       {content.report.valid ? t("threads.extractionChecksPassed") : t("threads.extractionChecksNeedWork")}</p>
-    {content.report.issues.length > 0 && <ul>{content.report.issues.map((issue, index) =>
+    {issues.length > 0 && <ul>{issues.map((issue, index) =>
       <li key={`${issue.code}-${index}`}>{issue.location}: {issue.message}</li>)}</ul>}
     {content.proposal ? <>
       <p>{content.proposal.summary}</p>
@@ -36,8 +38,8 @@ export default function ExtractionDraftReview({ content, revision, reviewed, bus
         sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument} /> :
         <p className="threads-hint">{t("threads.extractionNoEvidence")}</p>}
     </> : <p className="threads-notice">{t("threads.extractionNoProposal")}</p>}
-    {content.unassessed_cqs.length > 0 && <><h4>{t("threads.extractionGaps")}</h4>
-      <ul>{content.unassessed_cqs.map(id => <li key={id}>{id}</li>)}</ul></>}
+    {unassessedCqs.length > 0 && <><h4>{t("threads.extractionGaps")}</h4>
+      <ul>{unassessedCqs.map(id => <li key={id}>{id}</li>)}</ul></>}
     {content.interpretation_present && <p className="threads-notice">{t("threads.extractionInterpretation")}</p>}
     <CodeDetails title={t("threads.extractionAbox")} content={content.proposal?.abox} />
     {content.checker_report && <ReportDetails title={t("threads.extractionTechnicalChecks")}

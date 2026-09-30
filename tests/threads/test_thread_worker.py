@@ -6,12 +6,8 @@ from datetime import timedelta
 import pytest
 from gta.completion.errors import RateLimitedError
 
-from datamodel_workflow.projects.context import DatamodelSnapshotRef
-from datamodel_workflow.text_references import document_reference
 from datamodel_workflow.threads.acceptance import AcceptanceService
 from datamodel_workflow.threads.models import (
-    ArtifactRevision,
-    Attempt,
     ThreadCreate,
     ThreadScope,
 )
@@ -21,17 +17,50 @@ from datamodel_workflow.threads.repository import (
     ThreadConflict, ThreadRepository, ThreadRevisionConflict,
 )
 from datamodel_workflow.threads.worker import ThreadWorker, singleton_lock
+from datamodel_workflow.threads.prepared import make_attempt
+from tests.support.annotation import prepared_annotation
+from datamodel_workflow.threads.cq.contracts import CQDecisionRequest
+from datamodel_workflow.threads.context_models import CQQuestionCollection, ResolvedIntentCQSource
+from datamodel_workflow.threads.item_bodies import CQDecisionBody
+from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.text_references import document_reference
 
 pytest_plugins = ("tests.support.mongo",)
 POLICY = WorkerPolicy(poll_seconds=0.01, rate_limit_delay_seconds=1.0)
 SCOPE = ThreadScope(project_id="rg", owner_id="reviewer")
 
 
+def _output(*, valid=True):
+    return {"draft": {"header": [], "subentries": []},
+            "report": {"valid": valid, "issues": []}, "section_spans": [[0, 4]]}
+
+
+def _cq_decision(thread_id, *, operation_id="decision-op"):
+    request = CQDecisionRequest.model_validate({
+        "operation_id": operation_id,
+        "source_selections": [{"source": {"kind": "intent", "item_id": thread_id + ":initial"},
+                               "source_question_ids": []}],
+        "action": "author", "results": [{"id": "q1", "question": "Who?",
+            "rationale": "Research question", "scope": "document"}],
+        "reason": "Record research question",
+    })
+    collection = CQQuestionCollection(questions=request.results)
+    source = ResolvedIntentCQSource(kind="intent", item_id=thread_id + ":initial",
+        collection=CQQuestionCollection(), source_sha256=utf8_sha256("Annotate"),
+        intent_text="Annotate", intent_sequence=1)
+    return CQDecisionBody(request=request, sources=(source,), result=collection,
+        result_sha256=json_sha256(collection.model_dump(mode="json")), links=(),
+        actor_id=SCOPE.owner_id).model_dump(mode="json")
+
+
 async def enqueue(database, key, lane="interactive", branch="main"):
     repository = ThreadRepository(database)
+    run = prepared_annotation()
     document = document_reference(
-        project_id="rg", corpus_id="rg", document_id=key, revision="1", text="Test"
+        project_id="rg", corpus_id="rg", document_id=key, revision="1",
+        text=run.header.text + "\n" + run.subentries[0].text,
     )
+    run = run.model_copy(update={"document": document})
     thread = await repository.create(
         ThreadCreate(
             **SCOPE.model_dump(),
@@ -46,16 +75,8 @@ async def enqueue(database, key, lane="interactive", branch="main"):
     await ThreadQueue(repository).enqueue(
         key,
         SCOPE,
-        Attempt(
-            attempt_id=key + "-attempt",
-            intent_item_ids=(key + ":initial",),
-            documents=(document,),
-            snapshot=DatamodelSnapshotRef(commit_sha="a" * 40, closure_sha256="b" * 64),
-            prompt=ArtifactRevision(artifact_id="p", revision="1"),
-            connection_id="test",
-            model_id="test",
-        ),
-        {"key": key},
+        make_attempt(run, (key + ":initial",)).model_copy(update={"attempt_id": key + "-attempt"}),
+        run,
         thread.revision,
         policy=POLICY,
     )
@@ -88,14 +109,14 @@ async def test_twenty_jobs_bounded_concurrency_and_both_lanes(disposable_mongo):
         nonlocal running, peak
         running += 1
         peak = max(peak, running)
-        order.append(payload["key"])
+        order.append(payload.document.document_id)
         if len(order) == 4:
             first_wave.set()
         if len(order) <= 4:
             await asyncio.wait_for(first_wave.wait(), 3)
         await asyncio.sleep(0.02)
         running -= 1
-        return {"result": payload["key"]}, True
+        return _output(), True
 
     worker = ThreadWorker(queue, execute, policy=POLICY)
     await worker.recover()
@@ -136,7 +157,7 @@ async def test_cancel_rejects_late_completion_and_cannot_accept(disposable_mongo
     await repository.transition(
         claimed.thread_id, SCOPE, "cancelled", claimed.revision, reason="owner_cancel"
     )
-    assert not await queue.finish(claimed, {"result": "too late"}, valid=True)
+    assert not await queue.finish(claimed, _output(), valid=True)
     assert not await queue.fail(claimed, "too late")
     assert await repository.items.count_documents({"type": "draft"}) == 0
 
@@ -149,7 +170,7 @@ async def test_completion_survives_multiple_audit_appends(disposable_mongo, monk
     claimed = await queue.claim()
     original_record = repository._record
     competing = [("user_message", {"text": "Additional context"}),
-                 ("cq_decision", {"decision": "keep"})]
+                 ("cq_decision", _cq_decision(claimed.thread_id, operation_id="concurrent-cq_decision"))]
     draft_ids = []
 
     async def interleave(*args, **kwargs):
@@ -165,7 +186,7 @@ async def test_completion_survives_multiple_audit_appends(disposable_mongo, monk
         return await original_record(*args, **kwargs)
 
     monkeypatch.setattr(repository, "_record", interleave)
-    assert await queue.finish(claimed, {"result": "generated once"}, valid=True)
+    assert await queue.finish(claimed, _output(), valid=True)
     assert len(draft_ids) == 3 and len(set(draft_ids)) == 1
     thread = await repository.get(claimed.thread_id, SCOPE)
     assert thread.status == "needs_review"
@@ -173,7 +194,7 @@ async def test_completion_survives_multiple_audit_appends(disposable_mongo, monk
     drafts = [item for item in items if item.type == "draft"]
     assert len(drafts) == 1
     assert drafts[0].item_id == draft_ids[0]
-    assert drafts[0].body["content"] == {"result": "generated once"}
+    assert drafts[0].body.content.model_dump(mode="json", exclude_unset=True) == _output()
     assert [item.type for item in items[-3:]] == [
         "user_message", "cq_decision", "draft",
     ]
@@ -203,7 +224,7 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
         return await original_record(*args, **kwargs)
 
     monkeypatch.setattr(repository, "_record", cancel_before_draft)
-    assert not await queue.finish(claimed, {"result": "late"}, valid=True)
+    assert not await queue.finish(claimed, _output(), valid=True)
     assert await repository.items.count_documents({"thread_id": claimed.thread_id,
                                                    "type": "draft"}) == 0
 
@@ -296,7 +317,7 @@ async def test_rate_limit_outcome_survives_concurrent_cq_audit(disposable_mongo,
                 current = await repository.get(claimed.thread_id, SCOPE)
                 await original_record(
                     claimed.thread_id, SCOPE, item_id="concurrent-cq", kind="cq_decision",
-                    body={"decision": "keep"}, expected_revision=current.revision,
+                    body=_cq_decision(claimed.thread_id, operation_id="concurrent-cq"), expected_revision=current.revision,
                 )
         return await original_record(*args, **kwargs)
 
@@ -319,12 +340,12 @@ async def test_atomic_claims_and_validation_needed_state(disposable_mongo):
     queue = ThreadQueue(repository)
     claims = await asyncio.gather(*(queue.claim() for _ in range(8)))
     (claimed,) = [value for value in claims if value is not None]
-    assert await queue.finish(claimed, {"invalid_output": "retained"}, valid=False)
+    assert await queue.finish(claimed, _output(valid=False), valid=False)
     thread = await repository.get("one", SCOPE)
     assert thread.status == "needs_input"
     items = await repository.items_for("one", SCOPE)
     assert items[-1].type == "draft"
-    assert items[-1].body["content"] == {"invalid_output": "retained"}
+    assert items[-1].body.content.model_dump(mode="json", exclude_unset=True) == _output(valid=False)
 
 
 @pytest.mark.integration

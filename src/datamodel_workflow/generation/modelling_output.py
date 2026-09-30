@@ -5,14 +5,14 @@ from __future__ import annotations
 from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 
 import json
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from collections.abc import Iterable
-from typing import Any, Literal, cast
+from typing import Literal, cast
 
 from gta.completion import Message, Usage
 from ontology_merging.patch import PatchPlan
 from rdflib.term import Node
-from pydantic import Field, TypeAdapter
+from pydantic import Field
 
 from ..content_hash import utf8_sha256
 from ..text_references import DocumentRef
@@ -38,7 +38,7 @@ from .stages.assessments import AssessedArtifact
 from .verification import VerificationArtifact
 
 MAX_DURABLE_OUTPUT_BYTES = 8_000_000
-_MAX_CHAT_TEXT = 20_000
+MAX_ASSISTANT_SUMMARY_CHARACTERS = 20_000
 
 
 class DurableRdfFile(FrozenModel):
@@ -59,7 +59,7 @@ class DurableCandidate(FrozenModel):
     shapes: DurableRdfFile | None
     tbox_patch: DurablePatch | None
     shape_patch: DurablePatch | None
-    contract_report: dict[str, Any] | None
+    contract_report: ContractReport | None
     evidence_coverage_assessed: bool
     warnings: tuple[str, ...]
 
@@ -269,7 +269,7 @@ def _candidate(stage: ModellingStageResult) -> DurableCandidate | None:
             additions_nt=artifacts.shape_additions_nt,
             removals_nt=artifacts.shape_removals_nt,
         ) if artifacts else None,
-        contract_report=asdict(checked.contracts) if checked.contracts else None,
+        contract_report=checked.contracts,
         evidence_coverage_assessed=checked.evidence_coverage_assessed,
         warnings=checked.warnings,
     )
@@ -355,8 +355,7 @@ def _restore_candidate(
         )
     elif value.tbox_patch is not None or value.shape_patch is not None:
         raise IntegrityViolation("saved candidate has an incomplete patch pair")
-    contracts = (TypeAdapter(ContractReport).validate_python(value.contract_report)
-                 if value.contract_report is not None else None)
+    contracts = value.contract_report
     return CandidateCheck(
         artifacts=artifacts, contracts=contracts, report=report,
         evidence_coverage_assessed=value.evidence_coverage_assessed,
@@ -428,8 +427,8 @@ def _assistant(stage: ModellingStageResult, prepared: PreparedModellingRun) -> A
         stage_id=stage.stage_id, source_id=stage.source_id,
         provider=prepared.inputs.selection.provider,
         model=prepared.inputs.selection.model,
-        text=text[:_MAX_CHAT_TEXT], text_origin=origin,
-        truncated=len(text) > _MAX_CHAT_TEXT,
+        text=text[:MAX_ASSISTANT_SUMMARY_CHARACTERS], text_origin=origin,
+        truncated=len(text) > MAX_ASSISTANT_SUMMARY_CHARACTERS,
     )
 
 

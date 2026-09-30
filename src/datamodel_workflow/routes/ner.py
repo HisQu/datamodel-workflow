@@ -22,6 +22,8 @@ from ..generation_placeholders import (
     is_generation_placeholder_entry,
 )
 from ..i18n import tr as _tr
+from .annotation_responses import (AnnotationCopySourcesResponse, AnnotationVersionsResponse,
+    AnnotationReviewResponse, SuccessResponse, SuccessMessageResponse)
 from .error_contracts import domain_errors
 
 DB_NAME = branch_storage.DB_NAME
@@ -94,7 +96,7 @@ def _build_copied_annotation_review_data(
 async def _reject_annotation_impl(
     request: AnnotationRejectRequest,
     http_request: Request,
-) -> dict[str, bool | str]:
+) -> SuccessMessageResponse:
     branch_context = await branch_storage.resolve_branch_context(request.branch)
     annotation_entry = await branch_storage.get_annotated_regest_by_id_and_version(
         branch_context, request.regest_id, request.version
@@ -149,7 +151,7 @@ async def _reject_annotation_impl(
             ),
         )
 
-    return {
+    return SuccessMessageResponse.model_validate({
         "success": True,
         "message": _tr(
             http_request,
@@ -157,21 +159,21 @@ async def _reject_annotation_impl(
             regest_id=request.regest_id,
             version=request.version,
         ),
-    }
+    })
 
 
 def create_ner_router() -> APIRouter:
 
     router = APIRouter()
 
-    @router.get("/api/ner/copy-sources/{regest_id}")
+    @router.get("/api/ner/copy-sources/{regest_id}", response_model=AnnotationCopySourcesResponse, response_model_exclude_unset=True)
     async def list_ner_copy_sources(
         regest_id: str,
         http_request: Request,
         branch: str = "main",
         target_version: str | None = None,
         current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, object]:
+    ) -> AnnotationCopySourcesResponse:
         """List accepted annotation versions that can seed a new review draft."""
         with domain_errors():
             normalized_target_version = _normalize_annotation_version_for_lookup(
@@ -211,21 +213,21 @@ def create_ner_router() -> APIRouter:
                 key=lambda item: _annotation_version_sort_key(item["version"]),
                 reverse=True,
             )
-            return {
+            return AnnotationCopySourcesResponse.model_validate({
                 "success": True,
                 "data": {
                     "regest_id": regest_id,
                     "versions": versions,
                 },
-            }
+            })
 
-    @router.get("/api/ner/versions/{regest_id}")
+    @router.get("/api/ner/versions/{regest_id}", response_model=AnnotationVersionsResponse, response_model_exclude_unset=True)
     async def list_ner_versions(
         regest_id: str,
         http_request: Request,
         branch: str = "main",
         current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, object]:
+    ) -> AnnotationVersionsResponse:
         """List annotation versions that already exist for a regest. Placeholder
         entries are also included since .../generate excludes them as well and will
         throw an error if a generation with a placeholder is attempted."""
@@ -247,20 +249,20 @@ def create_ner_router() -> APIRouter:
                 key=lambda item: _annotation_version_sort_key(item["version"]),
                 reverse=True,
             )
-            return {
+            return AnnotationVersionsResponse.model_validate({
                 "success": True,
                 "data": {
                     "regest_id": regest_id,
                     "versions": versions,
                 },
-            }
+            })
 
-    @router.post("/api/ner/copy-draft")
+    @router.post("/api/ner/copy-draft", response_model=AnnotationReviewResponse, response_model_exclude_unset=True)
     async def create_ner_copy_draft(
         request: AnnotationCopyDraftRequest,
         http_request: Request,
         current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, object]:
+    ) -> AnnotationReviewResponse:
         """Create a target annotation draft seeded from an existing annotation version."""
         with domain_errors():
             if request.source_version == request.target_version:
@@ -341,7 +343,7 @@ def create_ner_router() -> APIRouter:
                     detail=_tr(http_request, "ner.failed_create_annotation_copy"),
                 )
 
-            return {
+            return AnnotationReviewResponse.model_validate({
                 "success": True,
                 "message": _tr(
                     http_request,
@@ -354,14 +356,14 @@ def create_ner_router() -> APIRouter:
                     source_annotation=source_annotation,
                     target_version=request.target_version,
                 ),
-            }
+            })
 
-    @router.post("/api/ner/review")
+    @router.post("/api/ner/review", response_model=AnnotationReviewResponse, response_model_exclude_unset=True)
     async def review_ner_annotation(
         request: AnnotationReviewRequest,
         http_request: Request,
         current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, object]:
+    ) -> AnnotationReviewResponse:
         """Fetch generated annotations for review before accepting/rejecting."""
         with domain_errors():
             # Fetch the annotation from database
@@ -410,7 +412,7 @@ def create_ner_router() -> APIRouter:
             )
 
             # Format the response for the review dialog
-            return {
+            return AnnotationReviewResponse.model_validate({
                 "success": True,
                 "data": {
                     "regest_id": annotation_entry.regest_id,
@@ -426,14 +428,14 @@ def create_ner_router() -> APIRouter:
                     ),
                     "created_at": annotation_entry.created_at.isoformat(),
                 },
-            }
+            })
 
-    @router.post("/api/ner/accept")
+    @router.post("/api/ner/accept", response_model=SuccessResponse, response_model_exclude_unset=True)
     async def accept_ner_annotation(
         request: AnnotationAcceptRequest,
         http_request: Request,
         current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, bool]:
+    ) -> SuccessResponse:
         """Accept and save modified annotations to the database."""
         with domain_errors():
             # Persist normalized 0-based indices to keep pipeline/indexing consistent.
@@ -466,26 +468,26 @@ def create_ner_router() -> APIRouter:
                     ),
                 )
 
-            return {"success": True}
+            return SuccessResponse.model_validate({"success": True})
 
-    @router.post("/api/ner/reject")
+    @router.post("/api/ner/reject", response_model=SuccessMessageResponse, response_model_exclude_unset=True)
     async def reject_ner_annotation(
         request: AnnotationRejectRequest,
         http_request: Request,
         current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> dict[str, bool | str]:
+    ) -> SuccessMessageResponse:
         """Reject generated annotations (allowed for permission_level >= 1)."""
         with domain_errors():
-            return await _reject_annotation_impl(request, http_request)
+            return SuccessMessageResponse.model_validate(await _reject_annotation_impl(request, http_request))
 
-    @router.post("/api/ner/delete")
+    @router.post("/api/ner/delete", response_model=SuccessMessageResponse, response_model_exclude_unset=True)
     async def delete_ner_annotation(
         request: AnnotationRejectRequest,
         http_request: Request,
         current_user: dict[str, Any] = Depends(get_authorized_root_user),
-    ) -> dict[str, bool | str]:
+    ) -> SuccessMessageResponse:
         """Delete generated annotations (requires permission_level >= 2)."""
         with domain_errors():
-            return await _reject_annotation_impl(request, http_request)
+            return SuccessMessageResponse.model_validate(await _reject_annotation_impl(request, http_request))
 
     return router

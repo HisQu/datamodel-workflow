@@ -215,8 +215,15 @@ def report_identity(
         hashes["@candidate_tree"] = value.candidate_tree_sha256
 
     recorded_versions = dict(versions if versions is not None else tool_versions())
+    return recorded_report_identity(value, recorded_versions, hashes), hashes
+
+
+def recorded_report_identity(
+    value: ValidationInput, recorded_versions: Mapping[str, str], hashes: Mapping[str, str],
+) -> str:
+    """Hash recorded facts without invoking today's validation or engine discovery."""
     contract = {
-        "tool_versions": recorded_versions,
+        "tool_versions": dict(recorded_versions),
         "policy": asdict(value.policy),
         "cqs": [asdict(cq) for cq in value.cqs],
         "owned_terms": sorted(value.owned_terms),
@@ -251,4 +258,4 @@ def report_identity(
         builder_version=recorded_versions["checker"],
         config_sha256=config_sha256,
         input_hashes=hashes,
-    ), hashes
+    )

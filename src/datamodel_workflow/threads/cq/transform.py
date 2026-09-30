@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from ...errors import IntegrityViolation, InvalidRequest
 
-from collections.abc import Mapping, Sequence
-from typing import Any
+from collections.abc import Sequence
 
 from ...generation.stages.modelling import MAX_PROPOSED_QUESTIONS, ProposedQuestion
+from ..context_models import CQDecisionLink, CQQuestionCollection
 from .contracts import CQDecisionRequest
 
 
@@ -48,18 +48,13 @@ def _require_action_questions(
 
 
 def transform_questions(
-    collections: Sequence[Mapping[str, Any]],
+    collections: Sequence[CQQuestionCollection],
     request: CQDecisionRequest,
-) -> tuple[dict[str, Any], list[dict[str, str | int]]]:
+) -> tuple[CQQuestionCollection, tuple[CQDecisionLink, ...]]:
     """Retain unselected base questions; later sources contribute selected lineage."""
     if len(collections) != len(request.source_selections):
         raise IntegrityViolation("CQ source collections differ from the ordered selections")
-    questions = tuple(
-        tuple(
-            ProposedQuestion.model_validate(value) for value in collection["questions"]
-        )
-        for collection in collections
-    )
+    questions = tuple(collection.questions for collection in collections)
     selected: list[tuple[str, ...]] = []
     for source_questions, selection in zip(questions, request.source_selections):
         by_id = {question.id: question for question in source_questions}
@@ -76,10 +71,7 @@ def transform_questions(
     if request.action == "author":
         if questions[0]:
             raise InvalidRequest("author requires an initial intent source", code="cq.author.intent_required")
-        return {
-            "questions": [question.model_dump(mode="json") for question in results],
-            "unresolved": [],
-        }, []
+        return CQQuestionCollection(questions=results), ()
 
     _require_action_questions(questions, selected, request)
 
@@ -100,18 +92,17 @@ def transform_questions(
         question.id not in base_selected for question in questions[0][:first]
     )
     combined = retained[:insertion] + list(results) + retained[insertion:]
-    collection = {
-        "questions": [question.model_dump(mode="json") for question in combined],
-        "unresolved": list(collections[0].get("unresolved", ())),
-    }
-    links: list[dict[str, str | int]] = [
-        {
-            "source_selection_index": index,
-            "source_question_id": source_id,
-            "result_question_id": result.id,
-        }
+    collection = CQQuestionCollection(
+        questions=tuple(combined), unresolved=collections[0].unresolved,
+    )
+    links = tuple(
+        CQDecisionLink(
+            source_selection_index=index,
+            source_question_id=source_id,
+            result_question_id=result.id,
+        )
         for index, source_ids in enumerate(selected)
         for source_id in source_ids
         for result in results
-    ]
+    )
     return collection, links

@@ -74,24 +74,24 @@ def test_menu_and_snapshot_share_one_local_proposal_and_preserve_original_row() 
     proposal = choice["proposal"]
 
     assert choice["source"] == _source().model_dump(mode="json")
-    assert proposal == snapshot["collection"]["questions"][0]
+    assert proposal == snapshot.collection.questions[0].model_dump(mode="json")
     assert proposal["id"].startswith("cq-")
     assert proposal["scope"] == "segment"
-    assert choice["catalogue_question"] == snapshot["catalogue_question"]
+    assert choice["catalogue_question"] == snapshot.model_dump(mode="json")["catalogue_question"]
     assert choice["catalogue_question"]["origin"] == "reviewed-catalogue"
     assert choice["catalogue_question"]["revision"] == "3"
     assert choice["catalogue_question"]["scope"] == "segment"
-    assert snapshot["catalogue_question"]["cq_id"] == "CQ1"
-    assert snapshot["catalogue_question"]["query"] == "ASK { ?s ?p ?o }"
-    assert snapshot["catalogue_question"]["expected"] == {
+    assert snapshot.catalogue_question.cq_id == "CQ1"
+    assert snapshot.catalogue_question.query == "ASK { ?s ?p ?o }"
+    assert snapshot.model_dump(mode="json")["catalogue_question"]["expected"] == {
         "reviewed_revision": "review:3", "ask": False, "rows": None,
     }
-    assert snapshot["catalogue_source"] == menu["modules"][0]["source"]
-    assert snapshot["source_sha256"] == json_sha256(snapshot["collection"])
+    assert snapshot.catalogue_source.model_dump(mode="json") == menu["modules"][0]["source"]
+    assert snapshot.source_sha256 == json_sha256(snapshot.collection.model_dump(mode="json"))
     assert catalogue_snapshot(
         replace(catalogue, closure_sha256="e" * 64),
         _source().model_copy(update={"closure_sha256": "e" * 64}),
-    )["collection"]["questions"][0]["id"] == proposal["id"]
+    ).collection.questions[0].id == proposal["id"]
 
 
 def test_catalogue_rejects_duplicate_missing_and_wrong_module_questions() -> None:
@@ -140,10 +140,10 @@ async def test_two_catalogue_questions_share_one_pinned_module_read_and_merge() 
         ThreadScope(project_id="rg", owner_id="owner"), "proposal",
         request.source_selections, None, reader,
     )
-    result, links = transform_questions([source["collection"] for source in sources], request)
+    result, links = transform_questions([source.collection for source in sources], request)
     assert reads == [(_CLOSURE, (_MODULE,))]
-    assert [question["id"] for question in result["questions"]] == ["merged"]
-    assert [link["source_selection_index"] for link in links] == [0, 1]
+    assert [question.id for question in result.questions] == ["merged"]
+    assert [link.source_selection_index for link in links] == [0, 1]
 
 
 @pytest.mark.asyncio
@@ -174,13 +174,14 @@ async def test_catalogue_source_and_lineage_read_exact_module_and_reject_changed
         service, "thread", scope, "proposal", request.source_selections,
         None, reader,
     )
-    result, _ = transform_questions([snapshots[0]["collection"]], request)
+    result, _ = transform_questions([snapshots[0].collection], request)
     item = {
         "thread_id": "thread", "item_id": "decision", "type": "cq_decision",
         "sequence": 2,
         "body": {
-            "request": request.model_dump(mode="json"), "sources": list(snapshots),
-            "result": result, "result_sha256": json_sha256(result),
+            "request": request.model_dump(mode="json"), "sources": [source.model_dump(mode="json") for source in snapshots],
+            "result": result.model_dump(mode="json"), "result_sha256": json_sha256(result.model_dump(mode="json")),
+            "links": [], "actor_id": scope.owner_id,
         },
     }
     item = stored_item(ThreadRepository.item_document(
@@ -208,13 +209,13 @@ async def test_catalogue_source_and_lineage_read_exact_module_and_reject_changed
             service, "thread", scope, "proposal", item, None, reader,
         )
     calls_before = list(calls)
-    body_before = json_sha256(item.body)
+    body_before = json_sha256(item.body.model_dump(mode="json"))
     with pytest.raises(RuntimeError):
         await require_cq_decision_lineage(
             service, "thread", scope, "proposal", item, None,
         )
     assert calls == calls_before
-    assert json_sha256(item.body) == body_before
+    assert json_sha256(item.body.model_dump(mode="json")) == body_before
 
 
 @pytest.mark.integration
@@ -244,10 +245,10 @@ async def test_pinned_catalogue_decision_persists_one_row_and_rechecks_on_reuse(
         expected_revision=thread["revision"], request=request,
         catalogue_reader=reader,
     )
-    snapshot = saved.body["sources"][0]
-    assert snapshot["catalogue_question"]["expected"]["ask"] is False
-    assert snapshot["catalogue_source"]["commit_sha"] == "b" * 40
-    assert len(snapshot["collection"]["questions"]) == 1
+    snapshot = saved.body.sources[0]
+    assert snapshot.model_dump(mode="json")["catalogue_question"]["expected"]["ask"] is False
+    assert snapshot.catalogue_source.model_dump(mode="json")["commit_sha"] == "b" * 40
+    assert len(snapshot.collection.questions) == 1
     assert await database.thread_items.count_documents({
         "thread_id": "catalogue-owner", "type": "cq_decision",
     }) == 1
@@ -256,7 +257,7 @@ async def test_pinned_catalogue_decision_persists_one_row_and_rechecks_on_reuse(
         catalogue_reader=reader,
     )
     assert loaded.evidence_documents == ()
-    assert loaded.item.body["result"]["questions"] == [choice["proposal"]]
+    assert [question.model_dump(mode="json") for question in loaded.item.body.result.questions] == [choice["proposal"]]
 
     catalogue = _catalogue(replace(_question(), query="ASK { ?x ?y ?z }"))
     with pytest.raises(IntegrityViolation):

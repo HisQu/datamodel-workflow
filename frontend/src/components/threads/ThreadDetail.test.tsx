@@ -1,8 +1,9 @@
+import { aboxProposal, annotationOutput, artifactReviewItem, assertionEvidence, assistantSummary, attemptItem, carryForwardItem, checkerReport, continuationPreview, cqReviewItem, draftItem, durableCandidate, extractionException, extractionOutput, extractionReviewItem, modelProposal, modelReviewItem, modellingOutput, modellingStage, planProposal, preparedInputs, shaclProposal, stageCheckpointItem, stageReviewItem, statusItem, tboxProposal, userMessageItem, verificationArtifact } from "../../threads/testFixtures";
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ThreadDetail from "./ThreadDetail";
-import { DatamodelDraft, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
+import { ArtifactRef, sourceDocumentsForDraft, StageCheckpoint, Thread, ThreadItem } from "../../threads/types";
 import { ApiClient } from "../../api/client";
 import { clearThreadWorkspaceMemory } from "../../threads/workspaceMemory";
 
@@ -32,13 +33,13 @@ const thread = (id: string, itemId: string): Thread => ({
   updated_at: "2026-09-23T00:00:00Z",
 });
 
-const items = (itemId: string, value: string): ThreadItem[] => [{
+const items = (itemId: string, value: string): Array<ReturnType<typeof draftItem>> => [draftItem({
   item_id: itemId,
   sequence: 2,
   type: "draft",
   created_at: "2026-09-23T00:00:00Z",
-  body: { content: { draft: { header: [{ type: "Person", value }], subentries: [] }, report: { valid: true, issues: [] } } },
-}];
+  body: { content: annotationOutput({ draft: { header: [{ type: "Person", value }], subentries: [] }, report: { valid: true, issues: [] } }) },
+})];
 
 const actions = {
   loading: false,
@@ -76,12 +77,12 @@ test("annotation editing stays bound to the producing attempt when a later attem
   const draft = items("draft-A", "Alice")[0];
   draft.body.attempt_id = "attempt-A";
   const annotation = draft.body.content;
-  if (!annotation || annotation.kind !== undefined || !annotation.draft) throw new Error("expected annotation draft");
+  if (!annotation || !("draft" in annotation) || !annotation.draft) throw new Error("expected annotation draft");
   annotation.draft.header[0] = { type: "Person", value: "Alice", start: 0, end: 5 };
-  const attempt: ThreadItem = { item_id: "attempt-A", sequence: 1, type: "attempt", created_at: "",
-    body: { prepared: { header: { text: "Alice petitions." }, subentries: [], allowed_labels: ["Person"] } } };
-  const later: ThreadItem = { ...attempt, item_id: "attempt-B", sequence: 3,
-    body: { prepared: { header: { text: "Unrelated replacement text." }, subentries: [], allowed_labels: ["Place"] } } };
+  const attempt = attemptItem({ item_id: "attempt-A", sequence: 1, type: "attempt", created_at: "",
+    body: { prepared: { header: { start: 0, end: "Alice petitions.".length, text: "Alice petitions." }, subentries: [], allowed_labels: ["Person"] } } });
+  const later = { ...attempt, item_id: "attempt-B", sequence: 3,
+    body: { ...attempt.body, prepared: { header: { start: 0, end: "Unrelated replacement text.".length, text: "Unrelated replacement text." }, subentries: [], allowed_labels: ["Place"] } } };
   const view = render(<ThreadDetail {...actions} thread={thread("A", "draft-A")} items={[attempt, draft, later]} />);
   // The data attribute identifies rendered annotation source spans and has no accessible role.
   // eslint-disable-next-line testing-library/no-container, testing-library/no-node-access -- Verify only the source-marked spans contribute the rendered annotation text.
@@ -97,10 +98,10 @@ test("a modelling question links back to the exact extraction draft", () => {
   const onOpenThread = jest.fn();
   const question = { ...thread("question", "none"), task: "datamodel" as const, current_draft: null,
     continuation_source: { thread_id: "extract-source", revision: 7 } };
-  const history: ThreadItem[] = [{ item_id: "carry", sequence: 1, type: "carry_forward", created_at: "",
-    body: { source_thread_id: "extract-source", context: { extraction_exception: {
+  const history: ThreadItem[] = [carryForwardItem({ item_id: "carry", sequence: 1, type: "carry_forward", created_at: "",
+    body: { source_thread_id: "extract-source", context: continuationPreview({ extraction_exception: extractionException({
       source_thread_id: "extract-source", draft_item_id: "saved-extraction", draft_revision: 3,
-    } } } }];
+    }) }) } })];
   render(<ThreadDetail {...actions} thread={question} items={history} onOpenThread={onOpenThread} />);
   fireEvent.click(screen.getByRole("button", { name: "threads.openSourceExtractionDraft" }));
   expect(onOpenThread).toHaveBeenCalledWith("extract-source");
@@ -108,12 +109,12 @@ test("a modelling question links back to the exact extraction draft", () => {
 
 test("requested changes and explicit continuation allow a human correction but closed models do not", () => {
   const model: Thread = { ...thread("model", "draft"), task: "datamodel", status: "needs_input" };
-  const draft: ThreadItem = { item_id: "draft", sequence: 2, type: "draft", created_at: "",
-    body: { revision: 1, content: { kind: "datamodel", schema_version: 1,
-      selected_model_stage_id: "model", stages: [{ stage_id: "model", proposal_kind: "model",
-        report: { valid: true, issues: [] }, proposal: { tbox: "saved TBox", abox: "saved ABox", shapes: "" } }] } } };
-  const review: ThreadItem = { item_id: "review", sequence: 3, type: "model_review", created_at: "",
-    body: { draft_item_id: "draft", draft_revision: 1, decision: "changes_requested" } };
+  const draft: ThreadItem = draftItem({ item_id: "draft", sequence: 2, type: "draft", created_at: "",
+    body: { revision: 1, content: modellingOutput({ kind: "datamodel", schema_version: 1,
+      selected_model_stage_id: "model", stages: [modellingStage({ stage_id: "model", proposal_kind: "model",
+        report: { valid: true, issues: [] }, proposal: modelProposal({ tbox: "saved TBox", abox: "saved ABox", shapes: "" }) })] }) } });
+  const review: ThreadItem = modelReviewItem({ item_id: "review", sequence: 3, type: "model_review", created_at: "",
+    body: { draft_item_id: "draft", draft_revision: 1, decision: "changes_requested" } });
   const props = { ...actions, thread: model, items: [draft, review], onEditModel: jest.fn(async () => true) };
   const view = render(<ThreadDetail {...props} />);
   expect(screen.getByRole("button", { name: "threads.editModelRdf" })).toBeTruthy();
@@ -139,12 +140,12 @@ test("saved-thread recipe selection remains when the run panel closes", () => {
 test("a CQ decision being edited survives a running thread receiving a new draft", () => {
   const model = { ...thread("model", "none"), task: "datamodel" as const, status: "running" as const,
     current_draft: null };
-  const oldDraft: ThreadItem = { item_id: "draft-old", sequence: 2, type: "draft", created_at: "2026-09-28T09:00:00Z",
-    body: { revision: 1, content: { kind: "datamodel", schema_version: 1, stages: [
-      { stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
+  const oldDraft: ThreadItem = draftItem({ item_id: "draft-old", sequence: 2, type: "draft", created_at: "2026-09-28T09:00:00Z",
+    body: { revision: 1, content: modellingOutput({ kind: "datamodel", schema_version: 1, stages: [
+      modellingStage({ stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
         proposal: { questions: [{ id: "q1", question: "Who petitioned?", rationale: "Text names them.",
-          scope: "document" }], unresolved: [] } },
-    ] } } };
+          scope: "document" }], unresolved: [] } }),
+    ] }) } });
   const props = { ...actions, thread: model, items: [oldDraft], onSaveCQ: jest.fn(async () => true) };
   const view = render(<ThreadDetail {...props} />);
   fireEvent.click(screen.getByText("threads.cqConsolidation"));
@@ -164,18 +165,18 @@ test("a CQ decision being edited survives a running thread receiving a new draft
 test("a saved CQ-only draft shows its selected questions and distinct review without model actions", () => {
   const onReviewModel = jest.fn(async () => {});
   const model = { ...thread("model", "cq-new"), task: "datamodel" as const, status: "needs_review" as const };
-  const old: ThreadItem = { item_id: "cq-old", sequence: 2, type: "draft", created_at: "2026-09-28T09:00:00Z",
-    body: { revision: 1, content: { kind: "cqs", schema_version: 1, selected_cq_stage_id: "cq-final",
-      report: { valid: true, issues: [] }, stages: [{ stage_id: "cq-final", proposal_kind: "cq",
-        report: { valid: true, issues: [] }, proposal: { questions: [{ id: "old", question: "Old question?", rationale: "Question supported by the fixture source." }], unresolved: [] } }] } } };
-  const current: ThreadItem = { item_id: "cq-new", sequence: 3, type: "draft", created_at: "2026-09-28T10:00:00Z",
-    body: { revision: 1, content: { kind: "cqs", schema_version: 1, selected_cq_stage_id: "cq-final",
+  const old: ThreadItem = draftItem({ item_id: "cq-old", sequence: 2, type: "draft", created_at: "2026-09-28T09:00:00Z",
+    body: { revision: 1, content: modellingOutput({ kind: "cqs", schema_version: 1, selected_cq_stage_id: "cq-final",
+      report: { valid: true, issues: [] }, stages: [modellingStage({ stage_id: "cq-final", proposal_kind: "cq",
+        report: { valid: true, issues: [] }, proposal: { questions: [{ id: "old", question: "Old question?", rationale: "Question supported by the fixture source." }], unresolved: [] } })] }) } });
+  const current: ThreadItem = draftItem({ item_id: "cq-new", sequence: 3, type: "draft", created_at: "2026-09-28T10:00:00Z",
+    body: { revision: 1, content: modellingOutput({ kind: "cqs", schema_version: 1, selected_cq_stage_id: "cq-final",
       report: { valid: true, issues: [] }, stages: [
-        { stage_id: "cq-early", proposal_kind: "cq", report: { valid: true, issues: [] },
-          proposal: { questions: [{ id: "wrong", question: "Unselected question?", rationale: "Question supported by the fixture source." }], unresolved: [] } },
-        { stage_id: "cq-final", proposal_kind: "cq", report: { valid: true, issues: [] },
-          proposal: { questions: [{ id: "new", question: "Selected question?", rationale: "Question supported by the fixture source." }], unresolved: ["Uncertain source"] } },
-      ] } } };
+        modellingStage({ stage_id: "cq-early", proposal_kind: "cq", report: { valid: true, issues: [] },
+          proposal: { questions: [{ id: "wrong", question: "Unselected question?", rationale: "Question supported by the fixture source." }], unresolved: [] } }),
+        modellingStage({ stage_id: "cq-final", proposal_kind: "cq", report: { valid: true, issues: [] },
+          proposal: { questions: [{ id: "new", question: "Selected question?", rationale: "Question supported by the fixture source." }], unresolved: ["Uncertain source"] } }),
+      ] }) } });
   const props = { ...actions, thread: model, items: [old, current], onReviewModel };
   const view = render(<ThreadDetail {...props} />);
   expect(screen.getByText("Selected question?")).toBeTruthy();
@@ -187,9 +188,9 @@ test("a saved CQ-only draft shows its selected questions and distinct review wit
   expect(onReviewModel).toHaveBeenCalledWith("reviewed");
   fireEvent.click(screen.getAllByText(/threads.draftActivity/)[0]);
   expect(screen.getByText("Old question?")).toBeTruthy();
-  view.rerender(<ThreadDetail {...props} items={[old, current, { item_id: "cq-review", sequence: 4,
+  view.rerender(<ThreadDetail {...props} items={[old, current, cqReviewItem({ item_id: "cq-review", sequence: 4,
     type: "cq_review", created_at: "2026-09-28T11:00:00Z",
-    body: { draft_item_id: "cq-new", draft_revision: 1, decision: "reviewed" } }]} />);
+    body: { draft_item_id: "cq-new", draft_revision: 1, decision: "reviewed" } })]} />);
   expect(screen.queryByRole("button", { name: "threads.markQuestionsReviewed" })).toBeNull();
   expect(screen.getByText("threads.item.cq_review")).toBeTruthy();
   expect(within(screen.getAllByRole("region", { name: "threads.cqDraftReview" }).at(-1)!)
@@ -200,15 +201,15 @@ test("a reloaded extraction draft shows evidence and gaps, records review only o
   const onReviewExtraction = jest.fn(async () => {});
   const onOpenDocument = jest.fn();
   const extractionThread: Thread = { ...thread("RG-1", "draft-extract"), task: "extraction", status: "needs_review" };
-  const extractionItems: ThreadItem[] = [{ item_id: "attempt-extract", sequence: 1, type: "attempt", created_at: "",
-    body: { prepared: { source: { source_id: "source-1", document: extractionThread.documents[0] } } } },
-    { item_id: "draft-extract", sequence: 2, type: "draft", created_at: "",
-    body: { attempt_id: "attempt-extract", revision: 1, content: { kind: "extraction", schema_version: 1, status: "proposed",
+  const extractionItems: ThreadItem[] = [attemptItem({ item_id: "attempt-extract", sequence: 1, type: "attempt", created_at: "",
+    body: { prepared: { source: { source_id: "source-1", document: extractionThread.documents[0] } } } }),
+    draftItem({ item_id: "draft-extract", sequence: 2, type: "draft", created_at: "",
+    body: { attempt_id: "attempt-extract", revision: 1, content: extractionOutput({ kind: "extraction", schema_version: 1, status: "proposed",
       candidate_sha256: "a".repeat(64), run_input_sha256: "b".repeat(64),
-      proposal: { summary: "One person named", abox: "<s> <p> <o> .", evidence: [{ source_id: "source-1", segment_id: "header",
+      proposal: { summary: "One person named", abox: "<s> <p> <o> .", evidence: [assertionEvidence({ source_id: "source-1", segment_id: "header",
         start: 0, end: 5, quote: "Alice", subject_iri: "s", predicate_iri: "p", object: { kind: "uri", value: "o" },
-        basis: "explicit" }] }, report: { valid: true, issues: [] }, checker_report: null,
-      unassessed_cqs: ["cq_missing"], interpretation_present: false } } }];
+        basis: "explicit" })] }, report: { valid: true, issues: [] }, checker_report: null,
+      unassessed_cqs: ["cq_missing"], interpretation_present: false }) } })];
   const view = render(<ThreadDetail {...actions} thread={extractionThread} items={extractionItems}
     onReviewExtraction={onReviewExtraction} onOpenDocument={onOpenDocument} />);
   expect(screen.getAllByText("One person named")).toHaveLength(2);
@@ -224,8 +225,8 @@ test("a reloaded extraction draft shows evidence and gaps, records review only o
   expect(screen.queryByRole("button", { name: "threads.accept" })).toBeNull();
   expect(screen.queryByRole("button", { name: /publish/i })).toBeNull();
   view.rerender(<ThreadDetail {...actions} thread={{ ...extractionThread, status: "accepted" }}
-    items={[...extractionItems, { item_id: "review-1", sequence: 3, type: "extraction_review", created_at: "",
-      body: { draft_item_id: "draft-extract", draft_revision: 1, decision: "reviewed", authority: "draft" } }]}
+    items={[...extractionItems, extractionReviewItem({ item_id: "review-1", sequence: 3, type: "extraction_review", created_at: "",
+      body: { draft_item_id: "draft-extract", draft_revision: 1, decision: "reviewed", authority: "draft" } })]}
     onReviewExtraction={onReviewExtraction} onOpenDocument={onOpenDocument} />);
   expect(screen.getByText("threads.extractionReviewRecorded")).toBeTruthy();
   expect(screen.getByText("threads.status.reviewed")).toBeTruthy();
@@ -262,10 +263,10 @@ test("switching threads preserves each unsent message without mixing drafts", ()
 
 test("the conversation keeps the original request and later messages in order", () => {
   const messages: ThreadItem[] = [
-    { item_id: "later", sequence: 3, type: "user_message", created_at: "2026-09-24T10:00:00Z", body: { text: "Follow-up question" } },
-    { item_id: "initial", sequence: 1, type: "user_message", created_at: "2026-09-23T10:00:00Z", body: { text: "Full original request, including its details." } },
-    { item_id: "status", sequence: 2, type: "status", created_at: "2026-09-23T10:01:00Z", body: { to: "needs_input" } },
-    { item_id: "latest", sequence: 4, type: "user_message", created_at: "2026-09-24T11:00:00Z", body: { text: "Second follow-up" } },
+    userMessageItem({ item_id: "later", sequence: 3, type: "user_message", created_at: "2026-09-24T10:00:00Z", body: { text: "Follow-up question" } }),
+    userMessageItem({ item_id: "initial", sequence: 1, type: "user_message", created_at: "2026-09-23T10:00:00Z", body: { text: "Full original request, including its details." } }),
+    statusItem({ item_id: "status", sequence: 2, type: "status", created_at: "2026-09-23T10:01:00Z", body: { to: "needs_input" } }),
+    userMessageItem({ item_id: "latest", sequence: 4, type: "user_message", created_at: "2026-09-24T11:00:00Z", body: { text: "Second follow-up" } }),
   ];
   render(<ThreadDetail {...actions} thread={{ ...thread("A", "draft-A"), current_draft: null }} items={messages} />);
   const original = screen.getByText("Full original request, including its details.");
@@ -287,12 +288,12 @@ test("an accepted annotation remains visible without draft editing actions", () 
   const draft = items("draft-A", "Bob");
   draft[0].body.attempt_id = "attempt-A";
   const content = draft[0].body.content;
-  if (!content || content.kind !== undefined || !content.draft) throw new Error("expected annotation draft");
+  if (!content || !("draft" in content) || !content.draft) throw new Error("expected annotation draft");
   content.draft.header[0] = { type: "Person", value: "Bob", start: 0, end: 3 };
-  const history: ThreadItem[] = [{
+  const history: ThreadItem[] = [attemptItem({
     item_id: "attempt-A", sequence: 1, type: "attempt", created_at: "2026-09-23T00:00:00Z",
-    body: { prepared: { header: { text: "Bob" }, subentries: [], allowed_labels: ["Person"] } },
-  }, ...draft];
+    body: { prepared: { header: { start: 0, end: "Bob".length, text: "Bob" }, subentries: [], allowed_labels: ["Person"] } },
+  }), ...draft];
   render(<ThreadDetail {...actions} thread={accepted} items={history} />);
   expect(screen.getByText("threads.draftReview")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "threads.saveDraft" })).toBeNull();
@@ -303,25 +304,25 @@ test("an accepted annotation remains visible without draft editing actions", () 
 
 test("a persisted modelling draft shows real assistant summaries and a compact source-backed review", () => {
   const modelThread = { ...thread("A", "model-draft"), task: "datamodel" as const };
-  const history: ThreadItem[] = [{ item_id: "attempt-1", sequence: 1, type: "attempt", created_at: "2026-09-24T11:00:00Z",
-    body: { prepared: { inputs: { sources: [{ source_id: "source-1", document: modelThread.documents[0] }] } } } }, {
+  const history: ThreadItem[] = [attemptItem({ item_id: "attempt-1", sequence: 1, type: "attempt", created_at: "2026-09-24T11:00:00Z",
+    body: { prepared: { inputs: preparedInputs({ sources: [{ source_id: "source-1", document: modelThread.documents[0] }] }) } } }), draftItem({
     item_id: "model-draft", sequence: 2, type: "draft", created_at: "2026-09-24T12:00:00Z",
-    body: { attempt_id: "attempt-1", revision: 1, content: {
+    body: { attempt_id: "attempt-1", revision: 1, content: modellingOutput({
       kind: "datamodel", schema_version: 1,
       report: { valid: true, issues: [] },
-      assistant_messages: [{ stage_id: "plan", text: "I read both sources as separate requests.", text_origin: "proposal_summary" }],
+      assistant_messages: [assistantSummary({ stage_id: "plan", text: "I read both sources as separate requests.", text_origin: "proposal_summary" })],
       stages: [
-        { stage_id: "plan", proposal_kind: "plan", proposal: { summary: "Two source interpretation", questions: [
+        modellingStage({ stage_id: "plan", proposal_kind: "plan", proposal: planProposal({ summary: "Two source interpretation", questions: [
           { id: "who", question: "Who requested the indulgence?", rationale: "The request asks for people." },
-        ] } },
-        { stage_id: "model", proposal_kind: "model", candidate: { tbox_patch: { additions_nt: "<urn:a> <urn:b> <urn:c> .\n", removals_nt: "" },
-          shape_patch: { additions_nt: "", removals_nt: "" } },
-          proposal: { summary: "Candidate model", tbox: "@prefix : <urn:test:> .", abox: ":x :y :z .", shapes: "", evidence: [
-          { source_id: "source-1", segment_id: "s1", quote: "Johannes asks", basis: "explicit" },
-        ] } },
+        ] }) }),
+        modellingStage({ stage_id: "model", proposal_kind: "model", candidate: durableCandidate({ tbox_patch: { additions_nt: "<urn:a> <urn:b> <urn:c> .\n", removals_nt: "" },
+          shape_patch: { additions_nt: "", removals_nt: "" } }),
+          proposal: modelProposal({ summary: "Candidate model", tbox: "@prefix : <urn:test:> .", abox: ":x :y :z .", shapes: "", evidence: [
+          assertionEvidence({ source_id: "source-1", segment_id: "s1", quote: "Johannes asks", basis: "explicit" }),
+        ] }) }),
       ],
-    } },
-  }];
+    }) },
+  })];
   const onOpenDocument = jest.fn();
   render(<ThreadDetail {...actions} thread={modelThread} items={history} onOpenDocument={onOpenDocument}
     onReviewModel={jest.fn(async () => {})} />);
@@ -343,14 +344,14 @@ test("a saved modelling draft starts extraction with its frozen intent and sourc
     documents: [{ ...thread("A", "model-draft").documents[0], document_id: "RG-3" }] };
   const onTryExtraction = jest.fn();
   const history: ThreadItem[] = [
-    { item_id: "original", sequence: 1, type: "user_message", created_at: "", body: { text: "Original intent" } },
-    { item_id: "attempt", sequence: 2, type: "attempt", created_at: "", body: { prepared: { inputs: { sources: [
+    userMessageItem({ item_id: "original", sequence: 1, type: "user_message", created_at: "", body: { text: "Original intent" } }),
+    attemptItem({ item_id: "attempt", sequence: 2, type: "attempt", created_at: "", body: { prepared: { inputs: preparedInputs({ sources: [
       { source_id: "s1", document: { ...modelThread.documents[0], document_id: "RG-1" } },
       { source_id: "s2", document: { ...modelThread.documents[0], document_id: "RG-2" } },
-    ], intent: "Frozen model intent" } } } },
-    { item_id: "model-draft", sequence: 3, type: "draft", created_at: "", body: { attempt_id: "attempt",
-      content: { kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] },
-        stages: [{ stage_id: "model", transcript: [
+    ], intent: "Frozen model intent" }) } } }),
+    draftItem({ item_id: "model-draft", sequence: 3, type: "draft", created_at: "", body: { attempt_id: "attempt",
+      content: modellingOutput({ kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] },
+        stages: [modellingStage({ stage_id: "model", transcript: [
           { role: "assistant", tool_calls: [{ id: "search-1", name: "corpus_search" }] },
           { role: "tool", tool_call_id: "search-1", content: JSON.stringify({
             project_id: "rg", corpus_id: "rg", query: "other", normalized_query: "other",
@@ -360,8 +361,8 @@ test("a saved modelling draft starts extraction with its frozen intent and sourc
               document: { ...modelThread.documents[0], document_id: "RG-99" },
               text: "Other record", segments: [] } }],
           }) },
-        ] }] } } },
-    { item_id: "later-correction", sequence: 4, type: "user_message", created_at: "", body: { text: "Unapplied correction" } },
+        ] })] }) } }),
+    userMessageItem({ item_id: "later-correction", sequence: 4, type: "user_message", created_at: "", body: { text: "Unapplied correction" } }),
   ];
   render(<ThreadDetail {...actions} thread={modelThread} items={history} onTryExtraction={onTryExtraction} />);
   fireEvent.click(screen.getByRole("button", { name: "threads.tryExtractionDraft" }));
@@ -374,9 +375,9 @@ test("a modelling draft cannot seed extraction without its exact frozen attempt"
     status: "needs_review" as const };
   const onTryExtraction = jest.fn();
   const history: ThreadItem[] = [
-    { item_id: "original", sequence: 1, type: "user_message", created_at: "", body: { text: "Current note" } },
-    { item_id: "model-draft", sequence: 2, type: "draft", created_at: "", body: { attempt_id: "missing-attempt",
-      content: { kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] } } } },
+    userMessageItem({ item_id: "original", sequence: 1, type: "user_message", created_at: "", body: { text: "Current note" } }),
+    draftItem({ item_id: "model-draft", sequence: 2, type: "draft", created_at: "", body: { attempt_id: "missing-attempt",
+      content: modellingOutput({ kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] } }) } }),
   ];
   render(<ThreadDetail {...actions} thread={modelThread} items={history}
     onTryExtraction={onTryExtraction} />);
@@ -387,30 +388,30 @@ test("a modelling draft cannot seed extraction without its exact frozen attempt"
 });
 
 test("source links require the draft's exact attempt identity", () => {
-  const attempt: ThreadItem = { item_id: "attempt-old", sequence: 1, type: "attempt", created_at: "",
-    body: { prepared: { inputs: { sources: [{ source_id: "s1", document: thread("A", "draft").documents[0] }] } } } };
-  const draft: ThreadItem = { item_id: "draft", sequence: 2, type: "draft", created_at: "",
-    body: { attempt_id: "attempt-missing" } };
+  const attempt = attemptItem({ item_id: "attempt-old", sequence: 1, type: "attempt", created_at: "",
+    body: { prepared: { inputs: preparedInputs({ sources: [{ source_id: "s1", document: thread("A", "draft").documents[0] }] }) } } });
+  const draft: ThreadItem = draftItem({ item_id: "draft", sequence: 2, type: "draft", created_at: "",
+    body: { attempt_id: "attempt-missing" } });
   expect(sourceDocumentsForDraft(draft, new Map([[attempt.item_id, attempt]]))).toEqual({});
 });
 
 test("source labels combine the frozen primary attempt and discovered search hits", () => {
   const primary = thread("A", "draft").documents[0];
-  const attempt: ThreadItem = { item_id: "attempt-1", sequence: 1, type: "attempt", created_at: "",
-    body: { prepared: { inputs: { sources: [{ source_id: "prepared-1", document: primary }] } } } };
+  const attempt = attemptItem({ item_id: "attempt-1", sequence: 1, type: "attempt", created_at: "",
+    body: { prepared: { inputs: preparedInputs({ sources: [{ source_id: "prepared-1", document: primary }] }) } } });
   const receipt = { project_id: "p", corpus_id: "c", query: "court", normalized_query: "court",
     query_mode: "terms_any", ranking: "text_score_desc", limit: 1, visibility_version: 1,
     candidate_count: 1, candidate_cap: 20, incomplete: false, omission_reasons: [],
     hits: [{ score: 1, source: { source_id: "found-1",
       document: { project_id: "p", corpus_id: "c", document_id: "RG-17",
         revision: "frozen-revision", text_sha256: "a".repeat(64) }, text: "Frozen text", segments: [] } }] };
-  const draft: ThreadItem = { item_id: "draft-1", sequence: 2, type: "draft", created_at: "",
-    body: { attempt_id: "attempt-1", content: { kind: "datamodel", schema_version: 1, stages: [{
+  const draft: ThreadItem = draftItem({ item_id: "draft-1", sequence: 2, type: "draft", created_at: "",
+    body: { attempt_id: "attempt-1", content: modellingOutput({ kind: "datamodel", schema_version: 1, stages: [modellingStage({
       stage_id: "model", transcript: [
         { role: "assistant", tool_calls: [{ id: "search-1", name: "corpus_search" }] },
         { role: "tool", tool_call_id: "search-1", content: JSON.stringify(receipt) },
       ],
-    }] } } };
+    })] }) } });
   expect(sourceDocumentsForDraft(draft, new Map([[attempt.item_id, attempt]]))).toEqual({
     "prepared-1": primary.document_id, "found-1": "RG-17",
   });
@@ -419,18 +420,18 @@ test("source labels combine the frozen primary attempt and discovered search hit
 test("an invalid model can request changes without approval or duplicate review", () => {
   const modelThread = { ...thread("A", "invalid-draft"), task: "datamodel" as const,
     status: "needs_input" as const };
-  const history: ThreadItem[] = [{ item_id: "invalid-draft", sequence: 2,
-    type: "draft", created_at: "", body: { content: { kind: "datamodel", schema_version: 1,
+  const history: ThreadItem[] = [draftItem({ item_id: "invalid-draft", sequence: 2,
+    type: "draft", created_at: "", body: { content: modellingOutput({ kind: "datamodel", schema_version: 1,
       status: "needs_review", input_sha256: "a", prompt_sha256: "b",
-      report: { valid: false, issues: [] }, stages: [] } } }];
+      report: { valid: false, issues: [] }, stages: [] }) } })];
   const onReviewModel = jest.fn(async () => {});
   const view = render(<ThreadDetail {...actions} thread={modelThread} items={history}
     onReviewModel={onReviewModel} />);
   expect(screen.queryByRole("button", { name: "threads.markReviewed" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "threads.requestChanges" }));
   expect(onReviewModel).toHaveBeenCalledWith("changes_requested");
-  const receipt: ThreadItem = { item_id: "review", sequence: 3, type: "model_review", created_at: "",
-    body: { draft_item_id: "invalid-draft", draft_revision: 1, decision: "changes_requested" } };
+  const receipt: ThreadItem = modelReviewItem({ item_id: "review", sequence: 3, type: "model_review", created_at: "",
+    body: { draft_item_id: "invalid-draft", draft_revision: 1, decision: "changes_requested" } });
   view.rerender(<ThreadDetail {...actions} thread={modelThread} items={[...history, receipt]}
     onReviewModel={onReviewModel} />);
   expect(screen.queryByRole("button", { name: "threads.requestChanges" })).toBeNull();
@@ -451,19 +452,19 @@ test("an accepted modelling thread offers an explicit continuation before anothe
 function reviewedModelForSharing() {
   const accepted: Thread = { ...thread("A", "model-draft"), task: "datamodel", status: "accepted" };
   const history: ThreadItem[] = [
-    { item_id: "attempt-1", sequence: 1, type: "attempt", created_at: "", body: {
-      prepared: { inputs: { sources: [{ source_id: "source-1", document: accepted.documents[0] }] } },
-    } },
-    { item_id: "model-draft", sequence: 2, type: "draft", created_at: "", body: {
-      attempt_id: "attempt-1", revision: 1, content: { kind: "datamodel", schema_version: 1,
+    attemptItem({ item_id: "attempt-1", sequence: 1, type: "attempt", created_at: "", body: {
+      prepared: { inputs: preparedInputs({ sources: [{ source_id: "source-1", document: accepted.documents[0] }] }) },
+    } }),
+    draftItem({ item_id: "model-draft", sequence: 2, type: "draft", created_at: "", body: {
+      attempt_id: "attempt-1", revision: 1, content: modellingOutput({ kind: "datamodel", schema_version: 1,
         selected_model_stage_id: "model", report: { valid: true, issues: [] }, stages: [
-          { stage_id: "model", proposal_kind: "model", report: { valid: true, issues: [] },
-            proposal: { summary: "Reviewed model", tbox: "", abox: "" } },
-        ] },
-    } },
-    { item_id: "review-1", sequence: 3, type: "model_review", created_at: "", body: {
+          modellingStage({ stage_id: "model", proposal_kind: "model", report: { valid: true, issues: [] },
+            proposal: modelProposal({ summary: "Reviewed model", tbox: "", abox: "" }) }),
+        ] }),
+    } }),
+    modelReviewItem({ item_id: "review-1", sequence: 3, type: "model_review", created_at: "", body: {
       draft_item_id: "model-draft", draft_revision: 1, decision: "reviewed",
-    } },
+    } }),
   ];
   return { accepted, history };
 }
@@ -507,10 +508,10 @@ test("Share relies on durable eligibility when review history is absent", async 
     items={[]} onShareExample={jest.fn(async () => true)} />);
   expect(await screen.findByRole("button", { name: "threads.shareModelExample" })).toBeTruthy();
   view.unmount();
-  const secondSource: ThreadItem = { ...history[0], body: { prepared: { inputs: { sources: [
+  const secondSource = attemptItem({ ...history[0], type: "attempt", body: { prepared: { inputs: preparedInputs({ sources: [
     { source_id: "source-1", document: accepted.documents[0] },
     { source_id: "source-2", document: { ...accepted.documents[0], document_id: "B" } },
-  ] } } } };
+  ] }) } } });
   const utils = render(<ThreadDetail {...actions} api={api} thread={accepted}
     items={[secondSource, ...history.slice(1)]} onShareExample={jest.fn(async () => true)} />);
   await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
@@ -522,8 +523,8 @@ test("a continued thread links to its previous conversation without copying its 
   const continued = { ...thread("new", "draft-new"), task: "datamodel" as const,
     status: "needs_input" as const, continuation_source: { thread_id: "prior", revision: 8 } };
   const onOpenThread = jest.fn();
-  const history: ThreadItem[] = [{ item_id: "new:carry", sequence: 2, type: "carry_forward", created_at: "",
-    body: { source_thread_id: "prior", source_revision: 8 } }];
+  const history: ThreadItem[] = [carryForwardItem({ item_id: "new:carry", sequence: 2, type: "carry_forward", created_at: "",
+    body: { source_thread_id: "prior", source_revision: 8 } })];
   render(<ThreadDetail {...actions} thread={continued} items={history} onOpenThread={onOpenThread} />);
   expect(screen.getByText("threads.item.carry_forward")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "threads.openPreviousConversation" }));
@@ -539,17 +540,20 @@ test.each([
   kind, field, value, codeLabel, secondaryField, secondaryValue, secondaryLabel,
 ) => {
   const modelThread: Thread = { ...thread("A", "artifact-draft"), task: "datamodel", status: "needs_review" };
-  const proposal = { summary: `Selected ${kind}`, [field]: value,
-    [secondaryField]: kind === "abox" ? [{ source_id: "source-1", segment_id: "s1",
-      quote: secondaryValue, basis: "explicit" as const }] : secondaryValue };
-  const history: ThreadItem[] = [{ item_id: "attempt-1", sequence: 1, type: "attempt", created_at: "",
-    body: { prepared: { inputs: { sources: [{ source_id: "source-1", document: modelThread.documents[0] }] } } } },
-  { item_id: "artifact-draft", sequence: 2, type: "draft", created_at: "", body: {
-    revision: 1, attempt_id: "attempt-1", content: { kind, schema_version: 1,
+  const proposal = kind === "tbox" ? tboxProposal({ summary: `Selected ${kind}`, tbox: value,
+    tbox_removals_nt: secondaryValue }) : kind === "shacl" ? shaclProposal({ summary: `Selected ${kind}`,
+    shapes: value, shape_removals_nt: secondaryValue }) : aboxProposal({ summary: `Selected ${kind}`, abox: value,
+    evidence: [assertionEvidence({ source_id: "source-1", segment_id: "s1", quote: secondaryValue })] });
+  const history: ThreadItem[] = [attemptItem({ item_id: "attempt-1", sequence: 1, type: "attempt", created_at: "",
+    body: { prepared: { inputs: preparedInputs({ sources: [{ source_id: "source-1", document: modelThread.documents[0] }] }) } } }),
+  draftItem({ item_id: "artifact-draft", sequence: 2, type: "draft", created_at: "", body: {
+    revision: 1, attempt_id: "attempt-1", content: modellingOutput({ kind, schema_version: 1,
       selected_artifact_stage_id: "selected", report: { valid: true, issues: [] }, stages: [
-        { stage_id: "earlier", proposal_kind: kind, proposal: { summary: "Wrong stage", [field]: "wrong data" } },
-        { stage_id: "selected", proposal_kind: kind, report: { valid: true, issues: [] }, proposal },
-      ] } } }];
+        modellingStage({ stage_id: "earlier", proposal_kind: kind, proposal: kind === "tbox" ? tboxProposal({ summary: "Wrong stage", tbox: "wrong data" }) :
+          kind === "shacl" ? shaclProposal({ summary: "Wrong stage", shapes: "wrong data" }) :
+          aboxProposal({ summary: "Wrong stage", abox: "wrong data" }) }),
+        modellingStage({ stage_id: "selected", proposal_kind: kind, report: { valid: true, issues: [] }, proposal }),
+      ] }) } })];
   const onReviewModel = jest.fn(async () => {});
   const onOpenDocument = jest.fn();
   const view = render(<ThreadDetail {...actions} thread={modelThread} items={history}
@@ -566,10 +570,10 @@ test.each([
   fireEvent.click(screen.getByRole("button", { name: "threads.markReviewed" }));
   expect(onReviewModel).toHaveBeenCalledWith("reviewed");
   const wrongKind = kind === "tbox" ? "abox" : "tbox";
-  const review = (artifact_kind: string, draft_item_id = "artifact-draft"): ThreadItem => ({
+  const review = (artifact_kind: "tbox" | "abox" | "shacl", draft_item_id = "artifact-draft"): ReturnType<typeof artifactReviewItem> => (artifactReviewItem({
     item_id: `review-${artifact_kind}-${draft_item_id}`, sequence: 3, type: "artifact_review", created_at: "",
     body: { draft_item_id, draft_revision: 1, artifact_kind, artifact_stage_id: "selected", decision: "reviewed" },
-  });
+  }));
   view.rerender(<ThreadDetail {...actions} thread={modelThread} items={[...history, review(wrongKind), review(kind, "old-draft")]}
     onReviewModel={onReviewModel} publicationReady />);
   expect(screen.getByRole("button", { name: "threads.markReviewed" })).toBeTruthy();
@@ -590,11 +594,11 @@ test.each([
 
 test("a standalone plan uses artifact review controls and displays its questions", () => {
   const planThread: Thread = { ...thread("A", "plan-draft"), task: "datamodel", status: "needs_review" };
-  const history: ThreadItem[] = [{ item_id: "plan-draft", sequence: 1, type: "draft", created_at: "",
-    body: { revision: 1, content: { kind: "plan", schema_version: 1, selected_artifact_stage_id: "plan-final",
-      report: { valid: true, issues: [] }, stages: [{ stage_id: "plan-final", proposal_kind: "plan",
-        report: { valid: true, issues: [] }, proposal: { questions: [{ id: "q1", question: "What happened?", rationale: "Identify the event expressed in the source." }],
-          unresolved: ["Date needs review"] } }] } } }];
+  const history: ThreadItem[] = [draftItem({ item_id: "plan-draft", sequence: 1, type: "draft", created_at: "",
+    body: { revision: 1, content: modellingOutput({ kind: "plan", schema_version: 1, selected_artifact_stage_id: "plan-final",
+      report: { valid: true, issues: [] }, stages: [modellingStage({ stage_id: "plan-final", proposal_kind: "plan",
+        report: { valid: true, issues: [] }, proposal: planProposal({ questions: [{ id: "q1", question: "What happened?", rationale: "Identify the event expressed in the source." }],
+          unresolved: ["Date needs review"] }) })] }) } })];
   const onReviewModel = jest.fn(async () => {});
   render(<ThreadDetail {...actions} thread={planThread} items={history} onReviewModel={onReviewModel} />);
   expect(screen.getByRole("region", { name: "threads.artifactDraftReview" })).toBeTruthy();
@@ -607,9 +611,9 @@ test("a standalone plan uses artifact review controls and displays its questions
 
 test("an invalid artifact offers changes but cannot be marked reviewed", () => {
   const modelThread: Thread = { ...thread("A", "invalid-artifact"), task: "datamodel", status: "needs_input" };
-  const history: ThreadItem[] = [{ item_id: "invalid-artifact", sequence: 1, type: "draft", created_at: "",
-    body: { revision: 1, content: { kind: "shacl", schema_version: 1, selected_artifact_stage_id: "shacl-final",
-      report: { valid: false, issues: [{ location: "shapes", message: "Invalid shape" }] }, stages: [] } } }];
+  const history: ThreadItem[] = [draftItem({ item_id: "invalid-artifact", sequence: 1, type: "draft", created_at: "",
+    body: { revision: 1, content: modellingOutput({ kind: "shacl", schema_version: 1, selected_artifact_stage_id: "shacl-final",
+      report: { valid: false, issues: [{ code: "proposal.invalid", location: "shapes", message: "Invalid shape" }] }, stages: [] }) } })];
   const onReviewModel = jest.fn(async () => {});
   render(<ThreadDetail {...actions} thread={modelThread} items={history} onReviewModel={onReviewModel} />);
   expect(screen.getByText(/Invalid shape/)).toBeTruthy();
@@ -620,11 +624,11 @@ test("an invalid artifact offers changes but cannot be marked reviewed", () => {
 
 test("a computed failing verification shows scope, skipped checks and exact report-only review", () => {
   const modelThread: Thread = { ...thread("A", "verify-draft"), task: "datamodel", status: "needs_review" };
-  const ref = (producer_id: string, kind: string) => ({ producer_id, kind, sha256: "a".repeat(64) });
+  const ref = (producer_id: string, kind: ArtifactRef["kind"]) => ({ producer_id, kind, sha256: "a".repeat(64) });
   const section = (status: "passed" | "failed" | "skipped" | "unavailable", detail: string) => ({ status, detail });
-  const verification = { scope: "abox_against_selected_tbox_shacl", status: "failed",
+  const verification = verificationArtifact({ scope: "abox_against_selected_tbox_shacl", status: "failed",
     current_cq_comparison_status: "unassessed", tbox: ref("ontology", "tbox"), abox: ref("data", "abox"),
-    shacl: ref("shapes", "shacl"), candidate_tree_sha256: "b".repeat(64), contract_report: {
+    shacl: ref("shapes", "shacl"), candidate_tree_sha256: "b".repeat(64), contract_report: checkerReport({
       syntax: section("passed", "RDF parsed"), vocabulary: section("skipped", "No owned term inventory"),
       shape_syntax: section("passed", "SHACL parsed"), shacl: section("failed", "Missing required date"),
       catalogue: section("skipped", "Current expectations not reviewed"),
@@ -634,15 +638,15 @@ test("a computed failing verification shows scope, skipped checks and exact repo
       regressions: [{ fixture_id: "reviewed-example", shacl: section("passed", "Known sample conforms"),
         cqs: [{ cq_id: "q1", execution: section("passed", "Regression query ran"),
           comparison: section("failed", "Expected answer changed") }] }],
-    } };
-  const history: ThreadItem[] = [{ item_id: "verify-draft", sequence: 1, type: "draft", created_at: "",
-    body: { revision: 1, content: { kind: "verification", schema_version: 1,
+    }) });
+  const history: ThreadItem[] = [draftItem({ item_id: "verify-draft", sequence: 1, type: "draft", created_at: "",
+    body: { revision: 1, content: modellingOutput({ kind: "verification", schema_version: 1,
       selected_artifact_stage_id: "verify-final", report: { valid: true, issues: [] }, stages: [
-        { stage_id: "verify-old", proposal_kind: "verification", report: { valid: true, issues: [] },
-          proposal: { status: "passed", scope: "wrong" } },
-        { stage_id: "verify-final", proposal_kind: "verification", report: { valid: true, issues: [] },
-          proposal: verification as unknown as NonNullable<NonNullable<DatamodelDraft["stages"]>[number]["proposal"]> },
-      ] } } }];
+        modellingStage({ stage_id: "verify-old", proposal_kind: "verification", report: { valid: true, issues: [] },
+          proposal: verificationArtifact({ status: "passed" }) }),
+        modellingStage({ stage_id: "verify-final", proposal_kind: "verification", report: { valid: true, issues: [] },
+          proposal: verification }),
+      ] }) } })];
   const onReviewModel = jest.fn(async () => {});
   const view = render(<ThreadDetail {...actions} thread={modelThread} items={history} onReviewModel={onReviewModel}
     onTryExtraction={jest.fn()} publicationReady />);
@@ -658,10 +662,10 @@ test("a computed failing verification shows scope, skipped checks and exact repo
   fireEvent.click(screen.getByRole("button", { name: "threads.markReviewed" }));
   expect(onReviewModel).toHaveBeenCalledWith("reviewed");
   view.rerender(<ThreadDetail {...actions} thread={{ ...modelThread, status: "accepted" }} items={[...history,
-    { item_id: "verify-review", sequence: 2, type: "artifact_review", created_at: "", body: {
+    artifactReviewItem({ item_id: "verify-review", sequence: 2, type: "artifact_review", created_at: "", body: {
       draft_item_id: "verify-draft", draft_revision: 1, artifact_kind: "verification",
       artifact_stage_id: "verify-final", decision: "reviewed",
-    } }]} onReviewModel={onReviewModel} publicationReady />);
+    } })]} onReviewModel={onReviewModel} publicationReady />);
   expect(within(screen.getByRole("region", { name: "threads.reportDraftReview.verification" }))
     .getByText("threads.reviewDecision.reviewed")).toBeTruthy();
   expect(screen.queryByText("threads.publicationUnavailable")).toBeNull();
@@ -669,10 +673,10 @@ test("a computed failing verification shows scope, skipped checks and exact repo
 
 test("AI assessment renders bound artifact/report references and findings without model authority", () => {
   const modelThread: Thread = { ...thread("A", "assessment-draft"), task: "datamodel", status: "needs_review" };
-  const history: ThreadItem[] = [{ item_id: "assessment-draft", sequence: 1, type: "draft", created_at: "",
-    body: { revision: 1, content: { kind: "assessment", schema_version: 1,
+  const history: ThreadItem[] = [draftItem({ item_id: "assessment-draft", sequence: 1, type: "draft", created_at: "",
+    body: { revision: 1, content: modellingOutput({ kind: "assessment", schema_version: 1,
       selected_artifact_stage_id: "review-final", report: { valid: true, issues: [] }, stages: [
-        { stage_id: "review-final", proposal_kind: "assessment", report: { valid: true, issues: [] }, proposal: {
+        modellingStage({ stage_id: "review-final", proposal_kind: "assessment", report: { valid: true, issues: [] }, proposal: {
           target: { producer_id: "data", kind: "abox", sha256: "a".repeat(64) },
           verification: { producer_id: "verify", kind: "verification", sha256: "b".repeat(64) },
           assessment: { summary: "Two issues need review", findings: [{ severity: "concern",
@@ -681,8 +685,8 @@ test("AI assessment renders bound artifact/report references and findings withou
               { input: "artifact", pointer: "/abox", quote: "example triples" },
               { input: "verification", pointer: "/contract_report/shacl/detail", quote: "Missing date" },
             ] }] },
-        } },
-      ] } } }];
+        } }),
+      ] }) } })];
   render(<ThreadDetail {...actions} thread={modelThread} items={history} onReviewModel={jest.fn(async () => {})}
     onTryExtraction={jest.fn()} publicationReady />);
   const card = within(screen.getByRole("region", { name: "threads.reportDraftReview.assessment" }));
@@ -699,21 +703,21 @@ test("AI assessment renders bound artifact/report references and findings withou
 test("a pending stage gate outranks an old draft, then a terminal draft still needs normal review", async () => {
   const gate = { attempt_id: "attempt-1", stage_id: "model", checkpoint_item_id: "checkpoint-1",
     checkpoint_sha256: "a".repeat(64) };
-  const checkpoint = { schema_version: 1, run_id: "run-1", input_sha256: "b".repeat(64),
+  const checkpoint: StageCheckpoint = { schema_version: 1, run_id: "run-1", input_sha256: "b".repeat(64),
     prompt_sha256: "c".repeat(64), prompt_source_sha256: "1".repeat(64),
     ordinal: 1, previous_checkpoint_sha256: null,
-    stage: { stage_id: "model", source_id: null, proposal_kind: "model",
-      proposal: { summary: "Frozen checkpoint proposal" }, report: { valid: true, issues: [] } },
+    stage: modellingStage({ stage_id: "model", source_id: null, proposal_kind: "model",
+      proposal: modelProposal({ summary: "Frozen checkpoint proposal" }), report: { valid: true, issues: [] } }),
     bound_inputs_sha256: "d".repeat(64), rendered_messages_sha256: "e".repeat(64),
     calls_used: 1, estimated_tokens_used: 50, checkpoint_sha256: gate.checkpoint_sha256 };
   const api = { get: jest.fn().mockResolvedValue({ gate, stage_leaves: [checkpoint],
     bound_inputs: [], source_refs: [], annotation_sources: [] }), post: jest.fn(), put: jest.fn() } as ApiClient;
   const modelThread: Thread = { ...thread("gate-thread", "old-draft"), task: "datamodel",
     pending_stage_review: gate };
-  const old: ThreadItem = { item_id: "old-draft", sequence: 1, type: "draft", created_at: "",
-    body: { revision: 1, content: { kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] },
-      stages: [{ stage_id: "old-model", proposal_kind: "model", proposal: { summary: "Old proposal" },
-        report: { valid: true, issues: [] } }] } } };
+  const old: ThreadItem = draftItem({ item_id: "old-draft", sequence: 1, type: "draft", created_at: "",
+    body: { revision: 1, content: modellingOutput({ kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] },
+      stages: [modellingStage({ stage_id: "old-model", proposal_kind: "model", proposal: modelProposal({ summary: "Old proposal" }),
+        report: { valid: true, issues: [] } })] }) } });
   const onStageReview = jest.fn(async () => true);
   const onReviewModel = jest.fn(async () => {});
   const view = render(<ThreadDetail {...actions} api={api} thread={modelThread} items={[old]}
@@ -728,15 +732,15 @@ test("a pending stage gate outranks an old draft, then a terminal draft still ne
   await waitFor(() => expect(onStageReview).toHaveBeenCalledWith("continue", undefined));
   expect(onReviewModel).not.toHaveBeenCalled();
   const terminal: ThreadItem = { ...old, item_id: "final-draft", sequence: 4,
-    body: { revision: 1, content: { kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] },
-      stages: [{ stage_id: "model", proposal_kind: "model", proposal: { summary: "Final proposal" },
-        report: { valid: true, issues: [] } }] } } };
-  const checkpointItem: ThreadItem = { item_id: "checkpoint-1", sequence: 2, type: "stage_checkpoint",
-    created_at: "", body: checkpoint as unknown as ThreadItem["body"] };
-  const receipt: ThreadItem = { item_id: "stage-review", sequence: 3, type: "stage_review", created_at: "",
+    body: { ...old.body, revision: 1, content: modellingOutput({ kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] },
+      stages: [modellingStage({ stage_id: "model", proposal_kind: "model", proposal: modelProposal({ summary: "Final proposal" }),
+        report: { valid: true, issues: [] } })] }) } };
+  const checkpointItem: ThreadItem = stageCheckpointItem({ item_id: "checkpoint-1", sequence: 2, type: "stage_checkpoint",
+    created_at: "", body: checkpoint });
+  const receipt: ThreadItem = stageReviewItem({ item_id: "stage-review", sequence: 3, type: "stage_review", created_at: "",
     body: { request: { attempt_id: gate.attempt_id, stage_id: gate.stage_id,
       checkpoint_item_id: gate.checkpoint_item_id, checkpoint_sha256: gate.checkpoint_sha256,
-      decision: "continue", reason: null } } };
+      decision: "continue", expected_revision: modelThread.revision, reason: null } } });
   view.rerender(<ThreadDetail {...actions} api={api} thread={{ ...modelThread, pending_stage_review: null,
     current_draft: { item_id: "final-draft", revision: 1 } }} items={[old, checkpointItem, receipt, terminal]}
     onStageReview={onStageReview} onReviewModel={onReviewModel} />);

@@ -26,6 +26,7 @@ from ..ontology_contracts import (
 )
 from ..ontology_payloads import build_generated_data_from_entry
 from ..i18n import tr as _tr
+from .annotation_responses import SuccessMessageResponse
 from .error_contracts import domain_errors
 
 
@@ -77,7 +78,7 @@ def _build_generated_data_from_ontology_entry(
 async def _reject_ontology_impl(
     request: OntologyRejectRequest,
     http_request: Request,
-) -> dict[str, bool | str]:
+) -> SuccessMessageResponse:
     branch_context = await branch_storage.resolve_branch_context(request.branch)
     # Get ontology to find its mongo_id
     ontology = await branch_storage.get_ontology_by_id_and_version(
@@ -128,7 +129,7 @@ async def _reject_ontology_impl(
             ),
         )
 
-    return {
+    return SuccessMessageResponse.model_validate({
         "success": True,
         "message": _tr(
             http_request,
@@ -136,7 +137,7 @@ async def _reject_ontology_impl(
             regest_id=request.regest_id,
             version=request.version,
         ),
-    }
+    })
 
 
 async def _persist_ontology_updates(
@@ -218,10 +219,10 @@ async def reject_ontology(
     request: OntologyRejectRequest,
     http_request: Request,
     current_user: dict[str, Any] = Depends(get_authorized_user),
-) -> dict[str, bool | str]:
+) -> SuccessMessageResponse:
     """Reject generated ontology (allowed for permission_level >= 1)."""
     try:
-        return await _reject_ontology_impl(request, http_request)
+        return SuccessMessageResponse.model_validate(await _reject_ontology_impl(request, http_request))
     except HTTPException:
         raise
     except Exception:
@@ -233,10 +234,10 @@ async def delete_ontology(
     request: OntologyRejectRequest,
     http_request: Request,
     current_user: dict[str, Any] = Depends(get_authorized_root_user),
-) -> dict[str, bool | str]:
+) -> SuccessMessageResponse:
     """Delete ontology entry (allowed for root users only)."""
     try:
-        return await _reject_ontology_impl(request, http_request)
+        return SuccessMessageResponse.model_validate(await _reject_ontology_impl(request, http_request))
     except HTTPException:
         raise
     except Exception:
@@ -248,7 +249,7 @@ async def accept_ontology(
     request: OntologyAcceptRequest,
     http_request: Request,
     current_user: dict[str, Any] = Depends(get_authorized_user),
-) -> dict[str, object]:
+) -> SuccessMessageResponse:
     """Accept and finalize the generated ontology by updating it with edited content."""
     try:
         branch_context = await branch_storage.resolve_branch_context(request.branch)
@@ -313,7 +314,7 @@ async def accept_ontology(
                     annotation_updates,
                 )
 
-        return {
+        return SuccessMessageResponse.model_validate({
             "success": True,
             "message": _tr(
                 http_request,
@@ -321,7 +322,7 @@ async def accept_ontology(
                 regest_id=request.regest_id,
                 version=request.version,
             ),
-        }
+        })
 
     except HTTPException:
         raise
@@ -334,9 +335,9 @@ async def accept_ontology(
 def create_ontology_review_router() -> APIRouter:
     router = APIRouter()
     router.post("/api/ontology/review", response_model=OntologyReviewResponse)(review_ontology)
-    router.post("/api/ontology/reject")(reject_ontology)
-    router.post("/api/ontology/delete")(delete_ontology)
-    router.post("/api/ontology/accept")(accept_ontology)
+    router.post("/api/ontology/reject", response_model=SuccessMessageResponse)(reject_ontology)
+    router.post("/api/ontology/delete", response_model=SuccessMessageResponse)(delete_ontology)
+    router.post("/api/ontology/accept", response_model=SuccessMessageResponse)(accept_ontology)
     return router
 
 def _build_published_ontology_create(

@@ -139,11 +139,12 @@ async def test_selected_saved_decision_is_visible_and_plan_must_preserve_questio
         _inputs(selected_cqs=decision), prompt_yaml=_decision_recipe(), source=SOURCE,
     )
     preview = prepared_preview(prepared)
-    assert preview["selected_cqs"]["decision_item_id"] == "decision-1"
-    assert preview["selected_cqs"]["result_sha256"] == decision.result_sha256
-    assert preview["selected_cqs"]["unresolved"] == ["Possession remains uncertain."]
-    assert [stage["status"] for stage in preview["stages"]] == ["ready", "awaiting_output"]
-    assert "Who petitioned?" in str(preview["stages"][0]["messages"])
+    assert preview.selected_cqs is not None
+    assert preview.selected_cqs.decision_item_id == "decision-1"
+    assert preview.selected_cqs.result_sha256 == decision.result_sha256
+    assert preview.selected_cqs.unresolved == ["Possession remains uncertain."]
+    assert [stage.status for stage in preview.stages] == ["ready", "awaiting_output"]
+    assert "Who petitioned?" in str(preview.stages[0].messages)
     second = decision.model_copy(update={"decision_item_id": "decision-2"})
     assert prepare_modelling(
         _inputs(selected_cqs=second), prompt_yaml=_decision_recipe(), source=SOURCE,

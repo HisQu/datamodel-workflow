@@ -21,18 +21,18 @@ pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 
 
 @pytest.mark.parametrize("timezone", [UTC, None])
-def test_public_item_projects_only_its_envelope_and_preserves_the_opaque_body(timezone):
+def test_public_item_projects_only_its_envelope_and_projects_its_typed_body(timezone):
     at = datetime(2026, 9, 30, 10, tzinfo=timezone)
     raw = ThreadRepository.item_document("thread", "message", 1, "user_message", {"text": "Owner note"}, at)
     raw["future_private_metadata"] = "PRIVATE"
     item = stored_item(raw)
-    projected = public_item(item)
+    projected = public_item(item).model_dump(mode="python", by_alias=True, exclude_unset=True)
     assert set(projected) == {"_id", "item_id", "thread_id", "sequence", "type", "body", "created_at"}
     assert "PRIVATE" not in str(projected)
     wire = PublicThreadItemView.model_validate(projected).model_dump(mode="json", by_alias=True)
-    assert wire == jsonable_encoder(projected)
+    assert wire == jsonable_encoder(projected, exclude_unset=True)
     assert wire["created_at"] == at.isoformat()
-    assert item.body == {"text": "Owner note"}
+    assert item.type == "user_message" and item.body.text == "Owner note"
 
 
 @pytest.mark.parametrize("missing", [True, False])
@@ -45,7 +45,7 @@ def test_historical_item_without_recorded_time_has_no_fabricated_timestamp(missi
         raw["created_at"] = None
     item = stored_item(raw)
     assert item.created_at is None
-    projected = public_item(item)
+    projected = public_item(item).model_dump(mode="python", by_alias=True, exclude_unset=True)
     assert projected["created_at"] is None
     assert PublicThreadItemView.model_validate(projected).model_dump(mode="json", by_alias=True)["created_at"] is None
 
@@ -59,7 +59,8 @@ def _thread():
     ), datetime(2026, 9, 30, 10, tzinfo=UTC))
     thread.update({
         "private_future_field": "PRIVATE",
-        "work": {"prepared": {"credential": "PRIVATE"},
+        "current_attempt_id": "attempt",
+        "work": {"attempt_item_id": "attempt",
                  "last_error": "connection_unavailable", "not_before": thread["created_at"],
                  "deadline": thread["created_at"], "deferrals": 0, "ready": True, "token": None},
         "current_draft": {"item_id": "draft", "revision": 2, "private": "PRIVATE"},
@@ -69,7 +70,11 @@ def _thread():
         "pending_stage_review": {"attempt_id": "attempt", "stage_id": "plan",
                                  "checkpoint_item_id": "checkpoint", "checkpoint_sha256": "a" * 64,
                                  "private": "PRIVATE"},
-        "continuation_pending": {"private": "PRIVATE"},
+        "continuation_pending": {"schema_version": 1, "project_id": "rg", "owner_id": "alice",
+            "branch": "main", "task": "datamodel",
+            "original_intent": {"thread_id": "previous", "item_id": "intent", "text": "Research"},
+            "active_corrections": [], "pending_notes": [], "current_draft": None,
+            "questions": [], "unresolved": [], "source_refs": [], "lineage": []},
     })
     thread["documents"][0]["private"] = "PRIVATE"
     return thread
@@ -78,7 +83,7 @@ def _thread():
 def test_unknown_top_level_and_nested_fields_are_private_without_mutating_storage():
     thread = _thread()
     before = deepcopy(thread)
-    result = public_thread(stored_thread(thread))
+    result = public_thread(stored_thread(thread)).model_dump(mode="python", by_alias=True, exclude_unset=True)
     assert thread == before
     assert "PRIVATE" not in str(result)
     assert result["_id"] == "thread" and "thread_id" not in result
@@ -104,13 +109,13 @@ def test_timestamp_and_reference_wire_shape_is_preserved(timezone):
     thread["work"]["not_before"] = at
     projected = public_thread(stored_thread(thread))
     wire = PublicThreadView.model_validate(projected).model_dump(mode="json", by_alias=True, exclude_unset=True)
-    assert wire == jsonable_encoder(projected)
+    assert wire == jsonable_encoder(projected, exclude_unset=True)
     assert wire["created_at"] == at.isoformat()
     assert "thread_id" not in wire
     thread["status"] = "running"
     thread["work"]["token"] = "claim"
     thread["current_attempt_id"] = "attempt"
-    assert public_thread(stored_thread(thread))["retry_at"] is None
+    assert public_thread(stored_thread(thread)).retry_at is None
 
 
 def test_conflict_current_uses_the_same_allow_list_projection():
@@ -191,3 +196,59 @@ async def test_http_detail_listing_events_and_conflict_keep_new_storage_fields_p
     assert listing.json()[0]["_id"] == "private-view"
     denied = await client.get("/api/threads/private-view", headers={"x-test-owner": "bob"})
     assert denied.status_code == 404
+
+
+@pytest.mark.parametrize("kind", ["draft", "stage_checkpoint"])
+def test_nested_provider_replay_state_is_private_and_storage_hashes_are_unchanged(kind):
+    from gta.completion import Message
+    from gta.completion.models import SessionState
+    from datamodel_workflow.content_hash import json_sha256
+    from datamodel_workflow.generation.context import ValidationReport
+    from datamodel_workflow.generation.modelling_output import DurableStage, ModellingOutput
+
+    stage = DurableStage(stage_id="plan", source_id=None, proposal_kind="plan", proposal=None,
+        report=ValidationReport(valid=False), transcript=(Message(role="assistant", content="Public result",
+            provider_state=SessionState(version=1, provider="test", model="test", connection_mode="mock",
+                data={"private_provider_resume": "PRIVATE"})),), usage_by_call=(), rounds=(), candidate=None)
+    if kind == "draft":
+        output = ModellingOutput(kind="plan", status="needs_review", input_sha256="a" * 64,
+            prompt_sha256="b" * 64, report=ValidationReport(valid=False), stages=(stage,), assistant_messages=())
+        body = {"attempt_id": "attempt", "revision": 1, "content": output.model_dump(mode="json")}
+    else:
+        checkpoint = {"schema_version": 1, "run_id": "attempt", "input_sha256": "a" * 64,
+            "prompt_sha256": "b" * 64, "prompt_source_sha256": "c" * 64, "ordinal": 0,
+            "previous_checkpoint_sha256": None, "stage": stage.model_dump(mode="json"),
+            "bound_inputs_sha256": "d" * 64, "rendered_messages_sha256": "e" * 64,
+            "calls_used": 1, "estimated_tokens_used": 5}
+        body = {**checkpoint, "checkpoint_sha256": json_sha256(checkpoint)}
+    raw = ThreadRepository.item_document("thread", "item", 2, kind, body, datetime.now(UTC))
+    before = deepcopy(raw)
+    record = stored_item(raw)
+    wire = public_item(record).model_dump(mode="json", by_alias=True)
+    assert "PRIVATE" not in str(wire) and "provider_state" not in str(wire)
+    assert "Public result" in str(wire)
+    assert raw == before
+    assert "PRIVATE" in str(record.model_dump(mode="json"))
+    if kind == "stage_checkpoint":
+        assert wire["body"]["checkpoint_sha256"] == body["checkpoint_sha256"]
+
+
+@pytest.mark.parametrize("decision", ["reviewed", "changes_requested"])
+def test_continuation_public_draft_keeps_the_recorded_review_decision(decision):
+    from datamodel_workflow.routes.thread_responses import PublicCarriedDraft
+
+    projected = PublicCarriedDraft.model_validate({"thread_id": "thread", "item_id": "draft",
+        "revision": 1, "review": decision, "private_future_field": "PRIVATE"})
+    assert projected.review == decision
+    assert "PRIVATE" not in projected.model_dump_json()
+
+
+def test_private_status_claim_token_is_not_part_of_the_public_body():
+    raw = ThreadRepository.item_document("thread", "status", 2, "status", {
+        "from": "queued", "to": "running", "attempt_token": "PRIVATE",
+    }, datetime.now(UTC))
+    record = stored_item(raw)
+    public = public_item(record).model_dump(mode="json", by_alias=True)
+    assert public["body"]["from"] == "queued"
+    assert "attempt_token" not in public["body"] and "PRIVATE" not in str(public)
+    assert record.type == "status" and record.body.attempt_token == "PRIVATE"

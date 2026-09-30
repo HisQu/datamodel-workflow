@@ -12,15 +12,15 @@ from pymongo.errors import PyMongoError
 from ..auth import get_current_user
 from ..corpus.config import CorpusPolicy
 from ..corpus.derivatives import (
-    LINES_RECIPE, DerivativeSummary, ReviewedDerivative, SegmentationRecipe,
+    LINES_RECIPE,
 )
 from ..corpus.imports.config import CorpusImportConfig
-from ..corpus.models import CorpusReadAccessDenied, SourceConflict, SourceRevision, valid_id
+from ..corpus.models import CorpusReadAccessDenied, SourceConflict, valid_id
 from ..corpus.revision_encoding import history_cursor
 from ..corpus.service import CorpusService
 from ..corpus.visibility import CorpusUnavailable
 from ..errors import ResourceNotFound
-from ..text_references import DocumentRef
+from .corpus_responses import (DerivativePage, DerivativePreview, DerivativeSummaryView, DerivativeView, SourceHistory, SourcePreview, SourceView)
 from .error_contracts import domain_errors
 from .provenance import create_source_provenance_router
 
@@ -46,13 +46,6 @@ class SourceSave(SourceEdit):
 DocumentId = Annotated[str, Query(min_length=1, max_length=200)]
 
 
-class SourceView(BaseModel):
-    revision: SourceRevision
-    current: DocumentRef
-    original: DocumentRef
-    can_edit: bool
-    activated: bool
-    derivative_recipes: tuple[SegmentationRecipe, ...] = (LINES_RECIPE,)
 
 
 class DerivativeRequest(BaseModel):
@@ -86,14 +79,8 @@ class DerivativeSave(DerivativeRequest):
         return valid_id(value, "review reason", maximum=2000)
 
 
-class DerivativeView(BaseModel):
-    derivative: ReviewedDerivative
-    current_source: bool
 
 
-class DerivativeSummaryView(BaseModel):
-    derivative: DerivativeSummary
-    current_source: bool
 
 
 @contextmanager
@@ -159,7 +146,7 @@ def create_corpus_router(
         return SourceView(revision=selected, current=current.document,
                           original=original, can_edit=editable, activated=activated)
 
-    @router.get("/source")
+    @router.get("/source", response_model=SourceView, response_model_exclude_unset=True)
     async def read_source(
         document_id: DocumentId, user: Reader,
         revision: str | None = Query(default=None, max_length=200),
@@ -170,31 +157,31 @@ def create_corpus_router(
             await service.current(document_id)
             return await view(service, document_id, revision, user)
 
-    @router.get("/history")
+    @router.get("/history", response_model=SourceHistory, response_model_exclude_unset=True)
     async def history(
         document_id: DocumentId, user: Reader,
         limit: int = Query(default=50, ge=1, le=100),
         before: str | None = Query(default=None, max_length=512),
-    ) -> dict[str, Any]:
+    ) -> SourceHistory:
         _ = user
         with source_errors():
             service = await service_factory()
             document_id = service.lookup_document_id(document_id)
             await service.current(document_id)
             items = await service.repository.history(service.scope, document_id, limit=limit, before=before)
-            return {"items": jsonable_encoder(items),
-                    "next_before": history_cursor(items[-1]) if len(items) == limit else None}
+            return SourceHistory.model_validate({"items": jsonable_encoder(items),
+                    "next_before": history_cursor(items[-1]) if len(items) == limit else None})
 
-    @router.post("/preview")
-    async def preview(body: SourceEdit, user: Editor) -> dict[str, Any]:
+    @router.post("/preview", response_model=SourcePreview, response_model_exclude_unset=True)
+    async def preview(body: SourceEdit, user: Editor) -> SourcePreview:
         _ = user
         with source_errors():
             service = await service_factory()
             document_id = service.lookup_document_id(body.document_id)
             current, diff = await service.preview(document_id, body.expected_revision, body.sections)
-            return {"diff": diff, "current": current.document.model_dump() if current else None}
+            return SourcePreview.model_validate({"diff": diff, "current": current.document.model_dump() if current else None})
 
-    @router.post("/revisions", status_code=201)
+    @router.post("/revisions", status_code=201, response_model=SourceView, response_model_exclude_unset=True)
     async def save(body: SourceSave, user: Editor) -> SourceView:
         with source_errors():
             service = await service_factory()
@@ -205,8 +192,8 @@ def create_corpus_router(
             )
             return await view(service, document_id, saved.document.revision, user)
 
-    @router.post("/derivatives/preview")
-    async def preview_derivative(body: DerivativeRequest, user: Editor) -> dict[str, Any]:
+    @router.post("/derivatives/preview", response_model=DerivativePreview, response_model_exclude_unset=True)
+    async def preview_derivative(body: DerivativeRequest, user: Editor) -> DerivativePreview:
         _ = user
         with source_errors():
             service = await service_factory()
@@ -214,10 +201,10 @@ def create_corpus_router(
             proposal, current = await service.preview_derivative(
                 document_id, body.expected_revision, body.name,
             )
-            return {"proposal": jsonable_encoder(proposal),
-                    "current": current.document.model_dump()}
+            return DerivativePreview.model_validate({"proposal": jsonable_encoder(proposal),
+                    "current": current.document.model_dump()})
 
-    @router.post("/derivatives", status_code=201)
+    @router.post("/derivatives", status_code=201, response_model=DerivativeView, response_model_exclude_unset=True)
     async def save_derivative(body: DerivativeSave, user: Editor) -> DerivativeView:
         with source_errors():
             service = await service_factory()
@@ -230,12 +217,12 @@ def create_corpus_router(
             return DerivativeView(derivative=saved,
                                   current_source=current.document == saved.source)
 
-    @router.get("/derivatives")
+    @router.get("/derivatives", response_model=DerivativePage, response_model_exclude_unset=True)
     async def list_derivatives(
         document_id: DocumentId, user: Reader,
         limit: int = Query(default=50, ge=1, le=100),
         before: str | None = Query(default=None, max_length=2048),
-    ) -> dict[str, Any]:
+    ) -> DerivativePage:
         _ = user
         with source_errors():
             service = await service_factory()
@@ -249,11 +236,11 @@ def create_corpus_router(
             )
             if current is None and not items and before is None:
                 raise ResourceNotFound("source document not found")
-            return {"items": [DerivativeSummaryView(
+            return DerivativePage.model_validate({"items": [DerivativeSummaryView(
                 derivative=item, current_source=current == item.source,
-            ).model_dump() for item in items], "next_before": next_before}
+            ).model_dump() for item in items], "next_before": next_before})
 
-    @router.get("/derivative")
+    @router.get("/derivative", response_model=DerivativeView, response_model_exclude_unset=True)
     async def read_derivative(name: Annotated[str, Query(min_length=1, max_length=200)],
                               revision: Annotated[str, Query(min_length=1, max_length=200)],
                               document_id: DocumentId,

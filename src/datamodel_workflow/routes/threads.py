@@ -24,11 +24,11 @@ from ..threads.models import (
 from ..threads.cq.catalogue import CatalogueReader
 from ..threads.modelling_drafts import reviewed_cq_output, reviewed_model_output
 from ..threads.modelling_drafts import load_saved_modelling_draft
-from ..threads.prepared import CheckFrozenSources, prepared_run
+from ..threads.prepared import CheckFrozenSources
 from ..threads.records import ThreadRecord, may_reselect_after_connection_failure
-from ..threads.repository import MongoDocument, ThreadConflict
+from ..threads.repository import ThreadConflict
 from ..threads.discovery import HISTORY_PAGE_SIZE, HISTORY_PAGE_LIMIT, HISTORY_SEARCH_LENGTH
-from ..threads.run_preview import prepared_input_sha256, prepared_preview
+from ..threads.run_preview import WorkflowPreview, prepared_input_sha256, prepared_preview
 from ..threads.service import ThreadService
 from ..export.service import ExportService
 from .thread_continuation import create_continuation_router
@@ -54,7 +54,10 @@ from .thread_extraction import (
 )
 from .extraction_releases import PublishedPrepare, create_extraction_release_router
 from .extraction_acceptance import create_extraction_acceptance_router
-from .thread_responses import PublicThreadView, PublicThreadItemView, ThreadEventsView, public_item
+from .thread_responses import (
+    AcceptanceReceipt, AnnotationPreparationView, PublicThreadView, PublicThreadItemView,
+    ShareExampleView, ThreadCapabilities, ThreadEventsView, public_items,
+)
 
 
 def _require_annotation_turn(thread: ThreadRecord, expected_revision: int) -> None:
@@ -160,18 +163,18 @@ def create_thread_router(
                             if item["kind"] == "thread")
             return await meter.resource_summary(resource)
 
-    @router.post("/preview")
+    @router.post("/preview", response_model=AnnotationPreparationView)
     async def preview(
         body: StartAnnotation, owner: ThreadScope = Depends(scope)
-    ) -> MongoDocument:
+    ) -> AnnotationPreparationView:
         with thread_errors():
             await check_branch(body.branch)
-            return (await prepare(body, owner)).model_dump(mode="json")
+            return AnnotationPreparationView.model_validate(await prepare(body, owner))
 
     @router.post("", status_code=202, response_model=PublicThreadView, response_model_exclude_unset=True)
     async def start(
         body: StartAnnotation, owner: ThreadScope = Depends(scope)
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             await check_branch(body.branch)
             prepared = await prepare(body, owner)
@@ -193,7 +196,7 @@ def create_thread_router(
     @router.post("/intents", status_code=201, response_model=PublicThreadView, response_model_exclude_unset=True)
     async def start_intent(
         body: StartIntent, owner: ThreadScope = Depends(scope)
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             await check_branch(body.branch)
             document_ids = canonical_ids(body.document_ids)
@@ -221,19 +224,19 @@ def create_thread_router(
                 model_draft=body.model_draft,
             )))
 
-    @router.get("/capabilities")
+    @router.get("/capabilities", response_model=ThreadCapabilities)
     async def get_capabilities(
         owner: ThreadScope = Depends(scope),
-    ) -> dict[str, object]:
+    ) -> ThreadCapabilities:
         _ = owner
-        return capabilities() if capabilities is not None else {
+        return ThreadCapabilities.model_validate(capabilities() if capabilities is not None else {
             "can_save_intent": load_documents is not None,
             "annotation_ready": False,
             "datamodel_generation_ready": False,
             "reasons": ["configuration_unavailable"],
             "stages": {"intent": load_documents is not None, "annotation": False,
                        "datamodel": False},
-        }
+        })
 
     @router.get("", response_model=list[PublicThreadView], response_model_exclude_unset=True)
     async def listing(
@@ -251,7 +254,7 @@ def create_thread_router(
         recipe_commit_sha: str | None = Query(default=None, pattern=r"^[0-9a-f]{40}$"),
         recipe_path: str | None = Query(default=None, min_length=1, max_length=1024),
         owner: ThreadScope = Depends(scope),
-    ) -> list[MongoDocument]:
+    ) -> list[PublicThreadView]:
         with thread_errors():
             service = await service_factory()
             rows = await service.repository.list_for(
@@ -266,7 +269,7 @@ def create_thread_router(
     @router.get("/{thread_id}", response_model=PublicThreadView, response_model_exclude_unset=True)
     async def status(
         thread_id: str, owner: ThreadScope = Depends(scope)
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service = await service_factory()
             return public_thread(await service.repository.get(thread_id, owner))
@@ -275,7 +278,7 @@ def create_thread_router(
     async def replace_documents(
         thread_id: str, body: ReplaceDocuments,
         owner: ThreadScope = Depends(scope),
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             document_ids = canonical_ids(body.document_ids)
             refresh_document_ids = canonical_ids(body.refresh_document_ids)
@@ -307,7 +310,7 @@ def create_thread_router(
     async def add_message(
         thread_id: str, body: AddMessage,
         owner: ThreadScope = Depends(scope),
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
@@ -336,7 +339,7 @@ def create_thread_router(
             thread_id, owner, after_sequence=items[-1].sequence, limit=1
         ):
             raise ThreadConflict("thread exceeds the first-run item limit", thread)
-        intent = "\n\n".join(item.body["text"] for item in items
+        intent = "\n\n".join(item.body.text for item in items
                               if item.type == "user_message")
         if len(intent) > 16000:
             raise ThreadConflict("saved intent exceeds the annotation input limit", thread)
@@ -351,11 +354,11 @@ def create_thread_router(
             raise ThreadConflict("source changed since the thread linked it", thread)
         return service, prepared
 
-    @router.post("/{thread_id}/annotation-preview")
+    @router.post("/{thread_id}/annotation-preview", response_model=WorkflowPreview, response_model_exclude_unset=True)
     async def annotation_preview(
         thread_id: str, body: RunAnnotation,
         owner: ThreadScope = Depends(scope),
-    ) -> dict[str, object]:
+    ) -> WorkflowPreview:
         with thread_errors():
             _, prepared = await prepared_annotation_turn(thread_id, body, owner)
             return prepared_preview(prepared)
@@ -364,7 +367,7 @@ def create_thread_router(
     async def run_saved(
         thread_id: str, body: RunAnnotation,
         owner: ThreadScope = Depends(scope),
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service, prepared = await prepared_annotation_turn(thread_id, body, owner)
             if (body.expected_prepared_sha256 is not None
@@ -381,14 +384,15 @@ def create_thread_router(
         limit: int = Query(default=100, ge=1, le=200),
         item_type: Literal["cq_decision"] | None = Query(default=None, alias="type"),
         owner: ThreadScope = Depends(scope),
-    ) -> list[MongoDocument]:
+    ) -> list[PublicThreadItemView]:
         with thread_errors():
             service = await service_factory()
             records = await service.repository.items_for(
                 thread_id, owner, after_sequence=after_sequence, limit=limit,
                 item_type=item_type,
             )
-            return [public_item(item) for item in records]
+            thread = await service.repository.get(thread_id, owner)
+            return await public_items(service.repository, thread, records)
 
     @router.get("/{thread_id}/events", response_model=ThreadEventsView, response_model_exclude_unset=True)
     async def events(
@@ -396,7 +400,7 @@ def create_thread_router(
         after_sequence: int = Query(default=0, ge=0),
         limit: int = Query(default=100, ge=1, le=200),
         owner: ThreadScope = Depends(scope),
-    ) -> MongoDocument:
+    ) -> ThreadEventsView:
         """Replayable cursor events and status use the same audited thread state."""
         with thread_errors():
             service = await service_factory()
@@ -404,16 +408,16 @@ def create_thread_router(
                 thread_id, owner, after_sequence=after_sequence, limit=limit
             )
             thread = await service.repository.get(thread_id, owner)
-            return {
-                "thread": public_thread(thread),
-                "items": [public_item(item) for item in records],
-                "next_sequence": records[-1].sequence if records else after_sequence,
-            }
+            return ThreadEventsView(
+                thread=public_thread(thread),
+                items=await public_items(service.repository, thread, records),
+                next_sequence=records[-1].sequence if records else after_sequence,
+            )
 
     @router.put("/{thread_id}/draft", response_model=PublicThreadView, response_model_exclude_unset=True)
     async def edit(
         thread_id: str, body: EditDraft, owner: ThreadScope = Depends(scope)
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
@@ -427,27 +431,27 @@ def create_thread_router(
                 )
             )
 
-    @router.post("/{thread_id}/accept")
+    @router.post("/{thread_id}/accept", response_model=AcceptanceReceipt)
     async def accept(
         thread_id: str, body: AcceptDraft, owner: ThreadScope = Depends(scope)
-    ) -> MongoDocument:
+    ) -> AcceptanceReceipt:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
             await check_branch(thread.branch)
             if not thread.work:
                 raise HTTPException(409, "Thread has no prepared annotation run")
-            prepared = prepared_run(thread.require_work().prepared)
+            prepared = await service.repository.prepared_for(thread)
             if not isinstance(prepared, PreparedRun):
                 raise HTTPException(409, "Only annotation drafts use this acceptance route")
-            return await service.accept(
+            return AcceptanceReceipt.from_wire(await service.accept(
                 AcceptCommand(
                     **owner.model_dump(),
                     **body.model_dump(),
                     thread_id=thread_id,
                     document=prepared.document,
                 )
-            )
+            ))
 
     async def research_example_scope(
         service: ThreadService, thread_id: str, owner: ThreadScope,
@@ -457,12 +461,12 @@ def create_thread_router(
         if thread.task != "datamodel" or thread.status != "accepted":
             return thread, None
         work = thread.work
-        prepared = prepared_run(work.prepared) if work is not None else None
+        prepared = await service.repository.prepared_for(thread) if work is not None else None
         if not isinstance(prepared, PreparedModellingRun) or len(prepared.inputs.sources) != 1:
             return thread, None
         current = thread.current_draft
         draft = await service.repository.item_for(thread, current.item_id) if current else None
-        kind = draft.body["content"].get("kind") if draft is not None and draft.type == "draft" else None
+        kind = draft.body.content.kind if draft is not None and draft.type == "draft" else None
         task = {"datamodel": "datamodel", "cqs": "cq"}.get(kind) if isinstance(kind, str) else None
         if task is None:
             return thread, None
@@ -472,15 +476,15 @@ def create_thread_router(
             document=prepared.inputs.sources[0].document,
         )
 
-    @router.get("/{thread_id}/share-example")
+    @router.get("/{thread_id}/share-example", response_model=ShareExampleView)
     async def research_example_state(
         thread_id: str, owner: ThreadScope = Depends(scope),
-    ) -> dict[str, bool | int]:
+    ) -> ShareExampleView:
         with thread_errors():
             service = await service_factory()
             thread, accepted_scope = await research_example_scope(service, thread_id, owner)
             if accepted_scope is None:
-                return {"eligible": False, "shared": False, "accepted_revision": 0}
+                return ShareExampleView(eligible=False, shared=False, accepted_revision=0)
             record = await service.acceptance.accepted_state(accepted_scope)
             producer = record.get("provenance", {}) if record else {}
             current = thread.current_draft
@@ -497,34 +501,34 @@ def create_thread_router(
                     eligible = True
                 except (ThreadConflict, CorpusReadAccessDenied):
                     pass
-            return {
-                "eligible": eligible,
-                "shared": bool(record and current is not None
+            return ShareExampleView(
+                eligible=eligible,
+                shared=bool(record and current is not None
                                and producer.get("thread_id") == thread_id
                                and producer.get("draft_item_id") == current.item_id
                                and producer.get("draft_revision") == current.revision),
-                "accepted_revision": record.get("revision", 0) if record else 0,
-            }
+                accepted_revision=record.get("revision", 0) if record else 0,
+            )
 
-    @router.post("/{thread_id}/share-example")
+    @router.post("/{thread_id}/share-example", response_model=AcceptanceReceipt)
     async def share_research_example(
         thread_id: str, body: AcceptDraft, owner: ThreadScope = Depends(scope),
-    ) -> MongoDocument:
+    ) -> AcceptanceReceipt:
         with thread_errors():
             service = await service_factory()
             _, accepted_scope = await research_example_scope(service, thread_id, owner)
             if accepted_scope is None:
                 raise ThreadConflict("research example requires one reviewed primary source")
             share = {"datamodel": service.acceptance.share_model, "cq": service.acceptance.share_cq}[accepted_scope.task]
-            return await share(AcceptCommand(
+            return AcceptanceReceipt.from_wire(await share(AcceptCommand(
                 **owner.model_dump(), **body.model_dump(), thread_id=thread_id,
                 document=accepted_scope.document,
-            ))
+            )))
 
     @router.post("/{thread_id}/retry", status_code=202, response_model=PublicThreadView, response_model_exclude_unset=True)
     async def retry(
         thread_id: str, body: RevisionRequest, owner: ThreadScope = Depends(scope)
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
@@ -535,7 +539,7 @@ def create_thread_router(
                 await service.retry(
                     thread_id,
                     owner,
-                    prepared_run(thread.require_work().prepared),
+                    await service.repository.prepared_for(thread),
                     body.expected_revision,
                 )
             )
@@ -543,7 +547,7 @@ def create_thread_router(
     @router.post("/{thread_id}/copy", response_model=PublicThreadView, response_model_exclude_unset=True)
     async def copy(
         thread_id: str, body: CopyDraft, owner: ThreadScope = Depends(scope)
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             await check_branch(body.branch)
             service = await service_factory()
@@ -562,7 +566,7 @@ def create_thread_router(
         action: Literal["cancel", "reject"],
         body: RevisionRequest,
         owner: ThreadScope = Depends(scope),
-    ) -> MongoDocument:
+    ) -> PublicThreadView:
         with thread_errors():
             service = await service_factory()
             return public_thread(

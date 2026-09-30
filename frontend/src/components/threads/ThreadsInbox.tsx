@@ -415,7 +415,7 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
                 continuationTarget.current = null;
             }}
             publicationReady={Boolean(capabilities?.publication_ready)}
-            publicationReason={capabilities?.publication_reason}
+            publicationReason={capabilities?.publication_reason ?? undefined}
             onPublicationReadiness={() => threadApi.publicationReadiness(selected._id)}
             onPreparePublication={request => threadApi.preparePublication(selected._id, request)}
             onPublishPublication={request => threadApi.publishPublication(selected._id, request)}

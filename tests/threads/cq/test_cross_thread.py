@@ -60,8 +60,8 @@ async def test_cross_thread_chain_returns_to_original_thread_without_cycle(model
     loaded = await load_cq_decision_item(
         service, "cq-a", scope, "return", branch="proposal",
     )
-    assert loaded.item.body["result"]["questions"] == [revised]
-    assert loaded.item.body["links"] == [{
+    assert [question.model_dump(mode="json") for question in loaded.item.body.result.questions] == [revised]
+    assert [link.model_dump(mode="json") for link in loaded.item.body.links] == [{
         "source_selection_index": 0, "source_question_id": "q1", "result_question_id": "q1",
     }]
     imported_item = await database.thread_items.find_one({
@@ -74,7 +74,7 @@ async def test_cross_thread_chain_returns_to_original_thread_without_cycle(model
     assert imported_item["body"]["sources"][0]["source_decision_sha256"] == (
         first_item["body"]["result_sha256"]
     )
-    assert loaded.item.body["sources"][0]["thread_id"] == "cq-b"
+    assert loaded.item.body.sources[0].thread_id == "cq-b"
 
 
 @pytest.mark.integration

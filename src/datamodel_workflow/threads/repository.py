@@ -15,18 +15,28 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from ..text_references import DocumentRef, ReferenceId
+from ..datamodel_snapshots.content_cache import AsyncSnapshotBlobs, MONGO_DOCUMENT_BUDGET
 from ..connections.receipts import SubmissionReceipt
 from ..connections.receipts import load_submission_receipts
 from .models import (
     Attempt, Draft, ModellingDraftRef, Status, ThreadCreate, ThreadScope, transition_status,
 )
 
-from .records import ThreadItemRecord, ThreadRecord, stored_item, stored_thread
+from .records import (
+    DraftItem, ExtractionReviewItem, StageCheckpointItem,
+    ThreadItemRecord, ThreadRecord, stored_item, stored_thread,
+)
+from .context_models import CarryContext
+from .preparation_storage import (
+    PreparationStorage, StoredPreparedWork,
+    StoredAnnotationPreparation, StoredModellingPreparation, StoredExtractionPreparation,
+)
+from .prepared import PreparedWork, make_attempt
+from .item_storage import ItemStorage
 from .discovery import (HISTORY_PAGE_SIZE, HISTORY_QUERY_TIMEOUT_MS, RECORDED_RECIPE_PATHS, created_at_filter,
                         history_search, older_than, recorded_recipe_stages)
 
 MongoDocument = dict[str, Any]
-MONGO_DOCUMENT_BUDGET = 15 * 1024 * 1024
 
 
 def check_document_budget(document: MongoDocument, *, label: str = "workflow") -> None:
@@ -45,9 +55,43 @@ class ThreadRevisionConflict(ThreadConflict):
 
 
 class ThreadRepository:
-    def __init__(self, database: Any) -> None:
+    def __init__(self, database: Any, *, preparation_storage: PreparationStorage | None = None) -> None:
         self.threads: Any = database["threads"]
         self.items: Any = database["thread_items"]
+        self.snapshot_blobs = AsyncSnapshotBlobs(database)
+        self.preparations = preparation_storage or PreparationStorage(self.snapshot_blobs)
+        self.storage = ItemStorage(self.preparations)
+
+    async def decode_item(self, document: MongoDocument) -> ThreadItemRecord:
+        return await self.storage.item(document)
+
+    async def decode_thread(self, document: MongoDocument) -> ThreadRecord:
+        return await self.storage.thread(document)
+
+    async def store_prepared(self, prepared: PreparedWork) -> StoredPreparedWork:
+        """Finish immutable byte writes before a thread's audit reservation is visible."""
+        return await self.preparations.store(prepared)
+
+    async def prepared_for(self, thread: ThreadRecord, attempt_id: str | None = None) -> PreparedWork:
+        """Resolve one exact attempt through its authorized thread, including reservations."""
+        selected_id = attempt_id or thread.require_attempt_id()
+        current = await self.get(thread.thread_id, thread)
+        pending = current.pending_item
+        item = (pending if pending is not None and pending.item_id == selected_id
+                else await self.item_for(current, selected_id))
+        if item is None or item.type != "attempt" or item.body.prepared is None:
+            raise IntegrityViolation("Frozen attempt preparation is missing")
+        preparation = item.body.prepared
+        if (current.task != preparation.kind or item.body.kind != preparation.kind
+                or item.body.input_sha256 != preparation.input_sha256):
+            raise IntegrityViolation("Attempt preparation metadata disagrees with its recorded identity")
+        prepared = await self.preparations.load(preparation)
+        expected = make_attempt(prepared, item.body.intent_item_ids).model_dump(
+            mode="json", exclude={"attempt_id"})
+        recorded = item.body.model_dump(mode="json", include=set(Attempt.model_fields) - {"attempt_id"})
+        if recorded != expected:
+            raise IntegrityViolation("Attempt facts disagree with its frozen preparation")
+        return prepared
 
     async def submission_receipts(
         self, thread_id: str, scope: ThreadScope, attempt_id: str,
@@ -62,6 +106,7 @@ class ThreadRepository:
         )
 
     async def ensure_indexes(self) -> None:
+        await self.snapshot_blobs.ensure_indexes()
         await self.threads.create_index(
             [("owner_id", 1), ("project_id", 1), ("status", 1), ("updated_at", -1)]
         )
@@ -137,15 +182,32 @@ class ThreadRepository:
         return thread, first
 
     @staticmethod
-    def attempt_state(attempt: Attempt, work: MongoDocument | None
+    def attempt_state(attempt: Attempt, work: MongoDocument | None,
+                      prepared: StoredPreparedWork | None = None,
                       ) -> tuple[MongoDocument, MongoDocument]:
         changes: MongoDocument = {"current_attempt_id": attempt.attempt_id,
                                   "current_draft": None,
                                   "pending_stage_review": None}
         body = attempt.model_dump(mode="json")
         if work is not None:
-            changes.update({"work": deepcopy(work), "status": "queued"})
-            body["prepared"] = deepcopy(work["prepared"])
+            if prepared is None:
+                value = work.get("prepared")
+                if isinstance(value, (StoredAnnotationPreparation, StoredModellingPreparation,
+                                        StoredExtractionPreparation)):
+                    prepared = value
+            if prepared is None:
+                raise IntegrityViolation("Attempt reservation has no stored preparation")
+            changes.update({"work": {
+                **{key: deepcopy(value) for key, value in work.items() if key != "prepared"},
+                "attempt_item_id": attempt.attempt_id,
+            }, "status": "queued"})
+            body.update(prepared=prepared.model_dump(mode="json"), kind=prepared.kind,
+                        input_sha256=prepared.input_sha256)
+            if prepared.kind == "extraction":
+                body.update(candidate_sha256=prepared.candidate.candidate_sha256,
+                            source_document=prepared.source.document.model_dump(mode="json"))
+            else:
+                body["prompt_sha256"] = prepared.prompt_sha256
         return body, changes
 
     @staticmethod
@@ -156,16 +218,16 @@ class ThreadRepository:
         thread = await self.threads.find_one(self._scope(thread_id, scope))
         if thread is None:
             raise ResourceNotFound("thread not found in owner/project scope")
-        return stored_thread(thread)
+        return await self.decode_thread(thread)
 
     async def item_for(self, thread: ThreadRecord, item_id: str) -> ThreadItemRecord | None:
         """Read one exact audit item after its thread was resolved in caller scope."""
         row = await self.items.find_one({"thread_id": thread.thread_id, "item_id": item_id})
-        return stored_item(row) if row is not None else None
+        return await self.decode_item(row) if row is not None else None
 
     async def checkpoint_items(
         self, thread: ThreadRecord, attempt_id: str, *, through_ordinal: int | None = None,
-    ) -> list[ThreadItemRecord]:
+    ) -> list[StageCheckpointItem]:
         """Read the recorded prefix of one authorized thread attempt."""
         query: MongoDocument = {
             "thread_id": thread.thread_id, "type": "stage_checkpoint",
@@ -174,28 +236,46 @@ class ThreadRepository:
         if through_ordinal is not None:
             query["body.ordinal"] = {"$lte": through_ordinal}
         rows = await self.items.find(query).sort("sequence", 1).to_list(length=None)
-        return [stored_item(row) for row in rows]
+        records: list[StageCheckpointItem] = []
+        for row in rows:
+            record = await self.decode_item(row)
+            if record.type != "stage_checkpoint":
+                raise IntegrityViolation("Checkpoint query returned another item kind")
+            records.append(record)
+        return records
 
     async def saved_artifact_items(
         self, thread: ThreadRecord, *, after_sequence: int, limit: int,
-    ) -> list[ThreadItemRecord]:
+    ) -> list[DraftItem | StageCheckpointItem]:
         """Read a saved-artifact page, including its existing lookahead row."""
         rows = await self.items.find({
             "thread_id": thread.thread_id,
             "type": {"$in": ["draft", "stage_checkpoint"]},
             "sequence": {"$gt": after_sequence},
         }).sort("sequence", 1).limit(limit + 1).to_list(length=limit + 1)
-        return [stored_item(row) for row in rows]
+        records: list[DraftItem | StageCheckpointItem] = []
+        for row in rows:
+            record = await self.decode_item(row)
+            if record.type not in {"draft", "stage_checkpoint"}:
+                raise IntegrityViolation("Artifact query returned another item kind")
+            if record.type == "draft" or record.type == "stage_checkpoint":
+                records.append(record)
+        return records
 
     async def extraction_review_item(
         self, thread: ThreadRecord, draft_item_id: str,
-    ) -> ThreadItemRecord | None:
+    ) -> ExtractionReviewItem | None:
         """Read the existing extraction decision for this authorized saved draft."""
         row = await self.items.find_one({
             "thread_id": thread.thread_id, "type": "extraction_review",
             "body.draft_item_id": draft_item_id,
         })
-        return stored_item(row) if row is not None else None
+        if row is None:
+            return None
+        record = stored_item(row)
+        if record.type != "extraction_review":
+            raise IntegrityViolation("Extraction review query returned another item kind")
+        return record
 
     async def review_decision_item(
         self, thread: ThreadRecord, draft_item_id: str,
@@ -217,7 +297,7 @@ class ThreadRepository:
         existing = await self.threads.find_one(self._scope(thread_id, scope))
         if existing is None:
             return None
-        existing = stored_thread(existing)
+        existing = await self.decode_thread(existing)
         original_ids = existing.initial_document_ids or tuple(doc.document_id for doc in existing.documents)
         if (existing.task != task or existing.branch != branch
                 or existing.lane != lane or original_ids != tuple(document_ids)
@@ -231,7 +311,7 @@ class ThreadRepository:
         }) if first is None else None
         if raw_first is not None:
             first = stored_item(raw_first)
-        if first is None or first.type != "user_message" or first.body != {"text": initial_message}:
+        if first is None or first.type != "user_message" or first.body.text != initial_message:
             raise ThreadConflict("thread ID reused with different initial message", existing)
         await self.recover_item(thread_id, scope)
         return await self.get(thread_id, scope)
@@ -240,7 +320,7 @@ class ThreadRepository:
         self,
         request: ThreadCreate,
         *,
-        continuation: tuple[str, int, MongoDocument] | None = None,
+        continuation: tuple[str, int, CarryContext] | None = None,
     ) -> ThreadRecord:
         if continuation is not None:
             source_id, source_revision, context = continuation
@@ -252,10 +332,10 @@ class ThreadRepository:
                 or source.branch != request.branch
                 or not (source.task == request.task == "datamodel"
                         or (source.task == "extraction"
-                            and context.get("extraction_exception") is not None))
-                or context.get("project_id") != request.project_id
-                or context.get("owner_id") != request.owner_id
-                or context.get("branch") != request.branch
+                            and context.extraction_exception is not None))
+                or context.project_id != request.project_id
+                or context.owner_id != request.owner_id
+                or context.branch != request.branch
             ):
                 raise ThreadConflict(
                     "continuation source changed or differs in scope", source
@@ -266,7 +346,7 @@ class ThreadRepository:
                 "thread_id": source_id,
                 "revision": source_revision,
             }
-            thread["continuation_pending"] = context
+            thread["continuation_pending"] = context.model_dump(mode="json", exclude_unset=True)
             check_document_budget(thread, label="continuation")
         try:
             await self.threads.insert_one(thread)
@@ -274,7 +354,7 @@ class ThreadRepository:
             existing = await self.get(request.thread_id, request)
             if existing.continuation_source != stored_thread(thread).continuation_source or (
                 continuation is not None
-                and existing.continuation_pending not in (None, context)
+                and existing.continuation_pending not in (None, stored_thread(thread).continuation_pending)
             ):
                 raise ThreadConflict(
                     "thread ID reused with different continuation", existing
@@ -336,7 +416,7 @@ class ThreadRepository:
                                         {"type": "user_message", "body.text": {
                                             "$regex": literal, "$options": "i",
                                         }},
-                                        {"type": "draft", "body.content.assistant_messages.text": {
+                                        {"type": "draft", "body.assistant_texts": {
                                             "$regex": literal, "$options": "i",
                                         }},
                                     ]}},
@@ -380,7 +460,7 @@ class ThreadRepository:
         records = []
         for row in rows:
             latest = row.pop("latest_message", [])
-            record = stored_thread(row)
+            record = await self.decode_thread(row)
             message = stored_item(latest[0]) if latest else None
             pending = record.pending_item
             if pending and pending.type == "user_message" and (
@@ -388,8 +468,8 @@ class ThreadRepository:
             ):
                 message = pending
             preview = (
-                message.body["text"].strip().replace("\n", " ")[:160]
-                if message else ""
+                message.body.text.strip().replace("\n", " ")[:160]
+                if message is not None and message.type == "user_message" else ""
             )
             records.append(record.model_copy(update={"message_preview": preview}))
         return records
@@ -400,7 +480,7 @@ class ThreadRepository:
         item = thread.pending_item
         if item is None:
             return
-        item_document = item.storage_document()
+        item_document = self.storage.publication(item)
         try:
             await self.items.insert_one(item_document)
         except DuplicateKeyError:
@@ -431,7 +511,10 @@ class ThreadRepository:
         if await self.items.find_one({"thread_id": thread_id, "item_id": item_id}):
             raise ThreadConflict("item ID already exists in this thread", thread)
         sequence = thread.next_sequence
-        item = self.item_document(thread_id, item_id, sequence, kind, body, datetime.now(UTC))
+        item = await self.storage.freeze(stored_item(self.item_document(
+            thread_id, item_id, sequence, kind, body, datetime.now(UTC))))
+        if kind == "draft":
+            item["body"].pop("assistant_texts", None)
         update = {"$set": {"pending_item": item, "updated_at": item["created_at"],
                            **(changes or {})},
                   "$inc": {"revision": 1, "next_sequence": 1}}
@@ -447,7 +530,7 @@ class ThreadRepository:
             target[parts[-1]] = value
         projected["revision"] += 1
         projected["next_sequence"] += 1
-        stored_thread(projected)
+        await self.decode_thread(projected)
         check_document_budget(projected)
         result = await self.threads.find_one_and_update(
             query, update, return_document=ReturnDocument.AFTER
@@ -457,7 +540,7 @@ class ThreadRepository:
                 "thread changed during item reservation", await self.get(thread_id, scope)
             )
         await self.recover_item(thread_id, scope)
-        return stored_item(item)
+        return await self.decode_item(item)
 
     async def add_message(
         self, thread_id: str, scope: ThreadScope, text: str, expected_revision: int,
@@ -552,7 +635,14 @@ class ThreadRepository:
                                               "type": "user_message"})
             if item is None:
                 raise InvalidRequest("attempt intent must reference an existing user message", code="thread.intent.message_invalid")
-        body, changes = self.attempt_state(attempt, work)
+        preparation = None
+        if work is not None:
+            value = work.get("prepared")
+            if value is not None:
+                preparation = (value if isinstance(value, (
+                    StoredAnnotationPreparation, StoredModellingPreparation, StoredExtractionPreparation))
+                               else await self.store_prepared(value))
+        body, changes = self.attempt_state(attempt, work, preparation)
         required: MongoDocument = {"accept_operation_id": None,
             "pending_stage_review": None,
             "status": {"$nin": ["accepted", "discarded", "cancelled", "running"]}}
@@ -631,7 +721,7 @@ class ThreadRepository:
         if item_type is not None:
             query["type"] = item_type
         rows = await self.items.find(query).sort("sequence", 1).limit(limit).to_list(limit)
-        return [stored_item(row) for row in rows]
+        return [await self.decode_item(row) for row in rows]
 
     async def select_legacy_draft(
         self, scope: ThreadScope, document: DocumentRef, *, task: str, branch: str,
@@ -647,4 +737,4 @@ class ThreadRepository:
             raise ThreadConflict(
                 "legacy review needs one eligible draft; use an explicit thread/draft identity",
             )
-        return stored_thread(matches[0])
+        return await self.decode_thread(matches[0])

@@ -21,12 +21,11 @@ from .prepared import (
     PreparedWork,
     make_attempt,
     prepared_documents,
-    prepared_payload,
-    prepared_run,
 )
 from .config import WorkerPolicy
 from .queue import ThreadQueue
-from .records import ThreadItemRecord, ThreadRecord, may_reselect_after_connection_failure
+from .records import AttemptItem, ThreadRecord, may_reselect_after_connection_failure
+from .item_outputs import AnnotationOutput
 from .repository import MongoDocument, ThreadConflict, ThreadRepository
 
 
@@ -52,7 +51,7 @@ class ThreadService:
             raise InvalidRequest("annotation input must match the thread's exact document", code="thread.annotation.source_mismatch")
         thread = await self.repository.create(request)
         if thread.work:
-            existing = prepared_run(thread.require_work().prepared)
+            existing = await self.repository.prepared_for(thread)
             if existing.model_dump(mode="json") != prepared.model_dump(mode="json"):
                 raise ThreadConflict(
                     "thread ID reused with different prepared input", thread
@@ -104,16 +103,16 @@ class ThreadService:
             raise ThreadConflict("decide the pending stage review before retrying", thread)
         if not thread.work:
             raise ThreadConflict("thread has no prepared attempt to retry", thread)
-        pinned = prepared_run(thread.require_work().prepared)
+        pinned = await self.repository.prepared_for(thread)
         if prepared.model_dump(mode="json") != pinned.model_dump(mode="json"):
             raise ThreadConflict("retry must use the frozen prepared run", thread)
         previous = await self._prior_attempt(thread)
         return await self._enqueue_prepared(
             thread, scope, prepared, expected_revision,
-            tuple(previous.body["intent_item_ids"]), schedule=schedule,
+            previous.body.intent_item_ids, schedule=schedule,
         )
 
-    async def _prior_attempt(self, thread: ThreadRecord) -> ThreadItemRecord:
+    async def _prior_attempt(self, thread: ThreadRecord) -> AttemptItem:
         previous = await self.repository.item_for(thread, thread.require_attempt_id())
         if previous is None or previous.type != "attempt":
             raise IntegrityViolation('frozen attempt audit is missing')
@@ -142,7 +141,7 @@ class ThreadService:
             thread_id,
             scope,
             attempt,
-            prepared_payload(prepared),
+            prepared,
             expected_revision,
             policy=self.policy,
             ready=schedule,
@@ -163,13 +162,13 @@ class ThreadService:
             or not thread.current_draft
         ):
             raise ThreadConflict("thread has no editable draft", thread)
-        prepared = prepared_run(thread.require_work().prepared)
+        prepared = await self.repository.prepared_for(thread)
         if not isinstance(prepared, PreparedRun):
             raise ThreadConflict("this draft cannot be edited as an annotation", thread)
         parent = await self.repository.item_for(thread, thread.current_draft.item_id)
         if (parent is None or parent.type != "draft"
-                or parent.body["attempt_id"] != thread.require_attempt_id()
-                or parent.body["revision"] != thread.current_draft.revision):
+                or parent.body.attempt_id != thread.require_attempt_id()
+                or parent.body.revision != thread.current_draft.revision):
             raise IntegrityViolation("annotation edit has no matching parent draft")
         checked, report = validate_annotation(
             draft,
@@ -195,7 +194,7 @@ class ThreadService:
                 human_annotation_edit=HumanAnnotationEdit(
                     parent_draft_item_id=thread.current_draft.item_id,
                     parent_draft_revision=thread.current_draft.revision,
-                    parent_output_sha256=json_sha256(parent.body["content"]),
+                    parent_output_sha256=json_sha256(parent.body.content.model_dump(mode="json", exclude_unset=True)),
                     editor_id=scope.owner_id, evidence_documents=(prepared.document,),
                 ),
             ),
@@ -248,10 +247,10 @@ class ThreadService:
         original = await self.repository.item_for(source, current.item_id)
         if original is None or original.type != "draft":
             raise ThreadConflict("draft audit is incomplete; recover it first", source)
-        if (original.body["revision"] != current.revision
-                or original.body["attempt_id"] != source.require_attempt_id()):
+        if (original.body.revision != current.revision
+                or original.body.attempt_id != source.require_attempt_id()):
             raise IntegrityViolation("annotation copy has no matching source draft")
-        prepared = prepared_run(source.require_work().prepared)
+        prepared = await self.repository.prepared_for(source)
         if not isinstance(prepared, PreparedRun):
             raise ThreadConflict("this draft cannot be copied as an annotation", source)
         copied = await self.start(
@@ -269,16 +268,17 @@ class ThreadService:
         if copied.current_draft:
             return copied
         # The attempt is never runnable, including a crash before the draft reservation.
-        copied_content = original.body["content"]
-        report = copied_content.get("report")
-        reviewable = isinstance(report, dict) and report.get("valid") is True
+        copied_content = original.body.content
+        if not isinstance(copied_content, AnnotationOutput):
+            raise IntegrityViolation("annotation copy source has another workflow output")
+        reviewable = copied_content.report.valid
         await self.repository.add_draft(
             new_thread_id,
             scope,
             Draft(
                 attempt_id=copied.require_attempt_id(),
                 revision=1,
-                content={**copied_content, "copied_from": thread_id},
+                content={**copied_content.model_dump(mode="json", exclude_unset=True), "copied_from": thread_id},
             ),
             copied.revision,
             review_status="needs_review" if reviewable else "needs_input",

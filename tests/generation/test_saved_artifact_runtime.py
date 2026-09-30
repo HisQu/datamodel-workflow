@@ -124,7 +124,7 @@ async def test_runtime_freezes_saved_selection_and_checks_grant_before_new_use(m
     inherited, = prepared.inputs.reference_materials
     assert inherited == original
     assert inherited.document in selected.evidence_documents
-    messages = str(prepared_preview(prepared)["stages"][0]["messages"])
+    messages = str(prepared_preview(prepared).stages[0].messages)
     assert original.source_id in messages and original.text in messages
     assert resolutions == [selector]
     frozen_identity = prepared.input_sha256

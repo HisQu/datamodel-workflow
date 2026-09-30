@@ -23,7 +23,7 @@ from ...corpus.models import CorpusReadAccessDenied
 from ...text_references import DocumentRef, TextSha256
 from ..models import AcceptCommand, AcceptedScope, ThreadScope
 from ..prepared import CheckFrozenSources
-from ..records import ThreadItemRecord, ThreadRecord, stored_thread
+from ..records import ThreadItemRecord, ThreadRecord
 from ..repository import MongoDocument, ThreadConflict, ThreadRepository, check_document_budget
 from .preparation import annotation_record, model_record
 from .projection import accepted_projection, slot_key, visible_record, record_difference
@@ -280,7 +280,7 @@ class AcceptanceService:
 
     async def _accepted_audit(self, thread: ThreadRecord, operation_id: str) -> ThreadItemRecord | None:
         item = await self.repository.item_for(thread, f"{operation_id}:accepted")
-        if item is not None and (item.type != "accepted" or item.body.get("operation_id") != operation_id):
+        if item is not None and (item.type != "accepted" or item.body.operation_id != operation_id):
             raise IntegrityViolation("accepted audit differs from its operation")
         return item
 
@@ -434,7 +434,7 @@ class AcceptanceService:
             if isinstance(conflict, dict) and "current_revision" in conflict:
                 raise AcceptedRevisionConflict(conflict)
             raise AcceptanceConflict("acceptance previously conflicted",
-                                     stored_thread(conflict) if isinstance(conflict, dict) else None)
+                                     await self.repository.decode_thread(conflict) if isinstance(conflict, dict) else None)
         return None
 
     async def _finish(

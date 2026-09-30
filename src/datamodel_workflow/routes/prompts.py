@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..auth import get_authorized_user
 from ..content_hash import utf8_sha256
 from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
+from .prompt_responses import (PersonalPromptPageView, PersonalPromptView, PromptPreviewResult, PromptSaveResult, PromptStarterPage, PromptView, StageTypePage)
 from .error_contracts import domain_errors, request_data_errors
 from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SourceRequest, git_blob_sha
@@ -125,10 +126,10 @@ def create_prompt_router(
         resolve_installed_pipeline(effective, task)
         return original
 
-    @router.get("/default")
+    @router.get("/default", response_model=PromptView, response_model_exclude_unset=True)
     async def default_prompt(
         task: PromptTask = "annotation", _: str = Depends(actor),
-    ) -> dict[str, Any]:
+    ) -> PromptView:
         with prompt_errors():
             request = configured(task)
             with stored_data_errors():
@@ -136,25 +137,25 @@ def create_prompt_router(
             content = await asyncio.to_thread(read_pinned_prompt, source)
             with stored_data_errors():
                 prompt_set = await checked_recipe(content, task, source)
-            return {
+            return PromptView.model_validate({
                 "source": source.model_dump(mode="json"),
                 "content": content,
                 "prompt_set": prompt_set.model_dump(mode="json"),
                 "can_write": bool(write_branch),
                 "write_reason": None if write_branch else "Configure a personal-prompt write branch.",
-            }
+            })
 
-    @router.get("/stage-types")
+    @router.get("/stage-types", response_model=StageTypePage, response_model_exclude_unset=True)
     async def stage_types(
         task: Literal["datamodel"] = "datamodel", _: str = Depends(actor),
-    ) -> dict[str, Any]:
+    ) -> StageTypePage:
         with prompt_errors():
-            return {"items": stage_type_catalogue(search_policy=corpus_search_policy)}
+            return StageTypePage.model_validate({"items": stage_type_catalogue(search_policy=corpus_search_policy)})
 
-    @router.get("/starters")
+    @router.get("/starters", response_model=PromptStarterPage, response_model_exclude_unset=True)
     async def starters(
         task: Literal["datamodel"] = "datamodel", _: str = Depends(actor),
-    ) -> dict[str, Any]:
+    ) -> PromptStarterPage:
         with prompt_errors():
             try:
                 with stored_data_errors():
@@ -201,14 +202,14 @@ def create_prompt_router(
                     "components": components,
                     "prompt_set": starter.prompt_set.model_dump(mode="json"),
                 })
-            return {"items": items, "omitted": omitted}
+            return PromptStarterPage.model_validate({"items": items, "omitted": omitted})
 
-    @router.get("/personal")
+    @router.get("/personal", response_model=PersonalPromptPageView, response_model_exclude_unset=True)
     async def personal_catalogue(
         task: PromptTask = "annotation", cursor: str | None = None,
         limit: int = Query(default=50, ge=1, le=100),
         owner_id: str = Depends(actor),
-    ) -> dict[str, Any]:
+    ) -> PersonalPromptPageView:
         with prompt_errors():
             repo, branch = writable(task)
             page = await asyncio.to_thread(lister, repo, branch, owner_id, cursor, limit)
@@ -234,14 +235,14 @@ def create_prompt_router(
                     **({"applicability": prompt_set.applicability.model_dump(mode="json")}
                        if prompt_set.applicability is not None else {}),
                 })
-            return {"items": items, "next_cursor": page.next_cursor}
+            return PersonalPromptPageView.model_validate({"items": items, "next_cursor": page.next_cursor})
 
-    @router.get("/personal/{owner_id}/{set_id}")
+    @router.get("/personal/{owner_id}/{set_id}", response_model=PersonalPromptView, response_model_exclude_unset=True)
     async def personal_prompt(
         owner_id: str, set_id: str, task: PromptTask = "annotation",
         commit_sha: str | None = Query(default=None, pattern=r"^[0-9a-f]{40}$"),
         actor_id: str = Depends(actor),
-    ) -> dict[str, Any]:
+    ) -> PersonalPromptView:
         with prompt_errors():
             repo, branch = writable(task)
             with request_data_errors("Select a valid personal prompt owner and set ID.", code="prompt.personal.path_invalid"):
@@ -274,7 +275,7 @@ def create_prompt_router(
                 prompt_set = await checked_recipe(current.content, task, source)
             if prompt_set.id != set_id:
                 raise IntegrityViolation("personal prompt path differs from its set ID")
-            return {
+            return PersonalPromptView.model_validate({
                 "source": source.model_dump(mode="json"),
                 "content": current.content,
                 "blob_sha": current.blob_sha,
@@ -283,13 +284,13 @@ def create_prompt_router(
                 "can_write": actor_id == owner_id,
                 "can_create_copy": True,
                 "write_reason": None if actor_id == owner_id else "Only the owner can edit this recipe; save a copy under your name.",
-            }
+            })
 
-    @router.put("/personal/{set_id}")
+    @router.put("/personal/{set_id}", response_model=PromptSaveResult, response_model_exclude_unset=True)
     async def put_personal_prompt(
         set_id: str, body: PersonalPromptWrite, task: PromptTask = "annotation",
         owner_id: str = Depends(actor),
-    ) -> dict[str, Any]:
+    ) -> PromptSaveResult:
         with prompt_errors():
             repo, branch = writable(task)
             with request_data_errors("Select a valid personal prompt owner and set ID.", code="prompt.personal.path_invalid"):
@@ -340,24 +341,24 @@ def create_prompt_router(
                 scope="personal",
                 owner_id=owner_id,
             )
-            return {
+            return PromptSaveResult.model_validate({
                 "set_id": set_id,
                 "path": path,
                 "saved": True,
                 "source": saved_source.model_dump(mode="json"),
                 "blob_sha": receipt.blob_sha,
-            }
+            })
 
-    @router.post("/preview")
+    @router.post("/preview", response_model=PromptPreviewResult, response_model_exclude_unset=True)
     async def preview_prompt(
         body: PromptPreview, _: str = Depends(actor),
-    ) -> dict[str, Any]:
+    ) -> PromptPreviewResult:
         with prompt_errors():
             prompt_set = await checked_recipe(body.content, body.task)
-            return {
+            return PromptPreviewResult.model_validate({
                 "task": body.task,
                 "prompt_sha256": utf8_sha256(body.content),
                 "prompt_set": prompt_set.model_dump(mode="json"),
-            }
+            })
 
     return router

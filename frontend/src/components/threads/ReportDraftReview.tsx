@@ -62,14 +62,15 @@ export function VerificationDetails({ value }: { value: VerificationArtifact }) 
 
 export function AssessmentDetails({ value }: { value: AssessedArtifact }) {
   const { t } = useTranslation();
+  const findings = value.assessment.findings ?? [];
   return <>
     <ul className="threads-evidence">
       <RefLine label={t("threads.assessmentTarget")} value={value.target} />
       <RefLine label={t("threads.assessmentVerification")} value={value.verification} />
     </ul>
     <p>{value.assessment.summary}</p>
-    {value.assessment.findings.length === 0 ? <p className="threads-hint">{t("threads.assessmentNoFindings")}</p> :
-      <ol>{value.assessment.findings.map((finding, index) => <li key={index}>
+    {findings.length === 0 ? <p className="threads-hint">{t("threads.assessmentNoFindings")}</p> :
+      <ol>{findings.map((finding, index) => <li key={index}>
         <strong>{t(`threads.assessmentSeverity.${finding.severity}`)}: {finding.observation}</strong>
         <p>{finding.rationale}</p>
         {finding.recommendation && <p>{t("threads.assessmentRecommendation")}: {finding.recommendation}</p>}
@@ -86,10 +87,11 @@ export default function ReportDraftReview({ content, revision, reviewDecision }:
   const { t } = useTranslation();
   if (content.kind !== "verification" && content.kind !== "assessment") return null;
   const stage = selectedReportStage(content);
-  const verification = content.kind === "verification" && stage?.proposal ?
-    stage.proposal as unknown as VerificationArtifact : null;
-  const assessment = content.kind === "assessment" && stage?.proposal ?
-    stage.proposal as unknown as AssessedArtifact : null;
+  const proposal = stage?.proposal;
+  const verification = content.kind === "verification" && proposal && "contract_report" in proposal ?
+    proposal : null;
+  const assessment = content.kind === "assessment" && proposal && "assessment" in proposal ?
+    proposal : null;
   return <section className="threads-review threads-model-review" aria-label={t(`threads.reportDraftReview.${content.kind}`)}>
     <div className="threads-section-heading"><h3>{t(`threads.reportDraftReview.${content.kind}`)}</h3>
       {revision !== undefined && <span>{t("threads.revision", { revision })}</span>}</div>

@@ -51,7 +51,7 @@ async def test_fresh_managed_prepare_executes_but_missing_estimate_history_is_re
     saved = PreparedRun.model_validate_json(json.dumps(historical))
     assert saved.model_dump(mode="json") == historical
     untouched = MockAdapter([response(VALID)])
-    assert prepared_preview(saved)["task"] == "annotation"
+    assert prepared_preview(saved).task == "annotation"
     with pytest.raises(InvalidRequest) as failure:
         await run_annotation(saved, service=CompletionService(untouched))
     assert failure.value.code == "generation.output_estimate_required"

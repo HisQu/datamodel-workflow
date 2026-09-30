@@ -88,9 +88,9 @@ async def test_accepted_result_retains_example_and_context_provenance(disposable
     })
     await service.accept(command("t1", first, operation_id="with-context"))
     accepted = await service.accepted_only(accepted_scope(first))
-    assert accepted["content"] == {}
     raw_slot = await service.slots.find_one({"scope.document.document_id": first.document_id})
-    assert raw_slot["current"]["content"] == {"labels": ["Person"]}
+    assert accepted["content"] == raw_slot["current"]["content"]
+    assert accepted["content"]["draft"]["header"][0]["type"] == "Person"
     assert accepted["provenance"]["context_identity_sha256"] == "d" * 64
     assert accepted["provenance"]["example_documents"] == [example.model_dump(mode="json")]
     assert accepted["provenance"]["snapshot"]["closure_sha256"] == "b" * 64
@@ -149,7 +149,8 @@ async def test_prepared_intent_cannot_accept_edited_or_cancelled_draft(disposabl
     from datamodel_workflow.threads.models import Draft
     thread = await service.repository.get("t2", scope)
     await service.repository.add_draft("t2", scope,
-        Draft(attempt_id="t2:attempt", revision=2, content={"labels": ["Place"]}),
+        Draft(attempt_id="t2:attempt", revision=2, content={"draft": {"header": [{"type": "Place", "value": "one", "start": 0, "end": 3}], "subentries": []},
+            "report": {"valid": True, "issues": []}, "section_spans": [[0, 3]]}),
         thread.revision, item_id="t2:draft:2")
     with pytest.raises(AcceptanceConflict):
         await service.recover("edit-op", scope)
@@ -191,7 +192,8 @@ async def test_replacement_keeps_old_revision_visible_until_audit(disposable_mon
     thread = await service.repository.get("t2", scope)
     from datamodel_workflow.threads.models import Draft
     await service.repository.add_draft("t2", scope,
-        Draft(attempt_id="t2:attempt", revision=2, content={"labels": ["Place"]},
+        Draft(attempt_id="t2:attempt", revision=2, content={"draft": {"header": [{"type": "Place", "value": "one", "start": 0, "end": 3}], "subentries": []},
+            "report": {"valid": True, "issues": []}, "section_spans": [[0, 3]]},
               annotation_links=("annotation-b",), ontology_links=("ontology-b",)),
         thread.revision, item_id="t2:draft:2")
     request = command("t2", document, operation_id="second", expected=1,

@@ -51,7 +51,7 @@ async def revise_terminal_model(
             draft_revision=draft_revision,
         ), thread.branch, check_frozen_sources=check_frozen_sources,
     )
-    if loaded.draft.body["attempt_id"] != thread.current_attempt_id:
+    if loaded.draft.body.attempt_id != thread.current_attempt_id:
         raise ThreadConflict("draft belongs to another modelling attempt", thread)
     prepared, output = loaded.prepared, loaded.output
     if output.kind != "datamodel":
@@ -109,12 +109,12 @@ async def revise_terminal_model(
     await repository.add_draft(
         thread_id, scope,
         Draft(
-            attempt_id=loaded.draft.body["attempt_id"],
+            attempt_id=loaded.draft.body.attempt_id,
             revision=draft_revision + 1, content=content,
             human_model_edit=HumanModelEdit(
                 parent_draft_item_id=draft_item_id,
                 parent_draft_revision=draft_revision,
-                parent_output_sha256=json_sha256(loaded.draft.body["content"]),
+                parent_output_sha256=json_sha256(loaded.draft.body.content.model_dump(mode="json", exclude_unset=True)),
                 editor_id=scope.owner_id,
                 evidence_documents=draft_evidence_documents(prepared, output),
                 changed_fields=changed,

@@ -14,7 +14,7 @@ from ..generation.pipelines import resolve_installed_pipeline
 from ..generation.prompts import PromptSet, PromptSource, ResolvedPromptSet, personal_prompt_path, prepare_prompt, parse_prompt_set, resolve_prompt_blocks
 from ..threads.models import ModellingDraftRef
 from ..validation.catalogue import pinned_cq_catalogue_issue
-from ..validation.identity import report_identity, tool_versions
+from ..validation.identity import digest, recorded_report_identity, report_identity, tool_versions
 from ..validation.models import ValidationInput
 
 
@@ -225,3 +225,67 @@ def verify_candidate(candidate: ExtractionContract) -> None:
         or candidate.candidate_sha256 != candidate_sha256
     ):
         raise IntegrityViolation("extraction candidate inputs changed after preparation")
+
+
+def verify_recorded_candidate(candidate: ExtractionContract) -> None:
+    """Verify frozen bytes and identities without resolving or checking their semantics."""
+    versions = candidate.tool_versions
+    if versions is None:
+        raise InvalidRequest("This saved extraction candidate has no recorded checker versions. Prepare a new candidate before running or approving it.", code="extraction.candidate.checker_versions_required")
+    if (candidate.authority != "draft" or set(versions) != {"checker", "rdflib", "pyshacl"}
+            or any(not isinstance(version, str) or not version.strip() for version in versions.values())):
+        raise IntegrityViolation("Recorded extraction candidate metadata is invalid")
+    if _recorded_contract_identity(candidate.contract, versions) != candidate.contract_sha256:
+        raise IntegrityViolation("Recorded extraction contract identity is invalid")
+    identity = (_recorded_mapping_identity(candidate) if isinstance(candidate, MappingCandidate)
+                else _recorded_prompt_identity(candidate))
+    if identity != candidate.candidate_sha256:
+        raise IntegrityViolation("Recorded extraction candidate identity is invalid")
+
+
+def _recorded_contract_identity(contract: ValidationInput, versions: Mapping[str, str]) -> str:
+    """Check file and manifest addresses before hashing recorded contract facts."""
+    files = (*contract.modules, contract.abox, *((contract.shapes,) if contract.shapes else ()),
+             *(fixture.abox for fixture in contract.accepted_examples),
+             *contract.cq_catalogues.values(), *contract.candidate_shape_modules)
+    hashes: dict[str, str] = {}
+    for file in files:
+        if digest(file.content) != file.sha256 or file.path in hashes:
+            raise IntegrityViolation("Recorded extraction file identity is invalid")
+        hashes[file.path] = file.sha256
+    if contract.manifest_json is None:
+        raise IntegrityViolation("Recorded extraction manifest is missing")
+    from ..datamodel_snapshots.models import SnapshotManifest
+    with stored_data_errors():
+        manifest = SnapshotManifest.model_validate_json(contract.manifest_json)
+    if manifest.closure_sha256 != contract.closure_sha256:
+        raise IntegrityViolation("Recorded extraction closure identity is invalid")
+    hashes["@manifest"] = digest(contract.manifest_json)
+    if contract.candidate_tree_sha256 is not None:
+        if json_sha256(dict(contract.candidate_source_hashes)) != contract.candidate_tree_sha256:
+            raise IntegrityViolation("Recorded extraction candidate tree identity is invalid")
+        hashes["@candidate_tree"] = contract.candidate_tree_sha256
+    elif {(file.path, file.sha256) for file in contract.modules} != set(manifest.ontology_source_hashes.items()):
+        raise IntegrityViolation("Recorded extraction modules disagree with the frozen manifest")
+    return recorded_report_identity(contract, versions, hashes)
+
+
+def _recorded_mapping_identity(candidate: MappingCandidate) -> str:
+    with stored_data_errors():
+        _verify_recipe_source(candidate.recipe_source, candidate.recipe_sha256)
+    return mapping_candidate_sha256(candidate.contract_sha256, candidate.recipe_sha256,
+        recipe_source=candidate.recipe_source.model_dump(mode="json") if candidate.recipe_source else None)
+
+
+def _recorded_prompt_identity(candidate: ExtractionCandidate) -> str:
+    if utf8_sha256(candidate.prompt_text) != candidate.prompt_sha256:
+        raise IntegrityViolation("Recorded extraction prompt bytes are invalid")
+    if (candidate.resolved_prompt_sha256 is not None
+            and json_sha256(candidate.prompt_set.model_dump(mode="json")) != candidate.resolved_prompt_sha256):
+        raise IntegrityViolation("Recorded resolved extraction prompt identity is invalid")
+    return extraction_candidate_sha256(
+        candidate.prompt_source.model_dump(mode="json"), candidate.prompt_sha256,
+        candidate.contract_sha256,
+        model_draft=candidate.model_draft.model_dump(mode="json") if candidate.model_draft else None,
+        resolved_prompt_sha256=candidate.resolved_prompt_sha256,
+    )

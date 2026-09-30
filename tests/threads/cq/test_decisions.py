@@ -366,7 +366,9 @@ async def test_multi_source_merge_is_atomic_and_explicitly_bound_to_next_attempt
         **next_attempt, "expected_prepared_sha256": preview.json()["prepared_input_sha256"],
     })
     assert queued.status_code == 202, queued.text
-    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
+    frozen = (await service.repository.prepared_for(
+        await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice")),
+    )).model_dump(mode="json")
     assert frozen["inputs"]["selected_cqs"]["result_sha256"] == item["body"]["result_sha256"]
     assert frozen["inputs"]["selected_cqs"]["proposal"] == item["body"]["result"]
     assert await database.thread_items.find_one({"_id": old_attempt["_id"]}) == old_attempt
@@ -374,7 +376,7 @@ async def test_multi_source_merge_is_atomic_and_explicitly_bound_to_next_attempt
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_legacy_decision_replay_keeps_stored_history_unchanged(model_http) -> None:
+async def test_malformed_singular_saved_decision_replay_is_rejected_without_rewrite(model_http) -> None:
     client, service, database, _state = model_http
     thread_id = "legacy-cq"
     current = await start_model_thread(client, thread_id)
@@ -393,10 +395,11 @@ async def test_legacy_decision_replay_keeps_stored_history_unchanged(model_http)
     legacy["request"].update(legacy["request"].pop("source_selections")[0])
     await database.thread_items.update_one(identity, {"$set": {"body": legacy}})
     replay = await client.post(f"/api/threads/{thread_id}/cq-decisions", json=request)
-    assert replay.status_code == 200, replay.text
+    assert replay.status_code == 500, replay.text
+    assert replay.json()["detail"]["code"] == "integrity_violation"
     assert (await database.thread_items.find_one(identity))["body"] == legacy
     assert await database.thread_items.count_documents({"thread_id": thread_id, "type": "cq_decision"}) == 1
-    loaded = await load_cq_decision_item(
-        service, thread_id, ThreadScope(project_id="rg", owner_id="alice"), "authored-cq", branch="proposal",
-    )
-    assert selected_cqs_from_item(loaded.item).proposal.questions[0].id == "q1"
+    with pytest.raises(IntegrityViolation):
+        await load_cq_decision_item(
+            service, thread_id, ThreadScope(project_id="rg", owner_id="alice"), "authored-cq", branch="proposal",
+        )

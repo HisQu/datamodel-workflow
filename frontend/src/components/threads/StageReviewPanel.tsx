@@ -4,8 +4,7 @@ import { ApiClient } from "../../api/client";
 import { briefDocumentRevision } from "../../types/documentRef";
 import { createThreadApi } from "../../threads/api";
 import { discoveredSourceDocuments } from "../../threads/search";
-import { AnnotationDraft, AssessedArtifact, CQQuestion, DatamodelDraft, StageCheckpoint, StageReviewDetail, StageReviewGate,
-  VerificationArtifact } from "../../threads/types";
+import { AnnotationDraft, isModelProposal, StageCheckpoint, StageReviewDetail, StageReviewGate } from "../../threads/types";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
 import { ArtifactProposalDetails } from "./ArtifactDraftReview";
@@ -27,31 +26,30 @@ interface Props {
   onDecision: (decision: "continue" | "changes_requested", reason?: string) => Promise<boolean>;
 }
 
-type DraftStage = NonNullable<DatamodelDraft["stages"]>[number];
+type AnnotationSource = NonNullable<StageReviewDetail["annotation_sources"]>[number];
 const readOnly = () => {};
 
 function FrozenAnnotation({ proposal, source }: { proposal: AnnotationDraft;
-  source: StageReviewDetail["annotation_sources"][number] }) {
+  source: AnnotationSource }) {
   const { t } = useTranslation();
   return <>
     <ThreadDraftEditor title={t("threads.header")} text={source.header.text}
       entities={proposal.header} labels={source.allowed_labels} editable={false} onChange={readOnly} />
     {proposal.subentries.map((entities, index) => <ThreadDraftEditor key={index}
       title={t("threads.subentry", { number: index + 1 })}
-      text={source.subentries[index]?.text ?? ""} entities={entities}
+      text={source.subentries?.[index]?.text ?? ""} entities={entities}
       labels={source.allowed_labels} editable={false} onChange={readOnly} />)}
   </>;
 }
 
 export function StageOutput({ checkpoint, annotationSource, sourceDocuments = {}, onOpenDocument }: { checkpoint: StageCheckpoint;
-  annotationSource?: StageReviewDetail["annotation_sources"][number];
+  annotationSource?: AnnotationSource;
   sourceDocuments?: Record<string, string>;
   onOpenDocument?: (documentId: string) => void }) {
   const { t } = useTranslation();
   const stage = checkpoint.stage;
   const proposal = stage.proposal;
-  const details = proposal && typeof proposal === "object" ? proposal as Record<string, unknown> : {};
-  const summary = typeof details.summary === "string" ? details.summary : "";
+  const summary = proposal && "summary" in proposal ? proposal.summary : "";
   const kind = stage.proposal_kind;
   const evidenceDocuments = { ...discoveredSourceDocuments([stage.transcript]), ...sourceDocuments };
   return <div>
@@ -60,18 +58,17 @@ export function StageOutput({ checkpoint, annotationSource, sourceDocuments = {}
     <DraftCheckStatus report={stage.report} passedText={t("threads.stageReviewChecksPassed")}
       needsWorkText={t("threads.stageReviewChecksNeedWork")} />
     {(kind === "tbox" || kind === "abox" || kind === "shacl") &&
-      <ArtifactProposalDetails kind={kind} proposal={proposal as DraftStage["proposal"]}
+      <ArtifactProposalDetails kind={kind} proposal={proposal}
         sourceDocuments={evidenceDocuments} onOpenDocument={onOpenDocument} />}
-    {kind === "verification" && <VerificationDetails value={proposal as VerificationArtifact} />}
-    {kind === "assessment" && <AssessmentDetails value={proposal as AssessedArtifact} />}
-    {(kind === "cq" || kind === "plan") && <CQProposalDetails
-      questions={details.questions as CQQuestion[] | undefined}
-      unresolved={details.unresolved as string[] | undefined} />}
-    {kind === "model" && <ModelProposalDetails model={proposal as DraftStage["proposal"]}
-      candidate={stage.candidate as DraftStage["candidate"]}
+    {kind === "verification" && proposal && "contract_report" in proposal && <VerificationDetails value={proposal} />}
+    {kind === "assessment" && proposal && "assessment" in proposal && <AssessmentDetails value={proposal} />}
+    {(kind === "cq" || kind === "plan") && proposal && "questions" in proposal && <CQProposalDetails
+      questions={proposal.questions} unresolved={proposal.unresolved} />}
+    {kind === "model" && isModelProposal(proposal) && <ModelProposalDetails model={proposal}
+      candidate={stage.candidate}
       sourceDocuments={evidenceDocuments} onOpenDocument={onOpenDocument} />}
-    {kind === "annotation" && annotationSource &&
-      <FrozenAnnotation proposal={proposal as AnnotationDraft} source={annotationSource} />}
+    {kind === "annotation" && annotationSource && proposal && "header" in proposal &&
+      <FrozenAnnotation proposal={proposal} source={annotationSource} />}
     <SearchReceiptList transcript={stage.transcript} onOpenDocument={onOpenDocument} />
     <ReportDetails title={t("threads.stageReviewExactOutput")} report={proposal} />
     <ReportDetails title={t("threads.stageReviewCheckpointDetails")} report={checkpoint} />
@@ -130,14 +127,14 @@ export default function StageReviewPanel({ api, threadId, gate, busy, onReload, 
         {t("threads.retry")}</AppButton></p>}
     {detail && <>
       <p className="threads-hint">{t("threads.stageReviewScope")}</p>
-      {detail.bound_inputs.length > 0 && <><h4>{t("threads.stageReviewInputs")}</h4>
-        <ul className="threads-evidence">{detail.bound_inputs.map(input => <li key={input.port}>
+      {Boolean(detail.bound_inputs?.length) && <><h4>{t("threads.stageReviewInputs")}</h4>
+        <ul className="threads-evidence">{detail.bound_inputs?.map(input => <li key={input.port}>
           {t(`threads.recipePort.${input.port}`, { defaultValue: input.port })}: {input.kind} <strong>{input.producer_id}</strong>
           <code title={input.sha256}>{input.sha256.slice(0, 12)}</code>
           <ReportDetails title={t("threads.stageReviewExactInput")} report={input.proposal} />
         </li>)}</ul></>}
-      {detail.source_refs.length > 0 && <><h4>{t("threads.stageReviewSources")}</h4>
-        <ul className="threads-evidence">{detail.source_refs.map(source => <li key={source.source_id}>
+      {Boolean(detail.source_refs?.length) && <><h4>{t("threads.stageReviewSources")}</h4>
+        <ul className="threads-evidence">{detail.source_refs?.map(source => <li key={source.source_id}>
           <strong>{source.document.document_id}</strong> · <span title={source.document.revision}>
             {briefDocumentRevision(source.document.revision)}</span>
         </li>)}</ul>
@@ -145,7 +142,7 @@ export default function StageReviewPanel({ api, threadId, gate, busy, onReload, 
       </>}
       <h4>{t("threads.stageReviewOutput")}</h4>
       {leaves.map(leaf => <StageOutput key={`${leaf.stage.stage_id}:${leaf.stage.source_id ?? ""}:${leaf.checkpoint_sha256}`}
-        checkpoint={leaf} annotationSource={detail.annotation_sources.find(source => source.source_id === leaf.stage.source_id)}
+        checkpoint={leaf} annotationSource={detail.annotation_sources?.find(source => source.source_id === leaf.stage.source_id)}
         sourceDocuments={evidenceDocuments}
         onOpenDocument={onOpenDocument} />)}
       <label className={FORM_LABEL_CLASS} htmlFor="stage-review-reason">{t("threads.stageReviewReason")}</label>

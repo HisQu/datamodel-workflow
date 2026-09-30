@@ -56,9 +56,9 @@ async def test_mapping_history_matches_frozen_source_and_excludes_source_less_or
             personal_prompt=None, prepare=prepare_member, task="extraction",
             candidate_sha256=candidate.candidate_sha256, check_frozen_sources=check_sources)
 
-    await repository.threads.update_one({"_id": "pinned_000"}, {"$set": {
-        "work.prepared.candidate.recipe_source.commit_sha": "f" * 40,
-    }})
+    pinned_thread = await repository.get("pinned_000", scope)
+    assert pinned_thread.work is not None
+    assert not hasattr(pinned_thread.work, "prepared")
     selectors = {"recipe_repository": pin.repository, "recipe_commit_sha": pin.commit_sha,
                  "recipe_path": pin.path}
     found = await repository.list_for(scope, corpus_id="records", **selectors)

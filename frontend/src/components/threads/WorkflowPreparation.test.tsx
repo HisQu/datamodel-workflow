@@ -1,3 +1,4 @@
+import { fixturePromptSource } from "../../threads/testFixtures";
 import React from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import WorkflowPreparation from "./WorkflowPreparation";
@@ -14,8 +15,8 @@ jest.mock("./GenerationModelPicker", () => ({ __esModule: true, default: ({ onPr
   <button disabled={disabled} onClick={() => void onGenerate(selection)}>run</button></div> }));
 
 const result: WorkflowPreview = { task: "datamodel", prepared_input_sha256: "a".repeat(64),
-  prompt: { source: { commit_sha: "b".repeat(40) }, sha256: "c".repeat(64), set_id: "installed" },
-  selection, sources: [], examples: [], example_selection_reason: "none",
+  prompt: { source: { ...fixturePromptSource, commit_sha: "b".repeat(40) }, sha256: "c".repeat(64), set_id: "installed" },
+  selection, sources: [], examples: [], example_actual_count: 0, example_sources: [], example_selection_warnings: [], example_selection_reason: "none",
   context: { identity_sha256: "d".repeat(64), knowledge_mode: "full", interpretation_allowed: false },
   stages: [{ stage_id: "plan", parser: "plan", depends_on: [], status: "ready",
     messages: [{ role: "user", content: "Rendered source" }], estimated_prompt_tokens: 5 }] };
@@ -183,7 +184,7 @@ test("preview shows pinned material and accepted-example provenance with full id
   const material = { project_id: "p", corpus_id: "c", document_id: "trial-import-b",
     revision: "a".repeat(64), text_sha256: "b".repeat(64) };
   const onPreview = jest.fn(async () => ({ ...result,
-    prompt: { ...result.prompt, source: { repository: "org/prompts", path: "prompts/personal/historian/rules.yaml",
+    prompt: { ...result.prompt, source: { scope: "personal" as const, owner_id: "historian", repository: "org/prompts", path: "prompts/personal/historian/rules.yaml",
       commit_sha: "e".repeat(40) } },
     reference_materials: [material], materials: [{ alias: "bea", document: material,
       source_id: "source-frozen", role: "reference" as const }],

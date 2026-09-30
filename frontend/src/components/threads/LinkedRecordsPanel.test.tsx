@@ -1,3 +1,4 @@
+import { artifactReviewItem, draftItem, modelReviewItem, modellingOutput } from "../../threads/testFixtures";
 import React from "react";
 import "@testing-library/jest-dom";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -38,10 +39,10 @@ test("only the exact reviewed modelling draft permits explicit refresh", async (
   const update = jest.fn().mockResolvedValue(true);
   const draft = { item_id: "d1", revision: 2 };
   const reviewed: Thread = { ...thread, current_draft: draft };
-  const receipt = (revision: number): ThreadItem => ({
+  const receipt = (revision: number): ThreadItem => (modelReviewItem({
     item_id: `review-${revision}`, sequence: 4, type: "model_review", created_at: "",
     body: { draft_item_id: draft.item_id, draft_revision: revision, decision: "changes_requested" },
-  });
+  }));
   const props = { busy: false, onOpenDocument: jest.fn(), onUpdateDocuments: update };
   const view = render(<LinkedRecordsPanel {...props} thread={reviewed} items={[receipt(1)]} />);
   fireEvent.click(screen.getByText("threads.manageRecords"));
@@ -58,12 +59,12 @@ test("only the exact reviewed modelling draft permits explicit refresh", async (
 test("a reviewed artifact draft permits source refresh only with its exact kind and stage", async () => {
   const update = jest.fn().mockResolvedValue(true);
   const reviewed: Thread = { ...thread, current_draft: { item_id: "artifact", revision: 1 } };
-  const draft: ThreadItem = { item_id: "artifact", sequence: 2, type: "draft", created_at: "",
-    body: { revision: 1, content: { kind: "tbox", schema_version: 1,
-      selected_artifact_stage_id: "tbox-final" } } };
-  const receipt: ThreadItem = { item_id: "review", sequence: 3, type: "artifact_review", created_at: "",
+  const draft: ThreadItem = draftItem({ item_id: "artifact", sequence: 2, type: "draft", created_at: "",
+    body: { revision: 1, content: modellingOutput({ kind: "tbox", schema_version: 1,
+      selected_artifact_stage_id: "tbox-final" }) } });
+  const receipt: ThreadItem = artifactReviewItem({ item_id: "review", sequence: 3, type: "artifact_review", created_at: "",
     body: { draft_item_id: "artifact", draft_revision: 1, artifact_kind: "tbox",
-      artifact_stage_id: "tbox-final", decision: "changes_requested" } };
+      artifact_stage_id: "tbox-final", decision: "changes_requested" } });
   const props = { thread: reviewed, busy: false, onOpenDocument: jest.fn(), onUpdateDocuments: update };
   const view = render(<LinkedRecordsPanel {...props} items={[draft, {
     ...receipt, body: { ...receipt.body, artifact_stage_id: "earlier" },

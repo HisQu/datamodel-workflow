@@ -8,7 +8,6 @@ from datamodel_workflow.content_hash import json_sha256
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.threads.acceptance import AcceptanceConflict
 from datamodel_workflow.threads.models import AcceptCommand, AcceptedScope, ThreadScope
-from datamodel_workflow.threads.prepared import prepared_run
 from datamodel_workflow.threads.worker import ThreadWorker
 from tests.support.modelling import model_response, plan_response
 from tests.support.modelling_actions import POLICY, completion_response, run_model_worker
@@ -73,7 +72,7 @@ async def test_review_does_not_share_until_owner_explicitly_shares(model_http):
         "thread_id": "research-example",
         "item_id": thread["current_draft"]["item_id"],
     })
-    assert review["body"]["output_sha256"] == json_sha256(draft["body"]["content"])
+    assert review["body"]["output_sha256"] == json_sha256((await service.repository.decode_item(draft)).body.content.model_dump(mode="json", exclude_unset=True))
     assert await database.accepted_results.count_documents({}) == 0
     assert (await client.get(route)).json() == {
         "eligible": True, "shared": False, "accepted_revision": 0,
@@ -161,11 +160,11 @@ async def test_share_requires_one_primary_and_matching_review_hash(model_http):
         {"thread_id": "bad-hash", "type": "model_review"},
         {"$unset": {"body.output_sha256": ""}},
     )
-    historical = await client.post("/api/threads/bad-hash/share-example",
+    missing_identity = await client.post("/api/threads/bad-hash/share-example",
                                    json=share_body(single))
-    assert historical.status_code == 200, historical.text
-    record = await database.accepted_results.find_one({"scope.task": "datamodel"})
-    assert record["current"]["provenance"]["output_sha256"] != "0" * 64
+    assert missing_identity.status_code == 500, missing_identity.text
+    assert missing_identity.json()["detail"]["code"] == "integrity_violation"
+    assert await database.accepted_results.find_one({"scope.task": "datamodel"}) is None
     wrong_draft = await client.post("/api/threads/bad-hash/share-example", json={
         **share_body(single, operation_id="wrong-draft"),
         "draft_item_id": "another-draft",
@@ -181,9 +180,8 @@ async def test_share_requires_one_primary_and_matching_review_hash(model_http):
 async def test_model_share_recovers_after_each_journal_boundary(model_http, crash_step):
     client, service, database, _state = model_http
     thread = await reviewed_model(model_http, f"crash-{crash_step}")
-    prepared = prepared_run((await database.threads.find_one({
-        "_id": f"crash-{crash_step}",
-    }))["work"]["prepared"])
+    prepared = await service.repository.prepared_for(await service.repository.get(
+        f"crash-{crash_step}", ThreadScope(project_id="rg", owner_id="alice")))
     request = AcceptCommand(
         project_id="rg", owner_id="alice", thread_id=f"crash-{crash_step}",
         document=prepared.inputs.sources[0].document,
@@ -218,9 +216,8 @@ async def test_model_share_recovers_after_each_journal_boundary(model_http, cras
 async def test_model_share_never_finalizes_an_unpublished_mismatched_slot(model_http):
     _client, service, database, _state = model_http
     thread = await reviewed_model(model_http, "lost-pending")
-    prepared = prepared_run((await database.threads.find_one({
-        "_id": "lost-pending",
-    }))["work"]["prepared"])
+    prepared = await service.repository.prepared_for(await service.repository.get(
+        "lost-pending", ThreadScope(project_id="rg", owner_id="alice")))
     request = AcceptCommand(
         project_id="rg", owner_id="alice", thread_id="lost-pending",
         document=prepared.inputs.sources[0].document,
@@ -253,8 +250,8 @@ async def test_revoked_source_keeps_pending_share_hidden_and_worker_recovery_con
 ):
     client, service, database, state = model_http
     thread = await reviewed_model(model_http, "pending-share")
-    stored = await database.threads.find_one({"_id": "pending-share"})
-    prepared = prepared_run(stored["work"]["prepared"])
+    prepared = await service.repository.prepared_for(await service.repository.get(
+        "pending-share", ThreadScope(project_id="rg", owner_id="alice")))
     document = prepared.inputs.sources[0].document
     request = AcceptCommand(
         project_id="rg", owner_id="alice", thread_id="pending-share",

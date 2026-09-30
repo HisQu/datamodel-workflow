@@ -13,8 +13,7 @@ from ..threads.acceptance.extraction import (
     ExtractionAcceptCommand, ExtractionPreviewCommand, extraction_dataset_state, prospective_extraction,
 )
 from ..threads.models import ThreadScope
-from ..threads.prepared import prepared_run
-from ..threads.repository import MongoDocument
+from .thread_responses import AcceptanceReceipt
 from ..threads.service import ThreadService
 from ..validation.models import ValidationReport, applicable_cqs
 from ..validation.review import CQReviewQuestion, ReviewedCQ, cq_review_questions, reviewed_answers
@@ -66,7 +65,7 @@ def create_extraction_acceptance_router(
         service = await service_factory()
         thread = await service.repository.get(thread_id, owner)
         await check_branch(thread.branch)
-        prepared = prepared_run(thread.require_work().prepared)
+        prepared = await service.repository.prepared_for(thread)
         if not isinstance(prepared, PreparedExtractionRun) or prepared.release is None:
             raise InvalidRequest("Select an extraction bound to its reviewed release.", code="extraction.acceptance.release_required")
         return service, prepared, thread.branch
@@ -109,8 +108,8 @@ def create_extraction_acceptance_router(
                 check_sha256=prospective.checked.check_sha256, report=prospective.checked.report,
                 blocking=prospective.checked.report.blocking)
 
-    @router.post("/{thread_id}/extraction/accept")
-    async def accept(thread_id: str, body: AcceptExtraction, owner: ThreadScope = Depends(scope)) -> MongoDocument:
+    @router.post("/{thread_id}/extraction/accept", response_model=AcceptanceReceipt)
+    async def accept(thread_id: str, body: AcceptExtraction, owner: ThreadScope = Depends(scope)) -> AcceptanceReceipt:
         with thread_errors():
             service, prepared, _branch = await context(thread_id, owner)
             assert prepared.release is not None
@@ -119,6 +118,6 @@ def create_extraction_acceptance_router(
             command = ExtractionAcceptCommand(**owner.model_dump(), **body.model_dump(exclude={"corpus_cqs"}),
                 corpus_expectations=reviewed_answers(body.corpus_cqs),
                 thread_id=thread_id, document=prepared.source.document)
-            return await service.acceptance.accept_extraction(command)
+            return AcceptanceReceipt.from_wire(await service.acceptance.accept_extraction(command))
 
     return router

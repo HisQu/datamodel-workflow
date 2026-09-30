@@ -233,17 +233,16 @@ export default function ThreadPublicationPanel({ thread, shapeReviewText, onRead
     </>}
     {exactPreparation && <div className="threads-review">
       <h4>{t("threads.publicationChecks")}</h4>
-      <ul>{["syntax", "vocabulary", "shape_syntax", "shacl", "catalogue", "robot"].map(key => {
-        const check = exactPreparation.report[key] as { status?: string; detail?: string } | undefined;
+      <ul>{(["syntax", "vocabulary", "shape_syntax", "shacl", "catalogue", "robot"] as const).map(key => {
+        const check = exactPreparation.report[key];
         return <li key={key}>{key}: {check?.status ?? "?"}{check?.detail ? ` · ${check.detail}` : ""}</li>;
       })}</ul>
       {Array.isArray(exactPreparation.report.cqs) && <details><summary>{t("threads.cqCheckResults")}</summary><ul>
-        {(exactPreparation.report.cqs as Array<{ cq_id: string; execution: { status: string };
-          comparison: { status: string } }>).map(check => <li key={check.cq_id}>
+        {exactPreparation.report.cqs.map(check => <li key={check.cq_id}>
           {check.cq_id}: {check.execution.status} · {check.comparison.status}</li>)}
       </ul></details>}
       {Array.isArray(exactPreparation.report.regressions) && <details><summary>{t("threads.regressionResults")}</summary><ul>
-        {(exactPreparation.report.regressions as Array<{ fixture_id: string; shacl: { status: string } }>).map(check =>
+        {exactPreparation.report.regressions.map(check =>
           <li key={check.fixture_id}>{check.fixture_id}: {check.shacl.status}</li>)}
       </ul></details>}
       <p>{t("threads.publicationFiles", { count: Object.keys(exactPreparation.source_and_output_hashes).length })}</p>

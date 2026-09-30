@@ -13,7 +13,7 @@ const thread: Thread = { current_attempt_id: null, lane: "interactive", owner_id
   created_at: "", updated_at: "" };
 const readiness: PublicationReadiness = { expected_head_sha: "a".repeat(40), expected_revision: 7,
   draft_item_id: "draft1", draft_revision: 1, questions: [{ question_id: "q1", question: "Is X?",
-    query: "ASK { ?s ?p ?o }", query_kind: "ASK" }], accepted_fixture_ids: [],
+    query: "ASK { ?s ?p ?o }", scope: "document", variables: [], query_kind: "ASK" }], accepted_fixture_ids: [],
   existing_questions: [],
   required_fixture_question_ids: [], shape_review_status: "requires_explicit_review", blockers: [] };
 
@@ -74,7 +74,7 @@ test("reviewer can explicitly approve zero SELECT rows, including on an accepted
     acknowledgement_sha256: "d".repeat(64), expected_head_sha: readiness.expected_head_sha,
     source_and_output_hashes: {}, owned_source_review: {}, report: {} });
   render(<ThreadPublicationPanel thread={thread} shapeReviewText="shape source" onReadiness={async () => ({ ...readiness,
-    questions: [{ ...readiness.questions[0], query_kind: "SELECT", variables: ["person"] }],
+    questions: [{ ...readiness.questions[0], scope: "document", query_kind: "SELECT", variables: ["person"] }],
     accepted_fixture_ids: ["fixture1"], required_fixture_question_ids: ["q1"] })}
     onPrepare={onPrepare} onPublish={jest.fn()} />);
   fireEvent.click(screen.getByText("threads.publicationTitle"));
@@ -101,9 +101,9 @@ test("existing catalogue questions require separate current-sample reviews", asy
     source_and_output_hashes: {}, owned_source_review: {}, report: {} });
   render(<ThreadPublicationPanel thread={thread} shapeReviewText="shape source" onReadiness={async () => ({
     ...readiness, existing_questions: [
-      { question_id: "known-ask", question: "Earlier ASK?", query: "ASK { ?s ?p ?o }", query_kind: "ASK" },
+      { question_id: "known-ask", question: "Earlier ASK?", query: "ASK { ?s ?p ?o }", scope: "document", variables: [], query_kind: "ASK" },
       { question_id: "known-select", question: "Earlier rows?", query: "SELECT ?s WHERE { ?s ?p ?o }",
-        query_kind: "SELECT", variables: ["s"] },
+        scope: "document", query_kind: "SELECT", variables: ["s"] },
     ],
   })} onPrepare={onPrepare} onPublish={jest.fn()} />);
   fireEvent.click(screen.getByText("threads.publicationTitle"));

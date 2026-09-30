@@ -7,15 +7,48 @@ from datamodel_workflow.text_references import DocumentRef, document_reference
 from datamodel_workflow.threads.models import (
     AcceptCommand,
     AcceptedScope,
-    ArtifactRevision,
-    Attempt,
     Draft,
     ThreadCreate,
     ThreadScope,
 )
 from datamodel_workflow.threads.repository import ThreadRepository
+from datamodel_workflow.threads.records import ThreadItemRecord, stored_item
 from datamodel_workflow.threads.queue import ThreadQueue
 from datamodel_workflow.threads.config import WorkerPolicy
+from datamodel_workflow.threads.prepared import PreparedWork, make_attempt, prepared_payload
+from datamodel_workflow.threads.preparation_storage import PreparationStorage, STORED_PREPARATION, StoredPreparedWork
+from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.generation.context import AnnotationInput, AnnotationDraft, AnnotationEntity, SourceSection
+from datamodel_workflow.generation.engine import prepare_annotation
+from datamodel_workflow.generation.examples import Example
+from datamodel_workflow.generation.prompts import bundled_annotation_prompt
+from tests.support.annotation import annotation_inputs, SOURCE
+
+
+async def hydrated_item_document(repository: ThreadRepository, raw: dict) -> dict:
+    """Expand one saved audit for existing JSON-style fixture assertions."""
+    return (await repository.decode_item(raw)).model_dump(
+        mode="json", by_alias=True, exclude_unset=True,
+    )
+
+
+async def decode_fixture_item(raw: dict) -> ThreadItemRecord:
+    """Validate expanded records supplied by an injected fixture repository."""
+    return stored_item(raw)
+
+
+def stored_preparation(prepared: PreparedWork) -> StoredPreparedWork:
+    """Compact metadata for injected repositories that return this exact typed run.
+
+    Real repository fixtures use store_prepared; this reference identifies the
+    supplied preparation while the injected prepared_for owns its bytes.
+    """
+    import json
+    payload = prepared_payload(prepared)
+    return STORED_PREPARATION.validate_json(json.dumps({
+        **PreparationStorage.identity(prepared, payload),
+        "payload": {"path": "@frozen/preparation.json", "sha256": json_sha256(payload)},
+    }))
 
 
 def sample_refs():
@@ -41,22 +74,35 @@ async def create_reviewable(
         initial_message="Please annotate the source",
     ))
     thread = await repository.get(thread_id, scope)
-    attempt = Attempt(
-        attempt_id=f"{thread_id}:attempt", intent_item_ids=(f"{thread_id}:initial",),
-        documents=documents, snapshot=snapshot,
-        prompt=ArtifactRevision(artifact_id="prompt", revision="v1"),
-        cqs=(ArtifactRevision(artifact_id="cq", revision="v1"),),
-        shapes=(ArtifactRevision(artifact_id="shape", revision="v1"),),
-        connection_id="mock", model_id="mock",
-        **(attempt_metadata or {}),
-    )
+    text = next(value for value in ("one", "two") if utf8_sha256(value) == documents[0].text_sha256)
+    inputs = AnnotationInput.model_validate({
+        **annotation_inputs().model_dump(),
+        "document": documents[0], "document_text": text,
+        "header": SourceSection(text=text, start=0, end=len(text)), "subentries": (),
+        "intent": "Please annotate the source", "snapshot": snapshot,
+        "examples": tuple(Example(document=ref, source_text=next(value for value in ("one", "two")
+            if utf8_sha256(value) == ref.text_sha256),
+            accepted_output={"draft": {"header": [], "subentries": []},
+                             "report": {"valid": True, "issues": []}, "section_spans": [[0, 3]]},
+            snapshot_sha256=snapshot.closure_sha256, score=1.0)
+            for ref in (attempt_metadata or {}).get("example_documents", ())),
+        **{key: value for key, value in (attempt_metadata or {}).items()
+           if key in AnnotationInput.model_fields},
+    })
+    prepared = prepare_annotation(inputs, prompt_yaml=bundled_annotation_prompt(), source=SOURCE)
+    attempt = make_attempt(prepared, (f"{thread_id}:initial",)).model_copy(update={
+        "attempt_id": f"{thread_id}:attempt", "documents": documents,
+    })
     queue = ThreadQueue(repository)
-    await queue.enqueue(thread_id, scope, attempt, {"kind": "annotation"},
+    await queue.enqueue(thread_id, scope, attempt, prepared,
                         thread.revision, policy=WorkerPolicy())
     claimed = await queue.claim()
     assert claimed is not None and claimed.thread_id == thread_id
     draft = Draft(attempt_id=attempt.attempt_id, revision=1,
-                  content={"labels": ["Person"]}, annotation_links=("annotation-a",),
+                  content={"draft": AnnotationDraft(header=(AnnotationEntity(type="Person", value=text,
+                      start=0, end=len(text)),), subentries=()).model_dump(mode="json"),
+                      "report": {"valid": True, "issues": []}, "section_spans": [[0, len(text)]]},
+                  annotation_links=("annotation-a",),
                   ontology_links=("ontology-a",))
     draft_item = await repository.add_draft(
         thread_id, scope, draft, claimed.revision, item_id=f"{thread_id}:draft:1",

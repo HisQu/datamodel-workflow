@@ -6,7 +6,7 @@ import { ReportDetails } from "./DraftReviewDetails";
 import CQCatalogueEvidence from "./CQCatalogueEvidence";
 import AppButton from "../ui/AppButton";
 
-interface Props { item: ThreadItem; onOpenThread?: (threadId: string) => void }
+interface Props { item: Extract<ThreadItem, {type: "cq_decision"}>; onOpenThread?: (threadId: string) => void }
 
 export default function CQDecisionHistory({ item, onOpenThread }: Props) {
   const { t, i18n } = useTranslation();
@@ -36,14 +36,14 @@ export default function CQDecisionHistory({ item, onOpenThread }: Props) {
           const sourceSelection = selection.source;
           const sourceThreadId = sourceSelection.kind === "thread_decision" ? sourceSelection.thread_id :
             sourceSelection.kind === "saved_artifact" ? sourceSelection.selector.thread_id : undefined;
-          const selected = frozen.collection.questions.filter(question =>
+          const selected = (frozen.collection.questions ?? []).filter(question =>
             selection.source_question_ids.includes(question.id));
           return <div key={index}>
             <p><strong>{collectionLabel(index)}</strong> · {sourceLabel(sourceSelection)}</p>
             {sourceThreadId && onOpenThread && <AppButton size="xs"
               onClick={() => onOpenThread(sourceThreadId)}>{t("threads.cqOpenSourceThread")}</AppButton>}
             {sourceSelection.kind === "intent" ?
-              <p>{String(frozen.intent_text ?? "")}</p> : <>
+              <p>{String(frozen.kind === "intent" ? frozen.intent_text : "")}</p> : <>
                 <p><strong>{t("threads.cqSelectedQuestions")}</strong></p>
                 <ul>{selected.map(question => <li key={question.id}><strong>{question.question}</strong>
                   {question.scope && <span> · {question.scope}</span>}
@@ -52,20 +52,20 @@ export default function CQDecisionHistory({ item, onOpenThread }: Props) {
           </div>;
         })}
         <p><strong>{t("threads.cqResultingCollection")}</strong> · {t("threads.cqUnassessed")}</p>
-        {body.result.questions.length ? <ul>{body.result.questions.map(question =>
+        {body.result.questions?.length ? <ul>{body.result.questions?.map(question =>
           <li key={question.id}><strong>{question.question}</strong>
             {question.scope && <span> · {question.scope}</span>}
             {question.rationale && <small className="threads-hint"> · {question.rationale}</small>}</li>)}</ul> :
           <p>{t("threads.cqNoActiveQuestions")}</p>}
-        {body.result.unresolved.length > 0 && <p className="threads-hint">
-          {t("threads.unresolved")}: {body.result.unresolved.join(" · ")}</p>}
+        {(body.result.unresolved ?? []).length > 0 && <p className="threads-hint">
+          {t("threads.unresolved")}: {body.result.unresolved?.join(" · ")}</p>}
         <details><summary>{t("threads.cqProvenance")}</summary>
           <p>{t("threads.cqActorId")}: {body.actor_id}</p>
           {sources.map((source, index) => {
             const selectedSource = selections[index].source;
             return <div key={index}>
             <p><strong>{collectionLabel(index)}</strong> · {sourceLabel(selectedSource)}</p>
-            {selectedSource.kind === "catalogue" ? <>
+            {selectedSource.kind === "catalogue" && source.kind === "catalogue" ? <>
               <p>{t("threads.cqCatalogueClosure")}: <code className="break-all">
                 {selectedSource.closure_sha256}</code></p>
               {source.catalogue_source && <p>{t("threads.cqCataloguePinnedSource")}: <code className="break-all">
@@ -76,21 +76,21 @@ export default function CQDecisionHistory({ item, onOpenThread }: Props) {
             </> : selectedSource.kind === "thread_decision" ? <>
               <p>{t("threads.cqOtherThread")}: <code className="break-all">{selectedSource.thread_id}</code></p>
               <p>{t("threads.cqSourceItem")}: <code className="break-all">{selectedSource.item_id}</code></p>
-              {source.source_decision_sha256 && <p>{t("threads.cqOtherDecisionSnapshot")}:
+              {source.kind === "thread_decision" && source.source_decision_sha256 && <p>{t("threads.cqOtherDecisionSnapshot")}:
                 <code className="break-all"> {source.source_decision_sha256}</code></p>}
             </> : selectedSource.kind === "saved_artifact" ? <>
               <p>{t("threads.cqOtherThread")}: <code className="break-all">{selectedSource.selector.thread_id}</code></p>
               <p>{t("threads.cqSourceItem")}: <code className="break-all">{selectedSource.selector.item_id}</code></p>
               <p>{t("threads.cqSourceStage")}: <code className="break-all">{selectedSource.selector.stage_id}</code></p>
               <p>{t("threads.cqSourceHash")}: <code className="break-all">{selectedSource.selector.sha256}</code></p>
-            </> : <p>{t("threads.cqSourceItem")}: {selectedSource.item_id}</p>}
+            </> : <p>{t("threads.cqSourceItem")}: {"item_id" in selectedSource ? selectedSource.item_id : ""}</p>}
             {selections[index].source_question_ids.length > 0 && <p>
               {t("threads.cqSelectedQuestionIds")}: {selections[index].source_question_ids.join(", ")}</p>}
-            {typeof source.attempt_item_id === "string" &&
+            {"attempt_item_id" in source && typeof source.attempt_item_id === "string" &&
               <p>{t("threads.cqPreparedAttempt")}: {source.attempt_item_id}</p>}
-            {typeof source.input_sha256 === "string" &&
+            {"input_sha256" in source && typeof source.input_sha256 === "string" &&
               <p>{t("threads.cqPreparedInput")}: {source.input_sha256}</p>}
-            {typeof source.prompt_sha256 === "string" &&
+            {"prompt_sha256" in source && typeof source.prompt_sha256 === "string" &&
               <p>{t("threads.cqPrompt")}: {source.prompt_sha256}</p>}
             <p>{t("threads.cqSource")}: {source.source_sha256}</p>
             <ReportDetails title={t("threads.cqSourceSnapshot")} report={source.collection} />

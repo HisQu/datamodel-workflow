@@ -29,23 +29,29 @@ from datamodel_workflow.runtime import extraction as runtime_extraction
 from datamodel_workflow.threads.config import WorkflowConfig
 from datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
 from datamodel_workflow.threads.models import Draft, ModellingDraftRef, ThreadScope
-from datamodel_workflow.threads.prepared import make_attempt
+from datamodel_workflow.threads.prepared import make_attempt, prepared_payload, prepared_run
+from datamodel_workflow.threads.preparation_storage import PreparationStorage
+from datamodel_workflow.threads.records import stored_item
 from datamodel_workflow.threads.repository import ThreadConflict, ThreadRepository
 from datamodel_workflow.validation.models import ExpectedAnswer, ValidationPolicy
 from tests.support.modelling import (
     model_response, modelling_base, modelling_inputs, plan_response,
     release_inputs, source_document,
 )
-from tests.support.threads import thread_record
+from tests.support.snapshots import cache
+from tests.support.threads import stored_preparation, thread_record
 
 
-def saved_repository(prepared, output, *, recorded=None):
+async def saved_repository(prepared, output, *, recorded=None):
     """Use the real scoped item adapter with complete existing audit DTOs."""
     at = datetime(2026, 9, 30, tzinfo=UTC)
     attempt = make_attempt(prepared, ("model-1:initial",)).model_copy(
         update={"attempt_id": "attempt-1"})
     attempt_body = attempt.model_dump(mode="json")
-    attempt_body["prepared"] = recorded if recorded is not None else prepared.model_dump(mode="json")
+    preparation = stored_preparation(prepared)
+    attempt_body.update(prepared=preparation.model_dump(mode="json"), kind=preparation.kind,
+                        input_sha256=preparation.input_sha256,
+                        prompt_sha256=preparation.prompt_sha256)
     rows = {
         "attempt-1": ThreadRepository.item_document(
             "model-1", "attempt-1", 2, "attempt", attempt_body, at),
@@ -68,7 +74,26 @@ def saved_repository(prepared, output, *, recorded=None):
         async def recover_item(self, _thread_id, _scope):
             return None
 
-    return SavedRepository({"threads": SimpleNamespace(), "thread_items": SavedItems()})
+        async def prepared_for(self, thread, attempt_id=None):
+            await self.get(thread.thread_id, thread)
+            assert attempt_id == "attempt-1"
+            return prepared_run(recorded if recorded is not None else prepared_payload(prepared))
+
+    class CachedBlobs:
+        def __init__(self):
+            self.cache = cache()
+
+        async def put_blob(self, content):
+            return self.cache.put_blob(content)
+
+        async def get_blob(self, sha256):
+            return self.cache.get_blob(sha256)
+
+    repository = SavedRepository({"threads": SimpleNamespace(), "thread_items": SavedItems()},
+                                 preparation_storage=PreparationStorage(CachedBlobs()))
+    rows["draft-1"] = await repository.storage.freeze(stored_item(rows["draft-1"]))
+    assert set(rows["draft-1"]["body"]["content"]) == {"path", "sha256"}
+    return repository
 
 
 @pytest.mark.asyncio
@@ -86,7 +111,7 @@ async def test_saved_draft_rejects_changed_prepared_identity(changed: str) -> No
     )
     stored_prepared = prepared.model_dump(mode="json")
 
-    service = SimpleNamespace(repository=saved_repository(prepared, output, recorded=stored_prepared))
+    service = SimpleNamespace(repository=await saved_repository(prepared, output, recorded=stored_prepared))
     scope = ThreadScope(project_id="rg", owner_id="owner-1")
     reference = ModellingDraftRef(model_thread_id="model-1", draft_item_id="draft-1",
                                   draft_revision=1)
@@ -120,13 +145,14 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
     output = encode_modelling_result(prepared, result)
     reference = ModellingDraftRef(model_thread_id="model-1", draft_item_id="draft-1",
                                   draft_revision=1)
-    service = SimpleNamespace(repository=saved_repository(prepared, output))
+    service = SimpleNamespace(repository=await saved_repository(prepared, output))
     loaded = await load_saved_modelling_draft(
         service.repository, ThreadScope(project_id="rg", owner_id="owner-1"),
         reference, "proposal",
     )
     assert loaded.prepared.input_sha256 == prepared.input_sha256
     assert loaded.output.input_sha256 == output.input_sha256
+    assert loaded.output.model_dump_json() == output.model_dump_json()
     with pytest.raises(ResourceNotFound):
         await load_saved_modelling_draft(
             service.repository, ThreadScope(project_id="rg", owner_id="another"),
@@ -203,7 +229,8 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
         assert reviewed.validation.current_sample_expectations["known"] == ExpectedAnswer(
             "current:1", ask=True,
         )
-    assert proposed_id in {item["cq_id"] for item in checked_model.candidate.contract_report["cqs"]}
+    assert checked_model.candidate.contract_report is not None
+    assert proposed_id in {item.cq_id for item in checked_model.candidate.contract_report.cqs}
     if empty_core:
         assert set(candidate.contract.cq_catalogues) == {"own"}
         assert candidate.contract.cq_catalogues["own"].path == "own-cqs.json"

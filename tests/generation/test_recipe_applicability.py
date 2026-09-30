@@ -5,7 +5,6 @@ import yaml
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 
-from datamodel_workflow.content_hash import json_sha256
 from datamodel_workflow.errors import InvalidRequest
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction
@@ -15,6 +14,7 @@ from datamodel_workflow.generation.engine import prepare_annotation
 from datamodel_workflow.generation.modelling import prepare_modelling
 from datamodel_workflow.generation.prompt_repository import BranchPrompt, PersonalPromptPage, PromptWriteReceipt
 from datamodel_workflow.generation.prompts import bundled_annotation_prompt, bundled_modelling_prompt, parse_prompt_set
+from datamodel_workflow.threads.models import ThreadScope
 from datamodel_workflow.threads.run_preview import prepared_input_sha256, prepared_preview
 from tests.support.annotation import SOURCE as ANNOTATION_SOURCE, annotation_inputs
 from tests.support.extraction import PROMPT, SOURCE as EXTRACTION_SOURCE, extraction_contract, extraction_source
@@ -73,7 +73,7 @@ def test_annotation_and_modelling_freeze_applicability_and_omit_absent_metadata(
         prompt_yaml=scoped_prompt(bundled_annotation_prompt(), ("rg", "rg")), source=ANNOTATION_SOURCE)
     assert scoped.messages == original.messages
     assert prepared_input_sha256(scoped) != prepared_input_sha256(original)
-    assert prepared_preview(scoped)["applicability"] == scoped.applicability.model_dump(mode="json")
+    assert prepared_preview(scoped).applicability == scoped.applicability
     with pytest.raises(InvalidRequest) as failure:
         prepare_annotation(annotation,
             prompt_yaml=scoped_prompt(bundled_annotation_prompt(), ("rg", "other")), source=ANNOTATION_SOURCE)
@@ -81,7 +81,9 @@ def test_annotation_and_modelling_freeze_applicability_and_omit_absent_metadata(
     model_inputs = modelling_inputs()
     model = prepare_modelling(model_inputs,
         prompt_yaml=scoped_prompt(bundled_modelling_prompt(), ("rg", "corpus")), source=MODEL_SOURCE)
-    assert prepared_preview(model)["applicability"] == {"corpora": [{"project_id": "rg", "corpus_id": "corpus"}]}
+    assert prepared_preview(model).applicability == RecipeApplicability.model_validate({
+        "corpora": [{"project_id": "rg", "corpus_id": "corpus"}],
+    })
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(model_inputs,
             prompt_yaml=scoped_prompt(bundled_modelling_prompt(), ("rg", "other")), source=MODEL_SOURCE)
@@ -144,7 +146,7 @@ async def test_personal_catalogue_save_and_exact_revision_retain_condition(monke
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_manual_preview_drift_and_batch_rejection_share_preparation(model_http):
-    client, _service, database, state = model_http
+    client, service, database, state = model_http
     original_yaml = scoped_prompt(bundled_modelling_prompt(), ("rg", "corpus"))
     state["prompt_yaml"] = original_yaml
     created = (await client.post("/api/threads/intents", json={
@@ -166,8 +168,8 @@ async def test_manual_preview_drift_and_batch_rejection_share_preparation(model_
     state["prompt_yaml"] = original_yaml
     queued = await client.post("/api/threads/applicable/model", json={**body, "expected_prepared_sha256": original_hash})
     assert queued.status_code == 202, queued.text
-    before = await database.threads.find_one({"_id": "applicable"})
-    frozen = json_sha256(before["work"]["prepared"])
+    before = await service.repository.get("applicable", ThreadScope(project_id="rg", owner_id="alice"))
+    frozen = prepared_input_sha256(await service.repository.prepared_for(before))
     state["prompt_yaml"] = scoped_prompt(bundled_modelling_prompt(), ("rg", "wrong"))
     batch = await client.post("/api/thread-batches", json={
         "batch_id": "inapplicable", "branch": "proposal", "task": "datamodel",
@@ -176,5 +178,6 @@ async def test_manual_preview_drift_and_batch_rejection_share_preparation(model_
     assert batch.status_code == 422, batch.text
     assert await database.threads.count_documents({"batch_id": "inapplicable"}) == 0
     assert await database.thread_batches.find_one({"_id": "inapplicable"}) is None
-    assert json_sha256((await database.threads.find_one({"_id": "applicable"}))["work"]["prepared"]) == frozen
+    after = await service.repository.get("applicable", before)
+    assert prepared_input_sha256(await service.repository.prepared_for(after)) == frozen
     assert state["calls"] == []

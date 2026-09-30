@@ -9,6 +9,7 @@ from typing import Annotated, Any
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pymongo.errors import PyMongoError
+from pydantic import TypeAdapter
 
 from ..application_settings import ApplicationSettings
 from ..auth import get_current_user
@@ -17,6 +18,7 @@ from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
 from ..datamodel_snapshots.resolver import SnapshotResolver
 from ..datamodel_snapshots.source import SnapshotSource, SnapshotSourceError
 from ..errors import IntegrityViolation
+from .snapshot_responses import CorePreviewResponse
 from .error_contracts import domain_errors, server_failure
 from ..services.core_preview import (
     CorePreviewError, CorePreviewNotFound, read_core_preview,
@@ -28,27 +30,27 @@ def create_core_preview_router(
 ) -> APIRouter:
     router = APIRouter()
 
-    @router.get("/api/datamodel/core-preview")
+    @router.get("/api/datamodel/core-preview", response_model=CorePreviewResponse, response_model_exclude_unset=True)
     async def get_core_preview(
         project_id: str | None = None,
         module_id: str = Query(default="combined", min_length=1),
         closure_sha256: Annotated[str | None, Query(pattern=r"^[0-9a-f]{64}$")] = None,
         current_user: dict[str, Any] = Depends(get_current_user),
-    ) -> dict[str, Any]:
+    ) -> CorePreviewResponse:
         if not current_user.get("_id"):
             raise HTTPException(status_code=401, detail="Authentication required.")
         if project_id is not None and project_id != settings.project.project_id:
             raise HTTPException(status_code=403, detail="Project access denied.")
         catalog = settings.snapshot_catalog
         if catalog is None:
-            return {"success": True, "enabled": False}
+            return TypeAdapter(CorePreviewResponse).validate_python({"success": True, "enabled": False})
         try:
-            return await asyncio.to_thread(
+            return TypeAdapter(CorePreviewResponse).validate_python(await asyncio.to_thread(
                 read_core_preview, catalog=catalog,
                 knowledge=settings.workflow.knowledge,
                 resolver=SnapshotResolver(source_factory()),
                 module_id=module_id, closure_sha256=closure_sha256,
-            )
+            ))
         except CorePreviewNotFound as error:
             raise HTTPException(status_code=404, detail="Requested ontology view was not found.") from error
         except (CorePreviewError, SnapshotBuildError) as error:

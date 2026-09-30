@@ -21,7 +21,9 @@ from datamodel_workflow.generation.modelling_output import (
 from datamodel_workflow.generation.stages.modelling import PlanProposal
 from datamodel_workflow.publishing.preparation import build_publication_candidate
 from datamodel_workflow.threads.carry_forward import carry_forward
+from datamodel_workflow.generation.pipelines import terminal_model_stage_ids
 from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.validation.models import ExpectedAnswer, ValidationPolicy
 from tests.support.extraction import PROMPT as EXTRACTION_PROMPT
 from tests.support.extraction import SOURCE as EXTRACTION_SOURCE
@@ -142,25 +144,37 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
     assert proposed[0].question == "Who petitioned?"
     assert proposed[0].query == terminal_model["queries"][0]["query"]
 
-    documents = [source.document.model_dump(mode="json") for source in prepared.inputs.sources]
     thread = thread_record(
         thread_id="selected-plan", project_id="rg", owner_id="alice", branch="proposal",
         documents=tuple(source.document for source in prepared.inputs.sources),
         current_attempt_id="attempt-1", current_draft={"item_id": "draft-1", "revision": 1},
     )
+    assert prepared.resolved_workflow is not None
+    frozen_attempt = make_attempt(prepared, ("selected-plan:initial",)).model_copy(
+        update={"attempt_id": "attempt-1"},
+    )
     items = [
         {"item_id": "selected-plan:initial", "type": "user_message", "sequence": 1,
          "body": {"text": "Model petitions."}},
         {"item_id": "attempt-1", "type": "attempt", "sequence": 2,
-         "body": {"intent_item_ids": ["selected-plan:initial"],
-                  "documents": documents, "prepared": prepared.model_dump(mode="json")}},
+         "body": {"intent_item_ids": ["selected-plan:initial"]},
+         "frozen_attempt": frozen_attempt.model_dump(mode="json"),
+         "preparation": {
+             "model_stages": terminal_model_stage_ids(prepared.resolved_workflow),
+             "prior_proposal": prepared.inputs.prior_proposal.model_dump(mode="json"),
+         }},
         {"item_id": "draft-1", "type": "draft", "sequence": 3,
-         "body": {"attempt_id": "attempt-1", "content": output.model_dump(mode="json")}},
+         "body": {"attempt_id": "attempt-1", "revision": 1,
+                  "content": output.model_dump(mode="json")}},
     ]
     context = carry_forward(thread, [context_audit_item(item) for item in items])
-    assert context["current_draft"]["plan"]["questions"][0]["id"] == "q1"
-    assert context["current_draft"]["model"]["summary"] == terminal_model["summary"]
-    assert [entry["question"]["id"] for entry in context["questions"]] == ["q1"]
+    assert context.current_draft is not None
+    assert context.current_draft.plan is not None
+    assert context.current_draft.model is not None
+    assert context.current_draft.plan.questions[0].id == "q1"
+    assert context.current_draft.model.summary == terminal_model["summary"]
+    assert [entry.question.id for entry in context.questions] == ["q1"]
+    assert context.frozen_attempt == frozen_attempt
 
     without_selected = output.model_copy(update={
         "stages": tuple(stage for stage in output.stages if stage.stage_id != "plan"),

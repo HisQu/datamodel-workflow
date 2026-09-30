@@ -19,8 +19,9 @@ from ..text_references import DocumentRef, TextSha256
 from .batches import BatchService, batch_thread_id
 from .extraction_releases import ExtractionReleases
 from .models import AcceptedScope, ThreadScope
-from .prepared import CheckFrozenSources, prepared_run
+from .prepared import CheckFrozenSources
 from .records import ThreadRecord
+from .repository import ThreadRepository
 
 ReprocessingReason = Literal[
     "release_changed", "configuration_changed", "source_changed", "source_unavailable",
@@ -72,10 +73,10 @@ class ReprocessingPreview(BaseModel):
     batch_request: ReprocessingBatchFields | None
 
 
-def _extraction(thread: ThreadRecord) -> PreparedExtractionRun | None:
+async def _extraction(repository: ThreadRepository, thread: ThreadRecord) -> PreparedExtractionRun | None:
     if thread.work is None:
         return None
-    prepared = prepared_run(thread.work.prepared)
+    prepared = await repository.prepared_for(thread)
     if not isinstance(prepared, PreparedExtractionRun) or prepared.release is None:
         return None
     if isinstance(prepared.candidate, ExtractionCandidate) and prepared.messages is None:
@@ -147,7 +148,7 @@ async def preview_reprocessing(
     baseline = await batch.summary(batch_id, owner)
     await check_branch(baseline["branch"])
     target_thread = await batch.service.repository.get(target_thread_id, owner)
-    target = _extraction(target_thread)
+    target = await _extraction(batch.service.repository, target_thread)
     if baseline["task"] != "extraction" or target is None or target_thread.task != "extraction":
         raise InvalidRequest("Select an extraction batch and a frozen released extraction preparation.", code="extraction.reprocessing.release_required")
     if (baseline["branch"] != target_thread.branch or target.release is None
@@ -200,7 +201,7 @@ async def _prior(batch: BatchService, owner: ThreadScope, baseline: dict[str, ob
     if (thread.batch_id != baseline["_id"] or thread.branch != baseline["branch"]
             or thread.task != "extraction" or thread.lane != "batch"):
         raise IntegrityViolation("Prior producer differs from its selected batch.")
-    prepared = _extraction(thread)
+    prepared = await _extraction(batch.service.repository, thread)
     if prepared is None:
         return None, "unknown_prior"
     if prepared.source.document.corpus_id != corpus_id:

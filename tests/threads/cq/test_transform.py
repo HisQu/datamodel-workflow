@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 
+import json
+
 import pytest
 from pydantic import ValidationError
 
@@ -12,6 +14,7 @@ from datamodel_workflow.threads.cq.contracts import (
     decision_sources,
 )
 from datamodel_workflow.threads.cq.transform import transform_questions
+from datamodel_workflow.threads.context_models import CQQuestionCollection
 from tests.support.modelling import cq_question
 
 
@@ -38,11 +41,11 @@ def request(
     )
 
 
-def collection(*ids: str, unresolved: list[str] | None = None) -> dict[str, object]:
-    return {
+def collection(*ids: str, unresolved: list[str] | None = None) -> CQQuestionCollection:
+    return CQQuestionCollection.model_validate_json(json.dumps({
         "questions": [cq_question(identifier, f"{identifier}?") for identifier in ids],
         "unresolved": unresolved or [],
-    }
+    }))
 
 
 def test_single_source_transform_preserves_untouched_order_and_qualified_links() -> (
@@ -57,9 +60,9 @@ def test_single_source_transform_preserves_untouched_order_and_qualified_links()
             [cq_question("bc", "B and C?")],
         ),
     )
-    assert [item["id"] for item in result["questions"]] == ["a", "bc", "d"]
-    assert result["unresolved"] == ["An open question"]
-    assert links == [
+    assert [item.id for item in result.questions] == ["a", "bc", "d"]
+    assert list(result.unresolved) == ["An open question"]
+    assert [link.model_dump(mode="json") for link in links] == [
         {
             "source_selection_index": 0,
             "source_question_id": "b",
@@ -79,8 +82,8 @@ def test_single_source_transform_preserves_untouched_order_and_qualified_links()
             [cq_question("b1", "B1?"), cq_question("b2", "B2?")],
         ),
     )
-    assert [item["id"] for item in split["questions"]] == ["a", "b1", "b2", "c", "d"]
-    assert [link["source_selection_index"] for link in links] == [0, 0]
+    assert [item.id for item in split.questions] == ["a", "b1", "b2", "c", "d"]
+    assert [link.source_selection_index for link in links] == [0, 0]
     deferred, links = transform_questions(
         [source],
         request(
@@ -89,8 +92,9 @@ def test_single_source_transform_preserves_untouched_order_and_qualified_links()
             [],
         ),
     )
-    assert deferred == {"questions": [], "unresolved": ["An open question"]}
-    assert links == []
+    assert deferred.questions == ()
+    assert deferred.unresolved == ("An open question",)
+    assert [link.model_dump(mode="json") for link in links] == []
 
 
 def test_multi_source_merge_uses_base_order_and_distinguishes_equal_question_ids() -> (
@@ -106,9 +110,9 @@ def test_multi_source_merge_uses_base_order_and_distinguishes_equal_question_ids
             [cq_question("joined", "Joint question?")],
         ),
     )
-    assert [item["id"] for item in result["questions"]] == ["a", "joined", "c"]
-    assert result["unresolved"] == ["Base concern"]
-    assert links == [
+    assert [item.id for item in result.questions] == ["a", "joined", "c"]
+    assert list(result.unresolved) == ["Base concern"]
+    assert [link.model_dump(mode="json") for link in links] == [
         {
             "source_selection_index": 0,
             "source_question_id": "b",
@@ -185,8 +189,8 @@ def test_author_requires_single_intent_with_no_selected_question() -> None:
     }
     authored = CQDecisionRequest.model_validate(body)
     result, links = transform_questions([collection()], authored)
-    assert [item["id"] for item in result["questions"]] == ["first"]
-    assert links == []
+    assert [item.id for item in result.questions] == ["first"]
+    assert [link.model_dump(mode="json") for link in links] == []
     with pytest.raises(ValidationError) as failure:
         CQDecisionRequest.model_validate(
             {
@@ -257,9 +261,9 @@ def test_request_bounds_aggregate_selections_ids_and_results() -> None:
 
 
 def test_saved_source_snapshots_accept_exactly_one_shape() -> None:
-    old = {"source": {"collection": collection("a")}}
+    old = {"source": {"collection": collection("a").model_dump(mode="json")}}
     new = {
-        "sources": [{"collection": collection("a")}, {"collection": collection("b")}]
+        "sources": [{"collection": collection("a").model_dump(mode="json")}, {"collection": collection("b").model_dump(mode="json")}]
     }
     assert len(decision_sources(old)) == 1
     assert len(decision_sources(new)) == 2

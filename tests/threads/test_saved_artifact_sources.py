@@ -10,7 +10,6 @@ import yaml
 from datamodel_workflow.content_hash import json_sha256
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.threads.models import ThreadScope
-from datamodel_workflow.threads.prepared import prepared_run
 import datamodel_workflow.threads.saved_artifacts as saved_sources
 from datamodel_workflow.threads.saved_artifacts import (
     SavedArtifactSelector, resolve_saved_artifact,
@@ -22,6 +21,8 @@ from tests.support.modelling_actions import (
 from tests.support.modelling import (
     artifact_response, artifact_stage, cq_only_recipe, cq_response, model_response, plan_response,
 )
+
+from tests.support.threads import decode_fixture_item, hydrated_item_document
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -64,7 +65,7 @@ async def test_saved_stage_menu_and_exact_private_resolution(model_http) -> None
     draft = await database.thread_items.find_one({
         "thread_id": "saved-source", "item_id": source["item_id"],
     })
-    stage = next(stage for stage in draft["body"]["content"]["stages"]
+    stage = next(stage for stage in (await hydrated_item_document(service.repository, draft))["body"]["content"]["stages"]
                  if stage["proposal_kind"] == "plan")
     selector = _selector("saved-source", draft, stage)
     menu = await client.get("/api/threads/saved-source/saved-artifacts", params={
@@ -82,17 +83,17 @@ async def test_saved_stage_menu_and_exact_private_resolution(model_http) -> None
     attempt = await database.thread_items.find_one({
         "thread_id": "saved-source", "item_id": current["current_attempt_id"],
     })
-    prepared = attempt["body"]["prepared"]
-    sources = tuple(item["document"] for item in prepared["inputs"]["sources"])
-    from datamodel_workflow.text_references import DocumentRef
-    primary = tuple(DocumentRef.model_validate(source) for source in sources)
+    prepared = await service.repository.prepared_for(
+        await service.repository.get("saved-source", scope), attempt["item_id"],
+    )
+    primary = tuple(source.document for source in prepared.inputs.sources)
 
     async def check_sources(_repository, _scope, references):
         if any(reference in state.get("excluded_sources", set()) for reference in references):
             raise CorpusReadAccessDenied("source excluded")
 
     async def resolve(chosen=selector, *, owner=scope, branch="proposal",
-                      snapshot=prepared["inputs"]["snapshot"]["closure_sha256"],
+                      snapshot=prepared.inputs.snapshot.closure_sha256,
                       documents=primary):
         resolved = await resolve_saved_artifact(
             service.repository, owner, branch=branch, snapshot_sha256=snapshot,
@@ -152,7 +153,7 @@ async def test_valid_plan_in_failed_terminal_draft_remains_an_exact_candidate(mo
     draft = await database.thread_items.find_one({
         "thread_id": "partial-source", "type": "draft",
     })
-    assert draft["body"]["content"]["report"]["valid"] is False
+    assert (await hydrated_item_document(service.repository, draft))["body"]["content"]["report"]["valid"] is False
     menu = await client.get("/api/threads/partial-source/saved-artifacts", params={
         "kind": "plan",
     })
@@ -203,7 +204,9 @@ async def test_cq_parser_maps_to_typed_saved_cqs_without_fabricated_time(model_h
     attempt = await database.thread_items.find_one({
         "thread_id": "cq-source", "item_id": draft["body"]["attempt_id"],
     })
-    prepared = prepared_run(attempt["body"]["prepared"])
+    prepared = await service.repository.prepared_for(
+        await service.repository.get(attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), attempt["item_id"],
+    )
     checked = []
 
     async def check(_repository, _scope, references):
@@ -285,7 +288,9 @@ async def test_checkpoint_history_pages_verify_one_prefix_and_reject_broken_chai
     attempt = await database.thread_items.find_one({
         "thread_id": "checkpoint-source", "item_id": checkpoint["body"]["run_id"],
     })
-    prepared = prepared_run(attempt["body"]["prepared"])
+    prepared = await service.repository.prepared_for(
+        await service.repository.get(attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), attempt["item_id"],
+    )
 
     async def check(_repository, _scope, _references):
         pass
@@ -294,13 +299,15 @@ async def test_checkpoint_history_pages_verify_one_prefix_and_reject_broken_chai
     assert selected.origin.attempt_id == checkpoint["body"]["run_id"]
     assert selected.origin.created_at == candidate["created_at"]
     assert selected.origin.draft_revision is None
-    broken = checkpoint["body"]
+    broken = (await hydrated_item_document(service.repository, checkpoint))["body"]
     broken["previous_checkpoint_sha256"] = "0" * 64
     broken["checkpoint_sha256"] = json_sha256({
         key: value for key, value in broken.items() if key != "checkpoint_sha256"
     })
     await database.thread_items.update_one(
-        {"_id": checkpoint["_id"]}, {"$set": {"body": broken}},
+        {"_id": checkpoint["_id"]}, {"$set": {"body": (await service.repository.storage.freeze(
+            await decode_fixture_item({**checkpoint, "body": broken}),
+        ))["body"]}},
     )
     with pytest.raises(IntegrityViolation):
         await _resolve(service, prepared, selector, "shacl", check)
@@ -314,13 +321,15 @@ async def test_search_backed_history_stays_readable_but_new_use_rechecks_all_evi
     draft = await database.thread_items.find_one({
         "thread_id": "search-source", "item_id": source["item_id"],
     })
-    stage = next(stage for stage in draft["body"]["content"]["stages"]
+    stage = next(stage for stage in (await hydrated_item_document(service.repository, draft))["body"]["content"]["stages"]
                  if stage["proposal_kind"] == "plan")
     selector = _selector("search-source", draft, stage)
     attempt = await database.thread_items.find_one({
         "thread_id": "search-source", "item_id": current["current_attempt_id"],
     })
-    prepared = prepared_run(attempt["body"]["prepared"])
+    prepared = await service.repository.prepared_for(
+        await service.repository.get(attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), attempt["item_id"],
+    )
     state["excluded_sources"] = {discovered.document}
     menu = await client.get("/api/threads/search-source/saved-artifacts", params={"kind": "plan"})
     assert menu.status_code == 200, menu.text

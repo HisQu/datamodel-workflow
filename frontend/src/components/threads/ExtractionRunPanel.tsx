@@ -56,7 +56,7 @@ export default function ExtractionRunPanel({ api, ownerId = null, thread, items,
   const correctionAnchor = [...ordered].reverse().find(item =>
     item.type === "attempt" || item.type === "draft" || item.type === "extraction_review");
   const needsCorrection = Boolean(correctionAnchor && (!latestMessage || latestMessage.sequence <= correctionAnchor.sequence));
-  const unavailable = !candidateAvailable || candidateError || candidate?.reason || candidate?.ready === false;
+  const unavailable = !candidateAvailable || candidateError || candidate?.ready === false;
 
   return <section className="threads-generation" aria-label={t("threads.extractionRun")}>
     <h3>{t("threads.extractionRun")}</h3>
@@ -74,7 +74,6 @@ export default function ExtractionRunPanel({ api, ownerId = null, thread, items,
     {loading && <p role="status">{t("threads.extractionLoadingCandidate")}</p>}
     {unavailable && <div role="alert" className="threads-notice"><p>{t("threads.extractionUnavailable")}</p>
       {candidateError && <p>{candidateError}</p>}
-      {candidate?.reason && <p>{t(`threads.extractionReason.${candidate.reason}`, { defaultValue: candidate.reason })}</p>}
       {availabilityReasons.length > 0 && <ul>{availabilityReasons.map(reason => <li key={reason}>
         {t(`threads.extractionReason.${reason}`, { defaultValue: reason })}</li>)}</ul>}</div>}
     {candidate?.ready && <p className="threads-hint">{t("threads.extractionCandidateSummary", {

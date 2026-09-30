@@ -130,7 +130,10 @@ async def test_atomic_start_replay_scope_and_audit(batch_env):
         assert [item["type"] for item in items] == ["user_message", "attempt"]
         assert child.pending_item is None and child.revision == 2
         assert child.work.ready is True
-        assert child.work.prepared == items[1]["body"]["prepared"]
+        assert child.work.attempt_item_id == items[1]["item_id"]
+        assert "prepared" not in child.work.model_dump()
+        prepared = await env.repository.prepared_for(child)
+        assert prepared.document.document_id == result["items"][position]["document_id"]
     replay = await env.client.post("/api/thread-batches", json=request("batch_1"))
     assert replay.status_code == 202 and replay.json()["batch_id"] == "batch_1"
     assert env.prepared_calls == ["source1", "source2"]
@@ -161,7 +164,7 @@ async def test_released_batch_dispatch_freezes_exact_authority_and_replays_witho
     for position in range(2):
         child = await env.repository.get(f"released_{position:03d}", scope())
         assert child.batch_id == "released"
-        assert child.work.prepared["release"] == env.release_ref.model_dump(mode="json")
+        assert (await env.repository.prepared_for(child)).release == env.release_ref
     replay = await env.client.post("/api/thread-batches", json=body)
     assert replay.status_code == 202 and len(env.released_calls) == 2
     listed = await env.client.get("/api/thread-batches", params={"branch": "review"})
@@ -215,10 +218,10 @@ async def test_extraction_batch_reuses_frozen_draft_candidate_and_worker(batch_e
         child = await env.repository.get(f"extract_1_{position:03d}", scope())
         assert child.task == "extraction" and child.lane == "batch"
         assert child.model_draft == env.draft
-        prepared = child.work.prepared
-        assert prepared["kind"] == "extraction"
-        assert prepared["source"]["document"]["document_id"] == document_id
-        assert prepared["candidate"]["candidate_sha256"] == env.candidate.candidate_sha256
+        prepared = await env.repository.prepared_for(child)
+        assert prepared.kind == "extraction"
+        assert prepared.source.document.document_id == document_id
+        assert prepared.candidate.candidate_sha256 == env.candidate.candidate_sha256
 
     replay = await env.client.post("/api/thread-batches", json=body)
     assert replay.status_code == 202
@@ -265,12 +268,16 @@ async def test_extraction_batch_child_failure_does_not_replay_sibling(batch_env)
     calls: list[str] = []
 
     async def execute(prepared, context):
-        document_id = prepared["source"]["document"]["document_id"]
+        document_id = prepared.source.document.document_id
         calls.append(document_id)
         assert context.owner_id == "alice"
         if document_id == "source1":
             raise RuntimeError("injected failure")
-        return {"kind": "extraction", "status": "needs_review"}, False
+        return {"kind": "extraction", "candidate_sha256": prepared.candidate.candidate_sha256,
+                "run_input_sha256": prepared.input_sha256, "status": "needs_review",
+                "report": {"valid": False, "issues": []}, "proposal": None,
+                "checker_report": None, "unassessed_cqs": [],
+                "interpretation_present": False, "turns": []}, False
 
     worker = ThreadWorker(
         env.service.queue, execute, policy=WorkerPolicy(poll_seconds=0.01),
@@ -296,8 +303,10 @@ async def test_three_large_children_do_not_hit_parent_document_limit(batch_env):
     assert response.status_code == 202, response.text[:300]
     manifest = await env.db.thread_batches.find_one({"_id": "large"})
     children = [await env.repository.get(f"large_{position:03d}", scope()) for position in range(3)]
-    assert sum(len(BSON.encode(child.work.prepared)) for child in children) > 16 * 1024 * 1024
-    assert all(len(BSON.encode(child.work.prepared)) < 7 * 1024 * 1024 for child in children)
+    hydrated = [await env.repository.prepared_for(child) for child in children]
+    assert sum(len(BSON.encode(run.model_dump(mode="json"))) for run in hydrated) > 16 * 1024 * 1024
+    assert all(len(BSON.encode(run.model_dump(mode="json"))) < 7 * 1024 * 1024 for run in hydrated)
+    assert all(len(BSON.encode(child.model_dump(mode="python", by_alias=True))) < 100_000 for child in children)
     assert len(BSON.encode(manifest)) < 100_000
 
 
