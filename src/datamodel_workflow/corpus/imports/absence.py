@@ -48,15 +48,15 @@ class AbsenceDecisions:
         operation_id: str, document_id: str, action: str, reason: str,
         expected_preview_sha256: str,
     ) -> Row:
-        valid_request_id(operation_id, "operation ID")
-        valid_request_id(document_id, "document ID")
-        valid_request_id(reason, "decision reason", maximum=2000)
+        valid_request_id(operation_id, "operation ID", code="corpus.operation_id")
+        valid_request_id(document_id, "document ID", code="corpus.source.document_id")
+        valid_request_id(reason, "decision reason", code="corpus.absence.reason", maximum=2000)
         if action not in {"keep", "exclude"}:
-            raise InvalidRequest("absence action must be keep or exclude")
+            raise InvalidRequest("absence action must be keep or exclude", code="corpus.absence.action")
         manifest = await self.reviewer.manifest(scope, owner_id, import_id)
         if (manifest.get("kind") != "generation" or "scan_config_sha256" not in manifest
                 or manifest["source"]["kind"] != "installed_mongo"):
-            raise InvalidRequest("absence decisions require a sealed installed-source scan")
+            raise InvalidRequest("absence decisions require a sealed installed-source scan", code="corpus.absence.scan_required")
         event_id = _digest((import_id, "absence_decision", operation_id))
         fingerprint = _digest((document_id, action, reason, expected_preview_sha256))
 
@@ -66,7 +66,7 @@ class AbsenceDecisions:
                     or event.get("corpus_id") != scope.corpus_id
                     or event.get("owner_id") != owner_id
                     or event.get("generation_id") != import_id):
-                raise InvalidRequest("absence operation ID reused with different decision")
+                raise InvalidRequest("absence operation ID reused with different decision", code="corpus.absence.operation_reuse")
             return self._receipt(event)
 
         existing = await self.events.find_one({"_id": event_id})

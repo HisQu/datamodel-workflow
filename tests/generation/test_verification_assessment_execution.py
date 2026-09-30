@@ -1,5 +1,7 @@
 """Offline verification and cited assessment use one frozen modelling run."""
 
+from datamodel_workflow.errors import InvalidRequest
+
 import json
 from copy import deepcopy
 
@@ -62,9 +64,9 @@ async def test_verification_is_offline_reviewable_and_bound_to_exact_parts() -> 
     assert selected.shacl.sha256 == json_sha256(output.stages[3].proposal.model_dump(mode="json"))
     assert ModellingOutput.model_validate_json(output.model_dump_json()).stages[-1].proposal == selected
     frozen_state = output.model_dump_json()
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         selected_proposals(prepared, output)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('modelling.model_output_required')
     assert output.model_dump_json() == frozen_state
 
 
@@ -109,9 +111,9 @@ async def test_failed_conformance_is_data_for_cited_ai_review(monkeypatch) -> No
     assert "failed" in str(adapter.requests[-1].messages)
     assert ModellingOutput.model_validate_json(output.model_dump_json()).stages[-1].proposal == selected
     frozen_state = output.model_dump_json()
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         selected_proposals(prepared, output)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('modelling.model_output_required')
     assert output.model_dump_json() == frozen_state
 
 
@@ -182,9 +184,9 @@ def test_ai_cannot_bind_verification_of_a_different_tbox() -> None:
         "input.abox", "input.tbox",
     )
     frozen_state = yaml.safe_dump(recipe, sort_keys=True)
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(modelling_inputs(), prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('recipe.verification_target_mismatch')
     assert yaml.safe_dump(recipe, sort_keys=True) == frozen_state
 
 

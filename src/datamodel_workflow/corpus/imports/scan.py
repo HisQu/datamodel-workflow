@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ...errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+from ...errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
 
 from datetime import datetime, timedelta
 from typing import Any, cast
@@ -66,7 +66,7 @@ class ScanService:
         self, scope: CorpusScope, owner_id: str, operation_id: str,
         connection_id: str,
     ) -> Row:
-        valid_request_id(operation_id, "operation ID")
+        valid_request_id(operation_id, "operation ID", code="corpus.operation_id")
         connection = self.connections.get(connection_id)
         if connection is None:
             raise ResourceNotFound("installed source connection not found")
@@ -93,7 +93,7 @@ class ScanService:
             prior = await self._row(scope, owner_id, scan_id)
             if (prior["source"] != source or prior["scan_config_sha256"] !=
                     proposed["scan_config_sha256"]):
-                raise InvalidRequest("scan operation ID reused with different source selection") from None
+                raise InvalidRequest("scan operation ID reused with different source selection", code="corpus.scan.operation_reuse") from None
             return self._summary(prior)
 
     async def status(self, scope: CorpusScope, owner_id: str, scan_id: str) -> Row:
@@ -105,9 +105,9 @@ class ScanService:
     ) -> Row:
         """Recover scan IDs after a lost start response without an unbounded list."""
         if not 1 <= limit <= 50:
-            raise InvalidRequest("scan list limit must be between 1 and 50")
+            raise InvalidRequest("scan list limit must be between 1 and 50", code="corpus.scan.page_limit")
         if after is not None:
-            valid_request_id(after, "scan cursor")
+            valid_request_id(after, "scan cursor", code="corpus.scan.cursor")
         query: Row = {**self.imports.reviewer.identity(scope, owner_id),
                       "scan_config_sha256": {"$exists": True}}
         if after is not None:
@@ -162,7 +162,7 @@ class ScanService:
         self, scope: CorpusScope, *, now: datetime, lease_seconds: int,
     ) -> Row | None:
         if lease_seconds <= 0:
-            raise ValueError("scan lease must be positive")
+            raise IntegrityViolation("scan lease must be positive")
         if not self.connections:
             return None
         claim_token = uuid4().hex
@@ -191,7 +191,8 @@ class ScanService:
 
     async def step(self, corpus: CorpusService, claim: Row) -> Row:
         """One deterministic page; a persisted ref always precedes cursor advance."""
-        scope = CorpusScope(claim["project_id"], claim["corpus_id"])
+        with stored_data_errors():
+            scope = CorpusScope(claim["project_id"], claim["corpus_id"])
         if corpus.scope != scope:
             raise IntegrityViolation("scan claim belongs to a different corpus")
         row = await self._row(scope, claim["owner_id"], claim["_id"])
@@ -210,8 +211,6 @@ class ScanService:
             page = await self._page_or_terminal(corpus, row, connection, observed)
         except MongoReadError as error:
             return await self._fail(row, error.kind)
-        except ValueError:
-            return await self._fail(row, "invalid_source")
         if page is None:
             terminal = await self.imports.journal.observation(row, ordinal)
             assert terminal is not None and "terminal_after_id" in terminal
@@ -242,6 +241,9 @@ class ScanService:
             if page["fingerprint"] != observed["page_fingerprint"]:
                 raise IntegrityViolation("scan page reference changed")
             return page
+        with stored_data_errors():
+            if row.get("after_id") is not None:
+                valid_request_id(row["after_id"], "source page cursor", code="corpus.import.page_cursor")
         operation_id = _digest((row["_id"], ordinal, row.get("after_id")))
         preview = await capture_installed_mongo_page(
             corpus, self.imports, connection, owner_id=row["owner_id"],

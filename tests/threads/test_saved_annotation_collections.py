@@ -150,10 +150,15 @@ async def test_saved_collection_preview_and_execution_keep_bytes_and_origin(mode
 async def test_partial_invalid_and_reordered_collections_are_unavailable(model_http):
     client, _, database, _ = model_http
     _, selector, prepared, stages, _ = await _saved_annotations(model_http, True)
-    for altered in (stages[:1], tuple(reversed(stages)),
-                    (stages[0].model_copy(update={"report": ValidationReport(valid=False)}), stages[1])):
-        with pytest.raises(InvalidRequest):
+    for altered, code in (
+        (stages[:1], "thread.saved_artifact.annotation_incomplete"),
+        (tuple(reversed(stages)), "thread.saved_artifact.annotation_incomplete"),
+        ((stages[0].model_copy(update={"report": ValidationReport(valid=False)}), stages[1]),
+         "thread.saved_artifact.stage_invalid"),
+    ):
+        with pytest.raises(InvalidRequest) as rejection:
             reusable_stage_proposal(prepared, altered, "annotate", expected_kinds={"annotation"})
+        assert rejection.value.code == code
     with pytest.raises(IntegrityViolation):
         reusable_stage_proposal(prepared, (stages[0].model_copy(update={"proposal_kind": "plan"}), stages[1]),
                                 "annotate", expected_kinds={"annotation"})
@@ -177,15 +182,15 @@ async def test_private_collection_checks_hash_exact_sources_and_current_grant(mo
     first_checkpoint = await database.thread_items.find_one({
         "thread_id": "annotations-origin", "type": "stage_checkpoint", "body.ordinal": 0,
     })
-    for faulty, status in (
-        ({**body, "artifact_inputs": {"saved_annotations": {**selector, "sha256": "0" * 64}}}, 422),
-        ({**body, "artifact_inputs": {"saved_annotations": {**selector, "item_id": first_checkpoint["item_id"]}}}, 422),
-        ({**body, "document_ids": ["s2", "s1"]}, 422),
-        ({**body, "document_ids": ["s1"]}, 422),
+    for faulty, code in (
+        ({**body, "artifact_inputs": {"saved_annotations": {**selector, "sha256": "0" * 64}}}, "thread.saved_artifact.hash_mismatch"),
+        ({**body, "artifact_inputs": {"saved_annotations": {**selector, "item_id": first_checkpoint["item_id"]}}}, "thread.saved_artifact.annotation_incomplete"),
+        ({**body, "document_ids": ["s2", "s1"]}, "thread.saved_artifact.source_mismatch"),
+        ({**body, "document_ids": ["s1"]}, "thread.saved_artifact.source_mismatch"),
     ):
         rejected = await client.post("/api/threads/annotations-recipient/model-preview", json=faulty)
-        assert rejected.status_code == status, rejected.text
-        assert rejected.json()["detail"]["code"] == "invalid_request"
+        assert rejected.status_code == 422, rejected.text
+        assert rejected.json()["detail"]["code"] == code
     original = state["sources"]["s1"]
     revision = original.document.model_copy(update={"revision": "v2"})
     revised = original.model_copy(update={
@@ -196,7 +201,7 @@ async def test_private_collection_checks_hash_exact_sources_and_current_grant(mo
         state["sources"]["s1"] = changed_source
         changed = await client.post("/api/threads/annotations-recipient/model-preview", json=body)
         assert changed.status_code == 422, changed.text
-        assert changed.json()["detail"]["code"] == "invalid_request"
+        assert changed.json()["detail"]["code"] == "thread.saved_artifact.source_mismatch"
     state["sources"]["s1"] = original
     foreign = await client.get("/api/threads/annotations-origin/saved-artifacts", headers={"x-test-owner": "bob"})
     assert foreign.status_code == 404

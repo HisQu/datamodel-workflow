@@ -267,6 +267,7 @@ async def test_changes_requested_and_cancellation_never_resume_provider(model_ht
             missing_reason = await client.post(f"/api/threads/{thread_id}/stage-review",
                                                json=decision_body(paused, decision=decision))
             assert missing_reason.status_code == 422
+            assert missing_reason.json()["detail"]["code"] == "thread.stage_review.reason_required"
             result = await client.post(f"/api/threads/{thread_id}/stage-review", json={
                 **decision_body(paused, decision=decision, reason="Revise the TBox."),
                 "operation_id": "request-stage-changes",

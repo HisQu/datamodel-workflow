@@ -47,7 +47,7 @@ class ProcessingModellingDraft(SavedModellingDraft):
 def processing_prepared(saved: SavedModellingDraft) -> PreparedModellingRun:
     if isinstance(saved.prepared, HistoricalModellingRun):
         raise InvalidRequest(
-            "This saved attempt uses an archived input format. Prepare a new attempt before reusing it."
+            "This saved attempt uses an archived input format. Prepare a new attempt before reusing it.", code="thread.saved_artifact.archived_input"
         )
     prepared_workflow(saved.prepared)
     return saved.prepared
@@ -72,19 +72,19 @@ def reusable_stage_proposal(
         raise IntegrityViolation("saved stage lacks its verified frozen workflow")
     matching = [(index, stage) for index, stage in enumerate(stages) if stage.stage_id == stage_id]
     if not matching:
-        raise InvalidRequest("saved draft does not contain the selected stage")
+        raise InvalidRequest("saved draft does not contain the selected stage", code="thread.saved_artifact.stage_missing")
     declared = workflow.proposal_kinds.get(stage_id)
-    if declared not in expected_kinds or any(
-        not stage.report.valid or stage.proposal is None for _, stage in matching
-    ):
-        raise InvalidRequest("select a technically valid saved stage of the requested kind")
+    if declared not in expected_kinds:
+        raise InvalidRequest("select a saved stage of the requested kind", code="thread.saved_artifact.kind_invalid")
+    if any(not stage.report.valid or stage.proposal is None for _, stage in matching):
+        raise InvalidRequest("select a technically valid saved stage of the requested kind", code="thread.saved_artifact.stage_invalid")
     if any(stage.proposal_kind != declared for _, stage in matching):
         raise IntegrityViolation("saved stage differs from its frozen declared kind")
     if declared == "annotation":
         if tuple(stage.source_id for _, stage in matching) != tuple(
             source.source_id for source in prepared.inputs.sources
         ):
-            raise InvalidRequest("select a complete annotation stage in its exact source order")
+            raise InvalidRequest("select a complete annotation stage in its exact source order", code="thread.saved_artifact.annotation_incomplete")
         rows = []
         for source, (_, stage) in zip(prepared.inputs.sources, matching, strict=True):
             if not isinstance(stage.proposal, AnnotationDraft):

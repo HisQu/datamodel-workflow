@@ -84,9 +84,9 @@ def _resolve_selected_classes(graph: Graph, labels: list[str]) -> list[str]:
     try:
         resolved, missing = resolve_annotation_classes(graph, labels)
     except ValueError:
-        raise InvalidRequest("Annotation labels contain ambiguous class identifiers; use exact IRIs.") from None
+        raise InvalidRequest("Annotation labels contain ambiguous class identifiers; use exact IRIs.", code="annotation.labels.ambiguous_identifier") from None
     if missing:
-        raise InvalidRequest("Annotation labels contain unknown class identifiers.")
+        raise InvalidRequest("Annotation labels contain unknown class identifiers.", code="annotation.labels.unknown_identifier")
     return list(dict.fromkeys(str(class_iri) for _, class_iri in resolved))
 
 
@@ -100,17 +100,17 @@ def resolve_annotation_label_selection(
     options = extract_annotation_label_options(ontology_contents)
     if annotation_labels is None:
         if existing_content is None:
-            raise InvalidRequest("Annotation labels must be explicitly selected.")
+            raise InvalidRequest("Annotation labels must be explicitly selected.", code="annotation.labels.selection_required")
         selected = carried_annotation_labels(options, existing_content)
     else:
         if isinstance(annotation_labels, str):
-            raise InvalidRequest("Annotation labels must be a list of class identifiers.")
+            raise InvalidRequest("Annotation labels must be a list of class identifiers.", code="annotation.labels.list_required")
         labels = list(dict.fromkeys(annotation_labels))
         if any(not label or label.strip() != label for label in labels):
-            raise InvalidRequest("Annotation labels must contain non-empty class identifiers.")
+            raise InvalidRequest("Annotation labels must contain non-empty class identifiers.", code="annotation.labels.invalid_identifier")
         selected = _resolve_selected_classes(_option_class_graph(options), labels)
     if not selected:
-        raise InvalidRequest("At least one annotation label must be selected.")
+        raise InvalidRequest("At least one annotation label must be selected.", code="annotation.labels.empty_selection")
     return selected, "\n".join(selected) + "\n"
 
 

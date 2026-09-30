@@ -103,8 +103,9 @@ def test_catalogue_rejects_duplicate_missing_and_wrong_module_questions() -> Non
         catalogue_snapshot(_catalogue(replace(_question(), module_id="other")), _source())
     with pytest.raises(ResourceNotFound):
         catalogue_snapshot(_catalogue(_question()), _source("CQ2"))
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejection:
         catalogue_snapshot(replace(_catalogue(_question()), closure_sha256="e" * 64), _source())
+    assert rejection.value.code == "cq.catalogue.closure_mismatch"
     with pytest.raises(ResourceNotFound):
         catalogue_snapshot(replace(_catalogue(), modules=()), _source())
 

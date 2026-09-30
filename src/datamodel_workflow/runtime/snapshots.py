@@ -134,7 +134,7 @@ async def load_cq_catalogue(
     if catalog is None:
         raise RuntimeError("snapshot catalog is not configured")
     if module_ids is not None and (not module_ids or len(set(module_ids)) != len(module_ids)):
-        raise InvalidRequest("select distinct CQ catalogue modules")
+        raise InvalidRequest("select distinct CQ catalogue modules", code="cq.catalogue.modules_duplicate")
 
     def read() -> PinnedCQCatalogue:
         resolver = SnapshotResolver(source_factory())

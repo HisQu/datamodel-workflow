@@ -275,5 +275,6 @@ async def test_configured_batch_limit_rejects_all_tasks_before_child_preparation
                          "candidate_sha256": env.candidate.candidate_sha256})
         response = await env.client.post("/api/thread-batches", json=body)
         assert response.status_code == 422, (task, response.text)
+        assert response.json()["detail"]["code"] == "thread.batch.documents_count"
         assert await env.db.thread_batches.find_one({"_id": body["batch_id"]}) is None
     assert env.prepared_calls == env.model_calls == env.extraction_calls == []

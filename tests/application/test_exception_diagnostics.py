@@ -8,7 +8,8 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 
-from datamodel_workflow.diagnostics import exception_diagnostic
+from datamodel_workflow.diagnostics import capture_exception_diagnostic, exception_diagnostic
+from datamodel_workflow.bounded_execution import SandboxFailure
 from datamodel_workflow.errors import IntegrityViolation
 from datamodel_workflow.routes.error_contracts import domain_errors, server_failure
 
@@ -94,6 +95,34 @@ def test_long_traceback_retains_raising_frame():
     assert len(item["frames"]) == 16 and item["frames_omitted"] > 0
     assert item["frames"][-1]["function"] == "wrapper"
     assert item["frames"][-1]["line"] == wrapper.__code__.co_firstlineno + 3
+
+
+def test_parent_chain_and_worker_coordinates_survive_shared_formatter():
+    original, line = _private_failure()
+    worker_error = SandboxFailure(capture_exception_diagnostic(original))
+    try:
+        raise IntegrityViolation("PRIVATE-PARENT-WRAPPER") from worker_error
+    except IntegrityViolation as parent_error:
+        encoded = exception_diagnostic(parent_error)
+    diagnostic = json.loads(encoded)
+    assert [(item["type"], item["relation"]) for item in diagnostic["exceptions"]] == [
+        ("IntegrityViolation", "error"), ("SandboxFailure", "cause"), ("ValueError", "worker"),
+    ]
+    assert diagnostic["exceptions"][0]["frames"][-1]["function"] == (
+        "test_parent_chain_and_worker_coordinates_survive_shared_formatter"
+    )
+    assert diagnostic["exceptions"][-1]["frames"][-1] == {
+        "file": str(Path(__file__)), "line": line, "function": "_private_failure",
+    }
+    assert "SECRET" not in encoded and "PRIVATE-PARENT" not in encoded
+
+
+def test_unrelated_diagnostic_attributes_are_not_trusted():
+    error = RuntimeError("private fault")
+    error.diagnostic = "private arbitrary diagnostic"
+    encoded = exception_diagnostic(error)
+    assert [item["type"] for item in json.loads(encoded)["exceptions"]] == ["RuntimeError"]
+    assert "private" not in encoded
 
 
 @pytest.mark.parametrize("fresh_classifier", [False, True])

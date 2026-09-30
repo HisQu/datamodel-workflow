@@ -50,7 +50,7 @@ def domain_errors() -> Iterator[None]:
 
 
 @contextmanager
-def request_data_errors(message: str) -> Iterator[None]:
+def request_data_errors(message: str, *, code: str) -> Iterator[None]:
     """Classify only parsing of caller-supplied data, never a whole use case."""
     try:
         yield
@@ -58,6 +58,6 @@ def request_data_errors(message: str) -> Iterator[None]:
         issues = tuple({"loc": list(issue["loc"]), "type": issue["type"]}
                        for issue in error.errors(include_url=False, include_context=False,
                                                  include_input=False))
-        raise InvalidRequest(message, issues=issues) from None
+        raise InvalidRequest(message, code=code, issues=issues) from None
     except (ValueError, TypeError):
-        raise InvalidRequest(message) from None
+        raise InvalidRequest(message, code=code) from None

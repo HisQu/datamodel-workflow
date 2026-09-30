@@ -48,8 +48,9 @@ async def test_redirect_is_rejected_without_following_credentials():
                                  session=session, headers={"Authorization": "Bearer synthetic-secret"})
     graph = immutable_graph("data", rdf("fixture.ttl", '<urn:test:s> <urn:test:p> "exact" .'),
                             identity={"release": "r1"}, max_triples=100)
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await sink.replace(graph)
+    assert failure.value.code == "export.graph_store.write_redirect"
     assert session.put.call_count == 1
     assert session.put.call_args.args == ("https://store.test/data",)
     assert session.put.call_args.kwargs["allow_redirects"] is False

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.errors import InvalidRequest
+
 import json
 
 import pytest
@@ -75,9 +77,9 @@ def test_verified_assessment_ports_and_deterministic_catalogue() -> None:
     bad["stages"][4]["inputs"]["tbox"] = "tbox"
     bad["stages"][4]["messages"][-1]["template"] += " {input.tbox}"
     frozen_state = yaml.safe_dump(bad, sort_keys=True)
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(bad)), "datamodel")
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('recipe.assessment_target_count_invalid')
     assert yaml.safe_dump(bad, sort_keys=True) == frozen_state
 
 
@@ -93,9 +95,9 @@ def test_assessment_verification_must_match_target_and_selected_decision_is_exte
         "{input.abox}", "{input.tbox}",
     )
     frozen_state = yaml.safe_dump(bad, sort_keys=True)
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(bad)), "datamodel")
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('recipe.verification_target_mismatch')
     assert yaml.safe_dump(bad, sort_keys=True) == frozen_state
 
     selected = _recipe()["stages"][-1]

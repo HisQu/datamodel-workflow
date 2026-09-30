@@ -96,10 +96,14 @@ async def test_cohort_rejects_wrong_member_missing_alias_foreign_owner_and_chang
     assert (await client.post("/api/thread-batches/preview", json=preview_body(wrong_key))).status_code == 422
     wrong_source = deepcopy(body)
     wrong_source["member_inputs"]["s2"] = wrong_source["member_inputs"]["s1"]
-    assert (await client.post("/api/thread-batches/preview", json=preview_body(wrong_source))).status_code == 422
+    rejection = await client.post("/api/thread-batches/preview", json=preview_body(wrong_source))
+    assert rejection.status_code == 422, rejection.text
+    assert rejection.json()["detail"]["code"] == "thread.saved_artifact.source_mismatch"
     missing = deepcopy(body)
     del missing["member_inputs"]["s2"]
-    assert (await client.post("/api/thread-batches/preview", json=preview_body(missing))).status_code == 422
+    rejection = await client.post("/api/thread-batches/preview", json=preview_body(missing))
+    assert rejection.status_code == 422, rejection.text
+    assert rejection.json()["detail"]["code"] == "recipe.saved_artifact_bindings_mismatch"
     foreign = await client.post("/api/thread-batches/preview", json=preview_body(body), headers={"x-test-owner": "bob"})
     assert foreign.status_code == 404
     changed = await client.post("/api/thread-batches", json={

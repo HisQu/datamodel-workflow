@@ -189,8 +189,9 @@ async def test_saved_provenance_golden_ignores_current_parser_and_resolver(
         assert workflow.stages[-1].feedback
         assert workflow.stages[-1].finish[0].template == "Finish from the recorded evidence."
     else:
-        with pytest.raises(InvalidRequest):
+        with pytest.raises(InvalidRequest) as rejection:
             processing_prepared(history.drafts[0])
+        assert rejection.value.code == "thread.saved_artifact.archived_input"
     assert b"Alice petitioned" not in actual.content
 
 

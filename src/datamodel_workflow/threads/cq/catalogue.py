@@ -95,7 +95,7 @@ def catalogue_snapshot(
 ) -> dict[str, Any]:
     """Freeze one complete original row and its one-question local proposal."""
     if catalogue.closure_sha256 != source.closure_sha256:
-        raise InvalidRequest("pinned CQ closure differs from the selected closure")
+        raise InvalidRequest("pinned CQ closure differs from the selected closure", code="cq.catalogue.closure_mismatch")
     _checked_modules(catalogue)
     module = next(
         (item for item in catalogue.modules if item.module_id == source.module_id), None

@@ -52,13 +52,14 @@ async def test_persist_ontology_updates_writes_graph_and_loads_result(monkeypatc
 async def test_persist_ontology_updates_rejects_version_changes():
     branch_context = ontology_routes.branch_storage.build_branch_context("main")
 
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await ontology_routes._persist_ontology_updates(
             branch_context=branch_context,
             regest_id="10100004",
             lookup_version="1.15.0",
             updates={"version": "1.15.1"},
         )
+    assert failure.value.code == "ontology.version.immutable"
 
 
 @pytest.mark.asyncio

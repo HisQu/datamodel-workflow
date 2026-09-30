@@ -12,7 +12,7 @@ from typing import Any
 
 from ..content_hash import utf8_sha256
 from ..text_references import DocumentRef, require_document_text
-from .models import CorpusScope, SourceRevision, SourceRevisionSummary, utc_timestamp, valid_request_id
+from .models import CorpusScope, SourceRevision, SourceRevisionSummary, utc_timestamp, valid_id
 from .visibility import scope_key
 
 Row = dict[str, Any]
@@ -39,17 +39,19 @@ def _revision_key(scope: CorpusScope, document_id: str, revision: str) -> str:
 def _validate_sections(sections: Sequence[str], maximum_sections: int,
                        maximum_characters: int) -> tuple[str, ...]:
     if isinstance(sections, (str, bytes)) or not isinstance(sections, Sequence):
-        raise InvalidRequest("sections must be a sequence of strings")
+        raise InvalidRequest("sections must be a sequence of strings", code="corpus.source.section_type")
     parts = tuple(sections)
-    if not 1 <= len(parts) <= maximum_sections or any(not isinstance(part, str) for part in parts):
-        raise InvalidRequest(f"source requires 1 to {maximum_sections} text sections")
+    if any(not isinstance(part, str) for part in parts):
+        raise InvalidRequest("sections must contain strings", code="corpus.source.section_type")
+    if not 1 <= len(parts) <= maximum_sections:
+        raise InvalidRequest(f"source requires 1 to {maximum_sections} text sections", code="corpus.source.section_limit")
     text = "\n".join(parts)
     if not text or len(text) > maximum_characters:
-        raise InvalidRequest(f"source text requires 1 to {maximum_characters} characters")
+        raise InvalidRequest(f"source text requires 1 to {maximum_characters} characters", code="corpus.source.text_limit")
     try:
         text.encode("utf-8")
     except UnicodeEncodeError as error:
-        raise InvalidRequest("source text must be valid UTF-8") from error
+        raise InvalidRequest("source text must be valid UTF-8", code="corpus.source.text_encoding") from error
     return parts
 
 
@@ -88,7 +90,7 @@ def history_cursor(summary: SourceRevisionSummary) -> str:
 
 def _parse_cursor(value: str) -> tuple[int, str]:
     if not isinstance(value, str) or not 1 <= len(value) <= 512:
-        raise InvalidRequest("invalid history cursor")
+        raise InvalidRequest("invalid history cursor", code="corpus.history.cursor")
     try:
         decoded = base64.b64decode(value + "=" * (-len(value) % 4), altchars=b"-_", validate=True)
         sequence, key = json.loads(decoded)
@@ -98,7 +100,7 @@ def _parse_cursor(value: str) -> tuple[int, str]:
         int(key, 16)
         return sequence, key
     except (ValueError, TypeError, UnicodeError) as error:
-        raise InvalidRequest("invalid history cursor") from error
+        raise InvalidRequest("invalid history cursor", code="corpus.history.cursor") from error
 
 
 def _listing_cursor(scope: CorpusScope, version: int, document_id: str,
@@ -112,7 +114,7 @@ def _listing_cursor(scope: CorpusScope, version: int, document_id: str,
 def _parse_listing_cursor(value: str, scope: CorpusScope,
                           query: str = "") -> tuple[int, str]:
     if not isinstance(value, str) or not 1 <= len(value) <= MAX_LISTING_CURSOR:
-        raise InvalidRequest("invalid source listing cursor")
+        raise InvalidRequest("invalid source listing cursor", code="corpus.source.cursor")
     try:
         raw = base64.b64decode(value + "=" * (-len(value) % 4), altchars=b"-_", validate=True)
         parts = json.loads(raw.decode("utf-8"))
@@ -124,9 +126,9 @@ def _parse_listing_cursor(value: str, scope: CorpusScope,
                 or type(version) is not int or version < 0
                 or cursor_query != query):
             raise ValueError
-        valid_request_id(document_id, "document ID")
+        valid_id(document_id, "document ID")
         if _listing_cursor(scope, version, document_id, query) != value:
             raise ValueError
         return version, document_id
     except (ValueError, TypeError, UnicodeError) as error:
-        raise InvalidRequest("invalid source listing cursor") from error
+        raise InvalidRequest("invalid source listing cursor", code="corpus.source.cursor") from error

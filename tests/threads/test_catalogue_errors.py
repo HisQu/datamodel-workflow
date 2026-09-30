@@ -18,7 +18,7 @@ from tests.support.threads import thread_record
 @pytest.mark.parametrize("error_type,status,code", [
     (RuntimeError, 500, "internal_error"), (IntegrityViolation, 500, "integrity_violation"),
     (SnapshotIntegrityError, 500, "integrity_violation"),
-    (InvalidRequest, 422, "invalid_request"), (ResourceNotFound, 404, "not_found"),
+    (InvalidRequest, 422, "cq.catalogue.closure_mismatch"), (ResourceNotFound, 404, "not_found"),
     (TimeoutError, 503, None), (PyMongoError, 503, None),
 ])
 async def test_catalogue_callback_has_typed_and_availability_boundaries(
@@ -34,7 +34,9 @@ async def test_catalogue_callback_has_typed_and_availability_boundaries(
         return None
 
     async def read(_closure, _modules):
-        raise error_type("Select matching catalogue inputs." if error_type is InvalidRequest else "private catalogue response")
+        if error_type is InvalidRequest:
+            raise InvalidRequest("Select matching catalogue inputs.", code="cq.catalogue.closure_mismatch")
+        raise error_type("private catalogue response")
 
     def scope():
         return ThreadScope(project_id="rg", owner_id="alice")

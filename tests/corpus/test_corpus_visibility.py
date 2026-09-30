@@ -98,7 +98,7 @@ async def test_listing_cursor_fences_edits_and_scope(disposable_mongo):
     assert cursor is not None
     with pytest.raises(InvalidRequest) as failure:
         await repo.list_current(other, limit=1, after=cursor)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.source.cursor"
 
     await repo.save(other, "unrelated", sections=("other",), expected_revision=None,
                     operation_id="other", author_id="editor", reason="new")
@@ -139,10 +139,10 @@ async def test_prefix_listing_filters_before_paging_and_binds_query(disposable_m
     assert cursor is not None
     with pytest.raises(InvalidRequest) as failure:
         await repo.list_current(scope, limit=1, after=cursor, query_prefix="ab")
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.source.cursor"
     with pytest.raises(InvalidRequest) as failure:
         await repo.list_current(scope, limit=1, after=cursor)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.source.cursor"
     second, end = await repo.list_current(scope, limit=1, after=cursor, query_prefix="ab.")
     assert [row.document.document_id for row in second] == ["ab.2"]
     assert end is None
@@ -324,7 +324,7 @@ async def test_listing_cursor_roundtrips_maximum_unicode_ids(disposable_mongo):
     assert len(cursor) <= 2048
     with pytest.raises(InvalidRequest) as failure:
         await repo.list_current(other, limit=1, after=cursor)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.source.cursor"
     next_page, end = await repo.list_current(scope, limit=1, after=cursor)
     assert next_page[0].document.document_id == "龟" * 200
     assert end is None

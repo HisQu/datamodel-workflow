@@ -6,11 +6,11 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 from typing import cast
 
-from pyparsing import ParseResults
+from pyparsing import ParseBaseException, ParseResults
 from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import RDF
 from rdflib.paths import Path
-from rdflib.plugins.sparql.algebra import translateQuery
+from rdflib.plugins.sparql.algebra import translatePrologue, translateQuery
 from rdflib.plugins.sparql.parser import parseQuery
 from rdflib.plugins.sparql.parserutils import CompValue
 from rdflib.query import ResultRow
@@ -67,14 +67,22 @@ def _readonly_query(query: str) -> tuple[str, CompValue]:
     """Parse the same bounded, network-free SPARQL subset for preview and check."""
     if len(query) > 50_000:
         raise ValueError("query exceeds the 50,000-character limit")
-    parsed = parseQuery(query)
+    try:
+        parsed = parseQuery(query)
+    except ParseBaseException as error:
+        raise ValueError("invalid SPARQL query syntax") from error
     operation = parsed[1].name
     if operation not in {"AskQuery", "SelectQuery"}:
         raise ValueError("only read-only ASK and SELECT queries are allowed")
     forbidden = {"ServiceGraphPattern", "DatasetClause"}
-    found = forbidden.intersection(node.name for node in _walk(parsed))
+    nodes = tuple(_walk(parsed))
+    found = forbidden.intersection(node.name for node in nodes)
     if found:
         raise ValueError(f"forbidden query feature: {', '.join(sorted(found))}")
+    prologue = translatePrologue(parsed[0], None)
+    for node in nodes:
+        if node.name == "pname" and prologue.namespace_manager.store.namespace(node.prefix or "") is None:
+            raise ValueError(f"undeclared SPARQL prefix: {node.prefix or '<default>'}")
     return operation, translateQuery(parsed).algebra
 
 

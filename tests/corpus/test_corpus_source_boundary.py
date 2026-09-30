@@ -43,4 +43,4 @@ async def test_source_selection_rejects_unpersistable_id_before_adapter_read():
             Source(), ["entry" * 41], project_id="project", corpus_id="corpus",
             max_characters=100,
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.source.invalid_id"

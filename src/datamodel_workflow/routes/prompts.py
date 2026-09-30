@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from ..auth import get_authorized_user
 from ..content_hash import utf8_sha256
 from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
-from .error_contracts import domain_errors, request_data_errors, server_failure
+from .error_contracts import domain_errors, request_data_errors
 from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SourceRequest, git_blob_sha
 from ..datamodel_snapshots.source import SnapshotSourceError
@@ -86,7 +86,7 @@ def create_prompt_router(
     """Keep Git I/O injected; authenticated route chooses all paths and refs."""
     if any(source and source.path.startswith("prompts/personal/")
            for source in (default_source, modelling_source)):
-        raise ValueError("configured default prompt cannot use the personal namespace")
+        raise IntegrityViolation("configured default prompt cannot use the personal namespace")
     router = APIRouter(prefix="/api/prompt-sets", tags=["prompt sets"])
 
     def configured(task: PromptTask) -> SourceRequest:
@@ -116,14 +116,13 @@ def create_prompt_router(
             return None
 
     async def checked_recipe(content: str, task: PromptTask, source: PromptSource | None = None) -> PromptSet:
-        with request_data_errors("Check the recipe YAML, stage bindings and selected task."):
+        with request_data_errors("Check the recipe YAML.", code="prompt.recipe.syntax"):
             original = parse_prompt_set(content)
         effective = await asyncio.to_thread(
             resolve_prompt_blocks, original, source or selected_prompt_source(configured(task)),
             reader=read_pinned_prompt,
         )
-        with request_data_errors("Check the recipe stage bindings and selected task."):
-            resolve_installed_pipeline(effective, task)
+        resolve_installed_pipeline(effective, task)
         return original
 
     @router.get("/default")
@@ -132,10 +131,8 @@ def create_prompt_router(
     ) -> dict[str, Any]:
         with prompt_errors():
             request = configured(task)
-            try:
+            with stored_data_errors():
                 source = selected_prompt_source(request)
-            except ValueError as error:
-                raise server_failure(error) from None
             content = await asyncio.to_thread(read_pinned_prompt, source)
             with stored_data_errors():
                 prompt_set = await checked_recipe(content, task, source)
@@ -160,22 +157,24 @@ def create_prompt_router(
     ) -> dict[str, Any]:
         with prompt_errors():
             try:
-                model_source = selected_prompt_source(configured("datamodel"))
+                with stored_data_errors():
+                    model_source = selected_prompt_source(configured("datamodel"))
                 model_content = await asyncio.to_thread(read_pinned_prompt, model_source)
-                available = await asyncio.to_thread(build_starters, model_source, model_content)
+                with stored_data_errors():
+                    available = await asyncio.to_thread(build_starters, model_source, model_content)
             except (requests.RequestException, SnapshotSourceError):
                 raise HTTPException(503, "configured modelling source is unavailable") from None
-            except ValueError:
-                raise IntegrityViolation("configured modelling starter is invalid") from None
             annotation: tuple[PromptSource, str] | None = None
             omitted: list[dict[str, str]] = []
             if default_source is not None:
                 try:
-                    ner_source = selected_prompt_source(default_source)
+                    with stored_data_errors():
+                        ner_source = selected_prompt_source(default_source)
                     ner_content = await asyncio.to_thread(read_pinned_prompt, ner_source)
                     annotation = (ner_source, ner_content)
-                    available = await asyncio.to_thread(build_starters, model_source, model_content, annotation)
-                except (ValueError, requests.RequestException, SnapshotSourceError):
+                    with stored_data_errors():
+                        available = await asyncio.to_thread(build_starters, model_source, model_content, annotation)
+                except (IntegrityViolation, requests.RequestException, SnapshotSourceError):
                     omitted.append({"id": NER_OPA_STARTER_ID, "reason": "annotation_source_unavailable"})
             else:
                 omitted.append({"id": NER_OPA_STARTER_ID, "reason": "annotation_source_unconfigured"})
@@ -219,7 +218,7 @@ def create_prompt_router(
                     raise IntegrityViolation("personal prompt listing lacks verified content")
                 try:
                     prompt_set = await checked_recipe(pinned.content, task)
-                except (ValueError, InvalidRequest):
+                except InvalidRequest:
                     continue
                 if prompt_set.id != set_id:
                     continue
@@ -245,7 +244,7 @@ def create_prompt_router(
     ) -> dict[str, Any]:
         with prompt_errors():
             repo, branch = writable(task)
-            with request_data_errors("Select a valid personal prompt owner and set ID."):
+            with request_data_errors("Select a valid personal prompt owner and set ID.", code="prompt.personal.path_invalid"):
                 path = personal_prompt_path(owner_id, set_id)
             if commit_sha is None:
                 current = await asyncio.to_thread(reader, repo, branch, path)
@@ -293,7 +292,7 @@ def create_prompt_router(
     ) -> dict[str, Any]:
         with prompt_errors():
             repo, branch = writable(task)
-            with request_data_errors("Select a valid personal prompt owner and set ID."):
+            with request_data_errors("Select a valid personal prompt owner and set ID.", code="prompt.personal.path_invalid"):
                 path = personal_prompt_path(owner_id, set_id)
             current = await asyncio.to_thread(reader, repo, branch, path)
             if current.blob_sha != body.expected_blob_sha:

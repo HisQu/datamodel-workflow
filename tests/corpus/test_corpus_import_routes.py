@@ -89,7 +89,11 @@ async def test_review_rows_route_is_scoped_bounded_and_stale_after_edit(disposab
         assert (await client.get(path, params=query, headers={
             "x-owner": "bob", "x-level": "1",
         })).status_code == 404
-        assert (await client.get(path, params={**query, "limit": 101}, headers=EDITOR)).status_code == 422
+        excessive = await client.get(path, params={**query, "limit": 101}, headers=EDITOR)
+        assert excessive.status_code == 422
+        assert [(error["loc"], error["type"]) for error in excessive.json()["detail"]] == [
+            (["query", "limit"], "less_than_equal"),
+        ]
         later = await client.get(path, params=query, headers=EDITOR)
         assert later.status_code == 200, later.text
         assert [row["document_id"] for row in later.json()["items"]] == ["d100", "d101"]
@@ -142,8 +146,12 @@ async def test_upload_limits_and_auth_fail_before_staging(disposable_mongo):
         assert calls == []
         assert (await upload(client, b"x" * 101)).status_code == 413
         assert (await upload(client, b"x" * 70000)).status_code == 413  # transport cap, before full form parse
-        assert (await upload(client, b"\xff")).status_code == 422
-        assert (await upload(client, b'[{"id":"x","text":"a"},{"id":"x","text":"b"}]')).status_code == 422
+        bad_encoding = await upload(client, b"\xff")
+        assert bad_encoding.status_code == 422
+        assert bad_encoding.json()["detail"]["code"] == "corpus.import.input_encoding"
+        duplicate = await upload(client, b'[{"id":"x","text":"a"},{"id":"x","text":"b"}]')
+        assert duplicate.status_code == 422
+        assert duplicate.json()["detail"]["code"] == "corpus.import.duplicate_ids"
         assert calls == []
         assert await disposable_mongo.corpus_import_manifests.count_documents({}) == 0
 
@@ -177,9 +185,13 @@ async def test_installed_mongo_preview_retry_reads_once_and_rejects_caller_targe
         changed = await client.post("/api/corpus/imports/mongo", headers=EDITOR,
                                     json={**request, "after_id": "10100002"})
         assert changed.status_code == 422
+        assert changed.json()["detail"]["code"] == "corpus.import.request_reuse"
         injected = await client.post("/api/corpus/imports/mongo", headers=EDITOR,
                                      json={**request, "uri": "mongodb://elsewhere"})
         assert injected.status_code == 422
+        assert [(error["loc"], error["type"]) for error in injected.json()["detail"]] == [
+            (["body", "uri"], "extra_forbidden"),
+        ]
         assert len(reads) == 1
         assert "uri_env" not in (await client.get("/api/corpus/import-capabilities", headers=EDITOR)).text
 
@@ -232,6 +244,7 @@ async def test_records_route_accepts_long_cursor_and_maps_stale_to_conflict(disp
         for invalid_cursor in ("", "YQ"):
             invalid = await client.get("/api/corpus/records", params={"after": invalid_cursor})
             assert invalid.status_code == 422
+            assert invalid.json()["detail"]["code"] == "corpus.source.cursor"
         filtered = await client.get("/api/corpus/records", params={"q": first[:1], "limit": 1})
         assert filtered.status_code == 200, filtered.text
         assert [item["document_id"] for item in filtered.json()["items"]] == [first]
@@ -243,6 +256,7 @@ async def test_records_route_accepts_long_cursor_and_maps_stale_to_conflict(disp
         mismatch = await client.get("/api/corpus/records", params={"limit": 1, "after": cursor,
                                                                     "q": first[:1]})
         assert mismatch.status_code == 422
+        assert mismatch.json()["detail"]["code"] == "corpus.source.cursor"
         following = await client.get("/api/corpus/records", params={"limit": 1, "after": cursor})
         assert following.status_code == 200, following.text
         assert [item["document_id"] for item in following.json()["items"]] == [second]

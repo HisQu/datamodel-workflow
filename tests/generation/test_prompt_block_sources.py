@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from datamodel_workflow.content_hash import utf8_sha256
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.generation.modelling import prepare_modelling
 from datamodel_workflow.generation.modelling_render import first_modelling_stage_messages
 from datamodel_workflow.generation.prompts import (
@@ -42,7 +42,7 @@ def test_exact_shared_block_resolution_preserves_origin_and_no_inline_fallback()
     original = recipe()
     with pytest.raises(InvalidRequest) as failure:
         expanded_stage_messages(original, "cqs")
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('prompt.blocks_resolution_required')
     resolved = resolve_prompt_blocks(original, SOURCE, reader=read)
     assert reads == [PIN]
     assert resolved.block_sources == {}
@@ -78,7 +78,7 @@ def test_invalid_or_unavailable_source_is_rejected_before_execution(damage) -> N
     with pytest.raises(InvalidRequest) as failure:
         resolve_prompt_blocks(PromptSet.model_validate(value), SOURCE,
                               reader=lambda _: json.dumps(donor_value))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ({'repository': 'prompt.block_repository_mismatch', 'hash': 'prompt.block_hash_mismatch', 'missing': 'prompt.block_missing', 'private_scope': 'prompt.block_personal_owner_required', 'owner_path': 'prompt.block_personal_path_mismatch', 'nested': 'prompt.block_revision_invalid'}[damage])
 
 
 def test_prepared_graph_expands_shared_text_and_keeps_origin_without_execution_git_reads(monkeypatch) -> None:
@@ -116,9 +116,9 @@ def test_extraction_candidate_replays_frozen_block_without_git(monkeypatch) -> N
     assert candidate.prompt_set.resolved_block_sources["policy"].source == extract_pin
     changed = content.replace(utf8_sha256(TEXT), "f" * 64)
     frozen_state = (candidate.prompt_text, candidate.prompt_set.model_dump_json())
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         verify_candidate(replace(candidate, prompt_text=changed))
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('integrity_violation')
     assert (candidate.prompt_text, candidate.prompt_set.model_dump_json()) == frozen_state
 
 

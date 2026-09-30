@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, InvalidRequest
+
 import asyncio
 import hashlib
 import json
@@ -125,7 +127,7 @@ EvidenceChecker = Callable[[Sequence[DocumentRef]], Awaitable[set[DocumentRef]]]
 def _accepted_revision(record: Mapping[str, Any]) -> AcceptedExampleRevision:
     provenance = record.get("provenance")
     if not isinstance(provenance, Mapping):
-        raise ValueError("accepted record has no producer provenance")
+        raise IntegrityViolation("accepted record has no producer provenance")
     fields = ("thread_id", "attempt_id", "draft_item_id", "draft_revision", "operation_id")
     return AcceptedExampleRevision.model_validate({
         "revision": record.get("revision"),
@@ -156,7 +158,7 @@ def load_document_index(path: str | Path, revision: str) -> ExampleRanker:
             text_sha256=mapped.text_sha256,
         )
         if mapped.document_key != document_vector_id(document):
-            raise ValueError("example index document key differs from its exact source mapping")
+            raise IntegrityViolation("example index document key differs from its exact source mapping")
     return cast(ExampleRanker, index)
 
 
@@ -167,9 +169,9 @@ def validate_model_example(example: Example) -> None:
         not isinstance(output[field], str) or not output[field].strip()
         for field in ("explanation", "tbox", "abox")
     ):
-        raise ValueError("accepted model example needs explanation, TBox and ABox")
+        raise InvalidRequest("accepted model example needs explanation, TBox and ABox", code='examples.model_content_invalid')
     if example.accepted is None:
-        raise ValueError("accepted model example needs a shared revision")
+        raise InvalidRequest("accepted model example needs a shared revision", code='examples.model_revision_required')
 
 
 def format_model_example(index: int, example: Example) -> str:
@@ -192,7 +194,7 @@ def validate_cq_example(example: Example) -> None:
     from .stages.modelling import CQProposal
 
     if set(example.accepted_output) != {"questions", "unresolved"} or example.accepted is None:
-        raise ValueError("accepted CQ example needs reviewed questions and a shared revision")
+        raise InvalidRequest("accepted CQ example needs reviewed questions and a shared revision", code='examples.cq_content_or_revision_invalid')
     CQProposal.model_validate_json(json.dumps(dict(example.accepted_output)))
 
 
@@ -219,13 +221,13 @@ def _example_evidence(record: Mapping[str, Any], primary: DocumentRef) -> tuple[
     provenance = record.get("provenance")
     raw = provenance.get("evidence_documents") if isinstance(provenance, Mapping) else None
     if not isinstance(raw, (list, tuple)) or not raw:
-        raise ValueError("accepted research example has no exact evidence closure")
+        raise InvalidRequest("accepted research example has no exact evidence closure", code='examples.evidence_required')
     references = tuple(DocumentRef.model_validate(value) for value in raw)
     if primary not in references:
-        raise ValueError("accepted research example omits its primary source")
+        raise InvalidRequest("accepted research example omits its primary source", code='examples.primary_evidence_required')
     if any((ref.project_id, ref.corpus_id) != (primary.project_id, primary.corpus_id)
            for ref in references):
-        raise ValueError("accepted research example evidence is outside the source corpus")
+        raise InvalidRequest("accepted research example evidence is outside the source corpus", code='examples.evidence_corpus_mismatch')
     return tuple(dict.fromkeys(ref for ref in references if ref != primary))
 
 
@@ -241,7 +243,7 @@ async def _visible_example_evidence(
                 continue
             try:
                 evidence[index] = _example_evidence(record, document)
-            except (TypeError, ValueError) as error:
+            except (TypeError, ValueError, InvalidRequest) as error:
                 incompatible[index] = str(error)
         references = tuple(dict.fromkeys(
             reference for values in evidence.values() for reference in values
@@ -249,7 +251,7 @@ async def _visible_example_evidence(
         visible_evidence: set[DocumentRef] = set()
         if references:
             if check_evidence is None:
-                raise ValueError("research examples require current evidence access")
+                raise InvalidRequest("research examples require current evidence access", code='examples.evidence_access_required')
             visible_evidence = await check_evidence(references)
     else:
         visible_evidence = set()
@@ -290,13 +292,13 @@ def _validate_selection_request(
     text_loader: TextLoader | None,
 ) -> None:
     if not 1 <= max_examples <= MAX_ACCEPTED_EXAMPLES:
-        raise ValueError(f"max_examples must be between 1 and {MAX_ACCEPTED_EXAMPLES}")
+        raise InvalidRequest(f"max_examples must be between 1 and {MAX_ACCEPTED_EXAMPLES}", code='examples.requested_count_out_of_range')
     if not 1 <= candidate_limit <= 10000:
-        raise ValueError("candidate_limit must be between 1 and 10000")
+        raise InvalidRequest("candidate_limit must be between 1 and 10000", code='examples.candidate_limit_out_of_range')
     if (current_loader is None) == (current_documents is None or text_loader is None):
-        raise ValueError(
+        raise InvalidRequest(
             "supply either a current batch loader or current refs/text loader"
-        )
+        , code='examples.current_loader_selection_invalid')
     require_document_text(query, query_text)
 
 
@@ -327,7 +329,7 @@ def _validated_example(
             validate_cq_example(example)
         if validate_example is not None:
             validate_example(example)
-    except (TypeError, ValueError) as exc:
+    except (TypeError, ValueError, InvalidRequest) as exc:
         return None, f"accepted example incompatible: {document.document_id}: {exc}"
     return example, None
 
@@ -404,7 +406,7 @@ async def select_examples(
     ]
     records = await accepted.accepted_many(scopes)
     if len(records) != len(selected):
-        raise ValueError("accepted store returned an incomplete batch")
+        raise IntegrityViolation("accepted store returned an incomplete batch")
     evidence, incompatible, visible_evidence = await _visible_example_evidence(
         selected, records, task, check_evidence,
     )

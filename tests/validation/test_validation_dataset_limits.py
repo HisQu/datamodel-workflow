@@ -46,8 +46,9 @@ def test_limits_validate_finite_positive_values() -> None:
                          ("max_input_bytes", -1), ("max_triples", 0),
                          ("max_seconds", float("nan"))):
         assert type(value) is bool or not math.isfinite(value) or value <= 0
-        with pytest.raises(ValueError):
+        with pytest.raises(InvalidRequest) as rejected:
             DatasetLimits(**{field: value})
+        assert rejected.value.code == ("validation.dataset.timeout_invalid" if field == "max_seconds" else "validation.dataset.integer_limit_invalid")
         assert DatasetLimits() == valid
         assert getattr(valid, field) > 0
 
@@ -57,17 +58,21 @@ def test_custom_member_change_byte_and_triple_limits() -> None:
     reference = _snapshot(first)
     change = DatasetChange("add", "second", member=second)
     scope = {"project_id": "project", "corpus_id": "corpus"}
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(reference, (change,), limits=DatasetLimits(max_members=1), **scope)
-    with pytest.raises(InvalidRequest):
+    assert rejected.value.code == "validation.dataset.member_limit"
+    with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(
             _snapshot(), (DatasetChange("add", "first", member=first), change),
             limits=DatasetLimits(max_changes=1), **scope,
         )
-    with pytest.raises(InvalidRequest):
+    assert rejected.value.code == "validation.dataset.input_count_limit"
+    with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(reference, (), limits=DatasetLimits(max_input_bytes=1), **scope)
-    with pytest.raises(InvalidRequest):
+    assert rejected.value.code == "validation.dataset.byte_limit"
+    with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(reference, (change,), limits=DatasetLimits(max_triples=1), **scope)
+    assert rejected.value.code == "validation.dataset.triple_limit"
 
 
 def test_checker_triple_policy_bounds_composition_even_with_looser_limits() -> None:
@@ -78,9 +83,10 @@ def test_checker_triple_policy_bounds_composition_even_with_looser_limits() -> N
         RdfInput("empty.ttl", b"", digest(b"")),
         policy=ValidationPolicy(scope="corpus", max_triples=1),
     )
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejected:
         check_dataset(
             base, _snapshot(first), (DatasetChange("add", "second", member=second),),
             project_id="project", corpus_id="corpus",
             limits=replace(DatasetLimits(), max_triples=100),
         )
+    assert rejected.value.code == "validation.dataset.triple_limit"

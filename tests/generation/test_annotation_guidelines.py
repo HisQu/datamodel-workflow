@@ -1,5 +1,7 @@
 import pytest
 
+from datamodel_workflow.errors import InvalidRequest
+
 from datamodel_workflow.annotation_guidelines import generate_annotation_guidelines
 
 
@@ -28,9 +30,9 @@ def test_generate_annotation_guidelines_rejects_empty_class_list():
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 :Person a owl:Class .
 """
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         generate_annotation_guidelines(ttl_content, "\n# only comment\n")
-    assert type(failure.value) is ValueError
+    assert failure.value.code == "annotation.labels.empty_selection"
     assert "#### Label: Person" in generate_annotation_guidelines(ttl_content, "Person")
 
 
@@ -42,9 +44,9 @@ def test_generate_annotation_guidelines_rejects_missing_label_classes():
 :Person a owl:Class .
 """
 
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         generate_annotation_guidelines(ttl_content, "Place\n")
-    assert type(failure.value) is ValueError
+    assert failure.value.code == "annotation.labels.unknown_identifier"
     assert "#### Label: Person" in generate_annotation_guidelines(ttl_content, "Person")
 
 
@@ -102,9 +104,9 @@ def test_generate_annotation_guidelines_rejects_unmarked_ontology_without_class_
 :Person a owl:Class .
 """
 
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         generate_annotation_guidelines(ttl_content)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == "annotation.guidelines.labels_required"
     assert "#### Label: Person" in generate_annotation_guidelines(ttl_content, "Person")
 
 
@@ -119,9 +121,9 @@ def test_custom_options_are_not_silently_ignored_without_selection(options):
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 :Person a owl:Class ; :AnnotationLabel true .
 """
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         generate_annotation_guidelines(ttl_content, **options)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == "annotation.guidelines.class_list_required"
     assert "#### Label: Person" in generate_annotation_guidelines(ttl_content)
     assert "#### Label: Person" in generate_annotation_guidelines(ttl_content, "Person", **options)
 

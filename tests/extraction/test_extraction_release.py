@@ -12,7 +12,7 @@ from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 from datamodel_workflow.extraction.release import (
     ExtractionRelease, release_identity,
-    release_reference, verify_release,
+    release_reference, verify_release, require_current_provenance_mapping, UnsupportedProvenanceMapping,
 )
 from datamodel_workflow.provenance import PROVENANCE_SERIALIZER_SHA256, PROVENANCE_TERM_ROLES
 from datamodel_workflow.threads.extraction_releases import ExtractionReleases
@@ -40,8 +40,9 @@ def test_release_rejects_changed_blob_even_after_envelope_rehash() -> None:
     changed = release.policy_source.model_copy(update={"content": release.policy_source.content + b" "})
     altered = release.model_copy(update={"policy_source": changed})
     altered = altered.model_copy(update={"release_sha256": release_identity(altered)})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejected:
         verify_release(altered)
+    assert rejected.value.code == "integrity_violation"
 
 
 def test_release_rejects_published_source_and_unreviewed_fixture_checks() -> None:
@@ -55,8 +56,9 @@ def test_release_rejects_published_source_and_unreviewed_fixture_checks() -> Non
         altered = release.model_copy(update={"publication": release.publication.model_copy(update={
             "receipt": pinned_release_source("publication/receipt.json", json.dumps(receipt).encode())})})
         altered = altered.model_copy(update={"release_sha256": release_identity(altered)})
-        with pytest.raises(InvalidRequest):
+        with pytest.raises(InvalidRequest) as rejected:
             verify_release(altered)
+        assert rejected.value.code == ("extraction.release.published_source_mismatch" if change == "source" else "extraction.release.fixture_checks_missing")
 
 
 @pytest.mark.integration
@@ -75,16 +77,18 @@ async def test_release_store_scope_and_corruption_classification(disposable_mong
     with pytest.raises(ResourceNotFound):
         await store.get(scope, release.release_sha256, branch="review")
     await collection.update_one({"_id": "approval"}, {"$set": {"envelope": "{}"}})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejected:
         await store.get(scope, release.release_sha256)
+    assert rejected.value.code == "integrity_violation"
 
 
 def test_release_identity_changes_with_explicit_review() -> None:
     release = release_fixture()
     changed = release.model_copy(update={"review": release.review.model_copy(update={"rationale": "Another decision"})})
     assert json_sha256(changed.model_dump(mode="json")) != json_sha256(release.model_dump(mode="json"))
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejected:
         verify_release(changed)
+    assert rejected.value.code == "integrity_violation"
 
 
 def test_frozen_release_does_not_use_current_serializer_fingerprint(monkeypatch) -> None:
@@ -116,6 +120,15 @@ def test_historical_v1_mapping_remains_readable_without_enrichment():
     assert decoded.model_dump_json() == encoded
     assert decoded.mapping_source.content == archived.mapping_source.content
     assert decoded.mapping.serializer_sha256 != PROVENANCE_SERIALIZER_SHA256
+
+
+def test_historical_provenance_mapping_requires_republication_by_exact_code() -> None:
+    current = release_fixture()
+    require_current_provenance_mapping(current)
+    with pytest.raises(UnsupportedProvenanceMapping) as rejected:
+        require_current_provenance_mapping(_historical_v1_release())
+    assert rejected.value.code == "extraction.release.provenance_mapping_unsupported"
+    require_current_provenance_mapping(current)
 
 
 @pytest.mark.integration
@@ -218,12 +231,14 @@ def test_mapping_release_pins_recipe_origin_and_validates_every_configured_term(
     wrong_pin = release.recipe_source.model_copy(update={"commit_sha": "c" * 40})
     changed = release.model_copy(update={"recipe_source": wrong_pin})
     changed = changed.model_copy(update={"release_sha256": release_identity(changed)})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejected:
         verify_release(changed)
+    assert rejected.value.code == "integrity_violation"
     undeclared = recipe.model_copy(update={"fields": (recipe.fields[0].model_copy(update={
         "predicate_iri": "https://example.test/undefined", "missing": "omit"}),)})
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejected:
         verify_release(mapped(undeclared))
+    assert rejected.value.code == "extraction.release.recipe_terms_unpinned"
 
 
 @pytest.mark.integration

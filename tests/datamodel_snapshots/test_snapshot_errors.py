@@ -19,12 +19,14 @@ from tests.support.snapshots import catalog
 @pytest.mark.parametrize("error_type,status,code", [
     (RuntimeError, 500, "internal_error"), (IntegrityViolation, 500, "integrity_violation"),
     (SnapshotIntegrityError, 500, "integrity_violation"),
-    (InvalidRequest, 422, "invalid_request"), (ResourceNotFound, 404, "not_found"),
+    (InvalidRequest, 422, "snapshot.selection_mismatch"), (ResourceNotFound, 404, "not_found"),
     (TimeoutError, 503, None), (PyMongoError, 503, None),
 ])
 def test_snapshot_source_fault_classification(caplog, endpoint, error_type, status, code):
     def source():
-        raise error_type("Select a matching snapshot." if error_type is InvalidRequest else "private cache response")
+        if error_type is InvalidRequest:
+            raise InvalidRequest("Select a matching snapshot.", code="snapshot.selection_mismatch")
+        raise error_type("private cache response")
 
     app = FastAPI()
     app.dependency_overrides[get_current_user] = lambda: {"_id": "reader"}

@@ -143,17 +143,17 @@ async def preview_reprocessing(
 ) -> ReprocessingPreview:
     if (not 1 <= len(document_ids) <= batch.max_batch_documents
             or len(set(document_ids)) != len(document_ids)):
-        raise InvalidRequest("Select a bounded set of distinct source documents.")
+        raise InvalidRequest("Select a bounded set of distinct source documents.", code="extraction.reprocessing.documents_selection")
     baseline = await batch.summary(batch_id, owner)
     await check_branch(baseline["branch"])
     target_thread = await batch.service.repository.get(target_thread_id, owner)
     target = _extraction(target_thread)
     if baseline["task"] != "extraction" or target is None or target_thread.task != "extraction":
-        raise InvalidRequest("Select an extraction batch and a frozen released extraction preparation.")
+        raise InvalidRequest("Select an extraction batch and a frozen released extraction preparation.", code="extraction.reprocessing.release_required")
     if (baseline["branch"] != target_thread.branch or target.release is None
             or target.release.release_sha256 != target_release_sha256
             or target.source.document.corpus_id != corpus_id):
-        raise InvalidRequest("Target preparation differs from the selected branch, corpus or release.")
+        raise InvalidRequest("Target preparation differs from the selected branch, corpus or release.", code="extraction.reprocessing.target_mismatch")
     release = await ExtractionReleases(batch.service.repository.threads.database).get(
         owner, target_release_sha256, branch=target_thread.branch)
     require_current_provenance_mapping(release)
@@ -204,7 +204,7 @@ async def _prior(batch: BatchService, owner: ThreadScope, baseline: dict[str, ob
     if prepared is None:
         return None, "unknown_prior"
     if prepared.source.document.corpus_id != corpus_id:
-        raise InvalidRequest("Prior batch member belongs to another corpus.")
+        raise InvalidRequest("Prior batch member belongs to another corpus.", code="extraction.reprocessing.corpus_mismatch")
     identifiers = baseline["document_ids"]
     if not isinstance(identifiers, list) or prepared.source.document.document_id != identifiers[position]:
         raise IntegrityViolation("Prior source differs from its batch member identity.")

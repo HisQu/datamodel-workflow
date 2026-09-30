@@ -94,14 +94,14 @@ def test_checkpoint_roundtrip_identity_and_budget_guard() -> None:
     assert state.artifacts[stages[0].id] == result.proposal
     assert "review_after" not in stages[0].model_dump(mode="json")
     frozen_state = (state.run_budget.calls_used, state.run_budget.estimated_tokens_used)
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         state.run_budget.restore_usage(0, 0)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('integrity_violation')
     assert (state.run_budget.calls_used, state.run_budget.estimated_tokens_used) == frozen_state
     budget = RunBudget(RunLimits(max_total_provider_calls=1, max_total_estimated_tokens=100))
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         budget.restore_usage(2, 20)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('integrity_violation')
     assert (budget.calls_used, budget.estimated_tokens_used) == (0, 0)
     budget.restore_usage(1, 20)
     assert (budget.calls_used, budget.estimated_tokens_used) == (1, 20)
@@ -148,11 +148,11 @@ def test_resigned_checkpoint_mutations_fail_before_resume(change: dict[str, obje
     prepared, prompt_set, stages, _, leaf = _single_cq()
     altered = _resign(leaf, **change)
     frozen_state = (prepared.model_dump_json(), leaf.model_dump_json())
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         restore_checkpoint_prefix(
             prepared, prompt_set, stages, run_id="attempt-1", leaves=(altered,),
         )
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('integrity_violation')
     assert (prepared.model_dump_json(), leaf.model_dump_json()) == frozen_state
 
 

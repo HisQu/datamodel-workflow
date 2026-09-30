@@ -10,7 +10,7 @@ import yaml
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 
 from datamodel_workflow.content_hash import json_sha256
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.generation.modelling import (
     PriorModellingProposal, SelectedCQs, prepare_modelling,
     renderable_modelling_stage_messages, run_modelling,
@@ -56,14 +56,14 @@ async def test_cq_only_run_saves_exact_selected_questions_and_no_model_authority
     assert saved.stages[0].transcript and saved.stages[0].report.valid
     assert selected_cq_proposal(prepared, saved) == CQProposal.model_validate_json(cq_response())
     frozen_state = saved.model_dump_json()
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         selected_proposals(prepared, saved)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('modelling.model_output_required')
     assert saved.model_dump_json() == frozen_state
     frozen_state = saved.model_dump_json()
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         selected_cq_proposal(prepared, saved.model_copy(update={"selected_cq_stage_id": "other"}))
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('integrity_violation')
     assert saved.model_dump_json() == frozen_state
 
 
@@ -75,7 +75,7 @@ async def test_selected_decision_can_feed_cq_revision_without_inheriting_approva
     prompt_yaml = yaml.safe_dump(recipe)
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(modelling_inputs(), prompt_yaml=prompt_yaml, source=SOURCE)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('modelling.selected_cqs_required')
     prior = _decision()
     prepared = prepare_modelling(
         modelling_inputs(selected_cqs=prior), prompt_yaml=prompt_yaml, source=SOURCE,
@@ -154,14 +154,15 @@ def test_selected_decision_must_feed_terminal_cq_ancestry() -> None:
         "\nSelected: {input.cqs}", "",
     )
     recipe["stages"].append(last)
-    frozen_state = yaml.safe_dump(recipe, sort_keys=True)
-    with pytest.raises(ValueError) as failure:
+    unbound = {**recipe, "stages": [last]}
+    frozen_state = yaml.safe_dump(unbound, sort_keys=True)
+    with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
             modelling_inputs(selected_cqs=_decision()),
-            prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
+            prompt_yaml=yaml.safe_dump(unbound), source=SOURCE,
         )
-    assert type(failure.value) is ValueError
-    assert yaml.safe_dump(recipe, sort_keys=True) == frozen_state
+    assert failure.value.code == "modelling.terminal_cq_selection_unconsumed"
+    assert yaml.safe_dump(unbound, sort_keys=True) == frozen_state
     last["inputs"] = {"cqs": "questions"}
     last["messages"][0]["template"] += "\nPrior proposal: {input.cqs}"
     prepare_modelling(

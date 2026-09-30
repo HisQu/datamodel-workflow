@@ -111,7 +111,7 @@ async def test_runtime_freezes_saved_selection_and_checks_grant_before_new_use(m
     for selections in ({}, {"wrong_alias": selector}):
         with pytest.raises(InvalidRequest) as failure:
             await runtime.prepare_modelling_request(**options, artifact_inputs=selections)
-        assert failure.value.code == "invalid_request"
+        assert failure.value.code == "recipe.saved_artifact_bindings_mismatch"
     assert loaded_databases == []
     prepared = await runtime.prepare_modelling_request(
         **options, artifact_inputs={"saved_plan": selector},

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation
+
 from dataclasses import dataclass
 from collections.abc import Mapping
 
@@ -69,7 +71,7 @@ def _starter(
     if used_materials:
         supplied = materials or {}
         if not used_materials <= supplied.keys():
-            raise ValueError("starter material marker has no exact source reference")
+            raise IntegrityViolation("starter material marker has no exact source reference")
         payload["materials"] = {
             alias: supplied[alias].model_dump(mode="json") for alias in sorted(used_materials)
         }
@@ -93,7 +95,7 @@ def _merged_materials(*prompt_sets: PromptSet) -> dict[str, DocumentRef]:
     for prompt_set in prompt_sets:
         for alias, reference in prompt_set.materials.items():
             if alias in combined and combined[alias] != reference:
-                raise ValueError(f"installed prompts disagree on material alias {alias}")
+                raise IntegrityViolation(f"installed prompts disagree on material alias {alias}")
             combined[alias] = reference
     return combined
 
@@ -125,7 +127,7 @@ def _starter_examples(stage: PromptStage, task: str, fragments: Mapping[str, str
         index = next((index for index in range(len(messages) - 1, -1, -1)
                       if messages[index].role == "user"), None)
         if index is None:
-            raise ValueError("starter example stage needs a user message")
+            raise IntegrityViolation("starter example stage needs a user message")
         messages = tuple(message.model_copy(update={
             "template": message.template + "\n\n" + fragments[f"{task}_examples"],
         }) if position == index else message for position, message in enumerate(messages))
@@ -160,7 +162,7 @@ def _composed_stages(
     artifacts: tuple[PromptStage, ...], fragments: Mapping[str, str],
 ) -> tuple[PromptStage, ...]:
     if plan.parser != "plan" or legacy_model.parser != "model":
-        raise ValueError("installed modelling prompt must provide plan and model")
+        raise IntegrityViolation("installed modelling prompt must provide plan and model")
     tbox, abox, shacl, completion = artifacts[:4]
     return (
         plan,
@@ -256,7 +258,7 @@ def build_starters(
             suffix += 1
         annotation_stage = annotation_stage.model_copy(update={"id": candidate})
     if "annotations" in plan.inputs:
-        raise ValueError("modelling plan already binds annotations")
+        raise IntegrityViolation("modelling plan already binds annotations")
     plan = _without_examples(plan)
     messages = (*plan.messages, PromptMessage(
         role="user", template=artifact_prompt.blocks["bound_annotations"],

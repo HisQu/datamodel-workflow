@@ -95,9 +95,10 @@ async def test_saved_draft_rejects_changed_prepared_identity(changed: str) -> No
         stored_prepared["inputs"]["intent"] = "Changed but schema-valid intent"
     else:
         stored_prepared["prompt_yaml"] += "\n"
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejected:
         await load_saved_modelling_draft(service.repository, scope, reference,
                                         prepared.inputs.branch)
+    assert rejected.value.code == "integrity_violation"
 
 
 @pytest.mark.asyncio
@@ -174,7 +175,7 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
             prompt_source=candidate.prompt_source, prompt_text=prompt,
             policy=candidate.contract.policy, model_draft=reference,
         )
-    assert invalid.value.code == "invalid_request"
+    assert invalid.value.code == "extraction.draft.valid_proposal_required"
     assert candidate.authority == "draft" and candidate.model_draft == reference
     assert any(cq.cq_id.startswith("proposal:") and cq.expected is None
                for cq in candidate.contract.cqs)
@@ -213,11 +214,12 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
                     "own.ttl", "own-shapes.ttl",
                 ))
         before = deepcopy(invalid_contract)
-        with pytest.raises(ValueError):
+        with pytest.raises(InvalidRequest) as rejected:
             prepare_candidate(
                 prompt_source=candidate.prompt_source, prompt_text=prompt,
                 contract=invalid_contract, model_draft=reference,
             )
+        assert rejected.value.code == "validation.candidate.new_source_ownership_required"
         assert invalid_contract == before
     frozen = prepare_extraction(
         candidate, source=source_document("s1", "Alice petitioned."),

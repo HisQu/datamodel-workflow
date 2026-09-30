@@ -188,7 +188,7 @@ def test_historical_label_display_keeps_pinned_identity_and_rejects_mixed_refs(m
 
 
 @pytest.mark.parametrize("error,status,code", [
-    (github_annotation.branch_storage.BranchValidationError, 422, "invalid_request"),
+    (github_annotation.branch_storage.BranchValidationError, 422, "ontology.branch.invalid"),
     (github_annotation.branch_storage.BranchNotFoundError, 404, "not_found"),
 ])
 def test_historical_label_branch_errors_use_domain_contract(monkeypatch, error, status, code):

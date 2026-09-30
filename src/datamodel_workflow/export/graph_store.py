@@ -84,7 +84,7 @@ class GraphStoreDestination:
             timeout=self.config.timeout_seconds, allow_redirects=False, stream=True,
         ) as response:
             if 300 <= response.status_code < 400:
-                raise InvalidRequest("graph store redirected a configured write endpoint")
+                raise InvalidRequest("graph store redirected a configured write endpoint", code="export.graph_store.write_redirect")
             response.raise_for_status()
             read_http_response(response.raw, deadline=deadline, max_bytes=self.config.max_response_bytes)
 
@@ -101,7 +101,7 @@ class GraphStoreDestination:
         self, cq: CompetencyQuestion, graph_iri: str, policy: ValidationPolicy,
     ) -> CQResult:
         if not cq.query:
-            raise InvalidRequest("store CQ requires a released read-only query")
+            raise InvalidRequest("store CQ requires a released read-only query", code="export.cq.query_required")
         operation, _variables = run_bounded(
             readonly_query_details, (cq.query,), seconds=policy.max_seconds, label="store CQ syntax",
         )
@@ -115,7 +115,7 @@ class GraphStoreDestination:
             allow_redirects=False,
         ) as response:
             if 300 <= response.status_code < 400:
-                raise InvalidRequest("graph store redirected a configured read endpoint")
+                raise InvalidRequest("graph store redirected a configured read endpoint", code="export.graph_store.read_redirect")
             response.raise_for_status()
             _status, _headers, content = read_http_response(
                 response.raw, deadline=deadline, max_bytes=self.config.max_response_bytes,
@@ -123,13 +123,13 @@ class GraphStoreDestination:
         answer = _Answer.model_validate_json(content)
         if operation == "ASK":
             if answer.boolean is None or answer.results is not None:
-                raise InvalidRequest("store returned an invalid ASK result")
+                raise InvalidRequest("store returned an invalid ASK result", code="export.graph_store.invalid_ask_result")
             ask, rows = answer.boolean, None
         else:
             if answer.results is None or answer.boolean is not None:
-                raise InvalidRequest("store returned an invalid SELECT result")
+                raise InvalidRequest("store returned an invalid SELECT result", code="export.graph_store.invalid_select_result")
             if len(answer.results.bindings) > policy.max_results:
-                raise InvalidRequest("store CQ exceeds the released result limit")
+                raise InvalidRequest("store CQ exceeds the released result limit", code="export.cq.result_limit")
             ask = None
             rows = tuple({name: binding.term() for name, binding in row.items()}
                          for row in answer.results.bindings)

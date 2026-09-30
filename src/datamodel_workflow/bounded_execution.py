@@ -6,16 +6,75 @@ import multiprocessing
 import socket
 import threading
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from multiprocessing.connection import Connection, wait
 from multiprocessing.process import BaseProcess
-from typing import TypeVar, cast
+from typing import NoReturn, TypeVar, cast
 
+from .diagnostics import CapturedDiagnostic, DiagnosticCarrier, capture_exception_diagnostic
 from .errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 
 T = TypeVar("T")
 # Process.start() polls the global child registry.  A concurrent close must not
 # invalidate a handle already captured by that poll, particularly on Windows.
 _process_lifecycle = threading.Lock()
+
+
+class SandboxFailure(RuntimeError, DiagnosticCarrier):
+    """A worker fault with safe coordinates rather than remote exception text."""
+
+    def __init__(self, diagnostic: CapturedDiagnostic | None) -> None:
+        super().__init__("Sandboxed tool failed.")
+        self.diagnostic = diagnostic or CapturedDiagnostic((), False, False)
+
+
+class SandboxIntegrityViolation(IntegrityViolation, DiagnosticCarrier):
+    """A worker invariant failure retaining its sanitized operator diagnostic."""
+
+    def __init__(self, diagnostic: CapturedDiagnostic | None) -> None:
+        super().__init__("Sandboxed tool integrity check failed.")
+        self.diagnostic = diagnostic or CapturedDiagnostic((), False, False)
+
+
+@dataclass(frozen=True)
+class _RemoteFailure:
+    """Only explicit caller failures carry public details across the sandbox."""
+
+    kind: str
+    type_name: str
+    message: str
+    request_type: type[InvalidRequest] | None = None
+    code: str | None = None
+    issues: tuple[dict[str, object], ...] = ()
+    diagnostic: CapturedDiagnostic | None = None
+
+
+def _remote_failure(error: Exception) -> _RemoteFailure:
+    type_name = type(error).__name__
+    diagnostic = capture_exception_diagnostic(error)
+    if isinstance(error, InvalidRequest):
+        return _RemoteFailure("request", type_name, error.public_message[:10_000],
+                              type(error), error.code, error.issues)
+    if isinstance(error, IntegrityViolation):
+        return _RemoteFailure("integrity", type_name, "", diagnostic=diagnostic)
+    if isinstance(error, ResourceNotFound):
+        return _RemoteFailure("missing", type_name, "Requested resource was not found.")
+    if isinstance(error, ValueError):
+        return _RemoteFailure("parser", type_name, str(error)[:10_000])
+    return _RemoteFailure("internal", type_name, "", diagnostic=diagnostic)
+
+
+def _raise_remote_failure(failure: _RemoteFailure) -> NoReturn:
+    if failure.kind == "request" and failure.request_type is not None and failure.code is not None:
+        raise failure.request_type(failure.message, code=failure.code, issues=failure.issues)
+    if failure.kind == "integrity":
+        raise SandboxIntegrityViolation(failure.diagnostic)
+    if failure.kind == "missing":
+        raise ResourceNotFound(failure.message)
+    message = f"{failure.type_name}: {failure.message}"
+    if failure.kind == "parser":
+        raise ValueError(message)
+    raise SandboxFailure(failure.diagnostic)
 
 
 def _reject_network(*_args: object, **_kwargs: object) -> None:
@@ -35,7 +94,7 @@ def _execute(connection: Connection, function: Callable[..., object],
         _disable_network()
         connection.send((True, function(*args, **kwargs)))
     except Exception as error:  # noqa: BLE001 - process boundary returns failures
-        connection.send((False, type(error).__name__, str(error)[:10_000]))
+        connection.send((False, _remote_failure(error)))
     finally:
         connection.close()
 
@@ -75,26 +134,18 @@ def run_bounded(
         if not ready:
             raise TimeoutError(f"{label} exceeded {seconds:g} seconds")
         if parent not in ready and not parent.poll(0):
-            raise ValueError(f"{label} worker exited without a result")
+            raise RuntimeError(f"{label} worker exited without a result")
         try:
             result = parent.recv()
         except EOFError as exc:
-            raise ValueError(f"{label} worker exited without a result") from exc
+            raise RuntimeError(f"{label} worker exited without a result") from exc
         if not isinstance(result, tuple) or not result:
-            raise ValueError(f"{label} worker returned an invalid result")
+            raise RuntimeError(f"{label} worker returned an invalid result")
         if result[0] is True and len(result) == 2:
             return cast(T, result[1])
-        if result[0] is False and len(result) == 3:
-            # Preserve deliberate domain failures across the process boundary.
-            # Unknown exceptions retain the generic failure path, never client status.
-            if result[1] == InvalidRequest.__name__:
-                raise InvalidRequest(result[2])
-            if result[1] == ResourceNotFound.__name__:
-                raise ResourceNotFound(result[2])
-            if result[1] == IntegrityViolation.__name__:
-                raise IntegrityViolation(result[2])
-            raise ValueError(f"{result[1]}: {result[2]}")
-        raise ValueError(f"{label} worker returned an invalid result")
+        if result[0] is False and len(result) == 2 and isinstance(result[1], _RemoteFailure):
+            _raise_remote_failure(result[1])
+        raise RuntimeError(f"{label} worker returned an invalid result")
     finally:
         child.close()
         try:

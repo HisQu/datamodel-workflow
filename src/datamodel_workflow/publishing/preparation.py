@@ -64,7 +64,7 @@ def _checked_model(
     selected = selected_proposals(prepared, output)
     plan, model = selected.plan, selected.model
     if plan is None or model is None:
-        raise InvalidRequest("select a checked draft containing a plan and model")
+        raise InvalidRequest("select a checked draft containing a plan and model", code="publication.draft.plan_model_required")
     if selected.model_stage is None or selected.model_stage.candidate != durable:
         raise IntegrityViolation("draft candidate differs from the bound terminal model")
     return plan, model
@@ -78,7 +78,7 @@ def _reviewed_questions(
     questions = {question.id: question for question in plan.questions}
     queries = {query.question_id: query.query for query in model.queries}
     if set(reviewed_cqs) != set(questions) or set(queries) != set(questions):
-        raise InvalidRequest("every generated CQ needs an explicit reviewed expectation and query")
+        raise InvalidRequest("every generated CQ needs an explicit reviewed expectation and query", code="publication.cq.generated_review_required")
     revision = proposal_revision(plan, model)
     new_cqs = tuple(CompetencyQuestion(
         cq_id=f"proposal:{revision}:{question.id}", question=question.question,
@@ -103,7 +103,7 @@ def _reviewed_expectations(
         missing = sorted(applicable_existing - set(current_reviews))
         extra = sorted(set(current_reviews) - applicable_existing)
         raise InvalidRequest(f"current-sample CQ reviews differ from applicable existing IDs: "
-                         f"missing={missing}, extra={extra}")
+                         f"missing={missing}, extra={extra}", code="publication.cq.current_review_ids_mismatch")
     current_sample_expectations = {
         **current_reviews,
         **{cq.cq_id: reviewed_cqs[question.id]
@@ -114,13 +114,13 @@ def _reviewed_expectations(
     fixtures = []
     known_fixtures = {item.fixture_id for item in base.accepted_examples}
     if not set(fixture_decisions) <= known_fixtures:
-        raise InvalidRequest("reviewed fixture decision references an unknown accepted example")
+        raise InvalidRequest("reviewed fixture decision references an unknown accepted example", code="publication.fixture.unknown_review")
     required = {question.id for cq, question in zip(new_cqs, plan.questions)
                 if is_applicable_cq(cq, base.policy.scope)}
     for fixture in base.accepted_examples:
         decisions = fixture_decisions.get(fixture.fixture_id, {})
         if set(decisions) != required:
-            raise InvalidRequest(f"{fixture.fixture_id}: every applicable new CQ needs a reviewed fixture outcome")
+            raise InvalidRequest(f"{fixture.fixture_id}: every applicable new CQ needs a reviewed fixture outcome", code="publication.fixture.cq_review_required")
         fixtures.append(replace(fixture, expected_by_cq={
             **fixture.expected_by_cq,
             **{f"proposal:{revision}:{key}": value for key, value in decisions.items()},
@@ -142,14 +142,14 @@ def _owned_manifest(
     if target_shape is None or target_shape not in {item.path for item in shape_modules}:
         raise IntegrityViolation("owned shape module absent from candidate")
     if inputs.base.manifest_json is None:
-        raise InvalidRequest("publication needs a frozen import manifest")
+        raise InvalidRequest("publication needs a frozen import manifest", code="publication.manifest.required")
     manifest = SnapshotManifest.model_validate_json(inputs.base.manifest_json)
     own = next((item for item in manifest.modules
                 if item.module_id == inputs.target_module_id), None)
     if (own is None or own.tbox.path != target_module
             or own.tbox.repository != repository
             or own.tbox.commit_sha != expected_head):
-        raise InvalidRequest("target module is not owned by expected repository/head")
+        raise InvalidRequest("target module is not owned by expected repository/head", code="publication.target.module_ownership_mismatch")
     target_catalogue = candidate_cq_catalogue(
         inputs.base, inputs.target_module_id, inputs.target_cqs_path, new_cqs,
     )
@@ -160,7 +160,7 @@ def _owned_manifest(
         source = owned_artifacts.get(role)
         if (source is not None and (source.path != path or source.repository != repository
                 or source.commit_sha != expected_head)):
-            raise InvalidRequest(f"target {role} is not owned by expected repository/head")
+            raise InvalidRequest(f"target {role} is not owned by expected repository/head", code="publication.target.artifact_ownership_mismatch")
     return manifest, target_catalogue, (target_module, target_shape, target_catalogue.path)
 
 
@@ -270,7 +270,7 @@ async def reviewed_thread_candidate(
     prepared, output, selected = reviewed.prepared, reviewed.output, reviewed.selected
     durable = selected.model_stage.candidate if selected.model is not None and selected.model_stage else None
     if durable is None:
-        raise InvalidRequest("select a reviewed draft with a checked candidate")
+        raise InvalidRequest("select a reviewed draft with a checked candidate", code="publication.draft.checked_candidate_required")
     return await asyncio.to_thread(run_bounded, build_publication_candidate, (),
                                    seconds=prepared.inputs.base.policy.max_seconds,
                                    label="publication candidate build", kwargs={

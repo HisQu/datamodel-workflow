@@ -124,7 +124,7 @@ def test_multi_source_merge_uses_base_order_and_distinguishes_equal_question_ids
 
 @pytest.mark.parametrize("result_id", ["a", "b", "d"])
 def test_merge_result_id_is_fresh_against_all_input_questions(result_id: str) -> None:
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejection:
         transform_questions(
             [collection("a", "b"), collection("c", "d")],
             request(
@@ -133,11 +133,12 @@ def test_merge_result_id_is_fresh_against_all_input_questions(result_id: str) ->
                 [cq_question(result_id, "Collision?")],
             ),
         )
+    assert rejection.value.code == "cq.merge.id_not_fresh"
 
 
 def test_transform_rejects_invalid_action_results_and_source_selection() -> None:
     source = collection("a", "b", "c")
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejection:
         transform_questions(
             [source],
             request(
@@ -146,7 +147,8 @@ def test_transform_rejects_invalid_action_results_and_source_selection() -> None
                 [cq_question("b", "Changed?")],
             ),
         )
-    with pytest.raises(InvalidRequest):
+    assert rejection.value.code == "cq.keep.content_changed"
+    with pytest.raises(InvalidRequest) as rejection:
         transform_questions(
             [source],
             request(
@@ -155,7 +157,8 @@ def test_transform_rejects_invalid_action_results_and_source_selection() -> None
                 [cq_question("part", "B1?"), cq_question("part", "B2?")],
             ),
         )
-    with pytest.raises(InvalidRequest):
+    assert rejection.value.code == "cq.result.ids_duplicate"
+    with pytest.raises(InvalidRequest) as rejection:
         transform_questions(
             [source],
             request(
@@ -164,6 +167,7 @@ def test_transform_rejects_invalid_action_results_and_source_selection() -> None
                 [],
             ),
         )
+    assert rejection.value.code == "cq.source.question_missing"
 
 
 def test_author_requires_single_intent_with_no_selected_question() -> None:

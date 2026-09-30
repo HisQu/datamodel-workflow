@@ -8,9 +8,11 @@ from typing import Any, Literal
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import TypeAdapter
 
 from .. import branch_storage
 from ..auth import get_current_user
+from ..text_references import ReferenceId
 from ..github_io import (
     ONTOLOGY_REPO_NAME,
     _get_file_from_ref,
@@ -218,19 +220,24 @@ class _OntologyReadEndpoints:
         if not current_user.get("_id"):
             raise HTTPException(status_code=401, detail="Authentication required.")
         try:
-            with request_data_errors("Check the project and ontology reference fields."):
-                context = RunContext(
-                    project_id=project_id if project_id is not None else self.settings.project.project_id,
-                    actor=ActorRef(
-                        user_id=str(current_user["_id"]),
-                        permission_level=current_user.get("permission_level", 0),
-                    ),
-                    operation="ontology:read",
-                    configuration_sha256=self.configuration_hash,
-                    datamodel=DatamodelSelector(
-                        ref_type=ref_type, ref_name=ref_name, base_ref_name=base_ref_name,
-                    ),
+            with request_data_errors("Check the ontology reference fields.", code="ontology.reference.invalid"):
+                selector = DatamodelSelector(
+                    ref_type=ref_type, ref_name=ref_name, base_ref_name=base_ref_name,
                 )
+            selected_project = self.settings.project.project_id
+            if project_id is not None:
+                with request_data_errors("Select a valid project ID.", code="ontology.project_id.invalid"):
+                    selected_project = TypeAdapter(ReferenceId).validate_python(project_id)
+            context = RunContext(
+                project_id=selected_project,
+                actor=ActorRef(
+                    user_id=str(current_user["_id"]),
+                    permission_level=current_user.get("permission_level", 0),
+                ),
+                operation="ontology:read",
+                configuration_sha256=self.configuration_hash,
+                datamodel=selector,
+            )
             return await asyncio.to_thread(
                 read_ontology_files, settings=self.settings, context=context,
                 fetch_file=_get_file_from_ref,

@@ -52,11 +52,11 @@ def material_source(
     try:
         reference = prompt_set.materials[alias]
     except KeyError as error:
-        raise ValueError(f"unknown prompt material: {alias}") from error
+        raise IntegrityViolation(f"unknown prompt material: {alias}") from error
     source = next((item for item in evidence_sources(inputs)
                    if item.document == reference), None)
     if source is None:
-        raise ValueError(f"prompt material {alias} lacks its exact prepared revision")
+        raise IntegrityViolation(f"prompt material {alias} lacks its exact prepared revision")
     return source
 
 
@@ -83,7 +83,7 @@ def _stage_values(stage: PromptStage, inputs: ModellingInput, source_id: str | N
     if stage.parser == "annotation":
         sections = next((item for item in inputs.annotation_sources if item.source_id == source_id), None)
         if sections is None:
-            raise ValueError("annotation sections are missing for the selected source")
+            raise IntegrityViolation("annotation sections are missing for the selected source")
         return {
             "allowed_labels": ", ".join(sections.allowed_labels),
             "category_names": ", ".join(sections.category_names) or "(none)",
@@ -158,7 +158,7 @@ def _artifact_values(
     values = {}
     for port, producer_id in stage.inputs.items():
         if artifacts is None or producer_id not in artifacts:
-            raise ValueError(f"stage input {port} lacks output from {producer_id}")
+            raise IntegrityViolation(f"stage input {port} lacks output from {producer_id}")
         artifact = artifacts[producer_id]
         values[f"input.{port}"] = (json.dumps(artifact, ensure_ascii=False) if isinstance(artifact, list)
                                    else artifact.model_dump_json())
@@ -201,7 +201,7 @@ def render_prepared_modelling_stage_messages(
     workflow = prepared_workflow(prepared)
     frozen = workflow.rendered_inputs
     if frozen is None or workflow.input_sha256 is None:
-        raise InvalidRequest("This saved attempt has no frozen prompt inputs. Prepare a new attempt before running it.")
+        raise InvalidRequest("This saved attempt has no frozen prompt inputs. Prepare a new attempt before running it.", code='modelling.frozen_prompt_inputs_required')
     if stage.parser == "verify_abox":
         return ()
     unit = next(item for item in frozen.units
@@ -246,7 +246,7 @@ def remember_modelling_result(
 ) -> None:
     """Record one successful result and expose completed stage output to consumers."""
     if not result.report.valid or result.proposal is None:
-        raise ValueError("only a complete valid result can feed later stages")
+        raise IntegrityViolation("only a complete valid result can feed later stages")
     results.append(result)
     output: StageProposal | list[dict[str, object]]
     if stage.parser == "annotation":
@@ -256,12 +256,12 @@ def remember_modelling_result(
         annotation_rows = []
         for source, item in zip(prepared.inputs.sources, source_results, strict=True):
             if item.source_id != source.source_id or not isinstance(item.proposal, AnnotationDraft):
-                raise ValueError("completed annotation source differs from frozen order")
+                raise IntegrityViolation("completed annotation source differs from frozen order")
             annotation_rows.append((source.source_id, source.document, item.proposal))
         output = annotation_collection(annotation_rows).model_dump(mode="json")
     else:
         if isinstance(result.proposal, AnnotationDraft):
-            raise ValueError("non-annotation stage returned an annotation draft")
+            raise IntegrityViolation("non-annotation stage returned an annotation draft")
         output = result.proposal
     artifacts[stage.id] = output
 

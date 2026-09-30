@@ -13,7 +13,7 @@ from .models import SectionResult, ValidationPolicy
 
 def _validate_shacl_graphs(data: str, subclasses: str, shapes: str) -> tuple[bool, str, bool]:
     from pyshacl import validate
-    from pyshacl.errors import ValidationFailure
+    from pyshacl.errors import ReportableRuntimeError, ValidationFailure
 
     shape_graph = Graph().parse(data=shapes, format="nt")
     if any(shape_graph.triples((None, SH.entailment, None))):
@@ -31,10 +31,13 @@ def _validate_shacl_graphs(data: str, subclasses: str, shapes: str) -> tuple[boo
 
     data_graph = Graph().parse(data=data, format="nt")
     data_graph += Graph().parse(data=subclasses, format="nt")
-    conforms, result, report = validate(
-        data_graph, shacl_graph=shape_graph, inference="none", advanced=False,
-        do_owl_imports=False, meta_shacl=True, abort_on_first=False,
-    )
+    try:
+        conforms, result, report = validate(
+            data_graph, shacl_graph=shape_graph, inference="none", advanced=False,
+            do_owl_imports=False, meta_shacl=True, abort_on_first=False,
+        )
+    except ReportableRuntimeError as error:
+        raise ValueError(f"invalid SHACL graph: {str(error)[:10_000]}") from error
     if isinstance(result, ValidationFailure):
         raise ValueError(f"ValidationFailure: {str(result)[:10_000]}")
     return bool(conforms), str(report)[:10_000], _has_applicable_constraints(

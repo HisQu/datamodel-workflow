@@ -740,11 +740,15 @@ async def test_history_dates_corpus_and_exact_recorded_recipe_pin(http_workflow)
     assert (await client.get("/api/threads", params={**filters, "recipe_commit_sha": "e" * 40})).json() == []
     for cursor in ("newer", "foreign"):
         assert (await client.get("/api/threads", params={**filters, "after": cursor})).status_code == 404
-    assert (await client.get("/api/threads", params={"recipe_commit_sha": pin["commit_sha"]})).status_code == 422
-    assert (await client.get("/api/threads", params={
+    rejection = await client.get("/api/threads", params={"recipe_commit_sha": pin["commit_sha"]})
+    assert rejection.status_code == 422, rejection.text
+    assert rejection.json()["detail"]["code"] == "thread.history.recipe_identity_incomplete"
+    rejection = await client.get("/api/threads", params={
         "created_after": (timestamp + timedelta(days=1)).isoformat(),
         "created_before": timestamp.isoformat(),
-    })).status_code == 422
+    })
+    assert rejection.status_code == 422, rejection.text
+    assert rejection.json()["detail"]["code"] == "thread.history.bounds_reversed"
 
 
 async def run_worker(service):

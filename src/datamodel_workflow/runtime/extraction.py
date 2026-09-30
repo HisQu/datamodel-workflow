@@ -191,7 +191,7 @@ async def prepare_released_extraction_request(
 
     config = settings.workflow.extraction
     if config is None:
-        raise InvalidRequest("Configure extraction before executing a released model")
+        raise InvalidRequest("Configure extraction before executing a released model", code="extraction.release.not_configured")
     service = await thread_service(settings)
     release = await ExtractionReleases(service.repository.threads.database).get(
         scope, release_sha256, branch=branch,

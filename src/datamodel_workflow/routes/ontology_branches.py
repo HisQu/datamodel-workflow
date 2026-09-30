@@ -77,7 +77,7 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                     },
                 }
             except branch_storage.BranchValidationError:
-                raise InvalidRequest("Select a valid ontology branch.") from None
+                raise InvalidRequest("Select a valid ontology branch.", code="ontology.branch.invalid") from None
             except branch_storage.BranchNotFoundError:
                 raise ResourceNotFound("Ontology branch was not found.") from None
             except requests.RequestException:

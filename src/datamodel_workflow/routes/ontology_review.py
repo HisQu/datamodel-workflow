@@ -149,7 +149,7 @@ async def _persist_ontology_updates(
     """Persist ontology updates and verify the expected field values."""
     if "version" in updates:
         raise InvalidRequest(
-            "Ontology versions are immutable; insert a new ontology document instead."
+            "Ontology versions are immutable; insert a new ontology document instead.", code="ontology.version.immutable"
         )
     persisted_updates = dict(updates)
     updated = await branch_storage.update_ontology(

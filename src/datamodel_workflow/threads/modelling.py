@@ -98,7 +98,7 @@ def _correction_text(context: dict[str, Any], corrections: str) -> str:
     if exception is not None:
         corrections = "\n\n".join(filter(None, (render_exception_diagnostic(exception), corrections)))
     if len(corrections) > 16_000:
-        raise InvalidRequest("active corrections exceed the modelling input limit")
+        raise InvalidRequest("active corrections exceed the modelling input limit", code="thread.modelling.corrections_limit")
     return corrections
 
 
@@ -114,7 +114,7 @@ async def _require_new_failed_attempt_instruction(
     if (instruction_sequence <= attempt.sequence
             and not may_reselect_after_connection_failure(thread)):
         raise InvalidRequest(
-            "save a new instruction after the failed attempt, or retry it"
+            "save a new instruction after the failed attempt, or retry it", code="thread.modelling.failed_instruction_required"
         )
 
 
@@ -161,7 +161,7 @@ async def modelling_context(
     selected_cqs = decision.selected_cqs if decision is not None else None
     message = await repository.item_for(thread, intent_item_id)
     if message is None or message.type != "user_message":
-        raise InvalidRequest("select a saved message from this thread")
+        raise InvalidRequest("select a saved message from this thread", code="thread.intent.message_invalid")
     text = str(message.body["text"])
     items = await context_items(
         repository, thread, scope, selected_message_id=intent_item_id
@@ -175,7 +175,7 @@ async def modelling_context(
     corrections = _correction_text(context, corrections)
     if not thread.work:
         if prior_draft_item_id is not None:
-            raise InvalidRequest("first modelling turn cannot reference a prior draft")
+            raise InvalidRequest("first modelling turn cannot reference a prior draft", code="thread.modelling.prior_draft_forbidden")
         return await _initial_modelling_turn(
             service, scope, thread, context, text=text, corrections=corrections,
             selected_cqs=selected_cqs, check_frozen_sources=check_frozen_sources,
@@ -211,7 +211,7 @@ async def modelling_context(
         raise IntegrityViolation('prior draft audit is incomplete')
     if instruction_sequence <= item.sequence:
         raise InvalidRequest(
-            "save a correction after the selected draft before revising it"
+            "save a correction after the selected draft before revising it", code="thread.modelling.correction_required"
         )
     if context["current_draft"] is None:
         raise IntegrityViolation('current draft projection is missing')

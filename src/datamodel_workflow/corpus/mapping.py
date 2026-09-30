@@ -82,8 +82,8 @@ class MappingRecipe(FrozenModel):
         return json_sha256(self.model_dump(mode="json"))
 
 
-def _mapping_issue(segment_id: str, kind: str) -> InvalidRequest:
-    return InvalidRequest("The source field does not satisfy its mapping rule.", issues=(
+def _mapping_issue(segment_id: str, kind: str, *, code: str) -> InvalidRequest:
+    return InvalidRequest("The source field does not satisfy its mapping rule.", code=code, issues=(
         {"loc": ["fields", segment_id], "type": kind},
     ))
 
@@ -103,7 +103,7 @@ def _literal(value: str, field: MappingField) -> RdfLiteral:
         except ValueError:
             valid = False
     if not valid:
-        raise _mapping_issue(field.segment_id, "mapping_invalid_lexical")
+        raise _mapping_issue(field.segment_id, "mapping_invalid_lexical", code="corpus.mapping.literal_lexical")
     if field.language is not None:
         return RdfLiteral(value, lang=field.language, normalize=False)
     return RdfLiteral(value, datatype=URIRef(str(XSD) + field.datatype))
@@ -128,7 +128,7 @@ def map_source(recipe: MappingRecipe, source: SourceDocument) -> ExtractionPropo
     segments = {segment.segment_id: segment for segment in source.segments}
     class_segment = segments.get(recipe.class_evidence_segment_id)
     if class_segment is None:
-        raise _mapping_issue(recipe.class_evidence_segment_id, "mapping_missing_class_evidence")
+        raise _mapping_issue(recipe.class_evidence_segment_id, "mapping_missing_class_evidence", code="corpus.mapping.class_evidence_required")
     reference = source.document
     subject = recipe.subject_namespace + json_sha256((reference.project_id, reference.corpus_id, reference.document_id))
     graph = Graph()
@@ -142,7 +142,7 @@ def map_source(recipe: MappingRecipe, source: SourceDocument) -> ExtractionPropo
         if value is None or value in field.null_values:
             if field.missing == "omit":
                 continue
-            raise _mapping_issue(field.segment_id, "mapping_missing_value")
+            raise _mapping_issue(field.segment_id, "mapping_missing_value", code="corpus.mapping.field_required")
         assert segment is not None
         literal = _literal(value, field)
         graph.add((URIRef(subject), URIRef(field.predicate_iri), literal))

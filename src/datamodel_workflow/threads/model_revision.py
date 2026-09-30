@@ -73,13 +73,13 @@ async def revise_terminal_model(
     )
     changed = tuple(field for field, value in fields if getattr(original, field) != value)
     if not changed:
-        raise InvalidRequest("model correction contains no RDF changes")
+        raise InvalidRequest("model correction contains no RDF changes", code="thread.correction.rdf_changes_missing")
     model = original.model_copy(update={"tbox": tbox, "abox": abox, "shapes": shapes})
     # model_copy does not validate updates; enforce all ModelProposal bounds before checking.
     try:
         model = ModelProposal.model_validate_json(model.model_dump_json())
     except ValidationError:
-        raise InvalidRequest("The edited model exceeds the supported proposal bounds.") from None
+        raise InvalidRequest("The edited model exceeds the supported proposal bounds.", code="thread.correction.proposal_limit") from None
     inputs = prepared.inputs
     discovered = discovered_sources(prepared, output.stages)
     checked = await asyncio.to_thread(
@@ -105,7 +105,7 @@ async def revise_terminal_model(
     })
     content = revised_output.model_dump(mode="json")
     if len(json.dumps(content, ensure_ascii=False).encode("utf-8")) > MAX_DURABLE_OUTPUT_BYTES:
-        raise InvalidRequest("durable modelling output exceeds 8 MB")
+        raise InvalidRequest("durable modelling output exceeds 8 MB", code="thread.correction.output_limit")
     await repository.add_draft(
         thread_id, scope,
         Draft(

@@ -18,6 +18,7 @@ from .connections.service import ConnectionService
 from .generation.completion_config import DEFAULT_SYNTHETIC_COMPLETION
 from .generation.credentials import KEY_VARIABLES
 from .runners.service import RunnerService
+from .errors import IntegrityViolation
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,7 @@ async def build_model_catalog(
     if use_case not in {"general", "ontology", "ner"}:
         use_case = "general"
     if connection_id != "installation" and (owner_id is None or personal_connections is None):
-        raise ValueError("personal connections require an authorized thread catalogue")
+        raise IntegrityViolation("personal connections require an authorized thread catalogue")
     supported = set(KEY_VARIABLES)
     models: list[dict[str, Any]] = []
     status = {provider: {"status": "not_configured"} for provider in sorted(supported)}

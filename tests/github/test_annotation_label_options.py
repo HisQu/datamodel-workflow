@@ -92,7 +92,12 @@ def test_complete_file_contract_rejects_invalid_options_before_reading_policy(mo
         "version": "1.0.0", "changelog_entry": "Changes", "ontology_files": uploads,
     })
     assert response.status_code == 422
-    assert response.json()["detail"]["code"] == "invalid_request"
+    assert response.json()["detail"]["code"] == (
+        "ontology.manifest.file_ids_duplicate" if invalid == "duplicate"
+        else "ontology.manifest.file_ids_missing" if invalid == "missing"
+        else "ontology.manifest.file_ids_unknown" if invalid == "unknown"
+        else "ontology.publication.turtle_syntax"
+    )
     assert reads == []
 
 
@@ -144,8 +149,12 @@ def test_branch_creation_prepares_selected_policy_before_creating_pinned_branch(
     assert effects == [("proposal", HEAD), "publish", "record"]
 
 
-@pytest.mark.parametrize("labels", [[], ["Missing"], None])
-def test_invalid_or_absent_branch_label_policy_has_no_git_effect(monkeypatch, labels):
+@pytest.mark.parametrize("labels,code", [
+    ([], "annotation.labels.empty_selection"),
+    (["Missing"], "annotation.labels.unknown_identifier"),
+    (None, "annotation.labels.selection_required"),
+])
+def test_invalid_or_absent_branch_label_policy_has_no_git_effect(monkeypatch, labels, code):
     async def absent(_branch):
         raise ontology_branches.branch_storage.BranchNotFoundError("Missing")
 
@@ -160,7 +169,7 @@ def test_invalid_or_absent_branch_label_policy_has_no_git_effect(monkeypatch, la
         "annotation_labels": labels, "changelog_entry": "Initial branch",
     })
     assert response.status_code == 422
-    assert response.json()["detail"]["code"] == "invalid_request"
+    assert response.json()["detail"]["code"] == code
     assert effects == []
 
 
@@ -182,7 +191,7 @@ def test_existing_release_tag_prevents_branch_creation_without_reading_or_writin
 
 
 @pytest.mark.parametrize("error,status,code", [
-    (ontology_branches.branch_storage.BranchValidationError, 422, "invalid_request"),
+    (ontology_branches.branch_storage.BranchValidationError, 422, "ontology.branch.invalid"),
     (ontology_branches.branch_storage.BranchNotFoundError, 404, "not_found"),
 ])
 def test_option_branch_rejections_are_domain_contracts_with_positive_control(monkeypatch, error, status, code):

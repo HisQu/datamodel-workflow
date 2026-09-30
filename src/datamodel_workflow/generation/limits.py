@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Annotated, Self
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..errors import InvalidRequest
 
@@ -49,11 +49,11 @@ def resolve_output_choice(
     """Retain defaults on omission and freeze only the estimate used by managed output."""
     maximum = choice.max_output_tokens if choice is not None else max_output_tokens
     estimate = choice.estimated_output_tokens if choice is not None else estimated_output_tokens
-    try:
-        return OutputChoice(max_output_tokens=maximum,
-                            estimated_output_tokens=estimate if maximum is None else None)
-    except ValidationError as error:
-        raise InvalidRequest("Prepare provider-managed output with a positive output token estimate.") from error
+    if maximum is None and estimate is None:
+        raise InvalidRequest("Prepare provider-managed output with a positive output token estimate.",
+                             code="generation.output_estimate_required")
+    return OutputChoice(max_output_tokens=maximum,
+                        estimated_output_tokens=estimate if maximum is None else None)
 
 
 class RunLimits(BaseModel):

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation
+
 from typing import Literal, Self
 
 from pydantic import model_validator
@@ -61,7 +63,7 @@ def verify_abox(
 ) -> VerificationArtifact:
     """A computed failing report is evidence, while malformed bindings are errors."""
     if base.manifest_json is None or base.policy.require_reviewed:
-        raise ValueError("draft verification needs a pinned base manifest and draft policy")
+        raise IntegrityViolation("draft verification needs a pinned base manifest and draft policy")
     references: list[ArtifactRef] = []
     bindings: tuple[tuple[str, ArtifactKind, TBoxProposal | ABoxProposal | SHACLProposal,
                           ArtifactRef | None], ...] = (
@@ -78,7 +80,7 @@ def verify_abox(
             supplied != reference
             or supplied.origin is None and supplied.producer_id != producer_id
         ):
-            raise ValueError("verification reference differs from its supplied proposal")
+            raise IntegrityViolation("verification reference differs from its supplied proposal")
         references.append(reference)
     ontology = run_bounded(
         candidate_tbox, (tbox,), seconds=base.policy.max_seconds,

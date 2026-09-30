@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.errors import IntegrityViolation
+
 import json
 from dataclasses import dataclass, replace
 
@@ -213,11 +215,11 @@ def test_transcript_rejects_changed_query_and_duplicate_json_keys() -> None:
     wrong = _receipt(policy, "Bob", (source,))
     session = SearchSession(policy=policy, project_id="rg", corpus_id="rg")
     frozen_state = session.sources
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         parse_corpus_search_transcript((
             call, Message(role="tool", tool_call_id="find", content=wrong.model_dump_json()),
         ), session=session)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('integrity_violation')
     assert session.sources == frozen_state
     frozen_state = session.sources
     with pytest.raises(ValueError) as failure:

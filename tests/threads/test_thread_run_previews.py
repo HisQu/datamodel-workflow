@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
+from pydantic import ValidationError
 from datamodel_workflow.errors import InvalidRequest
 import yaml
 
@@ -54,7 +55,7 @@ def test_tool_enabled_preview_uses_execution_budget_estimate() -> None:
     )
     with pytest.raises(InvalidRequest) as failure:
         prepared_preview(constrained)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "thread.preparation.token_budget"
 
     recipe["stages"][0]["tools"] = ["corpus_search"]
     searched = prepare_modelling(
@@ -327,8 +328,12 @@ async def test_typed_four_stage_recipe_binds_the_named_upstream_outputs(model_ht
     assert (await db.threads.find_one({"_id": "typed-recipe"}))["work"]["prepared"] == original_frozen
 
 
-@pytest.mark.parametrize("damage", ["wrong_type", "unbound", "later_stage"])
-def test_typed_recipe_rejects_invalid_stage_ports_before_execution(damage):
+@pytest.mark.parametrize("damage, code, validator_message", [
+    ("wrong_type", "recipe.input_kind_mismatch", None),
+    ("unbound", None, "unbound stage input: plan"),
+    ("later_stage", None, "stage plan has a later or unknown input producer"),
+])
+def test_typed_recipe_rejects_invalid_stage_ports_before_execution(damage, code, validator_message):
     recipe = yaml.safe_load(typed_modelling_recipe())
     stages = recipe["stages"]
     if damage == "wrong_type":
@@ -338,8 +343,14 @@ def test_typed_recipe_rejects_invalid_stage_ports_before_execution(damage):
     elif damage == "later_stage":
         stages[0].setdefault("inputs", {})["prior_model"] = "model_b"
         stages[0]["messages"][-1]["template"] += "\n{input.prior_model}"
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest if code else ValidationError) as rejection:
         prepare_modelling(
             modelling_inputs(), prompt_yaml=yaml.safe_dump(recipe, sort_keys=False),
             source=SOURCE,
         )
+    if code:
+        assert rejection.value.code == code
+    else:
+        errors = rejection.value.errors()
+        assert [(error["type"], error["loc"]) for error in errors] == [("value_error", ())]
+        assert str(errors[0]["ctx"]["error"]) == validator_message

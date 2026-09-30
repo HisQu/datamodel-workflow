@@ -8,10 +8,10 @@ from typing import Any, ClassVar
 class InvalidRequest(RuntimeError):
     """An intentional rejection of a caller's otherwise well-formed command."""
 
-    code: ClassVar[str] = "invalid_request"
-
-    def __init__(self, public_message: str, *, issues: tuple[dict[str, Any], ...] = ()) -> None:
+    def __init__(self, public_message: str, *, code: str,
+                 issues: tuple[dict[str, Any], ...] = ()) -> None:
         super().__init__(public_message)
+        self.code = code
         self.public_message = public_message
         self.issues = issues
 

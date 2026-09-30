@@ -111,6 +111,7 @@ async def test_cross_thread_source_scope_and_local_alias_are_rejected(model_http
         "keep", cq_question("q1", "Who petitioned?"),
     ))
     assert same.status_code == 422
+    assert same.json()["detail"]["code"] == "cq.source.local_decision_required"
     state["allowed_branches"].add("other")
     other = await client.post("/api/threads/intents", json={
         "thread_id": "cq-other-branch", "task": "datamodel", "branch": "other",

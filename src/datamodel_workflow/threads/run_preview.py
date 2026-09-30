@@ -44,7 +44,7 @@ def _stage_previews(prepared: PreparedModellingRun) -> list[dict[str, Any]]:
         )
         if request_tokens + output_reservation_tokens(prepared.inputs.max_output_tokens,
                                                       prepared.inputs.estimated_output_tokens) > prepared.inputs.request_token_budget:
-            raise InvalidRequest("prepared request exceeds estimated token budget before its first call")
+            raise InvalidRequest("prepared request exceeds estimated token budget before its first call", code="thread.preparation.token_budget")
         calls.setdefault(stage_id, []).append({
             "source_id": source_id, "messages": _messages(messages),
             "estimated_prompt_tokens": estimate_tokens(messages).tokens,

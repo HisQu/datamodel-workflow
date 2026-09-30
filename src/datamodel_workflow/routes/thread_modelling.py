@@ -148,7 +148,7 @@ def create_modelling_router(
         thread = turn.thread
         await check_branch(thread.branch)
         if not set(body.document_ids) <= {doc.document_id for doc in thread.documents}:
-            raise InvalidRequest("select only documents linked to this thread")
+            raise InvalidRequest("select only documents linked to this thread", code="thread.modelling.document_not_linked")
         if prepare is None:
             raise HTTPException(503, "Modelling snapshot and prompt are not configured")
         options: dict[str, Any] = ({"context_choice": body.context_choice}
@@ -222,7 +222,7 @@ def create_modelling_router(
         with thread_errors():
             _service, thread = await authorized_service(thread_id, owner)
             if thread.task != "datamodel":
-                raise InvalidRequest("thread is not a modelling thread")
+                raise InvalidRequest("thread is not a modelling thread", code="thread.modelling.task_required")
             return catalogue_menu(await read_catalogue(None, None))
 
     @router.post("/{thread_id}/continue", response_model=PublicThreadView, response_model_exclude_unset=True)

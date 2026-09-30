@@ -16,13 +16,13 @@ from .core import PublicationCandidate
 class GitHubPublisher:
     def __init__(self, repository: str) -> None:
         if "/" not in repository or repository.split("/", 1)[0] != github_io.REPO_OWNER:
-            raise InvalidRequest("repository must belong to configured GitHub owner")
+            raise InvalidRequest("repository must belong to configured GitHub owner", code="publication.repository.owner_mismatch")
         self.repository = repository
         self.repo_name = repository.split("/", 1)[1]
 
     def _repository_name(self, repository: str) -> str:
         if repository != self.repository:
-            raise InvalidRequest("publication repository differs from the configured adapter")
+            raise InvalidRequest("publication repository differs from the configured adapter", code="publication.repository.adapter_mismatch")
         return self.repo_name
 
     def _request(self, method: str, path: str, *, json: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -45,7 +45,7 @@ class GitHubPublisher:
                 raise IntegrityViolation("cannot verify new source paths against complete base tree")
             existing = {entry.get("path") for entry in entries if isinstance(entry, dict)}
             if created & existing:
-                raise InvalidRequest("new owned source path already exists at expected Git head")
+                raise InvalidRequest("new owned source path already exists at expected Git head", code="publication.source.already_exists")
         return github_io.commit_files(
             repo_name, files, base_tree=base_tree,
             parent_commit=candidate.expected_head,
@@ -57,7 +57,7 @@ class GitHubPublisher:
         try:
             github_io.advance_branch(self._repository_name(repository), branch, commit)
         except GitHubPublicationConflictError:
-            raise InvalidRequest("publication branch changed or cannot be advanced") from None
+            raise InvalidRequest("publication branch changed or cannot be advanced", code="publication.branch.advance_conflict") from None
 
     def tag(self, repository: str, tag: str) -> str | None:
         value = github_io.get_tag_ref(self._repository_name(repository), tag)
@@ -65,11 +65,11 @@ class GitHubPublisher:
             return None
         obj = value["object"]
         if obj["type"] != "commit":
-            raise InvalidRequest("version tag must directly reference a commit")
+            raise InvalidRequest("version tag must directly reference a commit", code="publication.tag.direct_commit_required")
         return str(obj["sha"])
 
     def create_tag(self, repository: str, tag: str, commit: str) -> None:
         try:
             github_io.create_tag_ref(self._repository_name(repository), tag, commit)
         except GitHubPublicationConflictError:
-            raise InvalidRequest("version tag points to another commit") from None
+            raise InvalidRequest("version tag points to another commit", code="publication.tag.commit_conflict") from None

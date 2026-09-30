@@ -9,7 +9,11 @@ from typing import Literal
 
 from rdflib import BNode, Graph, URIRef
 from rdflib.compare import to_canonical_graph
+from rdflib.exceptions import ParserError
 from rdflib.namespace import OWL, RDF, RDFS, SH, XSD
+from rdflib.plugins.parsers.notation3 import BadSyntax
+
+from .errors import IntegrityViolation, InvalidRequest
 
 
 @dataclass(frozen=True)
@@ -29,11 +33,11 @@ class ContentInput:
 
 def verify_file(value: RdfInput | ContentInput) -> None:
     if not value.path or value.path != value.path.strip():
-        raise ValueError("RDF input path must be nonempty and trimmed")
+        raise InvalidRequest("RDF input path must be nonempty and trimmed", code="rdf.input.path_invalid")
     if hashlib.sha256(value.content).hexdigest() != value.sha256:
-        raise ValueError(f"SHA-256 mismatch for {value.path}")
+        raise InvalidRequest(f"SHA-256 mismatch for {value.path}", code="rdf.input.content_hash_mismatch")
     if isinstance(value, RdfInput) and value.format not in {"turtle", "nt"}:
-        raise ValueError(f"unsupported offline RDF format for {value.path}")
+        raise InvalidRequest(f"unsupported offline RDF format for {value.path}", code="rdf.input.format_unsupported")
 
 
 def canonical_rdf_input(
@@ -42,7 +46,7 @@ def canonical_rdf_input(
     """Stable N-Triples bytes, also valid as Turtle when requested."""
     serialized = to_canonical_graph(graph).serialize(format="nt")
     if not isinstance(serialized, str):
-        raise ValueError("RDF serializer did not return text")  # noqa: TRY004
+        raise IntegrityViolation("RDF serializer did not return text")
     content = "".join(sorted(serialized.splitlines(keepends=True))).encode("utf-8")
     return RdfInput(path, content, hashlib.sha256(content).hexdigest(), format)
 
@@ -104,7 +108,7 @@ def parse_rdf(value: RdfInput, max_triples: int, *, max_bytes: int = 20_000_000)
     graph = Graph()
     try:
         graph.parse(data=value.content, format=value.format)
-    except Exception as exc:
+    except (BadSyntax, ParserError, UnicodeError, ValueError) as exc:
         raise ValueError(f"invalid RDF in {value.path}: {exc}") from exc
     if len(graph) > max_triples:
         raise ValueError(f"{value.path} exceeds {max_triples} triples")

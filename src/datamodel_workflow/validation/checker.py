@@ -6,6 +6,7 @@ from dataclasses import asdict, replace
 
 from rdflib import Graph
 
+from ..errors import InvalidRequest
 from ..datamodel_snapshots.models import SnapshotManifest
 from ..rdf import data_schema_references, parse_rdf
 from .catalogue import decode_cq_rows, pinned_cq_catalogue_issue
@@ -211,6 +212,8 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
     No graph imports, app startup, database, provider, network, or auto-approval.
     A caller supplies the resolved closure hash and every exact local artifact byte.
     """
+    if value.policy.inference != "none":
+        raise InvalidRequest("only asserted-data inference='none' is supported", code="validation.policy.inference_unsupported")
     validated_policy(value.policy)
     decode_cq_rows(tuple(asdict(cq) for cq in value.cqs))
     versions = tool_versions()
@@ -218,10 +221,8 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
     manifest = (SnapshotManifest.model_validate_json(value.manifest_json)
                 if value.manifest_json is not None else None)
     policy = value.policy
-    if policy.inference != "none":
-        raise ValueError("only asserted-data inference='none' is supported")
     if policy.max_seconds <= 0 or policy.max_results <= 0 or policy.max_triples <= 0:
-        raise ValueError("validation limits must be positive")
+        raise InvalidRequest("validation limits must be positive", code="validation.policy.limits_not_positive")
 
     robot = SectionResult(
         "unavailable" if policy.require_robot else "skipped",

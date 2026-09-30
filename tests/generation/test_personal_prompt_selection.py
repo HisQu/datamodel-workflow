@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from datamodel_workflow.errors import InvalidRequest
 
 from datamodel_workflow.generation.prompts import (
     PersonalPromptChoice,
@@ -51,7 +52,7 @@ async def test_personal_selection_rejects_yaml_id_different_from_selected_file(
         }
     )
     frozen_state = body.model_dump_json()
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         await runtime.prepare_request(body, scope, settings)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == "prompt.personal_path_mismatch"
     assert body.model_dump_json() == frozen_state

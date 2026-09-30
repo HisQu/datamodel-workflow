@@ -104,7 +104,7 @@ def create_extraction_release_router(
         with thread_errors():
             await check_branch(body.branch)
             if body.review.reviewer_id != owner.owner_id:
-                raise InvalidRequest("The authenticated owner must record the release decision")
+                raise InvalidRequest("The authenticated owner must record the release decision", code="extraction.release.reviewer_mismatch")
             service = await service_factory()
             store = ExtractionReleases(service.repository.threads.database)
             existing = await store.approved_operation(

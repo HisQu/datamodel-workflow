@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, InvalidRequest
+
 import json
 from collections.abc import Callable, Mapping
 from typing import Any, Literal, Self
@@ -62,14 +64,14 @@ def search_arguments(
 ) -> tuple[str, int]:
     """Resolve the only provider-controlled search arguments under installed bounds."""
     if not isinstance(arguments, Mapping) or set(arguments) - {"query", "limit"}:
-        raise ValueError("unexpected corpus search argument")
+        raise InvalidRequest("unexpected corpus search argument", code='search.argument_unknown')
     query = arguments.get("query")
     if not isinstance(query, str):
-        raise ValueError("corpus search query must be text")
+        raise InvalidRequest("corpus search query must be text", code='search.query_invalid')
     policy.search_terms(query)
     limit = arguments.get("limit", policy.default_results)
     if type(limit) is not int or not 1 <= limit <= policy.max_results:
-        raise ValueError("corpus search limit exceeds installed policy")
+        raise InvalidRequest("corpus search limit exceeds installed policy", code='search.limit_out_of_range')
     return query, limit
 
 
@@ -84,7 +86,7 @@ def merge_evidence_sources(
         existing = by_id.get(source.source_id) or by_document.get(source.document)
         if existing is not None:
             if existing != source:
-                raise ValueError("search source alias or exact revision conflicts")
+                raise IntegrityViolation("search source alias or exact revision conflicts")
             continue
         by_id[source.source_id] = source
         by_document[source.document] = source
@@ -142,19 +144,19 @@ class SearchSession:
     def accept(self, receipt: SearchReceipt, *, query: str, limit: int) -> None:
         """Validate and expose one complete reply before its next provider use."""
         if not isinstance(receipt, SearchReceipt):
-            raise ValueError("corpus search adapter returned an untyped reply")
+            raise IntegrityViolation("corpus search adapter returned an untyped reply")
         policy = self.policy
         if (receipt.project_id != self.project_id or receipt.corpus_id != self.corpus_id
                 or receipt.query != query or receipt.normalized_query != policy.normalized_query(query)
                 or receipt.limit != limit or receipt.limit > policy.max_results
                 or receipt.candidate_cap != policy.candidate_cap):
-            raise ValueError("corpus search receipt differs from frozen call, scope or policy")
+            raise IntegrityViolation("corpus search receipt differs from frozen call, scope or policy")
         if any(hit.source.document.project_id != self.project_id
                or hit.source.document.corpus_id != self.corpus_id
                or len(hit.source.text) > policy.max_source_characters
                or len(hit.source.segments) > policy.max_segments_per_result
                for hit in receipt.hits):
-            raise ValueError("corpus search source exceeds frozen scope or policy")
+            raise IntegrityViolation("corpus search source exceeds frozen scope or policy")
         previous = self.sources
         merged = merge_evidence_sources(previous, tuple(hit.source for hit in receipt.hits))
         added = merged[len(previous):]
@@ -162,7 +164,7 @@ class SearchSession:
         total = sum(len(source.text) for source in merged
                     if source.document not in prepared_documents)
         if total > policy.max_total_discovered_characters:
-            raise ValueError("corpus search exceeds total discovered text limit")
+            raise IntegrityViolation("corpus search exceeds total discovered text limit")
         if added and self.on_discovered is not None:
             self.on_discovered(tuple(source.document for source in added))
         self.discovered_sources = merge_evidence_sources(
@@ -179,7 +181,7 @@ def bound_search_receipt(receipt: SearchReceipt) -> SearchReceipt:
 
     while reply_size(bounded) > MAX_TOOL_REPLY_BYTES:
         if not bounded.hits:
-            raise ValueError("corpus search metadata exceeds the tool reply bound")
+            raise IntegrityViolation("corpus search metadata exceeds the tool reply bound")
         reasons = tuple(dict.fromkeys((*bounded.omission_reasons, "reply_limit")))
         bounded = bounded.model_copy(update={
             "hits": bounded.hits[:-1], "incomplete": True,
@@ -202,7 +204,7 @@ def parse_corpus_search_transcript(
                 if call.name != "corpus_search":
                     continue
                 if session is None or not allow_search or call.id in seen:
-                    raise ValueError("unexpected or repeated corpus search call")
+                    raise IntegrityViolation("unexpected or repeated corpus search call")
                 seen.add(call.id)
                 pending[call.id] = call.arguments
         elif message.role == "tool" and message.tool_call_id in pending:
@@ -210,13 +212,13 @@ def parse_corpus_search_transcript(
             arguments = pending.pop(message.tool_call_id)
             if (message.content is None
                     or len(message.content.encode("utf-8")) > MAX_TOOL_REPLY_BYTES):
-                raise ValueError("corpus search reply is missing or oversized")
+                raise IntegrityViolation("corpus search reply is missing or oversized")
             value = json.loads(message.content, object_pairs_hook=duplicate_free_json_object)
             if not isinstance(value, dict):
-                raise ValueError("corpus search reply must be an object")
+                raise IntegrityViolation("corpus search reply must be an object")
             if value.get("error") in {"invalid_tool_input", "tool_limit_reached"}:
                 if set(value) != {"error", "message"} or not isinstance(value["message"], str):
-                    raise ValueError("invalid corpus search tool error")
+                    raise IntegrityViolation("invalid corpus search tool error")
                 continue
             assert session is not None
             query, limit = search_arguments(arguments, session.policy)
@@ -224,5 +226,5 @@ def parse_corpus_search_transcript(
             session.accept(receipt, query=query, limit=limit)
             receipts.append(receipt)
     if pending:
-        raise ValueError("corpus search call lacks a matching tool reply")
+        raise IntegrityViolation("corpus search call lacks a matching tool reply")
     return tuple(receipts)

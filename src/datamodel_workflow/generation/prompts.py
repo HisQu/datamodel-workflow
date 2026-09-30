@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..datamodel_snapshots.models import SourceRequest
 from ..content_hash import utf8_sha256
-from ..errors import InvalidRequest
+from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 from ..text_references import DocumentRef
 from .examples import EXAMPLE_TASKS, ExampleTask
 from .limits import MAX_ACCEPTED_EXAMPLES
@@ -104,7 +104,7 @@ class PromptSource(BaseModel):
 def personal_prompt_path(owner_id: str, set_id: str) -> str:
     """The server, not a request, chooses an owner's Git path."""
     if _OWNER.fullmatch(owner_id) is None or _SET_ID.fullmatch(set_id) is None:
-        raise ValueError("invalid personal prompt owner or set ID")
+        raise InvalidRequest("invalid personal prompt owner or set ID", code='prompt.personal_identity_invalid')
     return f"prompts/personal/{owner_id}/{set_id}.yaml"
 
 
@@ -121,7 +121,7 @@ def selected_prompt_source(
 ) -> PromptSource:
     """Resolve a configured default or an exact personal revision in its repository."""
     if default.ref_type != "commit":
-        raise ValueError("configure the prompt at an exact Git commit")
+        raise InvalidRequest("configure the prompt at an exact Git commit", code='prompt.exact_revision_required')
     if choice is None:
         return PromptSource(
             repository=default.repository, commit_sha=default.ref_name,
@@ -414,7 +414,7 @@ def expanded_stage_messages(
     """Insert named text once; the existing marker renderer handles its values."""
     stage = next((item for item in prompt_set.stages if item.id == stage_id), None)
     if stage is None:
-        raise ValueError(f"unknown prompt stage: {stage_id}")
+        raise InvalidRequest(f"unknown prompt stage: {stage_id}", code="prompt.stage_unknown")
 
     originals = getattr(stage, kind)
     expanded_bytes = sum(len(message.template.encode("utf-8")) for message in originals)
@@ -430,7 +430,7 @@ def expanded_stage_messages(
         if name in prompt_set.block_sources:
             if allow_unresolved:
                 return original
-            raise InvalidRequest("Resolve the pinned shared prompt blocks before preparing this recipe.")
+            raise InvalidRequest("Resolve the pinned shared prompt blocks before preparing this recipe.", code='prompt.blocks_resolution_required')
         try:
             body = prompt_set.blocks[name]
         except KeyError as error:
@@ -455,11 +455,11 @@ def validate_followup_messages(prompt_set: PromptDefinition, *, feedback_limit: 
         if feedback_limit > 0 and not stage.feedback:
             raise InvalidRequest(
                 "This recipe needs validation feedback messages. Edit the recipe and save an upgraded revision before running."
-            )
+            , code='recipe.feedback_messages_required')
         if stage.tools and not stage.finish:
             raise InvalidRequest(
                 "This recipe needs tool-finish messages. Edit the recipe and save an upgraded revision before running."
-            )
+            , code='recipe.finish_messages_required')
 
 
 class PromptIssue(Protocol):
@@ -483,7 +483,7 @@ def render_followup_messages(
         if source is None:
             return "{" if match.group(0) == "{{" else "}"
         if source != "issues" or match.group("count"):
-            raise ValueError("feedback message has an unsupported source")
+            raise IntegrityViolation("feedback message has an unsupported source")
         return detail
     return tuple((message.role, _PART.sub(replace, message.template).strip()) for message in messages)
 
@@ -555,7 +555,7 @@ def prepare_prompt(content: str, source: PromptSource) -> PromptSet:
     if source.scope == "personal" and source.path != personal_prompt_path(
         source.owner_id or "", prompt_set.id
     ):
-        raise ValueError("selected personal prompt path differs from its set ID")
+        raise InvalidRequest("selected personal prompt path differs from its set ID", code='prompt.personal_path_mismatch')
     return resolve_prompt_blocks(prompt_set, source)
 
 
@@ -566,21 +566,22 @@ def _resolved_prompt_block(
 ) -> ResolvedPromptBlock:
     """Verify one donor's exact block bytes or its previously frozen origin and text."""
     if frozen is not None:
-        block = ResolvedPromptBlock.model_validate(frozen.model_dump())
+        with stored_data_errors():
+            block = ResolvedPromptBlock.model_validate(frozen.model_dump())
         if PromptBlockReference.model_validate(block.model_dump(exclude={"text"})) != reference:
-            raise ValueError("frozen shared block origin differs from the original reference")
+            raise IntegrityViolation("frozen shared block origin differs from the original reference")
         text: str | None = block.text
     else:
         assert reader is not None
         pinned = reference.source
         donor = parse_prompt_set(reader(pinned))
         if pinned.scope == "personal" and pinned.path != personal_prompt_path(pinned.owner_id or "", donor.id):
-            raise InvalidRequest("The shared prompt block path does not match its personal owner and recipe.")
+            raise InvalidRequest("The shared prompt block path does not match its personal owner and recipe.", code='prompt.block_personal_path_mismatch')
         text = donor.blocks.get(reference.block_id)
     if text is None:
-        raise InvalidRequest("The pinned recipe does not provide that inline shared prompt block.")
+        raise InvalidRequest("The pinned recipe does not provide that inline shared prompt block.", code='prompt.block_missing')
     if utf8_sha256(text) != reference.sha256:
-        raise InvalidRequest("The shared prompt block differs from its selected content hash.")
+        raise InvalidRequest("The shared prompt block differs from its selected content hash.", code='prompt.block_hash_mismatch')
     return ResolvedPromptBlock(**reference.model_dump(), text=text)
 
 
@@ -591,9 +592,9 @@ def resolve_prompt_blocks(
 ) -> PromptSet:
     """Resolve exact shared text in the selected project prompt repository once."""
     if prompt_set.resolved_block_sources:
-        raise InvalidRequest("Recipes must declare pinned shared block references; resolved block data is owned by preparation.")
+        raise InvalidRequest("Recipes must declare pinned shared block references; resolved block data is owned by preparation.", code='prompt.resolved_blocks_forbidden')
     if frozen is not None and set(frozen) != set(prompt_set.block_sources):
-        raise ValueError("frozen shared block aliases differ from the original recipe")
+        raise IntegrityViolation("frozen shared block aliases differ from the original recipe")
     if not prompt_set.block_sources:
         return prompt_set
     import requests
@@ -606,9 +607,9 @@ def resolve_prompt_blocks(
     for alias, reference in prompt_set.block_sources.items():
         pinned = reference.source
         if pinned.repository != source.repository:
-            raise InvalidRequest("Shared prompt blocks must use this project's configured prompt repository.")
+            raise InvalidRequest("Shared prompt blocks must use this project's configured prompt repository.", code='prompt.block_repository_mismatch')
         if pinned.scope == "default" and pinned.path.startswith("prompts/personal/"):
-            raise InvalidRequest("Personal prompt blocks require their original personal owner reference.")
+            raise InvalidRequest("Personal prompt blocks require their original personal owner reference.", code='prompt.block_personal_owner_required')
         try:
             block = _resolved_prompt_block(
                 reference, reader=reader, frozen=frozen[alias] if frozen is not None else None,
@@ -616,7 +617,7 @@ def resolve_prompt_blocks(
             resolved[alias] = block
             blocks[alias] = block.text
         except (ValueError, KeyError, OSError, requests.RequestException, SnapshotSourceError) as error:
-            raise InvalidRequest("The pinned shared prompt block could not be validated. Choose an exact valid block revision.") from error
+            raise InvalidRequest("The pinned shared prompt block could not be validated. Choose an exact valid block revision.", code='prompt.block_revision_invalid') from error
     return PromptSet.model_validate({
         **prompt_set.model_dump(), "blocks": blocks, "block_sources": {}, "resolved_block_sources": resolved,
     })
@@ -659,7 +660,7 @@ def render_messages(
         try:
             return values[source]
         except KeyError as exc:
-            raise ValueError(f"missing prompt source: {source}") from exc
+            raise IntegrityViolation(f"missing prompt source: {source}") from exc
 
     return tuple(
         (message.role, _PART.sub(replace, message.template).strip())

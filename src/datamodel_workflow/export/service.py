@@ -11,7 +11,7 @@ from collections.abc import Callable
 from typing import Protocol
 
 from ..bounded_execution import run_bounded
-from ..errors import InvalidRequest
+from ..errors import IntegrityViolation, InvalidRequest
 from ..extraction.release import AcceptedExtraction, AcceptedExtractionRef
 from ..threads.models import ThreadScope
 from ..validation.models import CQResult, CompetencyQuestion, ValidationPolicy
@@ -61,7 +61,7 @@ class ExportService:
                 or accepted.source != reference.source
                 or accepted.accepted_revision != reference.accepted_revision
                 or accepted.release.release_sha256 != reference.release_sha256):
-            raise InvalidRequest("accepted export loader returned a different frozen selection")
+            raise IntegrityViolation("accepted export loader returned a different frozen selection")
         return accepted
 
     async def download(
@@ -86,7 +86,7 @@ class ExportService:
 
     async def _export_to(self, command: ExportCommand, sink: ExportDestination) -> ExportProgress:
         if command.mode != "immutable_graphs":
-            raise InvalidRequest("live dataset promotion is unavailable without atomic target revision enforcement")
+            raise InvalidRequest("live dataset promotion is unavailable without atomic target revision enforcement", code="export.mode.live_promotion_unavailable")
         accepted = await self._accepted(command, command.selection)
         questions = export_questions(accepted)
         package = await self._package(accepted)
@@ -107,7 +107,7 @@ class ExportService:
         await self.repository.record_cqs(command.operation_id, command, result_facts)
         if any(result.execution.status != "passed" or result.comparison.status != "passed"
                for result in results):
-            raise InvalidRequest("exported dataset questions did not match reviewed outcomes")
+            raise InvalidRequest("exported dataset questions did not match reviewed outcomes", code="export.cq.reviewed_outcome_mismatch")
         return await self.repository.complete(
             command.operation_id, command, graph_count=len(package.graphs),
             cq_results=result_facts,

@@ -62,8 +62,9 @@ async def test_sealed_scan_keep_then_exclude_preserves_evidence_and_rejects_stal
         assert await disposable_mongo.corpus_import_decisions.count_documents({
             "generation_id": missing["import_id"],
         }) == 1
-        assert (await client.post(route, headers=EDITOR,
-                                  json={**keep_body, "reason": "Different"})).status_code == 422
+        reused = await client.post(route, headers=EDITOR, json={**keep_body, "reason": "Different"})
+        assert reused.status_code == 422
+        assert reused.json()["detail"]["code"] == "corpus.absence.operation_reuse"
         assert (await client.post(route, headers=EDITOR, json={
             **keep_body, "operation_id": "stale-keep",
         })).status_code == 409

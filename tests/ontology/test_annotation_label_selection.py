@@ -47,19 +47,30 @@ def test_carry_forward_retains_only_authored_resolving_labels():
           "https://example.org/one#Person\nhttps://example.org/two/Document\n")
 
 
-@pytest.mark.parametrize("selection", [[], ["Missing"], ["https://example.org/Missing"], ["Shared"], [" Person"], [""], "Person"])
-def test_invalid_selection_is_intentional_rejection_with_positive_control(selection):
+@pytest.mark.parametrize("selection,code", [
+    ([], "annotation.labels.empty_selection"),
+    (["Missing"], "annotation.labels.unknown_identifier"),
+    (["https://example.org/Missing"], "annotation.labels.unknown_identifier"),
+    (["Shared"], "annotation.labels.ambiguous_identifier"),
+    ([" Person"], "annotation.labels.invalid_identifier"),
+    ([""], "annotation.labels.invalid_identifier"),
+    ("Person", "annotation.labels.list_required"),
+])
+def test_invalid_selection_is_intentional_rejection_with_positive_control(selection, code):
     with pytest.raises(InvalidRequest) as failure:
         resolve_annotation_label_selection(_documents(), selection)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == code
     assert resolve_annotation_label_selection(_documents(), ["Person"])[0] == ["https://example.org/one#Person"]
 
 
-@pytest.mark.parametrize("existing", [None, "Missing Shared"])
-def test_absent_or_obsolete_policy_never_selects_all_options(existing):
+@pytest.mark.parametrize("existing,code", [
+    (None, "annotation.labels.selection_required"),
+    ("Missing Shared", "annotation.labels.empty_selection"),
+])
+def test_absent_or_obsolete_policy_never_selects_all_options(existing, code):
     with pytest.raises(InvalidRequest) as failure:
         resolve_annotation_label_selection(_documents(), None, existing_content=existing)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == code
     assert resolve_annotation_label_selection(_documents(), None, existing_content="Person")[0] == ["https://example.org/one#Person"]
 
 
@@ -74,4 +85,4 @@ def test_exact_iri_selection_and_carry_preserve_same_named_classes_without_guess
     assert resolve_annotation_label_selection(documents, None, existing_content="Person Document")[0] == ["https://example.org/two/Document"]
     with pytest.raises(InvalidRequest) as failure:
         resolve_annotation_label_selection(documents, ["Person"])
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "annotation.labels.ambiguous_identifier"

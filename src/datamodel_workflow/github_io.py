@@ -220,7 +220,7 @@ def _put_github_file(
 ) -> dict[str, object]:
     target_branch = str(branch or "").strip()
     if not target_branch:
-        raise ValueError("GitHub writes require an explicit target branch.")
+        raise InvalidRequest("GitHub writes require an explicit target branch.", code="github.write.branch_required")
     response = requests.put(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}",
         headers=_get_github_headers(),
@@ -260,11 +260,11 @@ def commit_files(
 ) -> str:
     """Create one immutable commit; its branch remains unchanged until advance."""
     if not files or not base_tree or not parent_commit:
-        raise InvalidRequest("Git publication requires files and a pinned parent tree.")
+        raise InvalidRequest("Git publication requires files and a pinned parent tree.", code="github.publication.commit_inputs_required")
     entries = []
     for path, content in sorted(files.items()):
         if not path or path.startswith("/") or ".." in path.split("/"):
-            raise InvalidRequest(f"Invalid publication path: {path}")
+            raise InvalidRequest(f"Invalid publication path: {path}", code="github.publication.invalid_path")
         blob = git_request(repo_name, "POST", "blobs", json={
             "content": base64.b64encode(content).decode("ascii"), "encoding": "base64",
         })
@@ -281,7 +281,7 @@ def commit_files(
 def advance_branch(repo_name: str, branch: str, commit: str) -> None:
     """Fast-forward only; a concurrent sibling of the pinned parent is rejected."""
     if not branch.strip():
-        raise InvalidRequest("GitHub writes require an explicit target branch.")
+        raise InvalidRequest("GitHub writes require an explicit target branch.", code="github.write.branch_required")
     try:
         git_request(repo_name, "PATCH", f"refs/heads/{quote(branch, safe='/')}",
                     json={"sha": commit, "force": False})
@@ -353,7 +353,7 @@ def _get_file_from_ref(
     ref_name: str,
 ) -> tuple[str, str, str]:
     if ref_type not in {"branch", "tag", "commit"}:
-        raise ValueError(f"Unsupported GitHub ref type: {ref_type}")
+        raise InvalidRequest(f"Unsupported GitHub ref type: {ref_type}", code="github.ref.unsupported_type")
 
     try:
         resolved = get_snapshot_source().resolve_file(

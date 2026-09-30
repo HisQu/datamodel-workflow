@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from ..datamodel_snapshots.models import git_blob_sha
-from ..errors import InvalidRequest
+from ..errors import IntegrityViolation, InvalidRequest
 from .prompts import PromptSet, PromptSource, parse_prompt_set, personal_prompt_path, resolve_prompt_blocks
 
 
@@ -34,11 +34,11 @@ def _personal_prompt_cursor(cursor: str, owner_id: str) -> tuple[str, str]:
     """Decode a continuation bound to an exact commit and valid owner-local set ID."""
     commit_sha, separator, after = cursor.partition(":")
     if separator != ":" or re.fullmatch(r"[0-9a-f]{40}", commit_sha) is None:
-        raise InvalidRequest("invalid personal prompt cursor")
+        raise InvalidRequest("invalid personal prompt cursor", code='prompt.cursor_invalid')
     try:
         personal_prompt_path(owner_id, after)
-    except ValueError:
-        raise InvalidRequest("invalid personal prompt cursor") from None
+    except InvalidRequest:
+        raise InvalidRequest("invalid personal prompt cursor", code='prompt.cursor_invalid') from None
     return commit_sha, after
 
 
@@ -53,7 +53,7 @@ def list_personal_branch(
     directory = personal_prompt_path(owner_id, "catalogue").rsplit("/", 1)[0]
     source = get_snapshot_source()
     if not 1 <= limit <= 100:
-        raise InvalidRequest("personal prompt page size must be between 1 and 100")
+        raise InvalidRequest("personal prompt page size must be between 1 and 100", code='prompt.page_size_out_of_range')
     after = ""
     if cursor is None:
         commit_sha = source.resolve_ref(repository, "branch", branch).commit_sha
@@ -67,7 +67,7 @@ def list_personal_branch(
         set_id = entry.name.removesuffix(".yaml")
         try:
             path = personal_prompt_path(owner_id, set_id)
-        except ValueError:
+        except InvalidRequest:
             continue
         if set_id <= after:
             continue
@@ -119,7 +119,7 @@ def write_personal_branch(
 
     owner, separator, repo_name = repository.partition("/")
     if separator != "/" or owner != REPO_OWNER or not repo_name:
-        raise ValueError(
+        raise IntegrityViolation(
             "personal prompt repository must use the configured GitHub App owner"
         )
     result = _put_github_file(
@@ -139,7 +139,7 @@ def write_personal_branch(
         or re.fullmatch(r"[0-9a-f]{40}", commit_sha) is None
         or blob_sha != git_blob_sha(content.encode("utf-8"))
     ):
-        raise RuntimeError(
+        raise IntegrityViolation(
             "GitHub write response lacks the exact commit and content identity"
         )
     return PromptWriteReceipt(commit_sha=commit_sha, blob_sha=blob_sha)
@@ -173,7 +173,7 @@ async def save_personal_prompt(
         raise PermissionError("only the personal prompt owner may edit this file")
     prompt_set = parse_prompt_set(content)
     if source.path != personal_prompt_path(actor_id, prompt_set.id):
-        raise InvalidRequest("personal prompt path must match its owner and set ID")
+        raise InvalidRequest("personal prompt path must match its owner and set ID", code='prompt.personal_path_mismatch')
     resolve_prompt_blocks(prompt_set, source, reader=read_pinned_prompt)
     await writer(source, content)
     return prompt_set

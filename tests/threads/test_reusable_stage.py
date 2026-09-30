@@ -95,8 +95,9 @@ async def test_cq_and_artifact_adapters_use_shared_stage_leaf_and_keep_owner_and
                                                     for question in resolved.selected.proposal.questions]
     assert calls == [{"cq", "plan"}, {"cq"}]
     assert checked and all(documents == references for documents in checked)
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejection:
         await artifact(primary=references[:1])
+    assert rejection.value.code == "thread.saved_artifact.source_mismatch"
     other_owner = scope.model_copy(update={"owner_id": "other"})
     for resolve in (cqs, artifact):
         with pytest.raises(ResourceNotFound):
@@ -110,12 +111,14 @@ async def test_cq_and_artifact_adapters_use_shared_stage_leaf_and_keep_owner_and
 def test_shared_stage_leaf_rejects_wrong_selection_and_changed_producer_facts():
     prepared, output = frozen_output()
     stage = output.stages[0]
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejection:
         verified_reusable_stage(prepared, output, stage.stage_id, expected_kinds={"model"})
-    with pytest.raises(InvalidRequest):
+    assert rejection.value.code == "thread.saved_artifact.kind_invalid"
+    with pytest.raises(InvalidRequest) as rejection:
         verified_reusable_stage(prepared, output.model_copy(update={"stages": (
             stage.model_copy(update={"report": ValidationReport(valid=False)}),
         )}), stage.stage_id, expected_kinds={"cq"})
+    assert rejection.value.code == "thread.saved_artifact.stage_invalid"
     with pytest.raises(IntegrityViolation):
         verified_reusable_stage(prepared, output.model_copy(update={"prompt_sha256": "f" * 64}),
                                 stage.stage_id, expected_kinds={"cq"})
@@ -127,7 +130,8 @@ def test_shared_stage_leaf_rejects_wrong_selection_and_changed_producer_facts():
         verified_reusable_stage(prepared, output.model_copy(update={"stages": (
             stage.model_copy(update={"proposal": PlanProposal.model_validate_json(plan_response())}),
         )}), stage.stage_id, expected_kinds={"cq", "plan"})
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejection:
         verified_reusable_stage(prepared.model_copy(update={"resolved_workflow": None,
                                                             "resolved_workflow_sha256": None}),
                                 output, stage.stage_id, expected_kinds={"cq"})
+    assert rejection.value.code == "modelling.resolved_workflow_required"

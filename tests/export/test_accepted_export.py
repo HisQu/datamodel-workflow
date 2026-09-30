@@ -18,7 +18,7 @@ from rdflib import BNode, Dataset, Graph, Literal, URIRef
 from rdflib.compare import isomorphic
 
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from datamodel_workflow.errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 from datamodel_workflow.export.graph_store import GraphStoreConfig, GraphStoreDestination
 from datamodel_workflow.export.models import ExportCommand
 from datamodel_workflow.export.repository import ExportRepository
@@ -193,8 +193,9 @@ async def test_live_promotion_denied_before_loader_or_remote_io():
     sink = Sink()
     loader = AsyncMock(return_value=record)
     service = ExportService(None, load_accepted=loader, destination=lambda _id, _scope: sink)
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await service.export(command(record).model_copy(update={"mode": "live_promotion"}))
+    assert failure.value.code == "export.mode.live_promotion_unavailable"
     loader.assert_not_awaited()
     assert sink.writes == []
 
@@ -259,15 +260,17 @@ async def test_changed_destination_blocks_checkpoint_reuse_and_failed_cq_is_dura
     before = len(sink.writes)
     original_progress = await repository.progress(cmd.operation_id, cmd)
     sink.configuration_sha256 = "7" * 64
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await service.retry(cmd.operation_id, cmd)
+    assert failure.value.code == "export.operation.input_conflict"
     assert len(sink.writes) == before
     assert await repository.progress(cmd.operation_id, cmd) == original_progress
     sink.configuration_sha256 = "6" * 64
     sink.fail_after_write = None
     sink.cq_passes = False
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await service.retry(cmd.operation_id, cmd)
+    assert failure.value.code == "export.cq.reviewed_outcome_mismatch"
     progress = await repository.progress(cmd.operation_id, cmd)
     assert progress.state == "pending"
     assert len(progress.completed_graphs) == progress.graph_count
@@ -342,3 +345,46 @@ async def test_actual_adapter_replacement_and_exact_cq_dataset(request, monkeypa
             for graph in package.graphs:
                 response = client.delete(data_url, params={"graph": graph.descriptor.graph_iri}, headers=headers)
                 assert response.status_code in {200, 204, 404}
+
+
+
+@pytest.mark.parametrize("violation", ["empty", "duplicate", "bytes_changed"])
+def test_export_graph_package_rejects_broken_frozen_identity(violation):
+    graph = immutable_graph("data", rdf("fixture.ttl", '<urn:test:s> <urn:test:p> "exact" .'),
+                            identity={"release": "r1"}, max_triples=100)
+    assert export_package((graph,), facts={}).graphs == (graph,)
+    graphs = {
+        "empty": (), "duplicate": (graph, graph),
+        "bytes_changed": (replace(graph, content=b"changed"),),
+    }[violation]
+    with pytest.raises(IntegrityViolation) as failure:
+        export_package(graphs, facts={})
+    assert failure.value.code == "integrity_violation"
+
+
+@pytest.mark.asyncio
+async def test_export_loader_cannot_substitute_another_frozen_acceptance():
+    record = accepted()
+    loader = AsyncMock(return_value=record)
+    service = ExportService(None, load_accepted=loader, destination=lambda _id, _scope: Sink())
+    scope = ThreadScope(project_id="engineering", owner_id="alice")
+    assert await service._accepted(scope, reference(record)) is record
+    loader.return_value = replace(record, accepted_revision=record.accepted_revision + 1)
+    with pytest.raises(IntegrityViolation) as failure:
+        await service._accepted(scope, reference(record))
+    assert failure.value.code == "integrity_violation"
+
+
+
+@pytest.mark.parametrize("violation", ["hash_mismatch", "invalid_stored_rdf"])
+def test_export_rejects_broken_frozen_source_as_integrity_failure(violation):
+    record = accepted()
+    assert accepted_export_package(record).graphs
+    content = b"not valid stored RDF"
+    source = replace(record.abox, content=content)
+    if violation == "invalid_stored_rdf":
+        source = replace(source, sha256=hashlib.sha256(content).hexdigest())
+    changed = replace(record, abox=source)
+    with pytest.raises(IntegrityViolation) as failure:
+        accepted_export_package(changed)
+    assert failure.value.code == "integrity_violation"

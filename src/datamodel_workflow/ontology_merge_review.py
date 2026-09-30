@@ -33,6 +33,7 @@ from ontology_merging.workflow import evaluate_workflow
 
 
 from .ontology_file_manifest import manifest_by_id
+from .errors import IntegrityViolation
 from .services.ontology_viewer import build_ontology_viewer_model_from_graph
 from .ontology_merge.models import (
     MergeReviewError as MergeReviewError, TargetOntologyContext as TargetOntologyContext,
@@ -58,14 +59,14 @@ def get_target_ontology_context(
     """Build caller-owned graphs; byte caches belong to the source reader."""
     normalized_version = version.strip().lstrip("v")
     if not normalized_version:
-        raise MergeReviewError("target_ontology_version is required.")
+        raise MergeReviewError("target_ontology_version is required.", code="ontology.merge.target.version_required")
     loaded_content = content_loader(normalized_version)
     contents = {"target": loaded_content} if isinstance(loaded_content, str) else dict(loaded_content)
     document = _build_ontology_document(contents, label=f"target ontology v{normalized_version}")
     scope = operation_scope or OperationScope()
     owners = document.document_ids() if owned_document_ids is None else owned_document_ids
     if not owners:
-        raise MergeReviewError("At least one writable target document is required.")
+        raise MergeReviewError("At least one writable target document is required.", code="ontology.merge.target.documents_required")
     return TargetOntologyContext(
         version=normalized_version, document=document, graph=document.combined_graph,
         entities=extract_document_entities(document, operation_scope=scope),
@@ -107,7 +108,7 @@ def build_merge_review(
     if normalized_target_version != target_context.version:
         raise MergeReviewError(
             "Loaded target ontology version does not match target_ontology_version."
-        )
+        , code="ontology.merge.target.version_mismatch")
 
     snippet_ttl = str(generated_data.get("tbox") or "")
     snippet_document = _build_ontology_document(
@@ -167,7 +168,7 @@ def build_merge_review(
     for source in review_entities:
         match_result = match_by_source.get(source.iri)
         if match_result is None:
-            raise MergeReviewError(
+            raise IntegrityViolation(
                 f"Matcher returned no result for labeled source entity {source.iri!r}."
             )
         suggestion = policy.suggest(match_result)
@@ -296,7 +297,7 @@ def evaluate_and_apply_merge(
     )
     changed_documents = set(workflow_result.patch_plan.staged_additions_by_document) | set(workflow_result.patch_plan.staged_removals_by_document)
     if not changed_documents <= set(target_context.writable_document_ids()):
-        raise MergeReviewError("Merge patch would modify a read-only ontology document.")
+        raise IntegrityViolation("Merge patch would modify a read-only ontology document.")
     patch_summary = _patch_summary_to_json(workflow_result.patch_plan)
     conflicts = [
         _conflict_to_json(conflict)
@@ -460,7 +461,7 @@ def _parse_turtle(
 ) -> Graph:
     """Parse Turtle content into an RDFLib Graph, with error handling for empty content and invalid syntax."""
     if not content.strip():
-        raise MergeReviewError(f"{label} is empty.")
+        raise MergeReviewError(f"{label} is empty.", code="ontology.merge.turtle.empty")
     try:
         return Graph().parse(data=content, format="turtle")
     except (SyntaxError, ValueError, ParserError, IndexError) as exc:
@@ -470,13 +471,13 @@ def _parse_turtle(
                 return Graph().parse(data=repaired, format="turtle")
             except (SyntaxError, ValueError, ParserError, IndexError):
                 pass
-        raise MergeReviewError(f"Invalid Turtle in {label}: {exc}") from exc
+        raise MergeReviewError(f"Invalid Turtle in {label}: {exc}", code="ontology.merge.turtle.syntax") from exc
 
 def _build_ontology_document(
     documents: dict[str, str], *, label: str, base_graph: Graph | None = None,
 ) -> OntologyDocument:
     if not documents:
-        raise MergeReviewError(f"{label} has no ontology files.")
+        raise MergeReviewError(f"{label} has no ontology files.", code="ontology.merge.documents.required")
     return OntologyDocument.from_parts(tuple(
         OntologyDocumentPart(document_id=document_id, graph=_parse_turtle(
             content, label=f"{label} ({document_id})", base_graph=base_graph,

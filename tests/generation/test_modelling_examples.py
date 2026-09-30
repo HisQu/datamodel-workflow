@@ -94,4 +94,4 @@ def test_annotation_and_model_markers_freeze_one_group_contract_freeze_one_group
                 groups[0], groups[1].model_copy(update={"requested_count": 0}),
             )}), prompt_yaml=prompt_yaml, source=SOURCE,
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('modelling.example_count_mismatch')

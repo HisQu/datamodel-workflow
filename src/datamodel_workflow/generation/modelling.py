@@ -13,7 +13,7 @@ from collections.abc import Awaitable, Callable
 from gta.completion import CompletionService, Credentials, Message
 from gta.completion.errors import RateLimitedError
 
-from ..errors import InvalidRequest
+from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 from ..content_hash import json_sha256, utf8_sha256
 from ..text_references import DocumentRef
 from .context import (
@@ -98,7 +98,7 @@ def _validate_prepared_examples(prompt_set: PromptDefinition, inputs: ModellingI
         expected_tasks.add("annotation")
     required_tasks = {task for task, counts in markers.items() if any(count is not None for count in counts)}
     if not required_tasks <= groups.keys() or not groups.keys() <= expected_tasks:
-        raise InvalidRequest("frozen accepted example groups differ from recipe markers")
+        raise InvalidRequest("frozen accepted example groups differ from recipe markers", code='modelling.example_groups_mismatch')
     for task, counts in markers.items():
         if task not in groups:
             continue
@@ -107,7 +107,7 @@ def _validate_prepared_examples(prompt_set: PromptDefinition, inputs: ModellingI
         if (requested is None and explicit
                 or requested is not None and requested < explicit
                 or None not in counts and requested != explicit):
-            raise InvalidRequest("prepared example count differs from recipe markers")
+            raise InvalidRequest("prepared example count differs from recipe markers", code='modelling.example_count_mismatch')
     if markers or (tool_examples and inputs.example_groups):
         validation_groups = inputs.example_groups
         allowed_labels = (parse_annotation_guidelines(inputs.guidelines)[0]
@@ -131,30 +131,27 @@ def prepare_modelling(
     for stage in prompt_set.stages:
         markers = {name for name, _ in stage_placeholders(prompt_set, stage.id)}
         if "interpretation_policy" in markers:
-            raise InvalidRequest("This recipe uses legacy interpretation instructions. Edit its versioned rules to use workflow_context and save a new revision before running.")
+            raise InvalidRequest("This recipe uses legacy interpretation instructions. Edit its versioned rules to use workflow_context and save a new revision before running.", code='recipe.legacy_interpretation_policy')
         needs_context = stage.parser not in {"verify_abox", "annotation"} or (
             stage.parser == "annotation" and (inputs.correction is not None or inputs.prior_proposal is not None)
         )
         if needs_context and "workflow_context" not in markers:
-            raise InvalidRequest("This recipe needs workflow_context to include the selected policy and corrections. Edit the recipe and save a new revision before running.")
+            raise InvalidRequest("This recipe needs workflow_context to include the selected policy and corrections. Edit the recipe and save a new revision before running.", code='recipe.workflow_context_required')
     validate_followup_messages(prompt_set, feedback_limit=inputs.feedback_limit)
     stages = resolve_installed_pipeline(prompt_set, "datamodel")
     uses_search = any("corpus_search" in stage.tools for stage in stages)
     if uses_search != (inputs.corpus_search_policy is not None):
-        raise InvalidRequest("corpus search policy must match the frozen recipe")
-    try:
-        _validate_selected_cqs(stages, inputs.selected_cqs)
-        _validate_selected_annotations(stages, inputs)
-        _validate_selected_artifacts(prompt_set, inputs)
-    except ValueError as error:
-        raise InvalidRequest(str(error)) from None
+        raise InvalidRequest("corpus search policy must match the frozen recipe", code='modelling.search_policy_mismatch')
+    _validate_selected_cqs(stages, inputs.selected_cqs)
+    _validate_selected_annotations(stages, inputs)
+    _validate_selected_artifacts(prompt_set, inputs)
     if any(stage.tools for stage in prompt_set.stages) and inputs.knowledge_config is None:
-        raise InvalidRequest("configured request tools require frozen knowledge configuration")
+        raise InvalidRequest("configured request tools require frozen knowledge configuration", code='modelling.knowledge_config_required')
     for alias in prompt_set.materials:
         if not any(item.document == prompt_set.materials[alias] for item in evidence_sources(inputs)):
-            raise InvalidRequest(f"prompt material {alias} lacks its exact prepared revision")
+            raise InvalidRequest(f"prompt material {alias} lacks its exact prepared revision", code='modelling.material_revision_required')
     if any(stage.parser == "annotation" for stage in prompt_set.stages) != bool(inputs.annotation_sources):
-        raise InvalidRequest("configured annotation requires exact per-source sections and labels")
+        raise InvalidRequest("configured annotation requires exact per-source sections and labels", code='modelling.annotation_sections_required')
     _validate_prepared_examples(prompt_set, inputs)
     output_reservation_tokens(inputs.max_output_tokens, inputs.estimated_output_tokens)
     # Detach mutable mappings inside third-party dataclasses from the caller.
@@ -197,7 +194,7 @@ def _validate_selected_cqs(
                                if stage.inputs.get("cqs") == PREPARED_CQS)
     if selected is None:
         if external_consumers:
-            raise ValueError("selected CQ decision is required by the saved recipe")
+            raise InvalidRequest("selected CQ decision is required by the saved recipe", code='modelling.selected_cqs_required')
         return
     by_id = {stage.id: stage for stage in stages}
     pending = [stages[-1].id]
@@ -211,10 +208,10 @@ def _validate_selected_cqs(
                        if producer in by_id)
     if not any(stage.id in visited for stage in external_consumers):
         if stages[-1].parser == "cq":
-            raise ValueError("terminal CQ must consume the selected CQ decision")
+            raise InvalidRequest("terminal CQ must consume the selected CQ decision", code='modelling.terminal_cq_selection_unconsumed')
         if stages[-1].parser == "model":
-            raise ValueError("terminal model's plan must consume the selected CQ decision")
-        raise ValueError("terminal proposal ancestry must consume the selected CQ decision")
+            raise InvalidRequest("terminal model's plan must consume the selected CQ decision", code='modelling.terminal_model_cqs_unconsumed')
+        raise InvalidRequest("terminal proposal ancestry must consume the selected CQ decision", code='modelling.terminal_selection_unconsumed')
 
 
 def _validate_selected_annotations(
@@ -223,7 +220,7 @@ def _validate_selected_annotations(
     bound = any(stage.inputs.get("annotations") == PREPARED_ANNOTATIONS
                 for stage in stages)
     if bound != bool(inputs.selected_annotations):
-        raise ValueError("selected source annotations must match the frozen recipe")
+        raise InvalidRequest("selected source annotations must match the frozen recipe", code='modelling.selected_annotations_mismatch')
     if bound:
         labels, _ = parse_annotation_guidelines(inputs.guidelines)
         for source, item in zip(inputs.sources, inputs.selected_annotations, strict=True):
@@ -237,7 +234,7 @@ def _validate_selected_annotations(
 def _validate_selected_artifacts(prompt_set: PromptDefinition, inputs: ModellingInput) -> None:
     selected = {item.alias: item.kind for item in inputs.selected_artifacts}
     if selected != prompt_set.external_inputs:
-        raise ValueError("selected saved artifacts must match the frozen recipe aliases and kinds")
+        raise InvalidRequest("selected saved artifacts must match the frozen recipe aliases and kinds", code='recipe.saved_artifact_bindings_mismatch')
     artifacts = _initial_artifacts(inputs)
     for stage in prompt_set.stages:
         if stage.parser == "ai_review" and all(
@@ -275,20 +272,22 @@ def _resolved_recipe(
 ) -> tuple[PromptDefinition, tuple[PromptStage, ...]]:
     inputs = prepared.inputs
     require_prepared_identity(prepared)
-    ModellingInput.model_validate_json(inputs.model_dump_json())
+    with stored_data_errors():
+        ModellingInput.model_validate_json(inputs.model_dump_json())
     prompt_set = prepared_prompt_set(prepared)
     validate_followup_messages(prompt_set, feedback_limit=inputs.feedback_limit)
     stages = prompt_set.stages
     uses_search = any("corpus_search" in stage.tools for stage in stages)
     if uses_search != (inputs.corpus_search_policy is not None):
-        raise ValueError("corpus search policy differs from the frozen recipe")
-    for alias in prompt_set.materials:
-        material_source(inputs, prompt_set, alias)
-    _validate_selected_cqs(stages, inputs.selected_cqs)
-    _validate_selected_annotations(stages, inputs)
-    _validate_selected_artifacts(prompt_set, inputs)
+        raise IntegrityViolation("corpus search policy differs from the frozen recipe")
+    with stored_data_errors():
+        for alias in prompt_set.materials:
+            material_source(inputs, prompt_set, alias)
+        _validate_selected_cqs(stages, inputs.selected_cqs)
+        _validate_selected_annotations(stages, inputs)
+        _validate_selected_artifacts(prompt_set, inputs)
     if any(stage.parser == "annotation" for stage in stages) != bool(inputs.annotation_sources):
-        raise ValueError("configured annotation differs from prepared source sections")
+        raise IntegrityViolation("configured annotation differs from prepared source sections")
     return prompt_set, stages
 
 
@@ -298,7 +297,7 @@ def _check_execution_scope(
     prompt_set, stages = _resolved_recipe(prepared)
     if (prepared.resolved_workflow is None or prepared.resolved_workflow.rendered_inputs is None
             or prepared.resolved_workflow.input_sha256 is None):
-        raise InvalidRequest("This saved attempt has no frozen prompt inputs. Prepare a new attempt before running it.")
+        raise InvalidRequest("This saved attempt has no frozen prompt inputs. Prepare a new attempt before running it.", code='modelling.frozen_prompt_inputs_required')
     inputs = prepared.inputs
     if tool_context is not None and (
         tool_context.project_id != inputs.project_id
@@ -308,9 +307,9 @@ def _check_execution_scope(
         or tool_context.sources != evidence_sources(inputs)
         or tool_context.example_groups != inputs.example_groups
     ):
-        raise ValueError("request tools differ from the prepared modelling scope")
+        raise IntegrityViolation("request tools differ from the prepared modelling scope")
     if any(stage.tools for stage in stages) and tool_context is None:
-        raise ValueError("configured request tools require their pinned scoped context")
+        raise IntegrityViolation("configured request tools require their pinned scoped context")
     return prompt_set, stages
 
 
@@ -321,7 +320,7 @@ def remaining_modelling_requires_provider(
     _, stages = _resolved_recipe(prepared)
     units = modelling_execution_units(prepared, stages)
     if len(resume) > len(units):
-        raise ValueError("checkpoint has more results than the frozen recipe")
+        raise IntegrityViolation("checkpoint has more results than the frozen recipe")
     return any(stage.parser != "verify_abox" for stage, _ in units[len(resume):])
 
 
@@ -333,7 +332,7 @@ async def _run_annotation_source(
     before_sensitive_use: Callable[[], Awaitable[None]] | None,
 ) -> tuple[ModellingStageResult, tuple[Message, ...]]:
     if source_id is None:
-        raise ValueError("annotation execution unit lacks a source")
+        raise IntegrityViolation("annotation execution unit lacks a source")
     inputs = prepared.inputs
     sections = next(item for item in inputs.annotation_sources
                     if item.source_id == source_id)
@@ -418,11 +417,11 @@ def _require_checkpoint_persistence(
 ) -> None:
     """A restored or review-gated recipe must persist its exact checkpoint chain."""
     if (resume or on_checkpoint is not None) and not run_id:
-        raise ValueError("checkpointed modelling needs an exact run ID")
+        raise IntegrityViolation("checkpointed modelling needs an exact run ID")
     if resume and on_checkpoint is None:
-        raise ValueError("resumed modelling needs a checkpoint persistence callback")
+        raise IntegrityViolation("resumed modelling needs a checkpoint persistence callback")
     if any(stage.review_after for stage in stages) and on_checkpoint is None:
-        raise ValueError("review-gated modelling needs a checkpoint persistence callback")
+        raise IntegrityViolation("review-gated modelling needs a checkpoint persistence callback")
 
 
 async def run_modelling(
@@ -440,7 +439,7 @@ async def run_modelling(
     prompt_set, stages = _check_execution_scope(prepared, tool_context)
     _require_checkpoint_persistence(stages, run_id, resume, on_checkpoint)
     if service is None and remaining_modelling_requires_provider(prepared, resume=resume):
-        raise ValueError("remaining modelling stages require a provider service")
+        raise IntegrityViolation("remaining modelling stages require a provider service")
     inputs = prepared.inputs
     search_session = (SearchSession(
         policy=inputs.corpus_search_policy,

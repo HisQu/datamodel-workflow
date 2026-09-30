@@ -94,7 +94,7 @@ class BatchService:
 
     def __init__(self, service: ThreadService, *, max_batch_documents: int) -> None:
         if max_batch_documents < 1:
-            raise ValueError("configured batch document limit must be positive")
+            raise IntegrityViolation("configured batch document limit must be positive")
         self.service = service
         self.max_batch_documents = max_batch_documents
         self.batches = service.repository.threads.database["thread_batches"]
@@ -183,9 +183,10 @@ class BatchService:
         model_draft: ModellingDraftRef | None, candidate_sha256: str | None,
         release_sha256: str | None = None,
     ) -> list[PreparedWork]:
-        if (not 1 <= len(document_ids) <= self.max_batch_documents
-                or len(set(document_ids)) != len(document_ids)):
-            raise InvalidRequest("select distinct documents within the configured batch limit")
+        if not 1 <= len(document_ids) <= self.max_batch_documents:
+            raise InvalidRequest("select documents within the configured batch limit", code="thread.batch.documents_count")
+        if len(set(document_ids)) != len(document_ids):
+            raise InvalidRequest("select distinct source documents", code="thread.sources.id_duplicate")
         prepared = [await prepare(document_id, branch, intent, selection, personal_prompt, scope)
                     for document_id in document_ids]
         self._validate_prepared(prepared, document_ids, scope, branch, intent, selection,

@@ -137,7 +137,8 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         prompt_set = parse_prompt_set(prompt_yaml)
         selections = artifact_inputs or {}
         if set(selections) != set(prompt_set.external_inputs):
-            raise InvalidRequest("selected saved artifacts must match the recipe aliases")
+            raise InvalidRequest("selected saved artifacts must match the recipe aliases",
+                                 code="recipe.saved_artifact_bindings_mismatch")
         if selections:
             resolved_artifacts = [await resolve_saved_artifact(
                 repository, scope, branch=branch,

@@ -9,9 +9,10 @@ from collections.abc import Mapping
 from dataclasses import asdict
 from importlib.metadata import version
 
-from pydantic import TypeAdapter
+from pydantic import TypeAdapter, ValidationError
 from rdflib import __version__ as rdflib_version
 
+from ..errors import InvalidRequest
 from ..content_hash import json_sha256
 from ..datamodel_snapshots.models import SnapshotManifest, derived_result_sha256
 from ..projects.context import SourcePath
@@ -41,7 +42,7 @@ def candidate_tree_identity(source_hashes: Mapping[str, str]) -> str:
 
 def _verified_input_hashes(value: ValidationInput) -> dict[str, str]:
     if re.fullmatch(r"[0-9a-f]{64}", value.closure_sha256) is None:
-        raise ValueError("closure_sha256 must be lowercase SHA-256")
+        raise InvalidRequest("closure_sha256 must be lowercase SHA-256", code="validation.input.closure_hash_invalid")
     files = (
         *value.modules,
         value.abox,
@@ -54,33 +55,36 @@ def _verified_input_hashes(value: ValidationInput) -> dict[str, str]:
     for item in files:
         verify_file(item)
         if item.path in hashes:
-            raise ValueError(f"duplicate RDF input path: {item.path}")
+            raise InvalidRequest(f"duplicate RDF input path: {item.path}", code="validation.input.path_duplicate")
         hashes[item.path] = item.sha256
     if any(len(item.content) > 2_000_000 for item in value.cq_catalogues.values()):
-        raise ValueError("CQ catalogue exceeds 2 MB")
+        raise InvalidRequest("CQ catalogue exceeds 2 MB", code="validation.input.catalogue_byte_limit")
     if sum(len(item.content) for item in value.cq_catalogues.values()) > 4_000_000:
-        raise ValueError("combined CQ catalogues exceed 4 MB")
+        raise InvalidRequest("combined CQ catalogues exceed 4 MB", code="validation.input.catalogues_byte_limit")
     if not value.modules:
-        raise ValueError("at least one pinned ontology module is required")
+        raise InvalidRequest("at least one pinned ontology module is required", code="validation.input.ontology_required")
     if len({cq.cq_id for cq in value.cqs}) != len(value.cqs):
-        raise ValueError("duplicate CQ identity")
+        raise InvalidRequest("duplicate CQ identity", code="validation.input.question_duplicate")
     if len({fixture.fixture_id for fixture in value.accepted_examples}) != len(
         value.accepted_examples
     ):
-        raise ValueError("duplicate regression fixture identity")
+        raise InvalidRequest("duplicate regression fixture identity", code="validation.input.fixture_duplicate")
     return hashes
 
 
 def _verified_manifest(value: ValidationInput) -> SnapshotManifest | None:
     manifest = None
     if value.manifest_json is not None:
-        manifest = SnapshotManifest.model_validate_json(value.manifest_json)
+        try:
+            manifest = SnapshotManifest.model_validate_json(value.manifest_json)
+        except ValidationError as error:
+            raise InvalidRequest("Validation requires a valid snapshot manifest.", code="validation.manifest.invalid") from error
         if manifest.closure_sha256 != value.closure_sha256:
-            raise ValueError("supplied closure hash differs from snapshot manifest")
+            raise InvalidRequest("supplied closure hash differs from snapshot manifest", code="validation.manifest.closure_hash_mismatch")
         expected_modules = set(manifest.ontology_source_hashes.items())
         actual_modules = {(item.path, item.sha256) for item in value.modules}
         if value.candidate_tree_sha256 is None and expected_modules != actual_modules:
-            raise ValueError("ontology module bytes differ from snapshot manifest")
+            raise InvalidRequest("ontology module bytes differ from snapshot manifest", code="validation.manifest.ontology_mismatch")
         expected_shapes = {
             (artifact.source.path, artifact.source.sha256)
             for item in manifest.modules
@@ -95,14 +99,14 @@ def _verified_manifest(value: ValidationInput) -> SnapshotManifest | None:
             and value.candidate_shape_modules
             and combined_sources != expected_shapes
         ):
-            raise ValueError("SHACL source members differ from snapshot manifest")
+            raise InvalidRequest("SHACL source members differ from snapshot manifest", code="validation.manifest.shape_sources_mismatch")
         if (
             value.shapes is not None
             and value.candidate_tree_sha256 is None
             and (value.shapes.path, value.shapes.sha256) not in expected_shapes
             and combined_sources != expected_shapes
         ):
-            raise ValueError("SHACL bytes differ from snapshot manifest")
+            raise InvalidRequest("SHACL bytes differ from snapshot manifest", code="validation.manifest.shapes_mismatch")
         for module_id, catalogue in value.cq_catalogues.items():
             pinned = {
                 (artifact.source.path, artifact.source.sha256)
@@ -112,31 +116,29 @@ def _verified_manifest(value: ValidationInput) -> SnapshotManifest | None:
                 if artifact.role == "cqs"
             }
             if value.candidate_tree_sha256 is None and (catalogue.path, catalogue.sha256) not in pinned:
-                raise ValueError(
-                    f"CQ catalogue bytes differ from snapshot manifest: {module_id}"
-                )
+                raise InvalidRequest(f"CQ catalogue bytes differ from snapshot manifest: {module_id}", code="validation.manifest.catalogue_mismatch")
     return manifest
 
 
 def _verify_new_source_paths(paths: set[str], owned: tuple[str, ...], pinned_paths: set[str], role: str) -> None:
     if not paths <= set(owned):
-        raise ValueError(f"new candidate {role} paths must be explicitly owned")
+        raise InvalidRequest(f"new candidate {role} paths must be explicitly owned", code="validation.candidate.new_source_ownership_required")
     for path in paths:
         if path in pinned_paths or path.startswith("@"):
-            raise ValueError(f"new candidate {role} path conflicts with pinned or reserved source")
+            raise InvalidRequest(f"new candidate {role} path conflicts with pinned or reserved source", code="validation.candidate.new_source_path_conflict")
         try:
             TypeAdapter(SourcePath).validate_python(path)
-        except ValueError as exc:
-            raise ValueError(f"new candidate {role} path must be repository-relative") from exc
+        except ValidationError as exc:
+            raise InvalidRequest(f"new candidate {role} path must be repository-relative", code="validation.candidate.new_source_path_invalid") from exc
 
 
 def _verify_candidate_sources(value: ValidationInput, manifest: SnapshotManifest | None, tree_sha256: str) -> None:
     if re.fullmatch(r"[0-9a-f]{64}", tree_sha256) is None:
-        raise ValueError("candidate_tree_sha256 must be lowercase SHA-256")
+        raise InvalidRequest("candidate_tree_sha256 must be lowercase SHA-256", code="validation.candidate.tree_hash_invalid")
     if manifest is None:
-        raise ValueError("candidate checking requires a pinned base manifest")
+        raise InvalidRequest("candidate checking requires a pinned base manifest", code="validation.candidate.manifest_required")
     if len(set(value.candidate_owned_paths)) != len(value.candidate_owned_paths):
-        raise ValueError("candidate owned paths must be unique")
+        raise InvalidRequest("candidate owned paths must be unique", code="validation.candidate.owned_path_duplicate")
     base_hashes = dict(manifest.ontology_source_hashes)
     editable_paths = {module.tbox.path for module in manifest.modules}
     editable_paths.update(artifact.source.path
@@ -162,10 +164,10 @@ def _verify_candidate_sources(value: ValidationInput, manifest: SnapshotManifest
     new_cq_paths = {item.path for item in value.cq_catalogues.values()} - cq_paths
     _verify_new_source_paths(new_cq_paths, value.candidate_owned_paths, pinned_paths, "CQ")
     if not set(value.candidate_owned_paths) <= editable_paths | new_shape_paths | new_cq_paths:
-        raise ValueError("candidate owned paths must be editable Git sources or new shape files")
+        raise InvalidRequest("candidate owned paths must be editable Git sources or new shape files", code="validation.candidate.owned_path_not_editable")
     candidate_hash = candidate_tree_identity(value.candidate_source_hashes)
     if candidate_hash != value.candidate_tree_sha256:
-        raise ValueError("candidate source hashes differ from source-tree identity")
+        raise InvalidRequest("candidate source hashes differ from source-tree identity", code="validation.candidate.tree_hash_mismatch")
     _verify_candidate_bytes(value, manifest, base_hashes, shape_paths, new_shape_paths)
 
 
@@ -180,23 +182,23 @@ def _verify_candidate_bytes(
         actual_hashes[value.shapes.path] = value.shapes.sha256
     module_paths = set(manifest.ontology_source_hashes)
     if {item.path for item in value.modules} != module_paths:
-        raise ValueError("candidate module paths differ from pinned base")
+        raise InvalidRequest("candidate module paths differ from pinned base", code="validation.candidate.module_paths_mismatch")
     if {item.path for item in value.candidate_shape_modules} != shape_paths | new_shape_paths:
-        raise ValueError("candidate shape source paths differ from pinned base")
+        raise InvalidRequest("candidate shape source paths differ from pinned base", code="validation.candidate.shape_paths_mismatch")
     for module in manifest.modules:
         cq_paths = {artifact.source.path for artifact in module.artifacts
                     if artifact.role == "cqs"}
         candidate_catalogue = value.cq_catalogues.get(module.module_id)
         if cq_paths and (candidate_catalogue is None
                          or candidate_catalogue.path not in cq_paths):
-            raise ValueError(f"candidate CQ path differs from pinned base: {module.module_id}")
+            raise InvalidRequest(f"candidate CQ path differs from pinned base: {module.module_id}", code="validation.candidate.catalogue_path_mismatch")
     if dict(value.candidate_source_hashes) != actual_hashes:
-        raise ValueError("checked source bytes differ from candidate source tree")
+        raise InvalidRequest("checked source bytes differ from candidate source tree", code="validation.candidate.source_hashes_mismatch")
     for path, expected in base_hashes.items():
         if path not in value.candidate_source_hashes:
-            raise ValueError(f"candidate source tree omits pinned source: {path}")
+            raise InvalidRequest(f"candidate source tree omits pinned source: {path}", code="validation.candidate.pinned_source_missing")
         if path not in value.candidate_owned_paths and value.candidate_source_hashes[path] != expected:
-            raise ValueError(f"non-owned source changed: {path}")
+            raise InvalidRequest(f"non-owned source changed: {path}", code="validation.candidate.non_owned_source_changed")
 
 
 

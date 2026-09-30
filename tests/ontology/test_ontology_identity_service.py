@@ -6,7 +6,8 @@ import pytest
 from unittest.mock import Mock
 
 from datamodel_workflow.services import ontology_identity
-from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.ontology_refs import OntologyVersionIdentity
 
 
 @pytest.mark.asyncio
@@ -51,3 +52,26 @@ async def test_resolve_tag_ontology_identity_builds_scoped_ref(monkeypatch):
     assert identity.ref.ref_name == "feature_foo_v1.2.3"
     assert identity.ref.base_ref_name == "feature/foo"
     assert identity.ref.commit_sha == "a" * 40
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("changes,code", [
+    ({"ontology_identity": None}, "ontology.identity.selection_required"),
+    ({"branch": "other"}, "ontology.identity.branch_conflict"),
+    ({"branch_context": SimpleNamespace(branch_slug="other", github_branch="other")},
+     "ontology.identity.context_conflict"),
+])
+async def test_identity_guards_identify_conflict_before_source_read(monkeypatch, changes, code):
+    fetched = Mock(return_value=("TTL", "a" * 40, "b" * 40))
+    monkeypatch.setattr(ontology_identity, "_get_file_from_ref", fetched)
+    baseline = {
+        "ontology_identity": OntologyVersionIdentity(branch="main", version="1.2.3"),
+        "branch_context": SimpleNamespace(branch_slug="main", github_branch="main"),
+    }
+    assert (await ontology_identity.resolve_tag_ontology_identity(**baseline)).version == "1.2.3"
+    fetched.reset_mock()
+    with pytest.raises(InvalidRequest) as failure:
+        await ontology_identity.resolve_tag_ontology_identity(**{**baseline, **changes})
+    assert failure.value.code == code
+    fetched.assert_not_called()

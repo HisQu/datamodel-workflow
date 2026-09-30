@@ -31,10 +31,10 @@ async def test_mongo_operation_unique_scope_and_journal_replay(disposable_mongo)
     assert await operations.collection.count_documents({}) == 1
     with pytest.raises(InvalidRequest) as failure:
         await operations.begin("one", _payload(owner="bob"))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "publication.operation.candidate_conflict"
     with pytest.raises(InvalidRequest) as failure:
         await operations.begin("two", _payload())  # same repository/tag, different op
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "publication.operation.candidate_conflict"
     await operations.record_commit("one", "d" * 40)
     await operations.record_commit("one", "d" * 40)
     with pytest.raises(IntegrityViolation) as failure:
@@ -84,7 +84,7 @@ async def test_missing_operation_and_invalid_id_do_not_mutate_journal_or_registr
     await operations.registry.insert_one({"branch_slug": "main", "latest_version": "0.9.0"})
     with pytest.raises(InvalidRequest) as failure:
         await operations.begin("", _payload())
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "publication.operation.id_required"
     for command in (
         operations.record_commit("missing", "d" * 40),
         operations.record_tag("missing"),

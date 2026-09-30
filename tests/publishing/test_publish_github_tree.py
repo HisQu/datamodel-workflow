@@ -38,7 +38,7 @@ def test_new_owned_source_collision_fails_before_git_write(monkeypatch) -> None:
     with pytest.raises(InvalidRequest) as failure:
         GitHubPublisher("HisQu/test").commit(candidate, {"new-shapes.ttl": b"new shape"},
                                              "2026-01-01T00:00:00Z")
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "publication.source.already_exists"
     assert [method for method, _ in requests] == ["GET", "GET"]
 
 
@@ -84,5 +84,6 @@ def test_bound_publisher_rejects_other_repository_before_io(monkeypatch, operati
         "tag": lambda: publisher.tag("HisQu/other", "v1"),
         "create_tag": lambda: publisher.create_tag("HisQu/other", "v1", "commit"),
     }
-    with pytest.raises(InvalidRequest, match="repository differs"):
+    with pytest.raises(InvalidRequest, match="repository differs") as failure:
         actions[operation]()
+    assert failure.value.code == "publication.repository.adapter_mismatch"

@@ -38,7 +38,7 @@ class PageJournal:
                     or prior.get("page_count") != proposed["page_count"]
                     or prior.get("expected_source_manifest_id") !=
                     proposed["expected_source_manifest_id"]):
-                raise InvalidRequest("generation operation ID reused with different pages") from None
+                raise InvalidRequest("generation operation ID reused with different pages", code="corpus.generation.operation_reuse") from None
             return cast(Row, prior)
 
     async def append(self, manifest: Row, ordinal: int, page: Row) -> None:
@@ -55,7 +55,7 @@ class PageJournal:
         except DuplicateKeyError:
             prior = await self.refs.find_one({"_id": ref["_id"]})
             if prior is None or any(prior.get(key) != value for key, value in ref.items()):
-                raise InvalidRequest("generation page replay differs from reserved sequence") from None
+                raise InvalidRequest("generation page replay differs from reserved sequence", code="corpus.generation.page_replay") from None
 
     async def observation(self, manifest: Row, ordinal: int) -> Row | None:
         return cast(Row | None, await self.refs.find_one({
@@ -88,7 +88,7 @@ class PageJournal:
             for page_id in manifest["page_import_ids"]:
                 page = await self.manifests.find_one({"_id": page_id, **identity})
                 if page is None:
-                    raise RuntimeError("sealed generation page is missing")
+                    raise IntegrityViolation("sealed generation page is missing")
                 yield page
             return
         query = {**identity, "generation_id": manifest["_id"],
@@ -96,11 +96,11 @@ class PageJournal:
         ordinal = 0
         async for ref in self.refs.find(query).sort("ordinal", 1):
             if ref["ordinal"] != ordinal:
-                raise RuntimeError("generation page journal has a gap")
+                raise IntegrityViolation("generation page journal has a gap")
             page = await self.manifests.find_one({"_id": ref["page_import_id"], **identity})
             if page is None or page["fingerprint"] != ref["page_fingerprint"]:
-                raise RuntimeError("sealed generation page is missing or changed")
+                raise IntegrityViolation("sealed generation page is missing or changed")
             yield page
             ordinal += 1
         if ordinal != manifest["page_count"]:
-            raise RuntimeError("generation page journal is incomplete")
+            raise IntegrityViolation("generation page journal is incomplete")

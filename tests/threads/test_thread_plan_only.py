@@ -79,7 +79,7 @@ async def test_plan_review_correction_and_exact_reuse_into_model(model_http) -> 
     extraction = await client.get("/api/threads/extraction-candidate", params={
         "model_thread_id": thread_id, "draft_item_id": draft_id, "draft_revision": 1,
     })
-    assert extraction.status_code == 422 and extraction.json()["detail"]["code"] == "invalid_request"
+    assert extraction.status_code == 422 and extraction.json()["detail"]["code"] == "extraction.draft.model_proposal_required"
     reopened = await client.get(f"/api/threads/{thread_id}/continuation-preview")
     assert reopened.status_code == 200, reopened.text
     assert reopened.json()["current_draft"]["artifact"] == content["stages"][0]["proposal"]

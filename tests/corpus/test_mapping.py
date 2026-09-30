@@ -79,10 +79,12 @@ def test_mapping_applicability_fences_direct_and_prepared_use_without_rebinding_
     assert prepared.mapping_recipe == scoped
     assert prepared.mapping_recipe.sha256 == candidate.recipe_sha256
     foreign = _source(project="other", corpus=source.document.corpus_id)
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         map_source(scoped, foreign)
-    with pytest.raises(InvalidRequest):
+    assert failure.value.code == "recipe.corpus_not_applicable"
+    with pytest.raises(InvalidRequest) as failure:
         prepare_extraction(candidate, source=foreign, intent="Map", selection=None, mapping_recipe=scoped)
+    assert failure.value.code == "recipe.corpus_not_applicable"
     assert prepared.mapping_recipe.sha256 == candidate.recipe_sha256
     assert prepared.source.document == source.document
 
@@ -125,7 +127,7 @@ def test_explicit_datatypes_keep_original_lexical_evidence(datatype, value, expe
 def test_invalid_types_and_units_are_not_guessed(datatype, value):
     with pytest.raises(InvalidRequest) as failure:
         map_source(_recipe(datatype=datatype), _source(value))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.mapping.literal_lexical"
     assert failure.value.issues[0]["type"] == "mapping_invalid_lexical"
     assert map_source(_recipe(datatype="string"), _source(value)).evidence[1].object.value == value
 
@@ -133,10 +135,12 @@ def test_invalid_types_and_units_are_not_guessed(datatype, value):
 def test_authored_null_and_missing_field_rules_remain_explicit():
     with pytest.raises(InvalidRequest) as failure:
         map_source(_recipe(null_values=("unknown",)), _source("unknown"))
+    assert failure.value.code == "corpus.mapping.field_required"
     assert failure.value.issues[0]["type"] == "mapping_missing_value"
     assert len(map_source(_recipe(null_values=("unknown",), missing="omit"), _source("unknown")).evidence) == 1
     with pytest.raises(InvalidRequest) as missing:
         map_source(_recipe(segment_id="not-present"), _source())
+    assert missing.value.code == "corpus.mapping.field_required"
     assert missing.value.issues[0]["type"] == "mapping_missing_value"
     assert len(map_source(_recipe(segment_id="not-present", missing="omit"), _source()).evidence) == 1
 

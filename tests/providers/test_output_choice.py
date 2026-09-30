@@ -43,8 +43,9 @@ def test_omission_retains_defaults_and_invalid_installed_managed_policy_is_domai
     capped = resolve_output_choice(None, max_output_tokens=4096, estimated_output_tokens=2000)
     assert capped.model_dump() == {"max_output_tokens": 4096}
     assert resolve_output_choice(None, max_output_tokens=None, estimated_output_tokens=2000) == MANAGED
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         resolve_output_choice(None, max_output_tokens=None, estimated_output_tokens=None)
+    assert failure.value.code == "generation.output_estimate_required"
 
 
 @pytest.mark.asyncio

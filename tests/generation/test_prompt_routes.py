@@ -98,7 +98,7 @@ async def test_starter_date_failure_is_explicit_and_personal_date_is_selected_on
 async def test_missing_annotation_starter_preserves_modern_choice(monkeypatch):
     def read_pinned(source):
         if source.path == "prompts/default.yaml":
-            raise ValueError("annotation prompt unavailable")
+            raise SnapshotSourceError("annotation prompt unavailable")
         return bundled_modelling_prompt()
 
     monkeypatch.setattr("datamodel_workflow.routes.prompts.read_pinned_prompt", read_pinned)
@@ -274,7 +274,7 @@ async def test_client_recipe_parse_preserves_field_location_without_echoing_inpu
         })
     assert response.status_code == 422
     detail = response.json()["detail"]
-    assert detail["code"] == "invalid_request"
+    assert detail["code"] == "prompt.recipe.syntax"
     assert detail["errors"] == [{"loc": ["schema_version"], "type": "literal_error"}]
     assert "private recipe value" not in response.text
 
@@ -629,3 +629,26 @@ async def test_stage_type_catalogue_is_authenticated_and_uses_installed_registry
         transport=ASGITransport(app=unauthenticated), base_url="http://test",
     ) as client:
         assert (await client.get("/api/prompt-sets/stage-types?task=datamodel")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_missing_inline_block_preview_is_a_caller_error():
+    recipe = yaml.safe_load(bundled_annotation_prompt())
+    recipe["stages"][0]["messages"][-1]["template"] += "\n{block.absent}"
+    app = app_with_git(lambda *_args: None, lambda *_args: None)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post("/api/prompt-sets/preview", json={
+            "task": "annotation", "content": yaml.safe_dump(recipe),
+        })
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "prompt.recipe.syntax"
+    assert response.json()["detail"]["errors"] == [{"loc": [], "type": "value_error"}]
+
+
+@pytest.mark.asyncio
+async def test_personal_prompt_cursor_rejects_invalid_set_id_with_cursor_rule():
+    app = app_with_git(lambda *_args: None, lambda *_args: None)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.get("/api/prompt-sets/personal", params={"cursor": "a" * 40 + ":../invalid"})
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "prompt.cursor_invalid"

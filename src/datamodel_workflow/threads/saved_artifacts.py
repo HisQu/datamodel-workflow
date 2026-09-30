@@ -114,7 +114,7 @@ def _checkpoint_proposal(
         expected_kinds={stage.proposal_kind or ""},
     )
     if index != ordinal:
-        raise InvalidRequest("select the checkpoint completing the annotation stage")
+        raise InvalidRequest("select the checkpoint completing the annotation stage", code="thread.saved_artifact.annotation_checkpoint_incomplete")
     if isinstance(proposal, AnnotationCollection):
         # Replay already constructs the exact collection consumed by later stages.
         return AnnotationCollection.model_validate_json(json.dumps(restored.artifacts[stage.stage_id]))
@@ -169,7 +169,7 @@ async def load_saved_artifact(
         raise CorpusReadAccessDenied("current corpus check is unavailable")
     thread = await repository.get(selector.thread_id, scope)
     if thread.task != "datamodel" or thread.branch != branch:
-        raise InvalidRequest("saved artifact belongs to another task or branch")
+        raise InvalidRequest("saved artifact belongs to another task or branch", code="thread.saved_artifact.scope_mismatch")
     await repository.recover_item(selector.thread_id, scope)
     item = await repository.item_for(thread, selector.item_id)
     if item is None or item.type not in {"draft", "stage_checkpoint"}:
@@ -196,11 +196,11 @@ async def load_saved_artifact(
         )
         if (stage.stage_id != selector.stage_id or not stage.report.valid or stage.proposal is None
                 or saved_artifact_kind(stage.proposal_kind or "") not in expected_kinds):
-            raise InvalidRequest("saved stage does not provide the selected valid artifact kind")
+            raise InvalidRequest("saved stage does not provide the selected valid artifact kind", code="thread.saved_artifact.kind_invalid")
         draft_revision = None
     actual_hash = json_sha256(proposal.model_dump(mode="json"))
     if actual_hash != selector.sha256:
-        raise InvalidRequest("saved artifact differs from its selected content hash")
+        raise InvalidRequest("saved artifact differs from its selected content hash", code="thread.saved_artifact.hash_mismatch")
     await check_frozen_sources(repository, scope, references)
     return LoadedSavedArtifact(
         prepared=prepared, kind=cast(SavedArtifactKind, saved_artifact_kind(stage.proposal_kind or "")),
@@ -224,9 +224,10 @@ async def resolve_saved_artifact(
         repository, scope, branch=branch, selector=selector,
         expected_kinds=frozenset({kind}), check_frozen_sources=check_frozen_sources,
     )
-    if (loaded.prepared.inputs.snapshot.closure_sha256 != snapshot_sha256
-            or tuple(source.document for source in loaded.prepared.inputs.sources) != primary_sources):
-        raise InvalidRequest("saved artifact differs from selected snapshot or exact primary sources")
+    if loaded.prepared.inputs.snapshot.closure_sha256 != snapshot_sha256:
+        raise InvalidRequest("saved artifact differs from selected snapshot", code="thread.saved_artifact.snapshot_mismatch")
+    if tuple(source.document for source in loaded.prepared.inputs.sources) != primary_sources:
+        raise InvalidRequest("saved artifact differs from exact primary sources", code="thread.saved_artifact.source_mismatch")
     return ResolvedSavedArtifact(
         selected=SelectedSavedArtifact(alias=alias, kind=kind, origin=loaded.origin,
             proposal=loaded.proposal, evidence_documents=loaded.evidence_documents),
@@ -263,7 +264,7 @@ async def saved_artifact_candidates(
     """Page exact successful stage identities from one authorized source thread."""
     thread = await repository.get(thread_id, scope)
     if thread.task != "datamodel" or thread.branch != branch:
-        raise InvalidRequest("saved artifact source belongs to another task or branch")
+        raise InvalidRequest("saved artifact source belongs to another task or branch", code="thread.saved_artifact.scope_mismatch")
     await repository.recover_item(thread_id, scope)
     rows = await repository.saved_artifact_items(thread, after_sequence=after_sequence, limit=limit)
     page = rows[:limit]

@@ -68,7 +68,7 @@ def create_extraction_acceptance_router(
         await check_branch(thread.branch)
         prepared = prepared_run(thread.require_work().prepared)
         if not isinstance(prepared, PreparedExtractionRun) or prepared.release is None:
-            raise InvalidRequest("Select an extraction bound to its reviewed release.")
+            raise InvalidRequest("Select an extraction bound to its reviewed release.", code="extraction.acceptance.release_required")
         return service, prepared, thread.branch
 
     async def state(service: ThreadService, prepared: PreparedExtractionRun, branch: str,
@@ -115,7 +115,7 @@ def create_extraction_acceptance_router(
             service, prepared, _branch = await context(thread_id, owner)
             assert prepared.release is not None
             if body.release_sha256 != prepared.release.release_sha256:
-                raise InvalidRequest("Select the exact release bound to this extraction.")
+                raise InvalidRequest("Select the exact release bound to this extraction.", code="extraction.acceptance.release_mismatch")
             command = ExtractionAcceptCommand(**owner.model_dump(), **body.model_dump(exclude={"corpus_cqs"}),
                 corpus_expectations=reviewed_answers(body.corpus_cqs),
                 thread_id=thread_id, document=prepared.source.document)

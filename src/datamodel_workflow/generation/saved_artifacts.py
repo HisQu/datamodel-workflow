@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation
+
 from collections.abc import Iterable, Mapping
 from typing import Self
 
@@ -118,7 +120,7 @@ def selected_saved_artifact(
     selected = next((item for item in selected_artifacts
                      if external_producer(item.alias) == producer_id), None)
     if selected is None:
-        raise ValueError("external artifact binding lacks its frozen typed selection")
+        raise IntegrityViolation("external artifact binding lacks its frozen typed selection")
     return selected
 
 
@@ -141,7 +143,7 @@ def bound_artifact_ref(
         return artifact_ref(producer_id, kind, payload)
     selected = selected_saved_artifact(selected_artifacts, producer_id)
     if selected.kind != kind:
-        raise ValueError("external artifact binding lacks its frozen typed selection")
+        raise IntegrityViolation("external artifact binding lacks its frozen typed selection")
     return artifact_ref(selected.origin.stage_id, kind, payload, origin=selected.origin)
 
 

@@ -8,7 +8,7 @@ import yaml
 from gta.completion import CompletionService, MockAdapter
 
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from datamodel_workflow.errors import IntegrityViolation, ResourceNotFound
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 from datamodel_workflow.generation.examples import (
     AcceptedExampleGroup, document_vector_id, select_examples, validate_cq_example,
 )
@@ -149,8 +149,9 @@ async def test_reviewed_cq_is_private_until_shared_then_ranked_and_frozen(model_
     state["excluded_sources"] = {query.document}
     hidden_auxiliary = await select()
     assert hidden_auxiliary.examples == () and hidden_auxiliary.reason == "selected_examples_unavailable"
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as rejection:
         validate_cq_example(replace(example, accepted_output={**dict(example.accepted_output), "queries": []}))
+    assert rejection.value.code == "examples.cq_content_or_revision_invalid"
 
 
 async def test_cq_sharing_recovery_rechecks_sources_and_wrong_review_is_not_approval(model_http):

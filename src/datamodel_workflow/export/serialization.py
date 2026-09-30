@@ -19,6 +19,7 @@ from rdflib.compare import to_canonical_graph
 from rdflib.term import Node
 
 from ..content_hash import json_sha256
+from ..errors import IntegrityViolation, stored_data_errors
 from ..rdf import RdfInput, parse_rdf, verify_file
 from .models import ExportGraph, ExportPackage, GraphDescriptor
 
@@ -28,8 +29,9 @@ def immutable_graph(
     max_triples: int,
 ) -> ExportGraph:
     """Name one exact accepted artifact without a mutable document graph alias."""
-    verify_file(source)
-    parsed = parse_rdf(source, max_triples)
+    with stored_data_errors():
+        verify_file(source)
+        parsed = parse_rdf(source, max_triples)
     canonical = to_canonical_graph(parsed)
     canonical_content = _sorted_content(canonical, "nt")
     graph_iri = "urn:dmw:export:graph:" + json_sha256({
@@ -69,10 +71,10 @@ def export_package(
     """Deterministic manifest and sorted N-Quads; NT graph files are valid Turtle."""
     ordered = tuple(sorted(graphs, key=lambda item: item.descriptor.graph_iri))
     if not ordered or len({g.descriptor.graph_iri for g in ordered}) != len(ordered):
-        raise ValueError("export package needs distinct nonempty graph identities")
+        raise IntegrityViolation("export package needs distinct nonempty graph identities")
     for graph in ordered:
         if hashlib.sha256(graph.content).hexdigest() != graph.descriptor.sha256:
-            raise ValueError("export graph content differs from its descriptor")
+            raise IntegrityViolation("export graph content differs from its descriptor")
     nquads = b"".join(sorted(line + b"\n" for graph in ordered
                             for line in graph.nquads.splitlines() if line))
     nq_hash = hashlib.sha256(nquads).hexdigest()

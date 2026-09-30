@@ -309,10 +309,11 @@ async def test_candidate_cap_is_explicit_and_scope_is_exact(disposable_mongo):
     await create_reviewable(service.repository, thread_id="t2", docs=(second,))
     await service.accept(command("t1", first, operation_id="accept-1"))
     await service.accept(command("t2", second, operation_id="accept-2"))
-    with pytest.raises(CandidateLimitExceeded):
+    with pytest.raises(CandidateLimitExceeded) as rejection:
         await service.eligible_document_refs(
             project_id="rg", branch="main", task="annotation",
             snapshot_sha256="b" * 64, corpus_id="rg", limit=1)
+    assert rejection.value.code == "thread.acceptance.candidates_exceeded"
     assert set(await service.eligible_document_refs(
         project_id="rg", branch="main", task="annotation",
         snapshot_sha256="b" * 64, corpus_id="rg", limit=2)) == {first, second}

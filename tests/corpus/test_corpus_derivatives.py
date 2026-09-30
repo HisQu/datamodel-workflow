@@ -42,7 +42,7 @@ def test_lines_recipe_keeps_exact_unicode_crlf_and_inserted_section_boundaries()
     assert first.source.text_sha256 == utf8_sha256(source.text)
     with pytest.raises(InvalidRequest) as failure:
         segment_lines(source, "short", max_segments=2)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.segmentation.segment_limit"
 
 
 @pytest.mark.integration

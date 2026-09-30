@@ -7,6 +7,8 @@ from collections.abc import Awaitable, Callable, Coroutine
 from dataclasses import dataclass
 from typing import Any
 
+from ..errors import IntegrityViolation
+
 
 @dataclass(frozen=True)
 class WorkSource:
@@ -19,9 +21,9 @@ class WorkScheduler:
     def __init__(self, sources: tuple[WorkSource, ...], *, concurrency: int,
                  poll_seconds: float) -> None:
         if not sources or concurrency < 1 or poll_seconds <= 0:
-            raise ValueError("worker scheduler requires sources and positive bounds")
+            raise IntegrityViolation("worker scheduler requires sources and positive bounds")
         if any(source.max_active < 1 for source in sources):
-            raise ValueError("work source concurrency must be positive")
+            raise IntegrityViolation("work source concurrency must be positive")
         self.sources = sources
         self.concurrency = concurrency
         self.poll_seconds = poll_seconds

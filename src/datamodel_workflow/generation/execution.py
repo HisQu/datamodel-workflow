@@ -16,7 +16,7 @@ from gta.completion import (
     RetainedSessionContext, SessionState,
 )
 from gta.completion.errors import RateLimitedError
-from ..errors import InvalidRequest
+from ..errors import IntegrityViolation, InvalidRequest
 
 from .context import (
     AnnotationIssue, CompletionSelection, GenerationTurn, ValidationReport,
@@ -89,11 +89,11 @@ class RunBudget:
     def restore_usage(self, calls_used: int, estimated_tokens_used: int) -> None:
         """Resume aggregate usage only within this frozen run's configured limits."""
         if self.calls_used or self.estimated_tokens_used:
-            raise ValueError("run budget usage is already active")
+            raise IntegrityViolation("run budget usage is already active")
         if (type(calls_used) is not int or not 0 <= calls_used <= self.max_calls
                 or type(estimated_tokens_used) is not int
                 or not 0 <= estimated_tokens_used <= self.max_estimated_tokens):
-            raise ValueError("checkpoint budget exceeds frozen run limits")
+            raise IntegrityViolation("checkpoint budget exceeds frozen run limits")
         self.calls_used = calls_used
         self.estimated_tokens_used = estimated_tokens_used
 
@@ -120,13 +120,13 @@ class ToolRuntime:
 
     def __post_init__(self) -> None:
         if self.context.enabled_tools and self.max_provider_calls < 2:
-            raise ValueError("request tools need a provider call reserved for the final answer")
+            raise InvalidRequest("request tools need a provider call reserved for the final answer", code='generation.tool_final_call_required')
         if self.tool_mode not in {"native", "emulated"}:
-            raise ValueError("unsupported request tool mode")
+            raise IntegrityViolation("unsupported request tool mode")
         if "corpus_search" in self.context.enabled_tools and (
             self.search_session is None or self.corpus_search is None
         ):
-            raise ValueError("corpus search needs a scoped server adapter and session")
+            raise IntegrityViolation("corpus search needs a scoped server adapter and session")
 
 
 @dataclass(frozen=True)
@@ -224,7 +224,7 @@ async def _complete_round(
     if (limits.request_token_budget is not None
             and estimated > limits.request_token_budget):
         if progress.report is None and not progress.provider_calls:
-            raise ValueError("prepared request exceeds estimated token budget before its first call")
+            raise InvalidRequest("prepared request exceeds estimated token budget before its first call", code='generation.request_token_budget_exceeded')
         progress.report = _incomplete(progress.report, "feedback_budget_exceeded",
                                       "estimated next request exceeds token budget; estimate is not provider-reported")
         return None
@@ -237,9 +237,9 @@ async def _complete_round(
         prepared.selection.provider, prepared.selection.completion_mode,
     )
     if limits.max_output_tokens is not None and capabilities.supports_max_output_tokens is False:
-        raise InvalidRequest("Selected completion connection cannot enforce the requested output cap.")
+        raise InvalidRequest("Selected completion connection cannot enforce the requested output cap.", code='generation.output_cap_unsupported')
     if capabilities.supports_temperature is False and prepared.temperature is not None:
-        raise ValueError("selected completion connection does not support temperature")
+        raise InvalidRequest("selected completion connection does not support temperature", code='generation.temperature_unsupported')
     if before_sensitive_use is not None:
         await before_sensitive_use()
     if run_budget and not run_budget.reserve(estimated):
@@ -285,17 +285,17 @@ async def _tool_round(
 ) -> bool:
     """Validate call identities, answer every tool and reserve a final model response."""
     if tools is None or not definitions:
-        raise ValueError("provider requested tools when this stage has none")
+        raise IntegrityViolation("provider requested tools when this stage has none")
     calls = response.message.tool_calls
     if len(calls) > tools.max_calls or any(
         len(call.id) > MAX_TOOL_CALL_ID_CHARACTERS or len(call.name) > MAX_TOOL_CALL_NAME_CHARACTERS
         or len(json.dumps(call.arguments, ensure_ascii=False)) > MAX_TOOL_ARGUMENT_CHARACTERS
         for call in calls
     ):
-        raise ValueError("provider returned oversized tool call metadata")
+        raise IntegrityViolation("provider returned oversized tool call metadata")
     call_ids = {call.id for call in calls}
     if len(call_ids) != len(calls) or call_ids & progress.seen_call_ids:
-        raise ValueError("provider returned a repeated tool call ID")
+        raise IntegrityViolation("provider returned a repeated tool call ID")
     progress.seen_call_ids.update(call_ids)
     exhausted = (progress.finish_only or progress.tool_rounds >= tools.max_rounds
                  or progress.tool_calls + len(calls) > tools.max_calls)
@@ -356,7 +356,7 @@ async def run_stage(
 ) -> StageExecution[Output]:
     """GTA owns transport; this loop owns bounded tools and draft feedback."""
     if tools is not None and tools.context.enabled_tools and not finish:
-        raise InvalidRequest("This recipe needs tool-finish messages. Edit the recipe and save an upgraded revision before running.")
+        raise InvalidRequest("This recipe needs tool-finish messages. Edit the recipe and save an upgraded revision before running.", code='recipe.finish_messages_required')
     progress: _StageProgress[Output] = _StageProgress(prepared.messages)
     definitions: tuple[ToolDefinition, ...] = (
         tool_definitions(

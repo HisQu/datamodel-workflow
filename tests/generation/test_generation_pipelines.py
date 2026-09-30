@@ -1,5 +1,7 @@
 """The installed pipeline resolver is consumed by both existing task paths."""
 
+from datamodel_workflow.errors import InvalidRequest
+
 import json
 
 import pytest
@@ -45,9 +47,9 @@ def test_missing_annotation_evidence_fails_resolution() -> None:
         )
     )
     frozen_state = yaml.safe_dump(prompt, sort_keys=True)
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "annotation")
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('recipe.annotation_markers_missing')
     assert yaml.safe_dump(prompt, sort_keys=True) == frozen_state
 
 
@@ -67,9 +69,9 @@ def test_annotation_task_rejects_tool_enabled_recipe() -> None:
     prompt = yaml.safe_load(bundled_annotation_prompt())
     prompt["stages"][0]["tools"] = ["term_lookup"]
     frozen_state = yaml.safe_dump(prompt, sort_keys=True)
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "annotation")
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('recipe.single_stage_required')
     assert yaml.safe_dump(prompt, sort_keys=True) == frozen_state
 
 
@@ -253,9 +255,9 @@ def test_typed_recipe_rejects_paid_orphans_before_execution() -> None:
     extra["id"] = "unused_model"
     prompt["stages"].insert(-1, extra)
     frozen_state = yaml.safe_dump(prompt, sort_keys=True)
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('recipe.stage_not_consumed')
     assert yaml.safe_dump(prompt, sort_keys=True) == frozen_state
 
     prompt = _typed_replanning_recipe()
@@ -265,9 +267,9 @@ def test_typed_recipe_rejects_paid_orphans_before_execution() -> None:
     extra["inputs"] = {"plan": "plan"}
     prompt["stages"].insert(-1, extra)
     frozen_state = yaml.safe_dump(prompt, sort_keys=True)
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(prompt)), "datamodel")
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('recipe.stage_not_consumed')
     assert yaml.safe_dump(prompt, sort_keys=True) == frozen_state
 
 
@@ -294,9 +296,9 @@ def test_typed_bindings_reject_wrong_type_unbound_marker_and_forward_reference()
     wrong_type = _typed_replanning_recipe()
     wrong_type["stages"][2]["inputs"] = {"prior_model": "plan"}
     frozen_state = yaml.safe_dump(wrong_type, sort_keys=True)
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(wrong_type)), "datamodel")
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('recipe.input_kind_mismatch')
     assert yaml.safe_dump(wrong_type, sort_keys=True) == frozen_state
 
     unbound = _typed_replanning_recipe()

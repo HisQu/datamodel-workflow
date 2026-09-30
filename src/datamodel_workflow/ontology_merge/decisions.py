@@ -58,9 +58,9 @@ def parse_and_validate_decisions(
         if source_iri in seen_sources:
             raise MergeReviewError(
                 f"Duplicate primary decision for source IRI {source_iri!r}."
-            )
+            , code="ontology.merge.source.duplicate_decision")
         if source_iri not in expected_sources or source_iri not in source_by_iri:
-            raise MergeReviewError(f"Unknown review source IRI: {source_iri}")
+            raise MergeReviewError(f"Unknown review source IRI: {source_iri}", code="ontology.merge.source.unknown")
         seen_sources.add(source_iri)
 
         operation_name = str(raw_decision.get("operation") or "")
@@ -69,7 +69,7 @@ def parse_and_validate_decisions(
         if operation_name == "add":
             existing_owners = target_context.document.entity_definitions.get(source_iri, frozenset())
             if not existing_owners <= set(target_context.writable_document_ids()):
-                raise MergeReviewError("ADD cannot redefine an entity from a read-only ontology document.")
+                raise MergeReviewError("ADD cannot redefine an entity from a read-only ontology document.", code="ontology.merge.add.readonly_definition")
             target_document = _resolve_target_document_id(raw_decision.get("target_document"), target_context)
             operation = AddEntityOperation(source_iri=source_iri, target_document=target_document)
             decision_json = {"operation": "add", "source_iri": source_iri, "target_document": target_document}
@@ -89,7 +89,7 @@ def parse_and_validate_decisions(
         else:
             raise MergeReviewError(
                 f"Unsupported operation {operation_name!r}; expected add, merge, or reject."
-            )
+            , code="ontology.merge.operation.unsupported")
 
         parsed.append(UserDecision(operation=operation, note=note))
         if note:
@@ -101,7 +101,7 @@ def parse_and_validate_decisions(
         raise MergeReviewError(
             "A primary decision is required for every review entity. Missing: "
             + ", ".join(sorted(missing_decisions))
-        )
+        , code="ontology.merge.source.decision_required")
 
     normalized.sort(key=lambda item: item["source_iri"])
     parsed.sort(key=lambda decision: decision.operation.source_iri)
@@ -122,19 +122,19 @@ def _parse_merge_decision(
     target_iri = _expand_identifier(raw_decision.get("target_iri"), target_graph, label="target_iri")
     target = targets.get(target_iri)
     if target is None:
-        raise MergeReviewError(f"Unknown merge target IRI: {target_iri}")
+        raise MergeReviewError(f"Unknown merge target IRI: {target_iri}", code="ontology.merge.target.unknown")
     owners = target_context.document.entity_definitions.get(target_iri, frozenset())
     if not owners or not owners <= set(target_context.writable_document_ids()):
-        raise MergeReviewError("Merge target is defined in a read-only ontology document.")
+        raise MergeReviewError("Merge target is defined in a read-only ontology document.", code="ontology.merge.target.readonly")
     if not are_compatible_types(source.entity_type, target.entity_type):
         raise MergeReviewError(
             f"Incompatible merge entity types: {source.entity_type.value} -> "
             f"{target.entity_type.value}."
-        )
+        , code="ontology.merge.target.incompatible_type")
     # validate fields and create a decision for this operation
     raw_fields = raw_decision.get("fields", {})
     if not isinstance(raw_fields, dict):
-        raise MergeReviewError("Merge decisions require a fields object.")
+        raise MergeReviewError("Merge decisions require a fields object.", code="ontology.merge.fields.object_required")
     comparison = planner.compare_merge_fields(
         source_iri=source_iri,
         target_iri=target_iri,
@@ -144,14 +144,11 @@ def _parse_merge_decision(
         same_fields=comparison.same_fields,
         different_fields=comparison.different_fields,
     )
-    try:
-        operation = MergeEntityOperation(
-            source_iri=source_iri,
-            target_iri=target_iri,
-            field_actions=field_actions,
-        )
-    except ValueError as exc:
-        raise MergeReviewError(str(exc)) from exc
+    operation = MergeEntityOperation(
+        source_iri=source_iri,
+        target_iri=target_iri,
+        field_actions=field_actions,
+    )
     decision_json = {
         "operation": "merge",
         "source_iri": source_iri,
@@ -201,26 +198,26 @@ def _parse_merge_field_decisions(
         if not predicate:
             raise MergeReviewError(
                 "Merge field predicate IRIs must be non-empty strings."
-            )
+            , code="ontology.merge.field.predicate_required")
 
         # restrict rdf:type so that users cannot change the type of an entity through a merge
         # the target has already been checked for compatible entity types beforehand
         if predicate in NON_MERGE_FIELD_PREDICATES:
-            raise MergeReviewError(f"Predicate {predicate!r} is not mergeable.")
+            raise MergeReviewError(f"Predicate {predicate!r} is not mergeable.", code="ontology.merge.field.predicate_forbidden")
         if predicate not in available_predicates:
             raise MergeReviewError(
                 f"Predicate {predicate!r} is not a merge field on the source entity."
-            )
+            , code="ontology.merge.field.predicate_unknown")
         try:
             action = MergeFieldAction(str(raw_action))
         except ValueError as exc:
             raise MergeReviewError(
                 "Merge field actions must be add, replace, or reject."
-            ) from exc
+            , code="ontology.merge.field.action_invalid") from exc
         if predicate in same_predicates and action != MergeFieldAction.REJECT:
             raise MergeReviewError(
                 f"Identical merge field {predicate!r} must use the reject action."
-            )
+            , code="ontology.merge.field.identical_action_invalid")
         decisions_by_predicate[predicate] = MergeFieldDecision(
             predicate_iri=predicate,
             action=action,
@@ -243,7 +240,7 @@ def _parse_merge_field_decisions(
 def _expand_identifier(raw_value: Any, graph: Graph, *, label: str) -> str:
     value = str(raw_value or "").strip()
     if not value:
-        raise MergeReviewError(f"{label} must be a non-empty string.")
+        raise MergeReviewError(f"{label} must be a non-empty string.", code="ontology.merge.identifier.required")
     if re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://", value) or value.startswith("urn:"):
         return value
     if ":" not in value:
@@ -251,7 +248,7 @@ def _expand_identifier(raw_value: Any, graph: Graph, *, label: str) -> str:
     prefix, local_name = value.split(":", maxsplit=1)
     namespace = _namespace_prefixes_from_graph(graph).get(prefix)
     if namespace is None:
-        raise MergeReviewError(f"Unknown prefix {prefix!r} in {label}: {value}")
+        raise MergeReviewError(f"Unknown prefix {prefix!r} in {label}: {value}", code="ontology.merge.identifier.unknown_prefix")
     return namespace + local_name
 
 def _resolve_target_document_id(
@@ -305,7 +302,7 @@ def _resolve_target_document_id(
     if len(suffix_matches) == 1:
         return suffix_matches.pop()
 
-    raise MergeReviewError(f"Unknown add target document: {value}")
+    raise MergeReviewError(f"Unknown add target document: {value}", code="ontology.merge.add.target_document_unknown")
 
 
 def _namespace_prefixes_from_graph(base_graph: Graph | None) -> dict[str, str]:

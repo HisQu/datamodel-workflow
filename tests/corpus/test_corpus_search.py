@@ -7,6 +7,7 @@ from pymongo.errors import ExecutionTimeout
 
 from datamodel_workflow.corpus.config import CorpusSearchPolicy
 from datamodel_workflow.errors import InvalidRequest
+from pydantic import ValidationError
 from datamodel_workflow.corpus.models import CorpusScope
 from datamodel_workflow.corpus.repository import CorpusRepository
 from datamodel_workflow.corpus.service import CorpusService
@@ -23,14 +24,17 @@ def test_search_policy_normalizes_literal_terms_and_checks_bounds():
     policy = CorpusSearchPolicy()
     assert policy.normalized_query('"Anna-Marie" -petition') == "Anna Marie petition"
     assert policy.search_terms("Äbtissin petition") == ("Äbtissin", "petition")
-    for query in ("", "---", "x " * 9, "x" * 201):
+    for query, code in (("", "corpus.search.query_length"), ("---", "corpus.search.term_limit"),
+                        ("x " * 9, "corpus.search.term_limit"), ("x" * 201, "corpus.search.query_length")):
         with pytest.raises(InvalidRequest) as failure:
             policy.normalized_query(query)
-        assert failure.value.code == "invalid_request"
-    with pytest.raises(ValueError):
+        assert failure.value.code == code
+    with pytest.raises(ValidationError) as failure:
         CorpusSearchPolicy(default_results=11, max_results=10)
-    with pytest.raises(ValueError):
+    assert [(error["loc"], error["type"]) for error in failure.value.errors()] == [((), "value_error")]
+    with pytest.raises(ValidationError) as failure:
         CorpusSearchPolicy(max_source_characters=50, max_total_discovered_characters=49)
+    assert [(error["loc"], error["type"]) for error in failure.value.errors()] == [((), "value_error")]
 
 
 @pytest.mark.asyncio

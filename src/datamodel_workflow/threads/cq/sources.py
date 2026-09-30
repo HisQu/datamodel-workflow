@@ -82,7 +82,7 @@ class _SourceResolver:
     ) -> tuple[str, str]:
         if isinstance(source, ThreadDecisionCQSource):
             if source.thread_id == child_thread_id:
-                raise InvalidRequest("use the local decision source for this thread")
+                raise InvalidRequest("use the local decision source for this thread", code="cq.source.local_decision_required")
             return source.thread_id, source.item_id
         return child_thread_id, source.item_id
 
@@ -117,7 +117,7 @@ class _SourceResolver:
         prepared, output = loaded.prepared, loaded.output
         stage = verified_reusable_stage(prepared, output, source.stage_id, expected_kinds={"cq", "plan"}).stage
         if not isinstance(stage.proposal, (CQProposal, PlanProposal)):
-            raise InvalidRequest("select a valid CQ or plan stage from this saved draft")
+            raise InvalidRequest("select a valid CQ or plan stage from this saved draft", code="cq.source.stage_invalid")
         proposal = stage.proposal
         collection = _question_collection(proposal)
         snapshot = {
@@ -168,7 +168,7 @@ class _SourceResolver:
             return self.leaves[key]
         thread = await self.authorized_thread(thread_id)
         if source.item_id != f"{thread_id}:initial":
-            raise InvalidRequest("select the saved initial intent")
+            raise InvalidRequest("select the saved initial intent", code="cq.source.intent_invalid")
         item = await self.service.repository.item_for(thread, source.item_id)
         if item is None or item.type != "user_message":
             raise ResourceNotFound("saved initial intent not found in this thread")

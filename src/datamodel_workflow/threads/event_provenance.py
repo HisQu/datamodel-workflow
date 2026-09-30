@@ -132,7 +132,7 @@ async def load_thread_draft_events(
     await repository.recover_item(thread_id, scope)
     thread = await repository.get(thread_id, scope)
     if thread.task not in {"annotation", "extraction"}:
-        raise InvalidRequest("select an annotation or extraction draft")
+        raise InvalidRequest("select an annotation or extraction draft", code="thread.provenance.draft_kind")
     item = await repository.item_for(thread, draft_item_id)
     if item is None or item.type != "draft" or item.body["revision"] != revision:
         raise ResourceNotFound("selected draft not found")

@@ -37,17 +37,17 @@ def candidate_from_modelling(
             or output.prompt_sha256 != prepared.prompt_sha256):
         raise IntegrityViolation("modelling draft differs from its frozen attempt")
     if output.status != "proposed" or not output.report.valid:
-        raise InvalidRequest("Select a technically valid saved model proposal for extraction.")
+        raise InvalidRequest("Select a technically valid saved model proposal for extraction.", code="extraction.draft.valid_proposal_required")
     if output.kind != "datamodel":
-        raise InvalidRequest("Select a saved model proposal for extraction; this artifact has no model proposal authority.")
+        raise InvalidRequest("Select a saved model proposal for extraction; this artifact has no model proposal authority.", code="extraction.draft.model_proposal_required")
     selected = selected_proposals(prepared, output)
     plan, model, model_stage = selected.plan, selected.model, selected.model_stage
     if plan is None or model is None or model_stage is None or model_stage.candidate is None:
-        raise InvalidRequest("Select a saved plan and model proposal with candidate source files for extraction.")
+        raise InvalidRequest("Select a saved plan and model proposal with candidate source files for extraction.", code="extraction.draft.candidate_sources_required")
     durable = model_stage.candidate
     assert durable is not None
     if not durable.modules or not durable.shape_modules:
-        raise InvalidRequest("Select a model proposal with candidate ontology and shape source files.")
+        raise InvalidRequest("Select a model proposal with candidate ontology and shape source files.", code="extraction.draft.ontology_shapes_required")
     modules = tuple(_rdf(item) for item in durable.modules)
     shape_modules = tuple(_rdf(item) for item in durable.shape_modules)
     base = prepared.inputs.base
@@ -84,7 +84,7 @@ def candidate_from_modelling(
     for module in modules:
         ontology += parse_rdf(module, policy.max_triples)
         if len(ontology) > policy.max_triples:
-            raise InvalidRequest("Selected draft ontology exceeds the configured triple limit.")
+            raise InvalidRequest("Selected draft ontology exceeds the configured triple limit.", code="extraction.draft.ontology_triple_limit")
     owned_terms = tuple(sorted(term for term in declared_terms(ontology)
                                if term.startswith(prepared.inputs.owned_namespaces)))
     contract = replace(

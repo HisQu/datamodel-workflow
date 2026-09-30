@@ -107,24 +107,30 @@ async def test_saved_stage_menu_and_exact_private_resolution(model_http) -> None
     assert selected.origin.item_id == draft["item_id"]
     assert selected.origin.created_at is not None
     assert selected.proposal.model_dump(mode="json") == stage["proposal"]
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejection:
         await resolve(selector.model_copy(update={"sha256": "0" * 64}))
-    with pytest.raises(InvalidRequest):
+    assert rejection.value.code == "thread.saved_artifact.hash_mismatch"
+    with pytest.raises(InvalidRequest) as rejection:
         await resolve(branch="other")
-    with pytest.raises(InvalidRequest):
+    assert rejection.value.code == "thread.saved_artifact.scope_mismatch"
+    with pytest.raises(InvalidRequest) as rejection:
         await resolve(snapshot="0" * 64)
-    with pytest.raises(InvalidRequest):
+    assert rejection.value.code == "thread.saved_artifact.snapshot_mismatch"
+    with pytest.raises(InvalidRequest) as rejection:
         await resolve(documents=primary[:1])
+    assert rejection.value.code == "thread.saved_artifact.source_mismatch"
     with pytest.raises(ResourceNotFound):
         await resolve(owner=ThreadScope(project_id="rg", owner_id="bob"))
     with pytest.raises(ResourceNotFound):
         await resolve(owner=ThreadScope(project_id="other", owner_id="alice"))
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejection:
         await resolve(selector.model_copy(update={"stage_id": "not-a-stage"}))
+    assert rejection.value.code == "thread.saved_artifact.stage_missing"
     with pytest.raises(ResourceNotFound):
         await resolve(selector.model_copy(update={"item_id": "not-an-item"}))
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejection:
         await resolve(documents=tuple(reversed(primary)))
+    assert rejection.value.code == "thread.saved_artifact.source_mismatch"
     state["excluded_sources"] = {primary[0]}
     with pytest.raises(CorpusReadAccessDenied):
         await resolve()
@@ -207,8 +213,9 @@ async def test_cq_parser_maps_to_typed_saved_cqs_without_fabricated_time(model_h
     assert selected.origin.created_at is None
     assert selected.proposal.questions[0].question == "Who petitioned?"
     assert checked == [tuple(source.document for source in prepared.inputs.sources)]
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejection:
         await _resolve(service, prepared, selector, "plan", check)
+    assert rejection.value.code == "thread.saved_artifact.kind_invalid"
     with pytest.raises(CorpusReadAccessDenied):
         await _resolve(service, prepared, selector, "cqs", None)
     assert len(checked) == 1

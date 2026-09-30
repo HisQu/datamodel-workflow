@@ -142,9 +142,9 @@ class ExtractionReleases:
         if isinstance(preparation.candidate, MappingCandidate):
             if (preparation.recipe_source is None or MappingRecipe.model_validate_json(
                     preparation.recipe_source.content).sha256 != preparation.candidate.recipe_sha256):
-                raise InvalidRequest("Release mapping recipe differs from its prepared candidate")
+                raise InvalidRequest("Release mapping recipe differs from its prepared candidate", code="extraction.release.mapping_recipe_mismatch")
         elif preparation.recipe_source is not None:
-            raise InvalidRequest("Provider extraction cannot substitute a deterministic recipe")
+            raise InvalidRequest("Provider extraction cannot substitute a deterministic recipe", code="extraction.release.mapping_recipe_forbidden")
 
     async def _pilot_members(
         self, scope: ThreadScope, branch: str, pilot_thread_id: str, pilot_id: str,
@@ -153,11 +153,11 @@ class ExtractionReleases:
         repository = ThreadRepository(self.database)
         pilot = await ExtractionPilots(self.database).get(pilot_thread_id, pilot_id, scope)
         if pilot["candidate_sha256"] != candidate_sha256:
-            raise InvalidRequest("Pilot belongs to another extraction candidate")
+            raise InvalidRequest("Pilot belongs to another extraction candidate", code="extraction.release.pilot_candidate_mismatch")
         members = []
         for member in pilot["members"]:
             if not all(key in member for key in ("thread_id", "draft_item_id", "draft_revision")):
-                raise InvalidRequest("Every pilot member needs a completed reviewed extraction")
+                raise InvalidRequest("Every pilot member needs a completed reviewed extraction", code="extraction.release.pilot_review_required")
             loaded = await load_reviewed_extraction(
                 repository, member["thread_id"], scope, draft_item_id=member["draft_item_id"],
                 draft_revision=member["draft_revision"], check_sources=check_sources,
@@ -184,7 +184,7 @@ class ExtractionReleases:
             "commit": publication.commit_sha, "tag_created": True, "latest_updated": True,
         })
         if operation is None:
-            raise InvalidRequest("Release needs an exact completed publication operation")
+            raise InvalidRequest("Release needs an exact completed publication operation", code="extraction.release.publication_incomplete")
         receipt = json.loads(publication.receipt.content)
         if receipt.get("candidate_sha256") != operation.get("candidate"):
             raise IntegrityViolation("Published receipt differs from the completed reviewed operation")

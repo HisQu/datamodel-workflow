@@ -6,12 +6,18 @@ import multiprocessing
 import importlib
 import sys
 import threading
+import json
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 
 from datamodel_workflow import bounded_execution
-from datamodel_workflow.bounded_execution import run_bounded
+from datamodel_workflow.bounded_execution import SandboxFailure, SandboxIntegrityViolation, run_bounded
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+from datamodel_workflow.diagnostics import exception_diagnostic
+from datamodel_workflow.extraction.release import UnsupportedProvenanceMapping
+from datamodel_workflow.routes.error_contracts import server_failure
 
 
 def _sum(left: int, right: int) -> int:
@@ -26,12 +32,33 @@ def _open_socket() -> None:
     socket.socket()
 
 
+def _domain_failure(kind: str) -> None:
+    if kind == "request":
+        raise InvalidRequest("Select a matching source.", code="source.revision_mismatch",
+                             issues=({"loc": ["source"], "type": "revision_mismatch"},))
+    if kind == "mapping":
+        raise UnsupportedProvenanceMapping("Prepare a current mapping.",
+                                           code="extraction.provenance_mapping_unsupported")
+    if kind == "integrity":
+        raise IntegrityViolation("frozen source identity changed")
+    if kind == "missing":
+        raise ResourceNotFound("source absent")
+    raise RuntimeError("unexpected checker fault")
+
+
 def _network_failure_type() -> str:
     try:
         socket.socket()
     except RuntimeError as error:
         return type(error).__name__
     return "socket_allowed"
+
+
+def _chained_worker_fault() -> None:
+    try:
+        raise ValueError("private source text")
+    except ValueError as error:
+        raise RuntimeError("private checker values") from error
 
 
 def _wait() -> None:
@@ -56,9 +83,9 @@ def test_bounded_call_returns_value_and_remote_error():
 def test_bounded_call_denies_network_and_stops_on_timeout():
     socket_factory = socket.socket
     children = multiprocessing.active_children()
-    with pytest.raises(ValueError) as network_failure:
+    with pytest.raises(SandboxFailure) as network_failure:
         run_bounded(_open_socket, (), seconds=5, label="socket")
-    assert str(network_failure.value).partition(":")[0] == RuntimeError.__name__
+    assert network_failure.value.diagnostic.exceptions[0]["type"] == "RuntimeError"
     assert run_bounded(_network_failure_type, (), seconds=5, label="network policy") == "RuntimeError"
     start = time.monotonic()
     with pytest.raises(TimeoutError):
@@ -66,6 +93,49 @@ def test_bounded_call_denies_network_and_stops_on_timeout():
     assert time.monotonic() - start < 5
     assert multiprocessing.active_children() == children
     assert socket.socket is socket_factory
+
+
+@pytest.mark.parametrize("kind,error_type", [
+    ("request", InvalidRequest), ("mapping", UnsupportedProvenanceMapping),
+    ("integrity", SandboxIntegrityViolation), ("missing", ResourceNotFound), ("internal", SandboxFailure),
+])
+def test_bounded_failure_preserves_domain_contract_and_internal_faults(kind, error_type):
+    children = multiprocessing.active_children()
+    with pytest.raises(error_type) as failure:
+        run_bounded(_domain_failure, (kind,), seconds=5, label="domain contract")
+    assert type(failure.value) is error_type
+    if kind == "request":
+        assert failure.value.code == "source.revision_mismatch"
+        assert failure.value.public_message == "Select a matching source."
+        assert failure.value.issues == ({"loc": ["source"], "type": "revision_mismatch"},)
+    elif kind == "mapping":
+        assert failure.value.code == "extraction.provenance_mapping_unsupported"
+    elif kind in {"internal", "integrity"}:
+        diagnostic = json.loads(exception_diagnostic(failure.value))
+        expected_type = "RuntimeError" if kind == "internal" else "IntegrityViolation"
+        assert diagnostic["exceptions"][1]["type"] == expected_type
+        assert diagnostic["exceptions"][1]["frames"][-1]["function"] == "_domain_failure"
+        assert "unexpected checker fault" not in str(failure.value) + json.dumps(diagnostic)
+        assert "frozen source identity changed" not in str(failure.value) + json.dumps(diagnostic)
+    assert multiprocessing.active_children() == children
+
+
+def test_worker_fault_http_log_retains_original_frames_without_private_values(caplog):
+    with pytest.raises(SandboxFailure) as failure:
+        run_bounded(_chained_worker_fault, (), seconds=5, label="checker")
+    response = server_failure(failure.value)
+    assert response.status_code == 500
+    assert response.detail["code"] == "internal_error"
+    assert response.detail["error_id"] in caplog.text
+    diagnostic = json.loads(caplog.records[-1].args[-1])
+    assert [(item["type"], item["relation"]) for item in diagnostic["exceptions"]] == [
+        ("SandboxFailure", "error"), ("RuntimeError", "worker"), ("ValueError", "cause"),
+    ]
+    frame = diagnostic["exceptions"][1]["frames"][-1]
+    assert frame == {"file": str(Path(__file__)), "line": _chained_worker_fault.__code__.co_firstlineno + 4,
+                     "function": "_chained_worker_fault"}
+    rendered = caplog.text + str(response.detail) + str(failure.value)
+    assert "private source text" not in rendered and "private checker values" not in rendered
 
 
 def test_start_failure_closes_pipe_and_process_handles(monkeypatch):

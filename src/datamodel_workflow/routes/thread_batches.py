@@ -127,7 +127,7 @@ def create_batch_router(
 
     def modelling_items(body: BatchRequest) -> PrepareBatch:
         if prepare_model is None:
-            raise ValueError("datamodel batch is not configured")
+            raise InvalidRequest("datamodel batch is not configured", code="thread.batch.datamodel_not_configured")
 
         async def prepare_item(document_id: str, branch: str, intent: str,
                                selection: CompletionSelection | None,
@@ -160,7 +160,7 @@ def create_batch_router(
     async def preview(body: BatchRequest, owner: Owner) -> dict[str, Any]:
         with thread_errors():
             if body.task != "datamodel":
-                raise InvalidRequest("cohort preview requires a datamodel task")
+                raise InvalidRequest("cohort preview requires a datamodel task", code="thread.batch.datamodel_required")
             await check_branch(body.branch)
             return await (await batch_service()).preview(
                 scope=owner, branch=body.branch, intent=body.intent,
@@ -192,7 +192,7 @@ def create_batch_router(
                 item_preparer = modelling_items(body)
             elif body.release_sha256 is not None:
                 if prepare_released_run is None:
-                    raise InvalidRequest("released extraction batch is not configured")
+                    raise InvalidRequest("released extraction batch is not configured", code="extraction.batch.release_not_configured")
                 release_preparer = prepare_released_run
                 selected_release = body.release_sha256
 
@@ -204,12 +204,12 @@ def create_batch_router(
                                                        intent, selection, branch=branch,
                                                        output_choice=body.output_choice)
                     if prepared.candidate.candidate_sha256 != body.candidate_sha256:
-                        raise InvalidRequest("released candidate differs from the selected expected identity")
+                        raise InvalidRequest("released candidate differs from the selected expected identity", code="extraction.batch.candidate_mismatch")
                     return prepared
                 item_preparer = prepare_released_item
             else:
                 if saved_candidate is None or prepare_extraction is None:
-                    raise ValueError("draft extraction batch is not configured")
+                    raise InvalidRequest("draft extraction batch is not configured", code="extraction.batch.draft_not_configured")
                 assert body.model_draft is not None and body.candidate_sha256 is not None
                 draft = body.model_draft
                 expected_candidate = body.candidate_sha256
@@ -228,7 +228,7 @@ def create_batch_router(
                             service.service, item_scope, draft, branch,
                         )
                         if candidate.candidate_sha256 != expected_candidate:
-                            raise InvalidRequest("saved modelling candidate changed; refresh its hash")
+                            raise InvalidRequest("saved modelling candidate changed; refresh its hash", code="extraction.batch.candidate_mismatch")
                     return await extraction_factory(
                         item_scope, candidate, document_id, intent, selection,
                         output_choice=body.output_choice,

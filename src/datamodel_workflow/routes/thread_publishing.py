@@ -57,7 +57,7 @@ def _fixture_answers(items: list[ReviewedFixtureCQ]) -> dict[str, dict[str, Expe
     for item in items:
         fixture = result.setdefault(item.fixture_id, {})
         if item.question_id in fixture:
-            raise InvalidRequest("duplicate reviewed fixture CQ decision")
+            raise InvalidRequest("duplicate reviewed fixture CQ decision", code="thread.publication.fixture_cq_duplicate")
         fixture[item.question_id] = _answers([item])[item.question_id]
     return result
 

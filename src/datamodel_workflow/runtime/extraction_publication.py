@@ -31,7 +31,7 @@ from .snapshots import get_snapshot_source
 
 async def _configured_source(request: SourceRequest | None, label: str) -> PinnedSource:
     if request is None or request.ref_type != "commit":
-        raise InvalidRequest(f"Configure an exact Git commit for the {label}")
+        raise InvalidRequest(f"Configure an exact Git commit for the {label}", code="extraction.publication.source_not_pinned")
     source: PinnedSource = await asyncio.to_thread(
         get_snapshot_source().read_pinned_file, request.repository, request.ref_name, request.path,
     )
@@ -44,17 +44,17 @@ async def prepare_published_extraction(
 ) -> ReleasePreparation:
     """Read one completed journal and exact SHA; published fixture answers remain fixtures."""
     if scope.project_id != settings.project.project_id:
-        raise InvalidRequest("Publication belongs to another configured project")
+        raise InvalidRequest("Publication belongs to another configured project", code="extraction.publication.project_mismatch")
     config = settings.workflow.extraction
     if config is None:
-        raise InvalidRequest("Configure extraction before preparing a published pilot")
+        raise InvalidRequest("Configure extraction before preparing a published pilot", code="extraction.publication.not_configured")
     database = service.repository.threads.database
     operation = await database["publication_operations"].find_one({
         "_id": operation_id, "owner": scope.owner_id, "project": scope.project_id,
         "branch": branch, "tag_created": True, "latest_updated": True,
     })
     if operation is None or not operation.get("commit"):
-        raise InvalidRequest("Select an exact completed publication operation")
+        raise InvalidRequest("Select an exact completed publication operation", code="extraction.publication.operation_incomplete")
     recorded = await database["publication_preparations"].find_one({
         "_id": operation["acknowledgement"], "candidate_sha256": operation["candidate"],
         "owner_id": scope.owner_id, "project_id": scope.project_id,
@@ -77,7 +77,7 @@ async def prepare_published_extraction(
                                               recipe_source=recipe_source)
     else:
         if config.prompt_source is None:
-            raise InvalidRequest("Configure an extraction prompt or deterministic recipe")
+            raise InvalidRequest("Configure an extraction prompt or deterministic recipe", code="extraction.publication.recipe_missing")
         prompt = await _configured_source(config.prompt_source, "extraction prompt")
         candidate = prepare_candidate(
             prompt_source=selected_prompt_source(config.prompt_source), prompt_text=prompt.content.decode("utf-8"),
@@ -104,7 +104,7 @@ async def _reviewed_publication_candidate(
     prepared = processing_prepared(saved)
     selected = selected_proposals(prepared, saved.output)
     if selected.model_stage is None or selected.model_stage.candidate is None:
-        raise InvalidRequest("Publication needs its exact model source files")
+        raise IntegrityViolation("Publication needs its exact model source files")
     request = recorded["request"]
     fixtures: dict[str, dict[str, ExpectedAnswer]] = {}
     for row in request.get("reviewed_fixture_cqs", []):

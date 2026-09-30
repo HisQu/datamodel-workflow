@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.errors import IntegrityViolation
+
 import json
 
 import pytest
@@ -137,6 +139,7 @@ def test_loader_rejects_document_key_for_a_different_scoped_source(tmp_path):
     )
     assert key == forged.document.document_key
     exported = path.read_bytes()
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as failure:
         load_document_index(path, revision)
+    assert failure.value.code == ('integrity_violation')
     assert path.read_bytes() == exported

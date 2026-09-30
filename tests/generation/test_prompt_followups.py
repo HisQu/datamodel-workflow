@@ -51,14 +51,14 @@ def test_legacy_recipe_stays_readable_but_missing_configured_followups_fail_prep
     assert "feedback" not in parse_prompt_set(content).model_dump(mode="json")["stages"][0]
     with pytest.raises(InvalidRequest) as failure:
         prepare_annotation(annotation_inputs(), prompt_yaml=content, source=SOURCE)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('recipe.feedback_messages_required')
     prepare_annotation(annotation_inputs(feedback_limit=0), prompt_yaml=content, source=SOURCE)
     tool_recipe = yaml.safe_load(bundled_modelling_prompt())
     tool_recipe["stages"][0]["tools"] = ["term_lookup"]
     tool_recipe["stages"][0].pop("finish")
     with pytest.raises(InvalidRequest) as failure:
         validate_followup_messages(parse_prompt_set(yaml.safe_dump(tool_recipe)), feedback_limit=0)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('recipe.finish_messages_required')
 
 
 @pytest.mark.asyncio
@@ -88,5 +88,5 @@ async def test_personal_correction_role_text_and_finish_are_frozen_in_hash_and_t
     unavailable = MockAdapter([response(VALID)])
     with pytest.raises(InvalidRequest) as failure:
         await run_annotation(legacy, service=CompletionService(unavailable))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('recipe.feedback_messages_required')
     assert not unavailable.requests

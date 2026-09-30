@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import InvalidRequest
+
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Literal
 
@@ -59,7 +61,7 @@ def stage_output_kind(stage: PromptStage) -> str:
     try:
         return _OUTPUT_KIND[stage.parser]
     except KeyError as error:
-        raise ValueError(f"stage {stage.id} has no composable output contract") from error
+        raise InvalidRequest(f"stage {stage.id} has no composable output contract", code='recipe.output_contract_unsupported') from error
 
 
 def input_port_for_output(consumer: PromptStage, output_kind: str) -> str:
@@ -67,7 +69,7 @@ def input_port_for_output(consumer: PromptStage, output_kind: str) -> str:
     ports = _INPUT_KINDS.get(consumer.parser, {})
     matches = [name for name, accepted in ports.items() if accepted == output_kind]
     if len(matches) != 1:
-        raise ValueError(f"stage {consumer.id} cannot consume {output_kind}")
+        raise InvalidRequest(f"stage {consumer.id} cannot consume {output_kind}", code='recipe.consumer_port_ambiguous')
     return matches[0]
 
 
@@ -129,7 +131,7 @@ def terminal_model_stage_ids(prompt_yaml: str | ResolvedModellingWorkflow) -> tu
     _, stages = _terminal_recipe(prompt_yaml)
     model = stages[-1]
     if model.parser != "model":
-        raise ValueError("frozen recipe does not end with a model proposal")
+        raise InvalidRequest("frozen recipe does not end with a model proposal", code='recipe.terminal_model_required')
     return model.inputs["plan"], model.id
 
 
@@ -145,7 +147,7 @@ def terminal_artifact_stage_id(
     """Select one independent artifact through the frozen terminal binding."""
     _, stages = _terminal_recipe(prompt_yaml)
     if stages[-1].parser != kind:
-        raise ValueError(f"frozen recipe does not end with a {kind} proposal")
+        raise InvalidRequest(f"frozen recipe does not end with a {kind} proposal", code='recipe.terminal_artifact_kind_mismatch')
     return stages[-1].id
 
 
@@ -157,23 +159,23 @@ def _require_stage_inputs(
     allowed = _INPUT_KINDS[kind]
     unknown = set(stage.inputs) - set(allowed)
     if unknown:
-        raise ValueError(f"stage {stage.id} has unknown input port: {sorted(unknown)[0]}")
+        raise InvalidRequest(f"stage {stage.id} has unknown input port: {sorted(unknown)[0]}", code='recipe.input_port_unknown')
     missing = set(_REQUIRED_INPUTS[kind]) - set(stage.inputs)
     if missing:
-        raise ValueError(f"stage {stage.id} lacks required input: {sorted(missing)[0]}")
+        raise InvalidRequest(f"stage {stage.id} lacks required input: {sorted(missing)[0]}", code='recipe.required_input_missing')
     parts = {"tbox", "abox", "shacl"} & set(stage.inputs)
     if kind == "model" and parts and parts != {"tbox", "abox", "shacl"}:
-        raise ValueError(f"stage {stage.id} must bind tbox, abox and shacl together")
+        raise InvalidRequest(f"stage {stage.id} must bind tbox, abox and shacl together", code='recipe.model_parts_incomplete')
     if kind == "ai_review" and len(_ASSESSMENT_TARGET_PORTS & set(stage.inputs)) != 1:
-        raise ValueError(f"stage {stage.id} must bind exactly one assessment target")
+        raise InvalidRequest(f"stage {stage.id} must bind exactly one assessment target", code='recipe.assessment_target_count_invalid')
     for port, producer in stage.inputs.items():
         actual = prepared_input_kind(kind, port, producer) or prior.get(producer)
         if producer.startswith("external."):
             actual = external_inputs.get(producer[9:])
         if actual is None:
-            raise ValueError(f"stage {stage.id} input {port} refers to a later or unknown stage")
+            raise InvalidRequest(f"stage {stage.id} input {port} refers to a later or unknown stage", code='recipe.input_producer_unknown')
         if actual != allowed[port]:
-            raise ValueError(f"stage {stage.id} input {port} needs {allowed[port]}, got {actual}")
+            raise InvalidRequest(f"stage {stage.id} input {port} needs {allowed[port]}, got {actual}", code='recipe.input_kind_mismatch')
 
 
 def _require_stage_prompt(prompt_set: PromptSet, stage: PromptStage) -> None:
@@ -183,24 +185,24 @@ def _require_stage_prompt(prompt_set: PromptSet, stage: PromptStage) -> None:
     validate_tool_names(tuple(stage.tools))
     if stage.parser == "verify_abox":
         if stage.tools or stage.messages:
-            raise ValueError("deterministic ABox verification has no messages or tools")
+            raise InvalidRequest("deterministic ABox verification has no messages or tools", code='recipe.deterministic_stage_has_prompt')
     elif stage.parser == "annotation":
         if stage.tools:
-            raise ValueError("annotation stage cannot use request tools")
+            raise InvalidRequest("annotation stage cannot use request tools", code='recipe.annotation_tools_forbidden')
         _require_annotation_sources(prompt_set, stage)
     elif not {"intent", "sources", "guidelines", "datamodel.relevant",
               "proposal_schema"} <= _markers(prompt_set, stage) or not (
                   {"workflow_context", "interpretation_policy"} & _markers(prompt_set, stage)):
-        raise ValueError(
+        raise InvalidRequest(
             f"{stage.parser} prompts must include intent, sources, model, guidelines, policy and output schema"
-        )
+        , code='recipe.proposal_markers_missing')
 
 
 def _resolve_composed(prompt_set: PromptSet, task: str) -> tuple[PromptStage, ...]:
     if task != "datamodel":
-        raise ValueError("typed composition currently produces a reviewed datamodel proposal")
+        raise InvalidRequest("typed composition currently produces a reviewed datamodel proposal", code='recipe.composition_task_unsupported')
     if prompt_set.stages[-1].parser not in {"model", "cq", *INDEPENDENT_ARTIFACT_PARSERS.values()}:
-        raise ValueError("datamodel composition must end with an installed proposal")
+        raise InvalidRequest("datamodel composition must end with an installed proposal", code='recipe.terminal_proposal_required')
     prior: dict[str, str] = {}
     resolved: list[PromptStage] = []
     for stage in prompt_set.stages:
@@ -225,24 +227,24 @@ def _require_matching_verification(
     by_id = {item.id: item for item in prior_stages}
     target_port = next(iter(_ASSESSMENT_TARGET_PORTS & set(stage.inputs)))
     if target_port not in {"tbox", "abox", "shacl", "model"}:
-        raise ValueError(f"stage {stage.id} verification cannot check {target_port}")
+        raise InvalidRequest(f"stage {stage.id} verification cannot check {target_port}", code='recipe.verification_target_unsupported')
     verifier = by_id.get(stage.inputs["verification"])
     if verifier is None:
         # A saved report's exact references are checked against the frozen values
         # during evaluation, when those values are available.
         if "model" in stage.inputs:
-            raise ValueError(f"stage {stage.id} cannot pair a saved verification with a model target")
+            raise InvalidRequest(f"stage {stage.id} cannot pair a saved verification with a model target", code='recipe.saved_verification_model_pair_forbidden')
         return
     if target_port == "model":
         target = by_id.get(stage.inputs["model"])
         if target is None:
-            raise ValueError(f"stage {stage.id} cannot pair a saved model with verification")
+            raise InvalidRequest(f"stage {stage.id} cannot pair a saved model with verification", code='recipe.saved_model_verification_pair_forbidden')
         if any(target.inputs.get(port) != verifier.inputs[port]
                for port in ("tbox", "abox", "shacl")):
-            raise ValueError(f"stage {stage.id} verification differs from its bound model parts")
+            raise InvalidRequest(f"stage {stage.id} verification differs from its bound model parts", code='recipe.verification_model_parts_mismatch')
         return
     if stage.inputs[target_port] != verifier.inputs[target_port]:
-        raise ValueError(f"stage {stage.id} verification differs from its bound {target_port}")
+        raise InvalidRequest(f"stage {stage.id} verification differs from its bound {target_port}", code='recipe.verification_target_mismatch')
 
 
 def _require_terminal_ancestry(stages: list[PromptStage]) -> None:
@@ -258,10 +260,10 @@ def _require_terminal_ancestry(stages: list[PromptStage]) -> None:
                 pending.append(producer_id)
     orphan = next((stage.id for stage in stages if stage.id not in needed), None)
     if orphan is not None:
-        raise ValueError(
+        raise InvalidRequest(
             f"stage {orphan} is not consumed by terminal stage {stages[-1].id}; "
             "connect it or select it as the final output"
-        )
+        , code='recipe.stage_not_consumed')
 
 
 def _markers(prompt_set: PromptSet, stage: PromptStage) -> set[str]:
@@ -271,7 +273,7 @@ def _markers(prompt_set: PromptSet, stage: PromptStage) -> set[str]:
 def _require_annotation_sources(prompt_set: PromptSet, stage: PromptStage) -> None:
     if not {"intent", "allowed_labels", "guidelines", "document.header",
             "document.subentries"} <= _markers(prompt_set, stage):
-        raise ValueError("annotation prompt lacks source sections or allowed labels")
+        raise InvalidRequest("annotation prompt lacks source sections or allowed labels", code='recipe.annotation_markers_missing')
 
 
 def resolve_installed_pipeline(
@@ -284,11 +286,11 @@ def resolve_installed_pipeline(
         parser = "annotation" if task == "annotation" else "extract"
         if (len(stages) != 1 or stages[0].id != stage_id or stages[0].parser != parser
                 or stages[0].tools or stages[0].inputs or stages[0].depends_on):
-            raise ValueError(f"{task} needs one {stage_id} stage without tools or dependencies")
+            raise InvalidRequest(f"{task} needs one {stage_id} stage without tools or dependencies", code='recipe.single_stage_required')
         if task == "annotation":
             _require_annotation_sources(prompt_set, stages[0])
         elif not {"intent", "sources", "datamodel.relevant", "frozen_constraints",
                   "proposal_schema"} <= _markers(prompt_set, stages[0]):
-            raise ValueError("extraction prompt lacks source, frozen contract or output schema")
+            raise InvalidRequest("extraction prompt lacks source, frozen contract or output schema", code='recipe.extraction_markers_missing')
         return stages
     return _resolve_composed(prompt_set, task)

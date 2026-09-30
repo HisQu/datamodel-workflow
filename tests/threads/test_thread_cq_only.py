@@ -45,6 +45,7 @@ async def test_authored_intent_to_cq_draft_review_and_revision(model_http) -> No
         key: value for key, value in run_body.items() if key != "cq_decision_item_id"
     })
     assert omitted.status_code == 422
+    assert omitted.json()["detail"]["code"] == "modelling.selected_cqs_required"
     preview = await client.post(f"/api/threads/{thread_id}/model-preview", json=run_body)
     assert preview.status_code == 200, preview.text
     assert "Who petitioned?" in str(preview.json()["stages"][0]["messages"])

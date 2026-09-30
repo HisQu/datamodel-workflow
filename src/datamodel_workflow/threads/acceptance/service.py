@@ -116,7 +116,7 @@ class AcceptanceService:
     ) -> list[MongoDocument | None]:
         """Load up to 100 exact accepted slots in one read, preserving input order."""
         if len(scopes) > 100:
-            raise InvalidRequest("accepted batch exceeds 100 document scopes")
+            raise InvalidRequest("accepted batch exceeds 100 document scopes", code="thread.acceptance.batch_limit")
         if not scopes:
             return []
         keys = [slot_key(scope.model_dump(mode="json")) for scope in scopes]
@@ -134,7 +134,7 @@ class AcceptanceService:
     ) -> list[DocumentRef]:
         """Cheap candidate IDs; caller intersects current authorized source revisions."""
         if not 1 <= limit <= 10000:
-            raise InvalidRequest("candidate limit must be between 1 and 10000")
+            raise InvalidRequest("candidate limit must be between 1 and 10000", code="thread.acceptance.candidate_limit")
         query = {
             "scope.project_id": project_id, "scope.branch": branch,
             "scope.task": task, "scope.snapshot_sha256": snapshot_sha256,
@@ -150,7 +150,8 @@ class AcceptanceService:
         rows = await self.slots.find(query, {"scope.document": 1}).limit(limit + 1).to_list(None)
         if len(rows) > limit:
             raise CandidateLimitExceeded(
-                f"more than {limit} accepted candidates; narrow or page before ranking"
+                f"more than {limit} accepted candidates; narrow or page before ranking",
+                code="thread.acceptance.candidates_exceeded"
             )
         with stored_data_errors():
             return [DocumentRef.model_validate(row["scope"]["document"]) for row in rows]
@@ -203,7 +204,7 @@ class AcceptanceService:
     ) -> list[MongoDocument]:
         """Replay only this owner's prepared operations after a process restart."""
         if not 1 <= limit <= 1000:
-            raise InvalidRequest("recovery batch limit must be between 1 and 1000")
+            raise InvalidRequest("recovery batch limit must be between 1 and 1000", code="thread.acceptance.recovery_limit")
         operations = await self.operations.find({
             "project_id": scope.project_id, "owner_id": scope.owner_id,
             "state": {"$in": ["prepared", "finalizing"]},
@@ -263,7 +264,7 @@ class AcceptanceService:
             return await cq_record(self.repository, command, self.check_sources)
         if task == "extraction" and isinstance(command, ExtractionAcceptCommand):
             return await extraction_record(self, command)
-        raise InvalidRequest("Unsupported acceptance task or command.")
+        raise InvalidRequest("Unsupported acceptance task or command.", code="thread.acceptance.command_unsupported")
 
     async def _check_model_sources(
         self, operation: MongoDocument, command: AcceptCommand,

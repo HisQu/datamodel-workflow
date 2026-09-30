@@ -19,7 +19,7 @@ from .inputs import (
     ParsedRecord,
     parse_records,
 )
-from ..models import valid_id
+from ..models import valid_request_id
 
 
 @dataclass(frozen=True)
@@ -56,7 +56,7 @@ async def read_mongo_page(
     identifier = config.recipe.id_field
     assert identifier is not None
     if after_id is not None:
-        valid_id(after_id, "after ID")
+        valid_request_id(after_id, "after ID", code="corpus.import.page_cursor")
     selected = (identifier, *config.recipe.text_fields,
                 *config.recipe.metadata_fields)
     projection = {field: 1 for field in selected}

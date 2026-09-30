@@ -328,3 +328,13 @@ def test_shared_github_writer_uses_bounded_timeout_and_blob_cas(monkeypatch):
     assert calls[0][1]["timeout"] == (5, 30)
     assert calls[0][1]["json"]["sha"] == "b" * 40
     assert calls[0][1]["json"]["branch"] == "prompt-edits"
+
+
+def test_missing_inline_block_is_a_recipe_validation_error() -> None:
+    with pytest.raises(ValidationError) as failure:
+        PromptSet.model_validate({
+            "schema_version": 2, "id": "missing_block",
+            "stages": [{"id": "cq", "parser": "cq", "validator": "cq",
+                        "messages": [{"role": "user", "template": "{block.absent}"}]}],
+        })
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {("value_error", ())}

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.errors import InvalidRequest
+
 import json
 from dataclasses import replace
 
@@ -61,9 +63,9 @@ def test_resolver_selects_independent_artifact_and_complete_component_binding() 
         _stage("model", {"plan": "plan", "tbox": "tbox"}),
     ]))
     frozen_state = incomplete.model_dump_json()
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         resolve_installed_pipeline(incomplete, "datamodel")
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('recipe.model_parts_incomplete')
     assert incomplete.model_dump_json() == frozen_state
 
 
@@ -117,7 +119,7 @@ def test_partial_check_reuses_owned_patch_and_rejects_wrong_namespace() -> None:
         outside, base=base, sources=(), target_module_path="own.ttl",
         owned_namespaces=(EX,),
     )
-    assert not rejected.valid and rejected.issues[0].code == "invalid_owned_patch"
+    assert not rejected.valid and rejected.issues[0].code == "candidate.term_not_owned"
 
 
 def test_partial_abox_checks_source_evidence_and_frozen_triple_limit() -> None:

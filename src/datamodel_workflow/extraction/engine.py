@@ -179,9 +179,9 @@ async def run_extraction(
     candidate = prepared.candidate
     selection = prepared.selection
     if selection is None or not isinstance(candidate, ExtractionCandidate):
-        raise InvalidRequest("Provider execution requires a frozen provider selection and prompt candidate.")
+        raise InvalidRequest("Provider execution requires a frozen provider selection and prompt candidate.", code="extraction.execution.provider_prompt_required")
     if prepared.messages is None or candidate.resolved_prompt_sha256 is None:
-        raise InvalidRequest("This saved extraction attempt has no frozen messages. Prepare a new attempt before running it.")
+        raise InvalidRequest("This saved extraction attempt has no frozen messages. Prepare a new attempt before running it.", code="extraction.execution.frozen_messages_required")
     require_frozen_messages(prepared)
     validate_followup_messages(candidate.prompt_set, feedback_limit=prepared.feedback_limit)
     verify_candidate(candidate)

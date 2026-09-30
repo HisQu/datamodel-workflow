@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from ..content_hash import json_sha256, utf8_sha256
-from ..errors import InvalidRequest
+from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 from ..datamodel_snapshots.models import PinnedSource, git_blob_sha
 from ..generation.pipelines import resolve_installed_pipeline
 from ..generation.prompts import PromptSet, PromptSource, ResolvedPromptSet, personal_prompt_path, prepare_prompt, parse_prompt_set, resolve_prompt_blocks
@@ -71,7 +71,7 @@ def _contract_identity(contract: ValidationInput, versions: Mapping[str, str]) -
     if set(versions) != {"checker", "rdflib", "pyshacl"} or any(
         not isinstance(version, str) or not version.strip() for version in versions.values()
     ):
-        raise ValueError("extraction candidate has incomplete recorded tool versions")
+        raise IntegrityViolation("extraction candidate has incomplete recorded tool versions")
     return report_identity(contract, versions)[0]
 
 
@@ -88,33 +88,33 @@ def _verify_recipe_source(source: PinnedSource | None, recipe_sha256: str) -> No
         from ..corpus.mapping import MappingRecipe
 
         if MappingRecipe.model_validate_json(source.content).sha256 != recipe_sha256:
-            raise ValueError("Pinned mapping recipe differs from its content identity")
+            raise InvalidRequest("Pinned mapping recipe differs from its content identity", code="extraction.candidate.recipe_hash_mismatch")
         if source.expected_blob_sha is not None and git_blob_sha(source.content) != source.expected_blob_sha:
-            raise ValueError("Pinned mapping recipe differs from its Git blob identity")
+            raise InvalidRequest("Pinned mapping recipe differs from its Git blob identity", code="extraction.candidate.recipe_blob_mismatch")
 
 
 def _validate_contract(contract: ValidationInput) -> None:
     """Check the fixed source, shape and question contract independently of prompts."""
     if contract.manifest_json is None:
-        raise ValueError("extraction candidate requires a pinned snapshot manifest")
+        raise InvalidRequest("extraction candidate requires a pinned snapshot manifest", code="extraction.candidate.manifest_required")
     if contract.candidate_tree_sha256 is None and (
         contract.candidate_owned_paths or contract.candidate_source_hashes
     ):
-        raise ValueError("extraction candidate source changes need a candidate-tree identity")
+        raise InvalidRequest("extraction candidate source changes need a candidate-tree identity", code="extraction.candidate.source_tree_required")
     if contract.abox.content:
-        raise ValueError("extraction candidate must start with an empty instance graph")
+        raise InvalidRequest("extraction candidate must start with an empty instance graph", code="extraction.candidate.empty_abox_required")
     if not contract.policy.require_shapes or contract.shapes is None:
-        raise ValueError("extraction candidate requires pinned SHACL shapes")
+        raise InvalidRequest("extraction candidate requires pinned SHACL shapes", code="extraction.candidate.shapes_required")
     if contract.policy.scope != "document":
-        raise ValueError("one-record extraction candidate requires document scope")
+        raise InvalidRequest("one-record extraction candidate requires document scope", code="extraction.candidate.document_scope_required")
     if not contract.cqs or any(
         cq.module_id not in contract.cq_catalogues for cq in contract.cqs
     ):
-        raise ValueError("extraction candidate requires pinned competency questions")
+        raise InvalidRequest("extraction candidate requires pinned competency questions", code="extraction.candidate.questions_required")
     for module_id, source in contract.cq_catalogues.items():
         issue = pinned_cq_catalogue_issue(module_id, source, contract.cqs)
         if issue is not None:
-            raise ValueError(issue)
+            raise InvalidRequest(issue, code="extraction.candidate.catalogue_mismatch")
 
 
 def _resolve_authored_prompt(
@@ -127,7 +127,7 @@ def _resolve_authored_prompt(
     if prompt_source.scope == "personal" and prompt_source.path != personal_prompt_path(
         prompt_source.owner_id or "", authored.id,
     ):
-        raise ValueError("selected personal prompt path differs from its set ID")
+        raise InvalidRequest("selected personal prompt path differs from its set ID", code="extraction.candidate.personal_prompt_path_mismatch")
     return resolve_prompt_blocks(authored, prompt_source, frozen=frozen_prompt.resolved_block_sources)
 
 
@@ -155,7 +155,7 @@ def _identities(
     _validate_contract(contract)
     if recorded_prompt_sha256 is not None:
         if frozen_prompt is None or json_sha256(frozen_prompt.model_dump(mode="json")) != recorded_prompt_sha256:
-            raise ValueError("recorded extraction prompt differs from its resolved identity")
+            raise IntegrityViolation("recorded extraction prompt differs from its resolved identity")
         prompt_set = ResolvedPromptSet.model_validate(frozen_prompt.model_dump())
     else:
         authored = _resolve_authored_prompt(prompt_source, prompt_text, frozen_prompt)
@@ -196,19 +196,20 @@ def prepare_candidate(
 def verify_candidate(candidate: ExtractionContract) -> None:
     """Reject nested mutable contract edits before an extraction run."""
     if candidate.authority != "draft":
-        raise ValueError("extraction candidate has unsupported authority")
+        raise IntegrityViolation("extraction candidate has unsupported authority")
     if candidate.tool_versions is None:
-        raise InvalidRequest("This saved extraction candidate has no recorded checker versions. Prepare a new candidate before running or approving it.")
+        raise InvalidRequest("This saved extraction candidate has no recorded checker versions. Prepare a new candidate before running or approving it.", code="extraction.candidate.checker_versions_required")
     if isinstance(candidate, MappingCandidate):
-        _validate_contract(candidate.contract)
-        _verify_recipe_source(candidate.recipe_source, candidate.recipe_sha256)
-        contract_sha256 = _contract_identity(candidate.contract, candidate.tool_versions)
+        with stored_data_errors():
+            _validate_contract(candidate.contract)
+            _verify_recipe_source(candidate.recipe_source, candidate.recipe_sha256)
+            contract_sha256 = _contract_identity(candidate.contract, candidate.tool_versions)
         if (candidate.contract_sha256 != contract_sha256
                 or candidate.candidate_sha256 != mapping_candidate_sha256(contract_sha256, candidate.recipe_sha256,
                     recipe_source=candidate.recipe_source.model_dump(mode="json") if candidate.recipe_source else None)):
-            raise ValueError("Mapping candidate inputs changed after preparation.")
+            raise IntegrityViolation("Mapping candidate inputs changed after preparation.")
         return
-    try:
+    with stored_data_errors():
         prompt_set, prompt_sha256, contract_sha256, candidate_sha256, resolved_prompt_sha256 = _identities(
             candidate.prompt_source, candidate.prompt_text, candidate.contract,
             candidate.model_draft, candidate.prompt_set,
@@ -216,8 +217,6 @@ def verify_candidate(candidate: ExtractionContract) -> None:
             legacy=candidate.resolved_prompt_sha256 is None,
             versions=candidate.tool_versions,
         )
-    except InvalidRequest as error:
-        raise ValueError("extraction candidate pinned prompt facts changed after preparation") from error
     if (
         candidate.prompt_set != prompt_set
         or candidate.resolved_prompt_sha256 != resolved_prompt_sha256
@@ -225,4 +224,4 @@ def verify_candidate(candidate: ExtractionContract) -> None:
         or candidate.contract_sha256 != contract_sha256
         or candidate.candidate_sha256 != candidate_sha256
     ):
-        raise ValueError("extraction candidate inputs changed after preparation")
+        raise IntegrityViolation("extraction candidate inputs changed after preparation")

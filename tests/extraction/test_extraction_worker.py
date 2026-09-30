@@ -78,8 +78,9 @@ def test_prepared_extraction_detaches_mutable_candidate_contract() -> None:
     prepared.candidate.contract.unconstrained_terms["https://example.test/Person"] = "changed"  # type: ignore[index]
     input_before_rejection = prepared
     before = deepcopy(input_before_rejection)
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as rejected:
         prepared_payload(input_before_rejection)
+    assert rejected.value.code == "integrity_violation"
     assert input_before_rejection == before
 
 
@@ -101,8 +102,9 @@ def test_caller_limits_survive_storage_and_bind_result_identity() -> None:
     assert encode_extraction_result(configured, result).run_input_sha256 == configured.input_sha256
     invalid_result = replace(result, run_input_sha256=original.input_sha256)
     before = deepcopy((configured, invalid_result))
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as rejected:
         encode_extraction_result(configured, invalid_result)
+    assert rejected.value.code == "integrity_violation"
     assert (configured, invalid_result) == before
 
 

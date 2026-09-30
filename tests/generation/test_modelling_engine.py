@@ -116,13 +116,13 @@ def test_saved_decision_needs_explicit_terminal_plan_binding_and_frozen_result()
     ).input_sha256 == utf8_sha256(legacy.model_dump_json())
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(legacy, prompt_yaml=_decision_recipe(), source=SOURCE)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('modelling.selected_cqs_required')
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
             _inputs(selected_cqs=_saved_decision()),
             prompt_yaml=yaml.safe_dump(cq_first_recipe()), source=SOURCE,
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('modelling.terminal_model_cqs_unconsumed')
     decision = _saved_decision()
     with pytest.raises(ValidationError) as failure:
         SelectedCQs(
@@ -161,11 +161,11 @@ async def test_selected_saved_decision_is_visible_and_plan_must_preserve_questio
 def test_unbound_exploratory_cq_requires_its_own_terminal_run() -> None:
     recipe = _decision_recipe(exploratory_cq=True)
     frozen_state = recipe
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
             _inputs(selected_cqs=_saved_decision()), prompt_yaml=recipe, source=SOURCE,
         )
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('recipe.stage_not_consumed')
     assert recipe == frozen_state
 
 
@@ -372,7 +372,7 @@ async def test_imported_edit_stays_reviewable_and_prepared_mutation_is_rejected(
     )
     result = await run_modelling(prepared, service=CompletionService(adapter))
     assert result.status == "needs_review"
-    assert "invalid_owned_patch" in {issue.code for issue in result.stages[-1].report.issues}
+    assert {issue.code for issue in result.stages[-1].report.issues} == {"candidate.non_target_term_changed"}
     assert result.stages[-1].candidate is not None
     assert result.stages[-1].candidate.artifacts is None
     from datamodel_workflow.errors import IntegrityViolation
@@ -565,7 +565,7 @@ def test_annotation_configuration_requires_exact_server_sections_and_plan_depend
     prompt["stages"][1]["messages"][-1]["template"] += "\n{input.annotations}"
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(_inputs(), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('modelling.annotation_sections_required')
     sections = (AnnotationSourceInput(
         source_id="s1", header=SourceSection(text="Alice petitioned.", start=0, end=17),
         allowed_labels=("Person",),
@@ -717,3 +717,23 @@ async def test_durable_output_carries_actual_summaries_patches_and_cq_delta() ->
     assert durable["stages"][-1]["proposal"]["evidence"][0]["source_id"] == "s1"
     assert durable["stages"][0]["rounds"][0]["response_index"] >= 0
     json.dumps(durable)
+
+
+@pytest.mark.asyncio
+async def test_owned_patch_rejection_code_survives_feedback_and_correction() -> None:
+    invalid = json.loads(_model())
+    invalid["tbox"] += (
+        "<https://external.test/Person> "
+        "<http://www.w3.org/2000/01/rdf-schema#label> 'changed' .\n"
+    )
+    prepared = prepare_modelling(
+        _inputs(feedback_limit=1), prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
+    )
+    adapter = MockAdapter([_response(_plan()), _response(json.dumps(invalid)), _response(_model())])
+    result = await run_modelling(prepared, service=CompletionService(adapter))
+    assert result.status == "proposed"
+    assert len(adapter.requests) == 3
+    first_attempt = result.stages[-1].turns[0]
+    assert {issue.code for issue in first_attempt.report.issues} == {"candidate.non_target_term_changed"}
+    assert "candidate.non_target_term_changed" in adapter.requests[-1].messages[-1].content
+    assert result.stages[-1].candidate.artifacts is not None

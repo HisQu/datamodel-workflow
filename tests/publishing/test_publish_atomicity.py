@@ -40,13 +40,26 @@ def candidate() -> PublicationCandidate:
     shape = b"<https://ex/S> a <http://www.w3.org/ns/shacl#NodeShape> ."
     files = {"module.ttl": source, "shapes.ttl": shape}
     tree = identity({path: digest(content) for path, content in files.items()})
+    def pinned(path: str) -> dict[str, str]:
+        content = files[path]
+        return {"repository": "HisQu/test", "commit_sha": "a" * 40,
+                "path": path, "sha256": digest(content), "blob_sha": git_blob_sha(content)}
+    manifest = SnapshotManifest.model_validate_json(json.dumps({
+        "root_module_ids": ["own"], "import_edges": [],
+        "modules": [{"module_id": "own", "ontology_iri": "https://ex/O",
+                     "declaration_present": True, "tbox": pinned("module.ttl"),
+                     "artifacts": [{"role": "shapes", "source": pinned("shapes.ttl")}]}],
+    }))
     validation = ValidationInput(
-        closure_sha256="a" * 64,
+        closure_sha256=manifest.closure_sha256,
         modules=(RdfInput("module.ttl", source, digest(source)),),
         abox=RdfInput("abox.ttl", b"", digest(b"")),
-        shapes=RdfInput("shapes.ttl", shape, digest(shape)),
+        shapes=RdfInput("@publication/combined_shapes.ttl", shape, digest(shape)),
         policy=ValidationPolicy(require_reviewed=True, require_shapes=True),
         candidate_tree_sha256=tree,
+        manifest_json=manifest.model_dump_json().encode(),
+        candidate_source_hashes={path: digest(content) for path, content in files.items()},
+        candidate_shape_modules=(RdfInput("shapes.ttl", shape, digest(shape)),),
     )
     return PublicationCandidate(
         "HisQu/test", "main", "a" * 40, "thread", "draft", 1, "owner", "project",
@@ -87,7 +100,7 @@ def test_publication_gate_requires_only_applicable_current_sample_checks(
         report, cqs=(CQResult("current", passed, skipped), *report.cqs[1:])))
     with pytest.raises(InvalidRequest) as failure:
         check_candidate(value)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "publication.cq.review_required"
 
 
 
@@ -128,14 +141,14 @@ async def test_moved_branch_and_existing_tag_reject_before_mutation() -> None:
     with pytest.raises(InvalidRequest) as failure:
         await publish(value, evidence.acknowledgement_sha256, operation_id="one", tag="main_v1.0.0",
                       version="1.0.0", git=git, operations=operations)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "publication.branch.head_changed"
     assert git.commits == git.advances == 0
     git.current = value.expected_head
     git.tags["main_v1.0.0"] = "e" * 40
     with pytest.raises(InvalidRequest) as failure:
         await publish(value, evidence.acknowledgement_sha256, operation_id="one", tag="main_v1.0.0",
                       version="1.0.0", git=git, operations=operations)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "publication.tag.commit_conflict"
     assert git.commits == git.advances == 0
 
 
@@ -234,8 +247,9 @@ def test_candidate_checker_keeps_imported_manifest_bytes_immutable() -> None:
                                 candidate_source_hashes=changed,
                                 candidate_tree_sha256=identity(changed))
     before = deepcopy(invalid_contract)
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as failure:
         report_identity(invalid_contract)
+    assert failure.value.code == "validation.candidate.non_owned_source_changed"
     assert invalid_contract == before
 
 
@@ -283,18 +297,20 @@ def test_linked_ontology_is_frozen_dependency_not_git_source(
                                  candidate_tree_sha256=identity(changed_hashes))
     input_before_rejection = replace(linked, validation=changed_validation)
     before = deepcopy(input_before_rejection)
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as failure:
         check_candidate(input_before_rejection)
+    assert failure.value.code == "integrity_violation"
     assert input_before_rejection == before
     input_before_rejection = replace(linked, validation=replace(
             validation, modules=validation.modules[:-1]))
     before = deepcopy(input_before_rejection)
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as failure:
         check_candidate(input_before_rejection)
+    assert failure.value.code == "integrity_violation"
     assert input_before_rejection == before
     with pytest.raises(InvalidRequest) as failure:
         check_candidate(replace(linked, source_files={**linked.source_files, url: content}))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "publication.source.invalid_path"
 
 
 def test_real_checker_accepts_exact_owned_candidate_and_preserved_imports(
@@ -311,16 +327,16 @@ def test_real_checker_accepts_exact_owned_candidate_and_preserved_imports(
         check_candidate(replace(proposed, validation=replace(
             proposed.validation, shapes=RdfInput("@publication/combined_shapes.ttl",
                                                 empty, digest(empty)))))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "publication.checks.failed"
     with pytest.raises(InvalidRequest) as failure:
         check_candidate(replace(proposed, validation=replace(
             proposed.validation, shapes=None)))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "publication.checks.failed"
     with pytest.raises(InvalidRequest) as failure:
         check_candidate(replace(proposed, validation=replace(
             proposed.validation,
             policy=replace(proposed.validation.policy, max_seconds=0.001))))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "publication.checks.failed"
 
 
 def test_publication_rejects_invalid_policy_before_applicability(
@@ -373,7 +389,7 @@ def test_current_sample_false_answer_can_release_without_changing_base_catalogue
             revised, current_sample_expectations={
                 **reviews, "known": ExpectedAnswer("current:2", ask=True),
             })))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "publication.checks.failed"
 
 
 @pytest.mark.asyncio
@@ -392,7 +408,29 @@ async def test_user_release_guards_reject_before_any_journal_or_git_write(guard:
     with pytest.raises(InvalidRequest) as failure:
         await publish(value, acknowledgement, operation_id="one", tag="main_v1.0.0",
                       version="1.0.0", git=git, operations=operations)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ("publication.acknowledgement.stale" if guard == "stale_acknowledgement" else "publication.review.policy_required")
     assert operations.row is None
     assert git.commits == git.advances == 0
     assert git.tags == {}
+
+
+@pytest.mark.parametrize("changes,code", [
+    ({"source_files": {}}, "publication.source.required"),
+    ({"outputs": {"module.ttl": b"generated"}}, "publication.output.source_overlap"),
+    ({"outputs": {"publication/receipt.json": b"reserved"}}, "publication.receipt.reserved_path"),
+    ({"outputs": {"outside.nt": b"generated"}}, "publication.output.invalid_path"),
+    ({"expected_head": ""}, "publication.review.pins_required"),
+    ({"shapes_review_revision": ""}, "publication.review.pins_required"),
+    ({"source_files": {"../outside.ttl": b"source"}}, "publication.source.invalid_path"),
+    ({"source_files": {"module.ttl": b""}}, "publication.source.empty_content"),
+])
+def test_publication_layout_guards_identify_rule_before_checker(monkeypatch, changes, code):
+    baseline = candidate()
+    assert check_candidate(baseline).report == good_report()
+    monkeypatch.setattr(publishing, "run_check", lambda _: pytest.fail("Invalid layout reached checker"))
+    invalid = replace(baseline, **changes)
+    before = deepcopy(invalid)
+    with pytest.raises(InvalidRequest) as failure:
+        check_candidate(invalid)
+    assert failure.value.code == code
+    assert invalid == before

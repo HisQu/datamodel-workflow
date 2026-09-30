@@ -340,5 +340,5 @@ def carry_forward(
         "extraction_exception": inherited.get("extraction_exception") if inherited else None,
     }
     if len(json.dumps(context, ensure_ascii=False).encode("utf-8")) > 8_000_000:
-        raise InvalidRequest("effective context exceeds the carry-forward size limit")
+        raise InvalidRequest("effective context exceeds the carry-forward size limit", code="thread.continuation.context_limit")
     return context

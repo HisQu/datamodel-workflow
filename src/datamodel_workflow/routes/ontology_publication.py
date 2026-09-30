@@ -42,7 +42,6 @@ from ..ontology_refs import OntologyVersionIdentity
 from ..application_settings import ApplicationSettings
 from ..datamodel_snapshots.source import SnapshotSourceError
 from ..ontology_merge_review import (
-    MergeReviewError,
     validate_generated_abox,
     validate_generated_tbox,
 )
@@ -58,37 +57,33 @@ logger = logging.getLogger(__name__)
 
 def _validate_turtle_content(ttl_content: str) -> None:
     if not ttl_content.strip():
-        raise InvalidRequest("Ontology Turtle content is empty.")
+        raise InvalidRequest("Ontology Turtle content is empty.", code="ontology.publication.turtle_empty")
     try:
         Graph().parse(data=ttl_content, format="turtle")
     except (SyntaxError, ValueError, ParserError, IndexError):
-        raise InvalidRequest("Invalid Turtle/RDF syntax.") from None
+        raise InvalidRequest("Invalid Turtle/RDF syntax.", code="ontology.publication.turtle_syntax") from None
 
 
 def _raw_ontology_contents_from_uploads(ontology_files: list[OntologyFileUpload]) -> dict[str, str]:
     raw_contents: dict[str, str] = {}
     for uploaded in ontology_files:
         file_id = uploaded.id.strip()
-        if not file_id or file_id in raw_contents:
-            raise InvalidRequest("Ontology file identifiers must be non-empty and unique.")
+        if not file_id:
+            raise InvalidRequest("Ontology file identifiers must be non-empty.", code="ontology.publication.file_id_empty")
+        if file_id in raw_contents:
+            raise InvalidRequest("Ontology file identifiers must be unique.", code="ontology.manifest.file_ids_duplicate")
         _validate_turtle_content(uploaded.ttl_content)
         raw_contents[file_id] = uploaded.ttl_content
-    try:
-        validate_complete_file_ids(raw_contents)
-    except OntologyManifestError as error:
-        raise InvalidRequest(str(error)) from None
+    validate_complete_file_ids(raw_contents)
     return {entry.id: raw_contents[entry.id] for entry in ontology_file_manifest()}
 
 
 def _process_ontology_file_set(raw_contents: dict[str, str]) -> dict[str, str]:
-    try:
-        validate_complete_file_ids(raw_contents)
-    except OntologyManifestError as error:
-        raise InvalidRequest(str(error)) from None
+    validate_complete_file_ids(raw_contents)
     try:
         processed: dict[str, str] = process_ttl_contents(raw_contents)
     except OntologyProcessingError:
-        raise InvalidRequest("Ontology files could not be processed; check labels and Turtle content.") from None
+        raise InvalidRequest("Ontology files could not be processed; check labels and Turtle content.", code="ontology.publication.processing_invalid") from None
     try:
         validate_complete_file_ids(processed)
     except OntologyManifestError:
@@ -391,7 +386,5 @@ def create_ontology_publication_router(source_settings: ApplicationSettings) -> 
                 raise
             except requests.RequestException as exc:
                 raise server_failure(exc) from None
-            except MergeReviewError as exc:
-                raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return router

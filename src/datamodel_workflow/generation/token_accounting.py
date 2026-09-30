@@ -22,7 +22,7 @@ def output_reservation_tokens(max_output_tokens: int | None, estimated_output_to
     """A provider ceiling or an explicitly frozen estimate; never invent missing history."""
     value = max_output_tokens if max_output_tokens is not None else estimated_output_tokens
     if type(value) is not int or value <= 0:
-        raise InvalidRequest("Prepare this uncapped run again with a positive output token estimate.")
+        raise InvalidRequest("Prepare this uncapped run again with a positive output token estimate.", code='generation.output_estimate_required')
     return value
 
 

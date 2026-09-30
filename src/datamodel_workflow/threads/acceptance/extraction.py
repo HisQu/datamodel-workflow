@@ -75,7 +75,7 @@ def _dataset_key(scope: ThreadScope, document: DocumentRef, release_sha256: str,
 async def _members(service: AcceptanceService, entries: list[MongoDocument], *, scope: AcceptedScope) -> tuple[DatasetMember, ...]:
     limit = service.dataset_limits.max_members
     if len(entries) > limit:
-        raise InvalidRequest(f"Extraction dataset exceeds its {limit}-member budget.")
+        raise InvalidRequest(f"Extraction dataset exceeds its {limit}-member budget.", code="extraction.acceptance.dataset_limit")
     rows = await service.operations.find({"_id": {"$in": [entry["operation_id"] for entry in entries]},
         "state": "complete", "scope.task": "extraction", "scope.project_id": scope.project_id,
         "scope.branch": scope.branch, "scope.snapshot_sha256": scope.snapshot_sha256}, {"record.member": 1, "record.content.abox": 1}).limit(limit).to_list(limit)
@@ -129,7 +129,7 @@ async def extraction_dataset_state(
     release_sha256: str, branch: str,
 ) -> ExtractionDatasetState:
     if service.check_sources is None:
-        raise InvalidRequest("Current source authorization is required for extraction acceptance.")
+        raise InvalidRequest("Current source authorization is required for extraction acceptance.", code="extraction.acceptance.authorization_required")
     from ..extraction_releases import ExtractionReleases
     from .projection import slot_key, visible_record
     release = await ExtractionReleases(service.database).get(scope, release_sha256, branch=branch)
@@ -145,7 +145,7 @@ async def extraction_dataset_state(
     accepted_scope = AcceptedScope(project_id=scope.project_id, branch=branch, task="extraction",
                                   snapshot_sha256=release_sha256, document=document)
     if len(entries) > service.dataset_limits.max_members:
-        raise InvalidRequest("Extraction dataset exceeds its member budget.")
+        raise InvalidRequest("Extraction dataset exceeds its member budget.", code="extraction.acceptance.dataset_limit")
     with stored_data_errors():
         sources = tuple(DocumentRef.model_validate(entry["source"]) for entry in entries)
     await service.check_sources(service.repository, scope, sources + (document,))
@@ -163,7 +163,7 @@ async def prospective_extraction(
     service: AcceptanceService, command: ExtractionAcceptCommand | ExtractionPreviewCommand,
 ) -> ProspectiveExtraction:
     if service.check_sources is None:
-        raise InvalidRequest("Current source authorization is required for extraction acceptance.")
+        raise InvalidRequest("Current source authorization is required for extraction acceptance.", code="extraction.acceptance.authorization_required")
     from ..extraction import load_reviewed_extraction
     reviewed = await load_reviewed_extraction(service.repository, command.thread_id, command,
         draft_item_id=command.draft_item_id, draft_revision=command.draft_revision,
@@ -174,7 +174,7 @@ async def prospective_extraction(
     require_current_provenance_mapping(release)
     prepared = reviewed.prepared
     if (prepared.source.document != command.document or prepared.release != release_reference(release)):
-        raise InvalidRequest("Extraction acceptance requires this source and exact reviewed release.")
+        raise InvalidRequest("Extraction acceptance requires this source and exact reviewed release.", code="extraction.acceptance.release_mismatch")
     key = _dataset_key(command, command.document, command.release_sha256, reviewed.thread.branch)
     head = await service.slots.find_one({"_id": key})
     if ((head or {}).get("revision", 0) != command.expected_dataset_revision
@@ -217,7 +217,7 @@ async def extraction_record(
     proposal = reviewed.output.proposal
     assert proposal is not None
     if checked.report.blocking:
-        raise InvalidRequest("The reviewed prospective corpus does not pass its required checks.")
+        raise InvalidRequest("The reviewed prospective corpus does not pass its required checks.", code="extraction.acceptance.checks_failed")
     from ..event_provenance import load_thread_draft_events, thread_draft_events_input
     events = await load_thread_draft_events(service.repository, command, command.thread_id,
                                            command.draft_item_id, command.draft_revision)
@@ -265,7 +265,7 @@ async def check_extraction_sources(
     service: AcceptanceService, operation: MongoDocument, command: ThreadScope,
 ) -> None:
     if service.check_sources is None:
-        raise InvalidRequest("Current source authorization is required for extraction acceptance.")
+        raise InvalidRequest("Current source authorization is required for extraction acceptance.", code="extraction.acceptance.authorization_required")
     with stored_data_errors():
         refs = tuple(DocumentRef.model_validate(item["source"]) for item in operation["record"]["dataset"]["members"])
     await service.check_sources(service.repository, command, refs)

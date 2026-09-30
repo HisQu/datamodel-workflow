@@ -46,8 +46,9 @@ def test_archived_input_identity_preserves_uninterpreted_unicode_numbers_and_exa
     assert "1e-7" in saved.original_input_json and "-0.0" in saved.original_input_json
     assert {example_document, inherited_document} <= set(draft_evidence_documents(saved, output))
     assert payload == original
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejection:
         prepared_run(recorded)
+    assert rejection.value.code == "thread.attempt.archived_input"
     assert payload == original
 
 

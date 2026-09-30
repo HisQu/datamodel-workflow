@@ -161,8 +161,10 @@ async def load_thread_documents(
     """Resolve selected sources in one bounded query, preserving selection order."""
     document_ids = tuple(normalize_source_document_id(settings.project, identifier)
                          for identifier in document_ids)
-    if not 1 <= len(document_ids) <= 20 or len(set(document_ids)) != len(document_ids):
-        raise InvalidRequest("select one to twenty distinct source documents")
+    if not 1 <= len(document_ids) <= 20:
+        raise InvalidRequest("select one to twenty source documents", code="workflow.sources.count")
+    if len(set(document_ids)) != len(document_ids):
+        raise InvalidRequest("select distinct source documents", code="thread.sources.id_duplicate")
     if scope.project_id != settings.project.project_id:
         raise HTTPException(403, "Project access denied")
     if not settings.project.corpus_policy.allows_read(scope.owner_id):
@@ -217,20 +219,20 @@ async def load_reference_materials(
         if (reference.project_id, reference.corpus_id) != (
             corpus_scope.project_id, corpus_scope.corpus_id
         ):
-            raise InvalidRequest("prompt material is outside the selected corpus")
+            raise InvalidRequest("prompt material is outside the selected corpus", code="prompt.material.corpus_mismatch")
         if reference in selected:
             continue
         if reference.document_id not in visible:
-            raise InvalidRequest("prompt material is no longer visible")
+            raise InvalidRequest("prompt material is no longer visible", code="prompt.material.hidden")
         try:
             revision, _current, _original, activated = await repository.source_view(
                 corpus_scope, reference.document_id, reference.revision,
             )
         except ResourceNotFound:
-            raise InvalidRequest("prompt material is not a visible source revision") from None
+            raise InvalidRequest("prompt material is not a visible source revision", code="prompt.material.revision_invalid") from None
         if (not activated or revision.document != reference
                 or len(revision.text) > settings.workflow.max_source_characters):
-            raise InvalidRequest("prompt material differs from its published exact revision")
+            raise InvalidRequest("prompt material differs from its published exact revision", code="prompt.material.revision_mismatch")
         extras.append(source_document(reference, revision.sections))
         selected.add(reference)
     return tuple(extras)
@@ -274,14 +276,14 @@ def _require_example_queries(
 ) -> None:
     """Validate bounded example requests and their exact corpus evidence before retrieval."""
     if not 1 <= len(queries) <= 20:
-        raise InvalidRequest("select one to twenty example queries")
+        raise InvalidRequest("select one to twenty example queries", code="annotation.example_queries.count")
     if scope.project_id != settings.project.project_id:
         raise HTTPException(403, "Project access denied")
     if (not requests or len({request.task for request in requests}) != len(requests)
             or sum(request.count for request in requests) > settings.workflow.max_examples
             or any(not 1 <= request.count <= settings.workflow.max_examples
                    for request in requests)):
-        raise InvalidRequest("example count exceeds installed workflow limit")
+        raise InvalidRequest("example count exceeds installed workflow limit", code="annotation.examples.limit")
     for document, text in queries:
         if (document.project_id != scope.project_id
                 or document.corpus_id != settings.project.corpus_id):
@@ -397,7 +399,7 @@ def source_document(
             ))
         offset += len(part) + 1
     if not segments:
-        raise InvalidRequest(f"selected source has no text: {document.document_id}")
+        raise InvalidRequest(f"selected source has no text: {document.document_id}", code="workflow.source.text_missing")
     return SourceDocument(
         source_id=source_id, document=document, text=text, segments=tuple(segments),
     )

@@ -7,7 +7,7 @@ from pydantic import ValidationError
 import yaml
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, Usage
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.content_hash import json_sha256, utf8_sha256
 from datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
 from datamodel_workflow.generation.context import AnnotationDraft
@@ -189,24 +189,24 @@ def test_saved_verifier_matches_only_its_original_attempt_or_exact_external_refs
     assert target_ref.origin == target.origin and verification_ref.origin == verifier.origin
     other = _selection("abox", target.proposal, attempt="another-attempt")
     frozen_state = (target.model_dump_json(), other.model_dump_json(), verifier.model_dump_json())
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         assessment_inputs(resolved, artifacts, (other, verifier))
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('modelling.assessment_verification_target_mismatch')
     assert (target.model_dump_json(), other.model_dump_json(), verifier.model_dump_json()) == frozen_state
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
             modelling_inputs(selected_artifacts=(other, verifier)),
             prompt_yaml=yaml.safe_dump(parsed.model_dump(mode="json")), source=SOURCE,
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('modelling.assessment_verification_target_mismatch')
     external_report = verifier.proposal.model_copy(update={"abox": target_ref})
     external_verifier = _selection("verification", external_report, attempt="later-attempt")
     artifacts["external.saved_verification"] = external_report
     assert assessment_inputs(resolved, artifacts, (target, external_verifier))[0] == target_ref
     frozen_state = (target.model_dump_json(), other.model_dump_json(), external_verifier.model_dump_json())
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         assessment_inputs(resolved, artifacts, (other, external_verifier))
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('modelling.assessment_verification_target_mismatch')
     assert (target.model_dump_json(), other.model_dump_json(), external_verifier.model_dump_json()) == frozen_state
 
 
@@ -222,14 +222,18 @@ def test_external_aliases_reject_missing_mistyped_unused_and_unknown_inputs(faul
         recipe["external_inputs"]["extra"] = "plan"
     else:
         recipe["stages"][0]["inputs"]["plan"] = "external.unknown"
-    with pytest.raises(InvalidRequest if fault == "missing_selection" else ValueError):
+    with pytest.raises(ValidationError if fault in {"unused_alias", "unknown_alias"} else InvalidRequest) as failure:
         prepare_modelling(modelling_inputs(selected_artifacts=selected),
                           prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
+    if fault in {"unused_alias", "unknown_alias"}:
+        assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {("value_error", ())}
+    else:
+        assert failure.value.code == ("recipe.saved_artifact_bindings_mismatch" if fault == "missing_selection" else "recipe.input_kind_mismatch")
 
 
 def test_verification_api_rejects_ref_of_unrelated_proposal(saved_parts):
     frozen_state = tuple((kind, value.model_dump_json()) for kind, value in saved_parts.items())
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         verify_abox(
             saved_parts["tbox"], saved_parts["abox"], saved_parts["shacl"],
             tbox_stage_id="tbox", abox_stage_id="abox", shacl_stage_id="shacl",
@@ -237,7 +241,7 @@ def test_verification_api_rejects_ref_of_unrelated_proposal(saved_parts):
             base=modelling_base(), target_module_path="own.ttl", owned_namespaces=(EX,),
             shape_modules=(), target_shapes_path="shapes.ttl",
         )
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('integrity_violation')
     assert tuple((kind, value.model_dump_json()) for kind, value in saved_parts.items()) == frozen_state
 
 
@@ -246,7 +250,7 @@ def test_saved_verifier_cannot_check_a_plan(saved_parts):
     stage["inputs"] = {"plan": "external.saved_plan", "verification": "external.saved_verification"}
     stage["messages"][-1]["template"] += " {input.plan} {input.verification}"
     frozen_state = json.dumps(stage, sort_keys=True)
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
             modelling_inputs(selected_artifacts=(
                 _plan_selection(), _selection("verification", saved_parts["verification"]),
@@ -255,7 +259,7 @@ def test_saved_verifier_cannot_check_a_plan(saved_parts):
                 "external_inputs": {"saved_plan": "plan", "saved_verification": "verification"},
             }), source=SOURCE,
         )
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('recipe.verification_target_unsupported')
     assert json.dumps(stage, sort_keys=True) == frozen_state
 
 
@@ -282,7 +286,7 @@ async def test_execution_rejects_self_consistent_missing_selection_before_provid
         "resolved_workflow_sha256": json_sha256(workflow.model_dump(mode="json")),
     })
     adapter = MockAdapter([])
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         await run_modelling(malformed, service=CompletionService(adapter))
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('integrity_violation')
     assert not adapter.requests

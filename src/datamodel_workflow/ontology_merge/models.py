@@ -29,9 +29,9 @@ class TargetOntologyContext:
         if (not owners or len(owners) != len(set(owners))
             or not set(owners) <= set(self.document.document_ids())
             or self.default_document_id not in owners):
-            raise MergeReviewError("Writable target documents must be unique members of the selected ontology.")
+            raise MergeReviewError("Writable target documents must be unique members of the selected ontology.", code="ontology.merge.target.documents_invalid")
         if self.graph is not self.document.combined_graph:
-            raise MergeReviewError("Target graph must be the selected ontology document's combined graph.")
+            raise MergeReviewError("Target graph must be the selected ontology document's combined graph.", code="ontology.merge.target.graph_mismatch")
 
     def writable_entities(self) -> OntologyEntitySet:
         owners = set(self.writable_document_ids())

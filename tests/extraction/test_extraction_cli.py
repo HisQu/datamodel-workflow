@@ -52,4 +52,4 @@ def test_preview_rejects_changed_pinned_bytes(tmp_path: Path) -> None:
     (tmp_path / "model.ttl").write_text("", encoding="utf-8")
     rejected = _run(tmp_path)
     assert rejected.returncode == 2, f"stderr:\n{rejected.stderr}\nstdout:\n{rejected.stdout}"
-    assert "SHA-256 mismatch" in rejected.stderr
+    assert json.loads(rejected.stderr)["code"] == "rdf.input.content_hash_mismatch"

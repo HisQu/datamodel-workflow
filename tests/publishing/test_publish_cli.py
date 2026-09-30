@@ -249,7 +249,7 @@ def test_cli_rejects_tampered_combined_shape_and_escape_path(tmp_path: Path) -> 
     (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
     escaped = _run(tmp_path)
     assert escaped.returncode == 2
-    assert "must be relative" in escaped.stderr
+    assert json.loads(escaped.stderr)["code"] == "validation.local.path_invalid"
 
 
 def test_local_loader_separates_dependency_identity_from_file_path(tmp_path: Path) -> None:
@@ -268,4 +268,4 @@ def test_local_loader_separates_dependency_identity_from_file_path(tmp_path: Pat
     (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
     escaped = _run(tmp_path)
     assert escaped.returncode == 2
-    assert "must be relative" in escaped.stderr
+    assert json.loads(escaped.stderr)["code"] == "validation.local.path_invalid"

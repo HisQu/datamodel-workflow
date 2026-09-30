@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import InvalidRequest
+from ..errors import InvalidRequest, stored_data_errors
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
@@ -62,7 +62,7 @@ async def search_current(
 ) -> CurrentSearchPage:
     """Rank indexed candidates, then admit only exact effective current revisions."""
     if type(limit) is not int or not 1 <= limit <= policy.max_results:
-        raise InvalidRequest("search result limit exceeds the installed policy")
+        raise InvalidRequest("search result limit exceeds the installed policy", code="corpus.search.result_limit")
     normalized = policy.normalized_query(query)
     match = {
         "project_id": scope.project_id, "corpus_id": scope.corpus_id,
@@ -87,7 +87,8 @@ async def search_current(
         capped = len(found) > policy.candidate_cap
         candidates = found[:policy.candidate_cap]
         identifiers = tuple(dict.fromkeys(row["document_id"] for row in candidates))
-        version, current = await repository.current_many_with_version(scope, identifiers)
+        with stored_data_errors():
+            version, current = await repository.current_many_with_version(scope, identifiers)
         after = await repository.visibility_version(scope)
         if before == version == after:
             break
@@ -103,8 +104,9 @@ async def search_current(
     for row in candidates:
         identifier = row["document_id"]
         source = current.get(identifier)
-        if (source is None or identifier in seen
-                or source.document != DocumentRef.model_validate(row["document"])):
+        with stored_data_errors():
+            reference = DocumentRef.model_validate(row["document"])
+        if source is None or identifier in seen or source.document != reference:
             continue
         seen.add(identifier)
         omission = _omission(source, policy, total_characters=total_characters,
@@ -112,7 +114,9 @@ async def search_current(
         if omission is not None:
             reasons[omission] = None
             continue
-        hits.append(CurrentSearchHit(source=source, score=float(row["score"])))
+        with stored_data_errors():
+            score = float(row["score"])
+        hits.append(CurrentSearchHit(source=source, score=score))
         total_characters += len(source.text)
     return CurrentSearchPage(
         hits=tuple(hits), visibility_version=version,

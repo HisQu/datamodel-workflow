@@ -94,41 +94,49 @@ def test_replace_remove_require_full_old_member_fingerprint() -> None:
         project_id="project", corpus_id="corpus",
     )
     assert removed.report.shacl.status == "passed"
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(reference, (DatasetChange("remove", "second", "0" * 64),),
                         project_id="project", corpus_id="corpus")
-    with pytest.raises(InvalidRequest):
+    assert rejected.value.code == "validation.dataset.member_snapshot_mismatch"
+    with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(replace(reference, manifest_sha256="0" * 64), (),
                         project_id="project", corpus_id="corpus")
+    assert rejected.value.code == "validation.dataset.manifest_mismatch"
     assert member_fingerprint(replace(second, revision="different")) != old
 
 
 def test_member_scope_bytes_and_operation_shape_fail_before_check() -> None:
     first = member("first", "one")
     reference = snapshot(first)
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(reference, (), project_id="other", corpus_id="corpus")
+    assert rejected.value.code == "validation.dataset.member_scope_mismatch"
     corrupted = replace(first, rdf=replace(first.rdf, content=b"altered"))
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(replace(reference, members=(corrupted,)), (
             DatasetChange("remove", "first", member_fingerprint(first)),
         ), project_id="project", corpus_id="corpus")
+    assert rejected.value.code == "rdf.input.content_hash_mismatch"
     foreign = replace(first, source=first.source.model_copy(update={"corpus_id": "other"}))
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(replace(reference, members=(foreign,)), (
             DatasetChange("remove", "first", member_fingerprint(foreign)),
         ), project_id="project", corpus_id="corpus")
-    with pytest.raises(InvalidRequest):
+    assert rejected.value.code == "validation.dataset.member_scope_mismatch"
+    with pytest.raises(InvalidRequest) as rejected:
         check_dataset(replace(base(), policy=ValidationPolicy(scope="document")), reference, (),
                         project_id="project", corpus_id="corpus")
-    with pytest.raises(InvalidRequest):
+    assert rejected.value.code == "validation.dataset.corpus_scope_required"
+    with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(reference, (
             DatasetChange("remove", "first", member_fingerprint(first)),
             DatasetChange("remove", "first", member_fingerprint(first)),
         ), project_id="project", corpus_id="corpus")
-    with pytest.raises(InvalidRequest):
+    assert rejected.value.code == "validation.dataset.change_duplicate"
+    with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(reference, (DatasetChange("add", "first", member=first),),
                         project_id="project", corpus_id="corpus")
+    assert rejected.value.code == "validation.dataset.addition_invalid"
 
 
 def test_blank_nodes_are_isolated_per_member_and_union_is_deterministic() -> None:
@@ -168,12 +176,13 @@ def test_source_revision_change_invalidates_old_member_fingerprint() -> None:
     assert revised.rdf == original.rdf
     assert revised.revision == original.revision
     assert member_fingerprint(revised) != member_fingerprint(original)
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(
             snapshot(revised),
             (DatasetChange("remove", "first", member_fingerprint(original)),),
             project_id="project", corpus_id="corpus",
         )
+    assert rejected.value.code == "validation.dataset.member_snapshot_mismatch"
 
 
 def test_snapshot_revision_changes_dataset_and_check_identity() -> None:

@@ -31,7 +31,7 @@ _TRANSITIONS: dict[str, frozenset[str]] = {
 def transition_status(current: Status, target: Status) -> Status:
     """The single lifecycle rule; acceptance has its own guarded command."""
     if target not in _TRANSITIONS[current]:
-        raise InvalidRequest(f"invalid thread transition: {current} -> {target}")
+        raise InvalidRequest(f"invalid thread transition: {current} -> {target}", code="thread.transition.invalid")
     return target
 
 

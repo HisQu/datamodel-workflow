@@ -51,9 +51,11 @@ async def test_batch_history_filters_before_stable_pages_and_rejects_foreign_cur
     for override in ({"q": ".*"}, {"task": "datamodel"}, {"corpus_id": "other"}, {"document_id": "missing"}):
         assert (await env.client.get("/api/thread-batches", params={**filters, **override})).json() == []
     assert (await env.client.get("/api/thread-batches", params={**filters, "limit": 201})).status_code == 422
-    assert (await env.client.get("/api/thread-batches", params={
+    rejection = await env.client.get("/api/thread-batches", params={
         **filters, "created_after": (timestamp + timedelta(days=1)).isoformat(),
-    })).status_code == 422
+    })
+    assert rejection.status_code == 422, rejection.text
+    assert rejection.json()["detail"]["code"] == "thread.history.bounds_reversed"
 
 
 @pytest.mark.integration
@@ -175,10 +177,18 @@ async def test_released_batch_rejects_mixed_missing_foreign_and_changed_pins_wit
             "release_sha256": env.release_ref.release_sha256,
             "candidate_sha256": env.candidate.candidate_sha256}
     for overrides in ({"model_draft": env.draft.model_dump(mode="json")},
-                      {"candidate_sha256": None}, {"release_sha256": "f" * 64},
-                      {"candidate_sha256": "0" * 64}):
+                      {"candidate_sha256": None}):
         response = await env.client.post("/api/thread-batches", json={**base, **overrides})
-        assert response.status_code in {404, 422}, response.text
+        assert response.status_code == 422, response.text
+        assert [(error["type"], error["loc"], error["msg"]) for error in response.json()["detail"]] == [
+            ("value_error", ["body"], "Value error, extraction batch requires a candidate hash and either a saved draft or released contract"),
+        ]
+    missing_release = await env.client.post("/api/thread-batches", json={**base, "release_sha256": "f" * 64})
+    assert missing_release.status_code == 404, missing_release.text
+    assert missing_release.json()["detail"]["code"] == "not_found"
+    changed_candidate = await env.client.post("/api/thread-batches", json={**base, "candidate_sha256": "0" * 64})
+    assert changed_candidate.status_code == 422, changed_candidate.text
+    assert changed_candidate.json()["detail"]["code"] == "extraction.batch.candidate_mismatch"
     foreign = await env.client.post("/api/thread-batches", json=base, headers={"x-test-owner": "bob"})
     assert foreign.status_code == 404
     assert await env.db.thread_batches.count_documents({}) == 0
@@ -234,7 +244,8 @@ async def test_extraction_batch_rejects_candidate_mismatch_without_children(batc
         "candidate_sha256": "0" * 64,
     }
     rejected = await env.client.post("/api/thread-batches", json=body)
-    assert rejected.status_code in {400, 409, 422}
+    assert rejected.status_code == 422, rejected.text
+    assert rejected.json()["detail"]["code"] == "extraction.batch.candidate_mismatch"
     assert await env.db.thread_batches.find_one({"_id": "extract_wrong"}) is None
     assert await env.repository.threads.find_one({"_id": "extract_wrong_000"}) is None
     assert env.extraction_calls == []

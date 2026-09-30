@@ -44,7 +44,7 @@ class DerivativeStore:
     def _parse_cursor(cls, scope: CorpusScope, document_id: str,
                       before: str) -> tuple[datetime, str]:
         if not isinstance(before, str) or not 1 <= len(before) <= 2048:
-            raise InvalidRequest("invalid derivative cursor")
+            raise InvalidRequest("invalid derivative cursor", code="corpus.derivative.cursor")
         try:
             raw = base64.b64decode(before + "=" * (-len(before) % 4),
                                    altchars=b"-_", validate=True)
@@ -58,7 +58,7 @@ class DerivativeStore:
                 raise ValueError
             return when, key
         except (ValueError, TypeError, UnicodeError) as error:
-            raise InvalidRequest("invalid derivative cursor") from error
+            raise InvalidRequest("invalid derivative cursor", code="corpus.derivative.cursor") from error
 
     async def ensure_indexes(self) -> None:
         await self.records.create_index([
@@ -125,9 +125,9 @@ class DerivativeStore:
 
     async def read(self, scope: CorpusScope, document_id: str, name: str,
                    revision: str) -> ReviewedDerivative | None:
-        valid_request_id(document_id, "document ID")
-        valid_request_id(name, "derivative name")
-        valid_request_id(revision, "derivative revision")
+        valid_request_id(document_id, "document ID", code="corpus.source.document_id")
+        valid_request_id(name, "derivative name", code="corpus.derivative.name")
+        valid_request_id(revision, "derivative revision", code="corpus.derivative.revision")
         row = await self.records.find_one({
             "_id": self._key(scope, document_id, name, revision),
         })
@@ -136,9 +136,9 @@ class DerivativeStore:
     async def list(self, scope: CorpusScope, document_id: str, *,
                    limit: int = 50,
                    before: str | None = None) -> tuple[tuple[DerivativeSummary, ...], str | None]:
-        valid_request_id(document_id, "document ID")
+        valid_request_id(document_id, "document ID", code="corpus.source.document_id")
         if not 1 <= limit <= 100:
-            raise InvalidRequest("derivative limit must be between 1 and 100")
+            raise InvalidRequest("derivative limit must be between 1 and 100", code="corpus.derivative.page_limit")
         query: dict[str, Any] = {
             "project_id": scope.project_id, "corpus_id": scope.corpus_id,
             "document_id": document_id,
@@ -156,8 +156,8 @@ class DerivativeStore:
 
     async def save(self, scope: CorpusScope, proposal: SegmentationProposal, *,
                    reviewed_by: str, review_reason: str) -> ReviewedDerivative:
-        valid_request_id(reviewed_by, "reviewer ID")
-        valid_request_id(review_reason, "review reason", maximum=2000)
+        valid_request_id(reviewed_by, "reviewer ID", code="corpus.derivative.reviewer_id")
+        valid_request_id(review_reason, "review reason", code="corpus.derivative.review_reason", maximum=2000)
         source = proposal.source
         reconstructed = await self._reconstruct(
             scope, source, proposal.name, max_segments=self.sources.max_sections,

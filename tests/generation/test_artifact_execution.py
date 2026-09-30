@@ -12,7 +12,7 @@ from datamodel_workflow.generation.modelling import (
     PriorModellingProposal, SelectedCQs, prepare_modelling, run_modelling,
 )
 from datamodel_workflow.content_hash import json_sha256
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.generation.modelling_output import (
     ModellingOutput, encode_modelling_result, selected_artifact_proposal, selected_proposals,
 )
@@ -71,9 +71,9 @@ async def test_independent_artifact_is_checked_saved_and_selected(kind, proposal
                       proposal_type)
     changed = output.model_copy(update={"selected_artifact_stage_id": "other"})
     frozen_state = changed.model_dump_json()
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         selected_artifact_proposal(prepared, changed)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('integrity_violation')
     assert changed.model_dump_json() == frozen_state
 
 
@@ -171,9 +171,9 @@ async def test_revising_prior_model_into_standalone_artifact_has_no_unbound_cq_c
     assert output.kind == "tbox"
     assert output.cq_changes == ()
     frozen_state = output.model_dump_json()
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         selected_proposals(prepared, output)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('modelling.model_output_required')
     assert output.model_dump_json() == frozen_state
 
 
@@ -230,4 +230,4 @@ def test_selected_cq_must_reach_partial_terminal_through_ancestry() -> None:
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(modelling_inputs(selected_cqs=selected),
                           prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('modelling.terminal_selection_unconsumed')

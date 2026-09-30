@@ -26,7 +26,7 @@ def _selected_evidence(
 ) -> AssertionEvidence:
     evidence = content.proposal.evidence if content.proposal else ()
     if index >= len(evidence):
-        raise InvalidRequest("select source evidence from the saved extraction proposal")
+        raise InvalidRequest("select source evidence from the saved extraction proposal", code="thread.extraction.handoff_evidence_invalid")
     selected = evidence[index]
     source = prepared.source
     segment = next((item for item in source.segments
@@ -53,7 +53,7 @@ def render_exception_diagnostic(exception: dict[str, Any]) -> str:
     }
     diagnostic = json.dumps({"extraction_diagnostic": data}, ensure_ascii=False, sort_keys=True)
     if len(diagnostic) > 16_000:
-        raise InvalidRequest("extraction diagnostic exceeds the modelling correction limit")
+        raise InvalidRequest("extraction diagnostic exceeds the modelling correction limit", code="thread.extraction.handoff_diagnostic_limit")
     return diagnostic
 
 
@@ -84,7 +84,7 @@ async def extraction_exception_context(
         raise IntegrityViolation("saved extraction identities differ")
     selected = _selected_evidence(content, prepared, evidence_index)
     if not reason.strip():
-        raise InvalidRequest("explain why the source interpretation needs reconsideration")
+        raise InvalidRequest("explain why the source interpretation needs reconsideration", code="thread.extraction.handoff_reason_required")
     request = ThreadCreate(
         **scope.model_dump(), thread_id=new_thread_id, task="datamodel",
         branch=source.branch, documents=(prepared.source.document,),

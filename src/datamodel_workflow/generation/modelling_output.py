@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+
 import json
 from dataclasses import asdict, dataclass
 from collections.abc import Iterable
@@ -131,14 +133,15 @@ def discovered_sources(
     for stage in stages:
         recipe = configured.get(stage.stage_id) if configured is not None else None
         if configured is not None and recipe is None:
-            raise ValueError("saved search stage is absent from frozen recipe")
-        parse_corpus_search_transcript(
-            stage.transcript, session=session,
-            # Old attempts have transcript receipts and a recorded search policy,
-            # but no resolved per-stage capabilities. Do not reinterpret their YAML.
-            allow_search=("corpus_search" in recipe.tools if recipe is not None
-                          else policy is not None),
-        )
+            raise IntegrityViolation("saved search stage is absent from frozen recipe")
+        with stored_data_errors():
+            parse_corpus_search_transcript(
+                stage.transcript, session=session,
+                # Old attempts have transcript receipts and a recorded search policy,
+                # but no resolved per-stage capabilities. Do not reinterpret their YAML.
+                allow_search=("corpus_search" in recipe.tools if recipe is not None
+                              else policy is not None),
+            )
     if session is None:
         return ()
     prepared_documents = {item.document for item in session.prepared_sources}
@@ -164,11 +167,11 @@ def selected_proposals(
 ) -> SelectedProposals:
     """Select proposals through the terminal model's frozen recipe bindings."""
     if output.kind != "datamodel":
-        raise ValueError("independent artifact output has no model proposal authority")
+        raise InvalidRequest("independent artifact output has no model proposal authority", code='modelling.model_output_required')
     plan_id, model_id = terminal_model_stage_ids(prepared_workflow(prepared))
     if ((output.selected_plan_stage_id is not None and output.selected_plan_stage_id != plan_id)
             or (output.selected_model_stage_id is not None and output.selected_model_stage_id != model_id)):
-        raise ValueError("saved proposal selection differs from frozen recipe")
+        raise IntegrityViolation("saved proposal selection differs from frozen recipe")
     model_stage = next((stage for stage in output.stages if stage.stage_id == model_id), None)
     plan = bound_model_plan(prepared, output)
     model = (model_stage.proposal if model_stage and model_stage.report.valid
@@ -192,12 +195,12 @@ def selected_cq_proposal(
 ) -> CQProposal | None:
     """Read a valid independent CQ result bound to its frozen recipe."""
     if output.kind != "cqs":
-        raise ValueError("saved output is not an independent CQ proposal")
+        raise InvalidRequest("saved output is not an independent CQ proposal", code='modelling.cq_output_required')
     stage_id = terminal_cq_stage_id(prepared_workflow(prepared))
     if (output.selected_cq_stage_id != stage_id or output.selected_plan_stage_id is not None
             or output.selected_model_stage_id is not None
             or output.selected_artifact_stage_id is not None):
-        raise ValueError("saved CQ selection differs from frozen recipe")
+        raise IntegrityViolation("saved CQ selection differs from frozen recipe")
     stage = _valid_terminal_stage(prepared, output, stage_id)
     if stage is None:
         return None
@@ -211,7 +214,7 @@ def selected_artifact_proposal(
 ) -> ArtifactProposal | None:
     """Read a valid independent artifact bound to exact frozen inputs and recipe."""
     if output.kind not in INDEPENDENT_ARTIFACT_PARSERS:
-        raise ValueError("saved output is not an independent artifact proposal")
+        raise InvalidRequest("saved output is not an independent artifact proposal", code='modelling.artifact_output_required')
     artifact_kind = output.kind
     parser_kind = INDEPENDENT_ARTIFACT_PARSERS[artifact_kind]
     stage_id = terminal_artifact_stage_id(prepared_workflow(prepared), parser_kind)
@@ -220,7 +223,7 @@ def selected_artifact_proposal(
                 output.selected_cq_stage_id, output.selected_plan_stage_id,
                 output.selected_model_stage_id,
             ))):
-        raise ValueError("saved artifact selection differs from frozen recipe")
+        raise IntegrityViolation("saved artifact selection differs from frozen recipe")
     stage = _valid_terminal_stage(prepared, output, stage_id)
     if stage is None:
         return None
@@ -234,7 +237,7 @@ def _valid_terminal_stage(
     """Require one exact frozen, valid independent terminal before selection."""
     if (output.input_sha256 != prepared.input_sha256
             or output.prompt_sha256 != prepared.prompt_sha256):
-        raise ValueError("saved output differs from frozen inputs")
+        raise IntegrityViolation("saved output differs from frozen inputs")
     if (output.status != "proposed" or not output.report.valid or not output.stages
             or output.stages[-1].stage_id != stage_id
             or any(not stage.report.valid for stage in output.stages)):
@@ -351,7 +354,7 @@ def _restore_candidate(
             shape_removals_nt=value.shape_patch.removals_nt,
         )
     elif value.tbox_patch is not None or value.shape_patch is not None:
-        raise ValueError("saved candidate has an incomplete patch pair")
+        raise IntegrityViolation("saved candidate has an incomplete patch pair")
     contracts = (TypeAdapter(ContractReport).validate_python(value.contract_report)
                  if value.contract_report is not None else None)
     return CandidateCheck(
@@ -365,13 +368,13 @@ def _restore_turns(stage: DurableStage) -> tuple[GenerationTurn, ...]:
     assistant_indices = tuple(index for index, message in enumerate(stage.transcript)
                               if message.role == "assistant")
     if len(assistant_indices) != len(stage.usage_by_call):
-        raise ValueError("saved transcript and provider usage counts differ")
+        raise IntegrityViolation("saved transcript and provider usage counts differ")
     turns: list[GenerationTurn] = []
     previous_index = -1
     for item in stage.rounds:
         index = item.response_index
         if index <= previous_index or index not in assistant_indices:
-            raise ValueError("saved round does not identify an ordered assistant response")
+            raise IntegrityViolation("saved round does not identify an ordered assistant response")
         message = stage.transcript[index]
         turns.append(GenerationTurn(
             messages=stage.transcript[:index], raw_response=message.content or "",
@@ -387,15 +390,16 @@ def restore_durable_stage(
     stage: DurableStage, *, max_triples: int,
 ) -> ModellingStageResult:
     """Rehydrate a frozen successful stage without calling the provider or checker."""
-    result = ModellingStageResult(
-        stage_id=stage.stage_id, source_id=stage.source_id,
-        proposal=stage.proposal, report=stage.report,
-        turns=_restore_turns(stage), transcript=stage.transcript,
-        usage_by_call=stage.usage_by_call,
-        candidate=_restore_candidate(stage.candidate, stage.report, max_triples=max_triples),
-    )
+    with stored_data_errors():
+        result = ModellingStageResult(
+            stage_id=stage.stage_id, source_id=stage.source_id,
+            proposal=stage.proposal, report=stage.report,
+            turns=_restore_turns(stage), transcript=stage.transcript,
+            usage_by_call=stage.usage_by_call,
+            candidate=_restore_candidate(stage.candidate, stage.report, max_triples=max_triples),
+        )
     if durable_stage(result).model_dump(mode="json") != stage.model_dump(mode="json"):
-        raise ValueError("saved stage cannot be restored exactly")
+        raise IntegrityViolation("saved stage cannot be restored exactly")
     return result
 
 
@@ -476,7 +480,7 @@ def _cq_changes(prepared: PreparedModellingRun, result: ModellingResult) -> tupl
             current = saved
     if current is None:
         if result.status == "proposed":
-            raise ValueError("selected question proposal is absent from the result")
+            raise IntegrityViolation("selected question proposal is absent from the result")
         return ()
     before = {question.id: question for question in prior_questions.questions}
     after = {question.id: question for question in current.questions}
@@ -497,7 +501,7 @@ def _cq_changes(prepared: PreparedModellingRun, result: ModellingResult) -> tupl
 def encode_modelling_result(prepared: PreparedModellingRun, result: ModellingResult) -> ModellingOutput:
     """Convert exact engine output to bounded JSON without raw RDF/PatchPlan objects."""
     if result.status == "paused":
-        raise ValueError("a paused run has no terminal modelling output")
+        raise InvalidRequest("a paused run has no terminal modelling output", code='modelling.paused_output_unavailable')
     stages = tuple(durable_stage(stage) for stage in result.stages)
     assistants = tuple(item for stage in result.stages
                        if (item := _assistant(stage, prepared)) is not None)
@@ -526,5 +530,5 @@ def encode_modelling_result(prepared: PreparedModellingRun, result: ModellingRes
     )
     encoded = json.dumps(output.model_dump(mode="json"), ensure_ascii=False)
     if len(encoded.encode("utf-8")) > MAX_DURABLE_OUTPUT_BYTES:
-        raise ValueError("durable modelling output exceeds 8 MB")
+        raise InvalidRequest("durable modelling output exceeds 8 MB", code='modelling.output_size_exceeded')
     return output

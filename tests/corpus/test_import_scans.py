@@ -310,4 +310,4 @@ async def test_owner_list_recovers_lost_start_response_and_scan_is_not_reviewabl
     assert failure.value.current is None and failure.value.candidate is None
     with pytest.raises(InvalidRequest) as failure:
         await imports.activate(SCOPE, "owner", first["scan_id"], "a" * 64)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.import.generation_required"

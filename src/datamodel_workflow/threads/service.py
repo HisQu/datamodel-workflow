@@ -49,7 +49,7 @@ class ThreadService:
         schedule: bool = True,
     ) -> ThreadRecord:
         if request.documents != (prepared.document,) or request.task != "annotation":
-            raise InvalidRequest("annotation input must match the thread's exact document")
+            raise InvalidRequest("annotation input must match the thread's exact document", code="thread.annotation.source_mismatch")
         thread = await self.repository.create(request)
         if thread.work:
             existing = prepared_run(thread.require_work().prepared)
@@ -218,7 +218,7 @@ class ThreadService:
         expected_revision: int,
     ) -> ThreadRecord:
         if action not in {"cancel", "reject"}:
-            raise InvalidRequest("unsupported thread action")
+            raise InvalidRequest("unsupported thread action", code="thread.action.unsupported")
         thread = await self.repository.get(thread_id, scope)
         if thread.continuation_pending is not None:
             raise ThreadConflict(

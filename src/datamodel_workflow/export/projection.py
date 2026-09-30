@@ -4,7 +4,7 @@ from dataclasses import replace
 from rdflib import Graph
 
 from ..content_hash import json_sha256
-from ..errors import InvalidRequest
+from ..errors import IntegrityViolation, stored_data_errors
 from ..extraction.release import AcceptedExtraction
 from ..rdf import canonical_rdf_input, parse_rdf
 from ..validation.graph_policy import named_subclass_links
@@ -41,11 +41,12 @@ def accepted_export_package(accepted: AcceptedExtraction) -> ExportPackage:
         **release_identity, "source_path": source.path, "source_sha256": source.sha256,
     }, max_triples=contract.policy.max_triples) for role, source in release_artifacts)
     schema = Graph()
-    for module in contract.modules:
-        schema += parse_rdf(module, contract.policy.max_triples)
-    # Query the frozen checked instance dataset and named class hierarchy.
-    # Ontology individuals, shapes, provenance and historical releases are excluded.
-    view = parse_rdf(contract.abox, contract.policy.max_triples) + named_subclass_links(schema)
+    with stored_data_errors():
+        for module in contract.modules:
+            schema += parse_rdf(module, contract.policy.max_triples)
+        # Query the frozen checked instance dataset and named class hierarchy.
+        # Ontology individuals, shapes, provenance and historical releases are excluded.
+        view = parse_rdf(contract.abox, contract.policy.max_triples) + named_subclass_links(schema)
     graphs.append(immutable_graph("cq-view", canonical_rdf_input("@export/cq-view.nt", view, format="nt"),
                                   identity=dataset_identity, max_triples=contract.policy.max_triples))
     cq_graph = next(g.descriptor.graph_iri for g in graphs if g.descriptor.role == "cq-view")
@@ -69,5 +70,5 @@ def export_questions(accepted: AcceptedExtraction) -> tuple[CompetencyQuestion, 
                           for cq in questions)
     if any(not cq.query or cq.expected is None or not cq.expected.reviewed_revision
            for cq in questions):
-        raise InvalidRequest("accepted export lacks reviewed executable dataset questions")
+        raise IntegrityViolation("accepted export lacks reviewed executable dataset questions")
     return questions

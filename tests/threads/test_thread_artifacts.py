@@ -95,6 +95,7 @@ async def test_independent_artifact_review_is_exact_and_has_no_model_authority(
         "model_thread_id": thread_id, "draft_item_id": draft_id, "draft_revision": 1,
     })
     assert extract.status_code == 422
+    assert extract.json()["detail"]["code"] == "extraction.draft.model_proposal_required"
     assert "model proposal" in extract.text.lower()
 
 
@@ -196,6 +197,7 @@ async def test_checked_or_assessed_artifact_review_binds_exact_output_without_mo
         "model_thread_id": thread_id, "draft_item_id": draft_id, "draft_revision": 1,
     })
     assert extract.status_code == 422
+    assert extract.json()["detail"]["code"] == "extraction.draft.model_proposal_required"
     assert "model proposal" in extract.text.lower()
 
 

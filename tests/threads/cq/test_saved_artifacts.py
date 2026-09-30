@@ -160,6 +160,7 @@ async def test_saved_draft_cq_source_checks_private_identity_hash_and_live_linea
         }}, "source_question_ids": ["q1"]}],
     })
     assert wrong_hash.status_code == 422
+    assert wrong_hash.json()["detail"]["code"] == "thread.saved_artifact.hash_mismatch"
     attempt = await database.thread_items.find_one({
         "thread_id": "cq-producer", "item_id": draft["body"]["attempt_id"],
     })
@@ -198,11 +199,12 @@ async def test_saved_draft_cq_source_checks_private_identity_hash_and_live_linea
     })
     assert preview.status_code == 200, preview.text
     prepared = PreparedModellingRun.model_validate_json(json.dumps(attempt["body"]["prepared"]))
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejection:
         await resolve_saved_artifact(service.repository, scope, branch="proposal",
             selector=SavedArtifactSelector.model_validate(selector), kind="plan", alias="seed",
             snapshot_sha256=prepared.inputs.snapshot.closure_sha256,
             primary_sources=(prepared.inputs.sources[0].document,), check_frozen_sources=check)
+    assert rejection.value.code == "thread.saved_artifact.source_mismatch"
     with pytest.raises(ResourceNotFound):
         await load_cq_decision_item(service, "cq-consumer", ThreadScope(project_id="other", owner_id="alice"),
                                     "consolidate", branch="proposal", check_frozen_sources=check)

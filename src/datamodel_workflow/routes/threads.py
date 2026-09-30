@@ -98,7 +98,7 @@ def create_thread_router(
         resolved = [normalize_document_id(identifier) if normalize_document_id else identifier
                     for identifier in document_ids]
         if len(set(resolved)) != len(resolved):
-            raise InvalidRequest("select distinct source documents")
+            raise InvalidRequest("select distinct source documents", code="thread.sources.id_duplicate")
         return resolved
 
     router.include_router(create_modelling_router(
@@ -290,10 +290,10 @@ def create_thread_router(
                    else doc.document_id: doc
                    for doc in thread.documents}
             if len(old) != len(thread.documents):
-                raise InvalidRequest("linked source aliases are ambiguous")
+                raise InvalidRequest("linked source aliases are ambiguous", code="thread.sources.alias_ambiguous")
             refreshed = set(refresh_document_ids)
             if not refreshed.issubset(old):
-                raise InvalidRequest("only linked sources can be refreshed")
+                raise InvalidRequest("only linked sources can be refreshed", code="thread.sources.refresh_not_linked")
             new_ids = [identifier for identifier in document_ids
                        if identifier not in old or identifier in refreshed]
             loaded = await load_documents(new_ids, owner) if new_ids else ()
@@ -328,7 +328,7 @@ def create_thread_router(
         targets = [doc for doc in thread.documents
                    if doc.document_id == body.target_document_id]
         if len(targets) != 1:
-            raise InvalidRequest("target document is not linked to this thread")
+            raise InvalidRequest("target document is not linked to this thread", code="thread.sources.target_not_linked")
         items = await service.repository.items_for(thread_id, owner, limit=1000)
         if not items or items[0].type != "user_message":
             raise ThreadConflict("initial intent item is missing", thread)

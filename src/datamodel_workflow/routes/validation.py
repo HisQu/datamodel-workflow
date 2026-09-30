@@ -27,7 +27,7 @@ from ..validation.datasets import (
     member_fingerprint,
 )
 from ..validation.identity import digest, report_identity
-from .error_contracts import domain_errors, request_data_errors
+from .error_contracts import domain_errors
 
 _CHECK_SLOTS = asyncio.Semaphore(2)
 _CheckResult = TypeVar("_CheckResult")
@@ -193,7 +193,7 @@ def create_validation_router() -> APIRouter:
         current_user: object = Depends(get_current_user),
     ) -> dict[str, Any]:
         del current_user
-        with domain_errors(), request_data_errors("Check the supplied content hashes and validation contract."):
+        with domain_errors():
             candidate = payload.as_input(payload.abox.as_input())
             report_identity(candidate)
         report = await _checked_job(lambda: run_check(candidate))
@@ -215,7 +215,7 @@ def create_validation_router() -> APIRouter:
         base = payload.contract.as_input(RdfInput(
             "@draft/integration-input.ttl", b"", digest(b""),
         ))
-        with domain_errors(), request_data_errors("Check the supplied content hashes and validation contract."):
+        with domain_errors():
             report_identity(base)
         checked = await _checked_job(lambda: check_dataset(
             base, payload.snapshot.as_snapshot(),

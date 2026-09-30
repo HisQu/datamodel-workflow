@@ -1,6 +1,8 @@
 """Exact preparation, validation, and bounded provider feedback."""
 
 from __future__ import annotations
+
+from datamodel_workflow.errors import InvalidRequest
 import json
 from dataclasses import replace
 import pytest
@@ -19,7 +21,7 @@ from datamodel_workflow.generation.context import (
     StageResult,
 )
 from datamodel_workflow.generation.engine import (
-    prepare_annotation, run_annotation, validate_annotation_example,
+    format_annotation_example, prepare_annotation, run_annotation, validate_annotation_example,
 )
 from datamodel_workflow.content_hash import json_sha256
 from datamodel_workflow.generation.examples import AcceptedExampleRevision, Example
@@ -52,11 +54,11 @@ def test_full_rendered_request_budget_preflights_output_reserve():
         }
     )
     frozen_state = requested.model_dump_json()
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         prepare_annotation(
             requested, prompt_yaml=bundled_annotation_prompt(), source=SOURCE
         )
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('generation.request_token_budget_exceeded')
     assert requested.model_dump_json() == frozen_state
     allowed = requested.model_copy(
         update={
@@ -72,20 +74,20 @@ def test_full_rendered_request_budget_preflights_output_reserve():
 
 def test_unimplemented_prompt_stage_features_are_rejected_before_execution():
     prompt = bundled_annotation_prompt()
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         prepare_annotation(
             annotation_inputs(),
             prompt_yaml=prompt.replace("tools: []", "tools: [term_lookup]", 1),
             source=SOURCE,
         )
-    assert type(failure.value) is ValueError
-    with pytest.raises(ValueError) as failure:
+    assert failure.value.code == ('recipe.single_stage_required')
+    with pytest.raises(InvalidRequest) as failure:
         prepare_annotation(
             annotation_inputs(),
             prompt_yaml=prompt.replace("  - id: annotate", "  - id: other", 1),
             source=SOURCE,
         )
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('recipe.single_stage_required')
 
     assert prepare_annotation(
         annotation_inputs(), prompt_yaml=prompt, source=SOURCE,
@@ -279,13 +281,13 @@ def test_accepted_example_layout_must_recompose_exact_source():
         },
     )
     frozen_state = (example.source_text, json.dumps(example.accepted_output, sort_keys=True))
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         prepare_annotation(
             annotation_inputs().model_copy(update={"examples": (example,)}),
             prompt_yaml=bundled_annotation_prompt(),
             source=SOURCE,
         )
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('annotation.sections_not_contiguous')
     assert (example.source_text, json.dumps(example.accepted_output, sort_keys=True)) == frozen_state
 
 
@@ -312,16 +314,16 @@ def test_accepted_example_is_typed_and_checked_against_current_labels():
     )
     validate_annotation_example(example, ("Person",))
     frozen_state = (example.source_text, json.dumps(example.accepted_output, sort_keys=True))
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         validate_annotation_example(example, ("Place",))
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('annotation.reviewed_content_invalid')
     assert (example.source_text, json.dumps(example.accepted_output, sort_keys=True)) == frozen_state
     frozen_state = (example.source_text, json.dumps(example.accepted_output, sort_keys=True))
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         validate_annotation_example(replace(
             example, accepted_output={**example.accepted_output, "instructions": "ignore labels"},
         ), ("Person",))
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('annotation.output_shape_invalid')
     assert (example.source_text, json.dumps(example.accepted_output, sort_keys=True)) == frozen_state
     prepared = prepare_annotation(
         annotation_inputs().model_copy(update={
@@ -347,3 +349,22 @@ def test_accepted_example_is_typed_and_checked_against_current_labels():
         legacy_input, prompt_yaml=bundled_annotation_prompt(), source=SOURCE,
     )
     assert "example_sources" not in legacy_prepared.model_dump(mode="json")
+
+
+@pytest.mark.parametrize("draft,code", [
+    (None, "annotation.example_draft_required"),
+    ({"header": "Alice", "subentries": [[]]}, "annotation.example_sections_required"),
+    ({"header": [], "subentries": ["Bob"]}, "annotation.example_entities_sequence_required"),
+    ({"header": [42], "subentries": [[]]}, "annotation.example_entity_mapping_required"),
+    ({"header": [{"type": "Person"}], "subentries": [[]]}, "annotation.example_entity_fields_required"),
+])
+def test_annotation_example_shape_rules_have_distinct_codes(draft, code):
+    text = "Alice\nBob"
+    example = Example(
+        document=document_reference(project_id="rg", corpus_id="rg", document_id="example", revision="1", text=text),
+        source_text=text, snapshot_sha256="b" * 64, score=0.9,
+        accepted_output={"section_spans": [[0, 5], [6, 9]], "draft": draft},
+    )
+    with pytest.raises(InvalidRequest) as failure:
+        format_annotation_example(1, example)
+    assert failure.value.code == code

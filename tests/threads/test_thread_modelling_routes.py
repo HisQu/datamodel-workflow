@@ -251,6 +251,7 @@ async def test_rg_short_id_resolves_for_empty_thread_link_and_intent_replay(mode
         "document_ids": ["1/82", "10100082"],
     })
     assert duplicate.status_code == 422
+    assert duplicate.json()["detail"]["code"] == "thread.sources.id_duplicate"
 
     intent = {"thread_id": "rg-intent", "task": "annotation", "branch": "proposal",
               "document_ids": ["1/82"], "intent": "Find people"}
@@ -354,10 +355,12 @@ async def test_two_source_correction_keeps_first_draft_and_review_receipt(model_
     thread = await start_model_thread(client, "historian")
     assert thread["status"] == "needs_input"
     assert state["calls"] == []
-    assert (await client.post("/api/threads/historian/model", json={
+    rejection = await client.post("/api/threads/historian/model", json={
         **_model_run_body(thread["revision"], message_id="historian:initial"),
         "document_ids": ["s1", "missing"],
-    })).status_code == 422
+    })
+    assert rejection.status_code == 422, rejection.text
+    assert rejection.json()["detail"]["code"] == "thread.modelling.document_not_linked"
     fixtures = state["fixtures"]
     assert isinstance(fixtures, list)
     fixtures.append([completion_response(plan_response()), completion_response(model_response())])
@@ -467,15 +470,21 @@ async def test_model_scope_source_guards_and_frozen_retry(model_http) -> None:
     assert (await client.post("/api/threads/guarded/model", json={
         **body, "expected_revision": 99,
     })).status_code == 409
-    assert (await client.post("/api/threads/guarded/model", json={
+    rejection = await client.post("/api/threads/guarded/model", json={
         **body, "intent_item_id": "another:initial",
-    })).status_code == 422
-    assert (await client.post("/api/threads/guarded/model", json={
+    })
+    assert rejection.status_code == 422, rejection.text
+    assert rejection.json()["detail"]["code"] == "thread.intent.message_invalid"
+    rejection = await client.post("/api/threads/guarded/model", json={
         **body, "prior_draft_item_id": "another-draft",
-    })).status_code == 422
-    assert (await client.post("/api/threads/guarded/model", json={
+    })
+    assert rejection.status_code == 422, rejection.text
+    assert rejection.json()["detail"]["code"] == "thread.modelling.prior_draft_forbidden"
+    rejection = await client.post("/api/threads/guarded/model", json={
         **body, "document_ids": ["s1", "unlinked"],
-    })).status_code == 422
+    })
+    assert rejection.status_code == 422, rejection.text
+    assert rejection.json()["detail"]["code"] == "thread.modelling.document_not_linked"
     sources = state["sources"]
     assert isinstance(sources, dict)
     sources["s1"] = source_document("s1", "Alice changed the source.")
@@ -536,9 +545,11 @@ async def test_failed_attempt_without_draft_can_take_explicit_correction(model_h
     await run_model_worker(service, state)
     failed = (await client.get("/api/threads/interrupted")).json()
     assert failed["status"] == "failed" and failed["current_draft"] is None
-    assert (await client.post("/api/threads/interrupted/model", json=_model_run_body(
+    rejection = await client.post("/api/threads/interrupted/model", json=_model_run_body(
         failed["revision"], message_id="interrupted:initial",
-    ))).status_code == 422
+    ))
+    assert rejection.status_code == 422, rejection.text
+    assert rejection.json()["detail"]["code"] == "thread.modelling.failed_instruction_required"
     note = await client.post("/api/threads/interrupted/messages", json={
         "expected_revision": failed["revision"], "message_id": "new-instruction",
         "text": "Use the same evidence and add dates.",

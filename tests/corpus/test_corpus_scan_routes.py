@@ -60,6 +60,9 @@ async def test_scan_routes_replay_scope_stop_resume_and_seal(disposable_mongo, m
                                      json={"operation_id": "scan-one", "connection_id": "installed",
                                            "uri": "mongodb://elsewhere"})
         assert injected.status_code == 422
+        assert [(error["loc"], error["type"]) for error in injected.json()["detail"]] == [
+            (["body", "uri"], "extra_forbidden"),
+        ]
         started = await client.post(path, headers=EDITOR,
                                     json={"operation_id": "scan-one", "connection_id": "installed"})
         assert started.status_code == 202, started.text

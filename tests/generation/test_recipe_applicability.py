@@ -51,10 +51,12 @@ def test_every_source_must_match_project_and_corpus_without_document_id_inferenc
     require_applicable_sources(condition, (document,))
     require_applicable_sources(None, (document.model_copy(update={"corpus_id": "elsewhere"}),))
     for changed in ({"project_id": "another"}, {"corpus_id": "another"}):
-        with pytest.raises(InvalidRequest):
+        with pytest.raises(InvalidRequest) as failure:
             require_applicable_sources(condition, (document, document.model_copy(update=changed)))
-    with pytest.raises(InvalidRequest):
+        assert failure.value.code == ('recipe.corpus_not_applicable')
+    with pytest.raises(InvalidRequest) as failure:
         require_applicable_sources(condition, ())
+    assert failure.value.code == ('recipe.corpus_not_applicable')
 
 
 def test_annotation_and_modelling_freeze_applicability_and_omit_absent_metadata():
@@ -72,16 +74,18 @@ def test_annotation_and_modelling_freeze_applicability_and_omit_absent_metadata(
     assert scoped.messages == original.messages
     assert prepared_input_sha256(scoped) != prepared_input_sha256(original)
     assert prepared_preview(scoped)["applicability"] == scoped.applicability.model_dump(mode="json")
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         prepare_annotation(annotation,
             prompt_yaml=scoped_prompt(bundled_annotation_prompt(), ("rg", "other")), source=ANNOTATION_SOURCE)
+    assert failure.value.code == ('recipe.corpus_not_applicable')
     model_inputs = modelling_inputs()
     model = prepare_modelling(model_inputs,
         prompt_yaml=scoped_prompt(bundled_modelling_prompt(), ("rg", "corpus")), source=MODEL_SOURCE)
     assert prepared_preview(model)["applicability"] == {"corpora": [{"project_id": "rg", "corpus_id": "corpus"}]}
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(model_inputs,
             prompt_yaml=scoped_prompt(bundled_modelling_prompt(), ("rg", "other")), source=MODEL_SOURCE)
+    assert failure.value.code == ('recipe.corpus_not_applicable')
 
 
 def test_prompt_extraction_checks_frozen_candidate_scope_before_rendering(monkeypatch):
@@ -104,8 +108,9 @@ def test_prompt_extraction_checks_frozen_candidate_scope_before_rendering(monkey
     monkeypatch.setattr("datamodel_workflow.extraction.engine.render_extraction_messages", unexpected)
     denied = prepare_candidate(prompt_source=EXTRACTION_SOURCE,
         prompt_text=scoped_prompt(PROMPT, ("test", "another")), contract=extraction_contract())
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         prepare_extraction(denied, source=source, intent="Extract", selection=selection)
+    assert failure.value.code == ('recipe.corpus_not_applicable')
     assert called == []
 
 

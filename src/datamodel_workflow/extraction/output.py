@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
+from ..errors import IntegrityViolation
 from ..generation.context import FrozenModel, GenerationTurn, ValidationReport
 from ..text_references import TextSha256
 from ..validation.models import ValidationReport as ContractReport
@@ -30,7 +31,7 @@ def encode_extraction_result(
 ) -> ExtractionOutput:
     if (result.candidate_sha256 != prepared.candidate.candidate_sha256
             or result.run_input_sha256 != prepared.input_sha256):
-        raise ValueError("extraction result belongs to another frozen run")
+        raise IntegrityViolation("extraction result belongs to another frozen run")
     output = ExtractionOutput(
         status="proposed" if result.report.valid else "needs_review",
         candidate_sha256=result.candidate_sha256,
@@ -42,5 +43,5 @@ def encode_extraction_result(
         turns=result.turns,
     )
     if len(output.model_dump_json().encode("utf-8")) > 7 * 1024 * 1024:
-        raise ValueError("extraction draft exceeds the 7 MiB storage budget")
+        raise IntegrityViolation("extraction draft exceeds the 7 MiB storage budget")
     return output

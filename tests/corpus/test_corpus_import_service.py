@@ -424,7 +424,7 @@ async def test_resume_frozen_live_request_and_listing_cursor(disposable_mongo):
     assert resumed is not None and resumed["import_id"] == preview["import_id"]
     with pytest.raises(InvalidRequest) as failure:
         await service.resume(scope, "owner", "page", "b" * 64)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.import.request_reuse"
     await repository.save(scope, "z", sections=("Z",), expected_revision=None,
                           operation_id="z", author_id="editor", reason="new")
     await repository.save(scope, "b", sections=("B",), expected_revision=None,
@@ -557,11 +557,11 @@ async def test_metadata_recipe_refresh_reuses_exact_text_revision(disposable_mon
 @pytest.mark.integration
 @pytest.mark.asyncio
 @pytest.mark.parametrize("invalid_phase, error_type, code, reached", [
-    ("bytes", InvalidRequest, "invalid_request", ("_validate_import_bytes",)),
+    ("bytes", InvalidRequest, "corpus.import.byte_limit", ("_validate_import_bytes",)),
     ("integrity", IntegrityViolation, "integrity_violation", ("_validate_import_bytes",)),
-    ("source", InvalidRequest, "invalid_request", ("_validate_import_bytes", "_validate_source_details")),
-    ("rights", InvalidRequest, "invalid_request", ("_validate_import_bytes", "_validate_source_details")),
-    ("records", InvalidRequest, "invalid_request", (
+    ("source", InvalidRequest, "corpus.import.source_fields", ("_validate_import_bytes", "_validate_source_details")),
+    ("rights", InvalidRequest, "corpus.import.rights", ("_validate_import_bytes", "_validate_source_details")),
+    ("records", InvalidRequest, "corpus.import.duplicate_ids", (
         "_validate_import_bytes", "_validate_source_details", "_validate_import_records",
     )),
 ])

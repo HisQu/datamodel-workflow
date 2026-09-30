@@ -42,19 +42,19 @@ def test_utf8_bom_is_explicitly_supported_but_bad_encoding_fails():
     assert parse_import_bytes(raw, recipe(), ImportLimits()).records[0].document_id == "1"
     with pytest.raises(ImportInputError) as failure:
         parse_import_bytes(b"id,heading,body,date\n1,\xff,B,1500", recipe(), ImportLimits())
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.import.input_encoding"
 
 
-@pytest.mark.parametrize("raw", [
-    pytest.param(b"id,heading,body,date\n1,A,B,1500\n1,C,D,1501", id="duplicate-document-id"),
-    pytest.param(b"id,heading,date\n1,A,1500", id="missing-text-field"),
-    pytest.param(b"id,id,body,date\n1,A,B,1500", id="duplicate-csv-field"),
-    pytest.param(b"id,heading,body,date\n1,A,B", id="short-csv-row"),
+@pytest.mark.parametrize("raw,code", [
+    pytest.param(b"id,heading,body,date\n1,A,B,1500\n1,C,D,1501", "corpus.import.duplicate_ids", id="duplicate-document-id"),
+    pytest.param(b"id,heading,date\n1,A,1500", "corpus.import.field_required", id="missing-text-field"),
+    pytest.param(b"id,id,body,date\n1,A,B,1500", "corpus.import.csv_duplicate_fields", id="duplicate-csv-field"),
+    pytest.param(b"id,heading,body,date\n1,A,B", "corpus.import.csv_columns", id="short-csv-row"),
 ])
-def test_csv_rejects_whole_invalid_input(raw):
+def test_csv_rejects_whole_invalid_input(raw, code):
     with pytest.raises(ImportInputError) as failure:
         parse_import_bytes(raw, recipe(), ImportLimits())
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == code
 
 
 def test_json_selected_types_metadata_and_duplicate_keys():
@@ -63,18 +63,18 @@ def test_json_selected_types_metadata_and_duplicate_keys():
            '"body":"L", "date":null}]').encode()
     parsed = parse_import_bytes(raw, recipe("json"), ImportLimits())
     assert [record.metadata["date"] for record in parsed.records] == [1492, None]
-    for invalid in [
-        b'[{"id":"x","heading":2,"body":"B","date":1}]',
-        b'[{"id":"x","heading":"A","body":"B","date":{}}]',
-        b'[{"id":"x","id":"y","heading":"A","body":"B","date":1}]',
-        b'[{"id":"x","heading":"A","body":"B","date":NaN}]',
-        b'[{"id":"x","heading":"\\ud800","body":"B","date":1}]',
-        b'[{"id":"x","heading":"A","body":"B","date":1},'
-          b'{"id":"x","heading":"A","body":"B","date":2}]',
+    for invalid, code in [
+        (b'[{"id":"x","heading":2,"body":"B","date":1}]', "corpus.import.text_type"),
+        (b'[{"id":"x","heading":"A","body":"B","date":{}}]', "corpus.import.metadata_type"),
+        (b'[{"id":"x","id":"y","heading":"A","body":"B","date":1}]', "corpus.import.json_duplicate_keys"),
+        (b'[{"id":"x","heading":"A","body":"B","date":NaN}]', "corpus.import.json_number"),
+        (b'[{"id":"x","heading":"\\ud800","body":"B","date":1}]', "corpus.import.text_encoding"),
+        (b'[{"id":"x","heading":"A","body":"B","date":1},'
+          b'{"id":"x","heading":"A","body":"B","date":2}]', "corpus.import.duplicate_ids"),
     ]:
         with pytest.raises(ImportInputError) as failure:
             parse_import_bytes(invalid, recipe("json"), ImportLimits())
-        assert failure.value.code == "invalid_request"
+        assert failure.value.code == code
 
 
 def test_limits_and_explicit_text_id():
@@ -87,14 +87,14 @@ def test_limits_and_explicit_text_id():
     assert record.sections == ("One\r\nÄ",)
     with pytest.raises(ImportInputError) as failure:
         parse_import_bytes(raw, text_recipe, ImportLimits(max_bytes=3))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.import.byte_limit"
     with pytest.raises(ImportInputError) as failure:
         parse_import_bytes(raw, text_recipe, ImportLimits(max_text_characters=3))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.import.text_limit"
     with pytest.raises(ImportInputError) as failure:
         parse_import_bytes(b"id,heading,body,date\n1,A,B,0\n2,C,D,0",
                            recipe(), ImportLimits(max_records=1))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.import.record_limit"
 
 
 def test_decoded_connector_page_reuses_record_validation_and_locators():
@@ -105,7 +105,7 @@ def test_decoded_connector_page_reuses_record_validation_and_locators():
     with pytest.raises(ImportInputError) as failure:
         parse_records([{"id": "a"}], recipe("json"), ImportLimits(),
                       locator_prefix="Mongo page 2 row", start_index=51)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.import.field_required"
     assert failure.value.issues == ({"loc": ("Mongo page 2 row 51",)},)
     assert page == [{"id": "a", "heading": "A", "body": "B", "date": True}]
     assert parse_records(page, recipe("json"), ImportLimits(),
@@ -119,14 +119,14 @@ def test_decoded_connector_page_reuses_record_validation_and_locators():
 def test_file_record_errors_retain_structured_row_locator(format, raw, locator):
     with pytest.raises(ImportInputError) as failure:
         parse_import_bytes(raw, recipe(format), ImportLimits())
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.import.field_required"
     assert failure.value.issues == ({"loc": (locator,)},)
 
 
 def test_record_errors_preserve_existing_field_issues_and_exception(monkeypatch):
     from datamodel_workflow.corpus.imports import inputs
 
-    problem = ImportInputError("Injected metadata failure", issues=({"loc": ("date",),
+    problem = ImportInputError("Injected metadata failure", code="corpus.import.metadata_type", issues=({"loc": ("date",),
                                                                    "type": "value_error"},))
 
     def reject_metadata(*_):
@@ -138,6 +138,7 @@ def test_record_errors_preserve_existing_field_issues_and_exception(monkeypatch)
                       recipe("json"), ImportLimits(), locator_prefix="Mongo page 2 row",
                       start_index=51)
     assert failure.value is problem
+    assert failure.value.code == "corpus.import.metadata_type"
     assert failure.value.issues == ({"loc": ("Mongo page 2 row 51", "date"),
                                     "type": "value_error"},)
 
@@ -147,28 +148,31 @@ def test_ordered_text_fields_flatten_string_and_list_without_normalization():
            b'"body":["First","Second\\nline"],"date":null}]')
     record = parse_import_bytes(raw, recipe("json"), ImportLimits()).records[0]
     assert record.sections == ("Head\r\n", "First", "Second\nline")
-    for body in [
-        ["one", 2],
-        [],
+    for body, code in [
+        (["one", 2], "corpus.import.text_type"),
+        ([], "corpus.import.section_limit"),
     ]:
         row = {"id": "x", "heading": [] if body == [] else "H",
                "body": body, "date": None}
         with pytest.raises(ImportInputError) as failure:
             parse_records([row], recipe("json"), ImportLimits())
-        assert failure.value.code == "invalid_request"
+        assert failure.value.code == code
 
 
 def test_json_nonfinite_and_bson_integer_range_are_import_errors():
-    for number in (b"NaN", b"Infinity", b"-Infinity", b"1e999"):
+    for number, code in ((b"NaN", "corpus.import.json_number"),
+                         (b"Infinity", "corpus.import.json_number"),
+                         (b"-Infinity", "corpus.import.json_number"),
+                         (b"1e999", "corpus.import.json_finite")):
         raw = b'[{"id":"x","heading":"A","body":"B","date":' + number + b"}]"
         with pytest.raises(ImportInputError) as failure:
             parse_import_bytes(raw, recipe("json"), ImportLimits())
-        assert failure.value.code == "invalid_request"
+        assert failure.value.code == code
     huge = (b'[{"id":"x","heading":"A","body":"B","date":'
             + str(2**63).encode() + b"}]")
     with pytest.raises(ImportInputError) as failure:
         parse_import_bytes(huge, recipe("json"), ImportLimits())
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.import.metadata_integer_range"
 
 
 def test_json_allows_deep_unselected_content_until_stdlib_decoder_limit():
@@ -185,7 +189,7 @@ def test_json_allows_deep_unselected_content_until_stdlib_decoder_limit():
         except RecursionError:
             with pytest.raises(ImportInputError) as failure:
                 parse_import_bytes(too_deep, recipe("json"), ImportLimits())
-            assert failure.value.code == "invalid_request"
+            assert failure.value.code == "corpus.import.json_complexity"
             break
         depth *= 2
     else:
@@ -220,7 +224,7 @@ def test_csv_limit_is_restored_after_success_and_validation_error():
         assert csv.field_size_limit() == 64
         with pytest.raises(ImportInputError) as failure:
             parse_import_bytes(raw, recipe(), ImportLimits(max_text_characters=10))
-        assert failure.value.code == "invalid_request"
+        assert failure.value.code == "corpus.import.text_limit"
         assert csv.field_size_limit() == 64
     finally:
         csv.field_size_limit(original)

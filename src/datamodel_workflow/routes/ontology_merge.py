@@ -21,8 +21,8 @@ from ..api_models import (
     OntologyMergeTboxUpdateRequest,
 )
 from ..auth import get_authorized_user
+from ..errors import IntegrityViolation
 from ..ontology_merge_review import (
-    MergeReviewError,
     build_merge_review,
     evaluate_and_apply_merge,
     get_target_ontology_context,
@@ -88,8 +88,6 @@ async def review_ontology_merge(
             raise
         except requests.RequestException as exc:
             raise server_failure(exc) from None
-        except MergeReviewError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 async def update_ontology_merge_review_tbox(
@@ -138,8 +136,6 @@ async def update_ontology_merge_review_tbox(
             return {"success": True}
         except HTTPException:
             raise
-        except MergeReviewError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 async def update_ontology_merge_review_abox(
@@ -188,8 +184,6 @@ async def update_ontology_merge_review_abox(
             return {"success": True}
         except HTTPException:
             raise
-        except MergeReviewError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 async def write_ontology_merge_decisions_debug(
@@ -250,8 +244,6 @@ async def write_ontology_merge_decisions_debug(
                     version=request.target_ontology_version,
                 ),
             ) from exc
-        except MergeReviewError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 async def prepare_ontology_merge(
@@ -305,12 +297,12 @@ async def prepare_ontology_merge(
 
             edited_snippet_turtle = merge_result.edited_snippet_turtle
             if edited_snippet_turtle is None:
-                raise MergeReviewError(
+                raise IntegrityViolation(
                     "The merge package did not return the edited snippet graph."
                 )
             edited_abox_turtle = merge_result.edited_abox_turtle
             if edited_abox_turtle is None:
-                raise MergeReviewError(
+                raise IntegrityViolation(
                     "The merge package did not return the edited ABox graph."
                 )
 
@@ -330,14 +322,6 @@ async def prepare_ontology_merge(
                     version=request.target_ontology_version,
                 ),
             ) from exc
-        except MergeReviewError as exc:
-            logger.warning(
-                "Ontology merge prepare rejected for %s v%s: %s",
-                request.regest_id,
-                request.version,
-                exc,
-            )
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 

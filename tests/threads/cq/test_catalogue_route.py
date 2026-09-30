@@ -33,7 +33,7 @@ async def test_catalogue_menu_checks_owner_branch_and_task_before_source_io(monk
 
     async def check_branch(branch):
         if branch != "main":
-            raise InvalidRequest("branch is not available")
+            raise InvalidRequest("branch is not available", code="ontology.branch.invalid")
 
     async def catalogue_reader(closure_sha256, module_ids):
         reads.append((closure_sha256, module_ids))
@@ -61,11 +61,13 @@ async def test_catalogue_menu_checks_owner_branch_and_task_before_source_io(monk
         thread["branch"] = "other"
         wrong_branch = await client.get(url, headers={"x-owner": "alice"})
         assert wrong_branch.status_code == 422
+        assert wrong_branch.json()["detail"]["code"] == "ontology.branch.invalid"
         assert reads == []
 
         thread.update(branch="main", task="annotation")
         wrong_task = await client.get(url, headers={"x-owner": "alice"})
         assert wrong_task.status_code == 422
+        assert wrong_task.json()["detail"]["code"] == "thread.modelling.task_required"
         assert reads == []
 
         thread["task"] = "datamodel"

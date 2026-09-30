@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, stored_data_errors
+
 from dataclasses import dataclass
 from typing import Literal, Self
 
@@ -73,7 +75,7 @@ def _artifact_hash(value: object) -> str:
         return json_sha256(value)
     if isinstance(value, BaseModel):
         return json_sha256(value.model_dump(mode="json"))
-    raise ValueError("bound stage input has no durable artifact")
+    raise IntegrityViolation("bound stage input has no durable artifact")
 
 
 def _bound_inputs_hash(stage: PromptStage, artifacts: StageArtifacts) -> str:
@@ -100,7 +102,7 @@ def _stage_reservations(
     assistant_indices = tuple(index for index, message in enumerate(saved.transcript)
                               if message.role == "assistant")
     if len(assistant_indices) != len(saved.usage_by_call):
-        raise ValueError("checkpoint provider calls differ from saved usage")
+        raise IntegrityViolation("checkpoint provider calls differ from saved usage")
     definitions = tool_definitions(tuple(stage.tools), search_policy=search_policy)
     tokens = sum(reserved_request_tokens(
         saved.transcript[:index], definitions, max_output_tokens,
@@ -117,27 +119,27 @@ def make_checkpoint(
 ) -> ModellingCheckpoint:
     """Freeze one successful result only after its provider and checker complete."""
     if not result.report.valid or result.proposal is None or result.stage_id != stage.id:
-        raise ValueError("only a successful matching stage can be checkpointed")
+        raise IntegrityViolation("only a successful matching stage can be checkpointed")
     if previous is not None and (
         previous.run_id != run_id or previous.input_sha256 != prepared.input_sha256
         or previous.prompt_sha256 != prepared.prompt_sha256
         or previous.prompt_source_sha256 != _prompt_source_hash(prepared)
         or previous.resolved_workflow_sha256 != prepared.resolved_workflow_sha256
     ):
-        raise ValueError("previous checkpoint belongs to another frozen attempt")
+        raise IntegrityViolation("previous checkpoint belongs to another frozen attempt")
     if (run_budget.max_calls != prepared.inputs.max_total_provider_calls
             or run_budget.max_estimated_tokens != prepared.inputs.max_total_estimated_tokens):
-        raise ValueError("checkpoint budget limits differ from frozen configuration")
+        raise IntegrityViolation("checkpoint budget limits differ from frozen configuration")
     if result.transcript[:len(rendered_messages)] != rendered_messages:
-        raise ValueError("checkpoint transcript differs from rendered request")
+        raise IntegrityViolation("checkpoint transcript differs from rendered request")
     saved = durable_stage(result)
     if saved.proposal_kind != expected_proposal_kind(stage):
-        raise ValueError("checkpoint proposal kind differs from its recipe stage")
+        raise IntegrityViolation("checkpoint proposal kind differs from its recipe stage")
     if previous is not None and (
         run_budget.calls_used < previous.calls_used
         or run_budget.estimated_tokens_used < previous.estimated_tokens_used
     ):
-        raise ValueError("checkpoint budget cannot decrease")
+        raise IntegrityViolation("checkpoint budget cannot decrease")
     payload = {
         "schema_version": 1, "run_id": run_id,
         "input_sha256": prepared.input_sha256,
@@ -167,7 +169,7 @@ def restore_checkpoint_prefix(
     """Validate an ordered prefix before any remaining provider call is made."""
     units = modelling_execution_units(prepared, stages)
     if len(leaves) > len(units):
-        raise ValueError("checkpoint has more results than the frozen recipe")
+        raise IntegrityViolation("checkpoint has more results than the frozen recipe")
     artifacts = _initial_artifacts(prepared.inputs)
     results: list[ModellingStageResult] = []
     calls_used = estimated_tokens_used = 0
@@ -181,7 +183,8 @@ def restore_checkpoint_prefix(
             prepared_sources=evidence_sources(prepared.inputs),
         )
     for ordinal, leaf in enumerate(leaves):
-        leaf = ModellingCheckpoint.model_validate_json(leaf.model_dump_json())
+        with stored_data_errors():
+            leaf = ModellingCheckpoint.model_validate_json(leaf.model_dump_json())
         stage, source_id = units[ordinal]
         if (leaf.run_id != run_id or leaf.input_sha256 != prepared.input_sha256
                 or leaf.prompt_sha256 != prepared.prompt_sha256
@@ -190,26 +193,27 @@ def restore_checkpoint_prefix(
                 or leaf.ordinal != ordinal
                 or leaf.previous_checkpoint_sha256 != previous_hash
                 or (leaf.stage.stage_id, leaf.stage.source_id) != (stage.id, source_id)):
-            raise ValueError("checkpoint differs from the frozen attempt or stage order")
+            raise IntegrityViolation("checkpoint differs from the frozen attempt or stage order")
         if (not leaf.stage.report.valid or leaf.stage.proposal is None
                 or leaf.stage.proposal_kind != expected_proposal_kind(stage)):
-            raise ValueError("checkpoint contains an incomplete stage")
+            raise IntegrityViolation("checkpoint contains an incomplete stage")
         if leaf.bound_inputs_sha256 != _bound_inputs_hash(stage, artifacts):
-            raise ValueError("checkpoint typed inputs differ from prior saved artifacts")
+            raise IntegrityViolation("checkpoint typed inputs differ from prior saved artifacts")
         rendered = render_prepared_modelling_stage_messages(
             prepared, stage, source_id=source_id,
             artifacts=artifacts,
         )
         if (leaf.rendered_messages_sha256 != _messages_hash(rendered)
                 or leaf.stage.transcript[:len(rendered)] != rendered):
-            raise ValueError("checkpoint request differs from frozen rendered messages")
+            raise IntegrityViolation("checkpoint request differs from frozen rendered messages")
         result = restore_durable_stage(
             leaf.stage, max_triples=prepared.inputs.base.policy.max_triples,
         )
-        parse_corpus_search_transcript(
-            leaf.stage.transcript, session=search_session,
-            allow_search="corpus_search" in stage.tools,
-        )
+        with stored_data_errors():
+            parse_corpus_search_transcript(
+                leaf.stage.transcript, session=search_session,
+                allow_search="corpus_search" in stage.tools,
+            )
         added_calls, added_tokens = _stage_reservations(
             leaf.stage, stage, prepared.inputs.max_output_tokens,
             estimated_output_tokens=prepared.inputs.estimated_output_tokens,
@@ -219,7 +223,7 @@ def restore_checkpoint_prefix(
         estimated_tokens_used += added_tokens
         if (leaf.calls_used != calls_used
                 or leaf.estimated_tokens_used != estimated_tokens_used):
-            raise ValueError("checkpoint budget counters differ from provider transcript")
+            raise IntegrityViolation("checkpoint budget counters differ from provider transcript")
         remember_modelling_result(prepared, stage, result, results, artifacts)
         previous_hash = leaf.checkpoint_sha256
     budget = RunBudget(prepared.inputs.run_limits)

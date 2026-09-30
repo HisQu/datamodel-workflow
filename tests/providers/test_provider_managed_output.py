@@ -54,12 +54,12 @@ async def test_fresh_managed_prepare_executes_but_missing_estimate_history_is_re
     assert prepared_preview(saved)["task"] == "annotation"
     with pytest.raises(InvalidRequest) as failure:
         await run_annotation(saved, service=CompletionService(untouched))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "generation.output_estimate_required"
     assert untouched.requests == []
     with pytest.raises(InvalidRequest) as failure:
         prepare_annotation(inputs.model_copy(update={"estimated_output_tokens": None}),
                            prompt_yaml=bundled_annotation_prompt(), source=SOURCE)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "generation.output_estimate_required"
 
 
 @pytest.mark.integration
@@ -101,9 +101,10 @@ async def test_managed_unknown_outcome_stays_charged_and_missing_estimate_cannot
     policy = UsagePolicy(max_calls=1, max_estimated_tokens=1000, max_output_tokens=None)
     meter = ConnectionUsageService(disposable_mongo, resource_policy=ResourceUsagePolicy(project=policy))
     context = UsageContext(project_id="project", thread_id="thread")
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as failure:
         await meter.reserve("alice", "device", "openai", "missing", 5, None,
                             context=context, connection_mode="local")
+    assert failure.value.code == "generation.output_estimate_required"
     await meter.reserve("alice", "device", "openai", "unknown", 5, None,
                         context=context, connection_mode="local", estimated_output_tokens=20)
     await meter.finalize("alice", "device", "unknown", None)

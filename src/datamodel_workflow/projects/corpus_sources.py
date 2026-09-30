@@ -47,7 +47,7 @@ def _resolved(
         raise IntegrityViolation("corpus returned an invalid source record")
     text = "\n".join(record.sections)
     if max_characters is not None and len(text) > max_characters:
-        raise InvalidRequest("Selected source exceeds the configured size limit; choose a smaller source.")
+        raise InvalidRequest("Selected source exceeds the configured size limit; choose a smaller source.", code="corpus.source.size_limit")
     with stored_data_errors():
         return document_reference(
             project_id=project_id, corpus_id=corpus_id,
@@ -61,14 +61,14 @@ async def load_current_documents(
 ) -> dict[str, tuple[DocumentRef, tuple[str, ...]]]:
     """Read bounded current records once; never silently accept extra source IDs."""
     if not 1 <= len(document_ids) <= 10000:
-        raise InvalidRequest("select one to 10000 distinct source documents")
+        raise InvalidRequest("select one to 10000 distinct source documents", code="corpus.source.selection_count")
     try:
         for identifier in document_ids:
             valid_id(identifier, "document ID")
     except ValueError:
-        raise InvalidRequest("select one to 10000 distinct source documents") from None
+        raise InvalidRequest("select one to 10000 distinct source documents", code="corpus.source.invalid_id") from None
     if len(set(document_ids)) != len(document_ids):
-        raise InvalidRequest("select one to 10000 distinct source documents")
+        raise InvalidRequest("select one to 10000 distinct source documents", code="corpus.source.duplicate_id")
     records = await source.read_current_many(document_ids)
     if set(records) - set(document_ids):
         raise IntegrityViolation("corpus returned an unrequested source")
@@ -89,7 +89,7 @@ async def accepted_current_texts(
 ) -> dict[DocumentRef, str]:
     """Only currently matching accepted revisions are eligible as examples."""
     if len(accepted) > 10000:
-        raise InvalidRequest("accepted source batch exceeds 10000 documents")
+        raise InvalidRequest("accepted source batch exceeds 10000 documents", code="corpus.source.accepted_batch_limit")
     scoped = tuple(
         reference for reference in accepted
         if reference.project_id == project_id and reference.corpus_id == corpus_id
@@ -131,7 +131,7 @@ class RgCorpusSource:
         identifiers = sorted(set(document_ids))
         requested = set(identifiers)
         if len(identifiers) > 10000:
-            raise InvalidRequest("RG source batch exceeds 10000 documents")
+            raise InvalidRequest("RG source batch exceeds 10000 documents", code="corpus.source.rg_batch_limit")
         if not identifiers:
             return {}
         rows = await self.collection.find(
@@ -167,10 +167,10 @@ def installed_corpus_source(config: ProjectConfig, database: Any) -> CorpusServi
     fallback = None
     if config.corpus_adapter == "rg":
         if config.project_id != "rg" or config.corpus_id != "rg":
-            raise ValueError("corpus adapter is not installed for runtime reads")
+            raise IntegrityViolation("corpus adapter is not installed for runtime reads")
         fallback = RgCorpusSource(database[os.environ.get("RG_RAW_COLLECTION", "RG_raw")])
     elif config.corpus_adapter != "versioned":
-        raise ValueError("corpus adapter is not installed for runtime reads")
+        raise IntegrityViolation("corpus adapter is not installed for runtime reads")
     return CorpusService(
         CorpusRepository(database, max_characters=config.corpus_policy.max_characters,
                          max_sections=config.corpus_policy.max_sections),

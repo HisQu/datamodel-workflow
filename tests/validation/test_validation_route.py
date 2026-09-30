@@ -60,7 +60,7 @@ def test_draft_route_uses_shared_checker_without_claiming_verified_source():
     payload["abox"]["sha256"] = "0" * 64
     bad = client.post("/api/validation/check", json=payload)
     assert bad.status_code == 422
-    assert bad.json()["detail"]["code"] == "invalid_request"
+    assert bad.json()["detail"]["code"] == "rdf.input.content_hash_mismatch"
 
     payload["abox"]["sha256"] = digest(payload["abox"]["content"].encode())
     payload["accepted_examples"] = [{"fixture_id": "untrusted"}]

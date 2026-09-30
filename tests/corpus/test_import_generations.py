@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 
 import pytest
-from datamodel_workflow.errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 
 from datamodel_workflow.corpus.imports.inputs import ImportLimits
 from datamodel_workflow.corpus.imports.service import ImportService
@@ -113,7 +113,7 @@ async def test_generation_reservation_replays_after_partial_journal_and_rejects_
                 first["import_id"], alternate["import_id"],
             ),
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.generation.operation_reuse"
     monkeypatch.setattr(imports.journal, "append", append)
     completed = await imports.assemble_generation(
         scope, "owner", operation_id="whole", page_import_ids=(
@@ -201,7 +201,7 @@ async def test_concurrent_different_page_sequences_reserve_only_one_generation(
     ), return_exceptions=True)
     conflicts = [result for result in results if isinstance(result, InvalidRequest)]
     assert len(conflicts) == 1
-    assert conflicts[0].code == "invalid_request"
+    assert conflicts[0].code == "corpus.generation.operation_reuse"
     completed = next(result for result in results if isinstance(result, dict))
     members = await repository.generations.members.find({
         "generation_id": completed["import_id"],
@@ -228,12 +228,13 @@ async def test_generation_journal_gap_stays_inert_until_exact_replay(
             await append(manifest, ordinal, page)
 
     monkeypatch.setattr(imports.journal, "append", omit_first)
-    with pytest.raises(RuntimeError):
+    with pytest.raises(IntegrityViolation) as failure:
         await imports.assemble_generation(
             scope, "owner", operation_id="whole", page_import_ids=(
                 first["import_id"], second["import_id"],
             ),
         )
+    assert failure.value.code == "integrity_violation"
     refs = await imports.journal.refs.find({}).to_list(None)
     assert [(row["ordinal"], row["page_import_id"]) for row in refs] == [(1, second["import_id"])]
     assert await repository.generations.members.count_documents({}) == 0
@@ -334,7 +335,7 @@ async def test_missing_refresh_row_is_retained_and_seal_replay_is_stable(disposa
     page = await _stage_page(imports, scope, "refresh-page", [{"id": "a", "text": "A2"}])
     with pytest.raises(InvalidRequest) as failure:
         await imports.activate(scope, "owner", page["import_id"], page["preview_sha256"])
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.import.generation_required"
     generation = await imports.assemble_generation(
         scope, "owner", operation_id="refresh-generation",
         page_import_ids=(page["import_id"],),
@@ -374,7 +375,7 @@ async def test_nonterminal_mongo_page_cannot_seal_or_publish(disposable_mongo):
             scope, "owner", operation_id="mongo-whole",
             page_import_ids=(page["import_id"],),
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.generation.terminal_required"
     assert await repository.generations.members.count_documents({}) == 0
     assert await repository.current(scope, "a") is None
 
@@ -401,7 +402,7 @@ async def test_independent_terminal_mongo_pages_cannot_form_one_chain(disposable
         await imports.assemble_generation(
             scope, "owner", operation_id="false-chain", page_import_ids=tuple(pages),
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.generation.cursor_chain"
     assert await repository.generations.members.count_documents({}) == 0
 
 
@@ -431,7 +432,7 @@ async def test_ordered_terminal_mongo_chain_seals_one_generation(disposable_mong
             scope, "owner", operation_id="wrong-order",
             page_import_ids=(last["import_id"], first["import_id"]),
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.generation.cursor_chain"
     whole = await imports.assemble_generation(
         scope, "owner", operation_id="whole", page_import_ids=(
             first["import_id"], last["import_id"],

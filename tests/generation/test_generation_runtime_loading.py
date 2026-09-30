@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 import pytest
-from datamodel_workflow.errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 from fastapi import HTTPException
 import datamodel_workflow.runtime.generation as runtime
 import datamodel_workflow.runtime.inputs as workflow_inputs
@@ -58,7 +58,7 @@ async def test_annotation_context_choice_uses_ranked_terms_and_can_disable_examp
             body, scope, settings,
             context_choice=WorkflowContextChoice(example_count=6),
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('annotation.examples.limit')
 
 
 @pytest.mark.asyncio
@@ -182,7 +182,7 @@ async def test_linked_documents_use_one_read_and_preserve_requested_order(tmp_pa
     assert failure.value.code == "not_found"
     with pytest.raises(InvalidRequest) as failure:
         await workflow_inputs.load_thread_documents(("target", "target"), scope, settings)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('thread.sources.id_duplicate')
 
 
 @pytest.mark.asyncio
@@ -192,8 +192,9 @@ async def test_rg_collection_cannot_be_relabelled_as_another_corpus(tmp_path, mo
         "project": ProjectConfig(project_id="finance", corpus_id="reports"),
     })
     scope = ThreadScope(project_id="finance", owner_id="one")
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as failure:
         await workflow_inputs.load_thread_documents(("target",), scope, other)
+    assert failure.value.code == "integrity_violation"
 
 
 @pytest.mark.asyncio
@@ -223,7 +224,7 @@ async def test_shared_inputs_reject_wrong_project_and_unbounded_selection_before
     assert denied.value.status_code == 403
     with pytest.raises(InvalidRequest) as failure:
         await workflow_inputs.load_thread_documents(tuple(str(n) for n in range(21)), scope, settings)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('workflow.sources.count')
     foreign = document_reference(
         project_id="other", corpus_id="rg", document_id="target",
         revision=utf8_sha256("Target"), text="Target",

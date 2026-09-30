@@ -36,7 +36,7 @@ from ..runners.dispatch import DispatchStore, RemoteCompletionAdapter, RunnerNot
 from ..application_settings import ApplicationSettings
 from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
-from ..errors import InvalidRequest
+from ..errors import InvalidRequest, stored_data_errors
 from ..extraction.engine import run_extraction, check_extraction_proposal
 from ..corpus.mapping import map_source
 from ..extraction.output import encode_extraction_result
@@ -245,12 +245,12 @@ async def prepare_request(
         )
     if context_choice is not None:
         if context_choice.interpretation_allowed is not None:
-            raise InvalidRequest("annotation has no interpretation policy choice")
+            raise InvalidRequest("annotation has no interpretation policy choice", code="annotation.interpretation_policy_missing")
         if context_choice.schema_term_mode is not None:
-            raise InvalidRequest("annotation has no schema term policy choice")
+            raise InvalidRequest("annotation has no schema term policy choice", code="annotation.schema_policy_missing")
         if (context_choice.example_count is not None
                 and context_choice.example_count > settings.workflow.max_examples):
-            raise InvalidRequest("example count exceeds installed workflow limit")
+            raise InvalidRequest("example count exceeds installed workflow limit", code="annotation.examples.limit")
     document, texts = await load_thread_document(body.document_id, scope, settings)
     text = "\n".join(texts)
     sections: list[SourceSection] = []
@@ -295,7 +295,8 @@ async def prepare_request(
         mode=context_choice.knowledge_mode if context_choice else "full",
         query_text=(body.intent + "\n" + text) if context_choice and context_choice.knowledge_mode == "ranked" else "",
     )
-    allowed_labels, _categories = parse_annotation_guidelines("\n\n".join(guidelines))
+    with stored_data_errors():
+        allowed_labels, _categories = parse_annotation_guidelines("\n\n".join(guidelines))
     examples = await _annotation_examples(
         document, text, body, scope, settings, build.closure_sha256, allowed_labels, context_choice,
     )
@@ -371,7 +372,7 @@ class WorkflowExecutor:
         selection = (prepared.inputs.selection
                      if isinstance(prepared, PreparedModellingRun) else prepared.selection)
         if selection is None:
-            raise InvalidRequest("Deterministic mapping does not select a provider.")
+            raise InvalidRequest("Deterministic mapping does not select a provider.", code="extraction.mapping.provider_forbidden")
         if selection.completion_mode == "mock":
             return _mock_completion_adapter(prepared), None, RetryPolicy()
         route = require_selection_route(selection, self.project.connection_policy)

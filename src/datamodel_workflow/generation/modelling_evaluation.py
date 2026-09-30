@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, InvalidRequest
+
 import asyncio
 from typing import Literal, cast
 
@@ -56,7 +58,7 @@ async def run_verification(
     tbox, abox, shacl = (artifacts[stage.inputs[port]] for port in ("tbox", "abox", "shacl"))
     if not (isinstance(tbox, TBoxProposal) and isinstance(abox, ABoxProposal)
             and isinstance(shacl, SHACLProposal)):
-        raise RuntimeError("verification bindings have unexpected proposal types")
+        raise IntegrityViolation("verification bindings have unexpected proposal types")
     try:
         proposal = await asyncio.to_thread(
             verify_abox, tbox, abox, shacl,
@@ -71,9 +73,10 @@ async def run_verification(
             target_shapes_path=inputs.target_shapes_path,
             schema_term_mode=schema_term_mode(inputs),
         )
-    except (ValueError, TimeoutError) as error:
+    except (ValueError, InvalidRequest, TimeoutError) as error:
         return None, ValidationReport(valid=False, issues=(AnnotationIssue(
-            code="verification_timeout" if isinstance(error, TimeoutError) else "verification_failed",
+            code=(error.code if isinstance(error, InvalidRequest) else
+                  "verification_timeout" if isinstance(error, TimeoutError) else "verification_failed"),
             location=stage.id, message=str(error),
         ),))
     return proposal, ValidationReport(valid=True)
@@ -89,7 +92,7 @@ def assessment_inputs(
     )
     targets = tuple(port for port in target_ports if port in stage.inputs)
     if len(targets) != 1:
-        raise RuntimeError("AI assessment needs one bound typed target")
+        raise IntegrityViolation("AI assessment needs one bound typed target")
     target_kind = targets[0]
     target_id = stage.inputs[target_kind]
     target = artifacts[target_id]
@@ -99,7 +102,7 @@ def assessment_inputs(
     verification_id = stage.inputs.get("verification")
     verification = artifacts[verification_id] if verification_id is not None else None
     if verification is not None and not isinstance(verification, VerificationArtifact):
-        raise RuntimeError("AI assessment verification binding has unexpected type")
+        raise IntegrityViolation("AI assessment verification binding has unexpected type")
     verification_ref = (bound_artifact_ref(selected_artifacts, verification_id,
                                           "verification", verification)
                         if verification_id is not None and verification is not None else None)
@@ -108,7 +111,7 @@ def assessment_inputs(
             and verification_ref is not None
             and not matches_verification_input(getattr(verification, target_kind),
                                                target_ref, verification_ref)):
-        raise ValueError("AI assessment target differs from its bound verification input")
+        raise InvalidRequest("AI assessment target differs from its bound verification input", code='modelling.assessment_verification_target_mismatch')
     verification_payload = (verification.model_dump(mode="json")
                             if isinstance(verification, VerificationArtifact) else None)
     return target_ref, target_payload, verification_ref, verification_payload
@@ -167,7 +170,7 @@ async def _evaluate_model(
         tbox, abox, shacl = (artifacts[stage.inputs[port]] for port in ("tbox", "abox", "shacl"))
         if not (isinstance(tbox, TBoxProposal) and isinstance(abox, ABoxProposal)
                 and isinstance(shacl, SHACLProposal)):
-            raise RuntimeError("model component bindings have unexpected proposal types")
+            raise IntegrityViolation("model component bindings have unexpected proposal types")
         model = compose_model_proposal(completion, tbox=tbox, abox=abox, shacl=shacl)
     else:
         parsed_model, issues = parse_model(raw)
@@ -176,7 +179,7 @@ async def _evaluate_model(
         model = parsed_model
     bound_plan = bound_proposal(inputs.selected_artifacts, stage.inputs["plan"], artifacts)
     if not isinstance(bound_plan, PlanProposal):
-        raise RuntimeError("model stage cannot run without a parsed plan")
+        raise IntegrityViolation("model stage cannot run without a parsed plan")
     candidate = await asyncio.to_thread(
         check_candidate, bound_plan, model, base=inputs.base, sources=evidence_sources(inputs, discovered),
         target_module_path=inputs.target_module_path, target_module_id=inputs.target_module_id,
@@ -217,4 +220,4 @@ async def evaluate_provider(
         return assessment, report, None
     if stage.parser == "model":
         return await _evaluate_model(raw, stage, inputs, artifacts, discovered)
-    raise TypeError(f"unsupported provider stage: {stage.parser}")
+    raise IntegrityViolation(f"unsupported provider stage: {stage.parser}")

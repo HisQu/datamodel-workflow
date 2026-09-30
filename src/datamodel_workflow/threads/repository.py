@@ -31,7 +31,7 @@ MONGO_DOCUMENT_BUDGET = 15 * 1024 * 1024
 
 def check_document_budget(document: MongoDocument, *, label: str = "workflow") -> None:
     if len(BSON.encode(document)) > MONGO_DOCUMENT_BUDGET:
-        raise InvalidRequest(f"{label} exceeds the MongoDB document storage budget")
+        raise InvalidRequest(f"{label} exceeds the MongoDB document storage budget", code="thread.storage.document_limit")
 
 
 class ThreadConflict(RuntimeError):
@@ -464,7 +464,7 @@ class ThreadRepository:
         *, item_id: str | None = None, notes_only: bool = False,
     ) -> ThreadItemRecord:
         if not text.strip():
-            raise InvalidRequest("message must contain text")
+            raise InvalidRequest("message must contain text", code="thread.message.text_required")
         await self.get(thread_id, scope)
         message_id = item_id or str(uuid4())
         existing = await self.items.find_one({"thread_id": thread_id, "item_id": message_id})
@@ -492,11 +492,11 @@ class ThreadRepository:
     ) -> ThreadRecord:
         thread = await self.get(thread_id, scope)
         if (not documents and thread.task != "datamodel") or len(documents) > 20:
-            raise InvalidRequest("thread requires an allowed number of linked documents")
+            raise InvalidRequest("thread requires an allowed number of linked documents", code="thread.documents.count")
         if any(doc.project_id != scope.project_id for doc in documents):
-            raise InvalidRequest("linked document belongs to another project")
+            raise InvalidRequest("linked document belongs to another project", code="thread.documents.project_mismatch")
         if len({doc.document_id for doc in documents}) != len(documents):
-            raise InvalidRequest("duplicate linked document ID")
+            raise InvalidRequest("duplicate linked document ID", code="thread.documents.id_duplicate")
         serialized = [doc.model_dump(mode="json") for doc in documents]
         if thread.current_draft and thread.work:
             targets = await self._attempt_documents(thread, scope)
@@ -546,12 +546,12 @@ class ThreadRepository:
         pinned_targets = await self._attempt_documents(thread, scope) if thread.work else []
         if any(doc not in linked and doc not in pinned_targets
                for doc in attempt.documents):
-            raise InvalidRequest("attempt references a document outside the thread")
+            raise InvalidRequest("attempt references a document outside the thread", code="thread.attempt.document_not_linked")
         for item_id in attempt.intent_item_ids:
             item = await self.items.find_one({"item_id": item_id, "thread_id": thread_id,
                                               "type": "user_message"})
             if item is None:
-                raise InvalidRequest("attempt intent must reference an existing user message")
+                raise InvalidRequest("attempt intent must reference an existing user message", code="thread.intent.message_invalid")
         body, changes = self.attempt_state(attempt, work)
         required: MongoDocument = {"accept_operation_id": None,
             "pending_stage_review": None,
@@ -604,7 +604,7 @@ class ThreadRepository:
         thread = await self.get(thread_id, scope)
         transition_status(thread.status, target)
         if target == "cancelled" and not reason:
-            raise InvalidRequest("cancellation requires a reason")
+            raise InvalidRequest("cancellation requires a reason", code="thread.cancellation.reason_required")
         if target == "queued" and thread.pending_stage_review is not None:
             raise ThreadConflict("decide the pending stage review before resuming", thread)
         changes: MongoDocument = {"status": target}
@@ -625,7 +625,7 @@ class ThreadRepository:
     ) -> list[ThreadItemRecord]:
         await self.recover_item(thread_id, scope)
         if after_sequence < 0 or not 1 <= limit <= 1000:
-            raise InvalidRequest("invalid item page")
+            raise InvalidRequest("invalid item page", code="thread.items.page_invalid")
         query: MongoDocument = {"thread_id": thread_id,
                                 "sequence": {"$gt": after_sequence}}
         if item_type is not None:

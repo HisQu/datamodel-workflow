@@ -120,9 +120,9 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
     assert (old_selection.plan, old_selection.model) == (chosen_plan, chosen_model)
     wrong_selection = output.model_copy(update={"selected_plan_stage_id": "replan"})
     frozen_state = wrong_selection.model_dump_json()
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         selected_proposals(prepared, wrong_selection)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('integrity_violation')
     assert wrong_selection.model_dump_json() == frozen_state
     assert {(change.kind, change.question_id) for change in output.cq_changes} == {
         ("dropped", "old"), ("added", "q1"),
@@ -171,7 +171,7 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
             prompt_text=EXTRACTION_PROMPT,
             policy=candidate.contract.policy, model_draft=reference,
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "extraction.draft.candidate_sources_required"
     items[-1]["body"]["content"] = without_selected.model_dump(mode="json")
     with pytest.raises(IntegrityViolation) as failure:
         carry_forward(thread, [context_audit_item(item) for item in items])

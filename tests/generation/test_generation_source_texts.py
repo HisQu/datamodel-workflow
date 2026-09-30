@@ -154,7 +154,7 @@ async def test_source_ids_and_revisions_are_not_silently_trimmed():
             InvalidSource(), [" annual/1"], project_id="finance", corpus_id="reports",
             max_characters=100,
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.source.invalid_id"
 
 
 def _hash(text):

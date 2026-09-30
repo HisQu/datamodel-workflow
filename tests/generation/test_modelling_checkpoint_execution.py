@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+
 import json
 from dataclasses import replace
 
@@ -79,17 +81,17 @@ async def test_plan_and_terminal_model_gates_resume_without_replay(monkeypatch, 
     monkeypatch.setattr(modelling, "resolve_installed_pipeline", no_current_builder)
     assert remaining_modelling_requires_provider(prepared, resume=tuple(leaves))
     frozen_state = (first, tuple(leaves))
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(InvalidRequest) as failure:
         encode_modelling_result(prepared, first)
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('modelling.paused_output_unavailable')
     assert (first, tuple(leaves)) == frozen_state
     frozen_state = (first, tuple(leaves))
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         await run_modelling(
             prepared, service=None, run_id="attempt-1",
             resume=tuple(leaves), on_checkpoint=save,
         )
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('integrity_violation')
     assert (first, tuple(leaves)) == frozen_state
 
     second_adapter = MockAdapter([_response(model_response())])
@@ -109,12 +111,12 @@ async def test_plan_and_terminal_model_gates_resume_without_replay(monkeypatch, 
     )
 
     reversed_adapter = MockAdapter([])
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         await run_modelling(
             prepared, service=CompletionService(reversed_adapter),
             run_id="attempt-1", resume=tuple(reversed(leaves)), on_checkpoint=save,
         )
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('integrity_violation')
     assert not reversed_adapter.requests
 
     assert not remaining_modelling_requires_provider(prepared, resume=tuple(leaves))
@@ -139,9 +141,9 @@ async def test_review_gate_without_persistence_fails_before_provider_call() -> N
         modelling_inputs(), prompt_yaml=_gated_recipe(), source=SOURCE,
     )
     adapter = MockAdapter([_response(plan_response())])
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         await run_modelling(prepared, service=CompletionService(adapter))
-    assert type(failure.value) is ValueError
+    assert failure.value.code == ('integrity_violation')
     assert not adapter.requests
 
 

@@ -9,7 +9,7 @@ import yaml
 
 from tests.support.modelling import cq_first_recipe, model_response, plan_response
 from tests.support.modelling_actions import (
-    completion_response, run_model_worker, saved_model_draft,
+    completion_response, run_model_worker, saved_model_draft, start_model_thread,
 )
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
@@ -43,14 +43,19 @@ async def test_selected_decision_is_explicit_frozen_and_reusable_after_compactio
     # Saving a decision does not activate it or silently rewrite the saved recipe.
     incompatible = await client.post(f"/api/threads/{thread_id}/model-preview", json=body)
     assert incompatible.status_code == 422, incompatible.text
+    assert incompatible.json()["detail"]["code"] == "modelling.terminal_model_cqs_unconsumed"
     recipe = cq_first_recipe()
     recipe["stages"] = recipe["stages"][1:]
     recipe["stages"][0]["inputs"]["cqs"] = "prepared.cqs"
     state["prompt_yaml"] = yaml.safe_dump(recipe, sort_keys=False)
-    omitted = await client.post(f"/api/threads/{thread_id}/model-preview", json={
-        key: value for key, value in body.items() if key != "cq_decision_item_id"
+    initial = await start_model_thread(client, "omitted-cqs")
+    omitted = await client.post("/api/threads/omitted-cqs/model-preview", json={
+        "expected_revision": initial["revision"],
+        "selection": body["selection"], "document_ids": body["document_ids"],
+        "intent_item_id": "omitted-cqs:initial",
     })
     assert omitted.status_code == 422
+    assert omitted.json()["detail"]["code"] == "modelling.selected_cqs_required"
     foreign = await client.post(f"/api/threads/{thread_id}/model-preview", json=body,
                                 headers={"x-test-owner": "bob"})
     assert foreign.status_code == 404
@@ -85,6 +90,7 @@ async def test_selected_decision_is_explicit_frozen_and_reusable_after_compactio
                 prior_draft_item_id=current["current_draft"]["item_id"])
     repeated = await client.post(f"/api/threads/{thread_id}/model-preview", json=body)
     assert repeated.status_code == 422
+    assert repeated.json()["detail"]["code"] == "thread.modelling.correction_required"
     later = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
         "operation_id": "cq-confirm", "expected_revision": current["revision"],
         "source_selections": [{"source": {"kind": "decision", "item_id": "cq-names"}, "source_question_ids": ["q1"]}],

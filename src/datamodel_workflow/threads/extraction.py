@@ -15,7 +15,7 @@ from ..extraction.engine import check_extraction_proposal, extraction_validation
 from ..extraction.models import ExtractionResult
 from ..validation.review import ReviewedCQ, reviewed_answers
 from ..validation.identity import report_identity
-from ..errors import IntegrityViolation
+from ..errors import IntegrityViolation, stored_data_errors
 from .prepared import CheckFrozenSources, prepared_evidence_documents
 from .records import ThreadItemRecord
 from .repository import ThreadRepository
@@ -41,10 +41,10 @@ async def extraction_intent(
     if thread.task != "extraction" or thread.status != "needs_input":
         raise ThreadConflict("this thread cannot start a new extraction pilot", thread)
     if document_id not in {doc.document_id for doc in thread.documents}:
-        raise InvalidRequest("select a document linked to this thread")
+        raise InvalidRequest("select a document linked to this thread", code="thread.extraction.document_not_linked")
     message = await repository.item_for(thread, intent_item_id)
     if message is None or message.type != "user_message":
-        raise InvalidRequest("select a saved message from this thread")
+        raise InvalidRequest("select a saved message from this thread", code="thread.intent.message_invalid")
     if thread.work:
         current = thread.current_draft
         if current is None:
@@ -56,7 +56,7 @@ async def extraction_intent(
                 or review.body.get("decision") != "changes_requested"):
             raise ThreadConflict("request changes to the current draft before a new pilot", thread)
         if message.sequence <= review.sequence:
-            raise InvalidRequest("save a new instruction after requesting changes")
+            raise InvalidRequest("save a new instruction after requesting changes", code="thread.extraction.new_instruction_required")
     return thread, str(message.body["text"])
 
 
@@ -107,15 +107,16 @@ async def review_extraction(
     assessment = None
     if current_sample_cqs is not None:
         if decision != "reviewed":
-            raise InvalidRequest("CQ outcomes belong to an explicit reviewed decision")
-        output = ExtractionOutput.model_validate_json(json.dumps(content))
+            raise InvalidRequest("CQ outcomes belong to an explicit reviewed decision", code="thread.extraction.cq_decision_required")
+        with stored_data_errors():
+            output = ExtractionOutput.model_validate_json(json.dumps(content))
         if output.proposal is None:
-            raise InvalidRequest("CQ review requires the exact instance-data proposal")
+            raise InvalidRequest("CQ review requires the exact instance-data proposal", code="thread.extraction.cq_proposal_missing")
         assessment = await check_extraction_proposal(
             prepared, output.proposal, current_sample_expectations=reviewed_answers(current_sample_cqs),
         )
         if not assessment.report.valid or assessment.unassessed_cqs or assessment.checker_report is None:
-            raise InvalidRequest("Reviewed CQ outcomes do not pass the exact source proposal")
+            raise InvalidRequest("Reviewed CQ outcomes do not pass the exact source proposal", code="thread.extraction.cq_checks_failed")
     await repository._record(
         thread_id, scope, item_id=uuid4().hex, kind="extraction_review",
         body={
@@ -169,7 +170,8 @@ async def load_reviewed_extraction(
     prepared = prepared_run(attempt.body["prepared"])
     if not isinstance(prepared, PreparedExtractionRun):
         raise IntegrityViolation("Extraction draft refers to another prepared workflow.")
-    output = ExtractionOutput.model_validate_json(json.dumps(draft.body["content"]))
+    with stored_data_errors():
+        output = ExtractionOutput.model_validate_json(json.dumps(draft.body["content"]))
     if (output.candidate_sha256 != prepared.candidate.candidate_sha256
             or output.run_input_sha256 != prepared.input_sha256
             or review.body.get("candidate_sha256") != output.candidate_sha256
@@ -177,24 +179,26 @@ async def load_reviewed_extraction(
         raise IntegrityViolation("Extraction review differs from its frozen run and output.")
     await check_sources(repository, scope, prepared_evidence_documents(prepared))
     if output.proposal is None or not output.report.valid:
-        raise InvalidRequest("Reviewed extraction has no valid instance-data proposal.")
+        raise IntegrityViolation("Reviewed extraction has no valid instance-data proposal.")
     if output.checker_report is None:
-        raise InvalidRequest("Extraction has no original checker identity.")
-    original_identity, original_hashes = report_identity(
-        extraction_validation_input(prepared, output.proposal), output.checker_report.tool_versions,
-    )
+        raise IntegrityViolation("Extraction has no original checker identity.")
+    with stored_data_errors():
+        original_identity, original_hashes = report_identity(
+            extraction_validation_input(prepared, output.proposal), output.checker_report.tool_versions,
+        )
     if (original_identity != output.checker_report.report_sha256
             or original_hashes != output.checker_report.input_hashes):
-        raise InvalidRequest("Extraction checks are missing or changed.")
+        raise IntegrityViolation("Extraction checks are missing or changed.")
     raw_reviews = review.body.get("current_sample_cqs")
     if not isinstance(raw_reviews, list):
-        raise InvalidRequest("Review the exact source's CQ outcomes before approval or acceptance.")
-    answers = reviewed_answers([ReviewedCQ.model_validate(value) for value in raw_reviews])
+        raise InvalidRequest("Review the exact source's CQ outcomes before approval or acceptance.", code="extraction.acceptance.cq_review_required")
+    with stored_data_errors():
+        answers = reviewed_answers([ReviewedCQ.model_validate(value) for value in raw_reviews])
     assessment = await check_extraction_proposal(
         prepared, output.proposal, current_sample_expectations=answers,
     )
     if (not assessment.report.valid or assessment.unassessed_cqs
             or assessment.checker_report is None
             or review.body.get("assessment_sha256") != assessment.checker_report.report_sha256):
-        raise InvalidRequest("Reviewed CQ outcomes are missing or changed.")
+        raise IntegrityViolation("Reviewed CQ outcomes are missing or changed.")
     return ReviewedExtraction(thread, prepared, output, draft, review, assessment)

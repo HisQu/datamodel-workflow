@@ -561,9 +561,9 @@ def prepared_workflow(prepared: PreparedModellingRun) -> ResolvedModellingWorkfl
     if prepared.resolved_workflow is None:
         raise InvalidRequest(
             "This saved attempt has no recorded resolved workflow. Prepare a new attempt before reusing or running it."
-        )
+        , code='modelling.resolved_workflow_required')
     if prepared.resolved_workflow.prompt_set.schema_version != 2:
-        raise InvalidRequest("This saved recipe uses an archived execution format. Prepare a new attempt before reusing or running it.")
+        raise InvalidRequest("This saved recipe uses an archived execution format. Prepare a new attempt before reusing or running it.", code='recipe.archived_execution_format')
     return prepared.resolved_workflow
 
 

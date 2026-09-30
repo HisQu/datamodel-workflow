@@ -7,6 +7,8 @@ only the selected writable source. This builder grants no publication authority.
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+
 import hashlib
 from dataclasses import dataclass
 from typing import Literal
@@ -46,7 +48,7 @@ def _apply_target_patch(patch: PatchPlan, target: Graph) -> Graph:
     """Apply an owned candidate patch to a copy of the selected graph only."""
     changed_documents = set(patch.staged_additions_by_document) | set(patch.staged_removals_by_document)
     if not changed_documents <= {CANDIDATE_TARGET_DOCUMENT_ID}:
-        raise ValueError("candidate patch must address only its selected target")
+        raise IntegrityViolation("candidate patch must address only its selected target")
     document = OntologyDocument.from_parts((OntologyDocumentPart(
         document_id=CANDIDATE_TARGET_DOCUMENT_ID, graph=target,
     ),))
@@ -88,8 +90,9 @@ class ShapeCandidate:
 
 
 def _verified_graph(value: RdfInput, max_triples: int = _MAX_TRIPLES) -> Graph:
-    verify_file(value)
-    return parse_rdf(value, max_triples)
+    with stored_data_errors():
+        verify_file(value)
+        return parse_rdf(value, max_triples)
 
 
 def _parse_proposal(
@@ -116,11 +119,11 @@ def _source_index(
 ) -> tuple[Graph, tuple[Graph, ...], int | None]:
     paths = [source.path for source in sources]
     if len(paths) != len(set(paths)):
-        raise ValueError("source paths must be unique")
+        raise IntegrityViolation("source paths must be unique")
     graphs = tuple(_verified_graph(source, max_triples) for source in sources)
     index = paths.index(target_path) if target_path in paths else None
     if index is None and not allow_new:
-        raise ValueError(f"writable source is absent: {target_path}")
+        raise IntegrityViolation(f"writable source is absent: {target_path}")
     target = graphs[index] if index is not None else Graph()
     others = tuple(graph for i, graph in enumerate(graphs) if i != index)
     return target, others, index
@@ -170,11 +173,11 @@ def _owned_removals(
     for triple in removals:
         subject, _, obj = triple
         if isinstance(subject, BNode) or isinstance(obj, BNode):
-            raise ValueError("blank-node removal needs an explicit stable mapping")  # noqa: TRY004
+            raise InvalidRequest("blank-node removal needs an explicit stable mapping", code='candidate.blank_node_removal')  # noqa: TRY004
         if triple not in target or subject in other_subjects:
-            raise ValueError("removal is absent from or not owned by the selected source")
+            raise InvalidRequest("removal is absent from or not owned by the selected source", code='candidate.removal_not_owned')
         if triple in snippet:
-            raise ValueError("a triple cannot be both proposed and removed")
+            raise InvalidRequest("a triple cannot be both proposed and removed", code='candidate.proposed_removal_overlap')
         staged_removals.add(triple)
 
     return staged_removals
@@ -204,7 +207,7 @@ def _plan(
         if not isinstance(subject, URIRef):
             continue
         if not isinstance(predicate, URIRef):
-            raise ValueError("RDF predicate must be an IRI")  # noqa: TRY004
+            raise InvalidRequest("RDF predicate must be an IRI", code='candidate.predicate_not_iri')  # noqa: TRY004
         triple = (subject, predicate, obj)
         branch: set[Triple] = {triple}
         if isinstance(obj, BNode):
@@ -223,12 +226,12 @@ def _plan(
                 else any(triple in graph for graph in others)
             )
             if not unchanged:
-                raise ValueError(f"non-target module term changed: {subject}")
+                raise InvalidRequest(f"non-target module term changed: {subject}", code='candidate.non_target_term_changed')
             continue
         if subject not in target_subjects and not str(subject).startswith(
             owned_namespaces
         ):
-            raise ValueError(f"new term is outside owned namespaces: {subject}")
+            raise InvalidRequest(f"new term is outside owned namespaces: {subject}", code='candidate.term_not_owned')
         unchanged = (
             _same_blank_branch(snippet, target, subject, predicate, obj)
             if isinstance(obj, BNode)
@@ -243,15 +246,15 @@ def _plan(
         if isinstance(triple[0], BNode) and triple not in covered_blank_triples
     }
     if orphaned:
-        raise ValueError("unanchored blank-node proposal has no owned named subject")
+        raise InvalidRequest("unanchored blank-node proposal has no owned named subject", code='candidate.unanchored_blank_node')
     if staged_additions & staged_removals:
-        raise ValueError("a triple cannot be both added and removed")
+        raise InvalidRequest("a triple cannot be both added and removed", code='candidate.addition_removal_overlap')
     if any(
         predicate in {OWL.imports, OWL.versionIRI}
         or (predicate == RDF.type and obj == OWL.Ontology)
         for _, predicate, obj in staged_additions | staged_removals
     ):
-        raise ValueError("ontology identity/import declarations require snapshot review")
+        raise InvalidRequest("ontology identity/import declarations require snapshot review", code='candidate.ontology_identity_change')
     return candidate_patch_plan(staged_additions, staged_removals)
 
 
@@ -283,7 +286,7 @@ def candidate_tbox(
     if not owned_namespaces or any(
         not namespace.endswith(("/", "#")) for namespace in owned_namespaces
     ):
-        raise ValueError("owned namespaces must be explicit IRI prefixes")
+        raise InvalidRequest("owned namespaces must be explicit IRI prefixes", code='candidate.owned_namespace_invalid')
     target, others, index = _source_index(
         base_modules, target_module_path, allow_new=False, max_triples=max_triples,
     )
@@ -308,10 +311,10 @@ def candidate_tbox(
                  or (predicate == RDF.type and obj == OWL.Restriction))
         )
         if new_terms:
-            raise ValueError(
+            raise InvalidRequest(
                 "existing-only schema policy forbids new schema term: "
                 + ", ".join(sorted(new_terms))
-            )
+            , code='candidate.schema_extension_forbidden')
     candidate_modules = list(base_modules)
     if tbox_patch.has_changes():
         candidate_modules[index] = canonical_rdf_input(
@@ -335,10 +338,10 @@ def candidate_shapes(
     if not owned_namespaces or any(
         not namespace.endswith(("/", "#")) for namespace in owned_namespaces
     ):
-        raise ValueError("owned namespaces must be explicit IRI prefixes")
+        raise InvalidRequest("owned namespaces must be explicit IRI prefixes", code='candidate.owned_namespace_invalid')
     if target_shapes_path is None:
         if proposal.shapes.strip() or proposal.shape_removals_nt.strip():
-            raise ValueError("shape changes need an explicit writable shape path")
+            raise InvalidRequest("shape changes need an explicit writable shape path", code='candidate.shape_target_required')
         for source in shape_modules:
             _verified_graph(source, max_triples)
         return ShapeCandidate(shape_modules, _combined_shapes(shape_modules, max_triples),

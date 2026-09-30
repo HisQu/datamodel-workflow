@@ -13,6 +13,7 @@ from pydantic import TypeAdapter, ValidationError
 from pyshacl.errors import ValidationFailure
 from rdflib import Graph
 
+from datamodel_workflow.errors import InvalidRequest
 from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
 from datamodel_workflow.validation import (
     CompetencyQuestion,
@@ -284,6 +285,61 @@ def test_forbidden_query_and_dangling_schema_reference_fail():
     assert run_check(_input(update)).cqs[0].execution.status == "failed"
 
 
+@pytest.mark.parametrize("query", ["NOT SPARQL", "SELECT ?s WHERE { ?s ?p }"])
+def test_malformed_query_returns_feedback_through_sandbox(query: str) -> None:
+    report = run_check(_input(_cq("malformed", query, None)))
+    assert report.cqs[0].execution.status == "failed"
+    assert report.cqs[0].execution.detail == "ValueError: invalid SPARQL query syntax"
+    assert report.cqs[0].comparison.status == "skipped"
+    assert report.blocking
+    valid = run_check(_input(_cq("valid", "ASK { ?s ?p ?o }", None)))
+    assert valid.cqs[0].execution.status == "passed"
+
+
+@pytest.mark.parametrize("adapter", ["parseQuery", "translateQuery"])
+def test_query_parser_runtime_fault_is_not_correction_feedback(monkeypatch, adapter: str) -> None:
+    from datamodel_workflow.validation import cq
+
+    def fault(_query: str) -> None:
+        raise RuntimeError("implementation fault")
+
+    monkeypatch.setattr(cq, adapter, fault)
+    with pytest.raises(RuntimeError, match="^implementation fault$"):
+        cq.readonly_query_details("ASK { ?s ?p ?o }")
+
+
+def test_undeclared_query_prefix_returns_feedback_without_hiding_translation_faults() -> None:
+    query = "ASK { ?s missing:friend ?o }"
+    report = run_check(_input(_cq("missing-prefix", query, None)))
+    assert report.cqs[0].execution.status == "failed"
+    assert report.cqs[0].execution.detail == "ValueError: undeclared SPARQL prefix: missing"
+    corrected = f"PREFIX missing: <{EX}> {query}"
+    assert run_check(_input(_cq("declared", corrected, None))).cqs[0].execution.status == "passed"
+    builtin = "ASK { ?s rdf:type ?o }"
+    assert run_check(_input(_cq("builtin", builtin, None))).cqs[0].execution.status == "passed"
+    default_prefix = f"PREFIX : <{EX}> ASK {{ ?s :friend ?o }}"
+    assert run_check(_input(_cq("default", default_prefix, None))).cqs[0].execution.status == "passed"
+
+
+def test_rdf_parser_runtime_fault_is_not_correction_feedback(monkeypatch) -> None:
+    from datamodel_workflow.rdf import parse_rdf
+
+    def fault(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("implementation fault")
+
+    monkeypatch.setattr(Graph, "parse", fault)
+    with pytest.raises(RuntimeError, match="^implementation fault$"):
+        parse_rdf(_rdf("source.ttl", TBOX), 100)
+
+
+@pytest.mark.parametrize("format, content", [("turtle", b"not Turtle!!!"), ("nt", b"not N-Triples"), ("turtle", b"\xff")])
+def test_known_rdf_syntax_failures_stay_parser_errors(format: str, content: bytes) -> None:
+    from datamodel_workflow.rdf import parse_rdf
+
+    with pytest.raises(ValueError, match="^invalid RDF in source"):
+        parse_rdf(RdfInput("source", content, digest(content), format), 100)
+
+
 def test_abox_schema_positions_are_checked_but_new_individuals_are_allowed():
     valid = run_check(_input(abox=ABOX + f'\n<https://people.test/new> <{EX}friend> <https://people.test/other> .'))
     assert valid.vocabulary.status == "passed"
@@ -362,6 +418,27 @@ def test_malformed_shapes_and_missing_required_shapes_are_not_success():
         _input(shapes=SHAPES.replace("sh:minCount 1", 'sh:minCount "oops"'))
     )
     assert ill_typed.shape_syntax.status == "failed"
+
+
+@pytest.mark.parametrize("constraint", ['sh:path <urn:p>; sh:minCount "bad"', 'sh:path <urn:p>; sh:nodeKind <urn:Bad>', 'sh:minCount 1'])
+def test_invalid_property_shape_returns_feedback_through_sandbox(constraint: str) -> None:
+    shapes = ("@prefix sh: <http://www.w3.org/ns/shacl#> . "
+              f"<urn:S> a sh:PropertyShape; sh:targetNode <urn:x>; {constraint} .")
+    report = run_check(_input(shapes=shapes))
+    assert report.shape_syntax.status == "failed"
+    assert report.shape_syntax.detail.startswith("ValueError: invalid SHACL graph:")
+    assert report.shacl.status == "skipped"
+    assert report.blocking
+    assert run_check(_input()).shape_syntax.status == "passed"
+
+
+def test_shacl_runtime_fault_is_not_correction_feedback(monkeypatch) -> None:
+    def fault(*_args: object, **_kwargs: object) -> None:
+        raise RuntimeError("implementation fault")
+
+    monkeypatch.setattr("pyshacl.validate", fault)
+    with pytest.raises(RuntimeError, match="^implementation fault$"):
+        shacl._validate_shacl_graphs("", "", "")
 
 
 def test_shacl_cannot_use_ontology_only_instance_values_or_targets():
@@ -498,7 +575,7 @@ def test_pyshacl_validation_failure_is_not_a_data_violation(monkeypatch):
             "Validation Failure",
         ),
     )
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="^ValidationFailure: validation could not complete$"):
         shacl._validate_shacl_graphs("", "", "")
     monkeypatch.setattr("pyshacl.validate", lambda *_args, **_kwargs: (False, Graph(), "data violation"))
     assert shacl._validate_shacl_graphs("", "", "") == (False, "data violation", False)
@@ -541,12 +618,10 @@ def test_actual_engine_versions_change_report_identity(monkeypatch):
 
 def test_unsupported_inference_is_rejected_at_runtime():
     policy = replace(ValidationPolicy(), inference="rdfs")
-    try:
+    with pytest.raises(InvalidRequest) as rejected:
         run_check(_input(policy=policy))
-    except ValueError as exc:
-        assert "inference" in str(exc)
-    else:
-        raise AssertionError("runtime policy must reject unsupported inference")
+    assert rejected.value.code == "validation.policy.inference_unsupported"
+    assert run_check(_input()).syntax.status == "passed"
 
 
 def test_custom_declared_datatype_is_not_a_dangling_shape_reference():
@@ -663,12 +738,10 @@ def test_manifest_pin_must_match_supplied_modules_and_commit_metadata():
     )
     assert run_check(pinned).syntax.status == "passed"
     bad = replace(pinned, modules=(_rdf("core.ttl", TBOX + "\n# different"),))
-    try:
+    with pytest.raises(InvalidRequest) as rejected:
         run_check(bad)
-    except ValueError as exc:
-        assert "snapshot manifest" in str(exc)
-    else:
-        raise AssertionError("changed module must not satisfy pinned manifest")
+    assert rejected.value.code == "validation.manifest.ontology_mismatch"
+    assert run_check(pinned).syntax.status == "passed"
 
 
 def test_release_catalogue_requires_review_and_pinned_side_by_side_artifacts():

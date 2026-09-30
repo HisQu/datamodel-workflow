@@ -3,6 +3,7 @@
 import json
 from dataclasses import replace
 
+from datamodel_workflow.errors import IntegrityViolation
 import pytest
 from pydantic import TypeAdapter
 from gta.completion import CompletionService, MockAdapter
@@ -45,11 +46,13 @@ def test_recorded_candidate_uses_frozen_versions_after_engine_upgrade(monkeypatc
     assert _candidate(kind).candidate_sha256 != original_hash
 
     # Editing the pin cannot disguise an old contract as a freshly checked one.
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as rejected:
         candidates.verify_candidate(replace(restored, tool_versions=changed))
+    assert rejected.value.code == "integrity_violation"
     altered = replace(restored, contract=replace(restored.contract, unconstrained_terms={}))
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as rejected:
         candidates.verify_candidate(altered)
+    assert rejected.value.code == "integrity_violation"
 
 
 @pytest.mark.parametrize("kind", ["prompt", "mapping"])
@@ -57,9 +60,27 @@ def test_missing_or_incomplete_candidate_versions_cannot_execute(kind: str) -> N
     candidate = _candidate(kind)
     with pytest.raises(InvalidRequest) as missing:
         candidates.verify_candidate(replace(candidate, tool_versions=None))
-    assert missing.value.code == "invalid_request"
-    with pytest.raises(ValueError):
+    assert missing.value.code == "extraction.candidate.checker_versions_required"
+    with pytest.raises(IntegrityViolation) as rejected:
         candidates.verify_candidate(replace(candidate, tool_versions={"checker": "only-one"}))
+    assert rejected.value.code == "integrity_violation"
+
+
+@pytest.mark.parametrize("kind", ["prompt", "mapping"])
+@pytest.mark.parametrize("defect", ["manifest", "questions", "content"])
+def test_frozen_candidate_rule_failure_is_an_integrity_violation(kind: str, defect: str) -> None:
+    candidate = _candidate(kind)
+    candidates.verify_candidate(candidate)
+    changes = {
+        "manifest": {"manifest_json": None},
+        "questions": {"cqs": ()},
+        "content": {"modules": (replace(candidate.contract.modules[0], content=b"changed"),)},
+    }
+    altered = replace(candidate, contract=replace(candidate.contract, **changes[defect]))
+    with pytest.raises(IntegrityViolation) as rejected:
+        candidates.verify_candidate(altered)
+    assert rejected.value.code == "integrity_violation"
+    candidates.verify_candidate(candidate)
 
 
 def test_legacy_prepared_history_roundtrips_without_inventing_version_facts(monkeypatch) -> None:
@@ -82,7 +103,7 @@ def test_legacy_prepared_history_roundtrips_without_inventing_version_facts(monk
     with pytest.raises(InvalidRequest) as missing:
         prepare_extraction(historic.candidate, source=historic.source, intent=historic.intent,
                            selection=historic.selection)
-    assert missing.value.code == "invalid_request"
+    assert missing.value.code == "extraction.candidate.checker_versions_required"
 
 
 @pytest.mark.asyncio
@@ -97,5 +118,5 @@ async def test_unpinned_legacy_candidate_refuses_provider_dispatch() -> None:
     adapter = MockAdapter([])
     with pytest.raises(InvalidRequest) as missing:
         await run_extraction(historic, service=CompletionService(adapter))
-    assert missing.value.code == "invalid_request"
+    assert missing.value.code == "extraction.candidate.checker_versions_required"
     assert not adapter.requests

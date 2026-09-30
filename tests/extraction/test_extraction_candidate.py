@@ -13,6 +13,7 @@ from datamodel_workflow.extraction.candidate import (
     prepare_candidate,
     verify_candidate,
 )
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.validation.identity import report_identity
 from datamodel_workflow.validation.models import (
     ExpectedAnswer,
@@ -49,41 +50,45 @@ def test_candidate_rejects_tampering_at_execution_boundary() -> None:
     candidate.contract.unconstrained_terms["https://example.test/Person"] = "changed"  # type: ignore[index]
     invalid_candidate = candidate
     before = deepcopy(invalid_candidate)
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as rejected:
         verify_candidate(invalid_candidate)
+    assert rejected.value.code == "integrity_violation"
     assert invalid_candidate == before
     candidate = prepare_candidate(prompt_source=SOURCE, prompt_text=PROMPT, contract=extraction_contract())
     invalid_candidate = replace(candidate, prompt_text=PROMPT + "\n# changed")
     before = deepcopy(invalid_candidate)
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as rejected:
         verify_candidate(invalid_candidate)
+    assert rejected.value.code == "integrity_violation"
     assert invalid_candidate == before
     invalid_candidate = replace(candidate, authority="approved")  # type: ignore[arg-type]
     before = deepcopy(invalid_candidate)
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as rejected:
         verify_candidate(invalid_candidate)
+    assert rejected.value.code == "integrity_violation"
     assert invalid_candidate == before
 
 
-@pytest.mark.parametrize("change", [
-    pytest.param({'manifest_json': None}, id='pinned snapshot'),
-    pytest.param({'shapes': None}, id='SHACL shapes'),
-    pytest.param({'policy': ValidationPolicy(require_shapes=False)}, id='SHACL shapes'),
-    pytest.param({'policy': ValidationPolicy(scope='corpus', require_shapes=True)}, id='document scope'),
-    pytest.param({'policy': ValidationPolicy(scope='segment', require_shapes=True)}, id='document scope'),
-    pytest.param({'cqs': ()}, id='competency questions'),
-    pytest.param({'cq_catalogues': {}}, id='competency questions'),
-    pytest.param({'candidate_owned_paths': ('core.ttl',)}, id='candidate-tree identity'),
-    pytest.param({'abox': rdf_input('draft-abox.nt', b'<https://example.test/a> <https://example.test/p> <https://example.test/b> .')}, id='empty instance')
+@pytest.mark.parametrize("change, code", [
+    pytest.param({'manifest_json': None}, "extraction.candidate.manifest_required", id='pinned snapshot'),
+    pytest.param({'shapes': None}, "extraction.candidate.shapes_required", id='SHACL shapes'),
+    pytest.param({'policy': ValidationPolicy(require_shapes=False)}, "extraction.candidate.shapes_required", id='SHACL shapes'),
+    pytest.param({'policy': ValidationPolicy(scope='corpus', require_shapes=True)}, "extraction.candidate.document_scope_required", id='document scope'),
+    pytest.param({'policy': ValidationPolicy(scope='segment', require_shapes=True)}, "extraction.candidate.document_scope_required", id='document scope'),
+    pytest.param({'cqs': ()}, "extraction.candidate.questions_required", id='competency questions'),
+    pytest.param({'cq_catalogues': {}}, "extraction.candidate.questions_required", id='competency questions'),
+    pytest.param({'candidate_owned_paths': ('core.ttl',)}, "extraction.candidate.source_tree_required", id='candidate-tree identity'),
+    pytest.param({'abox': rdf_input('draft-abox.nt', b'<https://example.test/a> <https://example.test/p> <https://example.test/b> .')}, "extraction.candidate.empty_abox_required", id='empty instance')
 ])
-def test_candidate_rejects_unfrozen_or_writable_contract(change: dict[str, object]) -> None:
+def test_candidate_rejects_unfrozen_or_writable_contract(change: dict[str, object], code: str) -> None:
     invalid_contract = replace(extraction_contract(), **change)
     before = deepcopy(invalid_contract)
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as rejected:
         prepare_candidate(
             prompt_source=SOURCE, prompt_text=PROMPT,
             contract=invalid_contract,
         )
+    assert rejected.value.code == code
     assert invalid_contract == before
 
 
@@ -92,11 +97,12 @@ def test_candidate_requires_manifest_matched_module_bytes() -> None:
     altered = rdf_input("core.ttl", contract.modules[0].content + b"\n# changed")
     invalid_contract = replace(contract, modules=(altered,))
     before = deepcopy(invalid_contract)
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as rejected:
         prepare_candidate(
             prompt_source=SOURCE, prompt_text=PROMPT,
             contract=invalid_contract,
         )
+    assert rejected.value.code == "validation.manifest.ontology_mismatch"
     assert invalid_contract == before
 
 
@@ -110,11 +116,12 @@ def test_candidate_rejects_cq_record_changed_outside_pinned_catalogue(
     contract = extraction_contract()
     invalid_contract = replace(contract, cqs=(replace(contract.cqs[0], **cq_change),))
     before = deepcopy(invalid_contract)
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as rejected:
         prepare_candidate(
             prompt_source=SOURCE, prompt_text=PROMPT,
             contract=invalid_contract,
         )
+    assert rejected.value.code == "extraction.candidate.catalogue_mismatch"
     assert invalid_contract == before
 
 
@@ -122,11 +129,12 @@ def test_candidate_rejects_missing_module_catalogue() -> None:
     contract = extraction_contract()
     invalid_contract = replace(contract, cq_catalogues={})
     before = deepcopy(invalid_contract)
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as rejected:
         prepare_candidate(
             prompt_source=SOURCE, prompt_text=PROMPT,
             contract=invalid_contract,
         )
+    assert rejected.value.code == "extraction.candidate.questions_required"
     assert invalid_contract == before
 
 
@@ -163,11 +171,12 @@ def test_pinned_shape_union_members_are_allowed_without_editable_tree() -> None:
     verify_candidate(candidate)
     invalid_contract = replace(contract, candidate_shape_modules=(rdf_input("other.ttl", b""),))
     before = deepcopy(invalid_contract)
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as rejected:
         prepare_candidate(
             prompt_source=SOURCE, prompt_text=PROMPT,
             contract=invalid_contract,
         )
+    assert rejected.value.code == "validation.manifest.shape_sources_mismatch"
     assert invalid_contract == before
 
 
@@ -177,6 +186,7 @@ def test_shared_identity_rejects_bogus_member_with_directly_pinned_shape() -> No
             contract, candidate_shape_modules=(rdf_input("other.ttl", b""),),
         )
     before = deepcopy(invalid_contract)
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as rejected:
         report_identity(invalid_contract)
+    assert rejected.value.code == "validation.manifest.shape_sources_mismatch"
     assert invalid_contract == before

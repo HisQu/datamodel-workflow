@@ -95,7 +95,7 @@ async def _selected_source_annotations(
     selected: list[SelectedSourceAnnotation] = []
     for source, record in zip(sources, records, strict=True):
         if record is None:
-            raise InvalidRequest(f"no accepted annotation for selected source {source.document.document_id}")
+            raise InvalidRequest(f"no accepted annotation for selected source {source.document.document_id}", code="modelling.annotation.missing")
         content = record.get("content")
         if not isinstance(content, dict) or set(content) != {"draft", "report", "section_spans"}:
             raise IntegrityViolation("accepted source annotation has no reviewed public content")
@@ -125,7 +125,7 @@ def _example_counts(
         markers = {"annotation": (None,)}
     chosen = choice.example_count if choice else None
     if chosen is not None and not markers and chosen > 0:
-        raise InvalidRequest("selected modelling recipe does not request accepted examples")
+        raise InvalidRequest("selected modelling recipe does not request accepted examples", code="modelling.examples.not_requested")
     counts = {
         task: max((count for count in values if count is not None), default=0)
         for task, values in markers.items()
@@ -134,7 +134,7 @@ def _example_counts(
         None in markers["annotation"]
     )
     if chosen is not None and markers and not variable_annotation:
-        raise InvalidRequest("recipe controls the accepted example count")
+        raise InvalidRequest("recipe controls the accepted example count", code="modelling.examples.recipe_controlled")
     if variable_annotation:
         counts["annotation"] = max(
             counts["annotation"],
@@ -142,7 +142,7 @@ def _example_counts(
             if annotation_examples_enabled else 0,
         )
     if sum(counts.values()) > limit:
-        raise InvalidRequest("recipe example count exceeds installed workflow limit")
+        raise InvalidRequest("recipe example count exceeds installed workflow limit", code="modelling.examples.recipe_limit")
     return counts, variable_annotation
 
 
@@ -161,16 +161,18 @@ def _modelling_configuration(
     if context_choice is not None:
         if (context_choice.example_count is not None
                 and context_choice.example_count > settings.workflow.max_examples):
-            raise InvalidRequest("example count exceeds installed workflow limit")
+            raise InvalidRequest("example count exceeds installed workflow limit", code="modelling.examples.limit")
         if context_choice.interpretation_allowed is True and not config.interpretation_allowed:
-            raise InvalidRequest("interpretation is not allowed by installed modelling policy")
+            raise InvalidRequest("interpretation is not allowed by installed modelling policy", code="modelling.interpretation.forbidden")
     prompt = config.prompt_source
     if prompt.ref_type != "commit":
         raise HTTPException(409, "Configure the modelling prompt at an exact Git commit.")
-    if not document_ids or len(document_ids) > 20 or len(set(document_ids)) != len(document_ids):
-        raise InvalidRequest("select one to twenty distinct source documents")
+    if not document_ids or len(document_ids) > 20:
+        raise InvalidRequest("select one to twenty source documents", code="workflow.sources.count")
+    if len(set(document_ids)) != len(document_ids):
+        raise InvalidRequest("select distinct source documents", code="thread.sources.id_duplicate")
     if not intent.strip() or not branch.strip():
-        raise InvalidRequest("modelling needs explicit intent and branch")
+        raise InvalidRequest("modelling needs explicit intent and branch", code="modelling.intent.required")
     return config, catalog, knowledge_config
 
 
@@ -207,10 +209,11 @@ async def _approved_example_groups(
     unavailable_annotation = (variable_annotation and config.example_task is None
                               and counts.get("annotation", 0) == 0)
     if variable_annotation and config.example_task not in (None, "annotation"):
-        raise InvalidRequest("modelling recipes require accepted annotation examples")
+        raise InvalidRequest("modelling recipes require accepted annotation examples", code="modelling.examples.annotation_required")
     requests: list[WorkflowExampleRequest] = []
     if counts.get("annotation", 0) and not unavailable_annotation:
-        allowed_labels, _ = parse_annotation_guidelines(guidelines)
+        with stored_data_errors():
+            allowed_labels, _ = parse_annotation_guidelines(guidelines)
         requests.append(WorkflowExampleRequest(
             "annotation", counts["annotation"],
             lambda example: validate_annotation_example(example, allowed_labels),
@@ -345,13 +348,14 @@ async def prepare_modelling_request(
     prompt_set = prepare_prompt(prompt_yaml, source)
     artifact_selections = artifact_inputs or {}
     if set(artifact_selections) != set(prompt_set.external_inputs):
-        raise InvalidRequest("selected saved artifacts must match the recipe aliases")
+        raise InvalidRequest("selected saved artifacts must match the recipe aliases", code="recipe.saved_artifact_bindings_mismatch")
     uses_corpus_search = any("corpus_search" in stage.tools for stage in prompt_set.stages)
     if uses_corpus_search and config.corpus_search is None:
         raise HTTPException(409, "Configure scoped corpus search before using this recipe tool.")
     annotation_sources: tuple[AnnotationSourceInput, ...] = ()
     if any(stage.parser == "annotation" for stage in prompt_set.stages):
-        labels, categories = parse_annotation_guidelines(artifacts.guidelines)
+        with stored_data_errors():
+            labels, categories = parse_annotation_guidelines(artifacts.guidelines)
         annotation_sources = tuple(
             _annotation_source(item.source_id, texts, labels, categories)
             for item, (_, texts) in zip(sources, loaded)

@@ -90,7 +90,7 @@ class ExtractionPilots:
             raise ThreadConflict("pilot needs the observed extraction thread revision", thread)
         documents = [document.model_dump(mode="json") for document in thread.documents]
         if not documents:
-            raise InvalidRequest("pilot needs linked sources")
+            raise InvalidRequest("pilot needs linked sources", code="thread.pilot.sources_required")
         plan = {
             "_id": pilot_id, "thread_id": thread_id, "project_id": scope.project_id,
             "owner_id": scope.owner_id, "branch": thread.branch,
@@ -119,7 +119,7 @@ class ExtractionPilots:
         limit: int,
     ) -> MongoDocument:
         if limit < 1:
-            raise InvalidRequest("pilot page limit must be positive")
+            raise InvalidRequest("pilot page limit must be positive", code="thread.pilot.page_limit")
         await self.repository.get(thread_id, scope)
         query: MongoDocument = {
             "thread_id": thread_id, "project_id": scope.project_id,

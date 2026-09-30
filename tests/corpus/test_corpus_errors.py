@@ -12,7 +12,7 @@ from datamodel_workflow.routes.corpus import source_errors
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("error", "status", "code"), [
-    (InvalidRequest("Select an allowed page size."), 422, "invalid_request"),
+    (InvalidRequest("Select an allowed page size.", code="corpus.source.page_limit"), 422, "corpus.source.page_limit"),
     (ResourceNotFound("private source identifier"), 404, "not_found"),
     (SourceConflict("private source state", None), 409, "source_conflict"),
     (CorpusUnavailable("private driver credentials"), 503, "source_unavailable"),

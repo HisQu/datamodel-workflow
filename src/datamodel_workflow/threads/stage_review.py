@@ -103,7 +103,7 @@ async def decide_stage_review(
     thread = await repository.get(thread_id, scope)
     explanation = reason.strip() if reason is not None else None
     if decision == "changes_requested" and not explanation:
-        raise InvalidRequest("explain the requested stage changes")
+        raise InvalidRequest("explain the requested stage changes", code="thread.stage_review.reason_required")
     request = {"expected_revision": expected_revision, "attempt_id": attempt_id,
                "stage_id": stage_id, "checkpoint_item_id": checkpoint_item_id,
                "checkpoint_sha256": checkpoint_sha256, "decision": decision,

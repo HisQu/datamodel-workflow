@@ -70,9 +70,9 @@ def segment_lines(source: SourceRevision, name: str, *, max_segments: int) -> Se
     Empty lines are boundaries, not segments. Whitespace within a line is not
     trimmed or normalized. The recipe version changes if these rules change.
     """
-    valid_request_id(name, "derivative name")
+    valid_request_id(name, "derivative name", code="corpus.derivative.name")
     if max_segments < 1:
-        raise ValueError("segment limit must be positive")
+        raise InvalidRequest("segment limit must be positive", code="corpus.segmentation.segment_budget")
     text = source.text
     require_document_text(source.document, text)
     segments: list[DerivedSegment] = []
@@ -81,7 +81,7 @@ def segment_lines(source: SourceRevision, name: str, *, max_segments: int) -> Se
         if start == end:
             return
         if len(segments) >= max_segments:
-            raise InvalidRequest(f"segmentation exceeds {max_segments} segments")
+            raise InvalidRequest(f"segmentation exceeds {max_segments} segments", code="corpus.segmentation.segment_limit")
         validate_text_span(text, start, end)
         part = text[start:end]
         reference = SegmentRef(document=source.document,
@@ -95,7 +95,7 @@ def segment_lines(source: SourceRevision, name: str, *, max_segments: int) -> Se
         start = separator.end()
     add(start, len(text))
     if not segments:
-        raise InvalidRequest("segmentation requires a nonempty line")
+        raise InvalidRequest("segmentation requires a nonempty line", code="corpus.segmentation.empty")
     revision = json_sha256({
         "source": source.document.model_dump(),
         "recipe_kind": LINES_RECIPE.kind, "recipe_version": LINES_RECIPE.version,

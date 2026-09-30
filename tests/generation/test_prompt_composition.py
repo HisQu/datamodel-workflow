@@ -77,7 +77,7 @@ def test_material_requires_exact_frozen_revision_and_old_defaults_stay_omitted()
     recipe = _recipe(archive.document)
     with pytest.raises(InvalidRequest) as error:
         prepare_modelling(modelling_inputs(), prompt_yaml=recipe.model_dump_json(), source=_source())
-    assert error.value.code == "invalid_request"
+    assert error.value.code == ('modelling.material_revision_required')
     assert "reference_materials" not in modelling_inputs().model_dump(mode="json")
     assert "example_requested_count" not in modelling_inputs().model_dump(mode="json")
     assert "example_selection_warnings" not in modelling_inputs().model_dump(mode="json")

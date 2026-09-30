@@ -366,3 +366,24 @@ def test_github_app_auth_fetches_and_caches_installation_token(monkeypatch):
     assert captured["url"].endswith("/app/installations/12345/access_tokens")
     assert captured["headers"]["Authorization"] == "Bearer app-jwt"
     assert auth._installation_token == "fresh-token"
+
+
+
+@pytest.mark.parametrize("operation,code", [
+    (lambda: github_io._put_github_file("repo", "file", "content", "message", branch=" "),
+     "github.write.branch_required"),
+    (lambda: github_io.advance_branch("repo", " ", "commit"), "github.write.branch_required"),
+    (lambda: github_io.commit_files("repo", {}, base_tree="tree", parent_commit="parent", message="publish"),
+     "github.publication.commit_inputs_required"),
+    (lambda: github_io.commit_files("repo", {"../outside.ttl": b"bytes"},
+                                  base_tree="tree", parent_commit="parent", message="publish"),
+     "github.publication.invalid_path"),
+    (lambda: github_io._get_file_from_ref("repo", "file", ref_type="unsupported", ref_name="main"),
+     "github.ref.unsupported_type"),
+])
+def test_github_command_guards_identify_rule_before_io(monkeypatch, operation, code):
+    monkeypatch.setattr(github_io, "git_request", lambda *args, **kwargs: pytest.fail("Invalid input reached GitHub"))
+    monkeypatch.setattr(github_io, "_get_github_headers", lambda: pytest.fail("Invalid input reached credentials"))
+    with pytest.raises(github_io.InvalidRequest) as failure:
+        operation()
+    assert failure.value.code == code

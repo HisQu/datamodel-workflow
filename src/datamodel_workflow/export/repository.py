@@ -7,7 +7,7 @@ from typing import Any
 from pymongo.errors import DuplicateKeyError
 
 from ..content_hash import json_sha256
-from ..errors import InvalidRequest, ResourceNotFound, stored_data_errors
+from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
 from ..threads.models import ThreadScope
 from .models import ExportCommand, ExportPackage, ExportProgress
 
@@ -43,7 +43,7 @@ class ExportRepository:
             existing = await self.attempts.find_one({"_id": command.operation_id})
             if (existing is None or existing.get("fingerprint") != fingerprint
                     or existing.get("manifest_sha256") != package.manifest_sha256):
-                raise InvalidRequest("export operation ID was already used for different inputs") from None
+                raise InvalidRequest("export operation ID was already used for different inputs", code="export.operation.input_conflict") from None
             row = existing
         with stored_data_errors():
             return ExportProgress.model_validate_json(json.dumps(row["progress"]))
@@ -82,7 +82,7 @@ class ExportRepository:
                       "completed_at": datetime.now(UTC)}},
         )
         if result.matched_count != 1:
-            raise InvalidRequest("export cannot complete before every graph replacement")
+            raise IntegrityViolation("export cannot complete before every graph replacement")
         return await self.progress(operation_id, scope)
 
     async def record_cqs(

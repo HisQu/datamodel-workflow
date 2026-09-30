@@ -56,7 +56,7 @@ class ReviewedCQ(BaseModel):
 
 def reviewed_answers(items: list[ReviewedCQ]) -> dict[str, ExpectedAnswer]:
     if len({item.question_id for item in items}) != len(items):
-        raise InvalidRequest("duplicate reviewed CQ decision")
+        raise InvalidRequest("duplicate reviewed CQ decision", code="validation.review.question_duplicate")
     return {item.question_id: ExpectedAnswer(
         reviewed_revision=item.reviewed_revision, ask=item.ask,
         rows=tuple(item.rows) if item.rows is not None else None,

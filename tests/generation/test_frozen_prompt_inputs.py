@@ -167,7 +167,7 @@ def test_old_or_missing_policy_marker_requires_explicit_recipe_upgrade(marker) -
     parse_prompt_set(content)  # Historical authored text remains readable.
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(modelling_inputs(correction="Apply this correction."), prompt_yaml=content, source=SOURCE)
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('recipe.legacy_interpretation_policy' if marker == '{interpretation_policy}' else 'recipe.workflow_context_required')
 
 
 @pytest.mark.asyncio
@@ -182,7 +182,7 @@ async def test_legacy_attempt_stays_readable_but_cannot_dispatch_without_frozen_
     adapter = MockAdapter([])
     with pytest.raises(InvalidRequest) as failure:
         await run_modelling(legacy, service=CompletionService(adapter))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('modelling.frozen_prompt_inputs_required')
     assert not adapter.requests
 
 
@@ -216,8 +216,9 @@ async def test_extraction_uses_saved_bytes_without_reauthoring_or_current_schema
     assert "{sources}" in "\n".join(message.content or "" for message in prepared.messages)
     assert '"instruction"' not in prepared.messages[0].content
     damaged = replace(candidate, prompt_set=candidate.prompt_set.model_copy(update={"id": "changed"}))
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as failure:
         candidates.verify_candidate(damaged)
+    assert failure.value.code == ('integrity_violation')
 
 
 @pytest.mark.asyncio
@@ -244,5 +245,5 @@ async def test_extraction_messages_are_bound_to_content_and_input_and_legacy_can
     adapter = MockAdapter([])
     with pytest.raises(InvalidRequest) as failure:
         await run_extraction(legacy, service=CompletionService(adapter))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "extraction.execution.frozen_messages_required"
     assert not adapter.requests

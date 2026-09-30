@@ -54,7 +54,7 @@ async def test_capture_reconciles_staged_page_before_read_and_rejects_config_cha
     assert calls == [None]
     with pytest.raises(InvalidRequest) as failure:
         await capture(connection.model_copy(update={"max_time_ms": 2000}))
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == "corpus.import.request_reuse"
     assert calls == [None]
     assert await corpus.repository.current(corpus.scope, "a") is None
 

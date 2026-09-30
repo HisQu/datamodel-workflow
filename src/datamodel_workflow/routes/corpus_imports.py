@@ -69,7 +69,7 @@ def import_errors() -> Iterator[None]:
             yield
         except MongoReadError as error:
             if error.kind in {"limit", "invalid_source"}:
-                raise InvalidRequest("The installed source selection exceeds its limits or is invalid.") from None
+                raise InvalidRequest("The installed source selection exceeds its limits or is invalid.", code="corpus.import.source_invalid") from None
             raise HTTPException(503, detail={"code": "import_source_unavailable",
                 "message": "The installed source is unavailable; retry the same operation."}) from None
 
@@ -137,17 +137,19 @@ def create_import_router(
             async with bounded.form(max_files=1, max_fields=3, max_part_size=16 * 1024) as form:
                 if (set(form) - {"file", "recipe", "operation_id", "rights"}
                         or len(form.multi_items()) != len(form)):
-                    raise InvalidRequest("upload contains duplicate or unknown fields")
+                    raise InvalidRequest("upload contains duplicate or unknown fields", code="corpus.import.upload.fields_invalid")
                 file = form.get("file")
                 if not isinstance(file, UploadFile):
-                    raise InvalidRequest("upload requires one file")
-                with request_data_errors("Check the upload recipe, operation ID and rights metadata."):
+                    raise InvalidRequest("upload requires one file", code="corpus.import.upload.file_required")
+                with request_data_errors("Check the upload recipe.", code="corpus.import.upload.recipe_invalid"):
                     recipe = ImportRecipe.model_validate_json(str(form.get("recipe", "")))
+                with request_data_errors("Check the operation ID.", code="corpus.import.upload.operation_id_invalid"):
                     operation = valid_id(form.get("operation_id"), "operation ID")  # type: ignore[arg-type]
+                with request_data_errors("Check the rights metadata JSON.", code="corpus.import.upload.rights_syntax"):
                     rights = json.loads(str(form.get("rights", "{}")))
                 if not isinstance(rights, dict):
-                    raise InvalidRequest("rights metadata must be an object")
-                with request_data_errors("Select a file with a valid filename."):
+                    raise InvalidRequest("rights metadata must be an object", code="corpus.import.upload.rights_type")
+                with request_data_errors("Select a file with a valid filename.", code="corpus.import.upload.filename_invalid"):
                     filename = valid_id(PureWindowsPath(file.filename or "").name, "filename")
                 raw = await file.read(config.limits.max_bytes + 1)
                 if len(raw) > config.limits.max_bytes:
@@ -179,7 +181,7 @@ def create_import_router(
                 operation_id=body.operation_id, after_id=body.after_id, reader=mongo_reader,
             )
             if page is None:
-                raise InvalidRequest("No source records in this page")
+                raise InvalidRequest("No source records in this page", code="corpus.import.page_empty")
             return page
 
     @router.post("/imports/generations", status_code=201)

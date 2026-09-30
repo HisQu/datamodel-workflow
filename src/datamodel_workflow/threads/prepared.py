@@ -35,7 +35,7 @@ def prepared_run(value: dict[str, Any]) -> PreparedWork:
         with stored_data_errors():
             recorded = audit_modelling_run(value)
         if isinstance(recorded, HistoricalModellingRun):
-            raise InvalidRequest("This saved attempt uses an archived input format. Prepare a new attempt before running it.")
+            raise InvalidRequest("This saved attempt uses an archived input format. Prepare a new attempt before running it.", code="thread.attempt.archived_input")
         return recorded
     with stored_data_errors():
         if kind == "annotation":
@@ -82,7 +82,7 @@ def prepared_payload(prepared: PreparedWork) -> dict[str, Any]:
     # A thread temporarily holds both work and its pending audit reservation.
     # Leave room for metadata below MongoDB's 16 MiB document limit.
     if len(encoded.encode("utf-8")) > 7 * 1024 * 1024:
-        raise InvalidRequest("prepared workflow exceeds the 7 MiB storage budget")
+        raise InvalidRequest("prepared workflow exceeds the 7 MiB storage budget", code="thread.preparation.storage_limit")
     return cast(dict[str, Any], json.loads(encoded))
 
 

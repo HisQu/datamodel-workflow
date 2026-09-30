@@ -14,23 +14,32 @@ def utc_timestamp(value: datetime) -> datetime:
     return value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
 
 
-def valid_id(value: str, label: str, *, maximum: int = 200) -> str:
+def is_valid_id(value: object, *, maximum: int = 200) -> bool:
+    """Recognize bounded UTF-8 identities without changing the boundary error type."""
     if (not isinstance(value, str) or not value or value != value.strip()
             or len(value) > maximum or "\x00" in value):
-        raise ValueError(f"{label} must be a nonempty, unpadded string of at most {maximum} characters")
+        return False
     try:
         value.encode("utf-8")
-    except UnicodeEncodeError as error:
-        raise ValueError(f"{label} must be valid UTF-8") from error
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def valid_id(value: str, label: str, *, maximum: int = 200) -> str:
+    """Pure identity parser for model validators and decoded input."""
+    if not is_valid_id(value, maximum=maximum):
+        raise ValueError(f"{label} must be nonempty, valid UTF-8 and at most {maximum} characters")
     return value
 
 
-def valid_request_id(value: str, label: str, *, maximum: int = 200) -> str:
-    """Command guards use domain errors; model validators keep ValueError."""
-    try:
-        return valid_id(value, label, maximum=maximum)
-    except ValueError:
-        raise InvalidRequest(f"{label} must be nonempty, valid UTF-8 and at most {maximum} characters.") from None
+def valid_request_id(value: str, label: str, *, code: str, maximum: int = 200) -> str:
+    """Reject a command identity using the owning boundary's rule code."""
+    if not is_valid_id(value, maximum=maximum):
+        raise InvalidRequest(
+            f"{label} must be nonempty, valid UTF-8 and at most {maximum} characters.", code=code,
+        )
+    return value
 
 
 @dataclass(frozen=True)
@@ -39,8 +48,8 @@ class CorpusScope:
     corpus_id: str
 
     def __post_init__(self) -> None:
-        valid_id(self.project_id, "project ID")
-        valid_id(self.corpus_id, "corpus ID")
+        valid_request_id(self.project_id, "project ID", code="corpus.scope.project_id")
+        valid_request_id(self.corpus_id, "corpus ID", code="corpus.scope.corpus_id")
 
 
 @dataclass(frozen=True, kw_only=True)

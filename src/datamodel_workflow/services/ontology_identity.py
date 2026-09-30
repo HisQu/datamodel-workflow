@@ -43,7 +43,7 @@ async def resolve_tag_ontology_identity(
 ) -> OntologyIdentity:
     if ontology_identity is None:
         if ontology_version is None:
-            raise InvalidRequest("An ontology identity or ontology version is required.")
+            raise InvalidRequest("An ontology identity or ontology version is required.", code="ontology.identity.selection_required")
         ontology_identity = OntologyVersionIdentity(
             branch=branch
             or (branch_context.branch_slug if branch_context is not None else "main"),
@@ -53,7 +53,7 @@ async def resolve_tag_ontology_identity(
         branch is not None
         and branch_storage.normalize_branch_slug(branch) != ontology_identity.branch
     ):
-        raise InvalidRequest("Branch conflicts with the supplied ontology identity.")
+        raise InvalidRequest("Branch conflicts with the supplied ontology identity.", code="ontology.identity.branch_conflict")
     if branch_context is None:
         branch_context = await branch_storage.resolve_branch_context(
             ontology_identity.branch
@@ -61,7 +61,7 @@ async def resolve_tag_ontology_identity(
     if branch_context.branch_slug != ontology_identity.branch:
         raise InvalidRequest(
             "Branch context conflicts with the supplied ontology identity."
-        )
+        , code="ontology.identity.context_conflict")
     ttl_content, commit_sha, _ = await asyncio.to_thread(
         _get_file_from_ref, ONTOLOGY_REPO_NAME, generation_context_entry().processed_path,
         ref_type="tag", ref_name=ontology_identity.tag_name,

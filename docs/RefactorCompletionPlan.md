@@ -63,6 +63,14 @@ private immutable settings owner; auth/schema imports stay lazy. The focused
 49-test set, full Ruff, mypy and complexity gates pass. This is implementation
 evidence, not closure under the work order's section 7.
 
+**Ready for independent re-check — A3:** intentional caller rejections require an
+explicit semantic rule code. Parser adapters preserve expected malformed-output
+feedback; stored-data and engine invariants remain internal failures. Blanket
+modelling/merge rewraps and generic rejection assertions were removed. Sandbox
+transport preserves caller codes/subtypes and sanitized worker diagnostics. Domain
+tests now assert the exact rule with valid neighboring inputs. This receipt does
+not close N2/N4; typed payloads and byte references are the next cleanup item.
+
 **CI review receipt:** the cost-control workflow is committed separately and passes
 actionlint 1.7.12, including its dynamic OS matrix and concurrency expressions.
 Routine PR/dev checks use Linux; manual dispatch and main pushes also use Windows.

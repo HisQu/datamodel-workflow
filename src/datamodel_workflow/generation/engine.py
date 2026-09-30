@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import InvalidRequest
+
 import hashlib
 import json
 from collections.abc import Mapping
@@ -54,14 +56,14 @@ def parse_annotation_guidelines(markdown: str) -> tuple[tuple[str, ...], tuple[s
 
 def _entities_text(entities: Any) -> str:
     if not isinstance(entities, (list, tuple)):
-        raise TypeError("accepted example entities must be a sequence")
+        raise InvalidRequest("accepted example entities must be a sequence", code="annotation.example_entities_sequence_required")
     parts = []
     for entity in entities:
         if not isinstance(entity, Mapping):
-            raise TypeError("accepted example entity must be a mapping")
+            raise InvalidRequest("accepted example entity must be a mapping", code="annotation.example_entity_mapping_required")
         label, value = entity.get("type"), entity.get("value")
         if not isinstance(label, str) or not isinstance(value, str):
-            raise TypeError("accepted example entity needs type and value")
+            raise InvalidRequest("accepted example entity needs type and value", code="annotation.example_entity_fields_required")
         parts.append(f'[{label}: "{value}"]')
     return ", ".join(parts)
 
@@ -70,7 +72,7 @@ def _accepted_sections(source_text: str, accepted_output: Mapping[str, Any]) -> 
     """Recover exact sections from accepted offset layout, never split text heuristically."""
     raw_spans = accepted_output.get("section_spans")
     if not isinstance(raw_spans, (list, tuple)) or not raw_spans:
-        raise ValueError("accepted annotation needs section spans")
+        raise InvalidRequest("accepted annotation needs section spans", code='annotation.section_spans_required')
     sections: list[str] = []
     end = -1
     for raw in raw_spans:
@@ -79,20 +81,20 @@ def _accepted_sections(source_text: str, accepted_output: Mapping[str, Any]) -> 
             or len(raw) != 2
             or any(type(value) is not int for value in raw)
         ):
-            raise ValueError("accepted annotation section span is malformed")
+            raise InvalidRequest("accepted annotation section span is malformed", code='annotation.section_span_malformed')
         start, stop = raw
         if not 0 <= start <= stop <= len(source_text):
-            raise ValueError("accepted annotation section span is out of bounds")
+            raise InvalidRequest("accepted annotation section span is out of bounds", code='annotation.section_span_out_of_bounds')
         if (end == -1 and start != 0) or (
             end != -1 and source_text[end:start] != "\n"
         ):
-            raise ValueError(
+            raise InvalidRequest(
                 "accepted annotation sections do not recompose source text"
-            )
+            , code='annotation.sections_not_contiguous')
         sections.append(source_text[start:stop])
         end = stop
     if end != len(source_text):
-        raise ValueError("accepted annotation sections leave source text unmatched")
+        raise InvalidRequest("accepted annotation sections leave source text unmatched", code='annotation.source_text_unmatched')
     return tuple(sections)
 
 
@@ -105,13 +107,13 @@ def validate_reviewed_annotation_content(
         {"draft", "report", "section_spans"},
         {"draft", "report", "section_spans", "status", "turns"},
     ):
-        raise ValueError("accepted annotation has an unknown output shape")
+        raise InvalidRequest("accepted annotation has an unknown output shape", code='annotation.output_shape_invalid')
     sections = _accepted_sections(source_text, accepted_output)
     draft = AnnotationDraft.model_validate_json(
         json.dumps(accepted_output.get("draft"), ensure_ascii=False)
     )
     if len(draft.subentries) != len(sections) - 1:
-        raise ValueError("accepted annotation section count differs from draft")
+        raise InvalidRequest("accepted annotation section count differs from draft", code='annotation.section_count_mismatch')
     checked, report = validate_annotation(
         draft,
         header_text=sections[0],
@@ -119,12 +121,12 @@ def validate_reviewed_annotation_content(
         allowed_labels=allowed_labels,
     )
     if not report.valid or checked != draft:
-        raise ValueError("accepted annotation is invalid for current guidelines or source")
+        raise InvalidRequest("accepted annotation is invalid for current guidelines or source", code='annotation.reviewed_content_invalid')
     accepted_report = ValidationReport.model_validate_json(
         json.dumps(accepted_output.get("report"), ensure_ascii=False)
     )
     if not accepted_report.valid or accepted_report.issues:
-        raise ValueError("accepted annotation has no valid reviewed report")
+        raise InvalidRequest("accepted annotation has no valid reviewed report", code='annotation.reviewed_report_invalid')
 
 
 def validate_annotation_example(
@@ -141,15 +143,15 @@ def format_annotation_example(index: int, example: Example) -> str:
     sections = _accepted_sections(example.source_text, example.accepted_output)
     draft = example.accepted_output.get("draft")
     if not isinstance(draft, Mapping):
-        raise TypeError("accepted annotation example needs a draft")
+        raise InvalidRequest("accepted annotation example needs a draft", code="annotation.example_draft_required")
     header = draft.get("header")
     subentries = draft.get("subentries")
     if not isinstance(header, (list, tuple)) or not isinstance(
         subentries, (list, tuple)
     ):
-        raise TypeError("accepted annotation example needs header and subentries")
+        raise InvalidRequest("accepted annotation example needs header and subentries", code="annotation.example_sections_required")
     if len(subentries) != len(sections) - 1:
-        raise ValueError("accepted annotation example section count differs from draft")
+        raise InvalidRequest("accepted annotation example section count differs from draft", code='annotation.example_section_count_mismatch')
     lines = [
         f"--- ANNOTATION EXAMPLE {index} ---",
         "[INPUT TEXT]",
@@ -227,7 +229,7 @@ def prepare_annotation(
         for stage in prompt_set.stages
         for message in stage.messages
     ):
-        raise ValueError("selected datamodel context is absent from this prompt set")
+        raise InvalidRequest("selected datamodel context is absent from this prompt set", code='annotation.context_marker_required')
     messages = tuple(Message(role=role, content=content) for role, content in rendered)
     estimate = estimate_tokens(messages).tokens
     output_reserve = output_reservation_tokens(inputs.max_output_tokens, inputs.estimated_output_tokens)
@@ -235,11 +237,11 @@ def prepare_annotation(
         inputs.request_token_budget is not None
         and estimate + output_reserve > inputs.request_token_budget
     ):
-        raise ValueError(
+        raise InvalidRequest(
             f"estimated prompt ({estimate}) plus output reserve "
             f"({output_reserve}) exceeds request token budget "
             f"({inputs.request_token_budget}); estimate is not provider-reported"
-        )
+        , code='generation.request_token_budget_exceeded')
     return PreparedRun(
         document=inputs.document,
         intent=inputs.intent,
@@ -289,7 +291,7 @@ async def run_annotation(
     """Use GTA for calls/retries/rate limits; retain every invalid response."""
     if prepared.feedback_limit > 0 and not prepared.feedback:
         from ..errors import InvalidRequest
-        raise InvalidRequest("This recipe needs validation feedback messages. Edit the recipe and save an upgraded revision before running.")
+        raise InvalidRequest("This recipe needs validation feedback messages. Edit the recipe and save an upgraded revision before running.", code='recipe.feedback_messages_required')
     async def evaluate(raw: str) -> tuple[AnnotationDraft, ValidationReport]:
         draft, parse_issues = parse_annotation(
             raw, subentry_count=len(prepared.subentries)

@@ -108,7 +108,7 @@ async def test_selected_annotation_reads_public_scope_after_fresh_source_grant(
             (source,), branch="main", snapshot_sha256=build.closure_sha256,
             scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings,
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('modelling.annotation.missing')
     available = True
     content["report"]["valid"] = False
     with pytest.raises(IntegrityViolation) as failure:
@@ -251,7 +251,7 @@ async def test_recipe_example_pool_respects_counts_and_variable_annotation_choic
     if error is not None:
         with pytest.raises(InvalidRequest) as failure:
             await runtime.prepare_modelling_request(**options)
-        assert failure.value.code == "invalid_request"
+        assert failure.value.code == ("modelling.examples.recipe_controlled" if error == "recipe controls" else "modelling.examples.recipe_limit")
         assert not selected_counts
         return
     prepared = await runtime.prepare_modelling_request(**options)
@@ -462,17 +462,17 @@ async def test_context_choice_cannot_raise_example_or_interpretation_policy(
         await runtime.prepare_modelling_request(
             **arguments, context_choice=WorkflowContextChoice(example_count=6),
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('modelling.examples.limit')
     with pytest.raises(InvalidRequest) as failure:
         await runtime.prepare_modelling_request(
             **arguments, context_choice=WorkflowContextChoice(interpretation_allowed=True),
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('modelling.interpretation.forbidden')
     with pytest.raises(InvalidRequest) as failure:
         await runtime.prepare_modelling_request(
             **arguments, context_choice=WorkflowContextChoice(example_count=1),
         )
-    assert failure.value.code == "invalid_request"
+    assert failure.value.code == ('modelling.examples.not_requested')
 
 
 @pytest.mark.asyncio
@@ -713,14 +713,14 @@ async def test_annotation_starter_cannot_prepare_without_installed_core_labels(
         guidelines_text="Keep unresolved identity explicit.",
     )
     frozen_state = settings.model_dump_json()
-    with pytest.raises(ValueError) as failure:
+    with pytest.raises(IntegrityViolation) as failure:
         await runtime.prepare_modelling_request(
             document_ids=("first",), intent="Model the people.", branch="main",
             selection=CompletionSelection(provider="test", model="test"),
             scope=ThreadScope(project_id="rg", owner_id="operator"),
             settings=settings,
         )
-    assert type(failure.value) is ValueError
+    assert failure.value.code == "integrity_violation"
     assert settings.model_dump_json() == frozen_state
 
 

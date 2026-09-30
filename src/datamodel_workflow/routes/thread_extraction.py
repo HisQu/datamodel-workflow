@@ -129,7 +129,7 @@ def create_extraction_router(
     ) -> ExtractionContract:
         if publication_operation_id is not None:
             if draft is not None or prepare_published is None:
-                raise InvalidRequest("Select one configured published extraction pilot")
+                raise InvalidRequest("Select one configured published extraction pilot", code="extraction.pilot.selection")
             return (await prepare_published(service, owner, publication_operation_id, branch)).candidate
         if draft is None:
             return await candidate_factory(owner)
@@ -202,7 +202,7 @@ def create_extraction_router(
             parts = (model_thread_id, draft_item_id, draft_revision)
             selected: ExtractionContract
             if any(part is not None for part in parts) and not all(part is not None for part in parts):
-                raise InvalidRequest("select model_thread_id, draft_item_id and draft_revision together")
+                raise InvalidRequest("select model_thread_id, draft_item_id and draft_revision together", code="extraction.model_draft.identity_incomplete")
             if model_thread_id is None or draft_item_id is None or draft_revision is None:
                 selected = await candidate_factory(owner)
                 draft = None
@@ -242,14 +242,14 @@ def create_extraction_router(
             await check_branch(thread.branch)
             if body.release_sha256 is not None:
                 if thread.model_draft is not None or prepare_released_run is None:
-                    raise InvalidRequest("Select an unbound thread and configured reviewed release")
+                    raise InvalidRequest("Select an unbound thread and configured reviewed release", code="extraction.release.binding_invalid")
                 prepared = await prepare_released_run(
                     owner, body.release_sha256, body.document_id, intent, body.selection, branch=thread.branch,
                     output_choice=body.output_choice,
                 )
             elif body.publication_operation_id is not None:
                 if thread.model_draft is not None or prepare_published is None:
-                    raise InvalidRequest("Select an unbound thread and configured published pilot")
+                    raise InvalidRequest("Select an unbound thread and configured published pilot", code="extraction.pilot.binding_invalid")
                 published = await prepare_published(service, owner, body.publication_operation_id, thread.branch)
                 prepared = await prepare_run(
                     owner, published.candidate, body.document_id, intent, body.selection,
@@ -262,13 +262,13 @@ def create_extraction_router(
                 selected = await selected_candidate(service, owner, draft, thread.branch)
                 if isinstance(selected, MappingCandidate):
                     if selected.recipe_source is None or body.selection is not None:
-                        raise InvalidRequest("Mapping requires its pinned recipe and no provider selection")
+                        raise InvalidRequest("Mapping requires its pinned recipe and no provider selection", code="extraction.mapping.selection_invalid")
                     prepared = await prepare_run(owner, selected, body.document_id, intent, None,
                         mapping_recipe=MappingRecipe.model_validate_json(selected.recipe_source.content),
                         output_choice=body.output_choice)
                 else:
                     if body.selection is None:
-                        raise InvalidRequest("Provider extraction requires an explicit provider selection")
+                        raise InvalidRequest("Provider extraction requires an explicit provider selection", code="extraction.provider.required")
                     prepared = await prepare_run(owner, selected, body.document_id, intent, body.selection,
                                                  output_choice=body.output_choice)
             if prepared.candidate.candidate_sha256 != body.candidate_sha256:

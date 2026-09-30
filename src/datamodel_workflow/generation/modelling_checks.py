@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import InvalidRequest
+
 from dataclasses import dataclass, replace
 from collections.abc import Mapping
 from typing import Literal
@@ -115,9 +117,10 @@ def check_candidate(
                     "schema_term_mode": schema_term_mode,
                     "max_triples": base.policy.max_triples},
         )
-    except (ValueError, TimeoutError) as error:
+    except (ValueError, InvalidRequest, TimeoutError) as error:
         issues.append(AnnotationIssue(
-            code="candidate_build_timeout" if isinstance(error, TimeoutError) else "invalid_owned_patch",
+            code=(error.code if isinstance(error, InvalidRequest) else
+              "candidate_build_timeout" if isinstance(error, TimeoutError) else "invalid_owned_patch"),
             location="model", message=str(error),
         ))
         return CandidateCheck(None, None, ValidationReport(valid=False, issues=tuple(issues)),

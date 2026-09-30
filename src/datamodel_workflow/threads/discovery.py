@@ -14,10 +14,10 @@ RECORDED_RECIPE_PATHS = ("prompt_source", "candidate.prompt_source", "candidate.
 
 def history_search(q: str | None, limit: int) -> str:
     if not 1 <= limit <= HISTORY_PAGE_LIMIT:
-        raise InvalidRequest(f"history listing limit must be between 1 and {HISTORY_PAGE_LIMIT}")
+        raise InvalidRequest(f"history listing limit must be between 1 and {HISTORY_PAGE_LIMIT}", code="thread.history.page_limit")
     needle = q.strip() if q is not None else ""
     if len(needle) > HISTORY_SEARCH_LENGTH:
-        raise InvalidRequest(f"history search is limited to {HISTORY_SEARCH_LENGTH} characters")
+        raise InvalidRequest(f"history search is limited to {HISTORY_SEARCH_LENGTH} characters", code="thread.history.search_limit")
     return needle
 
 
@@ -25,7 +25,7 @@ def created_at_filter(after: datetime | None, before: datetime | None) -> dict[s
     bounds = {operator: value.replace(tzinfo=UTC) if value.tzinfo is None else value.astimezone(UTC)
               for operator, value in (("$gte", after), ("$lte", before)) if value is not None}
     if "$gte" in bounds and "$lte" in bounds and bounds["$gte"] > bounds["$lte"]:
-        raise InvalidRequest("history creation bounds are reversed")
+        raise InvalidRequest("history creation bounds are reversed", code="thread.history.bounds_reversed")
     return {"created_at": bounds} if bounds else {}
 
 
@@ -39,7 +39,7 @@ def recorded_recipe_stages(repository: str | None, commit_sha: str | None,
     if not any((repository, commit_sha, path)):
         return []
     if not all((repository, commit_sha, path)):
-        raise InvalidRequest("recipe history requires repository, commit SHA and path together")
+        raise InvalidRequest("recipe history requires repository, commit SHA and path together", code="thread.history.recipe_identity_incomplete")
     return [{"$lookup": {
         "from": "thread_items", "let": {"thread_id": "$_id"}, "pipeline": [
             {"$match": {"$expr": {"$eq": ["$thread_id", "$$thread_id"]}, "type": "attempt",

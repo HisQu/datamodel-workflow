@@ -132,6 +132,7 @@ async def test_initial_intent_authoring_binds_saved_text_and_replays(model_http)
         "source_selections": [{"source": {"kind": "intent", "item_id": "other-message"}, "source_question_ids": []}],
     })
     assert invalid.status_code == 422
+    assert invalid.json()["detail"]["code"] == "cq.source.intent_invalid"
     foreign = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
         **body, "operation_id": "foreign-cqs", "expected_revision": saved.json()["revision"],
     }, headers={"x-test-owner": "bob"})
@@ -150,6 +151,7 @@ async def test_decision_rejects_invalid_source_and_empty_result_cannot_generate(
          "results": [], "reason": "Out of scope.",
     })
     assert wrong_stage.status_code == 422
+    assert wrong_stage.json()["detail"]["code"] == "thread.saved_artifact.stage_missing"
     assert await database.thread_items.count_documents({"thread_id": "cq-empty", "type": "cq_decision"}) == 0
     retired = await client.post("/api/threads/cq-empty/cq-decisions", json={
         "operation_id": "all-retired", "expected_revision": revision,
@@ -336,6 +338,7 @@ async def test_multi_source_merge_is_atomic_and_explicitly_bound_to_next_attempt
     missing["source_selections"][1]["source"]["stage_id"] = "missing"
     rejected = await client.post(f"/api/threads/{thread_id}/cq-decisions", json=missing)
     assert rejected.status_code == 422, rejected.text
+    assert rejected.json()["detail"]["code"] == "thread.saved_artifact.stage_missing"
     assert await database.thread_items.count_documents({"thread_id": thread_id, "type": "cq_decision"}) == 0
     saved = await client.post(f"/api/threads/{thread_id}/cq-decisions", json=request)
     assert saved.status_code == 200, saved.text

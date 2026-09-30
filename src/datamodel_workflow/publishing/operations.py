@@ -22,7 +22,7 @@ class MongoPublicationOperations:
 
     async def begin(self, operation_id: str, payload: Mapping[str, str]) -> Mapping[str, str]:
         if not operation_id:
-            raise InvalidRequest("operation_id is required")
+            raise InvalidRequest("operation_id is required", code="publication.operation.id_required")
         await self.ensure_indexes()
         collided = False
         try:
@@ -35,10 +35,10 @@ class MongoPublicationOperations:
         stored = await self.collection.find_one({"_id": operation_id})
         if stored is None:
             if collided:
-                raise InvalidRequest("operation ID or version tag belongs to another candidate")
+                raise InvalidRequest("operation ID or version tag belongs to another candidate", code="publication.operation.candidate_conflict")
             raise IntegrityViolation("new publication operation is absent from its journal")
         if any(stored.get(key) != value for key, value in payload.items()):
-            raise InvalidRequest("operation ID or version tag belongs to another candidate")
+            raise InvalidRequest("operation ID or version tag belongs to another candidate", code="publication.operation.candidate_conflict")
         return cast(Mapping[str, str], stored)
 
     async def record_commit(self, operation_id: str, commit: str) -> None:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..errors import IntegrityViolation, InvalidRequest
+
 from typing import Literal
 
 from rdflib import Graph
@@ -18,9 +20,10 @@ from .stages.modelling import (
 )
 
 
-def _patch_error(kind: str, error: ValueError | TimeoutError) -> ValidationReport:
+def _patch_error(kind: str, error: ValueError | InvalidRequest | TimeoutError) -> ValidationReport:
     return ValidationReport(valid=False, issues=(AnnotationIssue(
-        code="candidate_build_timeout" if isinstance(error, TimeoutError) else "invalid_owned_patch",
+        code=(error.code if isinstance(error, InvalidRequest) else
+              "candidate_build_timeout" if isinstance(error, TimeoutError) else "invalid_owned_patch"),
         location=kind, message=str(error),
     ),))
 
@@ -41,7 +44,7 @@ def check_tbox(
                 "max_triples": base.policy.max_triples,
             },
         )
-    except (ValueError, TimeoutError) as error:
+    except (ValueError, InvalidRequest, TimeoutError) as error:
         return _patch_error("tbox", error)
     return ValidationReport(valid=True)
 
@@ -102,7 +105,7 @@ def check_shacl_proposal(
         shapes = parse_rdf(candidate.shapes, base.policy.max_triples)
         tbox = _base_tbox(base)
         syntax, _ = check_shacl(Graph(), tbox, shapes, base.policy)
-    except (ValueError, TimeoutError) as error:
+    except (ValueError, InvalidRequest, TimeoutError) as error:
         return _patch_error("shacl", error)
     if syntax.status != "passed":
         return ValidationReport(valid=False, issues=(AnnotationIssue(
@@ -137,4 +140,4 @@ def check_artifact(
             proposal, base=base, shape_modules=shape_modules,
             target_shapes_path=target_shapes_path, owned_namespaces=owned_namespaces,
         )
-    raise TypeError("unsupported independent artifact proposal")
+    raise IntegrityViolation("unsupported independent artifact proposal")

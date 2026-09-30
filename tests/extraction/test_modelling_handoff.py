@@ -317,8 +317,9 @@ async def test_pilot_does_not_invent_a_decision_for_a_corrupted_review(handoff):
     await db.thread_items.update_one(
         {"_id": receipt.storage_id}, {"$set": {"body.decision": "pending"}},
     )
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejected:
         await pilots.get(source.thread_id, "review-facts", SCOPE)
+    assert rejected.value.code == "integrity_violation"
 
 
 @pytest.mark.integration

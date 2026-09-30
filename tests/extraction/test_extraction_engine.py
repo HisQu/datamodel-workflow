@@ -7,6 +7,7 @@ from copy import deepcopy
 import json
 from dataclasses import asdict, replace
 
+from datamodel_workflow.errors import IntegrityViolation
 import pytest
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, Usage
 
@@ -90,6 +91,24 @@ async def test_whole_json_fence_retains_raw_output_and_validates_extraction() ->
     assert result.report.valid, result.report.issues
     assert result.proposal is not None
     assert result.turns[0].raw_response == raw
+
+
+@pytest.mark.asyncio
+async def test_invalid_generated_rdf_can_be_corrected_in_next_turn() -> None:
+    candidate = prepare_candidate(prompt_source=SOURCE, prompt_text=PROMPT, contract=extraction_contract())
+    prepared = prepare_extraction(
+        candidate, source=extraction_source(), intent="Extract named people.",
+        selection=SELECTION, limits=ExtractionLimits(feedback_limit=1, max_total_provider_calls=2),
+    )
+    invalid, corrected = _output(abox="not Turtle!!!"), _output()
+    adapter = MockAdapter([CompletionResponse(message=Message(role="assistant", content=raw))
+                           for raw in (invalid, corrected)])
+    result = await run_extraction(prepared, service=CompletionService(adapter))
+    assert result.report.valid, result.report.issues
+    assert len(adapter.requests) == 2
+    assert [turn.raw_response for turn in result.turns] == [invalid, corrected]
+    assert "invalid_abox" in {issue.code for issue in result.turns[0].report.issues}
+    assert result.checker_report is not None and not result.checker_report.blocking
 
 
 @pytest.mark.asyncio
@@ -264,17 +283,19 @@ async def test_mutated_candidate_is_rejected_before_provider_call() -> None:
     )
     prepared.candidate.contract.unconstrained_terms[EX + "Person"] = "changed"  # type: ignore[index]
     service, adapter = _service(_output())
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as rejected:
         await run_extraction(prepared, service=service)
+    assert rejected.value.code == "integrity_violation"
     assert not adapter.requests
     invalid_candidate = replace(candidate, prompt_text=PROMPT + "\n# changed")
     before = deepcopy(invalid_candidate)
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as rejected:
         prepare_extraction(
             invalid_candidate,
             source=extraction_source(), intent="Extract named people.",
             selection=SELECTION,
         )
+    assert rejected.value.code == "integrity_violation"
     assert invalid_candidate == before
 
 

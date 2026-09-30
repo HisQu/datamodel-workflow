@@ -7,6 +7,7 @@ from dataclasses import asdict
 
 from pydantic import TypeAdapter
 
+from ..errors import InvalidRequest
 from ..content_hash import json_sha256
 from .identity import digest
 from .models import CompetencyQuestion, ContentInput, ValidationInput
@@ -79,10 +80,10 @@ def candidate_cq_catalogue(
     """Materialize proposed CQs at the pinned or explicit new owned source path."""
     pinned = base.cq_catalogues.get(module_id)
     if pinned is not None and target_path is not None and target_path != pinned.path:
-        raise ValueError("target CQ path differs from pinned catalogue")
+        raise InvalidRequest("target CQ path differs from pinned catalogue", code="validation.catalogue.target_path_mismatch")
     path = pinned.path if pinned is not None else target_path
     if path is None:
-        raise ValueError("new target CQ catalogue needs an explicit owned path")
+        raise InvalidRequest("new target CQ catalogue needs an explicit owned path", code="validation.catalogue.target_path_required")
     return encode_cq_catalogue(module_id, (*base.cqs, *proposals), path)
 
 

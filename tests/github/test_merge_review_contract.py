@@ -311,7 +311,7 @@ def test_matching_filters_incompatible_entity_types():
 
 
 def test_malformed_turtle_is_rejected():
-    with pytest.raises(MergeReviewError):
+    with pytest.raises(MergeReviewError) as failure:
         build_merge_review(
             regest_id="x",
             version="1",
@@ -319,20 +319,23 @@ def test_malformed_turtle_is_rejected():
             generated_data={"tbox": "@prefix : <https://hisqu.de/rgo#> . :Bad a"},
             target_context=_target_context(":Target a owl:Class ."),
         )
+    assert failure.value.code == "ontology.merge.turtle.syntax"
 
 
 def test_generated_tbox_validation_accepts_valid_turtle_and_rejects_invalid():
     validate_generated_tbox(PREFIXES + ':Source a owl:Class ; rdfs:label "Source"@en .')
 
-    with pytest.raises(MergeReviewError):
+    with pytest.raises(MergeReviewError) as failure:
         validate_generated_tbox("@prefix : <https://hisqu.de/rgo#> . :Source a")
+    assert failure.value.code == "ontology.merge.turtle.syntax"
 
 
 def test_generated_abox_validation_accepts_valid_turtle_and_rejects_invalid():
     validate_generated_abox(PREFIXES + ":instance a :Source .")
 
-    with pytest.raises(MergeReviewError):
+    with pytest.raises(MergeReviewError) as failure:
         validate_generated_abox("@prefix : <https://hisqu.de/rgo#> . :instance a :Source")
+    assert failure.value.code == "ontology.merge.turtle.syntax"
 
 
 def test_target_context_has_caller_owned_graphs_and_loader_errors_propagate():
@@ -483,7 +486,7 @@ def test_debug_decisions_accept_compact_iris_and_document_aliases(tmp_path):
 
 
 def test_merge_validation_rejects_non_source_predicates(tmp_path):
-    with pytest.raises(MergeReviewError):
+    with pytest.raises(MergeReviewError) as failure:
         validate_and_write_debug_decisions(
             regest_id="x",
             version="1",
@@ -509,10 +512,11 @@ def test_merge_validation_rejects_non_source_predicates(tmp_path):
             ),
             output_dir=tmp_path,
         )
+    assert failure.value.code == "ontology.merge.field.predicate_unknown"
 
 
 def test_merge_validation_requires_reject_for_identical_fields(tmp_path):
-    with pytest.raises(MergeReviewError):
+    with pytest.raises(MergeReviewError) as failure:
         validate_and_write_debug_decisions(
             regest_id="x",
             version="1",
@@ -534,6 +538,7 @@ def test_merge_validation_requires_reject_for_identical_fields(tmp_path):
             ),
             output_dir=tmp_path,
         )
+    assert failure.value.code == "ontology.merge.field.identical_action_invalid"
 
 
 def test_merge_apply_returns_conflicts_without_writing_artifacts(tmp_path):
@@ -686,16 +691,16 @@ def test_merge_apply_transforms_abox_from_patch_plan(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("decisions", "message"),
+    ("decisions", "code"),
     [
         (
             [
                 {"operation": "add", "source_iri": "https://hisqu.de/rgo#Source"},
                 {"operation": "reject", "source_iri": "https://hisqu.de/rgo#Source"},
             ],
-            "Duplicate primary decision",
+            "ontology.merge.source.duplicate_decision",
         ),
-        ([], "A primary decision is required"),
+        ([], "ontology.merge.source.decision_required"),
         (
             [
                 {
@@ -707,12 +712,12 @@ def test_merge_apply_transforms_abox_from_patch_plan(tmp_path):
                     },
                 }
             ],
-            "Incompatible merge entity types",
+            "ontology.merge.target.incompatible_type",
         ),
     ],
 )
-def test_debug_decision_validation_errors(decisions, message, tmp_path):
-    with pytest.raises(MergeReviewError):
+def test_debug_decision_validation_errors(decisions, code, tmp_path):
+    with pytest.raises(MergeReviewError) as failure:
         validate_and_write_debug_decisions(
             regest_id="x",
             version="1",
@@ -725,6 +730,7 @@ def test_debug_decision_validation_errors(decisions, message, tmp_path):
             ),
             output_dir=tmp_path,
         )
+    assert failure.value.code == code
 
 
 def test_extracted_source_type_remains_a_class():
@@ -828,10 +834,11 @@ def test_readonly_import_is_context_without_write_authority(tmp_path, operation)
     assert all(candidate["entity"]["iri"] != "https://hisqu.de/fco#Imported"
                for row in review["rows"] for candidate in row["candidates"])
     decision = {"operation": operation, "source_iri": "rgo:Source", "target_document": "external", "target_iri": "fco:Imported", "fields": {}}
-    with pytest.raises(MergeReviewError):
+    with pytest.raises(MergeReviewError) as failure:
         evaluate_and_apply_merge(regest_id="readonly", version="1", target_context=target,
             generated_tbox=PREFIXES + ':Source a owl:Class ; rdfs:label "Source" .', generated_abox="",
             decisions=[decision], output_dir=tmp_path)
+    assert failure.value.code == ("ontology.merge.add.target_document_unknown" if operation == "add" else "ontology.merge.target.unknown")
     assert set(target.document.part_by_id()["external"].graph) == imported_before
     assert list(tmp_path.iterdir()) == []
 
@@ -849,8 +856,9 @@ def test_add_cannot_redefine_imported_entity_in_owned_destination(tmp_path):
         "owned": PREFIXES + ':Owned a owl:Class ; rdfs:label "Owned" .',
         "imported": PREFIXES + 'fco:Imported a owl:Class ; rdfs:label "Imported" .',
     })
-    with pytest.raises(MergeReviewError):
+    with pytest.raises(MergeReviewError) as failure:
         evaluate_and_apply_merge(regest_id="readonly", version="1", target_context=target,
             generated_tbox=PREFIXES + 'fco:Imported a owl:Class ; rdfs:label "Changed" .', generated_abox="",
             decisions=[{"operation": "add", "source_iri": "fco:Imported", "target_document": "owned"}], output_dir=tmp_path)
+    assert failure.value.code == "ontology.merge.add.readonly_definition"
     assert list(tmp_path.iterdir()) == []

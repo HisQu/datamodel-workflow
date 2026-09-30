@@ -115,7 +115,7 @@ def create_continuation_router(
                     "new-thread continuation needs a modelling thread", source
                 )
             if body.new_thread_id == thread_id:
-                raise InvalidRequest("new thread ID must differ from source")
+                raise InvalidRequest("new thread ID must differ from source", code="thread.continuation.id_collision")
             request = ThreadCreate(
                 **owner.model_dump(), thread_id=body.new_thread_id,
                 task="datamodel", branch=source.branch,
@@ -136,7 +136,7 @@ def create_continuation_router(
     ) -> MongoDocument:
         with thread_errors():
             if body.new_thread_id == thread_id:
-                raise InvalidRequest("new thread ID must differ from source")
+                raise InvalidRequest("new thread ID must differ from source", code="thread.continuation.id_collision")
             service = await service_factory()
             repository = service.repository
             await repository.recover_item(thread_id, owner)

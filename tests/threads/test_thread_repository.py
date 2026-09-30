@@ -24,10 +24,10 @@ def test_terminal_transitions_and_late_completion():
     assert transition_status("running", "cancelled") == "cancelled"
     with pytest.raises(InvalidRequest) as error:
         transition_status("cancelled", "needs_review")
-    assert error.value.code == "invalid_request"
+    assert error.value.code == "thread.transition.invalid"
     with pytest.raises(InvalidRequest) as error:
         transition_status("accepted", "running")
-    assert error.value.code == "invalid_request"
+    assert error.value.code == "thread.transition.invalid"
 
 
 def test_project_boundary_and_exact_document_identity():
@@ -52,8 +52,9 @@ async def test_many_to_many_scope_and_legacy_selection(disposable_mongo):
     await repository.ensure_indexes()
     first, second, scope, _ = sample_refs()
     for invalid_limit in (0, 201):
-        with pytest.raises(InvalidRequest):
+        with pytest.raises(InvalidRequest) as rejection:
             await repository.list_for(scope, corpus_id="rg", limit=invalid_limit)
+        assert rejection.value.code == "thread.history.page_limit"
     await create_reviewable(repository, thread_id="t1", docs=(first, second))
     await create_reviewable(repository, thread_id="t2", docs=(first,))
     assert await AcceptanceService(disposable_mongo).accepted_only(AcceptedScope(
@@ -90,13 +91,14 @@ async def test_item_replay_and_draft_revision_guards(disposable_mongo):
     with pytest.raises(IntegrityViolation):
         await repository.add_draft("t1", scope,
             Draft(attempt_id="t1:attempt", revision=3, content={}), thread.revision)
-    with pytest.raises(InvalidRequest):
+    with pytest.raises(InvalidRequest) as rejection:
         await repository.add_attempt("t1", scope,
             Attempt(attempt_id="bad", intent_item_ids=("missing",), documents=(first,),
                     snapshot=DatamodelSnapshotRef(commit_sha="a" * 40,
                                                   closure_sha256="b" * 64),
                     prompt=ArtifactRevision(artifact_id="p", revision="v1"),
                     connection_id="mock", model_id="mock"), thread.revision)
+    assert rejection.value.code == "thread.intent.message_invalid"
     await repository.transition("t1", scope, "cancelled", thread.revision,
                                 reason="reviewer cancelled")
     thread = await repository.get("t1", scope)

@@ -8,6 +8,7 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
+from ..errors import InvalidRequest
 from .catalogue import decode_cq_rows
 from .models import (
     CompetencyQuestion, ContentInput, ExpectedAnswer, RdfInput,
@@ -21,12 +22,13 @@ _EXPECTED_ANSWER = TypeAdapter(ExpectedAnswer)
 def read_local_bytes(base: Path, name: str) -> bytes:
     relative = Path(name)
     if relative.is_absolute() or ".." in relative.parts:
-        raise ValueError(
-            "RDF input path must be relative and stay within the job directory"
+        raise InvalidRequest(
+            "RDF input path must be relative and stay within the job directory",
+            code="validation.local.path_invalid",
         )
     path = (base / relative).resolve()
     if not path.is_relative_to(base.resolve()):
-        raise ValueError("RDF input path escapes the job directory")
+        raise InvalidRequest("RDF input path escapes the job directory", code="validation.local.path_escape")
     return path.read_bytes()
 
 
@@ -106,7 +108,7 @@ def _candidate_hashes(base: Path, raw: object, modules: list[dict[str, Any]]) ->
             raise TypeError("candidate source path and SHA-256 must be strings")
         content = read_local_bytes(base, local_paths.get(path, path))
         if digest(content) != sha256:
-            raise ValueError(f"SHA-256 mismatch for candidate source: {path}")
+            raise InvalidRequest(f"SHA-256 mismatch for candidate source: {path}", code="validation.local.candidate_hash_mismatch")
         hashes[path] = sha256
     return hashes
 

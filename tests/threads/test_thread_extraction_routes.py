@@ -286,9 +286,11 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
         assert reviewed.json()["release_authorized"] is False
         assert (await client.post("/api/threads/pilot/extraction-review", json=review)).status_code == 409
         old_draft_id = review["draft_item_id"]
-        assert (await client.post("/api/threads/pilot/extract", json={
+        rejection = await client.post("/api/threads/pilot/extract", json={
             **body, "expected_revision": reviewed.json()["thread"]["revision"],
-        })).status_code == 422
+        })
+        assert rejection.status_code == 422, rejection.text
+        assert rejection.json()["detail"]["code"] == "thread.extraction.new_instruction_required"
         correction = await repository.add_message(
             "pilot", SCOPE, "Extract people and their roles.",
             reviewed.json()["thread"]["revision"], item_id="correction-1",

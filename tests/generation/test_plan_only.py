@@ -6,7 +6,7 @@ import pytest
 from gta.completion import CompletionService, MockAdapter
 
 from datamodel_workflow.content_hash import json_sha256
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
 from datamodel_workflow.generation.modelling import (
     PriorModellingProposal, SelectedCQs, prepare_modelling,
@@ -43,15 +43,16 @@ async def test_plan_only_output_roundtrip_and_model_authority_denial() -> None:
     assert selected_artifact_proposal(prepared, saved) == expected
     assert not {"selected_cq_stage_id", "selected_plan_stage_id", "selected_model_stage_id"} & saved.model_dump().keys()
     original = saved.model_dump_json()
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as failure:
         selected_proposals(prepared, saved)
+    assert failure.value.code == ('modelling.model_output_required')
     with pytest.raises(InvalidRequest) as denied:
         candidate_from_modelling(
             prepared, saved, prompt_source=EXTRACTION_SOURCE, prompt_text=EXTRACTION_PROMPT,
             policy=ValidationPolicy(require_reviewed=False, require_shapes=True, scope="document"),
             model_draft=ModellingDraftRef(model_thread_id="plan", draft_item_id="draft", draft_revision=1),
         )
-    assert denied.value.code == "invalid_request"
+    assert denied.value.code == "extraction.draft.model_proposal_required"
     assert saved.model_dump_json() == original
     assert selected_artifact_proposal(prepared, saved) == expected
 
@@ -70,8 +71,9 @@ async def test_independent_plan_selection_rejects_changed_identity(change) -> No
     expected = selected_artifact_proposal(prepared, output)
     assert isinstance(expected, PlanProposal)
     original = output.model_dump_json()
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest if "kind" in change else IntegrityViolation) as failure:
         selected_artifact_proposal(prepared, output.model_copy(update=change))
+    assert failure.value.code == ("recipe.terminal_artifact_kind_mismatch" if "kind" in change else "integrity_violation")
     assert output.model_dump_json() == original
     assert selected_artifact_proposal(prepared, output) == expected
 

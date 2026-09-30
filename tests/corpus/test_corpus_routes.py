@@ -211,15 +211,21 @@ async def test_lost_response_replay_and_access_limits_before_source_io(disposabl
         headers = {"x-owner": "editor", "x-level": "1"}
         injected = dict(_edit("d", None, "x", ["text"]), author_id="other",
                         project_id="other")
-        assert (await client.post("/api/corpus/revisions", headers=headers,
-                                  json=injected)).status_code == 422
+        invalid = await client.post("/api/corpus/revisions", headers=headers, json=injected)
+        assert invalid.status_code == 422
+        assert {(tuple(error["loc"]), error["type"]) for error in invalid.json()["detail"]} == {
+            (("body", "author_id"), "extra_forbidden"),
+            (("body", "project_id"), "extra_forbidden"),
+        }
         assert calls == []
         too_large = await client.post("/api/corpus/revisions", headers=headers,
                                       json=_edit("d", None, "big", ["123456789"]))
         assert too_large.status_code == 422
+        assert too_large.json()["detail"]["code"] == "corpus.source.text_limit"
         too_many = await client.post("/api/corpus/revisions", headers=headers,
                                      json=_edit("d", None, "many", ["a", "b", "c"]))
         assert too_many.status_code == 422
+        assert too_many.json()["detail"]["code"] == "corpus.source.section_limit"
         assert await service.repository.current(service.scope, "d") is None
 
         crash["enabled"] = True
