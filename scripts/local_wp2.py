@@ -422,14 +422,9 @@ def launch(
     *, runtime: Path | None = None,
 ) -> dict[str, Any]:
     runtime = RUNTIME if runtime is None else runtime
-    options = (
-        {
-            "creationflags": subprocess.CREATE_NO_WINDOW
-            | subprocess.CREATE_NEW_PROCESS_GROUP
-        }
-        if os.name == "nt"
-        else {"start_new_session": True}
-    )
+    creationflags = 0
+    if sys.platform == "win32":
+        creationflags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
     with (
         (runtime / "logs" / f"{label}.out.log").open("a", encoding="utf-8") as stdout,
         (runtime / "logs" / f"{label}.err.log").open("a", encoding="utf-8") as stderr,
@@ -441,7 +436,8 @@ def launch(
             stdin=subprocess.DEVNULL,
             stdout=stdout,
             stderr=stderr,
-            **options,
+            creationflags=creationflags,
+            start_new_session=sys.platform != "win32",
         )
     return process_record(psutil.Process(child.pid))
 
