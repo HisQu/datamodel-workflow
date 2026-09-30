@@ -25,7 +25,7 @@ def _run(directory: Path) -> subprocess.CompletedProcess[str]:
 def test_preview_checks_source_evidence_without_granting_release(tmp_path: Path) -> None:
     shutil.copytree(FIXTURE, tmp_path, dirs_exist_ok=True)
     valid = _run(tmp_path)
-    assert valid.returncode == 0, valid.stderr
+    assert valid.returncode == 0, f"stderr:\n{valid.stderr}\nstdout:\n{valid.stdout}"
     result = json.loads(valid.stdout)
     assert result["authority"] == "draft"
     assert result["release_eligible"] is False
@@ -39,7 +39,7 @@ def test_preview_checks_source_evidence_without_granting_release(tmp_path: Path)
     reply["evidence"][0]["quote"] = "An invented source passage."
     reply_path.write_text(json.dumps(reply), encoding="utf-8")
     invalid = _run(tmp_path)
-    assert invalid.returncode == 1, invalid.stderr
+    assert invalid.returncode == 1, f"stderr:\n{invalid.stderr}\nstdout:\n{invalid.stdout}"
     errors = json.loads(invalid.stdout)["result"]["report"]["issues"]
     assert any(item["code"] == "invalid_source_span" for item in errors)
 
@@ -48,5 +48,5 @@ def test_preview_rejects_changed_pinned_bytes(tmp_path: Path) -> None:
     shutil.copytree(FIXTURE, tmp_path, dirs_exist_ok=True)
     (tmp_path / "model.ttl").write_text("", encoding="utf-8")
     rejected = _run(tmp_path)
-    assert rejected.returncode == 2
+    assert rejected.returncode == 2, f"stderr:\n{rejected.stderr}\nstdout:\n{rejected.stdout}"
     assert "SHA-256 mismatch" in rejected.stderr

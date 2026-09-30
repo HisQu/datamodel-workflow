@@ -2,6 +2,9 @@
 resources/ontology/external/*.ttl -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
 # The extraction fixture contains hashes of these exact bytes on every platform.
 scripts/testdata/extraction-preview/* -text
+# Archived provenance records and canonical RDF goldens have exact byte identities.
+tests/fixtures/provenance/*.nt -text
+tests/fixtures/provenance/*.json -text
 # Core annotation PoC provenance hashes these exact UTF-8 LF bytes.
 docs/workpackage29/core-annotation-label-iris.txt -text
 docs/workpackage29/core-annotation-guidelines-*.md -text

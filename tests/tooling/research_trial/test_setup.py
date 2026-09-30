@@ -49,11 +49,12 @@ def test_trial_environments_are_isolated_and_frontend_has_no_secret(monkeypatch,
     assert "Heinrich Arndt" in research_trial.CATALOGUE_SOURCE["header"]
 
 
+@pytest.mark.disable_socket
 def test_example_index_uses_exact_current_trial_refs_and_rejects_changed_text(
     monkeypatch, tmp_path,
 ):
     monkeypatch.setattr(research_trial, "RUNTIME", tmp_path)
-    monkeypatch.setattr(research_trial.local_wp2, "_port_is_open", lambda port: port == 8013)
+    monkeypatch.setattr(research_trial, "_port_is_open", lambda port: port == 8013)
     config = tmp_path / "project.yaml"
     config.write_text(yaml.safe_dump(research_trial._settings("a" * 40).model_dump(mode="json")),
                       encoding="utf-8")

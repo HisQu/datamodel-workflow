@@ -37,6 +37,7 @@ runs:
         gh auth setup-git --hostname github.com
         python -m pip install uv==0.9.17
         uv pip sync --system tests/requirements.txt
+        uv pip install --system --no-deps --editable .
     - name: Install pinned local client dependencies
       if: inputs.local-client == 'true'
       shell: bash
