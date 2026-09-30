@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
 from pymongo.asynchronous.database import AsyncDatabase
@@ -34,7 +33,7 @@ from ..connections.usage import ConnectionUsageService, MeteredAdapter
 from ..connections.usage_models import UsageContext
 from ..projects.config import ProjectConfig
 from ..runners.dispatch import DispatchStore, RemoteCompletionAdapter, RunnerNotReady
-from ..application_settings import ApplicationSettings
+from ..application_settings import ApplicationSettings, load_database_settings
 from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
 from ..errors import InvalidRequest, stored_data_errors
@@ -87,8 +86,8 @@ async def thread_service(
     from MongoDBAPI.database_connector import get_db
 
     if database is None:
-        database = await get_db(os.environ.get("MONGO_DB", "UserData"))
-    corpus_access = CurrentCorpusAccess(settings.project, os.environ, database)
+        database = await get_db(load_database_settings().name)
+    corpus_access = CurrentCorpusAccess(settings.project, settings.configuration_environment, database)
 
     async def check_sources(
         _repository: ThreadRepository, scope: ThreadScope,

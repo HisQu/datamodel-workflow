@@ -3,6 +3,7 @@
 from collections.abc import Callable, Mapping
 from typing import Any
 
+from ..application_settings import load_export_bearer_token
 from ..errors import ResourceNotFound
 from ..export.config import ExportConfig
 from ..export.errors import ExportWriteDenied
@@ -17,7 +18,7 @@ from ..threads.acceptance.service import AcceptanceService
 
 def export_service(
     database: Any, *, project_id: str, config: Callable[[], ExportConfig],
-    check_sources: CheckFrozenSources, environ: Mapping[str, str],
+    check_sources: CheckFrozenSources, environ: Mapping[str, str] | None = None,
 ) -> ExportService:
     """Only explicit configured token references are resolved at the I/O boundary."""
     async def load_accepted(scope: ThreadScope, reference: AcceptedExtractionRef) -> AcceptedExtraction:
@@ -35,10 +36,10 @@ def export_service(
             raise ExportWriteDenied("export destination write access denied")
         headers = {}
         if target.bearer_token_env is not None:
-            token = environ.get(target.bearer_token_env)
-            if not token or "\r" in token or "\n" in token:
+            token = load_export_bearer_token(target, environ=environ)
+            if token is None:
                 raise ExportWriteDenied("export destination credentials unavailable")
-            headers["Authorization"] = "Bearer " + token
+            headers["Authorization"] = "Bearer " + token.get_secret_value()
         return GraphStoreDestination(target.transport, headers=headers)
 
     return ExportService(ExportRepository(database), load_accepted=load_accepted, destination=destination)

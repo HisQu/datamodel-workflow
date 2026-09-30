@@ -7,7 +7,6 @@ shares one bounded Mongo pool per process; API and workers use the same database
 from __future__ import annotations
 
 import asyncio
-import os
 import hashlib
 from dataclasses import dataclass
 from collections.abc import Callable, Mapping
@@ -17,6 +16,7 @@ from typing import Any
 import requests
 from pymongo import MongoClient
 
+from ..application_settings import load_database_settings
 from ..datamodel_snapshots.builder import SnapshotBuild
 from ..datamodel_snapshots.config import SnapshotCatalog
 from ..datamodel_snapshots.resolver import SnapshotResolver
@@ -47,14 +47,14 @@ def get_snapshot_source() -> SnapshotSource:
     global _client, _source
     with _lock:
         if _source is None:
-            uri = os.environ.get("MONGO_URI")
-            if not uri:
+            settings = load_database_settings()
+            if settings.uri is None:
                 raise RuntimeError("MONGO_URI is required for the shared snapshot cache.")
             _client = MongoClient(
-                uri, serverSelectionTimeoutMS=5000, connectTimeoutMS=5000,
+                settings.uri.get_secret_value(), serverSelectionTimeoutMS=5000, connectTimeoutMS=5000,
                 socketTimeoutMS=30000, maxPoolSize=10, tz_aware=True,
             )
-            database = _client[os.environ.get("MONGO_DB", "UserData")]
+            database = _client[settings.name]
             cache = MongoSnapshotCache(
                 refs=database["dmw_snapshot_refs"],
                 blobs=database["dmw_snapshot_blobs"],

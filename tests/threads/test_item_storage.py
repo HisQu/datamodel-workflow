@@ -23,7 +23,7 @@ from datamodel_workflow.threads.models import ThreadCreate
 from datamodel_workflow.threads.records import stored_item
 from datamodel_workflow.threads.repository import ThreadRepository
 from tests.support.modelling import model_response, plan_response
-from tests.threads.test_preparation_storage import CachedBlobs, prepared_modelling
+from tests.support.frozen_storage import CachedBlobs, prepared_modelling
 from datamodel_workflow.threads.preparation_storage import PreparationStorage
 
 

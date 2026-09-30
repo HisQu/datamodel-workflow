@@ -11,19 +11,20 @@ from fastapi import FastAPI
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 from httpx import ASGITransport, AsyncClient
 
-from datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
-from datamodel_workflow.generation.modelling_output import encode_modelling_result
+from datamodel_workflow.generation.modelling import PreparedModellingRun, prepare_modelling, run_modelling
+from datamodel_workflow.generation.modelling_output import ModellingOutput, encode_modelling_result
+from datamodel_workflow.content_hash import json_sha256
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.validation.identity import digest
 from datamodel_workflow.routes.thread_publishing import create_publishing_router
 from datamodel_workflow.validation.review import query_details as _query_details
 from datamodel_workflow.threads.models import ThreadScope
-from datamodel_workflow.threads.prepared import make_attempt, prepared_run
+from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.threads.records import ThreadRecord, stored_item
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.errors import ResourceNotFound
-from tests.support.threads import thread_record
+from tests.support.threads import stored_preparation, thread_record
 from tests.support.modelling import (
     SOURCE, artifact_recipe, artifact_response, assessment_recipe, assessment_response,
     cq_only_recipe, cq_response, verification_recipe,
@@ -61,31 +62,39 @@ class Collection:
 
 
 class Repository:
-    def __init__(self, prepared: dict, output: dict) -> None:
-        frozen = prepared_run(prepared)
-        attempt = make_attempt(frozen, ("initial",)).model_copy(update={"attempt_id": "attempt"})
+    def __init__(self, prepared: PreparedModellingRun, output: ModellingOutput) -> None:
+        self.prepared = prepared
+        stored = stored_preparation(prepared)
+        content = output.model_dump(mode="json", exclude_unset=True)
+        attempt = make_attempt(prepared, ("initial",)).model_copy(update={"attempt_id": "attempt"})
         now = datetime(2026, 9, 30, tzinfo=UTC)
         self.thread = {"_id": "thread", "project_id": "rg", "owner_id": "alice",
                        "task": "datamodel", "status": "accepted", "branch": "proposal",
                        "revision": 3, "current_draft": {"item_id": "draft", "revision": 1},
                        "current_attempt_id": "attempt", "documents": attempt.documents,
-                       "work": {"prepared": prepared, "not_before": now, "deadline": now,
+                       "work": {"attempt_item_id": "attempt", "not_before": now, "deadline": now,
                                 "deferrals": 0, "ready": False, "token": None}}
         self.items = Collection()
         self.items.rows = {
             "draft": {"thread_id": "thread", "item_id": "draft", "type": "draft",
                       "body.revision": 1,
-                      "body": {"revision": 1, "attempt_id": "attempt", "content": output}},
+                      "body": {"revision": 1, "attempt_id": "attempt", "content": content}},
             "attempt": {"thread_id": "thread", "item_id": "attempt", "type": "attempt",
-                        "body.prepared.kind": "datamodel",
-                        "body": {**attempt.model_dump(mode="json"), "prepared": prepared}},
+                        "body.kind": "datamodel",
+                        "body": {**attempt.model_dump(mode="json"),
+                                 "prepared": stored.model_dump(mode="json"), "kind": "datamodel",
+                                 "input_sha256": prepared.input_sha256,
+                                 "prompt_sha256": prepared.prompt_sha256}},
             "review": {"thread_id": "thread", "type": "model_review",
                        "body.draft_item_id": "draft", "body.draft_revision": 1,
                        "body.decision": "reviewed", "body.reviewer_id": "alice",
                        "body": {"draft_item_id": "draft", "draft_revision": 1,
                                 "decision": "reviewed", "reviewer_id": "alice",
-                                "input_sha256": prepared["input_sha256"],
-                                "prompt_sha256": prepared["prompt_sha256"]}}}
+                                "input_sha256": prepared.input_sha256,
+                                "prompt_sha256": prepared.prompt_sha256,
+                                "output_sha256": json_sha256(content)}}}
+        if output.kind not in {"datamodel", "cqs"}:
+            self.items.rows["review"]["body"]["artifact_kind"] = output.kind
         for sequence, (item_id, row) in enumerate(self.items.rows.items(), start=1):
             row.update({"_id": item_id, "item_id": item_id,
                         "sequence": sequence, "created_at": now})
@@ -103,6 +112,11 @@ class Repository:
     async def item_for(self, thread: ThreadRecord, item_id: str):
         row = await self.items.find_one({"thread_id": thread.thread_id, "item_id": item_id})
         return stored_item(row) if row is not None else None
+
+    async def prepared_for(self, thread: ThreadRecord, attempt_id: str | None = None) -> PreparedModellingRun:
+        assert (thread.thread_id, thread.project_id, thread.owner_id) == ("thread", "rg", "alice")
+        assert (attempt_id or thread.require_attempt_id()) == "attempt"
+        return self.prepared
 
     review_decision_item = ThreadRepository.review_decision_item
 
@@ -132,7 +146,7 @@ def publication_app(repository: Repository, git: FakeGit, check_frozen_sources=N
 @pytest.mark.asyncio
 async def test_search_evidence_is_rechecked_at_readiness_prepare_and_publish() -> None:
     prepared, output, discovered = await search_output(model=True)
-    repository = Repository(prepared.model_dump(mode="json"), output.model_dump(mode="json"))
+    repository = Repository(prepared, output)
     git = FakeGit()
     allowed = False
     checked = []
@@ -156,9 +170,12 @@ async def test_search_evidence_is_rechecked_at_readiness_prepare_and_publish() -
                                          "question_id": "q1",
                                          "reviewed_revision": "fixture:1", "ask": True}]}
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        assert (await client.get("/api/threads/thread/publication/readiness")).status_code == 403
-        assert (await client.post("/api/threads/thread/publication/prepare",
-                                  json=review)).status_code == 403
+        denied_readiness = await client.get("/api/threads/thread/publication/readiness")
+        assert denied_readiness.status_code == 403, denied_readiness.text
+        assert denied_readiness.json()["detail"]["code"] == "corpus_read_denied"
+        denied_preparation = await client.post("/api/threads/thread/publication/prepare", json=review)
+        assert denied_preparation.status_code == 403, denied_preparation.text
+        assert denied_preparation.json()["detail"]["code"] == "corpus_read_denied"
         allowed = True
         ready = await client.get("/api/threads/thread/publication/readiness")
         assert ready.status_code == 200, ready.text
@@ -173,6 +190,7 @@ async def test_search_evidence_is_rechecked_at_readiness_prepare_and_publish() -
             "operation_id": "searched-release", "version": "1.0.0",
         })
         assert publish.status_code == 403, publish.text
+        assert publish.json()["detail"]["code"] == "corpus_read_denied"
     assert len(checked) == 5
     assert git.commits == git.advances == 0
 
@@ -188,7 +206,7 @@ async def test_http_prepare_and_publish_rechecks_real_candidate(linked: bool) ->
         result = await run_modelling(prepared, service=completion)
     assert result.status == "proposed" and all(stage.report.valid for stage in result.stages)
     output = encode_modelling_result(prepared, result)
-    repository = Repository(prepared.model_dump(mode="json"), output.model_dump(mode="json"))
+    repository = Repository(prepared, output)
     git = FakeGit()
     app = publication_app(repository, git)
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
@@ -270,7 +288,7 @@ async def test_reviewed_questions_cannot_authorize_ontology_publication() -> Non
         result = await run_modelling(prepared, service=completion)
     output = encode_modelling_result(prepared, result)
     assert output.kind == "cqs" and output.report.valid
-    repository = Repository(prepared.model_dump(mode="json"), output.model_dump(mode="json"))
+    repository = Repository(prepared, output)
     repository.items.rows["review"]["type"] = "cq_review"
     git = FakeGit()
     app = publication_app(repository, git)
@@ -298,7 +316,7 @@ async def test_reviewed_partial_artifact_cannot_authorize_ontology_publication(k
         result = await run_modelling(prepared, service=completion)
     output = encode_modelling_result(prepared, result)
     assert output.kind == kind and output.report.valid
-    repository = Repository(prepared.model_dump(mode="json"), output.model_dump(mode="json"))
+    repository = Repository(prepared, output)
     repository.items.rows["review"]["type"] = "artifact_review"
     git = FakeGit()
     app = publication_app(repository, git)
@@ -336,7 +354,7 @@ async def test_reviewed_report_or_ai_findings_cannot_authorize_publication(kind:
         result = await run_modelling(prepared, service=completion)
     output = encode_modelling_result(prepared, result)
     assert output.kind == kind and output.report.valid
-    repository = Repository(prepared.model_dump(mode="json"), output.model_dump(mode="json"))
+    repository = Repository(prepared, output)
     repository.items.rows["review"]["type"] = "artifact_review"
     git = FakeGit()
     app = publication_app(repository, git)

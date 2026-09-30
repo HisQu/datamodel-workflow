@@ -36,7 +36,7 @@ deliveries, chiefly D2/D4/D6; they do not create another workpackage series.
 - [x] **P5:** CQ and saved-stage reuse share verification. Public accepted examples retain their different visibility and eligibility rules.
 - [ ] **Q1/Q2:** typed item bodies, explicit public fields and rule-level rejections are implemented. A3/A4 are ready for independent re-check; these boxes remain open until that review.
 - [x] **P3:** common symbolic provenance covers modelling, annotation, extraction, CQ decisions, source corrections and imports. Frozen recipes are plans; unknown historical actors/times stay unknown. P2's FCO mapping is deferred to Lotta.
-- [x] **Q6:** reported hotspots are below the complexity threshold; shared scope and limits have one owner. The ratchet checks router assembly and each endpoint; inline `noqa` cannot bypass it. Six reviewed catch allowances cover failure boundaries. Q5's recurring parameter/input groups remain open.
+- [x] **Q6:** reported hotspots are below the complexity threshold; shared scope and limits have one owner. The ratchet checks router assembly and each endpoint; inline `noqa` cannot bypass it. Reviewed catch allowances cover failure boundaries. Q5's recurring parameter/input groups remain open.
 - [ ] **Q12:** message-regex assertions and unused auth fakes were removed; rejection tests now assert the exact rule code. A3 is ready for independent re-check.
 - [x] **Q13/S4:** one current status page and an ordered review guide with verification receipts in [PR183](https://github.com/HisQu/datamodel-workflow/pull/183).
 - [x] **P1/S1 tooling:** evaluation verifies the recorded workflow identity and frozen steps, including the source pin, rather than parsing the current recipe.
@@ -129,6 +129,34 @@ Windows/Linux mypy (316 files), complexity and generated API drift gates pass.
 The broad generation/thread run had 750 passes before eight obsolete-fixture
 failures; all eight passed targeted reruns. The combined suite remains due after
 A9. This is engineering evidence, not scientific approval or user closure.
+
+**Ready for independent re-check — A9, sandbox/settings slice:** a small bounded
+warm pool replaces one process per offline-tool call. Leases have deadlines;
+timed-out or exited workers are reaped and replaced, and workers recycle after a
+configured task count. Network entry points are disabled before task decoding;
+unloaded imports fail explicitly. A bounded private mailbox avoids large blocking
+pipe transfers. This isolates hostile RDF processing, not arbitrary malicious
+Python or stalled kernel filesystem calls. Thirty warmed small parses measured
+9.49 ms median and 10.30 ms maximum. Twenty-two focused sandbox checks cover
+startup, recycling, shutdown, network/import denial, failure diagnostics and an
+8 MB result; 313 related caller tests passed with four intentional skips.
+
+All application environment reads now belong to `application_settings.py`.
+Immutable named deployment groups keep defaults on their typed owners; secrets
+are excluded from dumps and representations. Stable policy is captured before
+private bootstrap, while credential rotation and current corpus grants retain
+their existing rechecks. The redundant bootstrap wrapper was removed. Fifty-seven
+settings/JWT/isolation checks and forty root composition/schema/publishing checks
+pass. Full Windows/Linux mypy (320 files), Ruff, complexity and API drift pass.
+
+The first combined offline run had 1,885 passes and sixteen failures: outdated
+rule assertions and typed publishing fixtures, a test-to-test fixture import,
+and an actual evaluator bug that discarded typed checker reports. Those causes
+are fixed; all 47 tests in the affected files pass together. The evaluator now
+preserves the exact checker hashes and CQ outcomes. Shared storage fixtures live
+in their support owner. The complete final suite remains due after A9's remaining
+dependency, parameter/helper and mechanical formatting changes. This slice does
+not close A9 or begin A6.
 
 **CI review receipt:** the cost-control workflow is committed separately and passes
 actionlint 1.7.12, including its dynamic OS matrix and concurrency expressions.
@@ -243,8 +271,8 @@ reprocessing API pass. This smoke check requested neither a model catalogue nor 
 - **Local providers (WP18):** Johannes's final direction on 2026-09-30 leaves local
   provider limits with the provider. Explicit provider-managed output now freezes
   a positive usage estimate; numeric cap policies still require an enforceable
-  ceiling. Historical uncapped records remain readable but require fresh preparation
-  before executing. Codex/Gemini native adapters and Connect integration have passed
+  ceiling. Current managed-output preparations require the recorded positive estimate;
+  obsolete local preparations were removed under A8. Codex/Gemini native adapters and Connect integration have passed
   independent lifecycle review. Gemini's production adapter also passed six manual
   exact-release loopback scenarios, including invalid cached authentication without
   material submission. Those native fixtures are separate from committed offline

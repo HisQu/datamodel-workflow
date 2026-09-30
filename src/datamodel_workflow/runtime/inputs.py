@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import os
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
@@ -15,7 +14,7 @@ from pydantic_settings import SettingsError
 from ..content_hash import utf8_sha256
 from ..errors import InvalidRequest, ResourceNotFound
 from ..generation.stages.modelling import SourceDocument
-from ..application_settings import ApplicationSettings, load_application_settings
+from ..application_settings import ApplicationSettings, load_application_settings, load_database_settings
 from ..corpus.models import CorpusReadAccessDenied, CorpusScope
 from ..corpus.config import CorpusPolicy
 from ..corpus.config import CorpusSearchPolicy
@@ -171,7 +170,7 @@ async def load_thread_documents(
         raise HTTPException(403, "Corpus read access denied")
     from MongoDBAPI.database_connector import get_db
 
-    database = await get_db(os.environ.get("MONGO_DB", "UserData"))
+    database = await get_db(load_database_settings().name)
     source = _runtime_corpus_source(settings, database)
     loaded = await load_current_documents(
         source, document_ids, project_id=scope.project_id,
@@ -207,7 +206,7 @@ async def load_reference_materials(
         raise HTTPException(403, "Corpus read access denied")
     from MongoDBAPI.database_connector import get_db
 
-    database = await get_db(os.environ.get("MONGO_DB", "UserData"))
+    database = await get_db(load_database_settings().name)
     repository = _runtime_corpus_source(settings, database).repository
     corpus_scope = CorpusScope(scope.project_id, settings.project.corpus_id)
     selected = {item.document for item in primary}
@@ -305,7 +304,7 @@ async def load_workflow_examples(
     """Select requested task groups with one index, store, and current-source cache."""
     _require_example_queries(queries, requests, scope, settings)
     # Re-read the live grant before any accepted record or index is exposed.
-    access = CurrentCorpusAccess(settings.project, os.environ)
+    access = CurrentCorpusAccess(settings.project, settings.configuration_environment)
     access.require_read(scope.owner_id, scope.project_id, settings.project.corpus_id)
     index_path, index_revision = settings.workflow.index_path, settings.workflow.index_revision
     if (index_path is None) != (index_revision is None):
@@ -319,7 +318,7 @@ async def load_workflow_examples(
             configured_index_missing = True
     from MongoDBAPI.database_connector import get_db
 
-    database = await get_db(os.environ.get("MONGO_DB", "UserData"))
+    database = await get_db(load_database_settings().name)
     accepted = AcceptanceService(database)
     access = replace(access, database=database)
 

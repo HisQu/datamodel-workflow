@@ -35,12 +35,16 @@ async def test_actual_api_startup_rejects_invalid_jwt_before_database(monkeypatc
         monkeypatch.setenv("JWT_SECRET", secret)
     indexes = AsyncMock(side_effect=AssertionError("Invalid JWT configuration reached database startup"))
     monkeypatch.setattr(auth, "ensure_auth_indexes", indexes)
+    monkeypatch.setattr(application, "configure_sandbox", Mock())
+    monkeypatch.setattr(application, "close_sandbox", Mock())
 
     with pytest.raises(SettingsError, match="JWT_SECRET.*at least 32 UTF-8 bytes") as failure:
         async with application.app.router.lifespan_context(application.app):
             pytest.fail("Invalid JWT configuration started the API")
 
     indexes.assert_not_awaited()
+    application.configure_sandbox.assert_not_called()
+    application.close_sandbox.assert_not_called()
     assert failure.value.__suppress_context__
     if secret:
         assert secret not in str(failure.value) + caplog.text
@@ -55,6 +59,8 @@ async def test_actual_api_startup_accepts_valid_utf8_secret(monkeypatch, secret)
     indexes = AsyncMock()
     service = SimpleNamespace(ensure_indexes=indexes)
     monkeypatch.setattr(auth, "ensure_auth_indexes", indexes)
+    monkeypatch.setattr(application, "configure_sandbox", Mock())
+    monkeypatch.setattr(application, "close_sandbox", Mock())
     monkeypatch.setattr(application.branch_storage, "ensure_main_branch", indexes)
     monkeypatch.setattr(application, "ImportService", Mock(return_value=service))
     monkeypatch.setattr(application, "ConnectionService", Mock(return_value=service))
@@ -73,6 +79,8 @@ async def test_actual_api_startup_accepts_valid_utf8_secret(monkeypatch, secret)
         database.command.assert_awaited_once_with("hello")
         assert indexes.await_count == 7
 
+    application.configure_sandbox.assert_called_once_with(application.application_settings.sandbox)
+    application.close_sandbox.assert_called_once()
     application.close_snapshot_source.assert_called_once()
     application.close_mongo_client.assert_awaited_once()
 

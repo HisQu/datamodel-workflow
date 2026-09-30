@@ -2,14 +2,24 @@
 
 from __future__ import annotations
 
+import atexit
+import math
 import multiprocessing
+import pickle
+import tempfile
+import time
 import socket
+import ssl
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from multiprocessing.connection import Connection, wait
+from multiprocessing.connection import wait
 from multiprocessing.process import BaseProcess
-from typing import NoReturn, TypeVar, cast
+from pathlib import Path
+from typing import BinaryIO, NoReturn, TypeVar, cast
+
+from .sandbox_config import SandboxPolicy
+from .sandbox_imports import forbid_lazy_imports, preload_offline_tools
 
 from .diagnostics import CapturedDiagnostic, DiagnosticCarrier, capture_exception_diagnostic
 from .errors import IntegrityViolation, InvalidRequest, ResourceNotFound
@@ -82,21 +92,19 @@ def _reject_network(*_args: object, **_kwargs: object) -> None:
 
 
 def _disable_network() -> None:
-    """Called inside a spawned child, after multiprocessing established its pipe."""
-    setattr(socket, "socket", _reject_network)  # noqa: B010 - replace constructor in child
-    setattr(socket, "create_connection", _reject_network)  # noqa: B010
+    """Deny the supported tools' socket entry points before task deserialization.
 
-
-def _execute(connection: Connection, function: Callable[..., object],
-             args: tuple[object, ...], kwargs: Mapping[str, object]) -> None:
-    """Run one socket-free call and report its value or bounded failure."""
-    try:
-        _disable_network()
-        connection.send((True, function(*args, **kwargs)))
-    except Exception as error:  # noqa: BLE001 - process boundary returns failures
-        connection.send((False, _remote_failure(error)))
-    finally:
-        connection.close()
+    ssl is preloaded with its original base class, then its socket constructor
+    and wrapping entry point are denied too. This is an offline-tool boundary,
+    not an OS sandbox capable of containing arbitrary malicious Python code.
+    """
+    for name in ("socket", "SocketType", "create_connection", "create_server",
+                 "socketpair", "fromfd", "fromshare", "getaddrinfo", "gethostbyname",
+                 "gethostbyname_ex", "gethostbyaddr"):
+        if hasattr(socket, name):
+            setattr(socket, name, _reject_network)
+    setattr(ssl, "SSLSocket", _reject_network)  # noqa: B010
+    setattr(ssl.SSLContext, "wrap_socket", _reject_network)  # noqa: B010
 
 
 def _stop_process(process: BaseProcess | None) -> None:
@@ -114,6 +122,228 @@ def _stop_process(process: BaseProcess | None) -> None:
         process.close()
 
 
+class _LimitedWriter:
+    """Enforce the envelope limit while pickle writes, before memory can balloon."""
+
+    def __init__(self, stream: BinaryIO, limit: int) -> None:
+        self.stream = stream
+        self.remaining = limit
+
+    def write(self, data: bytes) -> int:
+        if len(data) > self.remaining:
+            raise ValueError("Sandbox transport size limit exceeded")
+        self.remaining -= len(data)
+        return self.stream.write(data)
+
+
+def _publish(path: Path, value: object, limit: int) -> None:
+    temporary = path.with_suffix(".pending")
+    try:
+        with temporary.open("wb") as stream:
+            pickle.dump(value, _LimitedWriter(stream, limit), protocol=pickle.HIGHEST_PROTOCOL)
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _load(path: Path, limit: int) -> object:
+    if path.stat().st_size > limit:
+        raise ValueError("Sandbox transport size limit exceeded")
+    with path.open("rb") as stream:
+        return pickle.load(stream)
+
+
+def _execute_request(request: Path, limit: int) -> tuple[bool, object]:
+    """Keep task arguments out of the persistent worker loop's locals."""
+    try:
+        function, args, kwargs = cast(tuple[Callable[..., object], tuple[object, ...],
+                                           Mapping[str, object]], _load(request, limit))
+        return True, function(*args, **kwargs)
+    except Exception as error:
+        return False, _remote_failure(error)
+    finally:
+        request.unlink(missing_ok=True)
+
+
+def _worker(directory: str, limit: int, extra_module: str | None) -> None:
+    root = Path(directory)
+    request, response = root / "request", root / "response"
+    try:
+        preload_offline_tools(extra_module)
+        _disable_network()
+        forbid_lazy_imports()
+    except Exception as error:
+        _publish(root / "startup_failure", _remote_failure(error), limit)
+        return
+    (root / "ready").touch()
+    while True:
+        if not request.exists():
+            time.sleep(0.001)
+            continue
+        result = _execute_request(request, limit)
+        try:
+            _publish(response, result, limit)
+        except Exception as error:
+            _publish(response, (False, _remote_failure(error)), limit)
+        del result
+        # A lease is not released until the caller has consumed and removed the
+        # full response. This prevents accidental execution of a stale request.
+        while response.exists():
+            time.sleep(0.001)
+
+
+@dataclass
+class _Worker:
+    process: BaseProcess
+    directory: tempfile.TemporaryDirectory[str]
+    transport_limit: int
+    tasks: int = 0
+
+    @property
+    def root(self) -> Path:
+        return Path(self.directory.name)
+
+    def stop(self) -> None:
+        try:
+            _stop_process(self.process)
+        finally:
+            self.directory.cleanup()
+
+
+def _await_file(worker: _Worker, path: Path, deadline: float, seconds: float, label: str) -> None:
+    while not path.exists():
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError(f"{label} exceeded {seconds:g} seconds")
+        if wait([worker.process.sentinel], timeout=0):
+            if path.exists():
+                return
+            failure = worker.root / "startup_failure"
+            if failure.exists():
+                detail = _load(failure, worker.transport_limit)
+                if isinstance(detail, _RemoteFailure):
+                    _raise_remote_failure(detail)
+            raise RuntimeError(f"{label} worker exited without a result")
+        time.sleep(min(remaining, 0.001))
+    if time.monotonic() >= deadline:
+        raise TimeoutError(f"{label} exceeded {seconds:g} seconds")
+
+
+class _SandboxPool:
+    """No submitted-task queue: callers wait for exclusive, fixed-capacity leases."""
+
+    def __init__(self, policy: SandboxPolicy) -> None:
+        self.policy = policy
+        self.condition = threading.Condition()
+        self.idle: list[_Worker] = []
+        self.leased = 0
+        self.closed = False
+
+    def acquire(self, deadline: float, seconds: float, label: str,
+                function: Callable[..., object]) -> _Worker:
+        with self.condition:
+            while not self.closed and not self.idle and self.leased >= self.policy.workers:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError(f"{label} exceeded {seconds:g} seconds")
+                self.condition.wait(remaining)
+            if self.closed:
+                raise RuntimeError("Sandbox pool is closed")
+            self.leased += 1
+            if self.idle:
+                return self.idle.pop()
+        directory = tempfile.TemporaryDirectory(prefix="dmw-sandbox-")
+        process: BaseProcess | None = None
+        try:
+            # Test callables are trusted test code, imported before task data.
+            # Production tools use only the explicit offline closure above.
+            module = function.__module__
+            extra = module if module.startswith(("test_", "tests.")) else None
+            process = multiprocessing.get_context("spawn").Process(
+                target=_worker, args=(directory.name, self.policy.max_transport_bytes, extra), daemon=True,
+            )
+            with _process_lifecycle:
+                process.start()
+            worker = _Worker(process, directory, self.policy.max_transport_bytes)
+            _await_file(worker, worker.root / "ready", deadline, seconds, label)
+            return worker
+        except BaseException:
+            try:
+                _stop_process(process)
+            finally:
+                directory.cleanup()
+                with self.condition:
+                    self.leased -= 1
+                    self.condition.notify_all()
+            raise
+
+    def release(self, worker: _Worker, healthy: bool) -> None:
+        with self.condition:
+            reuse = healthy and not self.closed and worker.tasks < self.policy.max_tasks_per_worker
+        try:
+            if not reuse:
+                worker.stop()
+        finally:
+            with self.condition:
+                self.leased -= 1
+                if reuse and not self.closed:
+                    self.idle.append(worker)
+                elif reuse:
+                    # close() changed state while this lease was returning;
+                    # keep ownership until its process is reaped.
+                    worker.stop()
+                self.condition.notify_all()
+
+    def close(self) -> None:
+        with self.condition:
+            self.closed = True
+            self.condition.notify_all()
+            while self.leased:
+                self.condition.wait()
+            idle, self.idle = self.idle, []
+        for worker in idle:
+            worker.stop()
+
+
+_pool_lock = threading.Lock()
+_pool: _SandboxPool | None = None
+
+
+def configure_sandbox(policy: SandboxPolicy) -> None:
+    """Configure before accepting work; identical policy is an idempotent no-op."""
+    global _pool
+    with _pool_lock:
+        if _pool is not None and not _pool.closed and _pool.policy == policy:
+            return
+        if _pool is not None:
+            with _pool.condition:
+                if _pool.leased:
+                    raise RuntimeError("Cannot reconfigure an active sandbox pool")
+            _pool.close()
+        _pool = _SandboxPool(policy)
+
+
+def close_sandbox() -> None:
+    """Reject waiting calls, wait for active deadlines, and reap every worker."""
+    global _pool
+    with _pool_lock:
+        if _pool is not None:
+            _pool.close()
+            _pool = None
+
+
+def _get_pool(deadline: float, seconds: float, label: str) -> _SandboxPool:
+    global _pool
+    if not _pool_lock.acquire(timeout=max(0, deadline - time.monotonic())):
+        raise TimeoutError(f"{label} exceeded {seconds:g} seconds")
+    try:
+        if _pool is None:
+            _pool = _SandboxPool(SandboxPolicy())
+        return _pool
+    finally:
+        _pool_lock.release()
+
+
 def run_bounded(
     function: Callable[..., T],
     args: tuple[object, ...],
@@ -122,33 +352,39 @@ def run_bounded(
     label: str,
     kwargs: Mapping[str, object] | None = None,
 ) -> T:
-    context = multiprocessing.get_context("spawn")
-    parent, child = context.Pipe(duplex=False)
-    process = None
+    """Run trusted offline code with a wall deadline and killable hostile-data work.
+
+    A bounded local mailbox avoids potentially blocking large pipe writes/reads.
+    Parent serialization and local filesystem syscalls operate on trusted objects;
+    Python cannot interrupt a stalled kernel filesystem syscall. Worker imports,
+    unpickling, execution and serialization are all within the killable deadline.
+    """
+    if not math.isfinite(seconds) or seconds <= 0:
+        raise ValueError("Sandbox deadline must be finite and positive")
+    deadline = time.monotonic() + seconds
+    pool = _get_pool(deadline, seconds, label)
+    worker = pool.acquire(deadline, seconds, label, function)
+    healthy = False
     try:
-        process = context.Process(target=_execute, args=(child, function, args, kwargs or {}), daemon=True)
-        with _process_lifecycle:
-            process.start()
-        child.close()
-        ready = wait([parent, process.sentinel], timeout=seconds)
-        if not ready:
+        response = worker.root / "response"
+        _publish(worker.root / "request", (function, args, kwargs or {}), pool.policy.max_transport_bytes)
+        _await_file(worker, response, deadline, seconds, label)
+        result = _load(response, pool.policy.max_transport_bytes)
+        response.unlink()
+        if time.monotonic() >= deadline:
             raise TimeoutError(f"{label} exceeded {seconds:g} seconds")
-        if parent not in ready and not parent.poll(0):
-            raise RuntimeError(f"{label} worker exited without a result")
-        try:
-            result = parent.recv()
-        except EOFError as exc:
-            raise RuntimeError(f"{label} worker exited without a result") from exc
-        if not isinstance(result, tuple) or not result:
+        if not isinstance(result, tuple) or len(result) != 2:
             raise RuntimeError(f"{label} worker returned an invalid result")
-        if result[0] is True and len(result) == 2:
+        if result[0] is True:
+            healthy = True
             return cast(T, result[1])
-        if result[0] is False and len(result) == 2 and isinstance(result[1], _RemoteFailure):
+        if result[0] is False and isinstance(result[1], _RemoteFailure):
+            healthy = True
             _raise_remote_failure(result[1])
         raise RuntimeError(f"{label} worker returned an invalid result")
     finally:
-        child.close()
-        try:
-            _stop_process(process)
-        finally:
-            parent.close()
+        worker.tasks += 1
+        pool.release(worker, healthy)
+
+
+atexit.register(close_sandbox)

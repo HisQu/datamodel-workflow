@@ -1,19 +1,12 @@
 from __future__ import annotations
 
 import json
-import os
 from typing import Any
 from urllib.parse import parse_qsl, urlencode
+from .application_settings import load_http_settings
 
 
-def _parse_request_log_max_body_chars() -> int:
-    try:
-        return max(0, int(os.getenv("REQUEST_LOG_MAX_BODY_CHARS", "1000")))
-    except ValueError:
-        return 1000
-
-
-REQUEST_LOG_MAX_BODY_CHARS = _parse_request_log_max_body_chars()
+http_settings = load_http_settings()
 SENSITIVE_PATH_PREFIXES = ("/auth", "/api/corpus", "/api/connections", "/api/runners")
 
 _REDACTED = "***REDACTED***"
@@ -65,9 +58,9 @@ def _redact_json_value(value: Any) -> Any:
 
 
 def _truncate(value: str) -> str:
-    if len(value) <= REQUEST_LOG_MAX_BODY_CHARS:
+    if len(value) <= http_settings.request_log_max_body_chars:
         return value
-    return f"{value[:REQUEST_LOG_MAX_BODY_CHARS]}...[truncated]"
+    return f"{value[:http_settings.request_log_max_body_chars]}...[truncated]"
 
 
 def _sanitize_form_urlencoded_body(body_text: str) -> str:

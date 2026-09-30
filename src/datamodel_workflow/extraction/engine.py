@@ -8,8 +8,6 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
 from gta.completion import CompletionService, Credentials, Message
-from rdflib import BNode, Graph, Literal, URIRef
-from rdflib.namespace import RDF
 
 from ..bounded_execution import run_bounded
 from ..content_hash import utf8_sha256
@@ -26,22 +24,15 @@ from ..generation.prompts import (
     expanded_stage_messages, render_messages, render_followup_messages, validate_followup_messages,
 )
 from ..generation.stages.modelling import (
-    AssertionRef,
     SourceDocument,
     parse_proposal,
-    validate_assertion_evidence,
-)
-from ..rdf import (
-    instance_vocabulary,
-    is_schema_axiom_predicate,
-    is_schema_declaration_kind,
-    parse_rdf,
 )
 from ..validation.checker import run_check
-from ..validation.models import ExpectedAnswer, RdfInput, RdfTerm, ValidationInput, applicable_cqs
+from ..validation.models import ExpectedAnswer, RdfInput, ValidationInput, applicable_cqs
 from ..validation.models import ValidationReport as ContractReport
 from .candidate import ExtractionCandidate, verify_candidate
 from .models import ExtractionProposal, ExtractionResult
+from .precheck import precheck_proposal
 from .prepared import PreparedExtractionRun, require_frozen_messages
 
 
@@ -87,88 +78,6 @@ def render_extraction_messages(
     }
     return tuple(Message(role=role, content=content)
                  for role, content in render_messages(candidate.prompt_set, stage.id, values))
-
-
-def _instance_assertions(
-    abox: Graph, ontology: Graph,
-) -> tuple[tuple[AssertionRef, ...], tuple[AnnotationIssue, ...]]:
-    classes, properties, schema_terms = instance_vocabulary(ontology)
-    assertions: list[AssertionRef] = []
-    issues: list[AnnotationIssue] = []
-    for subject, predicate, obj in abox:
-        location = str(predicate)
-        if (
-            not isinstance(subject, URIRef) or not isinstance(predicate, URIRef)
-            or subject in schema_terms or isinstance(obj, BNode)
-        ):
-            issues.append(AnnotationIssue(
-                code="schema_or_unnamed_assertion", location=location,
-                message="extraction requires named instances and cannot modify schema terms",
-            ))
-            continue
-        if predicate == RDF.type:
-            if (
-                not isinstance(obj, URIRef) or is_schema_declaration_kind(obj)
-                or obj not in classes
-            ):
-                issues.append(AnnotationIssue(
-                    code="unknown_class", location=location,
-                    message="instance type must be a class in the frozen ontology",
-                ))
-                continue
-        elif is_schema_axiom_predicate(predicate):
-            issues.append(AnnotationIssue(
-                code="schema_axiom", location=location,
-                message="schema predicates are not allowed in extracted instance data",
-            ))
-            continue
-        elif predicate not in properties:
-            issues.append(AnnotationIssue(
-                code="unknown_property", location=location,
-                message="instance predicate must be a property in the frozen ontology",
-            ))
-            continue
-        term = (
-            RdfTerm("uri", str(obj)) if isinstance(obj, URIRef)
-            else RdfTerm("literal", str(obj), str(obj.datatype) if obj.datatype else None,
-                         obj.language)
-            if isinstance(obj, Literal) else None
-        )
-        if term is None:
-            issues.append(AnnotationIssue(
-                code="unnamed_object", location=location,
-                message="blank-node objects cannot carry exact extraction evidence",
-            ))
-            continue
-        assertions.append(AssertionRef(
-            subject_iri=str(subject), predicate_iri=str(predicate), object=term,
-        ))
-    return tuple(assertions), tuple(issues)
-
-
-def _precheck_proposal(
-    proposal: ExtractionProposal,
-    source: SourceDocument, modules: tuple[RdfInput, ...], max_triples: int,
-) -> tuple[AnnotationIssue, ...]:
-    """Bound untrusted RDF parsing and exact-source proof in a socket-free child."""
-    try:
-        abox = parse_rdf(RdfInput(
-            "extracted-record.ttl", proposal.abox.encode("utf-8"), utf8_sha256(proposal.abox),
-        ), max_triples)
-        ontology = Graph()
-        for module in modules:
-            ontology += parse_rdf(module, max_triples)
-            if len(ontology) > max_triples:
-                raise ValueError("combined frozen ontology exceeds triple limit")
-        required, data_issues = _instance_assertions(abox, ontology)
-        proof = validate_assertion_evidence(
-            proposal.abox, proposal.evidence, (source,), required_assertions=required,
-        )
-        return (*data_issues, *proof.issues)
-    except ValueError as error:
-        return (AnnotationIssue(
-            code="invalid_abox", location="abox", message=str(error),
-        ),)
 
 
 async def run_extraction(
@@ -256,7 +165,7 @@ async def check_extraction_proposal(
     checker_report: ContractReport | None = None
     try:
         issues = await asyncio.to_thread(
-            run_bounded, _precheck_proposal,
+            run_bounded, precheck_proposal,
             (proposal, prepared.source, candidate.contract.modules, candidate.contract.policy.max_triples),
             seconds=candidate.contract.policy.max_seconds,
             label="extraction ABox and source proof",

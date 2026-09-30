@@ -81,6 +81,11 @@ async def test_compares_exact_pinned_run_and_explicit_review(tmp_path: Path, mon
     output = encode_modelling_result(
         prepared, await run_modelling(prepared, service=CompletionService(adapter)),
     )
+    assert output.status == "proposed" and output.report.valid
+    model = next(stage for stage in output.stages
+                 if stage.stage_id == output.selected_model_stage_id)
+    assert model.candidate is not None and model.candidate.contract_report is not None
+    checker_hash = model.candidate.contract_report.report_sha256
     prepared_path, output_path = tmp_path / "prepared.json", tmp_path / "output.json"
     prepared_path.write_text(prepared.model_dump_json(), encoding="utf-8")
     output_path.write_text(output.model_dump_json(), encoding="utf-8")
@@ -119,7 +124,8 @@ async def test_compares_exact_pinned_run_and_explicit_review(tmp_path: Path, mon
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     comparison_path.write_text(json.dumps(comparison), encoding="utf-8")
     result = evaluation.compare(manifest, tmp_path, comparison, tmp_path)
-    assert result["cases"][0]["baseline"]["checker_report_sha256"]
+    assert result["cases"][0]["baseline"]["checker_report_sha256"] == checker_hash
+    assert result["cases"][0]["candidate"]["checker_report_sha256"] == checker_hash
     observed_cq = result["cases"][0]["candidate"]["expected_cqs"][0]
     assert observed_cq["checker_execution"] == "passed"
     assert observed_cq["checker_comparison"] == "skipped"  # No oracle for this new ABox.

@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import pytest
 
+from datamodel_workflow.errors import InvalidRequest
 from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
 from datamodel_workflow.datamodel_snapshots.models import (
     ArtifactSource,
@@ -172,7 +173,7 @@ def test_linked_term_is_retrievable_and_unowned_and_valid_candidate_reference():
 
     linked_bytes = (linked.content, linked.sha256)
     assert not (EXT + "External").startswith(OWN)
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as changed:
         candidate_artifacts(
             proposal.model_copy(update={"tbox": (
                 f"<{EXT}External> "
@@ -181,8 +182,9 @@ def test_linked_term_is_retrievable_and_unowned_and_valid_candidate_reference():
             base_modules=(own, linked), target_module_path=own.path,
             owned_namespaces=(OWN,),
         )
+    assert changed.value.code == "candidate.non_target_term_changed"
     assert (linked.content, linked.sha256) == linked_bytes
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as removed:
         candidate_artifacts(
             proposal.model_copy(update={
                 "tbox_removals_nt": (
@@ -193,6 +195,7 @@ def test_linked_term_is_retrievable_and_unowned_and_valid_candidate_reference():
             base_modules=(own, linked), target_module_path=own.path,
             owned_namespaces=(OWN,),
         )
+    assert removed.value.code == "candidate.removal_not_owned"
 
     assert (linked.content, linked.sha256) == linked_bytes
     assert candidate_artifacts(proposal, base_modules=(own, linked), target_module_path=own.path, owned_namespaces=(OWN,)) == candidate
@@ -392,8 +395,12 @@ def test_live_draft_keeps_v2_manifest_identity_and_can_add_new_shape_file():
     assert result.artifacts.shape_modules[0].path == "owned-shapes.ttl"
 
 
-@pytest.mark.parametrize("path", ("https://other.test/shape.ttl", "@proposal/shape.ttl", "../shape.ttl"))
-def test_new_shape_path_must_be_explicit_owned_repository_source(path: str):
+@pytest.mark.parametrize("path, code", (
+    ("https://other.test/shape.ttl", "validation.candidate.new_source_path_invalid"),
+    ("@proposal/shape.ttl", "validation.candidate.new_source_path_conflict"),
+    ("../shape.ttl", "validation.candidate.new_source_path_invalid"),
+))
+def test_new_shape_path_must_be_explicit_owned_repository_source(path: str, code: str):
     manifest, own, linked, _ = _inputs()
     base = _check_input(manifest, own, linked)
     shape = _rdf(path, "")
@@ -406,8 +413,16 @@ def test_new_shape_path_must_be_explicit_owned_repository_source(path: str):
     )
     before = report_identity(base)
     assert path not in (own.path, linked.path)
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as rejected:
         report_identity(candidate)
+    assert rejected.value.code == code
+    owned_shape = _rdf("owned-shapes.ttl", "")
+    owned_hashes = {own.path: own.sha256, linked.path: linked.sha256, owned_shape.path: owned_shape.sha256}
+    owned_candidate = replace(candidate, candidate_shape_modules=(owned_shape,),
+                              candidate_owned_paths=(own.path, owned_shape.path),
+                              candidate_source_hashes=owned_hashes,
+                              candidate_tree_sha256=_tree_hash(owned_hashes))
+    assert report_identity(owned_candidate)[0] != before[0]
     assert report_identity(base) == before
 
 
@@ -416,12 +431,14 @@ def test_linked_bytes_and_url_cannot_be_omitted_changed_or_claimed_owned():
     base = _check_input(manifest, own, linked)
     before = report_identity(base)
     assert linked.path in manifest.ontology_source_hashes
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as omitted:
         report_identity(replace(base, modules=(own,)))
+    assert omitted.value.code == "validation.manifest.ontology_mismatch"
     altered = _rdf(DOCUMENT, LINKED_TURTLE + "\n# altered")
     assert altered.sha256 != linked.sha256 and altered.path == linked.path
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as changed:
         report_identity(replace(base, modules=(own, altered)))
+    assert changed.value.code == "validation.manifest.ontology_mismatch"
     assert report_identity(base) == before
 
     hashes = {own.path: own.sha256, linked.path: linked.sha256}
@@ -432,17 +449,19 @@ def test_linked_bytes_and_url_cannot_be_omitted_changed_or_claimed_owned():
     )
     candidate_identity = report_identity(candidate)
     assert linked.path.startswith("https://")
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as owned:
         report_identity(replace(candidate, candidate_owned_paths=(linked.path,)))
+    assert owned.value.code == "validation.candidate.owned_path_not_editable"
 
     changed_hashes = {own.path: own.sha256, altered.path: altered.sha256}
     assert changed_hashes[linked.path] != hashes[linked.path]
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as changed_candidate:
         report_identity(replace(
             candidate, modules=(own, altered),
             candidate_source_hashes=changed_hashes,
             candidate_tree_sha256=_tree_hash(changed_hashes),
         ))
+    assert changed_candidate.value.code == "validation.candidate.non_owned_source_changed"
     assert report_identity(candidate) == candidate_identity
 
 

@@ -17,8 +17,7 @@ from datamodel_workflow.errors import IntegrityViolation, ResourceNotFound
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.generation.context import CompletionSelection
-from datamodel_workflow.generation.modelling import prepare_modelling, renderable_modelling_stage_messages
-from datamodel_workflow.generation.prompts import bundled_modelling_prompt
+from datamodel_workflow.generation.modelling import renderable_modelling_stage_messages
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.models import ThreadCreate, ThreadScope
 from datamodel_workflow.threads.preparation_storage import PreparationStorage
@@ -29,26 +28,7 @@ from datamodel_workflow.threads.repository import ThreadRepository
 from tests.support.annotation import prepared_annotation
 from tests.support.extraction import PROMPT, extraction_contract, extraction_source
 from tests.support.extraction import SOURCE as EXTRACTION_SOURCE
-from tests.support.modelling import SOURCE, modelling_inputs
-from tests.support.snapshots import cache
-
-
-class CachedBlobs:
-    def __init__(self):
-        self.cache = cache()
-
-    async def put_blob(self, content):
-        return self.cache.put_blob(content)
-
-    async def get_blob(self, sha256):
-        return self.cache.get_blob(sha256)
-
-
-def prepared_modelling():
-    return prepare_modelling(modelling_inputs(
-        context_text="Exact model context: \u00e4\r\n{unexpanded braces}",
-        guidelines="Pinned guidelines with \u03b2.",
-    ), prompt_yaml=bundled_modelling_prompt(), source=SOURCE)
+from tests.support.frozen_storage import CachedBlobs, prepared_modelling
 
 
 def prepared_extraction():

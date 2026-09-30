@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -14,6 +13,7 @@ from MongoDBAPI.annotated import AnnotatedRegestCreate, AnnotatedRegestInDB
 from MongoDBAPI import collection_scopes
 from MongoDBAPI.database_connector import get_collection
 from MongoDBAPI.ontologies import OntologyCreate, OntologyInDB
+from .application_settings import load_database_settings
 
 from .ontology_versions import (
     MAIN_BRANCH as MAIN_BRANCH,
@@ -25,12 +25,11 @@ from .ontology_versions import (
 
 logger = logging.getLogger(__name__)
 
-DB_NAME = os.getenv("MONGO_DB", "UserData")
-BASE_ANNOTATION_COLLECTION = os.getenv("ANNOTATION_COLLECTION", "annotations")
-BASE_ONTOLOGY_COLLECTION = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
-BRANCH_REGISTRY_COLLECTION = os.getenv(
-    "ONTOLOGY_BRANCHES_COLLECTION", "ontology_branches"
-)
+database_settings = load_database_settings()
+DB_NAME = database_settings.name
+BASE_ANNOTATION_COLLECTION = database_settings.annotations_collection
+BASE_ONTOLOGY_COLLECTION = database_settings.ontologies_collection
+BRANCH_REGISTRY_COLLECTION = database_settings.branches_collection
 INITIAL_BRANCH_VERSION = "0.1.0"
 
 

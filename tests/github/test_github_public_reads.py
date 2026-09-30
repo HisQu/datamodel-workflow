@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import pytest
 
 from datamodel_workflow import github_io
+from datamodel_workflow.application_settings import load_github_settings
 from datamodel_workflow.runtime.snapshots import _github_request
 
 
@@ -22,8 +23,8 @@ def unconfigured_auth(monkeypatch):
 
 def test_public_reads_are_disabled_by_default(unconfigured_auth):
     # The offline test environment contains no application configuration.
-    assert github_io.GITHUB_PUBLIC_READS is False
-    assert github_io.GITHUB_READ_TOKEN == ""
+    assert github_io.github_settings.public_reads is False
+    assert github_io.github_settings.read_token is None
     assert not unconfigured_auth.is_configured()
     with pytest.raises(RuntimeError):
         github_io._get_github_read_headers()
@@ -41,8 +42,10 @@ def test_public_reads_are_disabled_by_default(unconfigured_auth):
 def test_explicit_read_access_does_not_request_app_credentials(
     monkeypatch, unconfigured_auth, read, access
 ):
-    monkeypatch.setattr(github_io, "GITHUB_PUBLIC_READS", access == "public")
-    monkeypatch.setattr(github_io, "GITHUB_READ_TOKEN", "test-read-token" if access == "token" else "")
+    monkeypatch.setattr(github_io, "github_settings", load_github_settings(environ={
+        "GITHUB_PUBLIC_READS": "true" if access == "public" else "false",
+        "GITHUB_READ_TOKEN": "test-read-token" if access == "token" else "",
+    }))
     authenticate = Mock(side_effect=AssertionError("Read requested App credentials"))
     monkeypatch.setattr(unconfigured_auth, "headers", authenticate)
 
@@ -64,8 +67,9 @@ def test_explicit_read_access_does_not_request_app_credentials(
 
 
 def test_configured_authentication_takes_precedence_over_read_options(monkeypatch):
-    monkeypatch.setattr(github_io, "GITHUB_PUBLIC_READS", True)
-    monkeypatch.setattr(github_io, "GITHUB_READ_TOKEN", "test-read-token")
+    monkeypatch.setattr(github_io, "github_settings", load_github_settings(environ={
+        "GITHUB_PUBLIC_READS": "true", "GITHUB_READ_TOKEN": "test-read-token",
+    }))
     headers = {"Authorization": "Bearer test-token", "Accept": "application/vnd.github+json"}
     auth = Mock()
     auth.is_configured.return_value = True
@@ -77,8 +81,9 @@ def test_configured_authentication_takes_precedence_over_read_options(monkeypatc
 
 
 def test_configured_authentication_failure_does_not_fall_back_to_read_options(monkeypatch):
-    monkeypatch.setattr(github_io, "GITHUB_PUBLIC_READS", True)
-    monkeypatch.setattr(github_io, "GITHUB_READ_TOKEN", "test-read-token")
+    monkeypatch.setattr(github_io, "github_settings", load_github_settings(environ={
+        "GITHUB_PUBLIC_READS": "true", "GITHUB_READ_TOKEN": "test-read-token",
+    }))
     auth = Mock()
     auth.is_configured.return_value = True
     failure = RuntimeError("Configured authentication failed")
@@ -92,8 +97,9 @@ def test_configured_authentication_failure_does_not_fall_back_to_read_options(mo
 
 
 def test_read_token_takes_precedence_over_public_access(monkeypatch, unconfigured_auth):
-    monkeypatch.setattr(github_io, "GITHUB_PUBLIC_READS", True)
-    monkeypatch.setattr(github_io, "GITHUB_READ_TOKEN", "test-read-token")
+    monkeypatch.setattr(github_io, "github_settings", load_github_settings(environ={
+        "GITHUB_PUBLIC_READS": "true", "GITHUB_READ_TOKEN": "test-read-token",
+    }))
 
     assert github_io._get_github_read_headers() == {
         "Authorization": "Bearer test-read-token",
@@ -117,8 +123,9 @@ def test_read_token_takes_precedence_over_public_access(monkeypatch, unconfigure
 def test_read_access_never_authorizes_writes_or_their_preflight_http(
     monkeypatch, unconfigured_auth, write, read_token
 ):
-    monkeypatch.setattr(github_io, "GITHUB_PUBLIC_READS", True)
-    monkeypatch.setattr(github_io, "GITHUB_READ_TOKEN", read_token)
+    monkeypatch.setattr(github_io, "github_settings", load_github_settings(environ={
+        "GITHUB_PUBLIC_READS": "true", "GITHUB_READ_TOKEN": read_token,
+    }))
     http = Mock(side_effect=AssertionError("Unauthenticated mutation attempted HTTP"))
     source = Mock(side_effect=AssertionError("Unauthenticated mutation attempted source preflight"))
     monkeypatch.setattr(github_io, "get_snapshot_source", source)

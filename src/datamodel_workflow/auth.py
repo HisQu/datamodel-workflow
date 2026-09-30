@@ -1,10 +1,9 @@
-import os
 import datetime
 import hashlib
 import secrets
 import logging
 from datetime import timedelta
-from typing import Any, Literal, Optional, cast
+from typing import Any, Optional
 from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.errors import (
     AutoReconnect, ConnectionFailure, DuplicateKeyError, InvalidOperation,
@@ -24,7 +23,7 @@ import resend
 
 from MongoDBAPI.database_connector import get_collection
 from .auth_responses import AuthSuccess, AuthTokenRequestResult, TokenResponse as TokenOut
-from .application_settings import get_jwt_settings
+from .application_settings import get_jwt_settings, load_auth_policy_settings, load_database_settings, load_mail_settings
 from .i18n import resolve_locale, t as _t
 from .profile_portrait import portrait_data_url
 from .routes.error_contracts import domain_errors
@@ -34,35 +33,31 @@ TRANSIENT_AUTH_MONGO_ERRORS: tuple[type[Exception], ...] = (
     InvalidOperation,
 )
 
-DB_NAME = os.getenv("MONGO_DB", "UserData")
+database_settings = load_database_settings()
+auth_policy_settings = load_auth_policy_settings()
+mail_settings = load_mail_settings()
+DB_NAME = database_settings.name
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
 
 # --- Collections
-USERS_COLLECTION = os.getenv("USERS_COLLECTION", "users")
+USERS_COLLECTION = database_settings.users_collection
 REFRESH_TOKENS_COLLECTION = "refresh_tokens"
 VERIFICATION_TOKENS_COLLECTION = "verification_tokens"
 PASSWORD_RESET_TOKENS_COLLECTION = "password_reset_tokens"
 
 # --- Settings
 JWT_ALG = "HS256"
-ACCESS_TTL_SECONDS = int(os.getenv("ACCESS_TTL_SECONDS", "900"))
-REFRESH_TTL_SECONDS = int(os.getenv("REFRESH_TTL_SECONDS", "1209600"))
-COOKIE_DOMAIN = os.getenv("COOKIE_DOMAIN", "datamodel.hisqu.de")
-COOKIE_SECURE = os.getenv("COOKIE_SECURE", "true").lower() == "true"
-COOKIE_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax").lower()  # 'lax'|'strict'|'none'
-ISSUER = os.getenv("JWT_ISSUER", "datamodel.hisqu.de")
+ACCESS_TTL_SECONDS = auth_policy_settings.access_ttl_seconds
+REFRESH_TTL_SECONDS = auth_policy_settings.refresh_ttl_seconds
+COOKIE_DOMAIN = auth_policy_settings.cookie_domain
+COOKIE_SECURE = auth_policy_settings.cookie_secure
+COOKIE_SAMESITE = auth_policy_settings.cookie_samesite
+ISSUER = auth_policy_settings.jwt_issuer
 
 # --- Email
-RESEND_API_KEY = os.getenv("RESEND_API_KEY")
-SEND_EMAILS = os.getenv("SEND_EMAILS", "false").lower() == "true"
-MAIL_FROM = os.getenv("MAIL_FROM", "noreply@hisqu.de")
-FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
-
 ph = PasswordHasher()
-if RESEND_API_KEY:
-    resend.api_key = RESEND_API_KEY
 
 
 def _now_utc() -> datetime.datetime:
@@ -159,8 +154,8 @@ def make_access_token(user_id: str) -> str:
     payload = {
         "sub": user_id,
         "iat": now,
-        "exp": now + ACCESS_TTL_SECONDS,
-        "iss": ISSUER,
+        "exp": now + auth_policy_settings.access_ttl_seconds,
+        "iss": auth_policy_settings.jwt_issuer,
     }
     encoded: str = jwt.encode(payload, get_jwt_settings().secret.get_secret_value(), algorithm=JWT_ALG)
     return encoded
@@ -173,7 +168,7 @@ def verify_access_token(token: str, *, locale: str = "en") -> dict[str, Any]:
             get_jwt_settings().secret.get_secret_value(),
             algorithms=[JWT_ALG],
             options={"require_exp": True},
-            issuer=ISSUER,
+            issuer=auth_policy_settings.jwt_issuer,
         )
         return decoded
     except JWTError:
@@ -201,7 +196,7 @@ async def store_refresh_token(
         "user_id": user_id,
         "token_hash": token_hash_hex,
         "created_at": _now_utc(),
-        "expires_at": _now_utc() + timedelta(seconds=REFRESH_TTL_SECONDS),
+        "expires_at": _now_utc() + timedelta(seconds=auth_policy_settings.refresh_ttl_seconds),
         "revoked_at": None,
         "parent_id": parent_id,  # backtrace of token chain for revocation
     }
@@ -230,33 +225,32 @@ async def revoke_chain_for_user(user_id: str) -> None:
 
 
 def set_refresh_cookies(response: Response, refresh_token: str, csrf_token: str) -> None:
-    # Starlette retains validation of the environment-provided cookie policy.
-    same_site = cast(Literal["lax", "strict", "none"], COOKIE_SAMESITE)
+    same_site = auth_policy_settings.cookie_samesite
     response.set_cookie(
         key="refresh_token",
         value=refresh_token,
         httponly=True,
-        secure=COOKIE_SECURE,
+        secure=auth_policy_settings.cookie_secure,
         samesite=same_site,
-        domain=COOKIE_DOMAIN,
+        domain=auth_policy_settings.cookie_domain,
         path="/",
-        max_age=REFRESH_TTL_SECONDS,
+        max_age=auth_policy_settings.refresh_ttl_seconds,
     )
     response.set_cookie(
         key="csrf_refresh",
         value=csrf_token,
         httponly=False,
-        secure=COOKIE_SECURE,
+        secure=auth_policy_settings.cookie_secure,
         samesite=same_site,
-        domain=COOKIE_DOMAIN,
+        domain=auth_policy_settings.cookie_domain,
         path="/",
-        max_age=REFRESH_TTL_SECONDS,
+        max_age=auth_policy_settings.refresh_ttl_seconds,
     )
 
 
 def clear_refresh_cookies(response: Response) -> None:
     for k in ("refresh_token", "csrf_refresh"):
-        response.delete_cookie(key=k, domain=COOKIE_DOMAIN, path="/")
+        response.delete_cookie(key=k, domain=auth_policy_settings.cookie_domain, path="/")
 
 
 async def _create_verification_token(user_id: str) -> str:
@@ -413,7 +407,7 @@ async def get_authorized_root_user(
 
 
 async def _send_verification_email(to_email: str, token: str, *, locale: str) -> None:
-    link = f"{FRONTEND_ORIGIN}/verify?token={token}"
+    link = f"{mail_settings.frontend_origin}/verify?token={token}"
     html = f"""
     <p>{_t("auth.verify_email.greeting", locale)}</p>
     <p>{_t("auth.verify_email.intro", locale)}</p>
@@ -422,13 +416,15 @@ async def _send_verification_email(to_email: str, token: str, *, locale: str) ->
     <p>{_t("auth.verify_email.ignore_hint", locale)}</p>
     <p>{_t("auth.verify_email.signature", locale)}</p>
     """
-    if not SEND_EMAILS:
+    if not mail_settings.send_emails:
         print(f"[DEV] Verify link for {to_email}: {link}")
         return
 
+    if mail_settings.api_key is not None:
+        resend.api_key = mail_settings.api_key.get_secret_value()
     resend.Emails.send(
         {
-            "from": MAIL_FROM,
+            "from": mail_settings.mail_from,
             "to": [to_email],
             "subject": _t("auth.verify_email.subject", locale),
             "html": html,
@@ -437,8 +433,8 @@ async def _send_verification_email(to_email: str, token: str, *, locale: str) ->
 
 
 async def _send_password_reset_email(to_email: str, token: str, *, locale: str) -> None:
-    link = f"{FRONTEND_ORIGIN}/reset?token={token}"
-    if not SEND_EMAILS:
+    link = f"{mail_settings.frontend_origin}/reset?token={token}"
+    if not mail_settings.send_emails:
         print(f"[DEV] Password reset link for {to_email}: {link}")
         return
     html = f"""
@@ -449,9 +445,11 @@ async def _send_password_reset_email(to_email: str, token: str, *, locale: str) 
     <p>{_t("auth.verify_email.ignore_hint", locale)}</p>
     <p>{_t("auth.verify_email.signature", locale)}</p>
     """
+    if mail_settings.api_key is not None:
+        resend.api_key = mail_settings.api_key.get_secret_value()
     resend.Emails.send(
         {
-            "from": MAIL_FROM,
+            "from": mail_settings.mail_from,
             "to": [to_email],
             "subject": _t("auth.password_reset.subject", locale),
             "html": html,
@@ -595,7 +593,7 @@ async def verify_email_request(payload: VerifyEmailRequestIn, request: Request) 
     token = await _create_verification_token(str(user["_id"]))
     await _send_verification_email(user["email"], token, locale=locale)
     # In dev mode, return token for easy testing
-    if not SEND_EMAILS:
+    if not mail_settings.send_emails:
         return AuthTokenRequestResult.model_validate({"success": True, "dev_token": token})
     return AuthTokenRequestResult.model_validate({"success": True})
 
@@ -632,7 +630,7 @@ async def password_reset_request(payload: PasswordResetRequestIn, request: Reque
     token = await _create_password_reset_token(str(user["_id"]))
     await _send_password_reset_email(user["email"], token, locale=locale)
     # In dev mode, return token for testing
-    if not SEND_EMAILS:
+    if not mail_settings.send_emails:
         return AuthTokenRequestResult.model_validate({"success": True, "dev_token": token})
     return AuthTokenRequestResult.model_validate({"success": True})
 

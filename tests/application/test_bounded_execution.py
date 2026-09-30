@@ -7,13 +7,16 @@ import importlib
 import sys
 import threading
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 
 from datamodel_workflow import bounded_execution
-from datamodel_workflow.bounded_execution import SandboxFailure, SandboxIntegrityViolation, run_bounded
+from datamodel_workflow.bounded_execution import (SandboxFailure, SandboxIntegrityViolation, run_bounded,
+                                                  close_sandbox, configure_sandbox)
+from datamodel_workflow.sandbox_config import SandboxPolicy
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 from datamodel_workflow.diagnostics import exception_diagnostic
 from datamodel_workflow.extraction.release import UnsupportedProvenanceMapping
@@ -65,10 +68,76 @@ def _wait() -> None:
     time.sleep(10)
 
 
-def _released_value(entered, release, value):
-    entered.set()
-    assert release.wait(10)
+def _released_value(entered: str, release: str, value: int) -> int:
+    Path(entered).touch()
+    deadline = time.monotonic() + 10
+    while not Path(release).exists():
+        if time.monotonic() > deadline:
+            raise RuntimeError("test release did not arrive")
+        time.sleep(0.001)
     return value
+
+
+def _pid() -> int:
+    return os.getpid()
+
+
+def _cpu_forever() -> None:
+    while True:
+        pass
+
+
+def _exit_abruptly() -> None:
+    os._exit(3)
+
+
+def _large_reply() -> bytes:
+    return b"z" * 8_000_000
+
+
+def _network_before_function() -> tuple[bool, ...]:
+    import ssl
+    denied = []
+    for factory in (socket.socket, socket.SocketType, ssl.SSLSocket):
+        try:
+            factory()
+        except RuntimeError:
+            denied.append(True)
+        else:
+            denied.append(False)
+    return tuple(denied)
+
+
+class _NetworkOnUnpickle:
+    def __reduce__(self):
+        return (_network_failure_type, ())
+
+
+def _identity(value):
+    return value
+
+
+def _lazy_import() -> None:
+    import antigravity  # noqa: F401 - intentionally forbidden import with browser side effects
+
+
+def _wait_for_file(path: Path, seconds: float = 5) -> None:
+    deadline = time.monotonic() + seconds
+    while not path.exists():
+        assert time.monotonic() < deadline
+        time.sleep(0.001)
+
+
+def _assert_children_reaped(children):
+    close_sandbox()
+    assert multiprocessing.active_children() == children
+
+
+@pytest.fixture(autouse=True)
+def isolated_pool():
+    close_sandbox()
+    yield
+    close_sandbox()
 
 
 def test_bounded_call_returns_value_and_remote_error():
@@ -77,7 +146,7 @@ def test_bounded_call_returns_value_and_remote_error():
     with pytest.raises(ValueError) as remote_failure:
         run_bounded(_fail, (), seconds=5, label="failure")
     assert str(remote_failure.value).partition(":")[0] == ValueError.__name__
-    assert multiprocessing.active_children() == children
+    _assert_children_reaped(children)
 
 
 def test_bounded_call_denies_network_and_stops_on_timeout():
@@ -91,7 +160,7 @@ def test_bounded_call_denies_network_and_stops_on_timeout():
     with pytest.raises(TimeoutError):
         run_bounded(_wait, (), seconds=0.05, label="sleep")
     assert time.monotonic() - start < 5
-    assert multiprocessing.active_children() == children
+    _assert_children_reaped(children)
     assert socket.socket is socket_factory
 
 
@@ -117,7 +186,7 @@ def test_bounded_failure_preserves_domain_contract_and_internal_faults(kind, err
         assert diagnostic["exceptions"][1]["frames"][-1]["function"] == "_domain_failure"
         assert "unexpected checker fault" not in str(failure.value) + json.dumps(diagnostic)
         assert "frozen source identity changed" not in str(failure.value) + json.dumps(diagnostic)
-    assert multiprocessing.active_children() == children
+    _assert_children_reaped(children)
 
 
 def test_worker_fault_http_log_retains_original_frames_without_private_values(caplog):
@@ -138,8 +207,16 @@ def test_worker_fault_http_log_retains_original_frames_without_private_values(ca
     assert "private source text" not in rendered and "private checker values" not in rendered
 
 
-def test_start_failure_closes_pipe_and_process_handles(monkeypatch):
-    real_context = multiprocessing.get_context("spawn")
+def test_start_failure_closes_process_handle_and_removes_mailbox(monkeypatch):
+    directories = []
+    original_directory = bounded_execution.tempfile.TemporaryDirectory
+
+    def directory(**kwargs):
+        created = original_directory(**kwargs)
+        directories.append(Path(created.name))
+        return created
+
+    monkeypatch.setattr(bounded_execution.tempfile, "TemporaryDirectory", directory)
     failure = OSError("spawn failed")
 
     class FailedProcess:
@@ -154,13 +231,6 @@ def test_start_failure_closes_pipe_and_process_handles(monkeypatch):
 
     class FailedContext:
         process = FailedProcess()
-        parent = None
-        child = None
-
-        def Pipe(self, *, duplex):
-            self.parent, self.child = real_context.Pipe(duplex=duplex)
-            return self.parent, self.child
-
         def Process(self, **_kwargs):
             return self.process
 
@@ -169,33 +239,34 @@ def test_start_failure_closes_pipe_and_process_handles(monkeypatch):
     with pytest.raises(OSError) as rejected:
         run_bounded(_sum, (2, 3), seconds=5, label="arithmetic")
     assert rejected.value is failure
-    assert context.parent.closed and context.child.closed and context.process.closed
+    assert context.process.closed
+    assert directories and all(not path.exists() for path in directories)
 
 
-def test_concurrent_calls_start_work_before_either_finishes():
-    context = multiprocessing.get_context("spawn")
-    entered = [context.Event(), context.Event()]
-    release = context.Event()
+def test_concurrent_calls_start_work_before_either_finishes(tmp_path):
+    entered = [tmp_path / "entered0", tmp_path / "entered1"]
+    release = tmp_path / "release"
     children = multiprocessing.active_children()
     with ThreadPoolExecutor(max_workers=2) as executor:
-        calls = [executor.submit(run_bounded, _released_value, (signal, release, value),
-                                 seconds=5, label="concurrent work")
+        calls = [executor.submit(run_bounded, _released_value, (str(signal), str(release), value),
+                                 seconds=10, label="concurrent work")
                  for value, signal in enumerate(entered)]
         try:
-            assert all(signal.wait(5) for signal in entered)
+            for signal in entered:
+                _wait_for_file(signal, 10)
             assert all(not call.done() for call in calls)
         finally:
-            release.set()
+            release.touch()
         assert [call.result() for call in calls] == [0, 1]
-    assert multiprocessing.active_children() == children
+    _assert_children_reaped(children)
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="Windows process handle lifecycle")
-def test_start_poll_cannot_outlive_another_calls_process_handle(monkeypatch):
+def test_start_poll_cannot_outlive_another_calls_process_handle(monkeypatch, tmp_path):
+    configure_sandbox(SandboxPolicy(max_tasks_per_worker=1))
     windows_spawn = importlib.import_module("multiprocessing.popen_spawn_win32")
-    context = multiprocessing.get_context("spawn")
-    entered = context.Event()
-    release_child = context.Event()
+    entered = tmp_path / "entered"
+    release_child = tmp_path / "release"
     polling = threading.Event()
     resume_poll = threading.Event()
     stopping = threading.Event()
@@ -214,10 +285,8 @@ def test_start_poll_cannot_outlive_another_calls_process_handle(monkeypatch):
     def os_wait(handle, milliseconds):
         if (threading.current_thread().name.endswith("_1") and not polling.is_set() and captured
                 and handle == captured[0].sentinel and milliseconds == 0):
-            # Popen.wait has already checked returncode.  Hold its real OS wait
-            # while the first call receives its result and releases resources.
             polling.set()
-            assert resume_poll.wait(5)
+            assert resume_poll.wait(10)
         return original_wait(handle, milliseconds)
 
     def stop(process):
@@ -234,20 +303,140 @@ def test_start_poll_cannot_outlive_another_calls_process_handle(monkeypatch):
     monkeypatch.setattr(windows_spawn._winapi, "WaitForSingleObject", os_wait)
     monkeypatch.setattr(bounded_execution, "_stop_process", stop)
     with ThreadPoolExecutor(max_workers=2) as executor:
-        first = executor.submit(run_bounded, _released_value, (entered, release_child, 5),
-                                seconds=5, label="first work")
+        first = executor.submit(run_bounded, _released_value, (str(entered), str(release_child), 5),
+                                seconds=15, label="first work")
         try:
-            assert entered.wait(5)
-            second = executor.submit(run_bounded, _sum, (3, 4), seconds=5, label="second work")
-            assert polling.wait(5)
-            release_child.set()
+            _wait_for_file(entered, 10)
+            second = executor.submit(run_bounded, _sum, (3, 4), seconds=15, label="second work")
+            assert polling.wait(10)
+            release_child.touch()
             assert stopping.wait(5)
-            # Without lifecycle exclusion, close finishes here and the resumed
-            # real Windows wait raises WinError 6.  No exception is synthesized.
-            stopped.wait(0.5)
+            assert not stopped.wait(0.1)
         finally:
-            release_child.set()
+            release_child.touch()
             resume_poll.set()
         assert first.result() == 5
         assert second.result() == 7
-    assert multiprocessing.active_children() == children
+    _assert_children_reaped(children)
+
+
+def test_workers_are_reused_and_recycled():
+    configure_sandbox(SandboxPolicy(workers=1, max_tasks_per_worker=2))
+    first = run_bounded(_pid, (), seconds=10, label="first")
+    assert run_bounded(_pid, (), seconds=5, label="second") == first
+    assert run_bounded(_pid, (), seconds=10, label="recycled") != first
+
+
+def test_warm_timeout_kills_worker_and_next_call_replaces_it():
+    first = run_bounded(_pid, (), seconds=10, label="warm")
+    with pytest.raises(TimeoutError):
+        run_bounded(_wait, (), seconds=0.05, label="timeout")
+    assert all(process.pid != first for process in multiprocessing.active_children())
+    assert run_bounded(_pid, (), seconds=10, label="replacement") != first
+
+
+def test_waiting_call_has_bounded_deadline(tmp_path):
+    configure_sandbox(SandboxPolicy(workers=1))
+    entered, release = tmp_path / "entered", tmp_path / "release"
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        active = executor.submit(run_bounded, _released_value, (str(entered), str(release), 7),
+                                 seconds=10, label="active")
+        try:
+            _wait_for_file(entered, 10)
+            started = time.monotonic()
+            with pytest.raises(TimeoutError):
+                run_bounded(_sum, (1, 2), seconds=0.05, label="saturated")
+            assert time.monotonic() - started < 1
+        finally:
+            release.touch()
+        assert active.result() == 7
+
+
+def test_lazy_import_fails_clearly_without_running_imported_code():
+    with pytest.raises(SandboxFailure) as rejected:
+        run_bounded(_lazy_import, (), seconds=10, label="lazy import")
+    assert rejected.value.diagnostic.exceptions[0]["type"] == "SandboxImportError"
+
+
+def test_transport_size_is_bounded_and_bad_lease_is_replaced():
+    configure_sandbox(SandboxPolicy(workers=1, max_transport_bytes=1024))
+    with pytest.raises(ValueError, match="transport size"):
+        run_bounded(_sum, ("x" * 2000, "y"), seconds=10, label="oversized")
+    assert run_bounded(_sum, (1, 2), seconds=10, label="replacement") == 3
+
+
+def test_close_waits_for_active_lease_and_reaps_it(tmp_path):
+    entered, release = tmp_path / "entered", tmp_path / "release"
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        active = executor.submit(run_bounded, _released_value, (str(entered), str(release), 7),
+                                 seconds=10, label="active")
+        _wait_for_file(entered, 10)
+        closing = executor.submit(close_sandbox)
+        try:
+            assert not closing.done()
+            deadline = time.monotonic() + 2
+            while not bounded_execution._pool.closed:
+                assert time.monotonic() < deadline
+                time.sleep(0.001)
+            with pytest.raises(TimeoutError):
+                run_bounded(_sum, (1, 2), seconds=0.05, label="closing pool")
+        finally:
+            release.touch()
+        assert active.result() == 7
+        closing.result(timeout=5)
+    assert not multiprocessing.active_children()
+
+
+def test_network_is_disabled_before_request_unpickling():
+    assert run_bounded(_identity, (_NetworkOnUnpickle(),), seconds=10,
+                       label="request unpickle") == "RuntimeError"
+
+
+def test_large_reply_completes_without_blocking_pipe_transport():
+    reply = run_bounded(_large_reply, (), seconds=10, label="large reply")
+    assert len(reply) == 8_000_000 and reply[:1] == b"z" and reply[-1:] == b"z"
+
+
+def test_cpu_timeout_kills_worker_and_abrupt_exit_is_replaced():
+    configure_sandbox(SandboxPolicy(workers=1))
+    first = run_bounded(_pid, (), seconds=10, label="warm")
+    with pytest.raises(TimeoutError):
+        run_bounded(_cpu_forever, (), seconds=0.05, label="CPU")
+    assert all(process.pid != first for process in multiprocessing.active_children())
+    with pytest.raises(RuntimeError, match="exited without a result"):
+        run_bounded(_exit_abruptly, (), seconds=10, label="exit")
+    assert run_bounded(_sum, (1, 2), seconds=10, label="replacement") == 3
+
+
+def test_preloaded_ssl_and_socket_alias_are_denied():
+    assert run_bounded(_network_before_function, (), seconds=10,
+                       label="TLS denial") == (True, True, True)
+
+
+def test_startup_failure_uses_worker_transport_policy(monkeypatch):
+    class ExitedProcess:
+        sentinel = object()
+
+    with bounded_execution.tempfile.TemporaryDirectory() as directory:
+        class Directory:
+            name = directory
+
+        process = ExitedProcess()
+        worker = bounded_execution._Worker(process, Directory(), 1024)
+        bounded_execution._publish(worker.root / "startup_failure",
+                                   bounded_execution._remote_failure(RuntimeError("private startup")),
+                                   1024)
+        monkeypatch.setattr(bounded_execution, "wait", lambda *_args, **_kwargs: [process.sentinel])
+        observed = []
+        original_load = bounded_execution._load
+
+        def load(path, limit):
+            observed.append(limit)
+            return original_load(path, limit)
+
+        monkeypatch.setattr(bounded_execution, "_load", load)
+        with pytest.raises(SandboxFailure) as failure:
+            bounded_execution._await_file(worker, worker.root / "ready", time.monotonic() + 1,
+                                          1, "startup")
+        assert observed == [1024]
+        assert "private startup" not in str(failure.value) + exception_diagnostic(failure.value)

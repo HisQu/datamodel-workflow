@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from dataclasses import asdict
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,7 @@ from datamodel_workflow.generation.modelling import PreparedModellingRun
 from datamodel_workflow.generation.modelling_output import ModellingOutput
 from datamodel_workflow.generation.modelling_inputs import ResolvedModellingWorkflow, prepared_workflow
 from datamodel_workflow.generation.pipelines import terminal_model_stage_ids
+from datamodel_workflow.validation.models import ValidationReport
 
 GRADES = {"accept_as_is": 0, "minor_edits": 1, "major_edits": 2, "unacceptable": 3}
 
@@ -92,18 +94,20 @@ def _verify_run_identity(
     return workflow
 
 
-def _cq_findings(expected: dict[str, Any], contract: dict[str, Any] | None) -> list[dict[str, Any]]:
-    observed = {item["cq_id"]: item for item in contract.get("cqs", [])} if contract else {}
+def _cq_findings(expected: dict[str, Any], contract: ValidationReport | None) -> list[dict[str, Any]]:
+    observed = {item.cq_id: item for item in contract.cqs} if contract else {}
     findings = []
     for cq in expected["expected_cqs"]:
         result = observed.get(cq["cq_id"])
         status = ("not_applicable" if cq["outcome"] == "out_of_scope" else "unassessed")
         findings.append({
             "cq_id": cq["cq_id"], "expected_outcome": cq["outcome"],
-            "checker_execution": result["execution"]["status"] if result and status != "not_applicable" else status,
-            "checker_comparison": result["comparison"]["status"] if result and status != "not_applicable" else status,
-            "observed_ask": result.get("observed_ask") if result else None,
-            "observed_rows": result.get("observed_rows") if result else None,
+            "checker_execution": result.execution.status if result and status != "not_applicable" else status,
+            "checker_comparison": result.comparison.status if result and status != "not_applicable" else status,
+            "observed_ask": result.observed_ask if result else None,
+            "observed_rows": ([{key: asdict(term) for key, term in row.items()}
+                               for row in result.observed_rows]
+                              if result and result.observed_rows is not None else None),
             "answer_assessment": "requires_reviewer_comparison",
         })
     return findings
@@ -160,11 +164,11 @@ def _load_run(spec: object, base: Path, expected: dict[str, Any],
         "technical_valid": (output.status == "proposed" and output.report.valid
                             and plan is not None and plan.report.valid
                             and model is not None and model.report.valid
-                            and isinstance(contract, dict)
-                            and contract.get("vocabulary", {}).get("status") == "passed"
-                            and contract.get("shacl", {}).get("status") == "passed"),
-        "checker_report_sha256": contract.get("report_sha256") if isinstance(contract, dict) else None,
-        "expected_cqs": _cq_findings(expected, contract if isinstance(contract, dict) else None),
+                            and contract is not None
+                            and contract.vocabulary.status == "passed"
+                            and contract.shacl.status == "passed"),
+        "checker_report_sha256": contract.report_sha256 if contract is not None else None,
+        "expected_cqs": _cq_findings(expected, contract),
         "grades": _reviewed_grades(spec.get("grades", {}), digest(output_bytes)),
     }
 

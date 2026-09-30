@@ -123,6 +123,20 @@ def test_keyring_rejects_missing_or_invalid_deployment_configuration(
         ConnectionKeyring.from_environment()
 
 
+def test_environment_keyring_rotation_preserves_owner_binding_and_old_versions(monkeypatch):
+    monkeypatch.setenv("DMW_CONNECTION_KEYRING", "unrelated-invalid-process-value")
+    keys = {"v1": base64.b64encode(b"a" * 32).decode(), "v2": base64.b64encode(b"b" * 32).decode()}
+    environment = {"DMW_CONNECTION_KEYRING": json.dumps({"active": "v1", "keys": keys})}
+    first = ConnectionKeyring.from_environment(environ=environment).encrypt(
+        owner_id="owner", connection_id="connection", provider="google", api_key="synthetic-key",
+    )
+    environment["DMW_CONNECTION_KEYRING"] = json.dumps({"active": "v2", "keys": keys})
+    rotated = ConnectionKeyring.from_environment(environ=environment)
+    assert rotated.active == "v2" and first["key_id"] == "v1"
+    assert rotated.decrypt(owner_id="owner", connection_id="connection", provider="google",
+                           sealed=first) == "synthetic-key"
+    with pytest.raises(ConnectionKeyUnavailable):
+        rotated.decrypt(owner_id="other", connection_id="connection", provider="google", sealed=first)
 @pytest.mark.asyncio
 @pytest.mark.integration
 async def test_personal_provider_endpoint_comes_from_injected_deployment_config(disposable_mongo) -> None:

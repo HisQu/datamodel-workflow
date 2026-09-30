@@ -6,6 +6,7 @@ import requests
 from pydantic import ValidationError
 
 from .auth_responses import TokenResponse
+from .application_settings import load_cli_password
 
 class WorkflowHTTPError(RuntimeError):
     def __init__(self, status_code: int, body: Any) -> None:
@@ -72,11 +73,9 @@ def workflow_client_from_cli(*, base_url: str, login: str,
                              timeout_seconds: float) -> WorkflowHTTPClient:
     """Use only the current process credential or an interactive prompt."""
     import getpass
-    import os
 
-    password = os.getenv("DMW_PASSWORD") or os.getenv("DATAMODEL_PASSWORD")
-    if password is None:
-        password = getpass.getpass("DMW password: ")
+    secret = load_cli_password()
+    password = secret.get_secret_value() if secret is not None else getpass.getpass("DMW password: ")
     return WorkflowHTTPClient(
         base_url=base_url, login=login, password=password,
         timeout_seconds=timeout_seconds,

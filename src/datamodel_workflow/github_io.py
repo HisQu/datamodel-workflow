@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import base64
 import logging
-import os
 import re
 import time
 from datetime import datetime, timezone
@@ -13,13 +12,13 @@ from typing import Any, Literal, Optional
 from urllib.parse import quote
 
 from jose import jwt  # type: ignore[import-untyped]  # python-jose ships no stubs.
+from pydantic import SecretStr
 import requests
 from pymongo.errors import PyMongoError
 
 from .ontology_defaults import (
     ANNOTATION_GUIDELINES_PATH as ANNOTATION_GUIDELINES_PATH,
     ANNOTATION_RELEVANT_LABELS_PATH as ANNOTATION_RELEVANT_LABELS_PATH,
-    DEFAULT_ONTOLOGY_REPO_NAME,
     ONTOLOGY_TTL_PROCESSED as ONTOLOGY_TTL_PROCESSED,
     ONTOLOGY_TTL_RAW as ONTOLOGY_TTL_RAW,
 )
@@ -39,6 +38,8 @@ from .github_errors import (
     MovedReleaseTagError,
 )
 from .errors import IntegrityViolation, InvalidRequest
+from .application_settings import load_github_settings
+from .runtime_settings import GitHubSettings
 from .ontology_file_manifest import generation_context_entry
 
 logger = logging.getLogger(__name__)
@@ -49,9 +50,8 @@ REPO_OWNER = "HisQu"
 VERSION_FILE = "VERSION"
 CHANGELOG_FILE = "CHANGELOG.md"
 
-ONTOLOGY_REPO_NAME = os.getenv("GITHUB_ONTOLOGY_REPO_NAME", DEFAULT_ONTOLOGY_REPO_NAME)
-GITHUB_PUBLIC_READS = os.getenv("GITHUB_PUBLIC_READS", "false").strip().lower() == "true"
-GITHUB_READ_TOKEN = os.getenv("GITHUB_READ_TOKEN", "").strip()
+github_settings = load_github_settings()
+ONTOLOGY_REPO_NAME = github_settings.ontology_repo_name
 
 COMMITTER = {"name": "Datamodel-Workflow", "email": "kontakt@datamodel.hisqu.de"}
 
@@ -64,13 +64,13 @@ class GitHubAppAuth:
         *,
         app_id: str | None,
         installation_id: str | None,
-        private_key: str | None,
+        private_key: str | SecretStr | None,
         private_key_path: str | None,
         api_url: str = GITHUB_API_URL,
     ) -> None:
         self.app_id = app_id
         self.installation_id = installation_id
-        self.private_key = private_key
+        self.private_key = SecretStr(private_key) if isinstance(private_key, str) else private_key
         self.private_key_path = private_key_path
         self.api_url = api_url
         self._installation_token: str | None = None
@@ -78,12 +78,12 @@ class GitHubAppAuth:
         self._lock = Lock()
 
     @classmethod
-    def from_env(cls) -> GitHubAppAuth:
+    def from_settings(cls, settings: GitHubSettings) -> GitHubAppAuth:
         return cls(
-            app_id=os.getenv("GITHUB_APP_ID"),
-            installation_id=os.getenv("GITHUB_APP_INSTALLATION_ID"),
-            private_key=os.getenv("GITHUB_APP_PRIVATE_KEY"),
-            private_key_path=os.getenv("GITHUB_APP_PRIVATE_KEY_PATH"),
+            app_id=settings.app_id,
+            installation_id=settings.installation_id,
+            private_key=settings.private_key,
+            private_key_path=settings.private_key_path,
         )
 
     def is_configured(self) -> bool:
@@ -146,7 +146,7 @@ class GitHubAppAuth:
 
     def _private_key_value(self) -> str:
         if self.private_key:
-            return self.private_key.replace("\\n", "\n")
+            return self.private_key.get_secret_value().replace("\\n", "\n")
         if self.private_key_path:
             return Path(self.private_key_path).read_text(encoding="utf-8")
         raise RuntimeError("GitHub App private key is not configured.")
@@ -165,7 +165,7 @@ class GitHubAppAuth:
         return encoded
 
 
-_github_auth = GitHubAppAuth.from_env()
+_github_auth = GitHubAppAuth.from_settings(github_settings)
 
 
 def is_github_auth_configured() -> bool:
@@ -182,10 +182,10 @@ def _get_github_read_headers() -> dict[str, str]:
     Read credentials are never used by mutation helpers, even if the supplied
     token itself has broader permissions at GitHub.
     """
-    if (GITHUB_READ_TOKEN or GITHUB_PUBLIC_READS) and not is_github_auth_configured():
+    if (github_settings.read_token or github_settings.public_reads) and not is_github_auth_configured():
         headers = {"Accept": "application/vnd.github+json"}
-        if GITHUB_READ_TOKEN:
-            headers["Authorization"] = f"Bearer {GITHUB_READ_TOKEN}"
+        if github_settings.read_token:
+            headers["Authorization"] = f"Bearer {github_settings.read_token.get_secret_value()}"
         return headers
     return _get_github_headers()
 

@@ -10,7 +10,7 @@ from gta.completion import Credentials
 
 from datamodel_workflow import model_catalog
 from datamodel_workflow.connections.models import ConnectionUnavailable
-from datamodel_workflow.generation.credentials import KEY_VARIABLES, installation_credentials
+from datamodel_workflow.generation.credentials import installation_credentials
 from datamodel_workflow.auth import get_current_user
 from datamodel_workflow.routes.model_catalog import create_model_catalog_router
 
@@ -40,6 +40,21 @@ def test_credentials_capture_is_explicit_and_does_not_mutate_environment():
     assert credentials["google"].api_key == "google-test-key"
     assert dict(os.environ) == before
     assert installation_credentials({}) == {}
+
+
+def test_installation_alias_priority_preserves_exact_selected_credentials():
+    credentials = installation_credentials({
+        "KISSKI_API_KEY": " primary-kisski ", "OPENAI_API_KEY_KISSKI": "fallback-kisski",
+        "KISSKI_BASE_URL": "https://primary.invalid/v1", "OPENAI_BASE_URL_KISSKI": "https://fallback.invalid/v1",
+        "GOOGLE_API_KEY": "  ", "GEMINI_API_KEY": "fallback-google",
+        "OPENAI_API_KEY": "primary-openai", "ANTHROPIC_API_KEY": "primary-anthropic",
+    })
+    assert list(credentials) == ["kisski", "google", "openai", "anthropic"]
+    assert credentials["kisski"].api_key == " primary-kisski "
+    assert credentials["kisski"].base_url == "https://primary.invalid/v1"
+    assert credentials["google"].api_key == "fallback-google"
+    assert credentials["openai"].api_key == "primary-openai"
+    assert credentials["anthropic"].api_key == "primary-anthropic"
 
 
 @pytest.mark.asyncio
@@ -302,9 +317,9 @@ async def test_bootstrap_keeps_settings_separate_from_installed_catalogue_and_wo
     from datamodel_workflow.runtime import generation as generation_runtime
     from datamodel_workflow.generation.context import CompletionSelection
     from datamodel_workflow.threads.worker import ExecutionContext
-    for names in KEY_VARIABLES.values():
-        for name in names:
-            monkeypatch.delenv(name, raising=False)
+    for name in ("KISSKI_API_KEY", "OPENAI_API_KEY_KISSKI", "GOOGLE_API_KEY", "GEMINI_API_KEY",
+                 "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("DMW_PROJECT__CONNECTION_POLICY__ALLOWED_ROUTES", '["installation"]')
     monkeypatch.setenv("OPENAI_API_KEY", "before-bootstrap-fixture")
     def dotenv(path: Path, *, override: bool):

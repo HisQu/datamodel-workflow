@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 from typing import Any
 
 import requests
@@ -8,11 +7,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, field_validator
 
 from ..auth import get_authorized_user
+from ..application_settings import load_github_settings
 from ..github_io import GITHUB_API_URL, _get_github_headers, is_github_auth_configured
 from ..i18n import tr as _tr
 
-ISSUE_REPO_OWNER = os.getenv("GITHUB_ISSUE_REPO_OWNER", "HisQu")
-ISSUE_REPO_NAME = os.getenv("GITHUB_ISSUE_REPO_NAME", "datamodel-workflow")
+github_settings = load_github_settings()
 
 
 class IssueReportRequest(BaseModel):
@@ -53,7 +52,7 @@ def create_issue_router() -> APIRouter:
         username = str(current_user.get("username") or "unknown-user").strip()
         issue_body = f"Reported by: {username}\n\n{payload.body}"
         response = requests.post(
-            f"{GITHUB_API_URL}/repos/{ISSUE_REPO_OWNER}/{ISSUE_REPO_NAME}/issues",
+            f"{GITHUB_API_URL}/repos/{github_settings.issue_repo_owner}/{github_settings.issue_repo_name}/issues",
             headers=_get_github_headers(),
             json={
                 "title": payload.title,

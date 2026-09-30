@@ -4,7 +4,6 @@ from collections.abc import AsyncIterator
 from typing import Any
 from pymongo.asynchronous.collection import AsyncCollection
 from dataclasses import replace
-import os
 import sys
 import logging
 
@@ -61,7 +60,11 @@ from .runtime.inputs import CurrentCorpusAccess, load_thread_references
 from .runtime.exports import export_service
 from .export.service import ExportService
 from .export.config import ExportConfig
-from .application_settings import get_jwt_settings, load_application_settings
+from .application_settings import (
+    get_jwt_settings, load_application_settings, load_database_settings,
+    load_http_settings, load_github_settings,
+)
+from .bounded_execution import configure_sandbox, close_sandbox
 from .text_references import DocumentRef
 from .threads.models import ThreadScope
 from .threads.repository import ThreadRepository
@@ -85,10 +88,13 @@ from .corpus.service import CorpusService
 from .corpus.imports.service import ImportService
 from .projects.corpus_sources import installed_corpus_source, normalize_source_document_id
 
-DB_NAME = os.getenv("MONGO_DB", "UserData")
-RAW_COLLECTION_NAME = os.getenv("RG_RAW_COLLECTION", "RG_raw")
-ANNOTATED_COLLECTION_NAME = os.getenv("ANNOTATION_COLLECTION", "annotations")
-ONTOLOGY_COLLECTION_NAME = os.getenv("ONTOLOGIES_COLLECTION", "ontologies")
+database_settings = load_database_settings()
+http_settings = load_http_settings()
+github_settings = load_github_settings()
+DB_NAME = database_settings.name
+RAW_COLLECTION_NAME = database_settings.raw_collection
+ANNOTATED_COLLECTION_NAME = database_settings.annotations_collection
+ONTOLOGY_COLLECTION_NAME = database_settings.ontologies_collection
 
 # Configure Logging (Adjust level as needed: INFO or DEBUG)
 logging.basicConfig(
@@ -103,6 +109,7 @@ logger = logging.getLogger(__name__)
 async def _app_lifespan(_app: FastAPI) -> AsyncIterator[None]:
     get_jwt_settings()
     try:
+        configure_sandbox(application_settings.sandbox)
         await require_transactions(await get_db(DB_NAME))
         await auth.ensure_auth_indexes()
         await branch_storage.ensure_main_branch()
@@ -116,12 +123,13 @@ async def _app_lifespan(_app: FastAPI) -> AsyncIterator[None]:
         await (await _export_service()).repository.ensure_indexes()
         yield
     finally:
+        close_sandbox()
         close_snapshot_source()
         await close_mongo_client()
 
 
 app = FastAPI(lifespan=_app_lifespan)
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "*").split(",")
+ALLOWED_ORIGINS = http_settings.allowed_origins
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
@@ -199,7 +207,6 @@ async def _export_service() -> ExportService:
     return export_service(
         await get_db(DB_NAME), project_id=application_settings.project.project_id,
         config=_current_export_config, check_sources=_check_thread_sources,
-        environ=os.environ,
     )
 
 
@@ -285,7 +292,8 @@ def _configured_snapshot_repositories() -> frozenset[str]:
 
 
 app.include_router(create_github_webhook_router(
-    secret=os.environ.get("GITHUB_WEBHOOK_SECRET", ""),
+    secret=(github_settings.webhook_secret.get_secret_value()
+            if github_settings.webhook_secret is not None else ""),
     repositories=_configured_snapshot_repositories(),
     source_factory=get_snapshot_source,
 ))
@@ -370,10 +378,7 @@ if __name__ == "__main__":
             file=sys.stderr,
         )
 
-    try:
-        uvicorn_workers = max(1, int(os.getenv("UVICORN_WORKERS", "1")))
-    except ValueError:
-        uvicorn_workers = 1
+    uvicorn_workers = http_settings.uvicorn_workers
 
     if uvicorn_workers > 1:
         logger.warning(

@@ -6,11 +6,13 @@ import base64
 import binascii
 import json
 import os
+from collections.abc import Mapping
 from typing import Any
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
+from ..application_settings import load_connection_keyring_secret
 from .models import ConnectionKeyUnavailable, Provider
 
 
@@ -24,12 +26,12 @@ class ConnectionKeyring:
         self._keys = dict(keys)
 
     @classmethod
-    def from_environment(cls) -> ConnectionKeyring:
-        raw = os.environ.get("DMW_CONNECTION_KEYRING")
-        if not raw:
+    def from_environment(cls, *, environ: Mapping[str, str] | None = None) -> ConnectionKeyring:
+        secret = load_connection_keyring_secret(environ=environ)
+        if secret is None:
             raise ConnectionKeyUnavailable("connection keyring is unavailable")
         try:
-            parsed = json.loads(raw)
+            parsed = json.loads(secret.get_secret_value())
             active = parsed["active"]
             encoded = parsed["keys"]
             if not isinstance(active, str) or not isinstance(encoded, dict):

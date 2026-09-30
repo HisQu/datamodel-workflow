@@ -159,7 +159,7 @@ class RgCorpusSource:
 
 def installed_corpus_source(config: ProjectConfig, database: Any) -> CorpusService:
     """Compose managed revisions with an explicitly installed seed adapter."""
-    import os
+    from ..application_settings import load_database_settings
     from ..corpus.models import CorpusScope
     from ..corpus.repository import CorpusRepository
     from ..corpus.service import CorpusService
@@ -168,7 +168,7 @@ def installed_corpus_source(config: ProjectConfig, database: Any) -> CorpusServi
     if config.corpus_adapter == "rg":
         if config.project_id != "rg" or config.corpus_id != "rg":
             raise IntegrityViolation("corpus adapter is not installed for runtime reads")
-        fallback = RgCorpusSource(database[os.environ.get("RG_RAW_COLLECTION", "RG_raw")])
+        fallback = RgCorpusSource(database[load_database_settings().raw_collection])
     elif config.corpus_adapter != "versioned":
         raise IntegrityViolation("corpus adapter is not installed for runtime reads")
     return CorpusService(

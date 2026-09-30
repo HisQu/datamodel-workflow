@@ -99,6 +99,8 @@ async def test_api_startup_rejects_topology_before_indexes_or_branch_write(monke
     close = AsyncMock()
     monkeypatch.setattr(application, "close_mongo_client", close)
     monkeypatch.setattr(application, "close_snapshot_source", Mock())
+    monkeypatch.setattr(application, "configure_sandbox", Mock())
+    monkeypatch.setattr(application, "close_sandbox", Mock())
     try:
         with pytest.raises(MongoDeploymentError) as failure:
             async with application.app.router.lifespan_context(application.app):
@@ -107,17 +109,24 @@ async def test_api_startup_rejects_topology_before_indexes_or_branch_write(monke
         indexes.assert_not_awaited()
         main_branch.assert_not_awaited()
         close.assert_awaited_once()
+        application.configure_sandbox.assert_called_once_with(application.application_settings.sandbox)
+        application.close_sandbox.assert_called_once()
     finally:
         get_jwt_settings.cache_clear()
 
 
 def worker_dependencies(monkeypatch, hello):
     from MongoDBAPI import database_connector
-    from datamodel_workflow import env
+    from datamodel_workflow import env, bounded_execution
     from datamodel_workflow.runtime import generation, snapshots
     from datamodel_workflow.threads import worker
 
-    settings = ApplicationSettings()
+    from datamodel_workflow.sandbox_config import SandboxPolicy
+
+    settings = ApplicationSettings(sandbox=SandboxPolicy(workers=3, max_tasks_per_worker=7))
+    configure_pool = Mock()
+    monkeypatch.setattr(bounded_execution, "configure_sandbox", configure_pool)
+    monkeypatch.setattr(bounded_execution, "close_sandbox", Mock())
     monkeypatch.setenv("MONGO_DB", "alternate_worker_database")
     monkeypatch.setenv("DMW_WORKFLOW__WORKER__CONCURRENCY", "1")
 
@@ -128,7 +137,12 @@ def worker_dependencies(monkeypatch, hello):
 
     monkeypatch.setattr(env, "load_application_runtime", load_runtime)
     configured = database(hello)
-    monkeypatch.setattr(database_connector, "get_db", AsyncMock(return_value=configured))
+
+    async def get_database(_name):
+        configure_pool.assert_called_once_with(settings.sandbox)
+        return configured
+
+    monkeypatch.setattr(database_connector, "get_db", AsyncMock(side_effect=get_database))
     close = AsyncMock()
     monkeypatch.setattr(database_connector, "close_mongo_client", close)
     monkeypatch.setattr(snapshots, "close_snapshot_source", Mock())
@@ -142,6 +156,7 @@ def worker_dependencies(monkeypatch, hello):
 @pytest.mark.parametrize("hello", UNSUPPORTED)
 async def test_worker_startup_rejects_before_storage_setup_recovery_or_claim(monkeypatch, tmp_path, hello):
     from datamodel_workflow.worker import run_worker
+    from datamodel_workflow import bounded_execution
 
     configured, service, close = worker_dependencies(monkeypatch, hello)
     with pytest.raises(MongoDeploymentError) as failure:
@@ -150,12 +165,14 @@ async def test_worker_startup_rejects_before_storage_setup_recovery_or_claim(mon
     configured.command.assert_awaited_once_with("hello")
     service.assert_not_awaited()
     close.assert_awaited_once()
+    bounded_execution.close_sandbox.assert_called_once()
 
 
 @pytest.mark.asyncio
 async def test_worker_checks_configured_database_then_initializes_and_runs(monkeypatch, tmp_path):
     from MongoDBAPI import database_connector
     from datamodel_workflow.worker import run_worker
+    from datamodel_workflow import bounded_execution
     from datamodel_workflow.runtime import generation, runners, work_scheduler
     from datamodel_workflow.threads import batches, worker
     from datamodel_workflow.connections import usage
@@ -206,3 +223,4 @@ async def test_worker_checks_configured_database_then_initializes_and_runs(monke
     assert scheduler.call_args.args == ((source,),)
     assert schedule.await_args.kwargs["until_idle"] is True
     close.assert_awaited_once()
+    bounded_execution.close_sandbox.assert_called_once()

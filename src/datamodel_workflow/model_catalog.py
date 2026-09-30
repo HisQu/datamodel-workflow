@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Any, get_args
 
 from gta.capabilities import (
     ProviderType, list_registered_model_capabilities,
@@ -11,12 +11,11 @@ from gta.capabilities import (
 from gta.completion import Credentials
 from gta.completion.errors import GTAProviderError
 
-from .connections.models import ConnectionUnavailable
+from .connections.models import ConnectionUnavailable, Provider
 from .connections.usage_models import ConnectionRoutingPolicy
 from .generation.connection_policy import require_route
 from .connections.service import ConnectionService
 from .generation.completion_config import DEFAULT_SYNTHETIC_COMPLETION
-from .generation.credentials import KEY_VARIABLES
 from .runners.service import RunnerService
 from .errors import IntegrityViolation
 
@@ -65,7 +64,7 @@ async def build_model_catalog(
         use_case = "general"
     if connection_id != "installation" and (owner_id is None or personal_connections is None):
         raise IntegrityViolation("personal connections require an authorized thread catalogue")
-    supported = set(KEY_VARIABLES)
+    supported = set(get_args(Provider))
     models: list[dict[str, Any]] = []
     status = {provider: {"status": "not_configured"} for provider in sorted(supported)}
     connection_status: dict[str, dict[str, str]] = {}

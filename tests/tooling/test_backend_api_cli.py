@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import pytest
 from datamodel_workflow import api
 from datamodel_workflow import cli
 
@@ -13,6 +14,30 @@ class FakeResponse:
 
     def json(self):
         return self.body
+
+
+@pytest.mark.parametrize("primary, fallback, expected", [
+    ("primary-secret", "fallback-secret", "primary-secret"),
+    ("", "fallback-secret", "fallback-secret"),
+    ("", "", ""),
+    (None, None, "interactive-secret"),
+])
+def test_cli_password_alias_priority_and_interactive_fallback(monkeypatch, primary, fallback, expected):
+    for name, value in (("DMW_PASSWORD", primary), ("DATAMODEL_PASSWORD", fallback)):
+        if value is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, value)
+    prompts = []
+
+    def password_prompt(prompt):
+        prompts.append(prompt)
+        return "interactive-secret"
+
+    monkeypatch.setattr("getpass.getpass", password_prompt)
+    client = api.workflow_client_from_cli(base_url="http://localhost:8000", login="alice", timeout_seconds=5)
+    assert client.password == expected
+    assert prompts == (["DMW password: "] if primary is None and fallback is None else [])
 
 
 def test_authenticated_client_refreshes_once_and_reports_http_body(monkeypatch):

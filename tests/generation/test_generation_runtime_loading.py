@@ -150,10 +150,24 @@ async def test_two_example_tasks_share_one_index_load(tmp_path, monkeypatch):
 async def test_example_selection_rechecks_live_grant_before_index(tmp_path, monkeypatch):
     settings, _, scope, accepted, _ = configure_annotation_runtime(tmp_path, monkeypatch)
     policy_file = tmp_path / "current-project.yml"
+    from datamodel_workflow.application_settings import load_application_settings
+
+    policy_file.write_text(
+        "project:\n  corpus_policy:\n    read_user_ids: [one]\n", encoding="utf-8",
+    )
+    settings = load_application_settings(
+        overrides=settings.model_dump(exclude={"project"}),
+        environ={"DMW_PROJECT_CONFIG": str(policy_file)},
+    )
+    # Rechecks stay attached to the approved file, while its grant can change.
+    replacement = tmp_path / "unapproved-project.yml"
+    replacement.write_text(
+        "project:\n  corpus_policy:\n    read_user_ids: [one]\n", encoding="utf-8",
+    )
+    monkeypatch.setenv("DMW_PROJECT_CONFIG", str(replacement))
     policy_file.write_text(
         "project:\n  corpus_policy:\n    read_user_ids: []\n", encoding="utf-8",
     )
-    monkeypatch.setenv("DMW_PROJECT_CONFIG", str(policy_file))
 
     def unexpected_index(*args):
         raise AssertionError("revoked grant must stop before the example index")

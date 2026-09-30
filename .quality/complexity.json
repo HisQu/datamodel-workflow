@@ -1,7 +1,11 @@
 {
-  "src/datamodel_workflow/bounded_execution.py:_execute:BLE001:e14bcadf76f9b219": {
+  "src/datamodel_workflow/bounded_execution.py:_execute_request:BLE001:d985c2e7f7969d72": {
     "maximum": 1,
-    "reason": "Child-process IPC boundary reports a bounded failure instead of losing the result channel; the parent classifies deliberate domain failures."
+    "reason": "Killable task boundary reports a bounded typed failure for decoding or offline tool execution; the parent preserves caller rules and sanitizes internal diagnostics."
+  },
+  "src/datamodel_workflow/bounded_execution.py:_worker:BLE001:d985c2e7f7969d72": {
+    "maximum": 2,
+    "reason": "Worker startup and result transport boundaries each report sanitized failures instead of silently losing the lease; neither retries a task or weakens tool validation."
   },
   "src/datamodel_workflow/corpus/imports/worker.py:ScanWorker._execute:BLE001:08cbb8db5f28c69e": {
     "maximum": 1,

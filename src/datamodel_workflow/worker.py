@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import os
 import signal
 from pathlib import Path
+
+from .application_settings import load_database_settings
 
 
 def _shutdown_event() -> asyncio.Event:
@@ -26,10 +27,6 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
 
     application_environment = capture_application_environment()
     settings = load_application_runtime(environ=application_environment)
-    from .runtime_bootstrap import install_global_log_redaction
-
-    install_global_log_redaction()
-
     from MongoDBAPI import database_connector
     from .mongo_topology import require_transactions
 
@@ -49,12 +46,13 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     from .projects.corpus_sources import installed_corpus_source
     from .runtime.inputs import CurrentCorpusAccess
 
+    from .bounded_execution import configure_sandbox, close_sandbox
+
     stop = _shutdown_event()
     with singleton_lock(lock_file):
         try:
-            database = await database_connector.get_db(
-                os.environ.get("MONGO_DB", "UserData"),
-            )
+            configure_sandbox(settings.sandbox)
+            database = await database_connector.get_db(load_database_settings().name)
             await require_transactions(database)
             service = await thread_service(settings, database=database)
             batches = BatchService(service, max_batch_documents=settings.workflow.max_batch_documents)
@@ -105,6 +103,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
                 poll_seconds=settings.workflow.worker.poll_seconds,
             ).run(stop=stop, until_idle=until_idle)
         finally:
+            close_sandbox()
             await database_connector.close_mongo_client()
             close_snapshot_source()
 

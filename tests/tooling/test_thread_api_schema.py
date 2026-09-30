@@ -13,7 +13,6 @@ def test_thread_schema_is_isolated_and_preserves_concrete_wire_contracts():
 import json
 import os
 import sys
-from scripts.generate_thread_api import thread_schema
 
 def deny_effects(event, args):
     if event == "socket.connect":
@@ -23,6 +22,7 @@ def deny_effects(event, args):
 
 sys.addaudithook(deny_effects)
 before = dict(os.environ)
+from scripts.generate_thread_api import thread_schema
 schema = thread_schema()
 assert dict(os.environ) == before
 assert schema == thread_schema()
@@ -49,11 +49,50 @@ print(json.dumps(schema))
     assert models["ThreadEventsView"]["properties"]["items"]["items"] == {
         "$ref": "#/components/schemas/PublicThreadItemView",
     }
-    assert models["PublicThreadItemView"]["properties"]["body"]["additionalProperties"] is True
-    assert "created_at" not in models["PublicThreadItemView"]["required"]
-    assert models["PublicThreadItemView"]["properties"]["created_at"]["anyOf"] == [
-        {"type": "string"}, {"type": "null"},
+    item_bodies = {
+        "user_message": ("PublicUserMessageItem", "UserMessageView"),
+        "documents": ("PublicDocumentsItem", "DocumentsView"),
+        "attempt": ("PublicAttemptItem", "AttemptView"),
+        "draft": ("PublicDraftItem", "DraftView"),
+        "status": ("PublicStatusItem", "StatusView"),
+        "accepted": ("PublicAcceptedItem", "AcceptedView"),
+        "model_review": ("PublicModelReviewItem", "ModelReviewView"),
+        "cq_review": ("PublicCQReviewItem", "CQReviewView"),
+        "artifact_review": ("PublicArtifactReviewItem", "ArtifactReviewView"),
+        "extraction_review": ("PublicExtractionReviewItem", "ExtractionReviewView"),
+        "stage_checkpoint": ("PublicStageCheckpointItem", "CheckpointView"),
+        "stage_review": ("PublicStageReviewItem", "StageReviewView"),
+        "cq_decision": ("PublicCQDecisionItem", "CQDecisionView"),
+        "carry_forward": ("PublicCarryForwardItem", "CarryForwardView"),
+        "compaction": ("PublicCompactionItem", "CompactionView"),
+    }
+    item = models["PublicThreadItemView"]
+    assert item["discriminator"] == {
+        "propertyName": "type",
+        "mapping": {kind: f"#/components/schemas/{variant}" for kind, (variant, _) in item_bodies.items()},
+    }
+    assert {choice["$ref"] for choice in item["oneOf"]} == set(item["discriminator"]["mapping"].values())
+    for kind, (variant, body) in item_bodies.items():
+        envelope = models[variant]
+        assert {"_id", "item_id", "thread_id", "sequence", "type", "body"} <= set(envelope["required"])
+        assert envelope["properties"]["type"]["const"] == kind
+        assert envelope["properties"]["body"] == {"$ref": f"#/components/schemas/{body}"}
+        assert models[body]["type"] == "object"
+        assert models[body]["properties"]
+        assert models[body].get("additionalProperties") is not True
+        assert "created_at" not in envelope["required"]
+        assert envelope["properties"]["created_at"]["anyOf"] == [{"type": "string"}, {"type": "null"}]
+    assert models["DraftView"]["properties"]["content"]["anyOf"] == [
+        {"$ref": "#/components/schemas/AnnotationOutputView"},
+        {"$ref": "#/components/schemas/ModellingOutputView"},
+        {"$ref": "#/components/schemas/ExtractionOutputView"},
     ]
+    assert set(models["TranscriptMessageView"]["properties"]) == {"role", "content", "tool_calls", "tool_call_id"}
+    for field in [models["StageView"]["properties"]["transcript"], models["GenerationTurnView"]["properties"]["messages"]]:
+        assert field["items"] == {"$ref": "#/components/schemas/TranscriptMessageView"}
+    assert models["CheckpointView"]["properties"]["stage"] == {"$ref": "#/components/schemas/StageView"}
+    public_fields = {name for model in models.values() for name in model.get("properties", {})}
+    assert public_fields.isdisjoint({"provider_state", "session_state", "api_key", "private_key", "access_token"})
     paths = schema["paths"]
     assert "/api/thread-batches/preview" in paths
     assert "/api/threads/{thread_id}/publication/prepare" in paths

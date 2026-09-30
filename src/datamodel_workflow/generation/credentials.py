@@ -1,37 +1,34 @@
-"""Installation credential names and provider endpoint configuration."""
+"""Translate named installation settings into provider credentials."""
 
 from __future__ import annotations
 
-import os
 from collections.abc import Mapping
 
 from gta.capabilities import ProviderType
 from gta.completion import Credentials
 
-KEY_VARIABLES: dict[ProviderType, tuple[str, ...]] = {
-    "kisski": ("KISSKI_API_KEY", "OPENAI_API_KEY_KISSKI"),
-    "google": ("GOOGLE_API_KEY", "GEMINI_API_KEY"),
-    "openai": ("OPENAI_API_KEY",),
-    "anthropic": ("ANTHROPIC_API_KEY",),
-}
-
+from ..application_settings import load_installation_provider_settings
+from ..runtime_settings import ProviderCredentialSettings
 
 def configured_provider_base_urls(
     environ: Mapping[str, str] | None = None,
 ) -> dict[ProviderType, str | None]:
-    source = os.environ if environ is None else environ
-    return {"kisski": source.get("KISSKI_BASE_URL") or source.get("OPENAI_BASE_URL_KISSKI")}
+    settings = load_installation_provider_settings(environ=environ)
+    return {"kisski": settings.kisski.base_url}
 
 
 def installation_credentials(
     environ: Mapping[str, str] | None = None,
 ) -> dict[ProviderType, Credentials]:
     """Capture credentials at the app boundary; never mutate process variables."""
-    source = os.environ if environ is None else environ
-    base_urls = configured_provider_base_urls(source)
+    settings = load_installation_provider_settings(environ=environ)
     result: dict[ProviderType, Credentials] = {}
-    for provider, names in KEY_VARIABLES.items():
-        key = next((source[name] for name in names if source.get(name, "").strip()), None)
-        if key is not None:
-            result[provider] = Credentials(api_key=key, base_url=base_urls.get(provider))
+    configured: tuple[tuple[ProviderType, ProviderCredentialSettings], ...] = (
+        ("kisski", settings.kisski), ("google", settings.google),
+        ("openai", settings.openai), ("anthropic", settings.anthropic),
+    )
+    for provider, credential in configured:
+        if credential.api_key is not None:
+            result[provider] = Credentials(api_key=credential.api_key.get_secret_value(),
+                                           base_url=credential.base_url)
     return result

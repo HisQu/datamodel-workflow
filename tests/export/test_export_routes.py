@@ -9,6 +9,7 @@ import pytest
 from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.application_settings import load_application_settings
 from datamodel_workflow.export.config import ExportConfig, ExportTarget, GraphStoreConfig
+from datamodel_workflow.export.errors import ExportWriteDenied
 from datamodel_workflow.export.service import ExportService
 from datamodel_workflow.env import capture_application_environment
 from datamodel_workflow.routes.extraction_exports import create_extraction_export_router
@@ -27,6 +28,28 @@ def mount(service):
         service_factory=AsyncMock(return_value=service), check_branch=AsyncMock(),
     ), prefix="/exports")
     return app, state
+
+
+def test_named_export_token_rotation_and_invalid_headers_preserve_authorization(monkeypatch):
+    target = ExportTarget(destination_id="store", transport=GraphStoreConfig(
+        "isolated-instance", "http://127.0.0.1/data", "http://127.0.0.1/query"),
+        writer_ids=("alice",), bearer_token_env="SYNTHETIC_STORE_TOKEN")
+    environment = {"SYNTHETIC_STORE_TOKEN": "first-synthetic-token"}
+    transport = Mock()
+    monkeypatch.setattr("datamodel_workflow.runtime.exports.GraphStoreDestination", transport)
+    service = export_service(MagicMock(), project_id="engineering", config=lambda: ExportConfig(destinations=(target,)),
+                             check_sources=AsyncMock(), environ=environment)
+    scope = ThreadScope(project_id="engineering", owner_id="alice")
+    service.destination("store", scope)
+    assert transport.call_args.kwargs["headers"] == {"Authorization": "Bearer first-synthetic-token"}
+    environment["SYNTHETIC_STORE_TOKEN"] = "rotated-synthetic-token"
+    service.destination("store", scope)
+    assert transport.call_args.kwargs["headers"] == {"Authorization": "Bearer rotated-synthetic-token"}
+    for invalid in ("", "broken\rheader", "broken\nheader"):
+        environment["SYNTHETIC_STORE_TOKEN"] = invalid
+        with pytest.raises(ExportWriteDenied):
+            service.destination("store", scope)
+    assert transport.call_count == 2
 
 
 @pytest.mark.asyncio
