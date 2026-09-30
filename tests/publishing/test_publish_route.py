@@ -16,10 +16,12 @@ from datamodel_workflow.generation.modelling_output import encode_modelling_resu
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.validation.identity import digest
-from datamodel_workflow.routes.thread_publishing import _query_details, create_publishing_router
+from datamodel_workflow.routes.thread_publishing import create_publishing_router
+from datamodel_workflow.validation.review import query_details as _query_details
 from datamodel_workflow.threads.models import ThreadScope
 from datamodel_workflow.threads.prepared import make_attempt, prepared_run
 from datamodel_workflow.threads.records import ThreadRecord, stored_item
+from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.errors import ResourceNotFound
 from tests.support.threads import thread_record
 from tests.support.modelling import (
@@ -102,14 +104,7 @@ class Repository:
         row = await self.items.find_one({"thread_id": thread.thread_id, "item_id": item_id})
         return stored_item(row) if row is not None else None
 
-    async def reviewed_model_item(self, thread: ThreadRecord, *, draft_item_id: str,
-                                  draft_revision: int, reviewer_id: str):
-        row = await self.items.find_one({
-            "thread_id": thread.thread_id, "type": "model_review",
-            "body.draft_item_id": draft_item_id, "body.draft_revision": draft_revision,
-            "body.decision": "reviewed", "body.reviewer_id": reviewer_id,
-        })
-        return stored_item(row) if row is not None else None
+    review_decision_item = ThreadRepository.review_decision_item
 
 
 def publication_app(repository: Repository, git: FakeGit, check_frozen_sources=None) -> FastAPI:

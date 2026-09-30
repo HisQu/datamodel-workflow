@@ -1,6 +1,7 @@
 """Pure request tools never expand a prepared run's authority or source set."""
 
 from __future__ import annotations
+import json
 from dataclasses import replace
 import pytest
 from datamodel_workflow.generation.request_tools import (
@@ -75,7 +76,7 @@ def test_similar_examples_requires_explicit_task_when_two_groups_are_frozen() ->
     assert (prepared.sources, prepared.example_groups, prepared.enabled_tools) == frozen_state
     definition = tool_definitions(("similar_examples",))[0]
     assert definition.parameters["properties"]["task"]["enum"] == [
-        "annotation", "datamodel",
+        "annotation", "datamodel", "cq",
     ]
     frozen_state = (prepared.sources, prepared.snapshot_sha256, prepared.project_id)
     with pytest.raises(ToolContextError) as failure:
@@ -90,6 +91,19 @@ def test_similar_examples_requires_explicit_task_when_two_groups_are_frozen() ->
         replace(prepared, sources=(foreign,))
     assert type(failure.value) is ToolContextError
     assert (prepared.sources, prepared.snapshot_sha256, prepared.project_id) == frozen_state
+
+
+def test_similar_examples_projects_the_selected_frozen_cq_group() -> None:
+    context = request_tool_context()
+    collection = {"questions": [{"id": "q1", "question": "Who submitted this petition?",
+                                 "rationale": "The record identifies its petitioner."}], "unresolved": []}
+    example = replace(context.example_groups[0].examples[0], accepted_output=collection)
+    group = AcceptedExampleGroup(task="cq", examples=(example,), selection_reason="selected")
+    prepared = replace(context, example_groups=(*context.example_groups, group))
+    reply = execute_request_tool("similar_examples", {"task": "cq"}, prepared)
+    assert reply["task"] == "cq"
+    assert json.loads(reply["examples"][0]["accepted_output"]["text"]) == collection
+    assert prepared.example_groups[-1] == group
 
 
 def test_invalid_arguments_and_truncation_are_explicit() -> None:

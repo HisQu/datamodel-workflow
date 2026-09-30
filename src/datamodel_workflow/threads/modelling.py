@@ -20,7 +20,7 @@ from ..generation.modelling_output import (
 from ..text_references import DocumentRef
 from .carry_forward import carry_forward
 from .context_items import context_items
-from .cq import load_cq_decision_item, selected_cqs_from_item
+from .cq.decisions import load_cq_decision_item
 from .cq.catalogue import CatalogueReader
 from .extraction_handoff import render_exception_diagnostic
 from .models import ModellingDraftRef, ThreadScope
@@ -158,9 +158,7 @@ async def modelling_context(
         check_frozen_sources=check_frozen_sources,
         catalogue_reader=catalogue_reader,
     ) if cq_decision_item_id is not None else None
-    selected_cqs = selected_cqs_from_item(
-        decision.item, evidence_documents=decision.evidence_documents,
-    ) if decision is not None else None
+    selected_cqs = decision.selected_cqs if decision is not None else None
     message = await repository.item_for(thread, intent_item_id)
     if message is None or message.type != "user_message":
         raise InvalidRequest("select a saved message from this thread")

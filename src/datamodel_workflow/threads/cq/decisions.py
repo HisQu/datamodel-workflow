@@ -6,7 +6,7 @@ from ...errors import IntegrityViolation, ResourceNotFound, stored_data_errors
 
 import json
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ...content_hash import json_sha256
 from ...generation.modelling import SelectedCQs
@@ -17,17 +17,24 @@ from ..prepared import CheckFrozenSources
 from ..repository import ThreadRevisionConflict
 from ..repository import ThreadConflict
 from ..records import ThreadItemRecord
-from ..service import ThreadService
 from .catalogue import CatalogueReader
 from .contracts import CQDecisionRequest, recorded_decision_request
 from .sources import require_cq_decision_lineage, resolve_cq_sources
 from .transform import transform_questions
 
 
+if TYPE_CHECKING:
+    from ..service import ThreadService
+
+
 @dataclass(frozen=True)
 class LoadedCQDecision:
     item: ThreadItemRecord
     evidence_documents: tuple[DocumentRef, ...]
+
+    @property
+    def selected_cqs(self) -> SelectedCQs:
+        return selected_cqs_from_item(self.item, evidence_documents=self.evidence_documents)
 
 
 def _same_operation(item: ThreadItemRecord | None, canonical: dict[str, Any]) -> bool:

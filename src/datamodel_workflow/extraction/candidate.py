@@ -9,11 +9,12 @@ from typing import Literal
 
 from ..content_hash import json_sha256, utf8_sha256
 from ..errors import InvalidRequest
+from ..datamodel_snapshots.models import PinnedSource, git_blob_sha
 from ..generation.pipelines import resolve_installed_pipeline
 from ..generation.prompts import PromptSet, PromptSource, ResolvedPromptSet, personal_prompt_path, prepare_prompt, parse_prompt_set, resolve_prompt_blocks
 from ..threads.models import ModellingDraftRef
 from ..validation.catalogue import pinned_cq_catalogue_issue
-from ..validation.identity import report_identity
+from ..validation.identity import report_identity, tool_versions
 from ..validation.models import ValidationInput
 
 
@@ -31,6 +32,65 @@ class ExtractionCandidate:
     model_draft: ModellingDraftRef | None = None
     authority: Literal["draft"] = "draft"
     resolved_prompt_sha256: str | None = None
+    tool_versions: dict[str, str] | None = None
+
+
+@dataclass(frozen=True)
+class MappingCandidate:
+    """The same extraction contract for a frozen deterministic recipe, without a prompt."""
+    contract: ValidationInput
+    contract_sha256: str
+    recipe_sha256: str
+    candidate_sha256: str
+    kind: Literal["mapping"] = "mapping"
+    authority: Literal["draft"] = "draft"
+    model_draft: None = None
+    tool_versions: dict[str, str] | None = None
+    recipe_source: PinnedSource | None = None
+
+
+ExtractionContract = ExtractionCandidate | MappingCandidate
+
+
+def prepare_mapping_candidate(
+    contract: ValidationInput, recipe_sha256: str, *, recipe_source: PinnedSource | None = None,
+) -> MappingCandidate:
+    _validate_contract(contract)
+    frozen = deepcopy(contract)
+    versions = tool_versions()
+    contract_sha256 = _contract_identity(frozen, versions)
+    _verify_recipe_source(recipe_source, recipe_sha256)
+    candidate_sha256 = mapping_candidate_sha256(contract_sha256, recipe_sha256,
+        recipe_source=recipe_source.model_dump(mode="json") if recipe_source else None)
+    return MappingCandidate(frozen, contract_sha256, recipe_sha256, candidate_sha256,
+                            tool_versions=versions, recipe_source=recipe_source)
+
+
+def _contract_identity(contract: ValidationInput, versions: Mapping[str, str]) -> str:
+    """Verify content using the engines recorded at candidate preparation."""
+    if set(versions) != {"checker", "rdflib", "pyshacl"} or any(
+        not isinstance(version, str) or not version.strip() for version in versions.values()
+    ):
+        raise ValueError("extraction candidate has incomplete recorded tool versions")
+    return report_identity(contract, versions)[0]
+
+
+def mapping_candidate_sha256(
+    contract_sha256: str, recipe_sha256: str, *, recipe_source: Mapping[str, object] | None = None,
+) -> str:
+    return json_sha256({"kind": "mapping", "authority": "draft",
+                        "contract_sha256": contract_sha256, "recipe_sha256": recipe_sha256,
+                        **({"recipe_source": dict(recipe_source)} if recipe_source is not None else {})})
+
+
+def _verify_recipe_source(source: PinnedSource | None, recipe_sha256: str) -> None:
+    if source is not None:
+        from ..corpus.mapping import MappingRecipe
+
+        if MappingRecipe.model_validate_json(source.content).sha256 != recipe_sha256:
+            raise ValueError("Pinned mapping recipe differs from its content identity")
+        if source.expected_blob_sha is not None and git_blob_sha(source.content) != source.expected_blob_sha:
+            raise ValueError("Pinned mapping recipe differs from its Git blob identity")
 
 
 def _validate_contract(contract: ValidationInput) -> None:
@@ -90,6 +150,7 @@ def _identities(
     model_draft: ModellingDraftRef | None,
     frozen_prompt: PromptSet | ResolvedPromptSet | None = None,
     recorded_prompt_sha256: str | None = None, legacy: bool = False,
+    *, versions: Mapping[str, str],
 ) -> tuple[ResolvedPromptSet, str, str, str, str | None]:
     _validate_contract(contract)
     if recorded_prompt_sha256 is not None:
@@ -102,7 +163,7 @@ def _identities(
         prompt_set = ResolvedPromptSet.model_validate(authored.model_dump())
     resolved_prompt_sha256 = None if legacy else json_sha256(prompt_set.model_dump(mode="json"))
     prompt_sha256 = utf8_sha256(prompt_text)
-    contract_sha256, _ = report_identity(contract)
+    contract_sha256 = _contract_identity(contract, versions)
     candidate_sha256 = extraction_candidate_sha256(
         prompt_source.model_dump(mode="json"), prompt_sha256, contract_sha256,
         model_draft=model_draft.model_dump(mode="json") if model_draft else None,
@@ -118,27 +179,42 @@ def prepare_candidate(
 ) -> ExtractionCandidate:
     """Freeze the exact contract and prompt as a reviewable extraction candidate."""
     frozen_contract = deepcopy(contract)
+    versions = tool_versions()
     prompt_set, prompt_sha256, contract_sha256, candidate_sha256, resolved_prompt_sha256 = _identities(
         prompt_source, prompt_text, frozen_contract, model_draft, frozen_prompt,
+        versions=versions,
     )
     return ExtractionCandidate(
         prompt_source=prompt_source, prompt_text=prompt_text, prompt_set=prompt_set,
         contract=frozen_contract, prompt_sha256=prompt_sha256,
         contract_sha256=contract_sha256, candidate_sha256=candidate_sha256,
         model_draft=model_draft, resolved_prompt_sha256=resolved_prompt_sha256,
+        tool_versions=versions,
     )
 
 
-def verify_candidate(candidate: ExtractionCandidate) -> None:
+def verify_candidate(candidate: ExtractionContract) -> None:
     """Reject nested mutable contract edits before an extraction run."""
     if candidate.authority != "draft":
         raise ValueError("extraction candidate has unsupported authority")
+    if candidate.tool_versions is None:
+        raise InvalidRequest("This saved extraction candidate has no recorded checker versions. Prepare a new candidate before running or approving it.")
+    if isinstance(candidate, MappingCandidate):
+        _validate_contract(candidate.contract)
+        _verify_recipe_source(candidate.recipe_source, candidate.recipe_sha256)
+        contract_sha256 = _contract_identity(candidate.contract, candidate.tool_versions)
+        if (candidate.contract_sha256 != contract_sha256
+                or candidate.candidate_sha256 != mapping_candidate_sha256(contract_sha256, candidate.recipe_sha256,
+                    recipe_source=candidate.recipe_source.model_dump(mode="json") if candidate.recipe_source else None)):
+            raise ValueError("Mapping candidate inputs changed after preparation.")
+        return
     try:
         prompt_set, prompt_sha256, contract_sha256, candidate_sha256, resolved_prompt_sha256 = _identities(
             candidate.prompt_source, candidate.prompt_text, candidate.contract,
             candidate.model_draft, candidate.prompt_set,
             recorded_prompt_sha256=candidate.resolved_prompt_sha256,
             legacy=candidate.resolved_prompt_sha256 is None,
+            versions=candidate.tool_versions,
         )
     except InvalidRequest as error:
         raise ValueError("extraction candidate pinned prompt facts changed after preparation") from error

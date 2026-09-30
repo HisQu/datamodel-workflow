@@ -3,6 +3,7 @@ import "@testing-library/jest-dom";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import CQDecisionEditor from "./CQDecisionEditor";
 import CQDecisionHistory from "./CQDecisionHistory";
+import { cqSourceKey } from "../../threads/cqDecisions";
 import { ApiClient } from "../../api/client";
 import { CQCatalogueMenu, CQCatalogueQuestion, CQDecisionRequest, Thread, ThreadItem } from "../../threads/types";
 
@@ -512,6 +513,33 @@ test("cross-thread decision history shows frozen question wording and source-qua
   expect(within(provenance).getByText("foreign")).toBeTruthy();
   expect(within(provenance).getByText("decision-1")).toBeTruthy();
   expect(within(provenance).getByText("decision-sha")).toBeTruthy();
+});
+
+test("saved artifact history keeps selector identity, provenance and source-thread navigation", () => {
+  const savedSource = { kind: "saved_artifact" as const, selector: { thread_id: "producer",
+    item_id: "saved-1", stage_id: "cq-final", sha256: "artifact-sha" } };
+  expect(cqSourceKey(savedSource)).toBe(cqSourceKey({ ...savedSource,
+    selector: { ...savedSource.selector, sha256: "artifact-sha" } }));
+  expect(cqSourceKey(savedSource)).not.toBe(cqSourceKey({ ...savedSource,
+    selector: { ...savedSource.selector, item_id: "saved-2" } }));
+  expect(cqSourceKey(savedSource)).not.toBe(cqSourceKey({ ...savedSource,
+    selector: { ...savedSource.selector, sha256: "other-hash" } }));
+  const item: ThreadItem = { item_id: "saved-artifact-decision", sequence: 8, type: "cq_decision",
+    body: { request: { operation_id: "saved-artifact-decision", source_selections: [
+      { source: savedSource, source_question_ids: ["q1"] },
+    ], action: "keep", results: [question], reason: "Keep the saved question." },
+    sources: [{ ...savedSource, source_sha256: "artifact-sha",
+      collection: { questions: [question], unresolved: [] } }],
+    result: { questions: [question], unresolved: [] }, result_sha256: "result-sha", links: [], actor_id: "owner" } };
+  const onOpenThread = jest.fn();
+  render(<ol><CQDecisionHistory item={item} onOpenThread={onOpenThread} /></ol>);
+  fireEvent.click(screen.getByText("threads.cqDecisionHistory"));
+  fireEvent.click(screen.getByRole("button", { name: "threads.cqOpenSourceThread" }));
+  expect(onOpenThread).toHaveBeenCalledWith("producer");
+  fireEvent.click(screen.getByText("threads.cqProvenance"));
+  expect(screen.getByText("saved-1")).toBeTruthy();
+  expect(screen.getByText("cq-final")).toBeTruthy();
+  expect(screen.getAllByText("artifact-sha").length).toBeGreaterThan(0);
 });
 
 

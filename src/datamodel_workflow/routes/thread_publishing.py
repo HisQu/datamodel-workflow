@@ -11,8 +11,7 @@ from dataclasses import asdict
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import Field, model_validator
-from pyparsing import ParseException
+from pydantic import Field
 
 from ..generation.modelling_inputs import PreparedModellingRun
 from ..generation.modelling_output import ModellingOutput, selected_proposals
@@ -23,22 +22,10 @@ from ..threads.modelling_drafts import require_draft_sources
 from ..threads.models import ThreadScope
 from ..threads.prepared import CheckFrozenSources, prepared_run
 from ..threads.service import ThreadService
-from ..validation.cq import readonly_query_details
-from ..validation.models import ExpectedAnswer, RdfTerm, applicable_cqs
-from .thread_contracts import RequestModel, RevisionRequest, thread_errors
-
-
-class ReviewedCQ(RequestModel):
-    question_id: str = Field(min_length=1, max_length=120)
-    reviewed_revision: str = Field(min_length=1, max_length=120)
-    ask: bool | None = None
-    rows: list[dict[str, RdfTerm]] | None = None
-
-    @model_validator(mode="after")
-    def outcome(self) -> ReviewedCQ:
-        if (self.ask is None) == (self.rows is None):
-            raise ValueError("select exactly one reviewed ASK or SELECT outcome")
-        return self
+from ..validation.models import ExpectedAnswer, applicable_cqs
+from ..validation.review import ReviewedCQ as ReviewedCQ, reviewed_answers as _answers
+from ..validation.review import question_view
+from .thread_contracts import RevisionRequest, thread_errors
 
 
 class ReviewedFixtureCQ(ReviewedCQ):
@@ -65,25 +52,6 @@ class PublishPublication(RevisionRequest):
     version: str = Field(pattern=r"^\d+\.\d+\.\d+$")
 
 
-def _answers(items: list[ReviewedCQ]) -> dict[str, ExpectedAnswer]:
-    if len({item.question_id for item in items}) != len(items):
-        raise InvalidRequest("duplicate reviewed CQ decision")
-    return {item.question_id: ExpectedAnswer(
-        reviewed_revision=item.reviewed_revision, ask=item.ask,
-        rows=tuple(item.rows) if item.rows is not None else None,
-    ) for item in items}
-
-
-def _query_details(query: str) -> tuple[str, list[str]]:
-    if not query:
-        return "unsupported", []
-    try:
-        kind, variables = readonly_query_details(query)
-    except (ParseException, ValueError, TypeError):
-        return "unsupported", []
-    return kind, list(variables)
-
-
 def _fixture_answers(items: list[ReviewedFixtureCQ]) -> dict[str, dict[str, ExpectedAnswer]]:
     result: dict[str, dict[str, ExpectedAnswer]] = {}
     for item in items:
@@ -95,9 +63,7 @@ def _fixture_answers(items: list[ReviewedFixtureCQ]) -> dict[str, dict[str, Expe
 
 
 def _question_view(question_id: str, question: str, scope: str, query: str) -> dict[str, Any]:
-    kind, variables = _query_details(query)
-    return {"question_id": question_id, "question": question, "scope": scope,
-            "query": query, "query_kind": kind, "variables": variables}
+    return question_view(question_id, question, scope, query).model_dump(mode="json")
 
 
 def _draft_questions(

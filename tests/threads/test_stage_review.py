@@ -311,7 +311,7 @@ async def test_terminal_resume_finalizes_offline_without_provider_credentials() 
         prepared_payload(prepared),
         ExecutionContext(owner_id="alice", thread_id="offline-thread",
                          attempt_id="offline-attempt", claim_token="claim",
-                         resume=tuple(leaves), on_checkpoint=checkpoint),
+                         resume=tuple(leaves), on_checkpoint=checkpoint, project_id="rg"),
     )
     assert isinstance(outcome, tuple)
     content, valid = outcome

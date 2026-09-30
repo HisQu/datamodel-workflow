@@ -111,3 +111,53 @@ async def test_transport_only_install_reports_no_provider_readiness(
 ) -> None:
     monkeypatch.setitem(sys.modules, "gta.completion.local", None)
     assert await probe_observations() == []
+
+
+@pytest.mark.asyncio
+async def test_hung_refresh_cannot_renew_cached_provider_readiness() -> None:
+    hung = asyncio.Event()
+    calls = 0
+    async def probe() -> list[dict[str, str]]:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            return [{"provider": "anthropic", "capability_state": "ready"}]
+        await hung.wait()
+        return []
+
+    reporter = ProviderReporter(probe, refresh_seconds=60)
+    assert reporter.current(0) == []
+    await asyncio.sleep(0)
+    assert reporter.current(1)[0]["capability_state"] == "ready"
+    assert reporter.current(60)[0]["capability_state"] == "ready"
+    await asyncio.sleep(0)
+    assert calls == 2
+    assert reporter.current(61) == []
+    assert reporter.current(600) == []
+    await reporter.close()
+
+
+@pytest.mark.asyncio
+async def test_timed_out_refresh_recovers_with_later_observations_without_pending_tasks() -> None:
+    calls = 0
+    cancelled = False
+    async def probe():
+        nonlocal calls, cancelled
+        calls += 1
+        if calls == 1:
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cancelled = True
+        return [{"provider": "anthropic", "capability_state": "ready"}]
+    tasks = asyncio.all_tasks()
+    reporter = ProviderReporter(probe, refresh_seconds=1, probe_timeout_seconds=0.01)
+    assert reporter.current(0) == []
+    await asyncio.sleep(0.03)
+    assert reporter.current(1) == []
+    assert cancelled
+    await asyncio.sleep(0.01)
+    assert reporter.current(1.01)[0]["capability_state"] == "ready"
+    assert calls == 2
+    await reporter.close()
+    assert asyncio.all_tasks() == tasks

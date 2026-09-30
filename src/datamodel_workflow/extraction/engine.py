@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import asyncio
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 
-from gta.completion import CompletionService, Credentials, Message, Usage
-from pydantic import Field
+from gta.completion import CompletionService, Credentials, Message
 from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import RDF
 
@@ -18,8 +18,6 @@ from ..generation.checks import contract_issues
 from ..generation.context import (
     AnnotationIssue,
     CompletionSelection,
-    FrozenModel,
-    GenerationTurn,
     ValidationReport,
 )
 from ..generation.execution import RunBudget, run_stage
@@ -28,7 +26,6 @@ from ..generation.prompts import (
     expanded_stage_messages, render_messages, render_followup_messages, validate_followup_messages,
 )
 from ..generation.stages.modelling import (
-    AssertionEvidence,
     AssertionRef,
     SourceDocument,
     parse_proposal,
@@ -41,32 +38,11 @@ from ..rdf import (
     parse_rdf,
 )
 from ..validation.checker import run_check
-from ..validation.models import RdfInput, RdfTerm
+from ..validation.models import ExpectedAnswer, RdfInput, RdfTerm, ValidationInput, applicable_cqs
 from ..validation.models import ValidationReport as ContractReport
 from .candidate import ExtractionCandidate, verify_candidate
+from .models import ExtractionProposal, ExtractionResult
 from .prepared import PreparedExtractionRun, require_frozen_messages
-
-
-class ExtractionProposal(FrozenModel):
-    """Provider output contains instance assertions and proof only."""
-
-    summary: str = Field(min_length=1, max_length=20_000)
-    abox: str = Field(max_length=200_000)
-    evidence: tuple[AssertionEvidence, ...] = Field(max_length=1_000)
-
-
-@dataclass(frozen=True)
-class ExtractionResult:
-    candidate_sha256: str
-    run_input_sha256: str
-    proposal: ExtractionProposal | None
-    report: ValidationReport
-    checker_report: ContractReport | None
-    unassessed_cqs: tuple[str, ...]
-    interpretation_present: bool
-    turns: tuple[GenerationTurn, ...]
-    transcript: tuple[Message, ...]
-    usage_by_call: tuple[Usage, ...]
 
 
 @dataclass(frozen=True)
@@ -200,7 +176,10 @@ async def run_extraction(
     credentials: Credentials | None = None,
 ) -> ExtractionResult:
     """Spend one bounded stage on one source; return a draft and offline checks."""
-    candidate, source = prepared.candidate, prepared.source
+    candidate = prepared.candidate
+    selection = prepared.selection
+    if selection is None or not isinstance(candidate, ExtractionCandidate):
+        raise InvalidRequest("Provider execution requires a frozen provider selection and prompt candidate.")
     if prepared.messages is None or candidate.resolved_prompt_sha256 is None:
         raise InvalidRequest("This saved extraction attempt has no frozen messages. Prepare a new attempt before running it.")
     require_frozen_messages(prepared)
@@ -209,7 +188,7 @@ async def run_extraction(
     stage = candidate.prompt_set.stages[0]
     limits = prepared.run_limits
     call = _StageCall(
-        prepared.selection, prepared.messages,
+        selection, prepared.messages,
         limits,
     )
     run_budget = RunBudget(limits)
@@ -221,27 +200,9 @@ async def run_extraction(
         proposal, issues = parse_proposal(raw, "extract", ExtractionProposal)
         if proposal is None:
             return None, ValidationReport(valid=False, issues=issues)
-        abox_input = RdfInput(
-            "extracted-record.ttl", proposal.abox.encode("utf-8"), utf8_sha256(proposal.abox),
-        )
-        try:
-            precheck_issues = await asyncio.to_thread(
-                run_bounded, _precheck_proposal,
-                (proposal, source, candidate.contract.modules, candidate.contract.policy.max_triples),
-                seconds=candidate.contract.policy.max_seconds,
-                label="extraction ABox and source proof",
-            )
-        except (ValueError, TimeoutError) as error:
-            return proposal, ValidationReport(valid=False, issues=(AnnotationIssue(
-                code="extraction_precheck_failed", location="abox", message=str(error),
-            ),))
-        if precheck_issues:
-            return proposal, ValidationReport(valid=False, issues=precheck_issues)
-        checker_report = await asyncio.to_thread(
-            run_check, replace(candidate.contract, abox=abox_input),
-        )
-        issues = contract_issues(checker_report)
-        return proposal, ValidationReport(valid=not issues, issues=issues)
+        checked = await check_extraction_proposal(prepared, proposal)
+        checker_report = checked.checker_report
+        return proposal, checked.report
 
     execution = await run_stage(
         call, evaluate=evaluate, feedback=lambda issues: tuple(
@@ -257,11 +218,59 @@ async def run_extraction(
     return ExtractionResult(
         candidate.candidate_sha256, prepared.input_sha256, execution.output,
         execution.report, checker_report,
-        tuple(cq.cq_id for cq in checker_report.cqs if cq.comparison.status == "skipped")
-        if checker_report else (),
+        _unassessed_cqs(candidate.contract, checker_report),
         bool(execution.output and any(
             claim.basis == "interpretation" for claim in execution.output.evidence
         )),
         execution.turns,
         execution.transcript, execution.usage_by_call,
+    )
+
+
+def _unassessed_cqs(contract: ValidationInput, report: ContractReport | None) -> tuple[str, ...]:
+    if report is None:
+        return ()
+    applicable = {cq.cq_id for cq in applicable_cqs(contract)}
+    return tuple(cq.cq_id for cq in report.cqs
+                 if cq.cq_id in applicable and cq.comparison.status == "skipped")
+
+
+def extraction_validation_input(
+    prepared: PreparedExtractionRun, proposal: ExtractionProposal,
+    *, current_sample_expectations: Mapping[str, ExpectedAnswer] | None = None,
+) -> ValidationInput:
+    """Bind exact proposal bytes and current-source assessment to the frozen contract."""
+    return replace(prepared.candidate.contract,
+        abox=RdfInput("extracted-record.ttl", proposal.abox.encode("utf-8"), utf8_sha256(proposal.abox)),
+        current_sample_expectations=dict(current_sample_expectations or {}),
+        policy=replace(prepared.candidate.contract.policy, require_reviewed=current_sample_expectations is not None))
+
+
+async def check_extraction_proposal(
+    prepared: PreparedExtractionRun, proposal: ExtractionProposal,
+    *, current_sample_expectations: Mapping[str, ExpectedAnswer] | None = None,
+) -> ExtractionResult:
+    """Check any sourced draft through the same schema, evidence, CQ and SHACL gate."""
+    candidate = prepared.candidate
+    verify_candidate(candidate)
+    checker_report: ContractReport | None = None
+    try:
+        issues = await asyncio.to_thread(
+            run_bounded, _precheck_proposal,
+            (proposal, prepared.source, candidate.contract.modules, candidate.contract.policy.max_triples),
+            seconds=candidate.contract.policy.max_seconds,
+            label="extraction ABox and source proof",
+        )
+    except (ValueError, TimeoutError) as error:
+        issues = (AnnotationIssue(code="extraction_precheck_failed", location="abox", message=str(error)),)
+    if not issues:
+        contract = extraction_validation_input(prepared, proposal,
+                                               current_sample_expectations=current_sample_expectations)
+        checker_report = await asyncio.to_thread(run_check, contract)
+        issues = contract_issues(checker_report)
+    return ExtractionResult(
+        candidate.candidate_sha256, prepared.input_sha256, proposal,
+        ValidationReport(valid=not issues, issues=issues), checker_report,
+        _unassessed_cqs(candidate.contract, checker_report),
+        any(claim.basis == "interpretation" for claim in proposal.evidence), (), (), (),
     )

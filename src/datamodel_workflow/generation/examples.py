@@ -16,10 +16,10 @@ from pydantic.dataclasses import dataclass
 
 from ..text_references import DocumentRef, require_document_text
 from ..threads.models import AcceptedScope
+from .limits import MAX_ACCEPTED_EXAMPLES
 
-ExampleTask = Literal["annotation", "datamodel"]
-EXAMPLE_TASKS: tuple[ExampleTask, ...] = ("annotation", "datamodel")
-MAX_ACCEPTED_EXAMPLES = 20
+ExampleTask = Literal["annotation", "datamodel", "cq"]
+EXAMPLE_TASKS: tuple[ExampleTask, ...] = ("annotation", "datamodel", "cq")
 
 
 @dataclass(frozen=True)
@@ -147,7 +147,17 @@ def document_vector_id(document: DocumentRef) -> str:
 def load_document_index(path: str | Path, revision: str) -> ExampleRanker:
     """Lazy query-only upstream dependency; caller may pass None on missing index."""
     index_type = import_module("embedding.document_index").DocumentIndex
-    return cast(ExampleRanker, index_type.load(path, revision))
+    index = index_type.load(path, revision)
+    for reference in index.references.values():
+        mapped = reference.document
+        document = DocumentRef(
+            project_id=mapped.project_id, corpus_id=mapped.corpus_id,
+            document_id=mapped.document_id, revision=mapped.revision,
+            text_sha256=mapped.text_sha256,
+        )
+        if mapped.document_key != document_vector_id(document):
+            raise ValueError("example index document key differs from its exact source mapping")
+    return cast(ExampleRanker, index)
 
 
 def validate_model_example(example: Example) -> None:
@@ -177,45 +187,73 @@ def format_model_example(index: int, example: Example) -> str:
     )
 
 
-def _model_evidence(record: Mapping[str, Any], primary: DocumentRef) -> tuple[DocumentRef, ...]:
+def validate_cq_example(example: Example) -> None:
+    """Reviewed proposed questions carry no executable query or expected answer."""
+    from .stages.modelling import CQProposal
+
+    if set(example.accepted_output) != {"questions", "unresolved"} or example.accepted is None:
+        raise ValueError("accepted CQ example needs reviewed questions and a shared revision")
+    CQProposal.model_validate_json(json.dumps(dict(example.accepted_output)))
+
+
+def format_cq_example(index: int, example: Example) -> str:
+    validate_cq_example(example)
+    return (
+        f"--- CQ EXAMPLE {index} ---\n"
+        f"[SOURCE TEXT]\n{example.source_text}\n\n"
+        f"[REVIEWED PROPOSED QUESTIONS]\n{json.dumps(dict(example.accepted_output), ensure_ascii=False)}\n"
+        f"--- END CQ EXAMPLE {index} ---"
+    )
+
+
+def format_example(task: ExampleTask, index: int, example: Example) -> str:
+    """One public-content renderer for frozen markers and preparation validation."""
+    if task == "annotation":
+        from .engine import format_annotation_example
+
+        return format_annotation_example(index, example)
+    return {"datamodel": format_model_example, "cq": format_cq_example}[task](index, example)
+
+
+def _example_evidence(record: Mapping[str, Any], primary: DocumentRef) -> tuple[DocumentRef, ...]:
     provenance = record.get("provenance")
     raw = provenance.get("evidence_documents") if isinstance(provenance, Mapping) else None
     if not isinstance(raw, (list, tuple)) or not raw:
-        raise ValueError("accepted model example has no exact evidence closure")
+        raise ValueError("accepted research example has no exact evidence closure")
     references = tuple(DocumentRef.model_validate(value) for value in raw)
     if primary not in references:
-        raise ValueError("accepted model example omits its primary source")
+        raise ValueError("accepted research example omits its primary source")
     if any((ref.project_id, ref.corpus_id) != (primary.project_id, primary.corpus_id)
            for ref in references):
-        raise ValueError("accepted model example evidence is outside the source corpus")
+        raise ValueError("accepted research example evidence is outside the source corpus")
     return tuple(dict.fromkeys(ref for ref in references if ref != primary))
 
 
-async def _visible_model_evidence(
+async def _visible_example_evidence(
     selected: Sequence[tuple[RankedHit, DocumentRef]], records: Sequence[dict[str, Any] | None],
     task: ExampleTask, check_evidence: EvidenceChecker | None,
 ) -> tuple[dict[int, tuple[DocumentRef, ...]], dict[int, str], set[DocumentRef]]:
-    model_evidence: dict[int, tuple[DocumentRef, ...]] = {}
+    evidence: dict[int, tuple[DocumentRef, ...]] = {}
     incompatible: dict[int, str] = {}
-    if task == "datamodel":
+    if task in {"datamodel", "cq"}:
         for index, ((_, document), record) in enumerate(zip(selected, records)):
             if not isinstance(record, Mapping):
                 continue
             try:
-                model_evidence[index] = _model_evidence(record, document)
+                evidence[index] = _example_evidence(record, document)
             except (TypeError, ValueError) as error:
                 incompatible[index] = str(error)
         references = tuple(dict.fromkeys(
-            reference for values in model_evidence.values() for reference in values
+            reference for values in evidence.values() for reference in values
         ))
         visible_evidence: set[DocumentRef] = set()
         if references:
             if check_evidence is None:
-                raise ValueError("model examples require current evidence access")
+                raise ValueError("research examples require current evidence access")
             visible_evidence = await check_evidence(references)
     else:
         visible_evidence = set()
-    return model_evidence, incompatible, visible_evidence
+    return evidence, incompatible, visible_evidence
 
 
 def _accepted_content(
@@ -229,8 +267,10 @@ def _accepted_content(
     ):
         return None, f"accepted snapshot changed: {document.document_id}"
     content = record.get("content")
-    expected_fields = ({"draft", "report", "section_spans"} if task == "annotation"
-                       else {"explanation", "tbox", "abox"})
+    expected_fields = {
+        "annotation": {"draft", "report", "section_spans"},
+        "datamodel": {"explanation", "tbox", "abox"}, "cq": {"questions", "unresolved"},
+    }[task]
     if not isinstance(content, dict) or set(content) != expected_fields:
         return None, f"accepted {task} output unavailable: {document.document_id}"
     return content, None
@@ -250,7 +290,7 @@ def _validate_selection_request(
     text_loader: TextLoader | None,
 ) -> None:
     if not 1 <= max_examples <= MAX_ACCEPTED_EXAMPLES:
-        raise ValueError("max_examples must be between 1 and 20")
+        raise ValueError(f"max_examples must be between 1 and {MAX_ACCEPTED_EXAMPLES}")
     if not 1 <= candidate_limit <= 10000:
         raise ValueError("candidate_limit must be between 1 and 10000")
     if (current_loader is None) == (current_documents is None or text_loader is None):
@@ -283,6 +323,8 @@ def _validated_example(
         )
         if task == "datamodel":
             validate_model_example(example)
+        elif task == "cq":
+            validate_cq_example(example)
         if validate_example is not None:
             validate_example(example)
     except (TypeError, ValueError) as exc:
@@ -363,7 +405,7 @@ async def select_examples(
     records = await accepted.accepted_many(scopes)
     if len(records) != len(selected):
         raise ValueError("accepted store returned an incomplete batch")
-    model_evidence, incompatible, visible_evidence = await _visible_model_evidence(
+    evidence, incompatible, visible_evidence = await _visible_example_evidence(
         selected, records, task, check_evidence,
     )
     examples: list[Example] = []
@@ -380,7 +422,7 @@ async def select_examples(
             warnings.append(warning)
             continue
         assert content is not None
-        auxiliary = model_evidence.get(index, ())
+        auxiliary = evidence.get(index, ())
         if any(reference not in visible_evidence for reference in auxiliary):
             warnings.append(f"accepted example evidence unavailable: {document.document_id}")
             continue

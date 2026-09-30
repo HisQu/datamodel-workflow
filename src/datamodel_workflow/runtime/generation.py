@@ -30,16 +30,21 @@ from ..connections.models import ConnectionUnavailable, Provider
 from ..corpus.models import CorpusReadAccessDenied
 from ..connections.service import ConnectionService
 from ..connections.usage import ConnectionUsageService, MeteredAdapter
+from ..connections.usage_models import UsageContext
+from ..projects.config import ProjectConfig
 from ..runners.dispatch import DispatchStore, RemoteCompletionAdapter, RunnerNotReady
 from ..application_settings import ApplicationSettings
 from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
 from ..errors import InvalidRequest
-from ..extraction.engine import run_extraction
+from ..extraction.engine import run_extraction, check_extraction_proposal
+from ..corpus.mapping import map_source
 from ..extraction.output import encode_extraction_result
 from ..extraction.prepared import PreparedExtractionRun
+from ..generation.connection_policy import require_selection_route
 from ..generation.context import (
     AnnotationInput,
+    CompletionSelection,
     PreparedRun,
     SourceSection,
     WorkflowContextChoice,
@@ -142,6 +147,7 @@ def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
     return {
         "can_save_intent": True,
         "max_batch_documents": settings.workflow.max_batch_documents,
+        "connection_routes": sorted(settings.project.connection_policy.allowed_routes),
         "annotation_ready": ready,
         "datamodel_generation_ready": modelling_ready,
         "datamodel_reasons": modelling_reasons,
@@ -217,6 +223,7 @@ async def prepare_request(
     context_choice: WorkflowContextChoice | None = None,
 ) -> PreparedRun:
     """Only server-loaded documents, prompt bytes and complete configured snapshots enter a run."""
+    require_selection_route(body.selection, settings.project.connection_policy)
     catalog = settings.snapshot_catalog
     prompt = settings.workflow.prompt_source
     if catalog is None:
@@ -341,34 +348,54 @@ class WorkflowExecutor:
         connection_usage: ConnectionUsageService | None = None,
         runner_dispatch: DispatchStore | None = None,
         corpus_access: CurrentCorpusAccess | None = None,
+        project: ProjectConfig | None = None,
+        installation_credentials: dict[Provider, Credentials] | None = None,
     ) -> None:
         self.limiter = CompletionLimiter(concurrency)
         self.connections = connections
         self.connection_usage = connection_usage
         self.runner_dispatch = runner_dispatch
         self.corpus_access = corpus_access
+        self.project = project or ProjectConfig()
+        self.installation_credentials = installation_credentials or {}
 
     async def _completion_adapter(
         self, prepared: PreparedWork, context: ExecutionContext,
     ) -> tuple[CompletionAdapter, Credentials | None, RetryPolicy]:
-        """Resolve the selected mock, local runner or metered personal connection."""
+        """Resolve one explicitly permitted route and meter every actual transport."""
         selection = (prepared.inputs.selection
                      if isinstance(prepared, PreparedModellingRun) else prepared.selection)
+        if selection is None:
+            raise InvalidRequest("Deterministic mapping does not select a provider.")
         if selection.completion_mode == "mock":
             return _mock_completion_adapter(prepared), None, RetryPolicy()
-        if selection.completion_mode == "local":
-            if self.runner_dispatch is None:
-                raise RunnerNotReady("runner_dispatch_unavailable")
-            return RemoteCompletionAdapter(
-                self.runner_dispatch, context=context, device_id=selection.connection_id,
-            ), None, RetryPolicy(
-                max_attempts=1,
-                timeout_seconds=self.runner_dispatch.policy.completion_deadline_seconds,
-            )
-        if selection.connection_id == "installation" or self.connections is None:
-            raise ConnectionUnavailable("connection_unavailable")
+        route = require_selection_route(selection, self.project.connection_policy)
+        if context.project_id != self.project.project_id:
+            raise ConnectionUnavailable("connection_route_not_permitted")
         if self.connection_usage is None:
             raise ConnectionUnavailable("connection_usage_unavailable")
+        if route == "local":
+            if self.runner_dispatch is None:
+                raise RunnerNotReady("runner_dispatch_unavailable")
+            adapter: CompletionAdapter = RemoteCompletionAdapter(
+                self.runner_dispatch, context=context, device_id=selection.connection_id,
+            )
+            credentials = None
+            retry = RetryPolicy(max_attempts=1,
+                                timeout_seconds=self.runner_dispatch.policy.completion_deadline_seconds)
+        else:
+            adapter, credentials = await self._api_adapter(selection, context)
+            retry = RetryPolicy()
+        return MeteredAdapter(
+            adapter, self.connection_usage, context.owner_id, selection.connection_id,
+            context=UsageContext(project_id=context.project_id, thread_id=context.thread_id,
+                                 batch_id=context.batch_id, attempt_id=context.attempt_id,
+                                 batch_work=context.batch_work),
+        ), credentials, retry
+
+    async def _api_adapter(
+        self, selection: CompletionSelection, context: ExecutionContext,
+    ) -> tuple[CompletionAdapter, Credentials]:
         factories: dict[Provider, Callable[[], CompletionAdapter]] = {
             "openai": OpenAIAdapter, "google": GeminiAdapter,
             "kisski": KISSKIAdapter, "anthropic": AnthropicAdapter,
@@ -378,16 +405,23 @@ class WorkflowExecutor:
         if configured is None:
             raise ConnectionUnavailable("connection_provider_unavailable")
         provider, factory = configured
-        credentials = await self.connections.credentials(context.owner_id, selection.connection_id, provider)
-        return MeteredAdapter(factory(), self.connection_usage, context.owner_id,
-                              selection.connection_id), credentials, RetryPolicy()
+        if selection.connection_id == "installation":
+            credentials = self.installation_credentials.get(provider)
+            if credentials is None:
+                raise ConnectionUnavailable("installation_connection_unavailable")
+        else:
+            if self.connections is None:
+                raise ConnectionUnavailable("connection_unavailable")
+            credentials = await self.connections.credentials(context.owner_id, selection.connection_id, provider)
+        return factory(), credentials
 
     async def __call__(
         self, payload: MongoDocument, context: ExecutionContext,
     ) -> tuple[MongoDocument, bool] | PausedRun:
         prepared = prepared_run(payload)
         needs_provider = (
-            not isinstance(prepared, PreparedModellingRun)
+            prepared.mapping_recipe is None if isinstance(prepared, PreparedExtractionRun)
+            else not isinstance(prepared, PreparedModellingRun)
             or remaining_modelling_requires_provider(prepared, resume=context.resume)
         )
         search_policy = (prepared.inputs.corpus_search_policy
@@ -448,10 +482,15 @@ class WorkflowExecutor:
                 adapter, limiter=self.limiter, policy=retry_policy,
             )) if adapter is not None else None)
             if isinstance(prepared, PreparedExtractionRun):
-                assert service is not None
-                extraction_result = await run_extraction(
-                    prepared, service=service, credentials=credentials,
-                )
+                if prepared.mapping_recipe is not None:
+                    extraction_result = await check_extraction_proposal(
+                        prepared, map_source(prepared.mapping_recipe, prepared.source),
+                    )
+                else:
+                    assert service is not None
+                    extraction_result = await run_extraction(
+                        prepared, service=service, credentials=credentials,
+                    )
                 extraction_output = encode_extraction_result(prepared, extraction_result)
                 return extraction_output.model_dump(mode="json"), extraction_output.report.valid
             if isinstance(prepared, PreparedModellingRun):

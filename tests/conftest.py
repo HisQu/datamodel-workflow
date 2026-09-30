@@ -24,7 +24,7 @@ _TEMP: tempfile.TemporaryDirectory[str] | None = None
 # Keep only operating-system necessities, not inherited application credentials.
 _SYSTEM_VARIABLES = frozenset(
     {
-        "PATH", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR",
+        "PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR",
         "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "APPDATA",
         "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "HOME",
         "LANG", "LC_ALL", "TERM", "CI",
@@ -37,6 +37,10 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         "--fuseki-endpoint", default=None,
         help="Explicit disposable loopback Fuseki dataset URL for store integration tests",
     )
+    parser.addoption("--qlever-endpoint", default=None,
+                     help="Explicit disposable loopback QLever URL for store integration tests")
+    parser.addoption("--qlever-token-file", default=None,
+                     help="Explicit ignored local QLever fixture token file (never printed)")
 
 
 def pytest_configure(config: pytest.Config) -> None:

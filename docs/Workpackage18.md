@@ -55,11 +55,14 @@ the fake request omitted that field. DMW currently freezes
 `WorkflowConfig.max_output_tokens` (default 4096), forwards it in each GTA
 request and uses it in estimated token reservations. The local catalogue's
 `max_output_tokens: null` is unknown model metadata, not proof of a per-request
-cap. Codex must remain ineligible where the existing workflow requires an
-enforced cap. The next choice belongs to the workflow policy owner: retain
-that requirement, or explicitly distinguish provider-enforced limits from
-estimate-only reservations before enabling Codex. No new provider capability
-store or gateway protocol is needed for that decision.
+cap. Johannes's final direction on 2026-09-30 is to keep the local provider in
+control of its own limits. DMW must distinguish a requested enforceable ceiling
+from provider-managed output with an explicitly frozen positive usage estimate.
+Existing capped runs and configured hard-cap policies keep their requirement;
+no automatic fallback may weaken it. Call allowances and deadlines still apply,
+and estimated reservations cannot be presented as guaranteed token or money limits.
+The corresponding policy/adapter work must pass its restricted-execution proof
+before Codex can become executable. Read-only discovery remains available meanwhile.
 
 ## Dependencies and plan references
 

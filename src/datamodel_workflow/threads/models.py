@@ -94,11 +94,12 @@ class Attempt(FrozenModel):
     intent_item_ids: tuple[ReferenceId, ...] = Field(min_length=1)
     documents: tuple[DocumentRef, ...] = Field(min_length=1)
     snapshot: DatamodelSnapshotRef
-    prompt: ArtifactRevision
+    prompt: ArtifactRevision | None = Field(default=None, exclude_if=lambda value: value is None)
+    mapping_recipe: ArtifactRevision | None = Field(default=None, exclude_if=lambda value: value is None)
     cqs: tuple[ArtifactRevision, ...] = ()
     shapes: tuple[ArtifactRevision, ...] = ()
-    connection_id: ReferenceId
-    model_id: ReferenceId
+    connection_id: ReferenceId | None = Field(default=None, exclude_if=lambda value: value is None)
+    model_id: ReferenceId | None = Field(default=None, exclude_if=lambda value: value is None)
     context_identity_sha256: TextSha256 | None = None
     example_documents: tuple[DocumentRef, ...] = ()
     example_selection_reason: str | None = None

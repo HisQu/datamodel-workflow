@@ -38,6 +38,7 @@ update: sync
 test-env:
     {{uv_exec}} venv --allow-existing --python 3.12 .venv_test
     {{uv_exec}} pip sync --python {{test_python}} tests/requirements.txt
+    {{uv_exec}} pip install --python {{test_python}} --no-deps --editable .
 
 test: test-env
     {{test_python}} scripts/run_tests.py -q
@@ -49,7 +50,11 @@ test-lock:
     {{uv_exec}} export --frozen --no-emit-project --no-dev --group test --no-hashes --output-file .local/test-constraints.txt --quiet
     {{uv_exec}} pip compile --python-version 3.12 --universal --constraint .local/test-constraints.txt .local/test-requirements.in -o tests/requirements.txt --custom-compile-command "just test-lock" --quiet
 
-build:
+build-backend:
+    # Build the wheel from an isolated source distribution, excluding stale build/lib modules.
+    {{uv_exec}} build
+
+build: build-backend
     cd frontend; npm run build
 
 docker-fresh-dev:

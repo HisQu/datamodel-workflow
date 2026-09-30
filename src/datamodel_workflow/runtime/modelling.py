@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..generation.connection_policy import require_selection_route
+
 import asyncio
 import json
 import os
@@ -17,7 +19,7 @@ from ..datamodel_snapshots.models import ManifestModule, SnapshotManifest
 from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 from ..generation.context import CompletionSelection, SourceSection, WorkflowContextChoice
 from ..generation.engine import parse_annotation_guidelines, validate_annotation_example
-from ..generation.examples import AcceptedExampleGroup, ExampleTask, validate_model_example
+from ..generation.examples import AcceptedExampleGroup, ExampleTask, ExampleValidator, validate_cq_example, validate_model_example
 from ..generation.modelling import (
     AnnotationSourceInput,
     ModellingInput,
@@ -135,7 +137,7 @@ def _example_counts(
     if variable_annotation:
         counts["annotation"] = max(
             counts["annotation"],
-            (chosen if chosen is not None else limit - counts.get("datamodel", 0))
+            (chosen if chosen is not None else limit - sum(count for task, count in counts.items() if task != "annotation"))
             if annotation_examples_enabled else 0,
         )
     if sum(counts.values()) > limit:
@@ -212,10 +214,10 @@ async def _approved_example_groups(
             "annotation", counts["annotation"],
             lambda example: validate_annotation_example(example, allowed_labels),
         ))
-    if counts.get("datamodel", 0):
-        requests.append(WorkflowExampleRequest(
-            "datamodel", counts["datamodel"], validate_model_example,
-        ))
+    validators: dict[ExampleTask, ExampleValidator] = {"datamodel": validate_model_example, "cq": validate_cq_example}
+    for task, validate in validators.items():
+        if counts.get(task, 0):
+            requests.append(WorkflowExampleRequest(task, counts[task], validate))
     example_selections = (await load_workflow_examples(
         queries=tuple((item.document, item.text) for item in sources),
         branch=branch, snapshot_sha256=snapshot_sha256,
@@ -286,6 +288,7 @@ async def prepare_modelling_request(
     artifact_inputs: dict[str, SavedArtifactSelector] | None = None,
 ) -> PreparedModellingRun:
     """Authorize sources and freeze exact Core, prompt, and knowledge inputs."""
+    require_selection_route(selection, settings.project.connection_policy)
     config, catalog, knowledge_config = _modelling_configuration(
         settings, scope, context_choice, document_ids, intent, branch,
     )

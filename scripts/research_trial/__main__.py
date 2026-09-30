@@ -244,6 +244,8 @@ def example_index(*, include_model_source: bool = False,
                   include_catalogue_source: bool = False) -> None:
     """Pin deterministic fixture vectors for real current source revisions."""
     from embedding.document_index import write_index
+    from datamodel_workflow.generation.example_index import index_document
+    from datamodel_workflow.runtime.inputs import source_document
 
     from datamodel_workflow.application_settings import ApplicationSettings
     from datamodel_workflow.generation.examples import document_vector_id
@@ -299,6 +301,9 @@ def example_index(*, include_model_source: bool = False,
         text_hashes={document_vector_id(documents[key]): documents[key].text_sha256
                      for key in expected},
         vectors={document_vector_id(documents[key]): vectors[key] for key in expected},
+        references={document_vector_id(documents[key]): index_document(
+            source_document(documents[key], (expected[key],)),
+        ).reference() for key in expected},
     )
     workflow = settings.workflow.model_copy(update={
         "index_path": str(index_path.resolve()), "index_revision": revision,

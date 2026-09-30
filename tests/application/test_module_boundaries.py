@@ -15,9 +15,11 @@ ROOT = Path(__file__).resolve().parents[2]
     ("validation", ("projects.config",)),
     ("knowledge", ("validation", "projects.config")),
     ("corpus.imports.inputs", ("projects.config",)),
+    ("corpus.mapping", ("projects.config", "corpus.repository", "runtime", "extraction.engine")),
     ("publishing", ("publishing.github", "publishing.operations", "publishing.preparation")),
     ("extraction.candidate", ("application_settings", "runtime")),
     ("generation.examples", ("threads.acceptance", "threads.repository", "runtime")),
+    ("generation.saved_artifacts", ("threads.acceptance", "threads.repository", "runtime")),
     ("generation.prompts", ("threads.acceptance", "threads.repository", "runtime")),
     ("generation.context", ("threads.acceptance", "threads.repository", "runtime")),
     ("generation.engine", ("threads.acceptance", "threads.repository", "runtime")),
@@ -32,7 +34,7 @@ import importlib
 import sys
 
 sys.path.insert(0, 'src')
-if MODULE in {'generation.context', 'generation.engine', 'generation.modelling', 'assertion_provenance'}:
+if MODULE in {'generation.context', 'generation.engine', 'generation.modelling', 'generation.saved_artifacts', 'assertion_provenance', 'corpus.mapping'}:
     # GTA eagerly imports dotenv; load that dependency before guarding domain imports.
     import gta
 class RejectAdapters(importlib.abc.MetaPathFinder):
@@ -41,6 +43,21 @@ class RejectAdapters(importlib.abc.MetaPathFinder):
             raise AssertionError('Domain API imported an application adapter: ' + fullname)
 sys.meta_path.insert(0, RejectAdapters())
 importlib.import_module('datamodel_workflow.' + MODULE)
+if MODULE == 'corpus.mapping':
+    from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe, map_source
+    from datamodel_workflow.generation.stages.modelling import SourceDocument
+    from datamodel_workflow.text_references import document_reference, segment_reference
+    text = ' Name '
+    document = document_reference(project_id='p', corpus_id='c', document_id='1', revision='1', text=text)
+    source = SourceDocument(source_id='1', document=document, text=text, segments=(
+        segment_reference(document=document, segment_id='name', text=text, start=0, end=len(text)),
+    ))
+    recipe = MappingRecipe(recipe_id='person', revision='1', subject_namespace='https://example.test/people/',
+        class_iri='https://example.test/Person', class_evidence_segment_id='name', class_rationale='Reviewed row class.',
+        fields=(MappingField(segment_id='name', predicate_iri='https://example.test/name', transform='trim',
+                             rationale='Reviewed name field.'),))
+    proposal = map_source(recipe, source)
+    assert proposal.evidence[1].quote == text
 for name in FORBIDDEN:
     prefix = 'datamodel_workflow.' + name
     assert not any(key == prefix or key.startswith(prefix + '.') for key in sys.modules), prefix

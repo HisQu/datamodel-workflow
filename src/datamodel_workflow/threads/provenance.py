@@ -17,10 +17,11 @@ from ..generation.modelling_checkpoint import ModellingCheckpoint
 from ..generation.modelling_inputs import evidence_sources
 from ..generation.modelling_output import DurableStage, discovered_sources
 from ..generation.prompts import PREPARED_ANNOTATIONS, PREPARED_CQS
-from ..generation.saved_artifacts import SelectedSavedArtifact, selected_saved_artifact
+from ..generation.saved_artifacts import SavedArtifactOrigin, selected_saved_artifact
 from ..generation.stages.artifacts import ABoxProposal
 from ..generation.stages.modelling import ModelProposal
 from ..rdf import RdfInput, canonical_rdf_input
+from ..text_references import DocumentRef
 from ..provenance import (
     PROVENANCE_NAMESPACE as _URN, RecordedEvent,
     activity as _activity, associate_plan, document as _document,
@@ -173,11 +174,11 @@ async def _recorded_checkpoints(
     return rows
 
 
-def _saved_artifact(
-    graph: Graph, project_id: str, selected: SelectedSavedArtifact,
+def saved_artifact_entity(
+    graph: Graph, project_id: str, origin: SavedArtifactOrigin,
+    evidence_documents: tuple[DocumentRef, ...],
 ) -> URIRef:
     """Identify reused content by its recorded origin, independent of a new alias."""
-    origin = selected.origin
     identity = origin.model_dump(mode="json")
     artifact = _entity(graph, project_id, "saved-artifact", identity,
                        f"{origin.thread_id}/{origin.item_id}/{origin.stage_id}#{origin.sha256}")
@@ -189,7 +190,7 @@ def _saved_artifact(
     )))
     if origin.created_at is not None:
         persisted_at(graph, record, datetime.fromisoformat(origin.created_at))
-    for reference in selected.evidence_documents:
+    for reference in evidence_documents:
         graph.add((artifact, PROV.wasDerivedFrom, _document(graph, project_id, reference)))
     return artifact
 
@@ -221,7 +222,9 @@ def _attempt_inputs(graph: Graph, project_id: str, saved: SavedModellingDraft) -
         graph.add((chosen_annotation, PROV.wasDerivedFrom,
                    _document(graph, project_id, annotation.document)))
     for selected in inputs.selected_artifacts:
-        graph.add((attempt, PROV.used, _saved_artifact(graph, project_id, selected)))
+        graph.add((attempt, PROV.used, saved_artifact_entity(
+            graph, project_id, selected.origin, selected.evidence_documents,
+        )))
     return attempt
 
 
@@ -290,7 +293,9 @@ def _stage_inputs(
     for producer in producers:
         if producer.startswith("external."):
             saved_input = selected_saved_artifact(saved.prepared.inputs.selected_artifacts, producer)
-            graph.add((stage, PROV.used, _saved_artifact(graph, project_id, saved_input)))
+            graph.add((stage, PROV.used, saved_artifact_entity(
+                graph, project_id, saved_input.origin, saved_input.evidence_documents,
+            )))
         elif producer == PREPARED_CQS:
             selected = saved.prepared.inputs.selected_cqs
             if selected is None:

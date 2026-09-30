@@ -8,6 +8,18 @@ import signal
 from pathlib import Path
 
 
+def _shutdown_event() -> asyncio.Event:
+    """Wire graceful scheduler shutdown to the platform's available signals."""
+    stop = asyncio.Event()
+    loop = asyncio.get_running_loop()
+    for signum in (signal.SIGINT, signal.SIGTERM):
+        try:
+            loop.add_signal_handler(signum, stop.set)
+        except NotImplementedError:  # Windows: asyncio.run handles Ctrl+C cancellation.
+            pass
+    return stop
+
+
 async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     from .env import capture_application_environment, load_application_runtime
 
@@ -23,7 +35,8 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     from .connections.service import COLLECTION as CONNECTIONS_COLLECTION, ConnectionService
     from .connections.usage import ConnectionUsageService
     from .runtime.runners import build_runner_service
-    from .generation.credentials import configured_provider_base_urls
+    from .generation.credentials import configured_provider_base_urls, installation_credentials
+    installed_provider_credentials = installation_credentials()
     from .runtime.snapshots import close_snapshot_source
     from .threads.worker import ThreadWorker, singleton_lock
     from .runtime.work_scheduler import WorkScheduler
@@ -34,13 +47,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     from .projects.corpus_sources import installed_corpus_source
     from .runtime.inputs import CurrentCorpusAccess
 
-    stop = asyncio.Event()
-    loop = asyncio.get_running_loop()
-    for signum in (signal.SIGINT, signal.SIGTERM):
-        try:
-            loop.add_signal_handler(signum, stop.set)
-        except NotImplementedError:  # Windows: asyncio.run handles Ctrl+C cancellation.
-            pass
+    stop = _shutdown_event()
     with singleton_lock(lock_file):
         try:
             service = await thread_service(settings)
@@ -50,7 +57,8 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
                 settings.project, service.repository.threads.database,
             )
             await corpus.repository.ensure_indexes()
-            usage = ConnectionUsageService(service.repository.threads.database)
+            usage = ConnectionUsageService(service.repository.threads.database,
+                                           resource_policy=settings.project.usage_limits)
             await usage.ensure_indexes()
             runner_service = build_runner_service(
                 service.repository.threads.database,
@@ -70,6 +78,8 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
                     ),
                     connection_usage=usage,
                     runner_dispatch=runner_service.dispatch,
+                    project=settings.project,
+                    installation_credentials=installed_provider_credentials,
                 ),
                 policy=settings.workflow.worker,
                 acceptance=service.acceptance,

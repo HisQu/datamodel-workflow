@@ -50,6 +50,9 @@ def thread_schema() -> dict[str, object]:
             prepare_model=unavailable, extraction_candidate=unavailable,
             saved_extraction_candidate=unavailable, prepare_extraction=unavailable,
             check_frozen_sources=unavailable,
+            export_service_factory=unavailable,
+            prepare_published_extraction=unavailable,
+            prepare_released_extraction=unavailable,
         ))
         app.include_router(create_publishing_router(
             scope=thread_scope_dependency(project_id="schema"),
@@ -61,6 +64,7 @@ def thread_schema() -> dict[str, object]:
             project_id="schema", service_factory=unavailable, prepare=unavailable,
             check_branch=unavailable, saved_candidate=unavailable,
             prepare_extraction=unavailable, prepare_model=unavailable,
+            prepare_released_run=unavailable,
             max_batch_documents=1, check_frozen_sources=unavailable,
         ))
         return app.openapi()

@@ -1,0 +1,52 @@
+from __future__ import annotations
+import asyncio
+import json
+import sys
+import pytest
+from dmw_connect import __main__ as cli
+
+
+def test_status_rechecks_without_pairing_or_keyring(monkeypatch, capsys) -> None:
+    async def observations():
+        return [{"provider": "openai", "capability_state": "unverified"}]
+    def unexpected(*args):
+        raise AssertionError("Pairing/keyring must not run for observation")
+    monkeypatch.setattr(sys, "argv", ["dmw-connect", "status"])
+    monkeypatch.setattr(cli, "probe_observations", observations)
+    monkeypatch.setattr(cli, "require_store", unexpected)
+    monkeypatch.setattr(cli, "load", unexpected)
+    assert cli.main() == 0
+    assert json.loads(capsys.readouterr().out) == {"reported_providers": [{"provider": "openai", "capability_state": "unverified"}]}
+
+
+def test_pairing_still_requires_explicit_server(monkeypatch) -> None:
+    monkeypatch.setattr(sys, "argv", ["dmw-connect", "pair", "--label", "Device"])
+    with pytest.raises(SystemExit) as error:
+        cli.main()
+    assert error.value.code == 2
+
+
+def test_hung_status_has_bounded_sanitized_failure_and_cleans_task(monkeypatch, capsys) -> None:
+    cancelled = False
+    async def observations():
+        nonlocal cancelled
+        try:
+            await asyncio.Event().wait()
+        finally:
+            cancelled = True
+    monkeypatch.setattr(sys, "argv", ["dmw-connect", "status", "--probe-timeout-seconds", "0.01"])
+    monkeypatch.setattr(cli, "probe_observations", observations)
+    assert cli.main() == 1
+    assert cancelled
+    assert capsys.readouterr().err == "Provider status unavailable; retry the recheck.\n"
+
+
+def test_status_does_not_print_provider_exception_details(monkeypatch, capsys) -> None:
+    async def observations():
+        raise OSError("sensitive internal diagnostic")
+    monkeypatch.setattr(sys, "argv", ["dmw-connect", "status"])
+    monkeypatch.setattr(cli, "probe_observations", observations)
+    assert cli.main() == 1
+    captured = capsys.readouterr()
+    assert captured.err == "Provider status unavailable; retry the recheck.\n"
+    assert captured.out == ""

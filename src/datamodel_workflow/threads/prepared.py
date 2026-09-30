@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias, cast
 from uuid import uuid4
 
 from ..datamodel_snapshots.models import SnapshotManifest
-from ..extraction.candidate import verify_candidate
+from ..extraction.candidate import ExtractionCandidate, verify_candidate
 from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import PreparedRun
 from ..generation.modelling import PreparedModellingRun
@@ -104,14 +104,18 @@ def make_attempt(prepared: PreparedWork, intent_ids: tuple[str, ...]) -> Attempt
             documents=prepared_documents(prepared),
             snapshot=DatamodelSnapshotRef(commit_sha=root.tbox.commit_sha,
                                          closure_sha256=contract.closure_sha256),
-            prompt=ArtifactRevision(artifact_id=prepared.candidate.prompt_source.path,
-                                    revision=prepared.candidate.prompt_sha256),
+            prompt=(ArtifactRevision(artifact_id=prepared.candidate.prompt_source.path,
+                                    revision=prepared.candidate.prompt_sha256)
+                    if isinstance(prepared.candidate, ExtractionCandidate) else None),
+            mapping_recipe=(ArtifactRevision(artifact_id=prepared.mapping_recipe.recipe_id,
+                                            revision=prepared.mapping_recipe.sha256)
+                            if prepared.mapping_recipe is not None else None),
             cqs=tuple(ArtifactRevision(artifact_id=item.path, revision=item.sha256)
                       for item in contract.cq_catalogues.values()),
             shapes=tuple(ArtifactRevision(artifact_id=item.path, revision=item.sha256)
                          for item in shapes),
-            connection_id=prepared.selection.connection_id,
-            model_id=prepared.selection.model,
+            connection_id=prepared.selection.connection_id if prepared.selection else None,
+            model_id=prepared.selection.model if prepared.selection else None,
         )
     if isinstance(prepared, PreparedModellingRun):
         inputs = prepared.inputs

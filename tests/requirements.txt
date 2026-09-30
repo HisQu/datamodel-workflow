@@ -106,7 +106,7 @@ email-validator==2.3.0
     #   -c .local/test-constraints.txt
     #   mongodbapi
     #   pydantic
-embedding @ git+https://github.com/HisQu/Embedding.git@22cc250dd4d81fdbd8792136f711e0a1398031ca
+embedding @ git+https://github.com/HisQu/Embedding.git@d283d9b08892eac390d9f87a1ebbeba973c45c68
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in
@@ -126,7 +126,7 @@ google-genai==1.75.0
     # via
     #   -c .local/test-constraints.txt
     #   gta
-gta @ git+https://github.com/HisQu/GTA.git@d76897a8fb8b1fa58aed6635f919a36190912619
+gta @ git+https://github.com/HisQu/GTA.git@bd8479c9613a925d1a890e9a9b362c06833c1bc6
     # via
     #   -c .local/test-constraints.txt
     #   -r .local/test-requirements.in

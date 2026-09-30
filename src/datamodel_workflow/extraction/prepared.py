@@ -10,13 +10,15 @@ from pydantic import Field, SerializerFunctionWrapHandler, field_serializer, mod
 from gta.completion import Message
 
 from ..content_hash import json_sha256
+from ..corpus.mapping import MappingRecipe
 from ..errors import IntegrityViolation
 from ..generation.context import CompletionSelection
 from ..generation.prompts import validate_followup_messages
 from ..generation.stages.modelling import SourceDocument
 from ..text_references import TextSha256
-from .candidate import ExtractionCandidate, verify_candidate
+from .candidate import ExtractionCandidate, ExtractionContract, MappingCandidate, verify_candidate
 from .config import ExtractionLimits
+from .release import ExtractionReleaseRef
 
 
 def extraction_input_sha256(value: Mapping[str, Any], candidate_sha256: str) -> str:
@@ -29,19 +31,25 @@ def extraction_input_sha256(value: Mapping[str, Any], candidate_sha256: str) -> 
 
 class PreparedExtractionRun(ExtractionLimits):
     kind: Literal["extraction"] = "extraction"
-    candidate: ExtractionCandidate
+    candidate: ExtractionContract
     source: SourceDocument
     intent: str = Field(min_length=1)
-    selection: CompletionSelection
+    selection: CompletionSelection | None = Field(default=None, exclude_if=lambda value: value is None)
+    mapping_recipe: MappingRecipe | None = Field(default=None, exclude_if=lambda value: value is None)
+    release: ExtractionReleaseRef | None = Field(default=None, exclude_if=lambda value: value is None)
     messages: tuple[Message, ...] | None = Field(default=None, exclude_if=lambda value: value is None)
     messages_sha256: TextSha256 | None = Field(default=None, exclude_if=lambda value: value is None)
     messages_input_sha256: TextSha256 | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @field_serializer("candidate", mode="wrap")
-    def original_candidate_fields(self, value: ExtractionCandidate, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
+    def original_candidate_fields(self, value: ExtractionContract, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
         serialized: dict[str, object] = handler(value)
-        if value.resolved_prompt_sha256 is None:
+        if isinstance(value, ExtractionCandidate) and value.resolved_prompt_sha256 is None:
             serialized.pop("resolved_prompt_sha256", None)
+        if value.tool_versions is None:
+            serialized.pop("tool_versions", None)
+        if isinstance(value, MappingCandidate) and value.recipe_source is None:
+            serialized.pop("recipe_source", None)
         return serialized
 
     @model_validator(mode="after")
@@ -49,7 +57,21 @@ class PreparedExtractionRun(ExtractionLimits):
         if (not self.intent.strip() or len(self.intent) > self.max_intent_characters
                 or len(self.source.text) > self.max_source_characters):
             raise ValueError("extraction inputs exceed configured text limits")
-        verify_candidate(self.candidate)
+        if self.candidate.tool_versions is not None:
+            verify_candidate(self.candidate)
+        if (self.selection is None) == (self.mapping_recipe is None):
+            raise ValueError("Extraction needs either a provider selection or a deterministic mapping recipe.")
+        if isinstance(self.candidate, MappingCandidate):
+            if self.mapping_recipe is None or self.mapping_recipe.sha256 != self.candidate.recipe_sha256:
+                raise ValueError("Mapping candidate needs its exact frozen recipe.")
+        elif self.mapping_recipe is not None:
+            raise ValueError("Prompt extraction cannot substitute a deterministic mapping recipe.")
+        if self.release is not None and self.release.candidate_sha256 != self.candidate.candidate_sha256:
+            raise ValueError("Extraction release belongs to another frozen candidate.")
+        if self.release is not None and self.release.recipe_sha256 != (
+            self.mapping_recipe.sha256 if self.mapping_recipe is not None else None
+        ):
+            raise ValueError("Extraction mapping differs from its reviewed release recipe.")
         if self.messages is not None and (not self.messages or any(
             message.role not in {"system", "developer", "user"} or not message.content
             for message in self.messages
@@ -70,22 +92,31 @@ class PreparedExtractionRun(ExtractionLimits):
 
 
 def prepare_extraction(
-    candidate: ExtractionCandidate, *, source: SourceDocument, intent: str,
-    selection: CompletionSelection, limits: ExtractionLimits = ExtractionLimits(),
+    candidate: ExtractionContract, *, source: SourceDocument, intent: str,
+    selection: CompletionSelection | None, limits: ExtractionLimits = ExtractionLimits(),
+    mapping_recipe: MappingRecipe | None = None, release: ExtractionReleaseRef | None = None,
 ) -> PreparedExtractionRun:
     """Freeze the validated candidate and run limits in one serializable envelope."""
+    verify_candidate(candidate)
+    if isinstance(candidate, MappingCandidate):
+        return deepcopy(PreparedExtractionRun(
+            candidate=candidate, source=source, intent=intent, selection=selection,
+            mapping_recipe=mapping_recipe, release=release,
+            **limits.model_dump(include=set(ExtractionLimits.model_fields)),
+        ))
     validate_followup_messages(candidate.prompt_set, feedback_limit=limits.feedback_limit)
     from .engine import render_extraction_messages
     messages = render_extraction_messages(candidate, source, intent)
     return deepcopy(PreparedExtractionRun(
         candidate=candidate, source=source, intent=intent, selection=selection,
+        mapping_recipe=mapping_recipe, release=release,
         messages=messages, messages_sha256=json_sha256([message.model_dump(mode="json") for message in messages]),
         messages_input_sha256=_message_input_hash(candidate, source, intent),
         **limits.model_dump(include=set(ExtractionLimits.model_fields)),
     ))
 
 
-def _message_input_hash(candidate: ExtractionCandidate, source: SourceDocument, intent: str) -> str:
+def _message_input_hash(candidate: ExtractionContract, source: SourceDocument, intent: str) -> str:
     return json_sha256({"candidate_sha256": candidate.candidate_sha256,
                         "source": source.model_dump(mode="json"), "intent": intent})
 

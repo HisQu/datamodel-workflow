@@ -15,6 +15,8 @@ from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction
+from datamodel_workflow.extraction.release import ExtractionReleaseRef
+from datamodel_workflow.errors import ResourceNotFound
 from datamodel_workflow.generation.context import AnnotationInput, SourceSection
 from datamodel_workflow.generation.engine import prepare_annotation
 from datamodel_workflow.generation.examples import AcceptedExampleGroup
@@ -67,6 +69,11 @@ async def batch_env(disposable_mongo):
     )
     candidate_calls: list[str] = []
     extraction_calls: list[str] = []
+    released_calls: list[tuple[str, str, str]] = []
+    release_ref = ExtractionReleaseRef(
+        release_sha256="e" * 64, candidate_sha256=candidate.candidate_sha256,
+        publication_commit_sha="a" * 40, policy_sha256="b" * 64, mapping_sha256="c" * 64,
+    )
     model_calls: list[str] = []
     frozen_calls: list[tuple[str, ...]] = []
     frozen_denied = [False]
@@ -172,6 +179,14 @@ async def batch_env(disposable_mongo):
             candidate, source=item_source, intent=intent, selection=selection,
         )
 
+    async def prepare_released_run(owner, release_sha256, document_id, intent, selection, *, branch):
+        if owner != scope() or branch != "review" or release_sha256 != release_ref.release_sha256:
+            raise ResourceNotFound("release not found in requested scope")
+        released_calls.append((release_sha256, document_id, branch))
+        original = await prepare_extraction_item(owner, candidate, document_id, intent, selection)
+        return prepare_extraction(original.candidate, source=original.source, intent=intent,
+                                  selection=selection, release=release_ref)
+
     async def authorized(x_test_owner: str = Header(default="alice")):
         return {"_id": x_test_owner}
 
@@ -181,6 +196,7 @@ async def batch_env(disposable_mongo):
                                            prepare=prepare, check_branch=check_branch,
                                            saved_candidate=saved_candidate,
                                            prepare_extraction=prepare_extraction_item,
+                                           prepare_released_run=prepare_released_run,
                                            prepare_model=prepare_model,
                                            max_batch_documents=WorkflowConfig().max_batch_documents,
                                            check_frozen_sources=check_frozen_sources))
@@ -190,6 +206,7 @@ async def batch_env(disposable_mongo):
                               allowed_branches=allowed_branches, padding=padding,
                               draft=draft, candidate=candidate,
                               candidate_calls=candidate_calls,
+                              release_ref=release_ref, released_calls=released_calls,
                               extraction_calls=extraction_calls, model_calls=model_calls,
                               frozen_calls=frozen_calls, frozen_denied=frozen_denied,
                               model_suffix=model_suffix, model_material=model_material,

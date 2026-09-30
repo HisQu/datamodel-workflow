@@ -7,7 +7,7 @@ from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, store
 import asyncio
 import json
 from dataclasses import dataclass
-from typing import Any, cast
+from typing import Any, Literal, cast
 from collections.abc import Collection
 
 from ..content_hash import json_sha256
@@ -17,7 +17,7 @@ from ..generation.modelling_inputs import evidence_sources, require_evidence_sco
 from ..generation.modelling_output import (
     DurableStage, ModellingOutput, SelectedProposals, discovered_documents, discovered_sources, selected_proposals,
 )
-from ..generation.stages.modelling import SourceDocument
+from ..generation.stages.modelling import CQProposal, SourceDocument
 from ..generation.context import AnnotationDraft
 from ..generation.saved_artifacts import (
     SAVED_PROPOSAL_TYPES, SavedArtifactKind, SavedProposal, annotation_collection, saved_artifact_kind,
@@ -216,15 +216,24 @@ def draft_evidence_documents(
 
 
 @dataclass(frozen=True)
-class ReviewedModelOutput:
+class ReviewedModellingOutput:
     thread: ThreadRecord
     draft: ThreadItemRecord
     review: ThreadItemRecord
     prepared: PreparedModellingRun
     output: ModellingOutput
-    selected: SelectedProposals
     output_sha256: str
     evidence_documents: tuple[DocumentRef, ...]
+
+
+@dataclass(frozen=True)
+class ReviewedModelOutput(ReviewedModellingOutput):
+    selected: SelectedProposals
+
+
+@dataclass(frozen=True)
+class ReviewedCQOutput(ReviewedModellingOutput):
+    proposal: CQProposal
 
 
 async def reviewed_model_output(
@@ -233,7 +242,47 @@ async def reviewed_model_output(
     expected_revision: int | None = None,
     check_frozen_sources: CheckFrozenSources | None = None,
 ) -> ReviewedModelOutput:
-    """Resolve the current immutable draft and its exact owner review receipt."""
+    """Resolve a reviewed full model for its publishing or example consumer."""
+    reviewed = await _reviewed_output(repository, thread_id, scope,
+        draft_item_id=draft_item_id, draft_revision=draft_revision,
+        expected_revision=expected_revision, check_frozen_sources=check_frozen_sources,
+        kind="datamodel", review_kind="model_review")
+    selected = selected_proposals(reviewed.prepared, reviewed.output)
+    if selected.plan is None or selected.model is None or selected.model_stage is None:
+        raise ThreadConflict("reviewed draft lacks a valid terminal model", reviewed.thread)
+    return ReviewedModelOutput(reviewed.thread, reviewed.draft, reviewed.review, reviewed.prepared,
+        reviewed.output, reviewed.output_sha256, reviewed.evidence_documents, selected)
+
+
+async def reviewed_cq_output(
+    repository: ThreadRepository, thread_id: str, scope: ThreadScope, *,
+    draft_item_id: str, draft_revision: int,
+    check_frozen_sources: CheckFrozenSources | None,
+) -> ReviewedCQOutput:
+    """Resolve explicitly reviewed questions without granting query or release authority."""
+    reviewed = await _reviewed_output(repository, thread_id, scope,
+        draft_item_id=draft_item_id, draft_revision=draft_revision,
+        expected_revision=None, check_frozen_sources=check_frozen_sources,
+        kind="cqs", review_kind="cq_review")
+    stage_id = reviewed.output.selected_cq_stage_id
+    if stage_id is None:
+        raise IntegrityViolation("reviewed CQ output has no selected question stage")
+    _, proposal = reusable_stage_proposal(reviewed.prepared, reviewed.output.stages, stage_id, expected_kinds={"cq"})
+    if (not isinstance(proposal, CQProposal)
+            or reviewed.review.body.get("cq_stage_id") != stage_id
+            or reviewed.review.body.get("cq_sha256") != json_sha256(proposal.model_dump(mode="json"))):
+        raise IntegrityViolation("CQ review differs from its exact proposed questions")
+    return ReviewedCQOutput(reviewed.thread, reviewed.draft, reviewed.review, reviewed.prepared,
+        reviewed.output, reviewed.output_sha256, reviewed.evidence_documents, proposal)
+
+
+async def _reviewed_output(
+    repository: ThreadRepository, thread_id: str, scope: ThreadScope, *,
+    draft_item_id: str, draft_revision: int, expected_revision: int | None,
+    check_frozen_sources: CheckFrozenSources | None,
+    kind: Literal["datamodel", "cqs"], review_kind: Literal["model_review", "cq_review"],
+) -> ReviewedModellingOutput:
+    """One current-draft, source and exact owner-receipt boundary for shared examples."""
     loaded = await load_saved_modelling_draft(
         repository, scope,
         ModellingDraftRef(model_thread_id=thread_id, draft_item_id=draft_item_id,
@@ -244,13 +293,13 @@ async def reviewed_model_output(
     prepared, output = loaded.prepared, loaded.output
     if (thread.status != "accepted" or not thread.is_current_draft(draft_item_id, draft_revision)
             or (expected_revision is not None and thread.revision != expected_revision)):
-        raise ThreadConflict("reviewed model requires the current owner draft", thread)
+        raise ThreadConflict("reviewed output requires the current owner draft", thread)
     if draft.body.get("attempt_id") != thread.current_attempt_id:
         raise ThreadConflict("reviewed draft belongs to another modelling attempt", thread)
-    review = await repository.reviewed_model_item(thread, draft_item_id=draft_item_id,
-                                                 draft_revision=draft_revision, reviewer_id=scope.owner_id)
-    if review is None:
-        raise ThreadConflict("current draft has no exact owner model review", thread)
+    review = await repository.review_decision_item(thread, draft_item_id, review_kind)
+    if (review is None or review.body.get("draft_revision") != draft_revision
+            or review.body.get("decision") != "reviewed" or review.body.get("reviewer_id") != scope.owner_id):
+        raise ThreadConflict("current draft has no exact owner review", thread)
     content: dict[str, Any] = draft.body["content"]
     output_sha256 = json_sha256(content)
     body = review.body
@@ -258,13 +307,10 @@ async def reviewed_model_output(
             or body.get("prompt_sha256") != prepared.prompt_sha256
             or (body.get("output_sha256") is not None
                 and body["output_sha256"] != output_sha256)):
-        raise IntegrityViolation("model review does not bind the saved output")
-    if output.kind != "datamodel" or output.report.valid is not True:
-        raise ThreadConflict("reviewed model output is not valid", thread)
-    selected = selected_proposals(prepared, output)
-    if selected.plan is None or selected.model is None or selected.model_stage is None:
-        raise ThreadConflict("reviewed draft lacks a valid terminal model", thread)
-    return ReviewedModelOutput(
-        thread, draft, review, prepared, output, selected, output_sha256,
+        raise IntegrityViolation("review does not bind the saved output")
+    if output.kind != kind or output.report.valid is not True:
+        raise ThreadConflict("reviewed output does not provide the selected valid result", thread)
+    return ReviewedModellingOutput(
+        thread, draft, review, prepared, output, output_sha256,
         draft_evidence_documents(prepared, output),
     )

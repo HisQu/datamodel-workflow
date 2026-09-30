@@ -20,6 +20,8 @@ from .models import (
 )
 
 from .records import ThreadItemRecord, ThreadRecord, stored_item, stored_thread
+from .discovery import (HISTORY_PAGE_SIZE, HISTORY_QUERY_TIMEOUT_MS, RECORDED_RECIPE_PATHS, created_at_filter,
+                        history_search, older_than, recorded_recipe_stages)
 
 MongoDocument = dict[str, Any]
 MONGO_DOCUMENT_BUDGET = 15 * 1024 * 1024
@@ -67,6 +69,12 @@ class ThreadRepository:
         await self.items.create_index([
             ("thread_id", 1), ("type", 1), ("sequence", -1),
         ])
+        for source_path in RECORDED_RECIPE_PATHS:
+            await self.items.create_index([
+                ("thread_id", 1), ("type", 1),
+                *((f"body.prepared.{source_path}.{field}", 1)
+                  for field in ("repository", "commit_sha", "path")),
+            ])
 
     @staticmethod
     def _item_key(thread_id: str, item_id: str) -> str:
@@ -164,18 +172,6 @@ class ThreadRepository:
             "sequence": {"$gt": after_sequence},
         }).sort("sequence", 1).limit(limit + 1).to_list(length=limit + 1)
         return [stored_item(row) for row in rows]
-
-    async def reviewed_model_item(
-        self, thread: ThreadRecord, *, draft_item_id: str, draft_revision: int,
-        reviewer_id: str,
-    ) -> ThreadItemRecord | None:
-        """Read the exact owner review receipt; older receipts remain reachable."""
-        row = await self.items.find_one({
-            "thread_id": thread.thread_id, "type": "model_review",
-            "body.draft_item_id": draft_item_id, "body.draft_revision": draft_revision,
-            "body.decision": "reviewed", "body.reviewer_id": reviewer_id,
-        })
-        return stored_item(row) if row is not None else None
 
     async def extraction_review_item(
         self, thread: ThreadRecord, draft_item_id: str,
@@ -286,30 +282,32 @@ class ThreadRepository:
 
     async def list_for(
         self, scope: ThreadScope, *, corpus_id: str, after: str = "",
-        limit: int = 50, branch: str | None = None,
+        limit: int = HISTORY_PAGE_SIZE, branch: str | None = None,
         task: ReferenceId | None = None,
         document_id: str | None = None, status: Status | None = None,
         q: str | None = None,
+        selected_corpus_id: str | None = None,
+        created_after: datetime | None = None, created_before: datetime | None = None,
+        recipe_repository: str | None = None, recipe_commit_sha: str | None = None,
+        recipe_path: str | None = None,
     ) -> list[ThreadRecord]:
         """Search scoped threads without loading transcripts into application memory."""
-        if not 1 <= limit <= 200:
-            raise InvalidRequest("thread listing limit must be between 1 and 200")
+        needle = history_search(q, limit)
         query: MongoDocument = {"project_id": scope.project_id, "owner_id": scope.owner_id}
+        query.update(created_at_filter(created_after, created_before))
         if branch is not None:
             query["branch"] = branch
         if task is not None:
             query["task"] = task
-        if document_id is not None:
+        if document_id is not None or selected_corpus_id is not None:
             query["documents"] = {"$elemMatch": {
                 "project_id": scope.project_id,
-                "corpus_id": corpus_id,
-                "document_id": document_id,
+                "corpus_id": selected_corpus_id or corpus_id,
+                **({"document_id": document_id} if document_id is not None else {}),
             }}
         if status is not None:
             query["status"] = status
-        needle = q.strip() if q is not None else ""
-        if len(needle) > 120:
-            raise InvalidRequest("thread search is limited to 120 characters")
+        recipe_stages = recorded_recipe_stages(recipe_repository, recipe_commit_sha, recipe_path)
 
         def search_stages() -> list[MongoDocument]:
             if not needle:
@@ -343,20 +341,17 @@ class ThreadRepository:
 
         if after:
             cursor_query = await self.threads.aggregate([
-                {"$match": {**query, "_id": after}}, *search_stages(),
+                {"$match": {**query, "_id": after}}, *recipe_stages, *search_stages(),
                 {"$project": {"updated_at": 1}},
-            ], maxTimeMS=10000)
+            ], maxTimeMS=HISTORY_QUERY_TIMEOUT_MS)
             cursor = await cursor_query.to_list(1)
             if not cursor:
                 raise ResourceNotFound("thread cursor not found in this listing scope")
-            query["$or"] = [
-                {"updated_at": {"$lt": cursor[0]["updated_at"]}},
-                {"updated_at": cursor[0]["updated_at"], "_id": {"$lt": after}},
-            ]
+            query.update(older_than("updated_at", cursor[0]["updated_at"], after))
         pipeline: list[MongoDocument] = [
             {"$match": query},
             {"$sort": {"updated_at": -1, "_id": -1}},
-            *search_stages(), {"$limit": limit},
+            *recipe_stages, *search_stages(), {"$limit": limit},
             {"$lookup": {
                 "from": "thread_items", "let": {"thread_id": "$_id"},
                 "pipeline": [
@@ -366,7 +361,7 @@ class ThreadRepository:
                 ], "as": "latest_message",
             }},
         ]
-        listing = await self.threads.aggregate(pipeline, maxTimeMS=10000)
+        listing = await self.threads.aggregate(pipeline, maxTimeMS=HISTORY_QUERY_TIMEOUT_MS)
         rows = await listing.to_list(limit)
         records = []
         for row in rows:

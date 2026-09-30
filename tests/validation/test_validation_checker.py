@@ -227,9 +227,9 @@ def test_current_sample_reviews_replace_base_answers_but_not_regression_answers(
     missing = run_check(replace(correct, current_sample_expectations={
         "has-person": ExpectedAnswer("current:1", ask=False),
     }))
-    assert missing.catalogue.status == "failed"
+    assert missing.catalogue.status == "passed"
     assert missing.cqs[1].comparison.status == "skipped"
-    assert missing.blocking
+    assert not missing.blocking
     extra = run_check(replace(correct, current_sample_expectations={
         **reviews,
         "retired": ExpectedAnswer("current:1", ask=False),
@@ -796,6 +796,19 @@ def test_strict_cq_records_must_equal_exact_pinned_catalogue_bytes():
         cq_catalogues={"core": catalogue},
     )
     assert run_check(strict).catalogue.status == "passed"
+    assessed = replace(strict, current_sample_expectations={"known": ExpectedAnswer("current:1", ask=False)})
+    assert not run_check(assessed).blocking
+    missing = run_check(replace(assessed, current_sample_expectations={}))
+    assert missing.catalogue.status == "failed"
+    assert "known: missing reviewed current-sample outcome" in missing.catalogue.issues
+    assert missing.cqs[0].comparison.status == "failed"
+    assert missing.blocking
+    exploratory = run_check(replace(strict, policy=ValidationPolicy(), current_sample_expectations={}))
+    assert exploratory.catalogue.status == "passed"
+    assert exploratory.cqs[0].execution.status == "passed"
+    assert exploratory.cqs[0].observed_ask is False
+    assert exploratory.cqs[0].comparison.status == "skipped"
+    assert not exploratory.blocking
     substituted = replace(
         cq,
         query=f"ASK {{ ?s <{EX}name> ?o }}",
@@ -838,4 +851,4 @@ def test_cli_and_callable_return_same_receipt(tmp_path: Path):
 
 def test_report_identity_golden_survives_validation_phase_refactors():
     versions = {"checker": "golden-checker", "rdflib": "golden-rdf", "pyshacl": "golden-shacl"}
-    assert identity.report_identity(_input(), versions)[0] == "169e91e221136f97ed5966aac91567098bf5684f6106b2d7fe5e4e779990bb6e"
+    assert identity.report_identity(_input(), versions)[0] == "e63003c9c218afef75c1e95952cec32018c98d1e96d93a0878684e88fc3f32a5"

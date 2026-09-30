@@ -18,7 +18,7 @@ from ..text_references import (
 )
 from .completion_config import SYNTHETIC_COMPLETIONS
 from .examples import AcceptedExampleRevision, Example
-from .limits import DEFAULT_RUN_LIMITS, PositiveTokenCount, RunLimits, WorkflowFeedbackLimit
+from .limits import DEFAULT_RUN_LIMITS, MAX_ACCEPTED_EXAMPLES, PositiveTokenCount, RunLimits, WorkflowFeedbackLimit
 from .prompts import PromptMessage, PromptSource, ResolvedPromptBlock
 
 
@@ -30,7 +30,7 @@ class WorkflowContextChoice(FrozenModel):
     """Per-attempt choices bounded by installed project and workflow policy."""
 
     knowledge_mode: Literal["full", "ranked"] = "full"
-    example_count: int | None = Field(default=None, ge=0, le=20, strict=True)
+    example_count: int | None = Field(default=None, ge=0, le=MAX_ACCEPTED_EXAMPLES, strict=True)
     interpretation_allowed: bool | None = None
     schema_term_mode: Literal["extend_owned", "existing_only"] | None = Field(
         default=None, exclude_if=lambda value: value is None,
@@ -119,7 +119,7 @@ class AnnotationInput(FrozenModel):
     examples: tuple[Example, ...] = ()
     example_selection_reason: str | None = None
     example_requested_count: int | None = Field(
-        default=None, ge=1, le=20, exclude_if=lambda value: value is None,
+        default=None, ge=1, le=MAX_ACCEPTED_EXAMPLES, exclude_if=lambda value: value is None,
     )
     example_selection_warnings: tuple[str, ...] | None = Field(
         default=None, exclude_if=lambda value: value is None,
@@ -196,7 +196,7 @@ class PreparedRun(FrozenModel):
     example_documents: tuple[DocumentRef, ...]
     example_selection_reason: str | None
     example_requested_count: int | None = Field(
-        default=None, ge=1, le=20, exclude_if=lambda value: value is None,
+        default=None, ge=1, le=MAX_ACCEPTED_EXAMPLES, exclude_if=lambda value: value is None,
     )
     example_selection_warnings: tuple[str, ...] | None = Field(
         default=None, exclude_if=lambda value: value is None,

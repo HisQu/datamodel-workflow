@@ -46,6 +46,19 @@ def rdf_input(path: str, content: bytes) -> RdfInput:
     return RdfInput(path, content, digest(content))
 
 
+def provenance_schema_input() -> RdfInput:
+    """Synthetic declarations for the actual fixed serializer contract, never policy approval."""
+    from datamodel_workflow.provenance import PROVENANCE_TERM_ROLES
+
+    from rdflib.namespace import OWL, RDF, RDFS
+
+    content = "\n".join(
+        f"<{iri}> a <{RDFS.Datatype if role.startswith('xsd:') else OWL.Class if role.split(':')[1][0].isupper() else RDF.Property}> ."
+        for role, iri in sorted(PROVENANCE_TERM_ROLES.items())
+    ).encode("utf-8")
+    return rdf_input("provenance-fixture.ttl", content)
+
+
 def extraction_contract(
     *, expected: ExpectedAnswer | None = None, declare_meta_class: bool = False,
 ) -> ValidationInput:

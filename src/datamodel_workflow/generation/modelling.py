@@ -29,7 +29,7 @@ from .engine import (
     format_annotation_example, parse_annotation_guidelines, validate_annotation_example,
     validate_reviewed_annotation_content,
 )
-from .examples import format_model_example
+from .examples import format_example
 from .modelling_checks import CandidateCheck
 from .modelling_checkpoint import (
     ModellingCheckpoint, expected_proposal_kind, make_checkpoint, restore_checkpoint_prefix,
@@ -117,7 +117,7 @@ def _validate_prepared_examples(prompt_set: PromptDefinition, inputs: ModellingI
                     format_annotation_example(index, example)
                     validate_annotation_example(example, allowed_labels)
                 else:
-                    format_model_example(index, example)
+                    format_example(group.task, index, example)
 
 
 def prepare_modelling(

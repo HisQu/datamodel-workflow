@@ -13,6 +13,7 @@ modules rather than maintaining separate implementations of their rules.
 | Explicit live provider smoke checks | `verify_wp3_providers.py` |
 | Check model inputs or replay supplied extraction output | `check_datamodel.py`, `preview_extraction.py` |
 | Evaluate context and reference examples | `benchmark_context.py`, `inspect_core_context.py`, `evaluation_baseline.py`, `evaluate_generation.py` |
+| Build a revision-pinned example index from exact source JSONL and an existing local model | `build_example_index.py` ([contract and command](../docs/workpackage6/Implementation.md)) |
 | Reproduce CI setup and offline tests | `test_dependencies.py`, `run_tests.py` |
 | Generate or check concrete frontend thread contracts | `generate_thread_api.py` (`--check` fails on drift) |
 | Maintain existing data or run existing batches | `backfill_annotation_spans.py`, `run_e2e_batch.py` |

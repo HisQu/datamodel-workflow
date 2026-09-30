@@ -31,7 +31,8 @@ Sibling-repository links must be checked against the eventual dependency pin.
 - [runtime_bootstrap.py](../src/datamodel_workflow/runtime_bootstrap.py) — Global log redaction.
 - [model_catalog.py](../src/datamodel_workflow/model_catalog.py) — Model availability projection.
 - [connections](../src/datamodel_workflow/connections) — Owner metadata/storage and separate authenticated-encryption boundary.
-- [usage.py](../src/datamodel_workflow/connections/usage.py) — Per-connection policy, transactional reservations and reported-usage totals.
+- [usage.py](../src/datamodel_workflow/connections/usage.py) — Transactional reservations and reported totals for connections, projects, threads and batches.
+- [usage models](../src/datamodel_workflow/connections/usage_models.py) and [connection policy](../src/datamodel_workflow/generation/connection_policy.py) — Typed allowances and the shared explicit route rule.
 - [connection routes](../src/datamodel_workflow/routes/connections.py) — Owner-scoped create/list/test/revoke, usage and policy API; never returns stored keys.
 - [runtime/generation.py](../src/datamodel_workflow/runtime/generation.py) — Wraps personal API completion attempts with the metered adapter.
 - [ConnectionUsagePanel.tsx](../frontend/src/components/auth/ConnectionUsagePanel.tsx) — Profile usage and policy controls.
@@ -56,7 +57,7 @@ Reuse the shared worker, ownership, timeout, cancellation and usage contracts.
 1. Connection metadata and storage are in [models.py](../src/datamodel_workflow/connections/models.py) and [service.py](../src/datamodel_workflow/connections/service.py); per-connection usage policy is in [usage.py](../src/datamodel_workflow/connections/usage.py). Keep connection identity/configuration separate from encrypted secret material and run records.
 2. Personal keys use authenticated encryption and versioned key IDs; the master key stays outside the database. The local rotation/restore procedure is documented, while a production rehearsal remains pending. APIs return metadata, never stored secrets.
 3. Resolve instance/personal/runner connection policy at dispatch. Fallback must be explicitly allowed, especially when it changes the billed party or data destination; never silently spend on another key.
-4. Extend the implemented per-connection pending-call guard to project/thread/batch budgets where required. Unknown provider cost is unknown, not zero; a configured token allowance is not a monetary billing ceiling.
+4. Project/thread/batch allowances use the same transactional receipt as the per-connection guard. Unknown provider cost is unknown, not zero; a configured token allowance is not a monetary billing ceiling.
 5. Add provider limits/usage where supported and project/admin aggregates for instance keys. The current owner-scoped summary uses local provider responses, not a provider quota or cost endpoint. No background limit polling or quota-history collection.
 6. The profile has create/test/revoke and per-connection usage/policy UI. Revoke prevents new dispatch; an already-sent provider call may still finish. Broader cancellation and recovery behavior remain release work.
 
@@ -119,9 +120,30 @@ revocation. See [usage.py](../src/datamodel_workflow/connections/usage.py),
 [the route](../src/datamodel_workflow/routes/connections.py) and
 [the profile panel](../frontend/src/components/auth/ConnectionUsagePanel.tsx).
 
-Project-wide routing/fallback policy and budgets, provider quota/cost retrieval,
-instance-key admin aggregates, the compact usage-history/limit-bar UX and
-production key-management/restore rehearsal remain open. The current token
+Project routing permits explicit `personal`, `local` and `installation` selections;
+the default permits personal and local routes. Installation credentials require an
+operator opt-in. Selection is checked before preparation and again at dispatch;
+unavailability never chooses another billed party. API and worker startup capture
+initialized installation credentials separately from the nonsecret settings snapshot.
+
+`project.usage_limits` accepts project, thread and batch `UsagePolicy` values.
+Configured scopes reserve and finalize through the existing receipt transaction,
+including local and installation calls. Durable claimant identities supply the
+project/thread/batch; request bodies cannot choose a cheaper accounting scope.
+Policy changes retain accumulated usage, and uncertain outcomes remain charged.
+Existing historical batch children need the bounded [batch-link migration](../scripts/migrate_batch_links.py)
+before enabling a batch allowance. The migration supports a read-only dry run.
+
+Owner-authenticated thread and batch `/usage` endpoints expose current policy and
+recorded totals. Project aggregates remain available to the operator service; no
+new administrator role or public cross-user usage endpoint is invented.
+[Resource usage tests](../tests/providers/test_resource_usage.py) cover concurrent
+allowances and policy changes; [HTTP tests](../tests/providers/test_resource_usage_http.py)
+cover ownership and the shared summary contract.
+
+Provider quota/cost retrieval, an administrator interface, the compact
+usage-history/limit-bar UX and production key-management/restore rehearsal remain
+open. The current token
 allowance is based partly on an estimate and reported usage; it cannot guarantee
 a real provider billing limit or infer remaining credit. Subscription/CLI
 connections are tracked in WP18/19.

@@ -21,6 +21,7 @@ export default function CQDecisionHistory({ item, onOpenThread }: Props) {
       revision: source.revision })}` : source.kind === "catalogue" ?
       `${t("threads.cqCatalogueSource")} ${source.module_id} / ${source.cq_id}` :
       source.kind === "thread_decision" ? t("threads.cqOtherThreadDecision") :
+      source.kind === "saved_artifact" ? `${t("threads.cqDraftSource")} ${source.selector.stage_id}` :
       t("threads.cqDecisionSource");
   const time = item.created_at ? new Date(item.created_at) : null;
   return <li className="threads-artifact" key={item.item_id}>
@@ -33,12 +34,14 @@ export default function CQDecisionHistory({ item, onOpenThread }: Props) {
         {selections.map((selection, index) => {
           const frozen = sources[index];
           const sourceSelection = selection.source;
+          const sourceThreadId = sourceSelection.kind === "thread_decision" ? sourceSelection.thread_id :
+            sourceSelection.kind === "saved_artifact" ? sourceSelection.selector.thread_id : undefined;
           const selected = frozen.collection.questions.filter(question =>
             selection.source_question_ids.includes(question.id));
           return <div key={index}>
             <p><strong>{collectionLabel(index)}</strong> · {sourceLabel(sourceSelection)}</p>
-            {sourceSelection.kind === "thread_decision" && onOpenThread && <AppButton size="xs"
-              onClick={() => onOpenThread(sourceSelection.thread_id)}>{t("threads.cqOpenSourceThread")}</AppButton>}
+            {sourceThreadId && onOpenThread && <AppButton size="xs"
+              onClick={() => onOpenThread(sourceThreadId)}>{t("threads.cqOpenSourceThread")}</AppButton>}
             {sourceSelection.kind === "intent" ?
               <p>{String(frozen.intent_text ?? "")}</p> : <>
                 <p><strong>{t("threads.cqSelectedQuestions")}</strong></p>
@@ -75,6 +78,11 @@ export default function CQDecisionHistory({ item, onOpenThread }: Props) {
               <p>{t("threads.cqSourceItem")}: <code className="break-all">{selectedSource.item_id}</code></p>
               {source.source_decision_sha256 && <p>{t("threads.cqOtherDecisionSnapshot")}:
                 <code className="break-all"> {source.source_decision_sha256}</code></p>}
+            </> : selectedSource.kind === "saved_artifact" ? <>
+              <p>{t("threads.cqOtherThread")}: <code className="break-all">{selectedSource.selector.thread_id}</code></p>
+              <p>{t("threads.cqSourceItem")}: <code className="break-all">{selectedSource.selector.item_id}</code></p>
+              <p>{t("threads.cqSourceStage")}: <code className="break-all">{selectedSource.selector.stage_id}</code></p>
+              <p>{t("threads.cqSourceHash")}: <code className="break-all">{selectedSource.selector.sha256}</code></p>
             </> : <p>{t("threads.cqSourceItem")}: {selectedSource.item_id}</p>}
             {selections[index].source_question_ids.length > 0 && <p>
               {t("threads.cqSelectedQuestionIds")}: {selections[index].source_question_ids.join(", ")}</p>}

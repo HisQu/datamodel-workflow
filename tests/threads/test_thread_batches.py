@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import asyncio
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from bson import BSON
 
 from datamodel_workflow.threads.batches import BatchService
+from datamodel_workflow.errors import IntegrityViolation
 from datamodel_workflow.threads.models import ThreadCreate
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.worker import ThreadWorker
@@ -15,6 +17,95 @@ from datamodel_workflow.runtime.generation import WorkflowExecutor
 from tests.support.batches import request, scope, source
 
 pytest_plugins = ("tests.support.mongo", "tests.support.batches")
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_batch_history_filters_before_stable_pages_and_rejects_foreign_cursors(batch_env):
+    env = batch_env
+    for identifier in ("history_a", "history_b", "newer", "foreign", "different"):
+        response = await env.client.post("/api/thread-batches", json=request(identifier))
+        assert response.status_code == 202, response.text
+    await env.db.thread_batches.update_one({"_id": "foreign"}, {"$set": {"owner_id": "bob"}})
+    await env.repository.threads.update_many({"_id": {"$in": ["foreign_000", "foreign_001"]}},
+                                             {"$set": {"owner_id": "bob"}})
+    timestamp = datetime(2026, 9, 20, 12, tzinfo=UTC)
+    await env.db.thread_batches.update_many({}, {"$set": {"created_at": timestamp}})
+    await env.db.thread_batches.update_one({"_id": "newer"}, {"$set": {
+        "created_at": timestamp + timedelta(days=1),
+    }})
+    await env.repository.threads.update_one({"_id": "history_a_001"}, {"$set": {"status": "failed"}})
+    await env.repository.threads.update_one({"_id": "history_b_001"}, {"$set": {"status": "failed"}})
+    filters = {"branch": "review", "task": "annotation", "document_id": "source2",
+               "corpus_id": "rg", "status": "failed", "q": "Find persons", "limit": 1,
+               "created_after": timestamp.isoformat(), "created_before": timestamp.isoformat()}
+    first = await env.client.get("/api/thread-batches", params=filters)
+    assert first.status_code == 200, first.text
+    assert [row["batch_id"] for row in first.json()] == ["history_b"]
+    second = await env.client.get("/api/thread-batches", params={**filters, "after": "history_b"})
+    assert [row["batch_id"] for row in second.json()] == ["history_a"]
+    assert (await env.client.get("/api/thread-batches", params={**filters, "after": "history_a"})).json() == []
+    for cursor in ("foreign", "newer", "different"):
+        response = await env.client.get("/api/thread-batches", params={**filters, "after": cursor})
+        assert response.status_code == 404, response.text
+    for override in ({"q": ".*"}, {"task": "datamodel"}, {"corpus_id": "other"}, {"document_id": "missing"}):
+        assert (await env.client.get("/api/thread-batches", params={**filters, **override})).json() == []
+    assert (await env.client.get("/api/thread-batches", params={**filters, "limit": 201})).status_code == 422
+    assert (await env.client.get("/api/thread-batches", params={
+        **filters, "created_after": (timestamp + timedelta(days=1)).isoformat(),
+    })).status_code == 422
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_batch_history_can_page_beyond_the_former_fifty_manifest_limit(batch_env):
+    env = batch_env
+    for position in range(51):
+        response = await env.client.post("/api/thread-batches", json=request(f"many_{position:03d}", ["source1"]))
+        assert response.status_code == 202, response.text
+    params = {"branch": "review", "limit": 50}
+    first = await env.client.get("/api/thread-batches", params=params)
+    assert len(first.json()) == 50
+    second = await env.client.get("/api/thread-batches", params={**params, "after": first.json()[-1]["batch_id"]})
+    assert len(second.json()) == 1
+    assert len({row["batch_id"] for row in first.json() + second.json()}) == 51
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_batch_link_upgrade_is_bounded_idempotent_and_preserves_frozen_audit(batch_env):
+    env = batch_env
+    for identifier in ("old_a", "old_b"):
+        assert (await env.client.post("/api/thread-batches", json=request(identifier))).status_code == 202
+    audits = await env.db.thread_items.find({}).sort("_id", 1).to_list(None)
+    await env.repository.threads.update_many({}, {"$unset": {"batch_id": ""}})
+    batches = BatchService(env.service, max_batch_documents=200)
+    dry = await batches.migrate_links(limit=1)
+    assert dry == {"scanned": 1, "pending": 2, "linked": 0, "next_after": "old_a"}
+    assert await env.repository.threads.count_documents({"batch_id": {"$exists": True}}) == 0
+    first = await batches.migrate_links(limit=1, apply=True)
+    assert first["linked"] == 2 and first["next_after"] == "old_a"
+    assert (await batches.migrate_links(limit=1, apply=True))["linked"] == 0
+    second = await batches.migrate_links(after=first["next_after"], limit=1, apply=True)
+    assert second == {"scanned": 1, "pending": 2, "linked": 2, "next_after": None}
+    assert await env.db.thread_items.find({}).sort("_id", 1).to_list(None) == audits
+    restored = await env.client.get("/api/thread-batches", params={"branch": "review", "status": "queued", "corpus_id": "rg"})
+    assert {row["batch_id"] for row in restored.json()} == {"old_a", "old_b"}
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+@pytest.mark.parametrize("conflict", [{"batch_id": "different_parent"}, {"owner_id": "other"}])
+async def test_batch_link_upgrade_validates_complete_page_before_writing(batch_env, conflict):
+    env = batch_env
+    for identifier in ("old_a", "old_b"):
+        assert (await env.client.post("/api/thread-batches", json=request(identifier))).status_code == 202
+    await env.repository.threads.update_many({}, {"$unset": {"batch_id": ""}})
+    await env.repository.threads.update_one({"_id": "old_b_000"}, {"$set": conflict})
+    before = await env.repository.threads.find({}).sort("_id", 1).to_list(None)
+    with pytest.raises(IntegrityViolation):
+        await BatchService(env.service, max_batch_documents=200).migrate_links(apply=True)
+    assert await env.repository.threads.find({}).sort("_id", 1).to_list(None) == before
 
 
 @pytest.mark.integration
@@ -49,6 +140,49 @@ async def test_atomic_start_replay_scope_and_audit(batch_env):
     env.allowed_branches.clear()
     assert (await env.client.get("/api/thread-batches?branch=review")).status_code == 403
     env.allowed_branches.add("review")
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_released_batch_dispatch_freezes_exact_authority_and_replays_without_preparation(batch_env):
+    env = batch_env
+    body = {**request("released"), "task": "extraction",
+            "release_sha256": env.release_ref.release_sha256,
+            "candidate_sha256": env.candidate.candidate_sha256}
+    started = await env.client.post("/api/thread-batches", json=body)
+    assert started.status_code == 202, started.text
+    result = started.json()
+    assert result["authority"] == "released" and result["release_authorized"] is True
+    assert result["release_sha256"] == env.release_ref.release_sha256
+    assert env.candidate_calls == []
+    assert [entry[1] for entry in env.released_calls] == ["source1", "source2"]
+    for position in range(2):
+        child = await env.repository.get(f"released_{position:03d}", scope())
+        assert child.batch_id == "released"
+        assert child.work.prepared["release"] == env.release_ref.model_dump(mode="json")
+    replay = await env.client.post("/api/thread-batches", json=body)
+    assert replay.status_code == 202 and len(env.released_calls) == 2
+    listed = await env.client.get("/api/thread-batches", params={"branch": "review"})
+    assert listed.json()[0]["release_sha256"] == env.release_ref.release_sha256
+    assert await env.db.accepted_results.count_documents({}) == 0
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_released_batch_rejects_mixed_missing_foreign_and_changed_pins_without_children(batch_env):
+    env = batch_env
+    base = {**request("rejected_release"), "task": "extraction",
+            "release_sha256": env.release_ref.release_sha256,
+            "candidate_sha256": env.candidate.candidate_sha256}
+    for overrides in ({"model_draft": env.draft.model_dump(mode="json")},
+                      {"candidate_sha256": None}, {"release_sha256": "f" * 64},
+                      {"candidate_sha256": "0" * 64}):
+        response = await env.client.post("/api/thread-batches", json={**base, **overrides})
+        assert response.status_code in {404, 422}, response.text
+    foreign = await env.client.post("/api/thread-batches", json=base, headers={"x-test-owner": "bob"})
+    assert foreign.status_code == 404
+    assert await env.db.thread_batches.count_documents({}) == 0
+    assert await env.repository.threads.count_documents({}) == 0
 
 
 @pytest.mark.integration

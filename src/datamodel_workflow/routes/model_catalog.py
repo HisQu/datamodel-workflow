@@ -6,10 +6,13 @@ from collections.abc import Awaitable, Callable
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from gta.capabilities import ProviderType
+from gta.completion import Credentials
 
 from ..auth import get_authorized_user, get_current_user
 from ..connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
 from ..connections.service import ConnectionService
+from ..connections.usage_models import ConnectionRoutingPolicy
 from .error_contracts import domain_errors
 from ..model_catalog import build_local_model_catalog, build_model_catalog
 from ..runners.service import RunnerService
@@ -20,8 +23,11 @@ def create_model_catalog_router(
     *,
     connections: Callable[[], Awaitable[ConnectionService]],
     runners: Callable[[], Awaitable[RunnerService]],
+    routing_policy: ConnectionRoutingPolicy | None = None,
+    installation_credentials: dict[ProviderType, Credentials] | None = None,
 ) -> APIRouter:
     router = APIRouter(tags=["model catalogue"])
+    policy = routing_policy or ConnectionRoutingPolicy()
 
     @router.get("/api/models/catalog")
     async def catalogue(
@@ -31,14 +37,15 @@ def create_model_catalog_router(
         connection_mode: Literal["api", "local"] = "api",
         current_user: dict[str, Any] = Depends(get_current_user),
     ) -> dict[str, Any]:
-        if connection_mode == "local" or connection_id != "installation":
+        if (connection_mode == "local" or connection_id != "installation"
+                or "installation" in policy.allowed_routes):
             await get_authorized_user(http_request, current_user)
         with domain_errors():
             try:
                 if connection_mode == "local":
                     payload = await build_local_model_catalog(
                         use_case=use_case, owner_id=str(current_user["_id"]),
-                        device_id=connection_id, runners=await runners(),
+                        device_id=connection_id, runners=await runners(), routing_policy=policy,
                     )
                 else:
                     payload = await build_model_catalog(
@@ -46,6 +53,7 @@ def create_model_catalog_router(
                         owner_id=str(current_user["_id"]),
                         personal_connections=(await connections()
                                               if connection_id != "installation" else None),
+                        routing_policy=policy, installation_credentials=installation_credentials,
                     )
                 return {"success": True, **payload}
             except ConnectionUnavailable:

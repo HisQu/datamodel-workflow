@@ -19,7 +19,8 @@ from pydantic import TypeAdapter
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from datamodel_workflow.extraction.candidate import prepare_candidate  # noqa: E402
-from datamodel_workflow.extraction.engine import ExtractionResult, run_extraction  # noqa: E402
+from datamodel_workflow.extraction.engine import run_extraction  # noqa: E402
+from datamodel_workflow.extraction.models import ExtractionResult  # noqa: E402
 from datamodel_workflow.extraction.prepared import prepare_extraction  # noqa: E402
 from datamodel_workflow.generation.context import CompletionSelection  # noqa: E402
 from datamodel_workflow.generation.prompts import PromptSource  # noqa: E402

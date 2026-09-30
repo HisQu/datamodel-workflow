@@ -11,7 +11,7 @@ import pytest
 from datamodel_workflow.errors import IntegrityViolation
 
 from datamodel_workflow.extraction.candidate import prepare_candidate
-from datamodel_workflow.extraction.engine import ExtractionResult
+from datamodel_workflow.extraction.models import ExtractionResult
 from datamodel_workflow.extraction.output import ExtractionOutput, encode_extraction_result
 from datamodel_workflow.extraction.config import ExtractionLimits
 from datamodel_workflow.extraction.prepared import prepare_extraction
@@ -110,7 +110,7 @@ def test_caller_limits_survive_storage_and_bind_result_identity() -> None:
 async def test_test_adapter_persists_only_invalid_review_draft() -> None:
     prepared = _prepared()
     content, valid = await WorkflowExecutor(1)(
-        prepared_payload(prepared), ExecutionContext("owner", "thread", "attempt", "claim"),
+        prepared_payload(prepared), ExecutionContext("owner", "thread", "attempt", "claim", project_id="rg"),
     )
     output = ExtractionOutput.model_validate_json(json.dumps(content))
     assert output.kind == "extraction"
@@ -128,6 +128,35 @@ async def test_mutated_frozen_contract_fails_before_dispatch() -> None:
     payload["candidate"]["contract"]["modules"][0]["content"] = "altered"
     with pytest.raises(IntegrityViolation) as failure:
         await WorkflowExecutor(1)(
-            payload, ExecutionContext("owner", "thread", "attempt", "claim"),
+            payload, ExecutionContext("owner", "thread", "attempt", "claim", project_id="rg"),
         )
     assert failure.value.code == "integrity_violation"
+
+
+@pytest.mark.asyncio
+async def test_mapping_worker_needs_no_provider_or_prompt(monkeypatch) -> None:
+    from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe
+    from datamodel_workflow.extraction.candidate import prepare_mapping_candidate
+    from rdflib.namespace import RDFS
+
+    recipe = MappingRecipe(recipe_id="person", revision="1", subject_namespace="urn:people/",
+        class_iri="https://example.test/Person", class_evidence_segment_id="whole",
+        class_rationale="This fixture describes a person", fields=(MappingField(
+            segment_id="whole", predicate_iri=str(RDFS.label), rationale="Use the exact fixture text"),))
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("Mapping must not use provider or prompt infrastructure")
+
+    monkeypatch.setattr(WorkflowExecutor, "_completion_adapter", forbidden)
+    monkeypatch.setattr("datamodel_workflow.runtime.generation.require_selection_route", forbidden)
+    monkeypatch.setattr("datamodel_workflow.extraction.candidate.prepare_prompt", forbidden)
+    monkeypatch.setattr("datamodel_workflow.extraction.prepared.validate_followup_messages", forbidden)
+    monkeypatch.setattr("datamodel_workflow.extraction.engine.render_extraction_messages", forbidden)
+    prepared = prepare_extraction(prepare_mapping_candidate(extraction_contract(), recipe.sha256),
+        source=extraction_source(), intent="Apply the authored field mapping", selection=None, mapping_recipe=recipe)
+    content, valid = await WorkflowExecutor(1)(
+        prepared_payload(prepared), ExecutionContext("alice", "mapped", "attempt", "claim", project_id="test"),
+    )
+    output = ExtractionOutput.model_validate_json(json.dumps(content))
+    assert valid and output.report.valid and output.proposal is not None
+    assert output.turns == ()
+    assert output.unassessed_cqs == ("people",)

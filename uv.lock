@@ -496,10 +496,10 @@ requires-dist = [
     { name = "argon2-cffi" },
     { name = "black", marker = "extra == 'dev'" },
     { name = "cryptography", specifier = ">=42" },
-    { name = "embedding", git = "https://github.com/HisQu/Embedding.git?rev=22cc250dd4d81fdbd8792136f711e0a1398031ca" },
+    { name = "embedding", git = "https://github.com/HisQu/Embedding.git?rev=d283d9b08892eac390d9f87a1ebbeba973c45c68" },
     { name = "fastapi", specifier = ">=0.100.0" },
     { name = "flake8", marker = "extra == 'dev'" },
-    { name = "gta", extras = ["anthropic"], git = "https://github.com/HisQu/GTA.git?rev=d76897a8fb8b1fa58aed6635f919a36190912619" },
+    { name = "gta", extras = ["anthropic"], git = "https://github.com/HisQu/GTA.git?rev=bd8479c9613a925d1a890e9a9b362c06833c1bc6" },
     { name = "mongodbapi", git = "https://github.com/HisQu/MongoDBAPI.git?rev=991f38ee3cfea14a8d908a64d53f6e4374374a0b" },
     { name = "mypy", marker = "extra == 'dev'" },
     { name = "ontology-merging", git = "https://github.com/HisQu/ontology-merging.git?rev=130ca9bf26565f30344ff844e1ff48052997a8fe" },
@@ -595,8 +595,8 @@ wheels = [
 
 [[package]]
 name = "embedding"
-version = "0.2.0"
-source = { git = "https://github.com/HisQu/Embedding.git?rev=22cc250dd4d81fdbd8792136f711e0a1398031ca#22cc250dd4d81fdbd8792136f711e0a1398031ca" }
+version = "0.3.0"
+source = { git = "https://github.com/HisQu/Embedding.git?rev=d283d9b08892eac390d9f87a1ebbeba973c45c68#d283d9b08892eac390d9f87a1ebbeba973c45c68" }
 
 [[package]]
 name = "et-xmlfile"
@@ -679,7 +679,7 @@ wheels = [
 [[package]]
 name = "gta"
 version = "0.4.0a1"
-source = { git = "https://github.com/HisQu/GTA.git?rev=d76897a8fb8b1fa58aed6635f919a36190912619#d76897a8fb8b1fa58aed6635f919a36190912619" }
+source = { git = "https://github.com/HisQu/GTA.git?rev=bd8479c9613a925d1a890e9a9b362c06833c1bc6#bd8479c9613a925d1a890e9a9b362c06833c1bc6" }
 dependencies = [
     { name = "backoff" },
     { name = "google-genai" },

@@ -560,6 +560,8 @@
     "cqRemoveCollection": "Remove compared collection",
     "cqSourceSnapshot": "Inspect frozen collection",
     "cqSourceItem": "Saved item",
+    "cqSourceStage": "Saved stage",
+    "cqSourceHash": "Saved artifact hash",
     "cqActorId": "Recorded by account",
     "cqSelectedQuestionIds": "Selected question IDs",
     "cqResultSnapshot": "Inspect exact resulting questions",

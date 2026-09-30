@@ -11,7 +11,7 @@ from typing import Generic, Literal, Protocol, TypeVar
 
 from gta.completion import (
     CompletionRequest, CompletionResponse, CompletionService, Credentials, Message, ToolCall,
-    ToolDefinition, Usage, connection_capabilities, estimate_tokens,
+    ToolDefinition, Usage, connection_capabilities,
 )
 from gta.completion.errors import RateLimitedError
 from ..errors import InvalidRequest
@@ -20,6 +20,10 @@ from .context import (
     AnnotationIssue, CompletionSelection, GenerationTurn, ValidationReport,
 )
 from .limits import RunLimits
+from .token_accounting import (
+    estimated_request_tokens as estimated_request_tokens,
+    reserved_request_tokens as reserved_request_tokens,
+)
 from .request_tools import (
     MAX_TOOL_ARGUMENT_CHARACTERS, MAX_TOOL_CALL_ID_CHARACTERS, MAX_TOOL_CALL_NAME_CHARACTERS,
     MAX_TOOL_REPLY_BYTES, RequestToolContext, ToolContextError, ToolInputError, execute_request_tool,
@@ -44,29 +48,6 @@ class StageCall(Protocol):
 
     @property
     def temperature(self) -> float | None: ...
-
-
-def estimated_request_tokens(
-    messages: tuple[Message, ...], definitions: tuple[ToolDefinition, ...] = (),
-) -> int:
-    """Estimate the same initial prompt and tool definition envelope used by run_stage."""
-    definitions_message = (
-        Message(role="system", content=json.dumps(
-            [definition.to_dict() for definition in definitions],
-            ensure_ascii=False, sort_keys=True,
-        )) if definitions else None
-    )
-    budget_messages = (*messages, definitions_message) if definitions_message else messages
-    return estimate_tokens(budget_messages).tokens
-
-
-def reserved_request_tokens(
-    messages: tuple[Message, ...], definitions: tuple[ToolDefinition, ...],
-    max_output_tokens: int | None,
-) -> int:
-    """One provider reservation, shared by live execution and checkpoint audit."""
-    return estimated_request_tokens(messages, definitions) + (max_output_tokens or 0)
-
 
 @dataclass
 class RunBudget:
@@ -188,9 +169,7 @@ async def _tool_answers(
     progress = False
     for call in calls:
         if exhausted:
-            result: dict[str, object] = {
-                "error": "tool_limit_reached", "message": "Finish with current context.",
-            }
+            result: dict[str, object] = {"error": "tool_limit_reached"}
         else:
             if before_sensitive_use is not None:
                 await before_sensitive_use()

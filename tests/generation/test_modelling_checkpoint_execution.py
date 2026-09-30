@@ -352,7 +352,7 @@ async def test_deterministic_verification_suffix_needs_no_provider_service(monke
         prepared_payload(prepared), ExecutionContext(
             owner_id="reviewer", thread_id="thread", attempt_id="attempt-offline",
             claim_token="claim", resume=tuple(leaves), on_checkpoint=save,
-        ),
+         project_id="rg",),
     )
     assert isinstance(output, tuple)
     assert output[0]["stages"][-1]["stage_id"] == "verify_abox"

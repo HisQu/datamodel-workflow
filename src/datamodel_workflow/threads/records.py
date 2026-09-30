@@ -105,6 +105,7 @@ class ThreadRecord(ThreadScope):
     documents: tuple[DocumentRef, ...]
     status: Status
     lane: Literal["interactive", "batch"]
+    batch_id: ReferenceId | None = None
     revision: int = Field(ge=1)
     next_sequence: int = Field(ge=2)
     current_draft: DraftPointer | None

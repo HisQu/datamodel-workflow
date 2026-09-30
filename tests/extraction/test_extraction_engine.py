@@ -5,19 +5,21 @@ from __future__ import annotations
 from copy import deepcopy
 
 import json
-from dataclasses import replace
+from dataclasses import asdict, replace
 
 import pytest
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter, Usage
 
+from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
 from datamodel_workflow.extraction.candidate import prepare_candidate
-from datamodel_workflow.extraction.engine import run_extraction
+from datamodel_workflow.extraction.engine import check_extraction_proposal, run_extraction
 from datamodel_workflow.extraction.config import ExtractionLimits
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.checks import contract_issues
 from datamodel_workflow.generation.execution import RunBudget
-from datamodel_workflow.validation.models import ExpectedAnswer, RegressionResult, SectionResult
+from datamodel_workflow.validation.models import ContentInput, ExpectedAnswer, RegressionResult, SectionResult
 from tests.support.extraction import PROMPT, SOURCE, extraction_contract, extraction_source
 
 EX = "https://example.test/"
@@ -145,12 +147,12 @@ async def test_interpretation_stays_visible_in_draft_result() -> None:
 
 
 @pytest.mark.asyncio
-async def test_empty_record_passes_reviewed_expected_absence() -> None:
+async def test_new_record_does_not_inherit_catalogue_expected_absence() -> None:
     candidate = prepare_candidate(
         prompt_source=SOURCE, prompt_text=PROMPT,
         contract=extraction_contract(expected=ExpectedAnswer("review:1", ask=False)),
     )
-    service, _ = _service(_output(abox="", evidence=[]))
+    service, _ = _service(_output())
     prepared = prepare_extraction(
         candidate, source=extraction_source(), intent="Extract named people.",
         selection=SELECTION,
@@ -158,8 +160,22 @@ async def test_empty_record_passes_reviewed_expected_absence() -> None:
     result = await run_extraction(prepared, service=service)
     assert result.report.valid, result.report.issues
     assert result.checker_report is not None
-    assert result.checker_report.cqs[0].comparison.status == "passed"
-    assert result.unassessed_cqs == ()
+    assert result.checker_report.cqs[0].observed_ask is True
+    assert result.checker_report.cqs[0].comparison.status == "skipped"
+    assert result.unassessed_cqs == ("people",)
+    assert candidate.contract.cqs[0].expected == ExpectedAnswer("review:1", ask=False)
+    assert candidate.contract.current_sample_expectations is None
+    assert result.proposal is not None
+    assessed = await check_extraction_proposal(prepared, result.proposal,
+        current_sample_expectations={"people": ExpectedAnswer("current-record:1", ask=True)})
+    assert assessed.checker_report is not None
+    assert assessed.checker_report.cqs[0].comparison.status == "passed"
+    assert assessed.unassessed_cqs == ()
+    wrong = await check_extraction_proposal(prepared, result.proposal,
+        current_sample_expectations={"people": ExpectedAnswer("current-record:1", ask=False)})
+    assert wrong.checker_report is not None
+    assert wrong.checker_report.cqs[0].comparison.status == "failed"
+    assert not wrong.report.valid
 
 
 @pytest.mark.asyncio
@@ -260,3 +276,42 @@ async def test_mutated_candidate_is_rejected_before_provider_call() -> None:
             selection=SELECTION,
         )
     assert invalid_candidate == before
+
+
+@pytest.mark.asyncio
+async def test_document_assessment_requires_only_applicable_document_questions() -> None:
+    base = extraction_contract()
+    question = replace(base.cqs[0], reviewed_revision="catalogue:1")
+    corpus_question = replace(question, cq_id="people-in-corpus", scope="corpus")
+    inapplicable = replace(question, cq_id="retired", not_applicable_reason="Retired for this scope",
+                           applicability_review_revision="scope:1")
+    questions = (question, corpus_question, inapplicable)
+    data = json.dumps({"schema_version": 1, "module_id": "core", "cqs": [asdict(cq) for cq in questions]}).encode()
+    catalogue = ContentInput("cqs.json", data, utf8_sha256(data.decode()))
+    manifest = json.loads(base.manifest_json)
+    artifact = next(item for item in manifest["modules"][0]["artifacts"] if item["role"] == "cqs")
+    artifact["source"].update(sha256=catalogue.sha256, blob_sha=git_blob_sha(data))
+    manifest = SnapshotManifest.model_validate_json(json.dumps(manifest))
+    contract = replace(base, cqs=questions, cq_catalogues={"core": catalogue},
+        closure_sha256=manifest.closure_sha256, manifest_json=manifest.model_dump_json().encode(),
+        shapes_origin="synthetic-team", shapes_review_revision="shapes:1", owned_terms=(EX + "Person",))
+    candidate = prepare_candidate(prompt_source=SOURCE, prompt_text=PROMPT, contract=contract)
+    prepared = prepare_extraction(candidate, source=extraction_source(), intent="Extract the current record.",
+                                  selection=SELECTION)
+    service, _adapter = _service(_output())
+    result = await run_extraction(prepared, service=service)
+    assert result.report.valid, result.report.issues
+    assert result.unassessed_cqs == ("people",)
+    assert result.proposal is not None
+    assert result.checker_report.cqs[1].execution.status == "skipped"
+    assessed = await check_extraction_proposal(prepared, result.proposal,
+        current_sample_expectations={"people": ExpectedAnswer("current:1", ask=True)})
+    assert assessed.report.valid, assessed.report.issues
+    assert assessed.unassessed_cqs == ()
+    assert assessed.checker_report.cqs[0].comparison.status == "passed"
+    assert assessed.checker_report.cqs[1].comparison.status == "skipped"
+    missing = await check_extraction_proposal(prepared, result.proposal, current_sample_expectations={})
+    assert not missing.report.valid
+    assert "people: missing reviewed current-sample outcome" in missing.checker_report.catalogue.issues
+    assert missing.checker_report.cqs[0].comparison.status == "failed"
+    assert missing.checker_report.cqs[1].comparison.status == "skipped"

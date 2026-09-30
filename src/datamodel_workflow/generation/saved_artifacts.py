@@ -8,7 +8,7 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 
 from ..content_hash import json_sha256
-from ..text_references import DocumentRef
+from ..text_references import DocumentRef, TextSha256
 from .context import AnnotationDraft, FrozenModel
 from .prompts import SAVED_ARTIFACT_KINDS as SAVED_ARTIFACT_KINDS
 from .prompts import SavedArtifactKind as SavedArtifactKind
@@ -19,6 +19,15 @@ from .stages.assessments import (
 from .stages.assessments import SavedArtifactOrigin as SavedArtifactOrigin
 from .stages.modelling import CQProposal, ModelProposal, PlanProposal
 from .verification import VerificationArtifact
+
+
+class SavedArtifactSelector(FrozenModel):
+    """An exact saved producer selection, without storage or application dependencies."""
+
+    thread_id: str = Field(min_length=1, max_length=120)
+    item_id: str = Field(min_length=1, max_length=180)
+    stage_id: str = Field(min_length=1, max_length=120)
+    sha256: TextSha256
 
 
 class SourceAnnotation(FrozenModel):

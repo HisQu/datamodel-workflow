@@ -14,7 +14,8 @@ from ..datamodel_snapshots.models import SourceRequest
 from ..content_hash import utf8_sha256
 from ..errors import InvalidRequest
 from ..text_references import DocumentRef
-from .examples import EXAMPLE_TASKS, ExampleTask, MAX_ACCEPTED_EXAMPLES
+from .examples import EXAMPLE_TASKS, ExampleTask
+from .limits import MAX_ACCEPTED_EXAMPLES
 
 _PART = re.compile(r"\{\{|\}\}|\{(?P<source>[a-z][a-z0-9_.]*)(?::(?P<count>\d+))?\}")
 _COMPONENT_ID = re.compile(r"[a-z][a-z0-9_]{0,39}\Z")
@@ -73,7 +74,7 @@ def _check_marker_count(source: str, count: int | None, version: int) -> None:
         if version != 2 or count is None or not 1 <= count <= MAX_ACCEPTED_EXAMPLES:
             raise ValueError("typed accepted examples need version 2 and an explicit count")
     elif count is not None and (source != "examples" or not 1 <= count <= MAX_ACCEPTED_EXAMPLES):
-        raise ValueError("only examples may take a count from 1 to 20")
+        raise ValueError(f"only examples may take a count from 1 to {MAX_ACCEPTED_EXAMPLES}")
 
 
 class PromptSource(BaseModel):

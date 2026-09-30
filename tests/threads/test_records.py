@@ -202,9 +202,6 @@ async def test_repository_reads_and_scoped_selectors_keep_exact_audit_identity(d
         thread, "attempt")] == ["item-2", "item-4"]
     assert [row.item_id for row in await repository.saved_artifact_items(
         thread, after_sequence=2, limit=1)] == ["item-3", "item-4"]
-    review = await repository.reviewed_model_item(
-        thread, draft_item_id="draft", draft_revision=1, reviewer_id="alice")
-    assert review.item_id == "item-5"
     assert (await repository.review_decision_item(thread, "draft", "model_review")).item_id == "item-5"
     assert await repository.review_decision_item(thread, "draft", "cq_review") is None
     assert await repository.review_decision_item(thread, "other-draft", "model_review") is None

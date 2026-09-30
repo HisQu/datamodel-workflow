@@ -6,6 +6,8 @@ from dataclasses import dataclass
 
 import pytest
 from embedding.document_index import write_index
+from datamodel_workflow.generation.example_index import index_document
+from datamodel_workflow.runtime.inputs import source_document
 
 from datamodel_workflow.errors import InvalidRequest
 from datamodel_workflow.generation.examples import (
@@ -16,10 +18,10 @@ from datamodel_workflow.generation.examples import (
 from datamodel_workflow.generation.engine import validate_annotation_example
 from datamodel_workflow.text_references import document_reference
 from datamodel_workflow.threads.acceptance import AcceptanceService
+from tests.support.examples import SNAPSHOT, AcceptedExamplesStore, annotation_record
 from tests.support.threads import accepted_scope, command, create_reviewable
 
 pytest_plugins = ("tests.support.mongo",)
-SNAPSHOT = "b" * 64
 
 
 def doc(identifier: str, text: str):
@@ -55,39 +57,6 @@ class Ranker:
         return Result(self.hits, self.reason)
 
 
-class Accepted:
-    def __init__(self, eligible, records):
-        self.eligible = eligible
-        self.records = records
-        self.batch_calls = []
-        self.eligibility_calls = 0
-
-    async def eligible_document_refs(self, **kwargs):
-        self.eligibility_calls += 1
-        return self.eligible
-
-    async def accepted_many(self, scopes):
-        self.batch_calls.append(scopes)
-        return [self.records.get(scope.document.document_id) for scope in scopes]
-
-
-def record(label: str, snapshot: str = SNAPSHOT, text: str = "accepted"):
-    return {
-        "revision": 1,
-        "content": {
-            "section_spans": [[0, len(text)]],
-            "draft": {"header": [{"type": label, "value": text,
-                                  "start": 0, "end": len(text)}], "subentries": []},
-            "report": {"valid": True, "issues": []},
-        },
-        "provenance": {
-            "snapshot": {"closure_sha256": snapshot},
-            "thread_id": "thread", "attempt_id": "attempt", "draft_item_id": "draft",
-            "draft_revision": 1, "operation_id": "accept",
-        },
-    }
-
-
 @pytest.mark.asyncio
 async def test_one_rank_and_one_bounded_batch_after_exact_authorized_intersection():
     query, accepted, superseded, unrelated = (
@@ -102,7 +71,7 @@ async def test_one_rank_and_one_bounded_batch_after_exact_authorized_intersectio
             Hit(document_vector_id(unrelated), 1.0),
         )
     )
-    store = Accepted([accepted, superseded, unrelated], {"a": record("Person")})
+    store = AcceptedExamplesStore([accepted, superseded, unrelated], {"a": annotation_record("Person")})
 
     async def text_loader(document):
         return "accepted"
@@ -124,7 +93,7 @@ async def test_one_rank_and_one_bounded_batch_after_exact_authorized_intersectio
     assert len(store.batch_calls[0]) == 1
     assert result.reason is None
     assert result.examples[0].source_text == "accepted"
-    assert result.examples[0].accepted_output == record("Person")["content"]
+    assert result.examples[0].accepted_output == annotation_record("Person")["content"]
     assert result.examples[0].document == accepted
 
 
@@ -137,14 +106,14 @@ async def test_model_examples_batch_check_historical_evidence_and_omit_only_hidd
               "abox": "<urn:alice> a <urn:Petition> ."}
 
     def model_record(evidence):
-        value = record("Person")
+        value = annotation_record("Person")
         value["content"] = output
         value["provenance"]["evidence_documents"] = [
             ref.model_dump(mode="json") for ref in evidence
         ]
         return value
 
-    store = Accepted(
+    store = AcceptedExamplesStore(
         [first, second],
         {"a": model_record((first, historical)),
          "b": model_record((second, hidden))},
@@ -182,7 +151,7 @@ async def test_clean_start_missing_index_and_missing_query_vector_are_visible():
         raise AssertionError("No selected example may load source text")
 
     empty = await select_examples(
-        accepted=Accepted([], {}),
+        accepted=AcceptedExamplesStore([], {}),
         ranker=None,
         text_loader=text_loader,
         query=query,
@@ -194,7 +163,7 @@ async def test_clean_start_missing_index_and_missing_query_vector_are_visible():
     )
     assert empty.examples == () and empty.reason == "no_accepted_examples"
     missing = await select_examples(
-        accepted=Accepted([accepted], {}),
+        accepted=AcceptedExamplesStore([accepted], {}),
         ranker=None,
         text_loader=text_loader,
         query=query,
@@ -207,7 +176,7 @@ async def test_clean_start_missing_index_and_missing_query_vector_are_visible():
     assert missing.reason == "missing_index"
     ranker = Ranker((), "missing_query_vector")
     no_vector = await select_examples(
-        accepted=Accepted([accepted], {}),
+        accepted=AcceptedExamplesStore([accepted], {}),
         ranker=ranker,
         text_loader=text_loader,
         query=query,
@@ -229,7 +198,7 @@ async def test_late_accepted_or_source_revision_change_is_omitted():
         return "changed"
 
     result = await select_examples(
-        accepted=Accepted([accepted], {"a": record("Person")}),
+        accepted=AcceptedExamplesStore([accepted], {"a": annotation_record("Person")}),
         ranker=ranker,
         text_loader=wrong_text,
         query=query,
@@ -246,14 +215,14 @@ async def test_late_accepted_or_source_revision_change_is_omitted():
 @pytest.mark.asyncio
 async def test_new_selection_requires_accepted_slot_and_producer_revision():
     query, candidate = doc("q", "query"), doc("a", "accepted")
-    incomplete = record("Person")
+    incomplete = annotation_record("Person")
     incomplete.pop("revision")
 
     async def text_loader(document):
         return "accepted"
 
     selected = await select_examples(
-        accepted=Accepted([candidate], {"a": incomplete}),
+        accepted=AcceptedExamplesStore([candidate], {"a": incomplete}),
         ranker=Ranker((Hit(document_vector_id(candidate), 0.8),)),
         query=query, query_text="query", current_documents=(query, candidate),
         text_loader=text_loader, branch="main", task="annotation", snapshot_sha256=SNAPSHOT,
@@ -266,7 +235,7 @@ async def test_new_selection_requires_accepted_slot_and_producer_revision():
 @pytest.mark.asyncio
 async def test_batch_current_loader_sees_one_accepted_eligibility_snapshot():
     query, candidate = doc("q", "query"), doc("a", "accepted")
-    accepted = Accepted([candidate], {"a": record("Person")})
+    accepted = AcceptedExamplesStore([candidate], {"a": annotation_record("Person")})
     ranker = Ranker((Hit(document_vector_id(candidate), 0.8),))
     loaded = []
 
@@ -295,10 +264,15 @@ async def test_real_index_filters_stale_vectors_before_deterministic_selection(
 ):
     query = doc("q", "query")
     stale = doc("near", "new text")
+    indexed_stale = doc("near", "old text")
     first = doc("a", "accepted a")
     second = doc("b", "accepted b")
-    documents = (query, stale, first, second)
+    documents = (query, indexed_stale, first, second)
     ids = {document.document_id: document_vector_id(document) for document in documents}
+    references = {
+        ids[document.document_id]: index_document(source_document(document, (text,))).reference()
+        for document, text in zip(documents, ("query", "old text", "accepted a", "accepted b"))
+    }
     revision = write_index(
         tmp_path / "vectors.json",
         model_id="offline",
@@ -307,7 +281,7 @@ async def test_real_index_filters_stale_vectors_before_deterministic_selection(
         dimension=2,
         text_hashes={
             ids["q"]: query.text_sha256,
-            ids["near"]: "0" * 64,
+            ids["near"]: indexed_stale.text_sha256,
             ids["a"]: first.text_sha256,
             ids["b"]: second.text_sha256,
         },
@@ -317,11 +291,12 @@ async def test_real_index_filters_stale_vectors_before_deterministic_selection(
             ids["a"]: (0.8, 0.6),
             ids["b"]: (0.8, -0.6),
         },
+        references=references,
     )
     ranker = load_document_index(tmp_path / "vectors.json", revision)
-    store = Accepted([second, stale, first], {
-        "a": record("A", text="accepted a"),
-        "b": record("B", text="accepted b"),
+    store = AcceptedExamplesStore([second, stale, first], {
+        "a": annotation_record("A", text="accepted a"),
+        "b": annotation_record("B", text="accepted b"),
     })
     texts = {first: "accepted a", second: "accepted b", stale: "new text"}
 
@@ -375,7 +350,7 @@ async def test_selected_acceptance_revision_and_incompatible_output_are_frozen()
         return {first: "Alice", second: "Bob"}
 
     selected = await select_examples(
-        accepted=Accepted([first, second], {
+        accepted=AcceptedExamplesStore([first, second], {
             "a": accepted_record("Alice", "Person", 2),
             "b": accepted_record("Bob", "Place", 1),
         }),

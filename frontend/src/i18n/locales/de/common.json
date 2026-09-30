@@ -560,6 +560,8 @@
     "cqRemoveCollection": "Vergleichssammlung entfernen",
     "cqSourceSnapshot": "Fixierte Sammlung ansehen",
     "cqSourceItem": "Gespeicherter Eintrag",
+    "cqSourceStage": "Gespeicherte Stufe",
+    "cqSourceHash": "Hash des gespeicherten Artefakts",
     "cqActorId": "Erfasst von Konto",
     "cqSelectedQuestionIds": "Ausgewählte Fragen-IDs",
     "cqResultSnapshot": "Genaue Ergebnisfragen ansehen",

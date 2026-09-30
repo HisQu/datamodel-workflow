@@ -16,7 +16,7 @@ from datamodel_workflow.threads.worker import ExecutionContext
 
 
 def _context(owner_id: str) -> ExecutionContext:
-    return ExecutionContext(owner_id, "thread", "attempt", "claim")
+    return ExecutionContext(owner_id, "thread", "attempt", "claim", project_id="rg")
 
 
 @pytest.mark.asyncio
@@ -163,7 +163,8 @@ async def test_local_selection_uses_exact_device_and_claim_without_api_credentia
 
     class Service:
         def __init__(self, adapter, *, limiter, policy):
-            assert isinstance(adapter, RemoteAdapter)
+            assert isinstance(adapter, MeteredAdapter)
+            assert isinstance(adapter.adapter, RemoteAdapter)
             assert policy.max_attempts == 1 and policy.timeout_seconds == 120
 
         async def __aenter__(self):
@@ -184,7 +185,46 @@ async def test_local_selection_uses_exact_device_and_claim_without_api_credentia
     monkeypatch.setattr(generation_runtime, "run_annotation", run_annotation)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "instance-key")
     executor = generation_runtime.WorkflowExecutor(
-        1, runner_dispatch=dispatch,
+        1, runner_dispatch=dispatch, connection_usage=object(),
     )
     assert await executor({}, context) == ({"kind": "annotation"}, True)
     assert observed == [(dispatch, context, "device-1")]
+
+
+@pytest.mark.asyncio
+async def test_explicit_installation_policy_uses_injected_key_and_shared_meter(monkeypatch):
+    from datamodel_workflow.projects.config import ProjectConfig
+    selected = SimpleNamespace(selection=CompletionSelection(
+        provider="openai", model="fixture", connection_id="installation", connection_mode="api"))
+    transport = object()
+    monkeypatch.setattr(generation_runtime, "OpenAIAdapter", lambda: transport)
+    meter = object()
+    key = Credentials(api_key="explicit-fixture")
+    executor = generation_runtime.WorkflowExecutor(
+        1, project=ProjectConfig(connection_policy={"allowed_routes": ["installation"]}),
+        installation_credentials={"openai": key}, connection_usage=meter)
+    adapter, credentials, _ = await executor._completion_adapter(selected, _context("alice"))
+    assert isinstance(adapter, MeteredAdapter) and adapter.adapter is transport
+    assert adapter.context.project_id == "rg" and adapter.context.thread_id == "thread"
+    assert credentials is key
+    selected.selection = CompletionSelection(provider="openai", model="fixture",
+                                             connection_id="unavailable-personal", connection_mode="api")
+    with pytest.raises(ConnectionUnavailable):
+        await executor._completion_adapter(selected, _context("alice"))
+
+
+@pytest.mark.asyncio
+async def test_selected_personal_unavailability_cannot_fall_through_allowed_instance(monkeypatch):
+    from datamodel_workflow.projects.config import ProjectConfig
+    selected = SimpleNamespace(selection=CompletionSelection(provider="openai", model="fixture",
+                               connection_id="unavailable-personal", connection_mode="api"))
+    class Connections:
+        async def credentials(self, *args):
+            raise ConnectionUnavailable("connection_unavailable")
+    monkeypatch.setattr(generation_runtime, "OpenAIAdapter", lambda: pytest.fail("transport created"))
+    executor = generation_runtime.WorkflowExecutor(
+        1, project=ProjectConfig(connection_policy={"allowed_routes": ["installation", "personal"]}),
+        installation_credentials={"openai": Credentials(api_key="instance-fixture")},
+        connection_usage=object(), connections=Connections())
+    with pytest.raises(ConnectionUnavailable):
+        await executor._completion_adapter(selected, _context("alice"))

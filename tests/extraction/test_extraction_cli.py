@@ -32,7 +32,10 @@ def test_preview_checks_source_evidence_without_granting_release(tmp_path: Path)
     assert result["provider_called"] is False
     assert result["result"]["report"]["valid"] is True
     assert result["result"]["checker_report"]["shacl"]["status"] == "passed"
-    assert result["result"]["checker_report"]["cqs"][0]["comparison"]["status"] == "passed"
+    cq = result["result"]["checker_report"]["cqs"][0]
+    assert cq["execution"]["status"] == "passed"
+    assert cq["comparison"]["status"] == "skipped"
+    assert result["result"]["unassessed_cqs"]
 
     reply_path = tmp_path / "reply.json"
     reply = json.loads(reply_path.read_text(encoding="utf-8"))

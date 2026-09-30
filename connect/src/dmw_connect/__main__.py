@@ -5,16 +5,18 @@ from __future__ import annotations
 import argparse
 import asyncio
 import getpass
+import json
 import logging
 import sys
 
 from .client import ConnectionOptions, RevokedError, exchange_code, serve, server_origin
 from .credentials import forget, load, require_store, save
+from .providers import DEFAULT_PROBE_TIMEOUT_SECONDS, bounded_probe, probe_observations
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="dmw-connect")
-    parser.add_argument("--server", required=True, help="Exact DMW website origin")
+    parser.add_argument("--server", help="Exact DMW website origin")
     subcommands = parser.add_subparsers(dest="command", required=True)
     pair = subcommands.add_parser("pair", help="Pair using a code entered privately")
     pair.add_argument(
@@ -30,8 +32,17 @@ def main() -> int:
     subcommands.add_parser(
         "forget", help="Remove this machine's stored device credential"
     )
+    status = subcommands.add_parser("status", help="Recheck local provider observations without pairing")
+    status.add_argument("--probe-timeout-seconds", type=float, default=DEFAULT_PROBE_TIMEOUT_SECONDS,
+                        help="Local recheck deadline; bounded SDK cleanup may follow")
     args = parser.parse_args()
+    if args.command != "status" and not args.server:
+        parser.error("--server is required for pair, run and forget")
     try:
+        if args.command == "status":
+            observations = asyncio.run(bounded_probe(probe_observations, timeout_seconds=args.probe_timeout_seconds))
+            print(json.dumps({"reported_providers": observations}, allow_nan=False))
+            return 0
         origin = server_origin(args.server)
         require_store()
         if args.command == "pair":
@@ -57,8 +68,9 @@ def main() -> int:
             forget(origin)
             print("Stored device credential removed from this machine.")
         return 0
-    except (ValueError, RuntimeError, RevokedError) as error:
-        print(str(error), file=sys.stderr)
+    except (ValueError, RuntimeError, RevokedError, TimeoutError) as error:
+        message = "Provider status unavailable; retry the recheck." if args.command == "status" else str(error)
+        print(message, file=sys.stderr)
         return 1
 
 

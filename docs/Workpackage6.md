@@ -4,16 +4,17 @@ Delivery order and completion tracking: [Refactor completion plan](RefactorCompl
 
 Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
 Historical implementation note (not current status): shared selector, annotation request integration and bounded
-modelling-recipe example sharing/reuse are software verified. Vector production,
-measured ranking quality and legacy NER/OPA dialog retirement remain open.
+modelling-recipe example sharing/reuse are software verified. Injected whole-document
+vector production and exact section provenance are now software verified; real-model
+corpus production, measured ranking quality and legacy NER/OPA dialog retirement remain open.
 Owner: Embedding maintainers and DMW generation owner.
 Original plan mapping: **WP3; EMB-1–4**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
 Annotation and modelling retrieve examples using the same implementation and explicit accepted-result eligibility.
 
 The [implementation note](workpackage6/Implementation.md) documents the shared
-accepted-only selector and upstream Embedding 0.2.0 query index. DMW pins
-Embedding commit `22cc250dd4d81fdbd8792136f711e0a1398031ca`; the upstream
+accepted-only selector and upstream Embedding 0.3.0 query/build contract. DMW pins
+Embedding commit `d283d9b08892eac390d9f87a1ebbeba973c45c68`; the upstream
 query module has no Mongo/build dependency, while legacy consumers use its
 `build` extra. Annotation request preparation now uses this selector with one
 WP5 eligibility read, one exact-current RG source batch and one selected accepted
@@ -29,7 +30,7 @@ ranking uses the latest eligible primary revision. The [fictional browser
 trial](archive/RefactorLocalAcceptance-2026-09-30.md#accepted-model-examples-in-one-ner-and-opa-starter)
 proved separate annotation/model groups, private producer history and primary
 source exclusion; backend checks separately cover auxiliary evidence. This
-does not establish general vector production, measured ranking quality or
+does not establish real-model corpus production, measured ranking quality or
 legacy dialog cutover.
 
 ## Dependencies and plan references

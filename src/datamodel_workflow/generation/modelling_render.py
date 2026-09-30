@@ -8,8 +8,7 @@ from gta.completion import Message
 from pydantic import BaseModel
 from ..errors import IntegrityViolation, InvalidRequest
 
-from .engine import format_annotation_example
-from .examples import EXAMPLE_TASKS, ExampleTask, format_model_example
+from .examples import EXAMPLE_TASKS, ExampleTask, format_example
 from .context import AnnotationDraft
 from .modelling_inputs import (
     AnnotationSourceInput, ModellingInput, PreparedModellingRun, ResolvedAnnotationFormat, ResolvedPromptInputs, ResolvedStageInputs, StageProposal,
@@ -107,8 +106,7 @@ def _example_values(prompt_set: PromptDefinition, inputs: ModellingInput) -> dic
              or task == "annotation" and "examples" in markers}
     groups = {group.task: group.examples for group in inputs.example_groups}
     return {task: tuple(
-        format_annotation_example(index, example) if task == "annotation"
-        else format_model_example(index, example)
+        format_example(task, index, example)
         for index, example in enumerate(groups.get(task, ()), 1)
     ) for task in tasks}
 

@@ -5,6 +5,39 @@ single delivery-order and remaining-work ledger. The dated entries below preserv
 implementation evidence and reusable contracts; they are not a current status
 table and do not create separate active lanes.
 
+### Exact recipe history discovery
+
+Thread history recipe filters require repository, full commit SHA and path
+together. They match original attempt pins: annotation/modelling prompts,
+extraction prompts, and mapping recipes whose release preparation froze an
+exact Git source. Current configuration and mutable work are not consulted.
+Source-less older mapping attempts retain their recorded recipe hashes and
+remain readable; a Git-pin filter cannot identify them and does not invent a
+source retrospectively.
+
+### Batch history metadata upgrade
+
+Before enabling WP30 child-status/corpus history filters or parent batch usage
+accounting on an existing database, run the explicit bounded parent-link upgrade.
+New batches write each child's `batch_id` atomically with their manifest; old
+attempts, prompts, outputs, decisions and timestamps are unchanged. Ordinary
+history remains readable before the upgrade, but the new relationship filters
+must not be treated as complete until every page has been applied.
+
+Use the deployment's existing DMW runtime configuration and name its expected
+database explicitly. First validate without writing:
+
+```powershell
+.venv_test/Scripts/python.exe scripts/migrate_batch_links.py --database dmw_refactor_wp2
+```
+
+Add `--apply` to write that page. If the receipt contains `next_after`, pass it as
+`--after` on the next invocation, repeating until it is null. The page limit is
+bounded by the existing history limit. Reruns are idempotent. Missing children,
+owner/project/branch/lane mismatches and conflicting parent links stop the page
+before writes; resolve those records explicitly rather than skipping them. The
+database-name guard stops a mismatched configured target before connecting.
+
 Initial handoff at `1eabb7b` on `refactor/datamodel-workflow`, updated 2026-09-28 with saved CQ decisions and explicit next-attempt binding. This is a continuation record, not acceptance of all four workpackages. Detailed contracts remain in [WP26](Workpackage26.md), [WP27](Workpackage27.md), [WP28](Workpackage28.md), [WP29](Workpackage29.md), and the [whole-import design](workpackage27/WholeImportActivation.md).
 
 [WP30](Workpackage30.md) is planned as the CQ workspace and flow-view continuation

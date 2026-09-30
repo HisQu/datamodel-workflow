@@ -10,7 +10,7 @@ from gta.completion import Credentials
 
 from datamodel_workflow import model_catalog
 from datamodel_workflow.connections.models import ConnectionUnavailable
-from datamodel_workflow.generation.credentials import installation_credentials
+from datamodel_workflow.generation.credentials import KEY_VARIABLES, installation_credentials
 from datamodel_workflow.auth import get_current_user
 from datamodel_workflow.routes.model_catalog import create_model_catalog_router
 
@@ -244,3 +244,93 @@ async def test_local_catalogue_does_not_fall_back_to_installation_when_offline()
     )
     assert result["models"] == []
     assert result["connection_status"]["device"]["status"] == "unavailable"
+
+
+@pytest.mark.asyncio
+async def test_explicit_installation_policy_discovers_only_injected_credentials(catalogue):
+    from datamodel_workflow.connections.usage_models import ConnectionRoutingPolicy
+    result = await model_catalog.build_model_catalog(
+        use_case="ontology", routing_policy=ConnectionRoutingPolicy(allowed_routes=("installation",)),
+        installation_credentials={"openai": Credentials(api_key="explicit-instance-fixture")})
+    entries = [item for item in result["models"] if item["provider"] != "test"]
+    assert len(entries) == 1
+    assert (entries[0]["provider"], entries[0]["connection_id"]) == ("openai", "installation")
+    assert catalogue == [("openai", "explicit-instance-fixture", False, True)]
+    assert result["default_model"] == "test"
+
+
+@pytest.mark.asyncio
+async def test_route_policy_rejects_discovery_before_secret_or_local_access(catalogue):
+    from datamodel_workflow.connections.usage_models import ConnectionRoutingPolicy
+    policy = ConnectionRoutingPolicy(allowed_routes=())
+    with pytest.raises(ConnectionUnavailable):
+        await model_catalog.build_model_catalog(connection_id="personal", owner_id="alice",
+                                                 personal_connections=AsyncMock(), routing_policy=policy)
+    runners = AsyncMock()
+    with pytest.raises(ConnectionUnavailable):
+        await model_catalog.build_local_model_catalog(use_case="ontology", owner_id="alice",
+                                                      device_id="device", runners=runners, routing_policy=policy)
+    assert catalogue == []
+    runners.catalogue.assert_not_called()
+
+
+def test_installation_discovery_requires_authorized_account_when_enabled(monkeypatch):
+    from datamodel_workflow.connections.usage_models import ConnectionRoutingPolicy
+    app = FastAPI()
+    app.include_router(create_model_catalog_router(
+        connections=AsyncMock(), runners=AsyncMock(),
+        routing_policy=ConnectionRoutingPolicy(allowed_routes=("installation",)),
+        installation_credentials={"openai": Credentials(api_key="dummy")},
+    ))
+    app.dependency_overrides[get_current_user] = lambda: {"_id": "unapproved", "permission_level": 0}
+    called = []
+    async def catalog(**kwargs):
+        called.append(kwargs)
+        return {"models": []}
+    monkeypatch.setattr("datamodel_workflow.routes.model_catalog.build_model_catalog", catalog)
+    with TestClient(app) as client:
+        assert client.get("/api/models/catalog").status_code == 403
+    assert called == []
+
+
+@pytest.mark.asyncio
+async def test_bootstrap_keeps_settings_separate_from_installed_catalogue_and_worker_key(monkeypatch, catalogue):
+    from pathlib import Path
+    from datamodel_workflow import env as runtime_env
+    from datamodel_workflow.runtime import generation as generation_runtime
+    from datamodel_workflow.generation.context import CompletionSelection
+    from datamodel_workflow.threads.worker import ExecutionContext
+    for names in KEY_VARIABLES.values():
+        for name in names:
+            monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("DMW_PROJECT__CONNECTION_POLICY__ALLOWED_ROUTES", '["installation"]')
+    monkeypatch.setenv("OPENAI_API_KEY", "before-bootstrap-fixture")
+    def dotenv(path: Path, *, override: bool):
+        if override:
+            monkeypatch.setenv("OPENAI_API_KEY", "initialized-runtime-fixture")
+        return True
+    monkeypatch.setattr(runtime_env, "load_dotenv", dotenv)
+    settings_environment = runtime_env.capture_application_environment()
+    assert "OPENAI_API_KEY" not in settings_environment
+    settings = runtime_env.load_application_runtime(environ=settings_environment)
+    captured = installation_credentials()
+    assert captured["openai"].api_key == "initialized-runtime-fixture"
+    assert "initialized-runtime-fixture" not in settings.model_dump_json()
+    assert "before-bootstrap-fixture" not in settings.model_dump_json()
+    result = await model_catalog.build_model_catalog(
+        use_case="ontology", routing_policy=settings.project.connection_policy, installation_credentials=captured)
+    assert any(entry["provider"] == "openai" for entry in result["models"])
+    assert catalogue == [("openai", "initialized-runtime-fixture", False, True)]
+    monkeypatch.setenv("OPENAI_API_KEY", "later-env-fixture")
+    transport = object()
+    monkeypatch.setattr(generation_runtime, "OpenAIAdapter", lambda: transport)
+    executor = generation_runtime.WorkflowExecutor(1, project=settings.project,
+        installation_credentials=captured, connection_usage=object())
+    context = ExecutionContext(owner_id="alice", thread_id="thread", attempt_id="attempt",
+                               claim_token="claim", project_id=settings.project.project_id)
+    prepared = SimpleNamespace(selection=CompletionSelection(provider="openai", model="fixture",
+                               connection_id="installation", connection_mode="api"))
+    adapter, credential, _ = await executor._completion_adapter(prepared, context)
+    assert adapter.adapter is transport
+    assert credential is captured["openai"]
+    assert credential.api_key == "initialized-runtime-fixture"

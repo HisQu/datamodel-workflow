@@ -73,19 +73,25 @@ def _review_policy_issues(value: ValidationInput) -> list[str]:
     return issues
 
 
-def _reviewed_sample_issues(value: ValidationInput) -> list[str]:
+def _current_sample_issues(value: ValidationInput) -> list[str]:
     issues: list[str] = []
-    cq_ids = {cq.cq_id for cq in value.cqs}
     if value.current_sample_expectations is not None:
         required = {cq.cq_id for cq in applicable_cqs(value)}
         supplied = set(value.current_sample_expectations)
-        for cq_id in sorted(required - supplied):
-            issues.append(f"{cq_id}: missing reviewed current-sample outcome")
+        if value.policy.require_reviewed:
+            for cq_id in sorted(required - supplied):
+                issues.append(f"{cq_id}: missing reviewed current-sample outcome")
         for cq_id in sorted(supplied - required):
             issues.append(f"{cq_id}: current-sample outcome is not applicable")
         for cq_id, expected in value.current_sample_expectations.items():
             if not expected.reviewed_revision.strip():
                 issues.append(f"{cq_id}: current-sample outcome lacks review revision")
+    return issues
+
+
+def _reviewed_sample_issues(value: ValidationInput) -> list[str]:
+    issues = _current_sample_issues(value)
+    cq_ids = {cq.cq_id for cq in value.cqs}
     for fixture in value.accepted_examples:
         if not fixture.fixture_id.strip() or not fixture.reviewed_revision.strip():
             issues.append("accepted example lacks identity or review revision")

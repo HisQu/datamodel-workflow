@@ -45,13 +45,18 @@ class ExtractionConfig(ExtractionLimits):
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=False)
 
-    prompt_source: SourceRequest
+    prompt_source: SourceRequest | None = None
+    acceptance_policy_source: SourceRequest | None = None
+    provenance_mapping_source: SourceRequest | None = None
+    mapping_recipe_source: SourceRequest | None = None
     policy: ValidationPolicy = Field(default_factory=lambda: ValidationPolicy(
         scope="document", require_shapes=True, require_reviewed=False,
     ))
 
     @model_validator(mode="after")
     def draft_contract(self) -> Self:
+        if (self.prompt_source is None) == (self.mapping_recipe_source is None):
+            raise ValueError("Configure exactly one extraction prompt or deterministic mapping recipe")
         if (self.policy.scope != "document" or not self.policy.require_shapes
                 or self.policy.require_reviewed):
             raise ValueError("extraction pilot needs document scope and required shapes without release review")

@@ -352,7 +352,7 @@ async def load_workflow_examples(
                 validate_example=request.validate_example,
                 check_evidence=(lambda references: access.visible_frozen_sources(
                     scope.owner_id, references,
-                )) if request.task == "datamodel" else None,
+                )) if request.task in {"datamodel", "cq"} else None,
             )
             if configured_index_missing and selected.reason == "missing_index":
                 selected = replace(selected, reason="configured_index_missing")

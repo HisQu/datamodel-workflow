@@ -9,8 +9,7 @@ import asyncio
 import json
 from dataclasses import dataclass
 from datetime import UTC
-
-from pydantic import Field
+from typing import cast
 
 from ..content_hash import json_sha256
 from ..corpus.models import CorpusReadAccessDenied
@@ -22,25 +21,17 @@ from ..generation.modelling_output import DurableStage, discovered_sources
 from ..generation.saved_artifacts import (
     AnnotationCollection, SAVED_ARTIFACT_KINDS, SavedArtifactKind, SavedArtifactOrigin,
     SavedProposal, SelectedSavedArtifact, saved_artifact_kind, saved_proposal_kind,
+    SavedArtifactSelector as SavedArtifactSelector,
 )
 from ..generation.stages.modelling import SourceDocument
-from ..text_references import DocumentRef, TextSha256
+from ..text_references import DocumentRef
 from .modelling_drafts import (
     load_saved_modelling_audit, processing_prepared, reusable_stage_proposal, verified_reusable_stage,
 )
-from .models import FrozenModel, ModellingDraftRef, ThreadScope
+from .models import ModellingDraftRef, ThreadScope
 from .prepared import CheckFrozenSources, prepared_evidence_documents, prepared_run
 from .repository import ThreadRepository
 from .records import ThreadItemRecord
-
-
-class SavedArtifactSelector(FrozenModel):
-    thread_id: str = Field(min_length=1, max_length=120)
-    item_id: str = Field(min_length=1, max_length=180)
-    stage_id: str = Field(min_length=1, max_length=120)
-    sha256: TextSha256
-
-
 @dataclass(frozen=True)
 class ResolvedSavedArtifact:
     """A typed value and its original frozen citation text, ready for preparation."""
@@ -156,13 +147,24 @@ def _saved_evidence(
         return references, sources
 
 
-async def resolve_saved_artifact(
+@dataclass(frozen=True)
+class LoadedSavedArtifact:
+    """Verified private producer facts, independent of the consuming use case."""
+
+    prepared: PreparedModellingRun
+    kind: SavedArtifactKind
+    proposal: SavedProposal
+    origin: SavedArtifactOrigin
+    evidence_documents: tuple[DocumentRef, ...]
+    evidence_sources: tuple[SourceDocument, ...]
+
+
+async def load_saved_artifact(
     repository: ThreadRepository, scope: ThreadScope, *, branch: str,
-    snapshot_sha256: str, primary_sources: tuple[DocumentRef, ...],
-    alias: str, kind: SavedArtifactKind, selector: SavedArtifactSelector,
+    selector: SavedArtifactSelector, expected_kinds: frozenset[SavedArtifactKind],
     check_frozen_sources: CheckFrozenSources | None,
-) -> ResolvedSavedArtifact:
-    """Freeze one original producer, with its original bytes and current source grant."""
+) -> LoadedSavedArtifact:
+    """Read an exact successful stage and recheck its private source access."""
     if check_frozen_sources is None:
         raise CorpusReadAccessDenied("current corpus check is unavailable")
     thread = await repository.get(selector.thread_id, scope)
@@ -180,8 +182,10 @@ async def resolve_saved_artifact(
             ), branch,
         )
         prepared, output = processing_prepared(loaded), loaded.output
-        verified = await asyncio.to_thread(verified_reusable_stage, prepared, output, selector.stage_id,
-                                          expected_kinds={saved_proposal_kind(kind)})
+        verified = await asyncio.to_thread(
+            verified_reusable_stage, prepared, output, selector.stage_id,
+            expected_kinds={saved_proposal_kind(kind) for kind in expected_kinds},
+        )
         stage, references, sources = verified.stage, verified.evidence_documents, verified.evidence_sources
         proposal = verified.proposal
         attempt_id = loaded.attempt.item_id
@@ -191,27 +195,43 @@ async def resolve_saved_artifact(
             repository, scope, item, branch,
         )
         if (stage.stage_id != selector.stage_id or not stage.report.valid or stage.proposal is None
-                or saved_artifact_kind(stage.proposal_kind or "") != kind):
+                or saved_artifact_kind(stage.proposal_kind or "") not in expected_kinds):
             raise InvalidRequest("saved stage does not provide the selected valid artifact kind")
         draft_revision = None
-    if (prepared.inputs.snapshot.closure_sha256 != snapshot_sha256
-            or tuple(source.document for source in prepared.inputs.sources) != primary_sources):
-        raise InvalidRequest("saved artifact differs from selected snapshot or exact primary sources")
     actual_hash = json_sha256(proposal.model_dump(mode="json"))
     if actual_hash != selector.sha256:
         raise InvalidRequest("saved artifact differs from its selected content hash")
     await check_frozen_sources(repository, scope, references)
-    selected = SelectedSavedArtifact(
-        alias=alias, kind=kind,
-        origin=SavedArtifactOrigin(
+    return LoadedSavedArtifact(
+        prepared=prepared, kind=cast(SavedArtifactKind, saved_artifact_kind(stage.proposal_kind or "")),
+        proposal=proposal, origin=SavedArtifactOrigin(
             thread_id=selector.thread_id, attempt_id=attempt_id,
             item_id=selector.item_id, stage_id=selector.stage_id,
             sha256=actual_hash, draft_revision=draft_revision,
             created_at=_created_at(item),
-        ), proposal=proposal, evidence_documents=references,
+        ), evidence_documents=references, evidence_sources=sources,
     )
-    return ResolvedSavedArtifact(selected=selected, evidence_sources=sources)
 
+
+async def resolve_saved_artifact(
+    repository: ThreadRepository, scope: ThreadScope, *, branch: str,
+    snapshot_sha256: str, primary_sources: tuple[DocumentRef, ...],
+    alias: str, kind: SavedArtifactKind, selector: SavedArtifactSelector,
+    check_frozen_sources: CheckFrozenSources | None,
+) -> ResolvedSavedArtifact:
+    """Bind a verified producer only to a compatible snapshot and primary sources."""
+    loaded = await load_saved_artifact(
+        repository, scope, branch=branch, selector=selector,
+        expected_kinds=frozenset({kind}), check_frozen_sources=check_frozen_sources,
+    )
+    if (loaded.prepared.inputs.snapshot.closure_sha256 != snapshot_sha256
+            or tuple(source.document for source in loaded.prepared.inputs.sources) != primary_sources):
+        raise InvalidRequest("saved artifact differs from selected snapshot or exact primary sources")
+    return ResolvedSavedArtifact(
+        selected=SelectedSavedArtifact(alias=alias, kind=kind, origin=loaded.origin,
+            proposal=loaded.proposal, evidence_documents=loaded.evidence_documents),
+        evidence_sources=loaded.evidence_sources,
+    )
 
 async def _verified_page_prefixes(
     repository: ThreadRepository, scope: ThreadScope, page: list[ThreadItemRecord], branch: str,

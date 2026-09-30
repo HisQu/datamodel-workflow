@@ -11,6 +11,7 @@ from urllib.parse import urldefrag, urljoin, urlsplit
 
 import urllib3
 from urllib3.response import BaseHTTPResponse
+from ..http_response import ResponseReadError, read_http_response
 
 
 class LinkedDataRetrievalError(ValueError):
@@ -85,34 +86,13 @@ def _read_document(
     response: BaseHTTPResponse, *, deadline: float, max_bytes: int,
 ) -> tuple[int, dict[str, str], bytes]:
     """Read exact response bytes within both the header and streaming bounds."""
-    headers = {key.lower(): value for key, value in response.headers.items()}
-    length = headers.get("content-length")
-    if length:
-        try:
-            if int(length) > max_bytes:
-                raise LinkedDataRetrievalError("RDF document exceeds byte limit")
-        except ValueError as exc:
-            if isinstance(exc, LinkedDataRetrievalError):
-                raise
-            raise LinkedDataRetrievalError("invalid HTTP Content-Length") from exc
-    chunks: list[bytes] = []
-    size = 0
-    while True:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            raise LinkedDataRetrievalError("HTTP document deadline reached")
-        connection = response.connection
-        stream_socket = getattr(connection, "sock", None)
-        if stream_socket is not None:
-            stream_socket.settimeout(remaining)
-        chunk = response.read(min(64 * 1024, max_bytes + 1 - size), decode_content=True)
-        if not chunk:
-            break
-        size += len(chunk)
-        if size > max_bytes:
-            raise LinkedDataRetrievalError("RDF document exceeds byte limit")
-        chunks.append(chunk)
-    return response.status, headers, b"".join(chunks)
+    try:
+        return read_http_response(response, deadline=deadline, max_bytes=max_bytes)
+    except ResponseReadError as error:
+        messages = {"invalid_length": "invalid HTTP Content-Length",
+                    "byte_limit": "RDF document exceeds byte limit",
+                    "deadline": "HTTP document deadline reached"}
+        raise LinkedDataRetrievalError(messages[error.code]) from error
 
 
 def _get(url: str, *, timeout: float, max_bytes: int) -> tuple[int, dict[str, str], bytes]:

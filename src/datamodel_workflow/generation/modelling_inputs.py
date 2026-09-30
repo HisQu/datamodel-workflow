@@ -23,9 +23,9 @@ from .context import (
     AnnotationDraft, CompletionSelection, FrozenModel, SourceSection, ValidationReport,
     WorkflowContextChoice,
 )
-from .examples import AcceptedExampleGroup, ExampleTask, MAX_ACCEPTED_EXAMPLES
+from .examples import EXAMPLE_TASKS, AcceptedExampleGroup, ExampleTask
 from .limits import (
-    DEFAULT_MAX_OUTPUT_TOKENS, DEFAULT_REQUEST_TOKEN_BUDGET, DEFAULT_RUN_LIMITS, ModellingEstimatedTokens, PositiveTokenCount, RunLimits,
+    DEFAULT_MAX_OUTPUT_TOKENS, DEFAULT_REQUEST_TOKEN_BUDGET, DEFAULT_RUN_LIMITS, MAX_ACCEPTED_EXAMPLES, ModellingEstimatedTokens, PositiveTokenCount, RunLimits,
     StageProviderCalls, ToolCalls, ToolRounds, TotalProviderCalls, WorkflowFeedbackLimit,
 )
 from .prompts import PromptSource, PromptStage, ResolvedPromptSet, placeholders
@@ -483,9 +483,9 @@ def _validate_frozen_prompt_inputs(workflow: ResolvedModellingWorkflow) -> None:
     assert frozen is not None
     expected = {"intent", "sources", "guidelines", "datamodel.relevant", "workflow_context"}
     expected.update(f"material.{alias}" for alias in workflow.prompt_set.materials)
-    if set(frozen.common_values) != expected or not set(frozen.example_groups) <= {"annotation", "datamodel"}:
+    if set(frozen.common_values) != expected or not set(frozen.example_groups) <= set(EXAMPLE_TASKS):
         raise ValueError("frozen prompt inputs have unsupported common values or example groups")
-    if not set(frozen.example_fallbacks) <= {"examples", "examples.annotation", "examples.datamodel"}:
+    if not set(frozen.example_fallbacks) <= {"examples", *(f"examples.{task}" for task in EXAMPLE_TASKS)}:
         raise ValueError("frozen prompt inputs have unsupported empty-example markers")
     if tuple((unit.stage_id, unit.source_id) for unit in frozen.units) != workflow.execution_units:
         raise ValueError("frozen input units differ from the recorded execution units")

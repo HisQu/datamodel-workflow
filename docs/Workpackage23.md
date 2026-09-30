@@ -3,7 +3,6 @@
 Delivery order and completion tracking: [Refactor completion plan](RefactorCompletionPlan.md).
 
 Current execution status and delivery order: [Refactor completion plan](RefactorCompletionPlan.md).
-Historical implementation note (not current status): implementation specification; not implemented. Reviewed 2026-09-22.
 Owner: DMW, MongoDBAPI and Embedding maintainers with frontend owner.
 Original plan mapping: **WP16; EMB-5**. Workpackage numbers intentionally differ from the draft's WP numbers.
 
@@ -23,7 +22,19 @@ Relevant findings: **R2, R3, R6** in the [implementation review](archive/Impleme
 
 ## Code and test entry points
 
-Links identify existing files; proposed modules named below do not exist yet. Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
+Neutral source revisions use [corpus models](../src/datamodel_workflow/corpus/models.py),
+the [corpus repository](../src/datamodel_workflow/corpus/repository.py), and
+[corpus routes](../src/datamodel_workflow/routes/corpus.py). Project configuration
+selects the source adapter in [corpus_sources](../src/datamodel_workflow/projects/corpus_sources.py).
+The [example-index adapter](../src/datamodel_workflow/generation/example_index.py)
+supplies explicit scoped document and segment references to the pinned upstream
+Embedding builder/query API. It does not decode numeric IDs. See the
+[index build contract](workpackage6/Implementation.md) for the deliberate rebuild
+of disposable derived indexes and the distinction between whole-document ranking
+and source-segment provenance.
+
+The entries below identify retained RG adapters and their frontend consumers,
+not a second active workflow implementation. Sibling links follow the local layout.
 
 - [RG_raw.py](../../MongoDBAPI/src/MongoDBAPI/RG_raw.py) — Legacy corpus model.
 - [annotated.py](../../MongoDBAPI/src/MongoDBAPI/annotated.py) — Legacy annotation model.

@@ -400,7 +400,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", marker = "extra == 'test'", specifier = ">=0.100" },
-    { name = "gta", extras = ["local"], marker = "extra == 'local'", git = "https://github.com/HisQu/GTA.git?rev=926e339627e50ef53ccbd5d6f58e2a36c6d352c5" },
+    { name = "gta", extras = ["local"], marker = "extra == 'local'", git = "https://github.com/HisQu/GTA.git?rev=bd8479c9613a925d1a890e9a9b362c06833c1bc6" },
     { name = "httpx", specifier = ">=0.27,<1" },
     { name = "keyring", specifier = ">=25,<27" },
     { name = "pytest", marker = "extra == 'test'", specifier = ">=8,<10" },
@@ -468,7 +468,7 @@ wheels = [
 [[package]]
 name = "gta"
 version = "0.4.0a1"
-source = { git = "https://github.com/HisQu/GTA.git?rev=926e339627e50ef53ccbd5d6f58e2a36c6d352c5#926e339627e50ef53ccbd5d6f58e2a36c6d352c5" }
+source = { git = "https://github.com/HisQu/GTA.git?rev=bd8479c9613a925d1a890e9a9b362c06833c1bc6#bd8479c9613a925d1a890e9a9b362c06833c1bc6" }
 dependencies = [
     { name = "backoff" },
     { name = "google-genai" },

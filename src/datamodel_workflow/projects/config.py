@@ -17,6 +17,7 @@ from ..ontology_defaults import (
     ONTOLOGY_TTL_RAW,
 )
 from .context import SourcePath, StableId
+from ..connections.usage_models import ConnectionRoutingPolicy, ResourceUsagePolicy
 from ..corpus.config import CorpusPolicy
 from ..corpus.imports.config import CorpusImportConfig
 
@@ -94,6 +95,8 @@ class ProjectConfig(BaseModel):
     corpus_id: StableId = "rg"
     corpus_adapter: str = "rg"
     corpus_policy: CorpusPolicy = Field(default_factory=CorpusPolicy)
+    connection_policy: ConnectionRoutingPolicy = Field(default_factory=ConnectionRoutingPolicy)
+    usage_limits: ResourceUsagePolicy = Field(default_factory=ResourceUsagePolicy)
     corpus_imports: CorpusImportConfig = Field(default_factory=CorpusImportConfig)
     datamodel_source: DatamodelSourceConfig = Field(
         default_factory=DatamodelSourceConfig

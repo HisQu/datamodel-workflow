@@ -212,8 +212,9 @@ def report_identity(
         _verify_candidate_sources(value, manifest, value.candidate_tree_sha256)
         hashes["@candidate_tree"] = value.candidate_tree_sha256
 
+    recorded_versions = dict(versions if versions is not None else tool_versions())
     contract = {
-        "tool_versions": dict(versions if versions is not None else tool_versions()),
+        "tool_versions": recorded_versions,
         "policy": asdict(value.policy),
         "cqs": [asdict(cq) for cq in value.cqs],
         "owned_terms": sorted(value.owned_terms),
@@ -245,7 +246,7 @@ def report_identity(
     )
     return derived_result_sha256(
         value.closure_sha256,
-        builder_version=CHECKER_VERSION,
+        builder_version=recorded_versions["checker"],
         config_sha256=config_sha256,
         input_hashes=hashes,
     ), hashes

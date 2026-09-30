@@ -1,69 +1,40 @@
-"""Owner-scoped, durable guards and observed usage for personal API calls.
+"""Durable guards and observed usage for configured connection/resource scopes.
 
-The connection aggregate and one small receipt per transport attempt change in a
+All charged aggregates and one small receipt per transport attempt change in a
 MongoDB transaction. A missing policy records usage without imposing a new limit.
 """
 
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Any, Literal, cast
+from typing import Any, cast
 from uuid import uuid4
 
 from gta.completion import (
     CompletionAdapter, CompletionRequest, CompletionResponse, Credentials,
-    Message, Usage, estimate_tokens,
+    Usage,
 )
-from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import DuplicateKeyError
 
 from .models import ConnectionUnavailable
 from .service import COLLECTION
+from .usage_models import (
+    MAX_BSON_INTEGER, ResourceUsagePolicy, UsageContext, UsagePolicy as UsagePolicy,
+    UsagePolicyUpdate as UsagePolicyUpdate, UsageSummary as UsageSummary,
+)
+from ..content_hash import json_sha256
+from ..generation.token_accounting import estimated_request_tokens
 
 RECEIPTS_COLLECTION = "dmw_api_connection_usage"
-MAX_BSON_INTEGER = (1 << 63) - 1
+RESOURCE_COLLECTION = "dmw_resource_usage"
 
 
 class UsageLimitExceeded(ValueError):
-    """Configured personal connection allowance denies another transport attempt."""
+    """Configured connection or resource allowance denies another transport attempt."""
 
 
 class UsagePolicyConflict(ValueError):
     """The connection policy changed or cannot be reduced below usage already charged."""
-
-
-class UsagePolicy(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True)
-
-    max_calls: int = Field(ge=1, le=MAX_BSON_INTEGER, strict=True)
-    max_estimated_tokens: int = Field(ge=1, le=MAX_BSON_INTEGER, strict=True)
-    max_output_tokens: int = Field(ge=1, le=MAX_BSON_INTEGER, strict=True)
-
-
-class UsagePolicyUpdate(UsagePolicy):
-    expected_version: int = Field(ge=0, le=MAX_BSON_INTEGER, strict=True)
-
-
-class UsageSummary(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    policy: UsagePolicy | None
-    policy_version: int
-    reserved_calls: int
-    completed_calls: int
-    pending_calls: int
-    unknown_calls: int
-    guard_tokens: int
-    reported_input_tokens: int | None
-    reported_output_tokens: int | None
-    reported_cached_input_tokens: int | None
-    reported_input_calls: int
-    reported_output_calls: int
-    reported_cached_input_calls: int
-    source: Literal["local_provider_response"] = "local_provider_response"
-    observed_at: datetime | None
-    provider_quota_remaining: None = None
-    provider_cost: None = None
 
 
 def initial_usage() -> dict[str, Any]:
@@ -99,9 +70,70 @@ def _summary(document: dict[str, Any]) -> UsageSummary:
     )
 
 
+def _reservation_tokens(reservation_id: str, estimated_tokens: int, max_output_tokens: int | None) -> int:
+    if (not reservation_id or len(reservation_id) > 120 or type(estimated_tokens) is not int
+            or not 0 <= estimated_tokens <= MAX_BSON_INTEGER
+            or (max_output_tokens is not None and (type(max_output_tokens) is not int
+                or not 1 <= max_output_tokens <= MAX_BSON_INTEGER))):
+        raise ValueError("invalid usage reservation")
+    guard_tokens = estimated_tokens + (max_output_tokens or 0)
+    if guard_tokens > MAX_BSON_INTEGER:
+        raise ValueError("usage reservation exceeds storage integer range")
+    return guard_tokens
+
+
+def _check_allowance(document: dict[str, Any], guard_tokens: int, max_output_tokens: int | None) -> None:
+    usage = {**initial_usage(), **document.get("usage", {})}
+    if (usage["reserved_calls"] >= MAX_BSON_INTEGER
+            or usage["guard_tokens"] > MAX_BSON_INTEGER - guard_tokens):
+        raise UsageLimitExceeded("usage_counter_storage_limit")
+    policy = usage["policy"]
+    if policy is not None and (max_output_tokens is None
+            or usage["reserved_calls"] + 1 > policy["max_calls"]
+            or usage["guard_tokens"] + guard_tokens > policy["max_estimated_tokens"]
+            or max_output_tokens > policy["max_output_tokens"]):
+        raise UsageLimitExceeded("connection_usage_limit_exceeded")
+
+
+def _reconciled_usage(guard_tokens: int, usage: Usage | None) -> tuple[bool, dict[str, int]]:
+    actual = (usage.input_tokens + usage.output_tokens if usage is not None
+              and usage.input_tokens is not None and usage.output_tokens is not None else None)
+    complete = actual is not None
+    increments = {"pending_calls": -1, "completed_calls": 1,
+                  "guard_tokens": actual - guard_tokens if actual is not None else 0,
+                  "unknown_calls": 0 if complete else 1}
+    for name in ("input_tokens", "output_tokens", "cached_input_tokens"):
+        value = getattr(usage, name) if usage is not None else None
+        if value is not None:
+            increments[f"reported_{name}"] = value
+            increments[f"reported_{name.replace('_tokens', '_calls')}"] = 1
+    return complete, increments
+
+
+async def _update_usage(collection: Any, identity: dict[str, Any], document: dict[str, Any],
+                        increments: dict[str, int], *, session: Any) -> None:
+    usage = {**initial_usage(), **document.get("usage", {})}
+    if "usage" not in document:
+        for key, value in increments.items():
+            usage[key] += value
+        result = await collection.update_one(
+            {**identity, "usage": {"$exists": False}}, {"$set": {"usage": usage}}, session=session,
+        )
+    else:
+        result = await collection.update_one(
+            {**identity, "usage.policy_version": usage["policy_version"]},
+            {"$inc": {f"usage.{key}": value for key, value in increments.items()},
+             "$set": {"usage.policy": usage["policy"]}}, session=session,
+        )
+    if not result.matched_count:
+        raise UsagePolicyConflict("usage_policy_changed")
+
+
 class ConnectionUsageService:
-    def __init__(self, database: Any) -> None:
+    def __init__(self, database: Any, *, resource_policy: ResourceUsagePolicy | None = None) -> None:
         self.database = database
+        self.resource_policy = resource_policy or ResourceUsagePolicy()
+        self.resources = database[RESOURCE_COLLECTION]
         self.connections = database[COLLECTION]
         self.receipts = database[RECEIPTS_COLLECTION]
 
@@ -163,78 +195,79 @@ class ConnectionUsageService:
         async with self.database.client.start_session() as session:
             return cast(UsageSummary, await session.with_transaction(change))
 
+    def resource_scopes(self, owner_id: str, context: UsageContext) -> tuple[dict[str, Any], ...]:
+        identities = [
+            {"kind": "project", "project_id": context.project_id},
+            {"kind": "thread", "project_id": context.project_id,
+             "owner_id": owner_id, "thread_id": context.thread_id},
+        ]
+        if context.batch_id is not None:
+            identities.append({"kind": "batch", "project_id": context.project_id,
+                               "owner_id": owner_id, "batch_id": context.batch_id})
+        return tuple({"_id": json_sha256(identity), **identity} for identity in identities)
+
+    async def resource_summary(self, scope: dict[str, Any]) -> UsageSummary:
+        """Operator/caller-authorized projection; this method grants no access."""
+        document = await self.resources.find_one(scope, {"usage": 1})
+        summary = _summary(document or {})
+        policy = getattr(self.resource_policy, scope["kind"])
+        return summary.model_copy(update={"policy": policy})
+
     async def reserve(
         self, owner_id: str, connection_id: str, provider: str,
         reservation_id: str, estimated_tokens: int, max_output_tokens: int | None,
+        *, context: UsageContext | None = None, connection_mode: str = "api",
     ) -> None:
-        if (not reservation_id or len(reservation_id) > 120
-                or type(estimated_tokens) is not int
-                or not 0 <= estimated_tokens <= MAX_BSON_INTEGER
-                or (max_output_tokens is not None and (
-                    type(max_output_tokens) is not int
-                    or not 1 <= max_output_tokens <= MAX_BSON_INTEGER))):
-            raise ValueError("invalid usage reservation")
-        guard_tokens = estimated_tokens + (max_output_tokens or 0)
-        if guard_tokens > MAX_BSON_INTEGER:
-            raise ValueError("usage reservation exceeds storage integer range")
+        guard_tokens = _reservation_tokens(reservation_id, estimated_tokens, max_output_tokens)
+        if context is None and any((self.resource_policy.project, self.resource_policy.thread, self.resource_policy.batch)):
+            raise ConnectionUnavailable("resource_usage_scope_unavailable")
+        if (context is not None and context.batch_work and context.batch_id is None
+                and self.resource_policy.batch is not None):
+            raise ConnectionUnavailable("batch_usage_scope_unavailable")
+        personal = connection_mode == "api" and connection_id != "installation"
+        scopes = self.resource_scopes(owner_id, context) if context is not None else ()
+        if not personal and not scopes:
+            raise ConnectionUnavailable("resource_usage_scope_unavailable")
+        # Bootstrap empty aggregates independently; only the following transaction
+        # grants reservations, atomically across every configured scope.
+        for scope in scopes:
+            await self.resources.update_one(scope, {"$setOnInsert": {"usage": initial_usage()}}, upsert=True)
         now = datetime.now(timezone.utc)
 
         async def change(session: Any) -> None:
-            document = await self.connections.find_one(
-                {"_id": connection_id, "owner_id": owner_id,
-                 "provider": provider, "status": "active"},
-                {"usage": 1}, session=session,
-            )
-            if document is None:
-                raise ConnectionUnavailable("connection_unavailable")
-            usage = {**initial_usage(), **document.get("usage", {})}
-            policy = usage["policy"]
-            if (usage["reserved_calls"] >= MAX_BSON_INTEGER
-                    or usage["guard_tokens"] > MAX_BSON_INTEGER - guard_tokens):
-                raise UsageLimitExceeded("usage_counter_storage_limit")
-            if policy is not None and (
-                max_output_tokens is None
-                or usage["reserved_calls"] + 1 > policy["max_calls"]
-                or usage["guard_tokens"] + guard_tokens > policy["max_estimated_tokens"]
-                or (max_output_tokens is not None
-                    and max_output_tokens > policy["max_output_tokens"])
-            ):
-                raise UsageLimitExceeded("connection_usage_limit_exceeded")
-            receipt = {
-                "_id": reservation_id, "owner_id": owner_id,
-                "connection_id": connection_id, "provider": provider,
-                "state": "pending", "guard_tokens": guard_tokens,
-                "created_at": now,
-            }
+            targets: list[tuple[Any, dict[str, Any], dict[str, Any]]] = []
+            if personal:
+                identity = {"_id": connection_id, "owner_id": owner_id,
+                            "provider": provider, "status": "active"}
+                document = await self.connections.find_one(identity, {"usage": 1}, session=session)
+                if document is None:
+                    raise ConnectionUnavailable("connection_unavailable")
+                targets.append((self.connections, identity, document))
+            for scope in scopes:
+                document = await self.resources.find_one(scope, {"usage": 1}, session=session)
+                assert document is not None
+                usage = {**initial_usage(), **document.get("usage", {})}
+                policy = getattr(self.resource_policy, scope["kind"])
+                usage["policy"] = policy.model_dump() if policy is not None else None
+                document = {**document, "usage": usage}
+                targets.append((self.resources, scope, document))
+            for _, _, document in targets:
+                _check_allowance(document, guard_tokens, max_output_tokens)
+            receipt = {"_id": reservation_id, "owner_id": owner_id,
+                       "connection_id": connection_id, "provider": provider,
+                       "connection_mode": connection_mode, "personal_connection": personal,
+                       "resource_scopes": list(scopes),
+                       "attempt_id": context.attempt_id if context is not None else None,
+                       "state": "pending", "guard_tokens": guard_tokens, "created_at": now}
             await self.receipts.insert_one(receipt, session=session)
-            changes = {"usage.reserved_calls": 1, "usage.pending_calls": 1,
-                       "usage.guard_tokens": guard_tokens}
-            if "usage" not in document:
-                first = initial_usage()
-                first["reserved_calls"] = 1
-                first["pending_calls"] = 1
-                first["guard_tokens"] = guard_tokens
-                result = await self.connections.update_one(
-                    {"_id": connection_id, "owner_id": owner_id,
-                     "provider": provider, "status": "active",
-                     "usage": {"$exists": False}},
-                    {"$set": {"usage": first}}, session=session,
-                )
-            else:
-                result = await self.connections.update_one(
-                    {"_id": connection_id, "owner_id": owner_id,
-                     "provider": provider, "status": "active",
-                     "usage.policy_version": usage["policy_version"]},
-                    {"$inc": changes}, session=session,
-                )
-            if not result.matched_count:
-                raise UsagePolicyConflict("usage_policy_changed")
+            increments = {"reserved_calls": 1, "pending_calls": 1, "guard_tokens": guard_tokens}
+            for collection, identity, document in targets:
+                await _update_usage(collection, identity, document, increments, session=session)
 
         try:
             async with self.database.client.start_session() as session:
                 await session.with_transaction(change)
         except DuplicateKeyError as error:
-            # A repeated receipt never grants another provider dispatch.
             raise UsageLimitExceeded("usage_reservation_replayed") from error
 
     async def finalize(
@@ -251,23 +284,7 @@ class ConnectionUsageService:
             )
             if receipt is None:
                 return False
-            actual = (
-                usage.input_tokens + usage.output_tokens
-                if usage is not None and usage.input_tokens is not None
-                and usage.output_tokens is not None else None
-            )
-            complete = actual is not None
-            delta = actual - receipt["guard_tokens"] if actual is not None else 0
-            increments = {
-                "usage.pending_calls": -1, "usage.completed_calls": 1,
-                "usage.guard_tokens": delta,
-                "usage.unknown_calls": 0 if complete else 1,
-            }
-            for name in ("input_tokens", "output_tokens", "cached_input_tokens"):
-                value = getattr(usage, name) if usage is not None else None
-                if value is not None:
-                    increments[f"usage.reported_{name}"] = value
-                    increments[f"usage.reported_{name.replace('_tokens', '_calls')}"] = 1
+            complete, increments = _reconciled_usage(receipt["guard_tokens"], usage)
             result = await self.receipts.update_one(
                 {"_id": reservation_id, "owner_id": owner_id,
                  "connection_id": connection_id, "state": "pending"},
@@ -277,12 +294,16 @@ class ConnectionUsageService:
             )
             if not result.matched_count:
                 return False
-            result = await self.connections.update_one(
-                {"_id": connection_id, "owner_id": owner_id},
-                {"$inc": increments, "$set": {"usage.observed_at": now}}, session=session,
-            )
-            if not result.matched_count:
-                raise ConnectionUnavailable("connection_unavailable")
+            targets = [(self.resources, scope) for scope in receipt.get("resource_scopes", ())]
+            if receipt.get("personal_connection", True):
+                targets.append((self.connections, {"_id": connection_id, "owner_id": owner_id}))
+            for collection, identity in targets:
+                result = await collection.update_one(
+                    identity, {"$inc": {f"usage.{key}": value for key, value in increments.items()},
+                               "$set": {"usage.observed_at": now}}, session=session,
+                )
+                if not result.matched_count:
+                    raise ConnectionUnavailable("usage_scope_unavailable")
             return True
 
         async with self.database.client.start_session() as session:
@@ -293,26 +314,20 @@ class MeteredAdapter:
     """Reserve each actual adapter attempt, including GTA retries and corrections."""
 
     def __init__(self, adapter: CompletionAdapter, usage: ConnectionUsageService,
-                 owner_id: str, connection_id: str) -> None:
+                 owner_id: str, connection_id: str, *, context: UsageContext | None = None) -> None:
         self.adapter, self.usage = adapter, usage
         self.owner_id, self.connection_id = owner_id, connection_id
+        self.context = context
 
     async def complete(
         self, request: CompletionRequest, credentials: Credentials | None,
     ) -> CompletionResponse:
-        messages = request.messages
-        if request.tools:
-            import json
-
-            messages = (*messages, Message(role="system", content=json.dumps(
-                [definition.to_dict() for definition in request.tools],
-                ensure_ascii=False, sort_keys=True,
-            )))
-        estimate = estimate_tokens(messages).tokens
+        estimate = estimated_request_tokens(request.messages, request.tools)
         reservation_id = uuid4().hex
         await self.usage.reserve(
             self.owner_id, self.connection_id, request.provider,
             reservation_id, estimate, request.max_output_tokens,
+            context=self.context, connection_mode=request.connection_mode,
         )
         try:
             response = await self.adapter.complete(request, credentials)

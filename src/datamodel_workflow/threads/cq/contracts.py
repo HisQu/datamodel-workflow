@@ -14,6 +14,7 @@ from pydantic import Field, model_validator
 from ...generation.context import FrozenModel
 from ...generation.stages.modelling import MAX_PROPOSED_QUESTIONS, ProposedQuestion
 from ...text_references import TextSha256
+from ...generation.saved_artifacts import SavedArtifactSelector
 
 
 class DraftCQSource(FrozenModel):
@@ -21,6 +22,13 @@ class DraftCQSource(FrozenModel):
     item_id: str = Field(min_length=1, max_length=120)
     revision: int = Field(strict=True, ge=1)
     stage_id: str = Field(min_length=1, max_length=120)
+
+
+class SavedArtifactCQSource(FrozenModel):
+    """Exact private CQ or plan output from a completed stage, including a pause."""
+
+    kind: Literal["saved_artifact"]
+    selector: SavedArtifactSelector
 
 
 class DecisionCQSource(FrozenModel):
@@ -47,7 +55,7 @@ class CatalogueCQSource(FrozenModel):
 
 
 CQSource = (
-    DraftCQSource | DecisionCQSource | ThreadDecisionCQSource
+    DraftCQSource | SavedArtifactCQSource | DecisionCQSource | ThreadDecisionCQSource
     | IntentCQSource | CatalogueCQSource
 )
 

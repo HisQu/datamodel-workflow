@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Literal as EventLiteral
 
-from rdflib import Graph, Literal, URIRef
+from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 
 from .content_hash import json_sha256
@@ -14,6 +14,29 @@ from .text_references import DocumentRef
 
 
 PROVENANCE_NAMESPACE = "urn:dmw:provenance:"
+PROVENANCE_SERIALIZER_VERSION = "dmw-symbolic-provenance-v1"
+# The fixed serializer's emitted vocabulary, not a configurable ontology mapping.
+PROVENANCE_TERM_ROLES = {
+    **{f"prov:{name}": str(PROV[name]) for name in (
+        "Entity", "Activity", "Person", "SoftwareAgent", "Plan", "Association",
+        "used", "wasGeneratedBy", "wasDerivedFrom", "wasAssociatedWith",
+        "generatedAtTime", "value", "qualifiedAssociation", "agent", "hadPlan",
+        "wasRevisionOf",
+    )},
+    **{f"rdf:{name}": str(RDF[name]) for name in ("type", "Statement", "subject", "predicate", "object")},
+    **{f"oa:{name}": str(Namespace("http://www.w3.org/ns/oa#")[name]) for name in (
+        "SpecificResource", "hasSource", "hasSelector", "TextPositionSelector", "start", "end",
+        "Annotation", "hasBody", "hasTarget",
+    )},
+    **{f"dcterms:{name}": str(DCTERMS[name]) for name in (
+        "identifier", "type", "isPartOf", "description", "conformsTo",
+    )},
+    "xsd:dateTime": str(XSD.dateTime), "xsd:nonNegativeInteger": str(XSD.nonNegativeInteger),
+}
+PROVENANCE_SERIALIZER_SHA256 = json_sha256({
+    "version": PROVENANCE_SERIALIZER_VERSION, "namespace": PROVENANCE_NAMESPACE,
+    "term_roles": PROVENANCE_TERM_ROLES,
+})
 RecordedEventKind = EventLiteral[
     "model_review", "cq_review", "artifact_review", "stage_review", "acceptance",
     "annotation_draft", "annotation_edit", "extraction_draft", "extraction_review",
@@ -73,9 +96,14 @@ def person(graph: Graph, project_id: str, owner_id: str) -> URIRef:
 
 
 def model_agent(graph: Graph, project_id: str, provider: str, model: str) -> URIRef:
-    uri = identity_iri(project_id, "agent:software", (provider, model))
+    return software_agent(graph, project_id, (provider, model), f"{provider}/{model}")
+
+
+def software_agent(graph: Graph, project_id: str, identity: Any, label: str) -> URIRef:
+    """Record an actual software actor without inventing provider metadata."""
+    uri = identity_iri(project_id, "agent:software", identity)
     graph.add((uri, RDF.type, PROV.SoftwareAgent))
-    graph.add((uri, DCTERMS.identifier, Literal(f"{provider}/{model}")))
+    graph.add((uri, DCTERMS.identifier, Literal(label)))
     return uri
 
 

@@ -65,6 +65,9 @@ jobs:
       - name: Evaluation candidate structure
         run: python scripts/evaluation_baseline.py validate tests/fixtures/evaluation/manifest.json
 
+      - name: Build backend source and wheel distributions
+        run: uv build --quiet
+
   mongo-integration:
     name: Disposable Mongo integration
     runs-on: ubuntu-latest

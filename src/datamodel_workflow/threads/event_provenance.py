@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel, ConfigDict
 from rdflib import Graph, URIRef
@@ -13,16 +13,19 @@ from rdflib.namespace import PROV
 
 from ..assertion_provenance import RecordedAssertionArtifact, emit_assertion_provenance
 from ..content_hash import json_sha256, utf8_sha256
+from ..corpus.mapping import MappingRecipe
+from ..datamodel_snapshots.models import PinnedSource, git_blob_sha
 from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
-from ..extraction.candidate import extraction_candidate_sha256
-from ..extraction.engine import ExtractionProposal
+from ..extraction.candidate import extraction_candidate_sha256, mapping_candidate_sha256
+from ..extraction.models import ExtractionProposal
 from ..extraction.prepared import extraction_input_sha256
 from ..generation.context import AnnotationDraft, CompletionSelection, GenerationTurn, SourceSection, _require_sections
 from ..generation.prompts import PromptSource
+from ..generation.saved_artifacts import SavedArtifactOrigin
 from ..generation.stages.modelling import SourceDocument, parse_proposal
 from ..projects.context import DatamodelSnapshotRef
 from ..provenance import (
-    RecordedEvent, associate_plan, document, emit_recorded_event, entity, model_agent, person,
+    RecordedEvent, associate_plan, document, emit_recorded_event, entity, model_agent, person, software_agent,
 )
 from ..rdf import RdfInput, canonical_rdf_input
 from ..text_references import DocumentRef, TextSha256
@@ -30,9 +33,12 @@ from .cq.catalogue import CatalogueReader
 from .cq.decisions import LoadedCQDecision, load_cq_decision_item
 from .models import Draft, ModellingDraftRef, ThreadScope
 from .prepared import CheckFrozenSources
+from .provenance import saved_artifact_entity
 from .records import ThreadItemRecord, ThreadRecord, stored_item
 from .repository import ThreadRepository
-from .service import ThreadService
+
+if TYPE_CHECKING:
+    from .service import ThreadService
 
 
 class RecordedFacts(BaseModel):
@@ -66,6 +72,23 @@ class RecordedExtractionRun(RecordedFacts):
     candidate: RecordedExtractionCandidate
     source: SourceDocument
     selection: CompletionSelection
+
+
+class RecordedMappingCandidate(RecordedFacts):
+    kind: Literal["mapping"]
+    authority: Literal["draft"]
+    contract_sha256: TextSha256
+    recipe_sha256: TextSha256
+    candidate_sha256: TextSha256
+    recipe_source: PinnedSource | None = None
+
+
+class RecordedMappingRun(RecordedFacts):
+    kind: Literal["extraction"]
+    candidate: RecordedMappingCandidate
+    source: SourceDocument
+    selection: None = None
+    mapping_recipe: MappingRecipe
 
 
 class RecordedAnnotationOutput(RecordedFacts):
@@ -152,59 +175,114 @@ def _annotation_facts(history: ThreadDraftEvents) -> tuple[RecordedAnnotationRun
     return prepared, output.turns
 
 
-def _extraction_facts(history: ThreadDraftEvents) -> tuple[RecordedExtractionRun, tuple[GenerationTurn, ...]]:
+def _extraction_facts(
+    history: ThreadDraftEvents,
+) -> tuple[RecordedExtractionRun | RecordedMappingRun, tuple[GenerationTurn, ...]]:
     raw = history.attempt.body["prepared"]
+    output = RecordedExtractionOutput.model_validate_json(json.dumps(history.drafts[-1].body["content"]))
+    if raw["candidate"].get("kind") == "mapping":
+        mapped = RecordedMappingRun.model_validate_json(json.dumps(raw))
+        candidate = mapped.candidate
+        if (candidate.recipe_sha256 != mapped.mapping_recipe.sha256
+                or candidate.candidate_sha256 != mapping_candidate_sha256(candidate.contract_sha256, candidate.recipe_sha256,
+                    recipe_source=candidate.recipe_source.model_dump(mode="json") if candidate.recipe_source else None)
+                or output.candidate_sha256 != candidate.candidate_sha256
+                or output.run_input_sha256 != extraction_input_sha256(raw, candidate.candidate_sha256)
+                or output.turns):
+            raise IntegrityViolation("mapped extraction differs from its recorded recipe or inputs")
+        pinned = candidate.recipe_source
+        if pinned is not None and (
+            MappingRecipe.model_validate_json(pinned.content).sha256 != candidate.recipe_sha256
+            or pinned.expected_blob_sha is not None and git_blob_sha(pinned.content) != pinned.expected_blob_sha
+        ):
+            raise IntegrityViolation("mapped extraction differs from its pinned recipe bytes")
+        return mapped, ()
     prepared = RecordedExtractionRun.model_validate_json(json.dumps(raw))
-    candidate = prepared.candidate
+    provider_candidate = prepared.candidate
     # These are the original content identities, not today's checker or recipe.
     expected = extraction_candidate_sha256(
-        candidate.prompt_source.model_dump(mode="json"), candidate.prompt_sha256, candidate.contract_sha256,
-        model_draft=candidate.model_draft.model_dump(mode="json") if candidate.model_draft else None,
-        resolved_prompt_sha256=candidate.resolved_prompt_sha256,
+        provider_candidate.prompt_source.model_dump(mode="json"), provider_candidate.prompt_sha256, provider_candidate.contract_sha256,
+        model_draft=provider_candidate.model_draft.model_dump(mode="json") if provider_candidate.model_draft else None,
+        resolved_prompt_sha256=provider_candidate.resolved_prompt_sha256,
     )
-    if (candidate.resolved_prompt_sha256 is not None
-            and json_sha256(raw["candidate"]["prompt_set"]) != candidate.resolved_prompt_sha256):
+    if (provider_candidate.resolved_prompt_sha256 is not None
+            and json_sha256(raw["candidate"]["prompt_set"]) != provider_candidate.resolved_prompt_sha256):
         raise IntegrityViolation("extraction prompt differs from its recorded resolved identity")
-    output = RecordedExtractionOutput.model_validate_json(json.dumps(history.drafts[-1].body["content"]))
-    if (utf8_sha256(candidate.prompt_text) != candidate.prompt_sha256
-            or expected != candidate.candidate_sha256
-            or output.candidate_sha256 != candidate.candidate_sha256
-            or output.run_input_sha256 != extraction_input_sha256(raw, candidate.candidate_sha256)):
+    if (utf8_sha256(provider_candidate.prompt_text) != provider_candidate.prompt_sha256
+            or expected != provider_candidate.candidate_sha256
+            or output.candidate_sha256 != provider_candidate.candidate_sha256
+            or output.run_input_sha256 != extraction_input_sha256(raw, provider_candidate.candidate_sha256)):
         raise IntegrityViolation("extraction draft differs from its recorded input identities")
     return prepared, output.turns
+
+
+@dataclass(frozen=True)
+class _ProducerIdentity:
+    source: DocumentRef
+    model_id: str | None
+    connection_id: str | None
+    recipe_id: str | None
+    recipe_sha256: str
+    plan_identity: object
+    actor: tuple[str, str] | str | None
+    extraction_source: SourceDocument | None = None
+    mapping_revision: dict[str, str] | None = None
+    mapping_source: PinnedSource | None = None
+
+
+def _producer_identity(history: ThreadDraftEvents) -> _ProducerIdentity:
+    if history.thread.task == "annotation":
+        annotation, turns = _annotation_facts(history)
+        if history.attempt.body["snapshot"] != annotation.snapshot.model_dump(mode="json"):
+            raise IntegrityViolation("annotation snapshot differs from its recorded attempt")
+        selection = annotation.selection
+        return _ProducerIdentity(annotation.document, selection.model, selection.connection_id,
+            annotation.prompt_id, annotation.prompt_sha256,
+            (annotation.prompt_source.model_dump(mode="json"), annotation.prompt_sha256),
+            (selection.provider, selection.model) if turns else None)
+    extraction, turns = _extraction_facts(history)
+    if len(history.drafts) != 1 or history.drafts[0].body["revision"] != 1:
+        raise IntegrityViolation("extraction draft has unrecorded edit ancestry")
+    if isinstance(extraction, RecordedMappingRun):
+        return _ProducerIdentity(extraction.source.document, None, None,
+            None, extraction.candidate.recipe_sha256,
+            ("mapping", extraction.candidate.recipe_sha256), "mapping-v1", extraction.source,
+            {"artifact_id": extraction.mapping_recipe.recipe_id, "revision": extraction.mapping_recipe.sha256},
+            extraction.candidate.recipe_source)
+    provider_candidate = extraction.candidate
+    return _ProducerIdentity(extraction.source.document, extraction.selection.model, extraction.selection.connection_id,
+        provider_candidate.prompt_source.path, provider_candidate.prompt_sha256,
+        (provider_candidate.prompt_source.model_dump(mode="json"), provider_candidate.prompt_sha256),
+        (extraction.selection.provider, extraction.selection.model) if turns else None, extraction.source)
 
 
 def thread_draft_events_input(history: ThreadDraftEvents) -> RdfInput:
     with stored_data_errors():
         graph = Graph()
         project_id = history.thread.project_id
-        if history.thread.task == "annotation":
-            annotation, turns = _annotation_facts(history)
-            source, selection = annotation.document, annotation.selection
-            prompt_source, prompt_hash = annotation.prompt_source, annotation.prompt_sha256
-            prompt_id = annotation.prompt_id
-            if history.attempt.body["snapshot"] != annotation.snapshot.model_dump(mode="json"):
-                raise IntegrityViolation("annotation snapshot differs from its recorded attempt")
-        else:
-            extraction, turns = _extraction_facts(history)
-            source, selection = extraction.source.document, extraction.selection
-            prompt_source, prompt_hash = extraction.candidate.prompt_source, extraction.candidate.prompt_sha256
-            prompt_id = prompt_source.path
-            if len(history.drafts) != 1 or history.drafts[0].body["revision"] != 1:
-                raise IntegrityViolation("extraction draft has unrecorded edit ancestry")
+        producer = _producer_identity(history)
+        source = producer.source
         attempt = history.attempt
         documents = tuple(DocumentRef.model_validate(value) for value in attempt.body["documents"])
         if (source.project_id != project_id or documents != (source,)
-                or attempt.body["model_id"] != selection.model
-                or attempt.body["connection_id"] != selection.connection_id
-                or attempt.body["prompt"] != {"artifact_id": prompt_id, "revision": prompt_hash}):
+                or attempt.body.get("model_id") != producer.model_id
+                or attempt.body.get("connection_id") != producer.connection_id
+                or attempt.body.get("prompt") != (
+                    {"artifact_id": producer.recipe_id, "revision": producer.recipe_sha256}
+                    if producer.recipe_id is not None else None
+                ) or attempt.body.get("mapping_recipe") != producer.mapping_revision):
             raise IntegrityViolation("draft inputs differ from their recorded attempt or project")
         source_entity = document(graph, project_id, source)
         raw = attempt.body["prepared"]
         # The extraction candidate binds its authored prompt hash and source,
         # not the stored interpreter's prompt_set. Do not claim a resolved plan
         # from data that the original run identity does not authenticate.
-        plan = entity(graph, project_id, "recipe", (prompt_source.model_dump(mode="json"), prompt_hash), prompt_hash)
+        plan = entity(graph, project_id, "recipe", producer.plan_identity, producer.recipe_sha256)
+        if producer.mapping_source is not None:
+            pinned = producer.mapping_source
+            graph.add((plan, PROV.wasDerivedFrom, entity(graph, project_id, "mapping-recipe-source",
+                (pinned.repository, pinned.commit_sha, pinned.path, producer.recipe_sha256),
+                f"{pinned.repository}/{pinned.path}@{pinned.commit_sha}#{producer.recipe_sha256}")))
         input_identity = (extraction_input_sha256(raw, raw["candidate"]["candidate_sha256"])
                           if history.thread.task == "extraction" else json_sha256(raw))
         graph.add((plan, PROV.wasDerivedFrom, entity(graph, project_id, "prepared-input", input_identity)))
@@ -226,8 +304,9 @@ def thread_draft_events_input(history: ThreadDraftEvents) -> RdfInput:
                 inputs.append(parent)
                 graph.add((output, PROV.wasRevisionOf, parent))
                 actor = person(graph, project_id, edit.editor_id)
-            elif generated and turns:
-                actor = model_agent(graph, project_id, selection.provider, selection.model)
+            elif generated and producer.actor is not None:
+                actor = (software_agent(graph, project_id, producer.actor, producer.actor)
+                         if isinstance(producer.actor, str) else model_agent(graph, project_id, *producer.actor))
                 inputs.append(plan)
             action = emit_recorded_event(graph, RecordedEvent(
                 kind=("annotation_draft" if history.thread.task == "annotation" else "extraction_draft")
@@ -239,7 +318,8 @@ def thread_draft_events_input(history: ThreadDraftEvents) -> RdfInput:
             if generated and actor is not None:
                 associate_plan(graph, project_id, action, actor, plan)
             if history.thread.task == "extraction":
-                _extraction_assertions(graph, history, extraction.source, output, action)
+                assert producer.extraction_source is not None
+                _extraction_assertions(graph, history, producer.extraction_source, output, action)
         _extraction_reviews(graph, history, outputs)
         return canonical_rdf_input("provenance.nt", graph, format="nt")
 
@@ -303,7 +383,13 @@ def _cq_event_input(loaded: LoadedCQDecision, scope: ThreadScope) -> RdfInput:
         inputs = [document(graph, scope.project_id, reference) for reference in loaded.evidence_documents]
         for source in body.get("sources", (body.get("source"),)):
             if source is not None:
-                inputs.append(entity(graph, scope.project_id, "cq-source", json_sha256(source), source["source_sha256"]))
+                source_entity = entity(graph, scope.project_id, "cq-source", json_sha256(source), source["source_sha256"])
+                inputs.append(source_entity)
+                if source["kind"] == "saved_artifact":
+                    origin = SavedArtifactOrigin.model_validate(source["origin"])
+                    graph.add((source_entity, PROV.wasDerivedFrom, saved_artifact_entity(
+                        graph, scope.project_id, origin, (),
+                    )))
         output = entity(graph, scope.project_id, "cq-decision", (
             item.thread_id, item.item_id, body["result_sha256"],
         ), body["result_sha256"])

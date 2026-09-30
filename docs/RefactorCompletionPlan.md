@@ -15,11 +15,11 @@ it does not approve that result.
 | Delivery | Researcher outcome | State |
 | --- | --- | --- |
 | D1 | Generate, correct and review in private threads | Scripted end-to-end proof and feedback regression checks pass; real-result review remains. |
-| D2 | Compose workflows, prompts, materials and reusable results | Shared recipe, prompt and reuse paths are implemented, including independent plans and complete private annotation collections; frozen prompt inputs and replay are verified. Scientific NER/OPA parity and remaining adoption capabilities need review. |
-| D3 | Import, correct and integrate a corpus | Revision/import contracts exist; semantic mapping and an external-corpus trial remain. |
-| D4 | Publish a reviewed model, batch-extract and export checked data | Publication/extraction paths and recorded provenance exist; reviewed release/export acceptance remains. |
-| D5 | Connect personal API keys and local providers | API/Claude paths exist; deployed-site/local-provider acceptance and remaining installers need completion. |
-| D6 | Verify generalisation and retire replaced code | Old NER/OPA/haiu execution dependencies are removed; second-project proof and real quality/cost comparisons remain. |
+| D2 | Compose workflows, prompts, materials and reusable results | Shared recipe, prompt and saved-result paths include independent plans, private annotation collections, CQ consolidation sources and explicitly shared CQ examples. Frozen inputs and replay are verified; scientific NER/OPA parity needs review. |
+| D3 | Import, correct and integrate a corpus | Revision/import and deterministic field mapping share the extraction/checking contracts. The neutral embedding index producer and DMW entry point are pinned and tested. Real corpus/index quality review remains. |
+| D4 | Publish a reviewed model, batch-extract and export checked data | Immutable release decisions, prospective corpus acceptance, recoverable batch work and accepted export are implemented. The complete HTTP/worker/review path passes a second-domain engineering trial; a real Core pilot still needs scientific approval. |
+| D5 | Connect personal API keys and local providers | Personal keys, explicit routing and project/thread/batch usage guards are implemented. Claude has a bounded local adapter and read-only client status. Provider-managed output policy, restricted local Codex/Gemini execution and signed setup remain open. |
+| D6 | Verify generalisation and retire replaced code | Old NER/OPA/haiu execution dependencies are removed. A second-domain engineering test exercises the same modules; real scientific quality/cost comparisons remain. |
 | D7 | Use a visual pipeline laboratory notebook | Dedicated Pipelines tab, shared recipe workspace and XYFlow overview are implemented. Full drag/wire graph authoring, execution/batch actions from the tab, frozen historical graph display and broad filters remain open. |
 
 ## Current review cleanup
@@ -53,6 +53,82 @@ identifier collisions. Local refresh/read and cloud CI receipts are recorded in
 PR183. CI passed at `f02902c`; subsequent GitHub jobs could not start because of
 the account billing/spending limit. Local passes are not a successful cloud run.
 These checks do not establish scientific acceptance; interface review remains.
+
+## Modular backend completion slice
+
+The following use the existing execution, review and storage owners:
+
+- **Reusable inputs:** CQ consolidation can select a saved CQ or plan stage through
+  the common verified selector. Reviewed CQ examples use the existing explicit
+  sharing store. Each batch member can supply its own saved inputs; history filters
+  identify exact recipes and sources without deriving IDs from RG conventions.
+- **Corpus adaptation:** [deterministic mapping](../src/datamodel_workflow/corpus/mapping.py)
+  maps authored source fields into the same sourced extraction proposal. It does not
+  invoke a provider. The [example index entry point](../scripts/build_example_index.py)
+  delegates vector/schema work to the pinned Embedding package and requires an
+  explicitly installed local encoder; it does not download a model automatically.
+- **Release and integration:** [release authority](../src/datamodel_workflow/threads/extraction_releases.py)
+  binds a completed publication, reviewed pilot and exact policy/provenance sources.
+  [Accepted extraction](../src/datamodel_workflow/threads/acceptance/extraction.py)
+  checks the prospective corpus and uses the existing acceptance journal. An owner
+  can inspect current revisions and preview the proposed integration through typed
+  HTTP contracts before accepting it. Individual-source and corpus CQ answers are
+  separate reviewed facts; fixture answers never silently become a new sample's oracle.
+- **Export:** [one export service](../src/datamodel_workflow/export/service.py) consumes
+  the exact accepted revision and frozen symbolic provenance. It supplies a
+  reproducible download or immutable named graphs through the same Fuseki/QLever
+  adapter. Recovery retains completed writes and rechecks current grants. Mutable
+  live-dataset promotion is explicitly unavailable without atomic target enforcement.
+- **Provider policy:** [one metering service](../src/datamodel_workflow/connections/usage.py)
+  accounts for personal, installation and local calls under configured connection,
+  project, thread and batch allowances. It retains unknown outcomes and never
+  presents estimates as money limits or provider credit. Owner-scoped usage APIs
+  provide the frontend contract; chart design remains separate.
+
+The new backend slices retain the same worker, checker, source store, acceptance
+journal and provider boundary. The second-domain engineering trial goes through
+real HTTP, Mongo, validation, review, publication and acceptance journals; only
+external model/Git/store transports are substituted. It tests a novel empty record
+whose correct answer differs from the published sample, public preview before
+acceptance, preserved history after corpus advancement/checker-version changes,
+and rejection after source access is revoked.
+
+Local verification for this slice: 1,565 offline backend tests and 439 frontend
+tests pass. The broad Mongo run passed 374 cases and caught a test using an authored
+CQ ID after publication had canonicalized it. The corrected full research-loop
+test now passes; 40 additional focused mapping/acceptance/engine checks cover the
+new read/preview interfaces. All 40 export checks pass with both local Fuseki and
+authenticated QLever enabled. Strict Windows/Linux checking covers 294 application
+and script files; lint, complexity, generated API drift, frontend types and the
+production build pass. Backend wheels now build from the isolated source archive:
+the built wheel contains exactly the 259 current modules, excluding retired files
+left in a stale local build directory. No paid completion or original-corpus write
+was made. These are engineering checks, not scientific approval or cloud CI success.
+
+## Remaining implementation and release boundaries
+
+- **Local providers (WP18):** Johannes's final direction on 2026-09-30 leaves local
+  provider limits with the provider. DMW needs explicit provider-managed output
+  with a frozen positive estimate, while existing hard-cap policies stay enforced.
+  Codex discovery is available; its production restricted-execution adapter and
+  Gemini's equivalent are still unverified. No route becomes executable merely
+  because it can list models or report a signed-in account.
+- **Session optimisation (WP14):** full-transcript execution and retained native
+  provider state are supported. Cross-attempt provider session reuse still needs a
+  real supported adapter and explicit retention policy; an unused DMW cursor store
+  would not deliver that capability.
+- **Distribution (WP19):** signed installers, autostart/update/uninstall and guided
+  provider sign-in are not delivered. Signing identities, a supported OS matrix and
+  observed installation/recovery tests are required in addition to implementation.
+- **Deferred interface (D7):** graph editing and run/batch actions from the Pipelines
+  tab remain for the agreed frontend user-story work. Backend availability is not a
+  claim that those controls already exist.
+- **Optional integrations:** the ODK profile/pilot and CQ-Manager exchange remain
+  separate from the functioning shared checker and in-platform CQ consolidation.
+  They must not introduce second validation, review or provenance implementations.
+
+Scientific approvals, dependency reviews and deployment credentials are listed under
+human and external review below. None is silently replaced by an automated fixture.
 
 Independent plans use the existing result, review and correction contracts; they
 cannot authorize extraction or publication. A private annotation stage is reusable

@@ -35,8 +35,11 @@ class ExecutionContext:
     thread_id: str
     attempt_id: str
     claim_token: str
+    project_id: str
     resume: tuple[ModellingCheckpoint, ...] = ()
     on_checkpoint: Callable[[ModellingCheckpoint, bool], Awaitable[None]] | None = None
+    batch_id: str | None = None
+    batch_work: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +160,8 @@ class ThreadWorker:
             attempt_id=claimed.require_attempt_id(),
             claim_token=claimed.require_claim_token(),
             resume=resume, on_checkpoint=checkpoint,
+            project_id=claimed.project_id, batch_id=claimed.batch_id,
+            batch_work=claimed.lane == "batch",
         ), remaining
 
     async def _cancelled_execution(

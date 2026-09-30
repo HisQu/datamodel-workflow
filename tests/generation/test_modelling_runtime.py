@@ -564,7 +564,7 @@ async def test_shared_executor_persists_test_provider_modelling_draft(
     from datamodel_workflow.threads.worker import ExecutionContext
 
     content, valid = await generation_runtime.WorkflowExecutor(1)(
-        prepared.model_dump(mode="json"), ExecutionContext("operator", "thread", "attempt", "claim"),
+        prepared.model_dump(mode="json"), ExecutionContext("operator", "thread", "attempt", "claim", project_id="rg"),
     )
     assert content["kind"] == "datamodel"
     assert content["status"] == "needs_review"

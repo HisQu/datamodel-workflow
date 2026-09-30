@@ -12,6 +12,8 @@ from gta.completion import Credentials
 from gta.completion.errors import GTAProviderError
 
 from .connections.models import ConnectionUnavailable
+from .connections.usage_models import ConnectionRoutingPolicy
+from .generation.connection_policy import require_route
 from .connections.service import ConnectionService
 from .generation.completion_config import DEFAULT_SYNTHETIC_COMPLETION
 from .generation.credentials import KEY_VARIABLES
@@ -51,7 +53,12 @@ async def build_model_catalog(
     *, use_case: str = "general", prefer_live_capabilities: bool = False,
     connection_id: str = "installation", owner_id: str | None = None,
     personal_connections: ConnectionService | None = None,
+    routing_policy: ConnectionRoutingPolicy | None = None,
+    installation_credentials: dict[ProviderType, Credentials] | None = None,
 ) -> dict[str, Any]:
+    policy = routing_policy or ConnectionRoutingPolicy()
+    if connection_id != "installation":
+        require_route("personal", policy)
     use_case = use_case.strip().lower()
     if use_case not in {"general", "ontology", "ner"}:
         use_case = "general"
@@ -81,6 +88,15 @@ async def build_model_catalog(
             status[connection.provider] = state
             models.extend({**entry, "connection_id": connection.id,
                            "connection_label": connection.label} for entry in entries)
+    if connection_id == "installation" and "installation" in policy.allowed_routes:
+        for provider, credential in sorted((installation_credentials or {}).items()):
+            entries, state = await _provider_catalog(
+                provider, credential, prefer_live=prefer_live_capabilities,
+                text_generation_only=use_case != "general",
+            )
+            status[provider] = state
+            models.extend({**entry, "connection_id": "installation",
+                           "connection_label": "Installation"} for entry in entries)
     synthetic = DEFAULT_SYNTHETIC_COMPLETION
     if use_case != "general" and connection_id == synthetic.connection_id:
         models.append({
@@ -105,8 +121,10 @@ async def build_model_catalog(
 
 async def build_local_model_catalog(
     *, use_case: str, owner_id: str, device_id: str, runners: RunnerService,
+    routing_policy: ConnectionRoutingPolicy | None = None,
 ) -> dict[str, Any]:
     """Present only the selected device's verified provider catalogue."""
+    require_route("local", routing_policy or ConnectionRoutingPolicy())
     device = await runners.catalogue(owner_id, device_id)
     if device is None:
         raise ConnectionUnavailable("connection_unavailable")

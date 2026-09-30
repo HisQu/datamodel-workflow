@@ -8,6 +8,8 @@ from types import SimpleNamespace
 
 from tests.support.snapshots import cached_resolver
 from embedding.document_index import write_index
+from datamodel_workflow.generation.example_index import index_document
+from datamodel_workflow.runtime.inputs import source_document
 
 import datamodel_workflow.runtime.generation as runtime
 import datamodel_workflow.runtime.inputs as workflow_inputs
@@ -186,6 +188,9 @@ def configure_annotation_runtime(tmp_path, monkeypatch, *, guidelines=True, know
             document_vector_id(query): (1.0, 0.0),
             document_vector_id(candidate): (0.8, 0.6),
         },
+        references={document_vector_id(document): index_document(
+            source_document(document, (text,)),
+        ).reference() for document, text in ((query, "Target"), (candidate, "Abardus"))},
     )
     settings = ApplicationSettings(
         snapshot_catalog=catalog,

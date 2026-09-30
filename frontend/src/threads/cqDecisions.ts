@@ -24,6 +24,9 @@ export interface ReadCQDecision {
 export function cqSourceKey(source: CQDecisionSource): string {
   return source.kind === "catalogue" ?
     `catalogue:${source.closure_sha256}:${source.module_id}:${source.cq_id}` :
+    source.kind === "saved_artifact" ?
+    JSON.stringify(["saved_artifact", source.selector.thread_id, source.selector.item_id,
+      source.selector.stage_id, source.selector.sha256]) :
     source.kind === "thread_decision" ?
     JSON.stringify(["thread_decision", source.thread_id, source.item_id]) :
     source.kind === "draft" ?

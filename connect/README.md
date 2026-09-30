@@ -36,3 +36,17 @@ DMW Connect sends only observed CLI status and exact SDK-advertised model IDs.
 It never accepts a command to run a shell, read a local file, install a CLI or
 perform provider login. A cancelled or disconnected call may still have reached
 the provider; it is never automatically replayed.
+
+`dmw-connect status` rechecks provider observations locally without a server,
+pairing, or keyring access. It prints the same non-secret facts used by the runner,
+including unverified discovery states; it does not sign in, install, update, or
+submit a model request. During an active connection, cached observations expire
+after the refresh interval so a stalled recheck cannot keep advertising readiness.
+
+A recheck has an orchestration deadline (90 seconds by default); `status
+--probe-timeout-seconds <seconds>` selects a shorter local deadline. Cancellation
+waits for GTA-owned bounded SDK cleanup, so that cleanup may follow the deadline.
+Failed or
+timed-out rechecks report no readiness and can recover on the next refresh. GTA
+owns the SDK connection, model-info and shutdown deadlines. Diagnostic failures
+from `status` use a fixed message rather than printing provider exception details.

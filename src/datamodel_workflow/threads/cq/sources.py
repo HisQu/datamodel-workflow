@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ...errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
 
-from typing import Any, Iterator
+from typing import TYPE_CHECKING, Any, Iterator
 
 from pydantic import ValidationError
 
@@ -16,19 +16,31 @@ from ..models import ModellingDraftRef, ThreadScope
 from ..prepared import CheckFrozenSources
 from ..repository import ThreadConflict
 from ..records import ThreadItemRecord, ThreadRecord
-from ..service import ThreadService
+from ..saved_artifacts import load_saved_artifact
 from .catalogue import CatalogueReader, PinnedCQCatalogue, catalogue_snapshot
 from .contracts import (
     CQSource, CQSourceSelection, CatalogueCQSource, recorded_decision_request,
-    DecisionCQSource, DraftCQSource, IntentCQSource, ThreadDecisionCQSource,
+    DecisionCQSource, DraftCQSource, SavedArtifactCQSource, IntentCQSource, ThreadDecisionCQSource,
     decision_sources,
 )
+
+if TYPE_CHECKING:
+    from ..service import ThreadService
+
 
 def _selector_fields(snapshot: dict[str, Any], *fields: str) -> dict[str, Any]:
     try:
         return {field: snapshot[field] for field in fields}
     except KeyError as error:
         raise IntegrityViolation("saved CQ decision source identity is incomplete") from error
+
+
+def _question_collection(proposal: CQProposal | PlanProposal) -> dict[str, Any]:
+    """Keep question semantics while excluding model plans and executable queries."""
+    return {
+        "questions": [question.model_dump(mode="json") for question in proposal.questions],
+        "unresolved": list(proposal.unresolved),
+    }
 
 
 class _SourceResolver:
@@ -46,7 +58,7 @@ class _SourceResolver:
         self.authorized: dict[str, ThreadRecord] = {}
         self.items: dict[tuple[str, str], ThreadItemRecord] = {}
         self.leaves: dict[
-            tuple[str, DraftCQSource | IntentCQSource | CatalogueCQSource],
+            tuple[str, DraftCQSource | SavedArtifactCQSource | IntentCQSource | CatalogueCQSource],
             tuple[dict[str, Any], tuple[DocumentRef, ...]],
         ] = {}
         self.catalogues: dict[tuple[str, str], PinnedCQCatalogue] = {}
@@ -107,10 +119,7 @@ class _SourceResolver:
         if not isinstance(stage.proposal, (CQProposal, PlanProposal)):
             raise InvalidRequest("select a valid CQ or plan stage from this saved draft")
         proposal = stage.proposal
-        collection = {
-            "questions": [question.model_dump(mode="json") for question in proposal.questions],
-            "unresolved": list(proposal.unresolved),
-        }
+        collection = _question_collection(proposal)
         snapshot = {
             **source.model_dump(mode="json"), "collection": collection,
             "source_sha256": json_sha256(collection),
@@ -120,6 +129,34 @@ class _SourceResolver:
             "proposal_kind": stage.proposal_kind,
         }
         result = (snapshot, draft_evidence_documents(prepared, output))
+        self.leaves[key] = result
+        return result
+
+    async def artifact(
+        self, source: SavedArtifactCQSource,
+    ) -> tuple[dict[str, Any], tuple[DocumentRef, ...]]:
+        """Project questions from the shared verified producer without inheriting approval."""
+        key = (source.selector.thread_id, source)
+        if key in self.leaves:
+            return self.leaves[key]
+        await self.authorized_thread(source.selector.thread_id)
+        loaded = await load_saved_artifact(
+            self.service.repository, self.scope, branch=self.branch,
+            selector=source.selector, expected_kinds=frozenset({"cqs", "plan"}),
+            check_frozen_sources=self.check_frozen_sources,
+        )
+        proposal = loaded.proposal
+        if not isinstance(proposal, (CQProposal, PlanProposal)):
+            raise IntegrityViolation("verified question artifact has an unexpected proposal type")
+        collection = _question_collection(proposal)
+        result = ({
+            **source.model_dump(mode="json"), "collection": collection,
+            "source_sha256": json_sha256(collection),
+            "origin": loaded.origin.model_dump(mode="json"),
+            "input_sha256": loaded.prepared.input_sha256,
+            "prompt_sha256": loaded.prepared.prompt_sha256,
+            "proposal_kind": loaded.kind,
+        }, loaded.evidence_documents)
         self.leaves[key] = result
         return result
 
@@ -172,6 +209,10 @@ class _SourceResolver:
             snapshot, references = await self.draft(source, self.thread_id)
             self.add_references(references)
             return snapshot
+        if isinstance(source, SavedArtifactCQSource):
+            snapshot, references = await self.artifact(source)
+            self.add_references(references)
+            return snapshot
         if isinstance(source, IntentCQSource):
             snapshot, _ = await self.intent(source, self.thread_id)
             return snapshot
@@ -220,6 +261,13 @@ class _SourceResolver:
                     snapshot, "kind", "item_id", "revision", "stage_id",
                 ))
                 expected, references = await self.draft(draft_source, child_thread_id)
+                self.add_references(references)
+                parent = None
+            elif kind == "saved_artifact":
+                artifact_source = SavedArtifactCQSource.model_validate(_selector_fields(
+                    snapshot, "kind", "selector",
+                ))
+                expected, references = await self.artifact(artifact_source)
                 self.add_references(references)
                 parent = None
             elif kind == "intent":

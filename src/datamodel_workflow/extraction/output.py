@@ -7,7 +7,7 @@ from typing import Literal
 from ..generation.context import FrozenModel, GenerationTurn, ValidationReport
 from ..text_references import TextSha256
 from ..validation.models import ValidationReport as ContractReport
-from .engine import ExtractionProposal, ExtractionResult
+from .models import ExtractionProposal, ExtractionResult
 from .prepared import PreparedExtractionRun
 
 

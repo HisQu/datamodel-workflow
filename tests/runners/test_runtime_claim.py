@@ -20,14 +20,14 @@ async def test_runner_dispatch_checks_exact_owner_attempt_and_token(disposable_m
     })
     runner = build_runner_service(disposable_mongo, policy=RunnerPolicy())
     check = runner.dispatch.claim_is_current
-    assert await check(ExecutionContext("alice", "thread", "attempt", "claim"))
+    assert await check(ExecutionContext("alice", "thread", "attempt", "claim", project_id="rg"))
     for context in (
-        ExecutionContext("bob", "thread", "attempt", "claim"),
-        ExecutionContext("alice", "thread", "other", "claim"),
-        ExecutionContext("alice", "thread", "attempt", "other"),
+        ExecutionContext("bob", "thread", "attempt", "claim", project_id="rg"),
+        ExecutionContext("alice", "thread", "other", "claim", project_id="rg"),
+        ExecutionContext("alice", "thread", "attempt", "other", project_id="rg"),
     ):
         assert not await check(context)
     await disposable_mongo.threads.update_one(
         {"_id": "thread"}, {"$set": {"status": "needs_input"}},
     )
-    assert not await check(ExecutionContext("alice", "thread", "attempt", "claim"))
+    assert not await check(ExecutionContext("alice", "thread", "attempt", "claim", project_id="rg"))

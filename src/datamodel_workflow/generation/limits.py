@@ -22,6 +22,7 @@ DeadlineSeconds = Annotated[float, Field(strict=True, gt=0, le=86_400, allow_inf
 
 DEFAULT_MAX_OUTPUT_TOKENS = 4096
 DEFAULT_REQUEST_TOKEN_BUDGET = 32_000
+MAX_ACCEPTED_EXAMPLES = 20
 
 
 class RunLimits(BaseModel):

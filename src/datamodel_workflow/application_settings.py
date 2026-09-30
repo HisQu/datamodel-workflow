@@ -28,6 +28,7 @@ from .datamodel_snapshots.config import SnapshotCatalog
 from .threads.config import WorkflowConfig
 from .runners.config import RunnerPolicy
 from .profile_portrait import PortraitPolicy
+from .export.config import ExportConfig
 
 
 class ApplicationSettings(BaseSettings):
@@ -46,6 +47,7 @@ class ApplicationSettings(BaseSettings):
     workflow: WorkflowConfig = Field(default_factory=WorkflowConfig)
     runners: RunnerPolicy = Field(default_factory=RunnerPolicy)
     portrait: PortraitPolicy = Field(default_factory=PortraitPolicy)
+    exports: ExportConfig = Field(default_factory=ExportConfig)
 
     @model_validator(mode="after")
     def runner_deadline_fits_workflow(self) -> ApplicationSettings:

@@ -72,8 +72,8 @@ Session metrics vary by provider; report supported fields and unknown values ins
 
 ### Verified GTA session capability (2026-09-24)
 
-The installed GTA 0.4.0a1 dependency resolves to the pinned commit
-`e20de8e7d20c98b15b4790cd1a5a9c6caa66a002` (`.venv` distribution
+Rechecked on 2026-09-30 against the exact tested GTA dependency
+`bd8479c9613a925d1a890e9a9b362c06833c1bc6` (`.venv_test` distribution
 `direct_url.json`). `CompletionRequest.session` and `CompletionResponse.session`
 exist, but the installed OpenAI Responses and Gemini adapters neither read the
 request session nor return a response session. They persist native response
@@ -82,6 +82,13 @@ cross-turn session reuse and the W14-AC3/4 savings/expiry claims remain gated on
 an upstream GTA adapter implementation and tests. The workflow continues to
 supply explicit context and makes no token-saving claim until supported usage
 fields demonstrate one.
+
+The shared executor's tool/correction loop is the first potential consumer.
+A native cursor must remain bound to the complete message prefix, selected
+connection and stage. A completed-stage checkpoint does not authorize reusing
+that cursor for a newly rendered stage or follow-up. Add no session registry
+before an actual GTA adapter supports this contract. Provider-side retention
+must be explicit; uncertain failures cannot trigger a second model call.
 
 The procedural path is verified by `tests/threads/test_thread_continuations.py` and
 `tests/threads/test_thread_modelling_routes.py`: selected corrections remain active across

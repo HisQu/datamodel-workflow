@@ -6,7 +6,7 @@ from typing import Any
 
 from ...corpus.models import CorpusReadAccessDenied
 from ...errors import IntegrityViolation
-from ..modelling_drafts import reviewed_model_output
+from ..modelling_drafts import reviewed_cq_output, reviewed_model_output
 from ..models import AcceptCommand, AcceptedScope
 from ..prepared import CheckFrozenSources
 from ..repository import MongoDocument, ThreadConflict, ThreadRepository
@@ -97,3 +97,32 @@ async def model_record(
         },
     }
     return accepted_scope, record
+
+
+async def cq_record(
+    repository: ThreadRepository, command: AcceptCommand,
+    check_sources: CheckFrozenSources | None,
+) -> tuple[MongoDocument, MongoDocument]:
+    """Share reviewed proposed questions; executable checks remain separately reviewed."""
+    if check_sources is None:
+        raise CorpusReadAccessDenied("current corpus check is unavailable")
+    reviewed = await reviewed_cq_output(repository, command.thread_id, command,
+        draft_item_id=command.draft_item_id, draft_revision=command.draft_revision,
+        check_frozen_sources=check_sources)
+    sources = reviewed.prepared.inputs.sources
+    if len(sources) != 1 or sources[0].document != command.document:
+        raise ThreadConflict("CQ example requires one exact primary source")
+    proposal = reviewed.proposal
+    scope = AcceptedScope(project_id=command.project_id, branch=reviewed.thread.branch, task="cq",
+        snapshot_sha256=reviewed.prepared.inputs.snapshot.closure_sha256, document=command.document)
+    return scope.model_dump(mode="json"), {
+        "content": proposal.model_dump(mode="json"),
+        "provenance": {
+            "thread_id": command.thread_id, "attempt_id": reviewed.draft.body["attempt_id"],
+            "draft_item_id": command.draft_item_id, "draft_revision": command.draft_revision,
+            "operation_id": command.operation_id, "review_item_id": reviewed.review.item_id,
+            "output_sha256": reviewed.output_sha256,
+            "snapshot": reviewed.prepared.inputs.snapshot.model_dump(mode="json"),
+            "evidence_documents": [reference.model_dump(mode="json") for reference in reviewed.evidence_documents],
+        },
+    }

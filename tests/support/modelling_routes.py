@@ -29,6 +29,8 @@ from datamodel_workflow.generation.prompts import (
 from datamodel_workflow.generation.examples import AcceptedExampleGroup
 from datamodel_workflow.generation.search import merge_evidence_sources
 from datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
+from datamodel_workflow.routes.thread_batches import create_batch_router
+from datamodel_workflow.threads.config import WorkflowConfig
 from datamodel_workflow.projects.corpus_sources import RgCorpusSource
 from datamodel_workflow.threads.acceptance import AcceptanceService
 from datamodel_workflow.threads.models import ThreadScope
@@ -204,6 +206,12 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         extraction_candidate=configured_candidate,
         saved_extraction_candidate=saved_candidate,
         prepare_extraction=prepare_extraction_run,
+    ))
+    app.include_router(create_batch_router(
+        project_id="rg", service_factory=factory, prepare=prepare_annotation,
+        check_branch=check_branch, prepare_model=prepare_model,
+        check_frozen_sources=check_frozen_sources,
+        max_batch_documents=WorkflowConfig().max_batch_documents,
     ))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client, service, disposable_mongo, state

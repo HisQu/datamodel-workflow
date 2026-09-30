@@ -1,0 +1,117 @@
+"""Export only exact internally accepted releases, independently of acceptance.
+
+Current source authorization is checked by the accepted-record loader on every
+download and retry. A failed store write never rolls back internal acceptance.
+No endpoint offered here promotes a mutable live dataset: Graph Store PUT does
+not implement compare-and-swap and cannot enforce a checked target revision.
+"""
+
+import asyncio
+from collections.abc import Callable
+from typing import Protocol
+
+from ..bounded_execution import run_bounded
+from ..errors import InvalidRequest
+from ..extraction.release import AcceptedExtraction, AcceptedExtractionRef
+from ..threads.models import ThreadScope
+from ..validation.models import CQResult, CompetencyQuestion, ValidationPolicy
+from .graph_store import cq_result_facts
+from .models import ExportCommand, ExportGraph, ExportPackage, ExportProgress
+from .repository import ExportRepository
+from .projection import accepted_export_package, export_questions
+
+
+class AcceptedLoader(Protocol):
+    async def __call__(
+        self, scope: ThreadScope, reference: AcceptedExtractionRef,
+    ) -> AcceptedExtraction: ...
+
+
+class ExportDestination(Protocol):
+    @property
+    def configuration_sha256(self) -> str: ...
+
+    def close(self) -> None: ...
+
+    async def replace(self, graph: ExportGraph) -> None: ...
+
+    async def check_cq(
+        self, cq: CompetencyQuestion, graph_iri: str, policy: ValidationPolicy,
+    ) -> CQResult: ...
+
+
+DestinationResolver = Callable[[str, ThreadScope], ExportDestination]
+
+
+class ExportService:
+    def __init__(
+        self, repository: ExportRepository, *, load_accepted: AcceptedLoader,
+        destination: DestinationResolver,
+    ) -> None:
+        self.repository = repository
+        self.load_accepted = load_accepted
+        self.destination = destination
+
+    async def _accepted(
+        self, scope: ThreadScope, reference: AcceptedExtractionRef,
+    ) -> AcceptedExtraction:
+        accepted = await self.load_accepted(scope, reference)
+        if ((accepted.release.project_id, accepted.release.owner_id, accepted.release.branch)
+                != (scope.project_id, scope.owner_id, reference.branch)
+                or accepted.source != reference.source
+                or accepted.accepted_revision != reference.accepted_revision
+                or accepted.release.release_sha256 != reference.release_sha256):
+            raise InvalidRequest("accepted export loader returned a different frozen selection")
+        return accepted
+
+    async def download(
+        self, scope: ThreadScope, reference: AcceptedExtractionRef,
+    ) -> ExportPackage:
+        return await self._package(await self._accepted(scope, reference))
+
+    async def _package(self, accepted: AcceptedExtraction) -> ExportPackage:
+        return await asyncio.to_thread(
+            run_bounded, accepted_export_package, (accepted,),
+            seconds=accepted.validation_contract.policy.max_seconds, label="accepted export serialization",
+        )
+
+    async def export(self, command: ExportCommand) -> ExportProgress:
+        # Resolve configured server destination; request bodies contain no URLs,
+        # credentials, graph names, or claim that pre-GET followed by PUT is CAS.
+        sink = self.destination(command.destination_id, command)
+        try:
+            return await self._export_to(command, sink)
+        finally:
+            sink.close()
+
+    async def _export_to(self, command: ExportCommand, sink: ExportDestination) -> ExportProgress:
+        if command.mode != "immutable_graphs":
+            raise InvalidRequest("live dataset promotion is unavailable without atomic target revision enforcement")
+        accepted = await self._accepted(command, command.selection)
+        questions = export_questions(accepted)
+        package = await self._package(accepted)
+        progress = await self.repository.prepare(command, package,
+                                                 destination_sha256=sink.configuration_sha256)
+        if progress.state == "complete":
+            return progress
+        for graph in package.graphs:
+            if graph.descriptor.graph_iri in progress.completed_graphs:
+                continue
+            await sink.replace(graph)
+            await self.repository.graph_completed(command.operation_id, command, graph.descriptor.graph_iri)
+        view = next(graph.descriptor.graph_iri for graph in package.graphs
+                    if graph.descriptor.role == "cq-view")
+        results = tuple([await sink.check_cq(cq, view, accepted.validation_contract.policy)
+                         for cq in questions])
+        result_facts = tuple(cq_result_facts(result) for result in results)
+        await self.repository.record_cqs(command.operation_id, command, result_facts)
+        if any(result.execution.status != "passed" or result.comparison.status != "passed"
+               for result in results):
+            raise InvalidRequest("exported dataset questions did not match reviewed outcomes")
+        return await self.repository.complete(
+            command.operation_id, command, graph_count=len(package.graphs),
+            cq_results=result_facts,
+        )
+
+    async def retry(self, operation_id: str, scope: ThreadScope) -> ExportProgress:
+        return await self.export(await self.repository.command(operation_id, scope))

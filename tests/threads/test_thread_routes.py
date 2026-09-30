@@ -705,6 +705,48 @@ async def test_list_newest_activity_cursor_ties_and_scope(http_workflow):
         assert response.status_code == 404, response.text
 
 
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_history_dates_corpus_and_exact_recorded_recipe_pin(http_workflow):
+    client, service, database, _ = http_workflow
+    await service.repository.ensure_indexes()
+    for identifier, owner in (("history-a", "alice"), ("history-b", "alice"),
+                              ("newer", "alice"), ("foreign", "bob")):
+        response = await client.post("/api/threads", json=start_payload(identifier),
+                                     headers={"x-test-owner": owner})
+        assert response.status_code == 202, response.text
+    original = await database.thread_items.find_one({"thread_id": "history-a", "type": "attempt"})
+    pin = original["body"]["prepared"]["prompt_source"]
+    timestamp = datetime(2026, 9, 20, 12, tzinfo=UTC)
+    await database.threads.update_many({}, {"$set": {"created_at": timestamp, "updated_at": timestamp}})
+    await database.threads.update_one({"_id": "newer"}, {"$set": {
+        "created_at": timestamp + timedelta(days=1),
+    }})
+    # The historical selector must use the immutable audit item, even when work
+    # now holds a later recipe selection. Listing never revalidates live recipes.
+    await database.threads.update_one({"_id": "history-a"}, {"$set": {
+        "work.prepared.prompt_source.commit_sha": "f" * 40,
+    }})
+    filters = {"corpus_id": "rg", "created_after": timestamp.isoformat(),
+               "created_before": "2026-09-20T14:00:00+02:00", "limit": 1,
+               "recipe_repository": pin["repository"], "recipe_commit_sha": pin["commit_sha"],
+               "recipe_path": pin["path"]}
+    first = await client.get("/api/threads", params=filters)
+    assert first.status_code == 200, first.text
+    assert [row["_id"] for row in first.json()] == ["history-b"]
+    second = await client.get("/api/threads", params={**filters, "after": "history-b"})
+    assert [row["_id"] for row in second.json()] == ["history-a"]
+    assert (await client.get("/api/threads", params={**filters, "corpus_id": "other"})).json() == []
+    assert (await client.get("/api/threads", params={**filters, "recipe_commit_sha": "e" * 40})).json() == []
+    for cursor in ("newer", "foreign"):
+        assert (await client.get("/api/threads", params={**filters, "after": cursor})).status_code == 404
+    assert (await client.get("/api/threads", params={"recipe_commit_sha": pin["commit_sha"]})).status_code == 422
+    assert (await client.get("/api/threads", params={
+        "created_after": (timestamp + timedelta(days=1)).isoformat(),
+        "created_before": timestamp.isoformat(),
+    })).status_code == 422
+
+
 async def run_worker(service):
     worker = ThreadWorker(
         service.queue,

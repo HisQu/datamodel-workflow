@@ -49,12 +49,18 @@ from .runtime.modelling import prepare_modelling_request
 from .runtime.extraction import (
     prepare_extraction_candidate, prepare_extraction_request,
     prepare_saved_modelling_candidate,
+    prepare_released_extraction_request,
 )
+from .runtime.extraction_publication import prepare_published_extraction
 from functools import partial
 from .routes.prompts import create_prompt_router
 from .routes.validation import create_validation_router
 from .runtime.generation import check_branch, prepare_request, thread_capabilities, thread_service
 from .runtime.inputs import CurrentCorpusAccess, load_thread_references
+from .runtime.exports import export_service
+from .export.service import ExportService
+from .export.config import ExportConfig
+from .application_settings import load_application_settings
 from .text_references import DocumentRef
 from .threads.models import ThreadScope
 from .threads.repository import ThreadRepository
@@ -70,7 +76,8 @@ from .routes.runners import create_runners_router
 from .routes.profile_portrait import create_profile_portrait_router
 from .connections.service import COLLECTION as CONNECTIONS_COLLECTION, ConnectionService
 from .connections.usage import ConnectionUsageService
-from .generation.credentials import configured_provider_base_urls
+from .generation.credentials import configured_provider_base_urls, installation_credentials
+installed_provider_credentials = installation_credentials()
 from .runtime.runners import build_runner_service
 from .runners.service import RunnerService
 from .corpus.service import CorpusService
@@ -102,6 +109,7 @@ async def _app_lifespan(_app: FastAPI) -> AsyncIterator[None]:
     await ConnectionService((await get_db(DB_NAME))[CONNECTIONS_COLLECTION]).ensure_indexes()
     await ConnectionUsageService(await get_db(DB_NAME)).ensure_indexes()
     await (await _runner_service()).ensure_indexes()
+    await (await _export_service()).repository.ensure_indexes()
     try:
         yield
     finally:
@@ -144,6 +152,8 @@ async def _runner_service() -> RunnerService:
 app.include_router(create_runners_router(service_factory=_runner_service))
 app.include_router(create_model_catalog_router(
     connections=_personal_connections, runners=_runner_service,
+    routing_policy=application_settings.project.connection_policy,
+    installation_credentials=installed_provider_credentials,
 ))
 
 
@@ -171,7 +181,26 @@ async def _check_thread_sources(
     ).require_frozen_sources(scope.owner_id, references)
 
 
+def _current_export_config() -> ExportConfig:
+    return load_application_settings(environ=application_environment).exports
+
+
+async def _export_service() -> ExportService:
+    return export_service(
+        await get_db(DB_NAME), project_id=application_settings.project.project_id,
+        config=_current_export_config, check_sources=_check_thread_sources,
+        environ=os.environ,
+    )
+
+
+_thread_catalogue_reader = partial(
+    load_cq_catalogue, catalog=application_settings.snapshot_catalog,
+    source_factory=get_snapshot_source,
+) if application_settings.snapshot_catalog is not None else None
+
+
 app.include_router(create_thread_router(
+    usage_policy=application_settings.project.usage_limits,
     project_id=application_settings.project.project_id,
     corpus_policy=current_corpus_access.allows_read,
     service_factory=lambda: thread_service(application_settings),
@@ -186,6 +215,10 @@ app.include_router(create_thread_router(
         check_frozen_sources=_check_thread_sources,
     ),
     prepare_extraction=partial(prepare_extraction_request, application_settings),
+    prepare_released_extraction=partial(prepare_released_extraction_request, application_settings),
+    prepare_published_extraction=partial(
+        prepare_published_extraction, application_settings, check_frozen_sources=_check_thread_sources,
+    ),
     load_documents=lambda document_ids, scope: load_thread_references(
         document_ids, scope, application_settings
     ),
@@ -196,14 +229,13 @@ app.include_router(create_thread_router(
     capabilities=lambda: thread_capabilities(application_settings),
     publication_repository=application_settings.workflow.publication_repository,
     check_frozen_sources=_check_thread_sources,
-    catalogue_reader=partial(
-        load_cq_catalogue, catalog=application_settings.snapshot_catalog,
-        source_factory=get_snapshot_source,
-    ) if application_settings.snapshot_catalog is not None else None,
+    export_service_factory=_export_service,
+    catalogue_reader=_thread_catalogue_reader,
 ))
 
 
 app.include_router(create_batch_router(
+    usage_policy=application_settings.project.usage_limits,
     project_id=application_settings.project.project_id,
     corpus_policy=current_corpus_access.allows_read,
     service_factory=lambda: thread_service(application_settings),
@@ -212,6 +244,7 @@ app.include_router(create_batch_router(
     ),
     check_branch=check_branch,
     prepare_model=partial(prepare_modelling_request, settings=application_settings),
+    catalogue_reader=_thread_catalogue_reader,
     max_batch_documents=application_settings.workflow.max_batch_documents,
     check_frozen_sources=_check_thread_sources,
     saved_candidate=partial(
@@ -219,6 +252,7 @@ app.include_router(create_batch_router(
         check_frozen_sources=_check_thread_sources,
     ),
     prepare_extraction=partial(prepare_extraction_request, application_settings),
+    prepare_released_run=partial(prepare_released_extraction_request, application_settings),
 ))
 app.include_router(create_snapshot_router(
     catalog=application_settings.snapshot_catalog,

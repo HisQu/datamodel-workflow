@@ -151,9 +151,18 @@ def test_cli_distinguishes_empty_select_review_from_missing_answer(tmp_path: Pat
 
     job["current_sample_expectations"] = {}
     (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
+    exploratory = _run(tmp_path)
+    assert exploratory.returncode == 0, exploratory.stderr
+    observed = json.loads(exploratory.stdout)["cqs"][0]
+    assert observed["execution"]["status"] == "passed"
+    assert observed["comparison"]["status"] == "skipped"
+    assert observed["observed_rows"] == []
+
+    job["policy"]["require_reviewed"] = True
+    (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
     missing = _run(tmp_path)
     assert missing.returncode == 1, missing.stderr
-    assert "missing reviewed current-sample outcome" in missing.stdout
+    assert "selected: missing reviewed current-sample outcome" in missing.stdout
 
 
 @pytest.mark.parametrize("raw", [

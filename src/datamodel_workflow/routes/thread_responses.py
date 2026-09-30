@@ -106,8 +106,8 @@ class ThreadEventsView(PublicReference):
 
 class DraftExtractionThreadView(PublicReference):
     thread: PublicThreadView
-    authority: Literal["draft"]
-    release_authorized: Literal[False]
+    authority: Literal["draft", "released"]
+    release_authorized: bool
 
 
 class ProvenanceView(PublicReference):
