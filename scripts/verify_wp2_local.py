@@ -169,21 +169,30 @@ def verify_core_preview(session: requests.Session) -> dict[str, Any]:
 
 def verify_corpus(session: requests.Session) -> dict[str, Any]:
     manifest = RUNTIME / "seed-report.json"
-    if not manifest.exists():
-        return {"seeded": False}
+    require(manifest.exists(), "The local raw-source fixture manifest is missing.")
     seeded = json.loads(manifest.read_text(encoding="utf-8"))
+    source_ids = seeded.get("imported_regest_ids")
+    if (not isinstance(source_ids, list) or not source_ids
+            or any(not isinstance(identifier, str) or not identifier
+                   for identifier in source_ids)
+            or len(set(source_ids)) != len(source_ids)):
+        raise RuntimeError("The local seed manifest contains no distinct raw-source fixtures.")
     random = request(
         session, "GET", "/api/regests/random", params={"seed": 0, "branch": "main"}
     )
     require(
-        bool(random.get("success")) and bool(random.get("data", {}).get("full_text")),
-        "Random selection did not return usable local text.",
+        bool(random.get("success"))
+        and bool(random.get("data", {}).get("full_text"))
+        and random.get("type") == "raw"
+        and random.get("id") in source_ids,
+        "Random selection did not return a seeded raw-source fixture.",
     )
     require(
         random["total_regests"] >= len(seeded["imported_regest_ids"]),
         "The local corpus is smaller than its import receipt.",
     )
-    counts, examples = {}, {}
+    counts: dict[str, int] = {}
+    examples: dict[str, dict[str, str | None]] = {}
     for kind in ("raw", "annotated", "ontology"):
         metadata = request(
             session,
@@ -191,8 +200,32 @@ def verify_corpus(session: requests.Session) -> dict[str, Any]:
             "/api/regests/metadata",
             params={"regest_type": kind, "branch": "main"},
         )
-        require(bool(metadata.get("items")), f"No {kind} sample is visible.")
-        item = metadata["items"][0]
+        items = metadata.get("items")
+        if not isinstance(items, list):
+            raise RuntimeError(f"The {kind} filter returned an invalid item list.")
+        total = metadata.get("total")
+        if not isinstance(total, int) or isinstance(total, bool) or total < 0:
+            raise RuntimeError(f"The {kind} filter returned an invalid total.")
+        counts[kind] = total
+        if not items:
+            if total != 0:
+                raise RuntimeError(f"The {kind} filter returned no items for a nonempty result set.")
+            if kind == "raw":
+                raise RuntimeError("No seeded raw-source sample is visible.")
+            continue
+        if total == 0:
+            raise RuntimeError(f"The {kind} filter returned items with a zero total.")
+        item: dict[str, Any] | None = None
+        for candidate in items:
+            if not isinstance(candidate, dict):
+                continue
+            if kind != "raw" or candidate.get("id") in source_ids:
+                item = candidate
+                break
+        if item is None:
+            if kind == "raw":
+                raise RuntimeError("The raw filter contains no seeded source fixture.")
+            raise RuntimeError(f"The {kind} filter contains an invalid item.")
         version = f"/{item['version']}" if item.get("version") else ""
         result = request(
             session,
@@ -202,19 +235,15 @@ def verify_corpus(session: requests.Session) -> dict[str, Any]:
         )
         require(
             result.get("success") is True
+            and result.get("type") == kind
             and bool(result.get("data", {}).get("full_text")),
             f"The {kind} example cannot be opened.",
         )
         if kind == "ontology":
-            require(
-                bool(result["data"].get("ontology")),
-                "The ontology example contains no ontology result.",
-            )
-        counts[kind] = metadata["total"]
+            require(bool(result["data"].get("ontology")),
+                    "The ontology example contains no ontology result.")
         examples[kind] = {"id": item["id"], "version": item.get("version")}
-    print(
-        "PASS: local random selection, raw/annotated/ontology filters and example records"
-    )
+    print("PASS: seeded raw-source selection and visible current-result filters")
     return {
         "seeded": True,
         "regests": random["total_regests"],
@@ -302,13 +331,6 @@ def verify(session: requests.Session) -> dict[str, Any]:
         "PASS: other project denied; invalid selections rejected; anonymous access denied"
     )
 
-    request(
-        session,
-        "GET",
-        f"/api/github_ontology/viewer/{tag['name']}",
-        params={"branch": "main"},
-    )
-    print("PASS: existing frontend's viewer endpoint")
     core_preview = verify_core_preview(session)
     corpus = verify_corpus(session)
     return {

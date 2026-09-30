@@ -353,7 +353,7 @@ def _stages(
     matched: set[str],
 ) -> None:
     workflow = saved.prepared.resolved_workflow
-    configured = {item.id: item for item in workflow.stages} if workflow is not None else {}
+    configured = {item.id: item for item in workflow.stages}
     previous: dict[str, list[URIRef]] = {}
     attempt_id = saved.attempt.item_id
     thread_id = saved.draft.thread_id
@@ -369,11 +369,11 @@ def _stages(
         graph.add((draft, PROV.wasDerivedFrom, artifact))
         _stage_assertions(graph, project_id, saved, index, artifact, activity)
         stage_config = configured.get(outcome.stage_id)
-        if stage_config is not None:
-            _stage_inputs(graph, project_id, activity,
-                          tuple(stage_config.inputs.values()) or stage_config.depends_on,
-                          saved, previous)
-        # Older attempts have result identities, but no recorded execution bindings.
+        if stage_config is None:
+            raise IntegrityViolation("saved stage is absent from its frozen recipe")
+        _stage_inputs(graph, project_id, activity,
+                      tuple(stage_config.inputs.values()) or stage_config.depends_on,
+                      saved, previous)
         previous.setdefault(outcome.stage_id, []).append(artifact)
         if outcome.proposal_kind != "verification" and outcome.usage_by_call:
             summary = next((message for message in saved.output.assistant_messages

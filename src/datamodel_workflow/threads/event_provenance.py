@@ -136,8 +136,7 @@ def _extraction_facts(history: ThreadDraftEvents) -> tuple[PreparedExtractionRun
         model_draft=candidate.model_draft.model_dump(mode="json") if candidate.model_draft else None,
         resolved_prompt_sha256=candidate.resolved_prompt_sha256,
     )
-    if (candidate.resolved_prompt_sha256 is not None
-            and json_sha256(candidate.prompt_set.model_dump(mode="json")) != candidate.resolved_prompt_sha256):
+    if json_sha256(candidate.prompt_set.model_dump(mode="json")) != candidate.resolved_prompt_sha256:
         raise IntegrityViolation("extraction prompt differs from its recorded resolved identity")
     if (utf8_sha256(candidate.prompt_text) != candidate.prompt_sha256
             or expected != candidate.candidate_sha256

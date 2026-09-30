@@ -151,17 +151,15 @@ class PreparationStorage:
                            if freeze else await self.thaw_text(inputs[key]))
         value["prompt_yaml"] = (await self.freeze_text(value["prompt_yaml"], "@frozen/prompt.yaml")
                                 if freeze else await self.thaw_text(value["prompt_yaml"]))
-        workflow = value.get("resolved_workflow")
-        rendered = workflow.get("rendered_inputs") if workflow else None
-        if rendered:
-            for key, text in rendered["common_values"].items():
-                rendered["common_values"][key] = (await self.freeze_text(text, "@frozen/rendered.txt")
-                                                   if freeze else await self.thaw_text(text))
-            for key, texts in rendered["example_groups"].items():
-                rendered["example_groups"][key] = [
-                    await self.freeze_text(text, "@frozen/example.txt") if freeze else await self.thaw_text(text)
-                    for text in texts
-                ]
+        rendered = value["resolved_workflow"]["rendered_inputs"]
+        for key, text in rendered["common_values"].items():
+            rendered["common_values"][key] = (await self.freeze_text(text, "@frozen/rendered.txt")
+                                               if freeze else await self.thaw_text(text))
+        for key, texts in rendered["example_groups"].items():
+            rendered["example_groups"][key] = [
+                await self.freeze_text(text, "@frozen/example.txt") if freeze else await self.thaw_text(text)
+                for text in texts
+            ]
 
     async def extraction_units(self, value: dict[str, Any], *, freeze: bool) -> None:
         candidate = value["candidate"]

@@ -202,6 +202,7 @@ async def test_repository_reads_and_scoped_selectors_keep_exact_audit_identity(d
         body = {"schema_version": 1, "run_id": run_id, "ordinal": ordinal,
                 "input_sha256": "1" * 64, "prompt_sha256": "2" * 64,
                 "prompt_source_sha256": "3" * 64, "previous_checkpoint_sha256": None,
+                "resolved_workflow_sha256": "6" * 64,
                 "stage": {"stage_id": "plan", "source_id": None, "proposal_kind": None,
                           "proposal": None, "report": {"valid": False, "issues": []}, "transcript": [],
                           "usage_by_call": [], "rounds": [], "candidate": None},

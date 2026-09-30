@@ -722,19 +722,3 @@ class ThreadRepository:
             query["type"] = item_type
         rows = await self.items.find(query).sort("sequence", 1).limit(limit).to_list(limit)
         return [await self.decode_item(row) for row in rows]
-
-    async def select_legacy_draft(
-        self, scope: ThreadScope, document: DocumentRef, *, task: str, branch: str,
-    ) -> ThreadRecord:
-        """A legacy document/version request must resolve exactly one reviewable draft."""
-        matches = await self.threads.find({
-            "project_id": scope.project_id, "owner_id": scope.owner_id,
-            "task": task, "branch": branch,
-            "documents": document.model_dump(mode="json"),
-            "status": "needs_review", "current_draft": {"$ne": None},
-        }).limit(2).to_list(2)
-        if len(matches) != 1:
-            raise ThreadConflict(
-                "legacy review needs one eligible draft; use an explicit thread/draft identity",
-            )
-        return await self.decode_thread(matches[0])

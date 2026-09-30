@@ -32,7 +32,7 @@ deliveries, chiefly D2/D4/D6; they do not create another workpackage series.
 - [x] **Q7/Q11:** automatic strict application/script checking; typed retained backend modules; ontology routes split without losing endpoints.
 - [ ] **Q3:** generated item/event/preview contracts replace handwritten frontend payload interfaces; lint and drift checks pass. A4 is ready for independent re-check. The earlier frontend already had CRA ESLint configuration.
 - [x] **Q8/Q9/Q10:** recipe text owns correction, finish, interpretation and schema instructions; code supplies selected facts and enforces output/access contracts. GTA owns provider capabilities; shared run limits distinguish workflow policy from engine capacity.
-- [x] **P1/P4:** new attempts freeze resolved steps, formatted static inputs and prompt components, bound to the exact input and checkpoint. Extraction records its initial message bytes. Shared blocks are pinned by source/hash. The old-format history decision remains under N5/Q4.
+- [x] **P1/P4:** new attempts freeze resolved steps, formatted static inputs and prompt components, bound to the exact input and checkpoint. Extraction records its initial message bytes. Shared blocks are pinned by source/hash. The approved old-format removal is ready for re-check under A8.
 - [x] **P5:** CQ and saved-stage reuse share verification. Public accepted examples retain their different visibility and eligibility rules.
 - [ ] **Q1/Q2:** typed item bodies, explicit public fields and rule-level rejections are implemented. A3/A4 are ready for independent re-check; these boxes remain open until that review.
 - [x] **P3:** common symbolic provenance covers modelling, annotation, extraction, CQ decisions, source corrections and imports. Frozen recipes are plans; unknown historical actors/times stay unknown. P2's FCO mapping is deferred to Lotta.
@@ -103,6 +103,32 @@ The 25 startup/JWT checks, three disposable corpus transaction checks, Compose
 validation, full Ruff/mypy, complexity and generated API drift gates pass.
 Deployment notes record production login throttling as Johannes's later decision.
 This receipt does not close A5 or claim a server rollout.
+
+**Ready for independent re-check — A8:** the archived thread reader, its tests,
+unused CQ dictionary codecs, legacy draft selector and archived provenance
+fixtures were deleted. Current preparations require their recorded workflow,
+rendered inputs, prompt/checker identities and managed-output estimate. Frozen
+hydration still verifies recorded structure and hashes without today's prompt
+authoring checks. Current version-one output envelopes remain current formats;
+the obsolete version-one recipe/candidate readers are gone.
+
+Only `dmw_refactor_wp2` and `dmw_research_trial` at `127.0.0.1:27027` were dropped
+and reseeded. The existing seed functions restored 100 raw corpus fixtures;
+current trial setup recreated its fictional sources, Git recipes and accounts.
+No former workflow outputs were retained. Both frontends compile and serve the
+app. The ordinary API/worker research journey used exactly six loopback scripted
+replies: CQ revision, failed extraction, correction, review and a one-record pilot.
+Earlier drafts stayed unchanged; second-user reads were denied; public input
+identities and content-addressed symbolic provenance were verified. No real model,
+release, export acceptance, server database or original-checkout mutation occurred.
+
+Extraction's 99 tests and final mapping checks, 117 focused generation/thread/
+provider tests, 20 related disposable-Mongo tests, and 41 tooling tests pass.
+The local Core/source verifier and SHACL/CQ integration checker pass. Full Ruff,
+Windows/Linux mypy (316 files), complexity and generated API drift gates pass.
+The broad generation/thread run had 750 passes before eight obsolete-fixture
+failures; all eight passed targeted reruns. The combined suite remains due after
+A9. This is engineering evidence, not scientific approval or user closure.
 
 **CI review receipt:** the cost-control workflow is committed separately and passes
 actionlint 1.7.12, including its dynamic OS matrix and concurrency expressions.
@@ -306,9 +332,10 @@ acceptance gate. This is not a claim of zero maintenance debt.
 
 **Approved A8 scope:** reset and reseed only the loopback databases
 `dmw_refactor_wp2` and `dmw_research_trial`, including their deprecated test threads,
-accounts and corpus/configuration fixtures. No export is required. The reset follows
-the preceding cleanup items; no data has been deleted yet. The server database and
-original checkout are excluded.
+accounts and corpus/configuration fixtures. The reset and current reseed are
+complete and ready for independent re-check, as recorded above. No export of the
+deprecated outputs was made. The server database and original checkout were
+excluded.
 
 Continue D2–D6 against their existing contracts and verification gates. Manual
 real-model evaluation and D7 follow implementation. Do not close a delivery from

@@ -36,7 +36,7 @@ class AcceptancePolicy(ReleaseModel):
 class ProvenanceMapping(ReleaseModel):
     version: Literal[1] = 1
     revision: str = Field(min_length=1, max_length=200)
-    serializer: Literal["dmw-symbolic-provenance-v1", "dmw-symbolic-provenance-v2"]
+    serializer: Literal["dmw-symbolic-provenance-v2"]
     serializer_sha256: TextSha256
     term_roles: dict[str, str]
 
@@ -117,7 +117,7 @@ def release_reference(release: ExtractionRelease) -> ExtractionReleaseRef:
 
 
 class UnsupportedProvenanceMapping(InvalidRequest):
-    """A readable historic mapping cannot authorize a new execution or acceptance."""
+    """A different mapping cannot authorize execution with the installed serializer."""
 
 
 def require_current_provenance_mapping(release: ExtractionRelease) -> None:

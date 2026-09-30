@@ -11,7 +11,7 @@ from gta.completion import CompletionService, MockAdapter
 
 from datamodel_workflow.extraction.engine import run_extraction
 from datamodel_workflow.extraction.output import encode_extraction_result
-from datamodel_workflow.threads.prepared import prepared_run
+from datamodel_workflow.threads.models import ThreadScope
 from datamodel_workflow.threads.run_preview import prepared_input_sha256
 from datamodel_workflow.threads.worker import ThreadWorker
 from tests.support.modelling import EX, cq_first_recipe, model_response, plan_response
@@ -26,8 +26,7 @@ SELECTION = {"provider": "test", "model": "test"}
 
 
 async def _extract_once(service, response: str) -> None:
-    async def execute(payload, _owner):
-        prepared = prepared_run(payload)
+    async def execute(prepared, _owner):
         adapter = MockAdapter([completion_response(response)])
         async with CompletionService(adapter) as completion:
             result = await run_extraction(prepared, service=completion)
@@ -77,12 +76,14 @@ async def test_saved_cq_model_to_extraction_review_and_modelling_handoff(model_h
         **model_body, "expected_prepared_sha256": preview.json()["prepared_input_sha256"],
     })
     assert queued.status_code == 202, queued.text
-    frozen = (await database.threads.find_one({"_id": model_id}))["work"]["prepared"]
+    model_thread = await service.repository.get(model_id, ThreadScope(project_id="rg", owner_id="alice"))
+    prepared_model = await service.repository.prepared_for(model_thread)
+    frozen = prepared_model.model_dump(mode="json")
     assert frozen["inputs"]["selected_cqs"]["decision_item_id"] == "choose-named-people"
     if output_choice is not None:
         assert frozen["inputs"]["max_output_tokens"] is None
         assert frozen["inputs"]["estimated_output_tokens"] == output_choice["estimated_output_tokens"]
-    assert prepared_input_sha256(prepared_run(frozen)) == preview.json()["prepared_input_sha256"]
+    assert prepared_input_sha256(prepared_model) == preview.json()["prepared_input_sha256"]
     plan = json.loads(plan_response())
     plan["questions"] = [question]
     state["fixtures"].append([
@@ -146,7 +147,8 @@ async def test_saved_cq_model_to_extraction_review_and_modelling_handoff(model_h
     queued_extraction = await client.post(f"/api/threads/{extraction_id}/extract",
                                           json=extract_body)
     assert queued_extraction.status_code == 202, queued_extraction.text
-    extraction_input = (await database.threads.find_one({"_id": extraction_id}))["work"]["prepared"]
+    extraction_thread = await service.repository.get(extraction_id, ThreadScope(project_id="rg", owner_id="alice"))
+    extraction_input = (await service.repository.prepared_for(extraction_thread)).model_dump(mode="json")
     assert extraction_input["candidate"]["model_draft"] == draft_ref
     if output_choice is not None:
         assert extraction_input["max_output_tokens"] is None
@@ -160,7 +162,8 @@ async def test_saved_cq_model_to_extraction_review_and_modelling_handoff(model_h
     first_draft = await database.thread_items.find_one({
         "thread_id": extraction_id, "item_id": current["current_draft"]["item_id"],
     })
-    assert first_draft["body"]["content"]["candidate_sha256"] == summary.json()["candidate_sha256"]
+    hydrated_draft = await service.repository.item_for(extraction_thread, current["current_draft"]["item_id"])
+    assert hydrated_draft.body.content.candidate_sha256 == summary.json()["candidate_sha256"]
     review = await client.post(f"/api/threads/{extraction_id}/extraction-review", json={
         "expected_revision": current["revision"],
         "draft_item_id": current["current_draft"]["item_id"],

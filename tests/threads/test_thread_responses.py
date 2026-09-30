@@ -217,6 +217,7 @@ def test_nested_provider_replay_state_is_private_and_storage_hashes_are_unchange
     else:
         checkpoint = {"schema_version": 1, "run_id": "attempt", "input_sha256": "a" * 64,
             "prompt_sha256": "b" * 64, "prompt_source_sha256": "c" * 64, "ordinal": 0,
+            "resolved_workflow_sha256": "f" * 64,
             "previous_checkpoint_sha256": None, "stage": stage.model_dump(mode="json"),
             "bound_inputs_sha256": "d" * 64, "rendered_messages_sha256": "e" * 64,
             "calls_used": 1, "estimated_tokens_used": 5}

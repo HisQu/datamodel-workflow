@@ -70,10 +70,10 @@ def _typed_example_marker(source: str) -> bool:
     return source in {f"examples.{task}" for task in EXAMPLE_TASKS}
 
 
-def _check_marker_count(source: str, count: int | None, version: int) -> None:
+def _check_marker_count(source: str, count: int | None) -> None:
     if _typed_example_marker(source):
-        if version != 2 or count is None or not 1 <= count <= MAX_ACCEPTED_EXAMPLES:
-            raise ValueError("typed accepted examples need version 2 and an explicit count")
+        if count is None or not 1 <= count <= MAX_ACCEPTED_EXAMPLES:
+            raise ValueError("typed accepted examples need an explicit bounded count")
     elif count is not None and (source != "examples" or not 1 <= count <= MAX_ACCEPTED_EXAMPLES):
         raise ValueError(f"only examples may take a count from 1 to {MAX_ACCEPTED_EXAMPLES}")
 
@@ -215,13 +215,9 @@ class PromptDefinition(BaseModel):
     )
 
 class ResolvedPromptSet(PromptDefinition):
-    """Version-one execution facts, not a recipe to revalidate against authoring rules.
+    """Frozen execution structure, independent of current recipe authoring rules."""
 
-    Field shapes reuse the authoring DTO; this validator owns historical structure
-    without parsing placeholders or consulting the current installed stage catalogue.
-    """
-
-    schema_version: Literal[1, 2]
+    schema_version: Literal[2]
 
     @model_validator(mode="after")
     def known_sources_and_dependencies(self) -> Self:
@@ -298,7 +294,7 @@ def _validate_prompt_blocks(recipe: PromptSet) -> None:
                 or (source.startswith("material.") and source.partition(".")[2] in recipe.materials)
             ):
                 raise ValueError(f"unknown source in prompt block {name}: {source}")
-            _check_marker_count(source, count, recipe.schema_version)
+            _check_marker_count(source, count)
 
 
 def _validate_stage_structure(recipe: PromptSet, stage: PromptStage, previous: set[str]) -> None:
@@ -371,7 +367,7 @@ def _validate_message_markers(
                 used_materials.add(alias)
             elif source not in _SOURCES and not _typed_example_marker(source):
                 raise ValueError(f"unknown prompt source: {source}")
-            _check_marker_count(source, count, recipe.schema_version)
+            _check_marker_count(source, count)
     return bound_markers
 
 

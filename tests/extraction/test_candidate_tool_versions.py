@@ -5,13 +5,11 @@ from dataclasses import replace
 
 from datamodel_workflow.errors import IntegrityViolation
 import pytest
-from pydantic import TypeAdapter
-from gta.completion import CompletionService, MockAdapter
+from pydantic import TypeAdapter, ValidationError
 
-from datamodel_workflow.errors import InvalidRequest
 from datamodel_workflow.extraction import candidate as candidates
 from datamodel_workflow.extraction.candidate import ExtractionContract
-from datamodel_workflow.extraction.engine import run_extraction
+from datamodel_workflow.extraction.config import ExtractionLimits
 from datamodel_workflow.extraction.prepared import PreparedExtractionRun, prepare_extraction
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.validation import identity
@@ -56,11 +54,8 @@ def test_recorded_candidate_uses_frozen_versions_after_engine_upgrade(monkeypatc
 
 
 @pytest.mark.parametrize("kind", ["prompt", "mapping"])
-def test_missing_or_incomplete_candidate_versions_cannot_execute(kind: str) -> None:
+def test_incomplete_candidate_versions_cannot_execute(kind: str) -> None:
     candidate = _candidate(kind)
-    with pytest.raises(InvalidRequest) as missing:
-        candidates.verify_candidate(replace(candidate, tool_versions=None))
-    assert missing.value.code == "extraction.candidate.checker_versions_required"
     with pytest.raises(IntegrityViolation) as rejected:
         candidates.verify_candidate(replace(candidate, tool_versions={"checker": "only-one"}))
     assert rejected.value.code == "integrity_violation"
@@ -83,40 +78,71 @@ def test_frozen_candidate_rule_failure_is_an_integrity_violation(kind: str, defe
     candidates.verify_candidate(candidate)
 
 
-def test_legacy_prepared_history_roundtrips_without_inventing_version_facts(monkeypatch) -> None:
+def test_current_prepared_history_preserves_exact_facts_without_current_prompt_parsers(monkeypatch) -> None:
     prepared = prepare_extraction(
         _candidate("prompt"), source=extraction_source(), intent="Synthetic extraction.",
         selection=CompletionSelection(provider="test", model="test"),
     )
     payload = prepared.model_dump(mode="json")
-    payload["candidate"].pop("tool_versions")
     original_input_sha256 = prepared.input_sha256
 
     def no_current_versions():
-        raise AssertionError("Historical decoding must not consult current engine versions")
+        raise AssertionError("Frozen decoding must not consult current engine versions or prompt parsers")
 
     monkeypatch.setattr(identity, "tool_versions", no_current_versions)
     monkeypatch.setattr(candidates, "tool_versions", no_current_versions)
-    historic = PreparedExtractionRun.model_validate_json(json.dumps(payload))
-    assert historic.model_dump(mode="json") == payload
-    assert historic.input_sha256 == original_input_sha256
-    with pytest.raises(InvalidRequest) as missing:
-        prepare_extraction(historic.candidate, source=historic.source, intent=historic.intent,
-                           selection=historic.selection)
-    assert missing.value.code == "extraction.candidate.checker_versions_required"
+    monkeypatch.setattr(candidates, "prepare_prompt", no_current_versions)
+    monkeypatch.setattr(candidates, "parse_prompt_set", no_current_versions)
+    monkeypatch.setattr(candidates, "resolve_installed_pipeline", no_current_versions)
+    restored = PreparedExtractionRun.model_validate_json(json.dumps(payload))
+    candidates.verify_candidate(restored.candidate)
+    assert restored.model_dump(mode="json") == payload
+    assert restored.input_sha256 == original_input_sha256
+    assert restored.candidate.resolved_prompt_sha256 == prepared.candidate.resolved_prompt_sha256
 
 
-@pytest.mark.asyncio
-async def test_unpinned_legacy_candidate_refuses_provider_dispatch() -> None:
+@pytest.mark.parametrize("field", ["tool_versions", "resolved_prompt_sha256"])
+def test_prepared_candidate_requires_recorded_identity_fields(field: str) -> None:
     prepared = prepare_extraction(
         _candidate("prompt"), source=extraction_source(), intent="Synthetic extraction.",
         selection=CompletionSelection(provider="test", model="test"),
     )
     payload = prepared.model_dump(mode="json")
-    payload["candidate"].pop("tool_versions")
-    historic = PreparedExtractionRun.model_validate_json(json.dumps(payload))
-    adapter = MockAdapter([])
-    with pytest.raises(InvalidRequest) as missing:
-        await run_extraction(historic, service=CompletionService(adapter))
-    assert missing.value.code == "extraction.candidate.checker_versions_required"
-    assert not adapter.requests
+    payload["candidate"].pop(field)
+    with pytest.raises(ValidationError) as rejected:
+        PreparedExtractionRun.model_validate_json(json.dumps(payload))
+    assert any(error["type"] == "missing" and error["loc"][-1] == field
+               for error in rejected.value.errors())
+    assert PreparedExtractionRun.model_validate_json(prepared.model_dump_json()) == prepared
+
+
+def test_prompt_prepared_candidate_requires_exact_frozen_messages() -> None:
+    prepared = prepare_extraction(
+        _candidate("prompt"), source=extraction_source(), intent="Synthetic extraction.",
+        selection=CompletionSelection(provider="test", model="test"),
+    )
+    payload = prepared.model_dump(mode="json")
+    for field in ("messages", "messages_sha256", "messages_input_sha256"):
+        payload.pop(field)
+    with pytest.raises(IntegrityViolation) as rejected:
+        PreparedExtractionRun.model_validate_json(json.dumps(payload))
+    assert rejected.value.code == "integrity_violation"
+    assert PreparedExtractionRun.model_validate_json(prepared.model_dump_json()) == prepared
+
+
+def test_managed_output_preparation_requires_its_recorded_estimate() -> None:
+    prepared = prepare_extraction(
+        _candidate("prompt"), source=extraction_source(), intent="Synthetic extraction.",
+        selection=CompletionSelection(provider="test", model="test"),
+        limits=ExtractionLimits(max_output_tokens=None, estimated_output_tokens=2000),
+    )
+    payload = prepared.model_dump(mode="json")
+    payload.pop("estimated_output_tokens")
+    with pytest.raises(ValidationError) as rejected:
+        PreparedExtractionRun.model_validate_json(json.dumps(payload))
+    assert [(error["loc"], error["type"]) for error in rejected.value.errors()] == [
+        ((), "value_error"),
+    ]
+    restored = PreparedExtractionRun.model_validate_json(prepared.model_dump_json())
+    assert restored.estimated_output_tokens == 2000
+    assert restored.input_sha256 == prepared.input_sha256

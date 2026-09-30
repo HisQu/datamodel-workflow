@@ -6,7 +6,7 @@ import json
 
 from gta.completion import Message
 from pydantic import BaseModel
-from ..errors import IntegrityViolation, InvalidRequest
+from ..errors import IntegrityViolation
 
 from .examples import EXAMPLE_TASKS, ExampleTask, format_example
 from .context import AnnotationDraft
@@ -200,8 +200,6 @@ def render_prepared_modelling_stage_messages(
     """Render saved static inserts and exact artifact ports without current builders."""
     workflow = prepared_workflow(prepared)
     frozen = workflow.rendered_inputs
-    if frozen is None or workflow.input_sha256 is None:
-        raise InvalidRequest("This saved attempt has no frozen prompt inputs. Prepare a new attempt before running it.", code='modelling.frozen_prompt_inputs_required')
     if stage.parser == "verify_abox":
         return ()
     unit = next(item for item in frozen.units

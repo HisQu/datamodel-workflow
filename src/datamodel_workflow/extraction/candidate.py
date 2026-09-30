@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from ..content_hash import json_sha256, utf8_sha256
@@ -31,8 +31,8 @@ class ExtractionCandidate:
     candidate_sha256: str
     model_draft: ModellingDraftRef | None = None
     authority: Literal["draft"] = "draft"
-    resolved_prompt_sha256: str | None = None
-    tool_versions: dict[str, str] | None = None
+    resolved_prompt_sha256: str = field(kw_only=True)
+    tool_versions: dict[str, str] = field(kw_only=True)
 
 
 @dataclass(frozen=True)
@@ -45,7 +45,7 @@ class MappingCandidate:
     kind: Literal["mapping"] = "mapping"
     authority: Literal["draft"] = "draft"
     model_draft: None = None
-    tool_versions: dict[str, str] | None = None
+    tool_versions: dict[str, str] = field(kw_only=True)
     recipe_source: PinnedSource | None = None
 
 
@@ -133,12 +133,12 @@ def _resolve_authored_prompt(
 
 def extraction_candidate_sha256(
     prompt_source: Mapping[str, object], prompt_sha256: str, contract_sha256: str,
-    *, model_draft: Mapping[str, object] | None = None, resolved_prompt_sha256: str | None = None,
+    *, resolved_prompt_sha256: str, model_draft: Mapping[str, object] | None = None,
 ) -> str:
     """Hash recorded candidate facts without consulting today's prompt or checker."""
     return json_sha256({
-        "schema_version": 2 if resolved_prompt_sha256 is not None else 1,
-        **({"resolved_prompt_sha256": resolved_prompt_sha256} if resolved_prompt_sha256 is not None else {}),
+        "schema_version": 2,
+        "resolved_prompt_sha256": resolved_prompt_sha256,
         "authority": "draft", "prompt_source": dict(prompt_source),
         "prompt_sha256": prompt_sha256, "contract_sha256": contract_sha256,
         **({"model_draft": dict(model_draft)} if model_draft is not None else {}),
@@ -149,19 +149,13 @@ def _identities(
     prompt_source: PromptSource, prompt_text: str, contract: ValidationInput,
     model_draft: ModellingDraftRef | None,
     frozen_prompt: PromptSet | ResolvedPromptSet | None = None,
-    recorded_prompt_sha256: str | None = None, legacy: bool = False,
     *, versions: Mapping[str, str],
-) -> tuple[ResolvedPromptSet, str, str, str, str | None]:
+) -> tuple[ResolvedPromptSet, str, str, str, str]:
     _validate_contract(contract)
-    if recorded_prompt_sha256 is not None:
-        if frozen_prompt is None or json_sha256(frozen_prompt.model_dump(mode="json")) != recorded_prompt_sha256:
-            raise IntegrityViolation("recorded extraction prompt differs from its resolved identity")
-        prompt_set = ResolvedPromptSet.model_validate(frozen_prompt.model_dump())
-    else:
-        authored = _resolve_authored_prompt(prompt_source, prompt_text, frozen_prompt)
-        resolve_installed_pipeline(authored, "extraction")
-        prompt_set = ResolvedPromptSet.model_validate(authored.model_dump())
-    resolved_prompt_sha256 = None if legacy else json_sha256(prompt_set.model_dump(mode="json"))
+    authored = _resolve_authored_prompt(prompt_source, prompt_text, frozen_prompt)
+    resolve_installed_pipeline(authored, "extraction")
+    prompt_set = ResolvedPromptSet.model_validate(authored.model_dump())
+    resolved_prompt_sha256 = json_sha256(prompt_set.model_dump(mode="json"))
     prompt_sha256 = utf8_sha256(prompt_text)
     contract_sha256 = _contract_identity(contract, versions)
     candidate_sha256 = extraction_candidate_sha256(
@@ -195,43 +189,17 @@ def prepare_candidate(
 
 def verify_candidate(candidate: ExtractionContract) -> None:
     """Reject nested mutable contract edits before an extraction run."""
-    if candidate.authority != "draft":
-        raise IntegrityViolation("extraction candidate has unsupported authority")
-    if candidate.tool_versions is None:
-        raise InvalidRequest("This saved extraction candidate has no recorded checker versions. Prepare a new candidate before running or approving it.", code="extraction.candidate.checker_versions_required")
-    if isinstance(candidate, MappingCandidate):
-        with stored_data_errors():
-            _validate_contract(candidate.contract)
-            _verify_recipe_source(candidate.recipe_source, candidate.recipe_sha256)
-            contract_sha256 = _contract_identity(candidate.contract, candidate.tool_versions)
-        if (candidate.contract_sha256 != contract_sha256
-                or candidate.candidate_sha256 != mapping_candidate_sha256(contract_sha256, candidate.recipe_sha256,
-                    recipe_source=candidate.recipe_source.model_dump(mode="json") if candidate.recipe_source else None)):
-            raise IntegrityViolation("Mapping candidate inputs changed after preparation.")
-        return
+    verify_recorded_candidate(candidate)
     with stored_data_errors():
-        prompt_set, prompt_sha256, contract_sha256, candidate_sha256, resolved_prompt_sha256 = _identities(
-            candidate.prompt_source, candidate.prompt_text, candidate.contract,
-            candidate.model_draft, candidate.prompt_set,
-            recorded_prompt_sha256=candidate.resolved_prompt_sha256,
-            legacy=candidate.resolved_prompt_sha256 is None,
-            versions=candidate.tool_versions,
-        )
-    if (
-        candidate.prompt_set != prompt_set
-        or candidate.resolved_prompt_sha256 != resolved_prompt_sha256
-        or candidate.prompt_sha256 != prompt_sha256
-        or candidate.contract_sha256 != contract_sha256
-        or candidate.candidate_sha256 != candidate_sha256
-    ):
+        _validate_contract(candidate.contract)
+        contract_sha256 = _contract_identity(candidate.contract, candidate.tool_versions)
+    if candidate.contract_sha256 != contract_sha256:
         raise IntegrityViolation("extraction candidate inputs changed after preparation")
 
 
 def verify_recorded_candidate(candidate: ExtractionContract) -> None:
     """Verify frozen bytes and identities without resolving or checking their semantics."""
     versions = candidate.tool_versions
-    if versions is None:
-        raise InvalidRequest("This saved extraction candidate has no recorded checker versions. Prepare a new candidate before running or approving it.", code="extraction.candidate.checker_versions_required")
     if (candidate.authority != "draft" or set(versions) != {"checker", "rdflib", "pyshacl"}
             or any(not isinstance(version, str) or not version.strip() for version in versions.values())):
         raise IntegrityViolation("Recorded extraction candidate metadata is invalid")
@@ -280,8 +248,7 @@ def _recorded_mapping_identity(candidate: MappingCandidate) -> str:
 def _recorded_prompt_identity(candidate: ExtractionCandidate) -> str:
     if utf8_sha256(candidate.prompt_text) != candidate.prompt_sha256:
         raise IntegrityViolation("Recorded extraction prompt bytes are invalid")
-    if (candidate.resolved_prompt_sha256 is not None
-            and json_sha256(candidate.prompt_set.model_dump(mode="json")) != candidate.resolved_prompt_sha256):
+    if json_sha256(candidate.prompt_set.model_dump(mode="json")) != candidate.resolved_prompt_sha256:
         raise IntegrityViolation("Recorded resolved extraction prompt identity is invalid")
     return extraction_candidate_sha256(
         candidate.prompt_source.model_dump(mode="json"), candidate.prompt_sha256,

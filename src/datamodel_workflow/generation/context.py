@@ -19,7 +19,7 @@ from ..text_references import (
 from .completion_config import SYNTHETIC_COMPLETIONS
 from .applicability import RecipeApplicability
 from .examples import AcceptedExampleRevision, Example
-from .limits import DEFAULT_RUN_LIMITS, MAX_ACCEPTED_EXAMPLES, PositiveTokenCount, RunLimits, WorkflowFeedbackLimit
+from .limits import DEFAULT_RUN_LIMITS, MAX_ACCEPTED_EXAMPLES, OutputChoice, PositiveTokenCount, RunLimits, WorkflowFeedbackLimit
 from .prompts import PromptMessage, PromptSource, ResolvedPromptBlock
 
 
@@ -237,6 +237,8 @@ class PreparedRun(FrozenModel):
         )
         if not self.allowed_labels:
             raise ValueError("prepared annotation needs allowed labels")
+        OutputChoice(max_output_tokens=self.max_output_tokens,
+                     estimated_output_tokens=self.estimated_output_tokens)
         return self
 
 

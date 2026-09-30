@@ -1,7 +1,6 @@
 """The executor and shared stage loop reuse only an explicitly retained prefix."""
 
 import json
-from dataclasses import dataclass
 from types import SimpleNamespace as NS
 from unittest.mock import AsyncMock
 
@@ -13,19 +12,9 @@ from pydantic import ValidationError
 
 from datamodel_workflow.generation.context import AnnotationIssue, CompletionSelection, ValidationReport
 from datamodel_workflow.generation.execution import run_stage
-from datamodel_workflow.generation.limits import RunLimits
 from datamodel_workflow.runtime import generation as runtime
 from datamodel_workflow.threads.worker import ExecutionContext
-
-
-@dataclass(frozen=True)
-class Prepared:
-    selection: CompletionSelection
-    messages: tuple[Message, ...] = (Message(role="system", content="Authored guidance"),
-                                    Message(role="user", content="Question"))
-    run_limits: RunLimits = RunLimits(feedback_limit=1, max_output_tokens=32, request_token_budget=None)
-    temperature: float | None = None
-    estimated_output_tokens: int | None = None
+from tests.support.annotation import prepared_annotation
 
 
 def selection(retain=True):
@@ -44,7 +33,13 @@ def test_absent_policy_preserves_historical_selection_and_unsupported_route_reje
 @pytest.mark.asyncio
 @pytest.mark.parametrize("retain", [True, False])
 async def test_executor_metered_credentials_lifetime_reuses_within_stage_and_resets_next_stage(monkeypatch, retain):
-    prepared = Prepared(selection(retain))
+    prepared = prepared_annotation().model_copy(update={
+        "selection": selection(retain),
+        "messages": (Message(role="system", content="Authored guidance"),
+                     Message(role="user", content="Question")),
+        "max_output_tokens": 32, "request_token_budget": None,
+        "estimated_output_tokens": None, "temperature": None,
+    })
     sdk_calls, stored, reservations, settlements, requests, source_checks = [], {}, [], [], [], []
     async def create(**params):
         sdk_calls.append(params)
@@ -92,11 +87,10 @@ async def test_executor_metered_credentials_lifetime_reuses_within_stage_and_res
             assert result.report.valid and len(result.turns) == 2
             assert result.usage_by_call[1].input_tokens == 70
         return NS(model_dump=lambda **_kwargs: {"kind": "annotation"}, report=NS(valid=True))
-    monkeypatch.setattr(runtime, "prepared_run", lambda _payload: prepared)
     monkeypatch.setattr(runtime, "OpenAIAdapter", adapter_factory)
     monkeypatch.setattr(runtime, "run_annotation", run_annotation)
     executor = runtime.WorkflowExecutor(1, connections=Connections(), connection_usage=Meter())
-    output, valid = await executor({}, ExecutionContext("owner", "thread", "attempt", "claim", project_id="rg"))
+    output, valid = await executor(prepared, ExecutionContext("owner", "thread", "attempt", "claim", project_id="rg"))
     assert valid and output == {"kind": "annotation"}
     assert credentials_calls == [("owner", "personal-1", "openai")] and len(adapters) == 1
     assert len(reservations) == len(settlements) == len(source_checks) == 4

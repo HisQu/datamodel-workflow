@@ -38,7 +38,7 @@ class ModellingCheckpoint(FrozenModel):
     input_sha256: TextSha256
     prompt_sha256: TextSha256
     prompt_source_sha256: TextSha256
-    resolved_workflow_sha256: TextSha256 | None = Field(default=None, exclude_if=lambda value: value is None)
+    resolved_workflow_sha256: TextSha256
     ordinal: int = Field(ge=0, strict=True)
     previous_checkpoint_sha256: TextSha256 | None = None
     stage: DurableStage

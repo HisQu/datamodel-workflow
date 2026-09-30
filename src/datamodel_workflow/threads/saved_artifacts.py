@@ -246,13 +246,9 @@ async def _verified_page_prefixes(
                 max_checkpoint[attempt_id] = item
     verified_prefixes = {}
     for attempt_id, item in max_checkpoint.items():
-        try:
-            verified_prefixes[attempt_id] = await _verified_checkpoint_prefix(
-                repository, scope, item, branch, through_ordinal=item.body.ordinal,
-            )
-        except InvalidRequest:
-            # Old attempts remain auditable but cannot advertise unresolved reuse.
-            continue
+        verified_prefixes[attempt_id] = await _verified_checkpoint_prefix(
+            repository, scope, item, branch, through_ordinal=item.body.ordinal,
+        )
     return verified_prefixes
 
 

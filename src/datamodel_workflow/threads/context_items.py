@@ -186,8 +186,6 @@ def context_preparation(prepared: PreparedWork) -> ContextPreparation | None:
     preparation = None
     if isinstance(prepared, PreparedModellingRun):
         workflow = prepared.resolved_workflow
-        if workflow is None:
-            raise IntegrityViolation("modelling attempt lacks its frozen workflow")
         model_stages = (terminal_model_stage_ids(workflow)
                         if workflow.stages[-1].parser == "model" else None)
         terminal_parsers: dict[str, Literal["cq", "plan", "tbox", "abox", "shacl", "verify_abox", "ai_review"]] = {

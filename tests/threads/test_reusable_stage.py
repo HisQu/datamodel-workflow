@@ -17,7 +17,7 @@ from datamodel_workflow.threads.cq.sources import resolve_cq_sources
 from datamodel_workflow.threads.modelling_drafts import verified_reusable_stage
 from datamodel_workflow.threads.models import ThreadScope
 from datamodel_workflow.threads.repository import ThreadRepository
-from datamodel_workflow.threads.prepared import make_attempt
+from datamodel_workflow.threads.prepared import make_attempt, prepared_run
 from datamodel_workflow.threads.saved_artifacts import SavedArtifactSelector, resolve_saved_artifact
 from tests.support.modelling import SOURCE, cq_only_recipe, cq_response, modelling_inputs, plan_response
 from tests.support.threads import decode_fixture_item, stored_preparation, thread_record
@@ -135,8 +135,7 @@ def test_shared_stage_leaf_rejects_wrong_selection_and_changed_producer_facts():
         verified_reusable_stage(prepared, output.model_copy(update={"stages": (
             stage.model_copy(update={"proposal": PlanProposal.model_validate_json(plan_response())}),
         )}), stage.stage_id, expected_kinds={"cq", "plan"})
-    with pytest.raises(InvalidRequest) as rejection:
-        verified_reusable_stage(prepared.model_copy(update={"resolved_workflow": None,
-                                                            "resolved_workflow_sha256": None}),
-                                output, stage.stage_id, expected_kinds={"cq"})
-    assert rejection.value.code == "modelling.resolved_workflow_required"
+    with pytest.raises(IntegrityViolation) as rejection:
+        prepared_run({**prepared.model_dump(mode="json"), "resolved_workflow": None,
+                      "resolved_workflow_sha256": None})
+    assert rejection.value.code == "integrity_violation"

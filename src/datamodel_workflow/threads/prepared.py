@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+from ..errors import IntegrityViolation, stored_data_errors
 
 import json
 from collections.abc import Awaitable, Callable
@@ -14,9 +14,9 @@ from ..extraction.candidate import ExtractionCandidate, verify_recorded_candidat
 from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import PreparedRun
 from ..generation.modelling import PreparedModellingRun
+from ..generation.modelling_inputs import require_prepared_identity
 from ..projects.context import DatamodelSnapshotRef
 from ..text_references import DocumentRef
-from .history import HistoricalModellingRun, audit_modelling_run
 from .models import ArtifactRevision, Attempt, ThreadScope
 
 if TYPE_CHECKING:
@@ -33,9 +33,8 @@ def prepared_run(value: dict[str, Any]) -> PreparedWork:
     kind = value.get("kind", "annotation")
     if kind == "datamodel":
         with stored_data_errors():
-            recorded = audit_modelling_run(value)
-        if isinstance(recorded, HistoricalModellingRun):
-            raise InvalidRequest("This saved attempt uses an archived input format. Prepare a new attempt before running it.", code="thread.attempt.archived_input")
+            recorded = PreparedModellingRun.model_validate_json(json.dumps(value))
+            require_prepared_identity(recorded)
         return recorded
     with stored_data_errors():
         if kind == "annotation":

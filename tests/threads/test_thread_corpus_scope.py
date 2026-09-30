@@ -14,6 +14,7 @@ from datamodel_workflow.routes.thread_batches import create_batch_router
 from datamodel_workflow.routes.threads import create_thread_router
 from datamodel_workflow.threads.models import ThreadScope
 from datamodel_workflow.threads.config import WorkflowConfig
+from tests.support.threads import thread_record
 
 
 @pytest.mark.asyncio
@@ -72,6 +73,10 @@ async def test_granted_owner_reaches_thread_service_and_default_policy_preserves
     seen_types: list[Literal["cq_decision"] | None] = []
 
     class Repository:
+        async def get(self, thread_id: str, owner: ThreadScope):
+            return thread_record(thread_id=thread_id, project_id=owner.project_id,
+                                 owner_id=owner.owner_id)
+
         async def items_for(self, _thread_id: str, owner: ThreadScope, *,
                             after_sequence: int, limit: int,
                             item_type: Literal["cq_decision"] | None = None

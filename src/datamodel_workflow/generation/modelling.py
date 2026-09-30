@@ -295,9 +295,6 @@ def _check_execution_scope(
     prepared: PreparedModellingRun, tool_context: RequestToolContext | None,
 ) -> tuple[PromptDefinition, tuple[PromptStage, ...]]:
     prompt_set, stages = _resolved_recipe(prepared)
-    if (prepared.resolved_workflow is None or prepared.resolved_workflow.rendered_inputs is None
-            or prepared.resolved_workflow.input_sha256 is None):
-        raise InvalidRequest("This saved attempt has no frozen prompt inputs. Prepare a new attempt before running it.", code='modelling.frozen_prompt_inputs_required')
     inputs = prepared.inputs
     if tool_context is not None and (
         tool_context.project_id != inputs.project_id

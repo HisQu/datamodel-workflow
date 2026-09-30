@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, InvalidRequest
+from ..errors import IntegrityViolation
 
 import json
 from collections.abc import Iterable
@@ -25,7 +25,7 @@ from .context import (
 )
 from .examples import EXAMPLE_TASKS, AcceptedExampleGroup, ExampleTask
 from .limits import (
-    DEFAULT_MAX_OUTPUT_TOKENS, DEFAULT_REQUEST_TOKEN_BUDGET, DEFAULT_RUN_LIMITS, MAX_ACCEPTED_EXAMPLES, ModellingEstimatedTokens, PositiveTokenCount, RunLimits,
+    DEFAULT_MAX_OUTPUT_TOKENS, DEFAULT_REQUEST_TOKEN_BUDGET, DEFAULT_RUN_LIMITS, MAX_ACCEPTED_EXAMPLES, ModellingEstimatedTokens, OutputChoice, PositiveTokenCount, RunLimits,
     StageProviderCalls, ToolCalls, ToolRounds, TotalProviderCalls, WorkflowFeedbackLimit,
 )
 from .prompts import PromptSource, PromptStage, ResolvedPromptSet, placeholders
@@ -429,13 +429,11 @@ class ResolvedModellingWorkflow(FrozenModel):
     schema_version: Literal[1] = 1
     prompt_sha256: TextSha256
     prompt_source_sha256: TextSha256
-    input_sha256: TextSha256 | None = Field(default=None, exclude_if=lambda value: value is None)
+    input_sha256: TextSha256
     prompt_set: ResolvedPromptSet
     execution_units: tuple[tuple[str, str | None], ...] = Field(min_length=1)
     proposal_kinds: dict[str, str]
-    rendered_inputs: ResolvedPromptInputs | None = Field(
-        default=None, exclude_if=lambda value: value is None,
-    )
+    rendered_inputs: ResolvedPromptInputs
 
     @property
     def stages(self) -> tuple[PromptStage, ...]:
@@ -448,8 +446,7 @@ class ResolvedModellingWorkflow(FrozenModel):
             raise ValueError("resolved workflow needs distinct stages and one proposal kind per stage")
         if tuple(dict.fromkeys(stage_id for stage_id, _ in self.execution_units)) != stage_ids:
             raise ValueError("resolved execution units differ from the recorded stage order")
-        if self.rendered_inputs is not None:
-            _validate_frozen_prompt_inputs(self)
+        _validate_frozen_prompt_inputs(self)
         return self
 
 
@@ -481,7 +478,6 @@ def _validate_frozen_unit_markers(
 
 def _validate_frozen_prompt_inputs(workflow: ResolvedModellingWorkflow) -> None:
     frozen = workflow.rendered_inputs
-    assert frozen is not None
     expected = {"intent", "sources", "guidelines", "datamodel.relevant", "workflow_context"}
     expected.update(f"material.{alias}" for alias in workflow.prompt_set.materials)
     if set(frozen.common_values) != expected or not set(frozen.example_groups) <= set(EXAMPLE_TASKS):
@@ -505,9 +501,9 @@ class ModellingEvidenceRun(Protocol):
     @property
     def prompt_source(self) -> PromptSource: ...
     @property
-    def resolved_workflow(self) -> ResolvedModellingWorkflow | None: ...
+    def resolved_workflow(self) -> ResolvedModellingWorkflow: ...
     @property
-    def resolved_workflow_sha256(self) -> str | None: ...
+    def resolved_workflow_sha256(self) -> str: ...
 
 
 class PreparedModellingRun(FrozenModel):
@@ -517,12 +513,14 @@ class PreparedModellingRun(FrozenModel):
     prompt_source: PromptSource
     prompt_yaml: str
     prompt_sha256: TextSha256
-    resolved_workflow: ResolvedModellingWorkflow | None = Field(
-        default=None, exclude_if=lambda value: value is None,
-    )
-    resolved_workflow_sha256: TextSha256 | None = Field(
-        default=None, exclude_if=lambda value: value is None,
-    )
+    resolved_workflow: ResolvedModellingWorkflow
+    resolved_workflow_sha256: TextSha256
+
+    @model_validator(mode="after")
+    def recorded_output_reservation(self) -> Self:
+        OutputChoice(max_output_tokens=self.inputs.max_output_tokens,
+                     estimated_output_tokens=self.inputs.estimated_output_tokens)
+        return self
 
 
 def require_prepared_identity(prepared: PreparedModellingRun) -> None:
@@ -534,12 +532,8 @@ def require_prepared_identity(prepared: PreparedModellingRun) -> None:
 
 
 def require_recorded_workflow_identity(prepared: ModellingEvidenceRun) -> None:
-    """The same recorded graph identity applies to executable and read-only input records."""
+    """Verify recorded graph identity without resolving the current recipe."""
     workflow = prepared.resolved_workflow
-    if workflow is None:
-        if prepared.resolved_workflow_sha256 is not None:
-            raise IntegrityViolation("prepared workflow hash has no recorded workflow")
-        return
     units = tuple(
         (stage.id, source.source_id if stage.parser == "annotation" else None)
         for stage in workflow.stages
@@ -550,7 +544,7 @@ def require_recorded_workflow_identity(prepared: ModellingEvidenceRun) -> None:
             or workflow.prompt_sha256 != prepared.prompt_sha256
             or workflow.prompt_source_sha256 != json_sha256(
                 prepared.prompt_source.model_dump(mode="json"))
-            or (workflow.input_sha256 is not None and workflow.input_sha256 != prepared.input_sha256)
+            or workflow.input_sha256 != prepared.input_sha256
             or workflow.execution_units != units):
         raise IntegrityViolation("resolved workflow differs from the frozen attempt")
 
@@ -558,12 +552,6 @@ def require_recorded_workflow_identity(prepared: ModellingEvidenceRun) -> None:
 def prepared_workflow(prepared: PreparedModellingRun) -> ResolvedModellingWorkflow:
     """Require recorded execution facts before processing an existing attempt."""
     require_prepared_identity(prepared)
-    if prepared.resolved_workflow is None:
-        raise InvalidRequest(
-            "This saved attempt has no recorded resolved workflow. Prepare a new attempt before reusing or running it."
-        , code='modelling.resolved_workflow_required')
-    if prepared.resolved_workflow.prompt_set.schema_version != 2:
-        raise InvalidRequest("This saved recipe uses an archived execution format. Prepare a new attempt before reusing or running it.", code='recipe.archived_execution_format')
     return prepared.resolved_workflow
 
 

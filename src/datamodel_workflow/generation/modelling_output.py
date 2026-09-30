@@ -128,19 +128,15 @@ def discovered_sources(
         prepared_sources=evidence_sources(inputs),
     ) if policy is not None else None)
     workflow = prepared.resolved_workflow
-    configured = ({stage.id: stage for stage in workflow.stages}
-                  if workflow is not None else None)
+    configured = {stage.id: stage for stage in workflow.stages}
     for stage in stages:
-        recipe = configured.get(stage.stage_id) if configured is not None else None
-        if configured is not None and recipe is None:
+        recipe = configured.get(stage.stage_id)
+        if recipe is None:
             raise IntegrityViolation("saved search stage is absent from frozen recipe")
         with stored_data_errors():
             parse_corpus_search_transcript(
                 stage.transcript, session=session,
-                # Old attempts have transcript receipts and a recorded search policy,
-                # but no resolved per-stage capabilities. Do not reinterpret their YAML.
-                allow_search=("corpus_search" in recipe.tools if recipe is not None
-                              else policy is not None),
+                allow_search="corpus_search" in recipe.tools,
             )
     if session is None:
         return ()
@@ -438,7 +434,7 @@ def _bound_question_stage(
     """Find the nearest question output in the frozen terminal's typed ancestry."""
     prompt_set = prepared_prompt_set(prepared)
     terminal = prompt_set.stages[-1]
-    if prompt_set.schema_version != 2 or terminal.parser == "model":
+    if terminal.parser == "model":
         return terminal_model_stage_ids(prepared_workflow(prepared))[0], PlanProposal
     if terminal.parser == "cq":
         return terminal_cq_stage_id(prepared_workflow(prepared)), CQProposal
@@ -507,9 +503,9 @@ def encode_modelling_result(prepared: PreparedModellingRun, result: ModellingRes
     report = result.stages[-1].report if result.stages else ValidationReport(valid=False)
     prompt_set = prepared_prompt_set(prepared)
     terminal_kind = prompt_set.stages[-1].parser
-    cq_only = prompt_set.schema_version == 2 and terminal_kind == "cq"
+    cq_only = terminal_kind == "cq"
     artifact_kind = next((kind for kind, parser in INDEPENDENT_ARTIFACT_PARSERS.items()
-                          if prompt_set.schema_version == 2 and terminal_kind == parser), None)
+                          if terminal_kind == parser), None)
     artifact_parser = INDEPENDENT_ARTIFACT_PARSERS[artifact_kind] if artifact_kind is not None else None
     artifact_only = artifact_kind is not None
     cq_id = terminal_cq_stage_id(prepared_workflow(prepared)) if cq_only else None

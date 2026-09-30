@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.errors import InvalidRequest
 
 import json
 
@@ -11,7 +11,6 @@ from pydantic import ValidationError
 
 from datamodel_workflow.threads.cq.contracts import (
     CQDecisionRequest,
-    decision_sources,
 )
 from datamodel_workflow.threads.cq.transform import transform_questions
 from datamodel_workflow.threads.context_models import CQQuestionCollection
@@ -258,16 +257,3 @@ def test_request_bounds_aggregate_selections_ids_and_results() -> None:
             [selection("one", "a", "b")],
             [cq_question(f"q{i}", "Question?") for i in range(101)],
         )
-
-
-def test_saved_source_snapshots_accept_exactly_one_shape() -> None:
-    old = {"source": {"collection": collection("a").model_dump(mode="json")}}
-    new = {
-        "sources": [{"collection": collection("a").model_dump(mode="json")}, {"collection": collection("b").model_dump(mode="json")}]
-    }
-    assert len(decision_sources(old)) == 1
-    assert len(decision_sources(new)) == 2
-    with pytest.raises(IntegrityViolation):
-        decision_sources({**old, **new})
-    with pytest.raises(IntegrityViolation):
-        decision_sources({})

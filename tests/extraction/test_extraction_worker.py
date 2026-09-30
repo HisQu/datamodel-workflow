@@ -112,7 +112,7 @@ def test_caller_limits_survive_storage_and_bind_result_identity() -> None:
 async def test_test_adapter_persists_only_invalid_review_draft() -> None:
     prepared = _prepared()
     content, valid = await WorkflowExecutor(1)(
-        prepared_payload(prepared), ExecutionContext("owner", "thread", "attempt", "claim", project_id="rg"),
+        prepared, ExecutionContext("owner", "thread", "attempt", "claim", project_id="rg"),
     )
     output = ExtractionOutput.model_validate_json(json.dumps(content))
     assert output.kind == "extraction"
@@ -126,11 +126,14 @@ async def test_test_adapter_persists_only_invalid_review_draft() -> None:
 
 @pytest.mark.asyncio
 async def test_mutated_frozen_contract_fails_before_dispatch() -> None:
-    payload = prepared_payload(_prepared())
-    payload["candidate"]["contract"]["modules"][0]["content"] = "altered"
+    prepared = _prepared()
+    contract = prepared.candidate.contract
+    altered = prepared.model_copy(update={"candidate": replace(prepared.candidate, contract=replace(
+        contract, modules=(replace(contract.modules[0], content=b"altered"),),
+    ))})
     with pytest.raises(IntegrityViolation) as failure:
         await WorkflowExecutor(1)(
-            payload, ExecutionContext("owner", "thread", "attempt", "claim", project_id="rg"),
+            altered, ExecutionContext("owner", "thread", "attempt", "claim", project_id="rg"),
         )
     assert failure.value.code == "integrity_violation"
 
@@ -154,9 +157,13 @@ async def test_mapping_worker_needs_no_provider_or_prompt(monkeypatch) -> None:
     monkeypatch.setattr("datamodel_workflow.extraction.prepared.validate_followup_messages", forbidden)
     monkeypatch.setattr("datamodel_workflow.extraction.engine.render_extraction_messages", forbidden)
     prepared = prepare_extraction(prepare_mapping_candidate(extraction_contract(), recipe.sha256),
-        source=extraction_source(), intent="Apply the authored field mapping", selection=None, mapping_recipe=recipe)
+        source=extraction_source(), intent="Apply the authored field mapping", selection=None, mapping_recipe=recipe,
+        limits=ExtractionLimits(max_output_tokens=None, estimated_output_tokens=None))
+    restored = prepared_run(prepared_payload(prepared))
+    assert restored == prepared
+    assert restored.max_output_tokens is None and restored.estimated_output_tokens is None
     content, valid = await WorkflowExecutor(1)(
-        prepared_payload(prepared), ExecutionContext("alice", "mapped", "attempt", "claim", project_id="test"),
+        prepared, ExecutionContext("alice", "mapped", "attempt", "claim", project_id="test"),
     )
     output = ExtractionOutput.model_validate_json(json.dumps(content))
     assert valid and output.report.valid and output.proposal is not None

@@ -15,10 +15,11 @@ from ..errors import IntegrityViolation
 from ..generation.context import CompletionSelection
 from ..generation.applicability import require_applicable_sources
 from ..generation.token_accounting import output_reservation_tokens
+from ..generation.limits import OutputChoice
 from ..generation.prompts import validate_followup_messages
 from ..generation.stages.modelling import SourceDocument
 from ..text_references import TextSha256
-from .candidate import ExtractionCandidate, ExtractionContract, MappingCandidate, verify_candidate, verify_recorded_candidate
+from .candidate import ExtractionContract, MappingCandidate, verify_candidate, verify_recorded_candidate
 from .config import ExtractionLimits
 from .release import ExtractionReleaseRef
 
@@ -53,10 +54,6 @@ class PreparedExtractionRun(ExtractionLimits):
     @field_serializer("candidate", mode="wrap")
     def original_candidate_fields(self, value: ExtractionContract, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
         serialized: dict[str, object] = handler(value)
-        if isinstance(value, ExtractionCandidate) and value.resolved_prompt_sha256 is None:
-            serialized.pop("resolved_prompt_sha256", None)
-        if value.tool_versions is None:
-            serialized.pop("tool_versions", None)
         if isinstance(value, MappingCandidate) and value.recipe_source is None:
             serialized.pop("recipe_source", None)
         return serialized
@@ -66,10 +63,12 @@ class PreparedExtractionRun(ExtractionLimits):
         if (not self.intent.strip() or len(self.intent) > self.max_intent_characters
                 or len(self.source.text) > self.max_source_characters):
             raise ValueError("extraction inputs exceed configured text limits")
-        if self.candidate.tool_versions is not None:
-            verify_recorded_candidate(self.candidate)
+        verify_recorded_candidate(self.candidate)
         if (self.selection is None) == (self.mapping_recipe is None):
             raise ValueError("Extraction needs either a provider selection or a deterministic mapping recipe.")
+        if self.selection is not None:
+            OutputChoice(max_output_tokens=self.max_output_tokens,
+                         estimated_output_tokens=self.estimated_output_tokens)
         if isinstance(self.candidate, MappingCandidate):
             if self.mapping_recipe is None or self.mapping_recipe.sha256 != self.candidate.recipe_sha256:
                 raise ValueError("Mapping candidate needs its exact frozen recipe.")
@@ -86,7 +85,7 @@ class PreparedExtractionRun(ExtractionLimits):
             for message in self.messages
         )):
             raise ValueError("frozen extraction messages need nonempty authored role messages")
-        if self.messages is not None:
+        if self.messages is not None or not isinstance(self.candidate, MappingCandidate):
             require_frozen_messages(self)
         elif self.messages_sha256 is not None or self.messages_input_sha256 is not None:
             raise ValueError("frozen extraction message hashes have no recorded messages")

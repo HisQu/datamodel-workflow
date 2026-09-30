@@ -6,12 +6,13 @@ import json
 from datetime import UTC, datetime
 
 import pytest
+from pydantic import ValidationError
 
 from datamodel_workflow.content_hash import json_sha256
 from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 from datamodel_workflow.extraction.release import (
-    ExtractionRelease, release_identity,
+    ProvenanceMapping, release_identity,
     release_reference, verify_release, require_current_provenance_mapping, UnsupportedProvenanceMapping,
 )
 from datamodel_workflow.provenance import PROVENANCE_SERIALIZER_SHA256, PROVENANCE_TERM_ROLES
@@ -98,11 +99,10 @@ def test_frozen_release_does_not_use_current_serializer_fingerprint(monkeypatch)
     assert release_reference(release).release_sha256 == release.release_sha256
 
 
-def _historical_v1_release():
+def _different_mapping_release():
     from datamodel_workflow.provenance import PROVENANCE_NAMESPACE
     release = release_fixture()
     mapping = json.loads(release.mapping_source.content)
-    mapping["serializer"] = "dmw-symbolic-provenance-v1"
     mapping["term_roles"].pop("dcterms:subject")
     mapping["serializer_sha256"] = json_sha256({"version": mapping["serializer"],
         "namespace": PROVENANCE_NAMESPACE, "term_roles": mapping["term_roles"]})
@@ -112,21 +112,24 @@ def _historical_v1_release():
     return archived
 
 
-def test_historical_v1_mapping_remains_readable_without_enrichment():
-    archived = _historical_v1_release()
-    encoded = archived.model_dump_json()
-    decoded = ExtractionRelease.model_validate_json(encoded)
-    verify_release(decoded)
-    assert decoded.model_dump_json() == encoded
-    assert decoded.mapping_source.content == archived.mapping_source.content
-    assert decoded.mapping.serializer_sha256 != PROVENANCE_SERIALIZER_SHA256
+def test_provenance_mapping_requires_current_serializer_format() -> None:
+    current = release_fixture()
+    mapping = json.loads(current.mapping_source.content)
+    mapping["serializer"] = "dmw-symbolic-provenance-v1"
+    with pytest.raises(ValidationError) as rejected:
+        ProvenanceMapping.model_validate_json(json.dumps(mapping))
+    assert [(error["loc"], error["type"]) for error in rejected.value.errors()] == [
+        (("serializer",), "literal_error"),
+    ]
+    assert ProvenanceMapping.model_validate_json(current.mapping_source.content) == current.mapping
+    assert current.mapping.serializer_sha256 == PROVENANCE_SERIALIZER_SHA256
 
 
-def test_historical_provenance_mapping_requires_republication_by_exact_code() -> None:
+def test_different_provenance_mapping_requires_republication_by_exact_code() -> None:
     current = release_fixture()
     require_current_provenance_mapping(current)
     with pytest.raises(UnsupportedProvenanceMapping) as rejected:
-        require_current_provenance_mapping(_historical_v1_release())
+        require_current_provenance_mapping(_different_mapping_release())
     assert rejected.value.code == "extraction.release.provenance_mapping_unsupported"
     require_current_provenance_mapping(current)
 
@@ -138,13 +141,14 @@ async def test_worker_checks_released_mapping_before_executor(disposable_mongo, 
     from datamodel_workflow.extraction.config import ExtractionLimits
     from datamodel_workflow.extraction.prepared import prepare_extraction
     from datamodel_workflow.generation.context import CompletionSelection
-    from datamodel_workflow.projects.context import DatamodelSnapshotRef
     from datamodel_workflow.threads.config import WorkerPolicy
-    from datamodel_workflow.threads.models import Attempt, ArtifactRevision, ThreadCreate
+    from datamodel_workflow.threads.models import ThreadCreate
+    from datamodel_workflow.threads.prepared import make_attempt
     from datamodel_workflow.threads.queue import ThreadQueue
     from datamodel_workflow.threads.repository import ThreadRepository
     from datamodel_workflow.threads.worker import ThreadWorker
-    release = release_fixture() if current else _historical_v1_release()
+    from datamodel_workflow.runtime.generation import WorkflowExecutor
+    release = release_fixture() if current else _different_mapping_release()
     releases = ExtractionReleases(disposable_mongo)
     await releases.collection.insert_one({"project_id": release.project_id, "owner_id": release.owner_id,
         "branch": release.branch, "release_sha256": release.release_sha256, "envelope": release.model_dump_json()})
@@ -158,20 +162,19 @@ async def test_worker_checks_released_mapping_before_executor(disposable_mongo, 
         task="extraction", branch=release.branch, documents=(prepared.source.document,), initial_message="Extract"))
     policy = WorkerPolicy(poll_seconds=0.01)
     queue = ThreadQueue(repository)
-    await queue.enqueue(thread.thread_id, scope, Attempt(attempt_id="queued-attempt",
-        intent_item_ids=(thread.thread_id + ":initial",), documents=(prepared.source.document,),
-        snapshot=DatamodelSnapshotRef(commit_sha="a" * 40, closure_sha256=release.candidate.contract.closure_sha256),
-        prompt=ArtifactRevision(artifact_id=release.candidate.prompt_source.path, revision=release.candidate.prompt_sha256),
-        connection_id="installation", model_id="test"), prepared.model_dump(mode="json"), thread.revision, policy=policy)
+    attempt = make_attempt(prepared, (thread.thread_id + ":initial",)).model_copy(update={
+        "attempt_id": "queued-attempt",
+    })
+    await queue.enqueue(thread.thread_id, scope, attempt, prepared, thread.revision, policy=policy)
     claimed = await queue.claim()
     calls = []
     async def execute(payload, context):
         calls.append(context.attempt_id)
-        return {"synthetic_result": True}, True
+        return await WorkflowExecutor(1)(payload, context)
     await ThreadWorker(queue, execute, policy=policy)._execute(claimed)
     observed = await repository.get(thread.thread_id, scope)
     assert calls == (["queued-attempt"] if current else [])
-    assert observed.status == ("needs_review" if current else "failed")
+    assert observed.status == ("needs_input" if current else "failed")
     if not current:
         assert observed.require_work().last_error == "provenance_mapping_requires_republish"
 

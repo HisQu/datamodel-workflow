@@ -24,7 +24,6 @@ from ..generation.saved_artifacts import (
 from ..text_references import DocumentRef
 from .models import ModellingDraftRef, ThreadScope
 from .prepared import CheckFrozenSources, PreparedWork, prepared_evidence_documents
-from .history import HistoricalModellingRun
 from .records import AttemptItem, DraftItem, ModelReviewItem, CQReviewItem, ThreadRecord
 from .repository import ThreadConflict, ThreadRepository
 
@@ -34,7 +33,7 @@ class SavedModellingDraft:
     thread: ThreadRecord
     draft: DraftItem
     attempt: AttemptItem
-    prepared: PreparedModellingRun | HistoricalModellingRun
+    prepared: PreparedModellingRun
     output: ModellingOutput
 
 
@@ -44,10 +43,6 @@ class ProcessingModellingDraft(SavedModellingDraft):
 
 
 def processing_prepared(saved: SavedModellingDraft) -> PreparedModellingRun:
-    if isinstance(saved.prepared, HistoricalModellingRun):
-        raise InvalidRequest(
-            "This saved attempt uses an archived input format. Prepare a new attempt before reusing it.", code="thread.saved_artifact.archived_input"
-        )
     prepared_workflow(saved.prepared)
     return saved.prepared
 
@@ -67,8 +62,6 @@ def reusable_stage_proposal(
 ) -> tuple[int, SavedProposal]:
     """Project one complete typed stage from already verified frozen producer facts."""
     workflow = prepared.resolved_workflow
-    if workflow is None:
-        raise IntegrityViolation("saved stage lacks its verified frozen workflow")
     matching = [(index, stage) for index, stage in enumerate(stages) if stage.stage_id == stage_id]
     if not matching:
         raise InvalidRequest("saved draft does not contain the selected stage", code="thread.saved_artifact.stage_missing")
@@ -135,15 +128,13 @@ def verified_saved_output(
         if output.input_sha256 != prepared.input_sha256 or output.prompt_sha256 != prepared.prompt_sha256:
             raise IntegrityViolation("selected modelling draft differs from its frozen attempt")
         workflow = prepared.resolved_workflow
-        if workflow is not None and (len(output.stages) > len(workflow.execution_units) or any(
+        if len(output.stages) > len(workflow.execution_units) or any(
             (result.stage_id, result.source_id) != unit
             or result.proposal_kind is not None
             and result.proposal_kind != workflow.proposal_kinds[unit[0]]
             for result, unit in zip(output.stages, workflow.execution_units, strict=False)
-        )):
+        ):
             raise IntegrityViolation("selected modelling draft stages differ from the frozen recipe")
-        # Earlier attempts recorded no resolved graph. Their exact hashes and output
-        # identities remain auditable; today's resolver cannot supply missing facts.
         return prepared, output
 
 
@@ -200,12 +191,11 @@ async def require_draft_sources(
 
 
 def draft_evidence_documents(
-    prepared: PreparedModellingRun | HistoricalModellingRun, output: ModellingOutput,
+    prepared: PreparedModellingRun, output: ModellingOutput,
 ) -> tuple[DocumentRef, ...]:
     """All frozen exact revisions a saved proposal can carry into new work."""
     with stored_data_errors():
-        recorded = (prepared.evidence_documents if isinstance(prepared, HistoricalModellingRun)
-                    else prepared_evidence_documents(prepared))
+        recorded = prepared_evidence_documents(prepared)
         references = tuple(dict.fromkeys((
             *recorded, *discovered_documents(prepared, output.stages),
         )))

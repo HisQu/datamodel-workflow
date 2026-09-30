@@ -25,10 +25,10 @@ from datamodel_workflow.threads.pilots import ExtractionPilots
 from datamodel_workflow.threads.modelling import (
     bind_modelling_turn, enqueue_modelling, modelling_context,
 )
-from datamodel_workflow.threads.prepared import make_attempt, prepared_payload
+from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.repository import ThreadRepository
-from datamodel_workflow.threads.records import ThreadRecord
+from datamodel_workflow.threads.records import ThreadRecord, stored_item
 from datamodel_workflow.threads.service import ThreadService
 from tests.support.extraction import PROMPT, SOURCE, extraction_contract, extraction_source
 from tests.support.modelling import SOURCE as MODEL_SOURCE, modelling_inputs
@@ -43,6 +43,15 @@ EVIDENCE = {
     "source_id": "record-1", "segment_id": "whole",
     "start": 0, "end": 5, "quote": "Alice", "basis": "explicit",
 }
+
+
+async def _replace_saved_output(repository, source, content):
+    """Record a complete current output and its exact blob/hash for a rule fixture."""
+    original = await repository.item_for(source, source.current_draft.item_id)
+    document = original.storage_document()
+    document["body"] = {**original.body.model_dump(mode="json"), "content": content}
+    frozen = await repository.storage.freeze(stored_item(document))
+    await repository.items.replace_one({"_id": original.storage_id}, frozen)
 
 
 @pytest_asyncio.fixture
@@ -64,7 +73,7 @@ async def handoff(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, ThreadSe
     ))
     await service.queue.enqueue(
         "extract-source", SCOPE, make_attempt(prepared, ("extract-source:initial",)),
-        prepared_payload(prepared), created.revision, policy=service.policy,
+        prepared, created.revision, policy=service.policy,
     )
     claimed = await service.queue.claim()
     assert claimed is not None
@@ -141,9 +150,8 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
     assert source.current_attempt_id in str(exception)
     assert source.current_draft.item_id in str(exception)
     assert source.documents[0].revision in str(exception)
-    assert exception["candidate_sha256"] == (await db.thread_items.find_one({
-        "thread_id": "extract-source", "item_id": source.current_draft.item_id,
-    }))["body"]["content"]["candidate_sha256"]
+    saved_draft = await service.repository.item_for(source, source.current_draft.item_id)
+    assert exception["candidate_sha256"] == saved_draft.body.content.candidate_sha256
     assert exception["observed_report"]["valid"] is True
     assert exception["authority"] == "draft"
     assert exception["release_authorized"] is False
@@ -199,7 +207,7 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
         expected_revision=replay.json()["revision"],
         intent_item_id="model-target:initial",
     )
-    assert queued.require_work().prepared["inputs"]["correction"] == turn.correction
+    assert (await repository.prepared_for(queued)).inputs.correction == turn.correction
     assert queued.status == "queued"
 
 
@@ -261,16 +269,24 @@ async def test_exception_requires_project_and_branch_access(handoff):
 async def test_exception_requires_a_consistent_saved_proposal(handoff, damage):
     client, service, db, source = handoff
     draft_filter = {"thread_id": "extract-source", "item_id": source.current_draft.item_id}
+    draft = await service.repository.item_for(source, source.current_draft.item_id)
+    content = draft.body.content.model_dump(mode="json")
     if damage == "missing_proposal":
-        update = {"body.content.proposal": None}
+        content["proposal"] = None
+        update = {}
     elif damage == "provider_failure":
-        update = {"body.content.proposal": None, "body.content.report.valid": False}
+        content["proposal"] = None
+        content["report"]["valid"] = False
+        update = {}
     elif damage == "invalid_span":
-        update = {"body.content.proposal.evidence.0.quote": "Bob"}
+        content["proposal"]["evidence"][0]["quote"] = "Bob"
+        update = {}
     elif damage == "candidate":
-        update = {"body.content.candidate_sha256": "0" * 64}
+        content["candidate_sha256"] = "0" * 64
+        update = {}
     elif damage == "run":
-        update = {"body.content.run_input_sha256": "0" * 64}
+        content["run_input_sha256"] = "0" * 64
+        update = {}
     elif damage == "attempt":
         update = {"body.attempt_id": "wrong"}
     elif damage == "draft_kind":
@@ -282,12 +298,16 @@ async def test_exception_requires_a_consistent_saved_proposal(handoff, damage):
         update = {}
     if update:
         await db.thread_items.update_one(draft_filter, {"$set": update})
+    elif damage in {"missing_proposal", "provider_failure", "invalid_span", "candidate", "run"}:
+        await _replace_saved_output(service.repository, source, content)
     response = await client.post("/api/threads/extract-source/modelling-exception",
                                  json=request(source))
     expected = 422 if damage in {"missing_proposal", "provider_failure"} else 500
     assert response.status_code == expected, response.text
     if expected == 500:
         assert response.json()["detail"]["code"] == "integrity_violation"
+    else:
+        assert response.json()["detail"]["code"] == "thread.extraction.handoff_evidence_invalid"
     assert await db.threads.count_documents({"task": "datamodel"}) == 0
 
 
@@ -296,7 +316,7 @@ async def test_exception_requires_a_consistent_saved_proposal(handoff, damage):
 async def test_pilot_does_not_invent_a_decision_for_a_corrupted_review(handoff):
     _, service, db, source = handoff
     draft = await service.repository.item_for(source, source.current_draft.item_id)
-    candidate_sha256 = draft.body["content"]["candidate_sha256"]
+    candidate_sha256 = draft.body.content.candidate_sha256
     pilots = ExtractionPilots(db)
     initial = await pilots.register(
         source.thread_id, SCOPE, pilot_id="review-facts",
@@ -393,10 +413,10 @@ async def test_exception_recovers_after_audit_before_pending_clear(handoff, monk
 async def test_racing_target_reservation_checks_selected_evidence(handoff, monkeypatch):
     client, service, db, source = handoff
     second = {**EVIDENCE, "start": 11, "end": 17, "quote": "person"}
-    await db.thread_items.update_one(
-        {"thread_id": "extract-source", "item_id": source.current_draft.item_id},
-        {"$push": {"body.content.proposal.evidence": second}},
-    )
+    draft = await service.repository.item_for(source, source.current_draft.item_id)
+    content = draft.body.content.model_dump(mode="json")
+    content["proposal"]["evidence"].append(second)
+    await _replace_saved_output(service.repository, source, content)
     repository = service.repository
     original = repository.create
     raced = False

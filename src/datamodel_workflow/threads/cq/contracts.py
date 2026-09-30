@@ -1,13 +1,8 @@
-"""One bounded CQ authoring contract and read-only historical decision codecs."""
+"""One bounded CQ authoring contract."""
 
 from __future__ import annotations
 
-import json
-
-from ...errors import IntegrityViolation, stored_data_errors
-
-from collections.abc import Mapping
-from typing import Any, Literal, Self
+from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -118,33 +113,3 @@ class CQDecisionRequest(FrozenModel):
         if not self.reason.strip():
             raise ValueError("decision reason must contain text")
         return self
-
-
-def recorded_decision_request(value: Mapping[str, Any]) -> CQDecisionRequest:
-    """Validate immutable saved facts through a normalized view, never a new request."""
-    with stored_data_errors():
-        payload = dict(value)
-        singular = "source" in payload or "source_question_ids" in payload
-        if "source_selections" in payload and singular:
-            raise IntegrityViolation("saved CQ request mixes source selection formats")
-        if "source" in payload:
-            payload["source_selections"] = ({
-                "source": payload.pop("source"),
-                "source_question_ids": payload.pop("source_question_ids", ()),
-            },)
-        return CQDecisionRequest.model_validate_json(json.dumps(payload))
-
-
-def decision_sources(body: Mapping[str, Any]) -> tuple[dict[str, Any], ...]:
-    """Read ordered saved source snapshots without rewriting legacy history."""
-    with stored_data_errors():
-        if ("source" in body) == ("sources" in body):
-            raise IntegrityViolation("saved CQ decision needs one source snapshot shape")
-        raw = body["sources"] if "sources" in body else (body["source"],)
-        if (
-            not isinstance(raw, (list, tuple))
-            or not 1 <= len(raw) <= MAX_PROPOSED_QUESTIONS
-            or any(not isinstance(source, Mapping) for source in raw)
-        ):
-            raise IntegrityViolation("saved CQ decision sources are invalid")
-        return tuple(dict(source) for source in raw)

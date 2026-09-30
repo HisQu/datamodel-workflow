@@ -1,8 +1,5 @@
 """The local launcher must not reuse other instances' credentials or processes."""
 
-from copy import deepcopy
-
-import hashlib
 import base64
 import json
 import os
@@ -13,7 +10,7 @@ from unittest.mock import Mock
 import psutil
 import pytest
 
-from scripts import local_wp2, verify_wp2_local
+from scripts import local_wp2
 
 
 def test_provider_profile_is_opt_in_allowlisted_and_backend_only(monkeypatch, tmp_path):
@@ -466,66 +463,3 @@ def test_occupied_ports_abort_before_starting_or_stopping_any_service(
     with pytest.raises(RuntimeError):
         local_wp2.start()
     side_effect.assert_not_called()
-
-
-@pytest.fixture
-def source_payload():
-    files = {}
-    for name, directory in (("ttl_raw", "raw"), ("ttl_processed", "processed")):
-        content = f"# {directory}: M\u00fcnchen \U0001f4dc\r\n"
-        files[name] = {
-            "path": f"files/{directory}/rg_ontology.ttl",
-            "content": content,
-            "ttl_sha256": hashlib.sha256(content.encode("utf-8")).hexdigest(),
-        }
-    payload = {
-        "success": True,
-        "files": files,
-        "ontology_ref": {"ttl_sha256": files["ttl_processed"]["ttl_sha256"]},
-    }
-    assert verify_wp2_local.source_hashes(payload) == {
-        name: file["ttl_sha256"] for name, file in files.items()
-    }
-    return payload
-
-
-def test_verification_accepts_exact_utf8_source_hashes_without_mutation(source_payload):
-    before = deepcopy(source_payload)
-    assert verify_wp2_local.source_hashes(source_payload) == {
-        "ttl_raw": "e6cf903bcd4cb6cc562db53230a7295cb97084521bd6f9d91990752644fecb98",
-        "ttl_processed": "e69a4a0390c7132aac4369e2401b429940445794b959dfa633973015722f4d81",
-    }
-    assert source_payload == before
-
-
-@pytest.mark.parametrize("missing", ["ttl_raw", "ttl_processed"])
-def test_verification_does_not_accept_success_flag_with_missing_files(
-    source_payload, missing
-):
-    source_payload["files"][missing] = None
-
-    input_before_rejection = source_payload
-    before = deepcopy(input_before_rejection)
-    with pytest.raises(RuntimeError):
-        verify_wp2_local.source_hashes(input_before_rejection)
-    assert input_before_rejection == before
-
-
-def test_verification_rejects_changed_utf8_content_with_stale_hash(source_payload):
-    source_payload["files"]["ttl_processed"]["content"] += "\u0301"
-
-    input_before_rejection = source_payload
-    before = deepcopy(input_before_rejection)
-    with pytest.raises(RuntimeError):
-        verify_wp2_local.source_hashes(input_before_rejection)
-    assert input_before_rejection == before
-
-
-def test_verification_rejects_ontology_identity_for_different_content(source_payload):
-    source_payload["ontology_ref"]["ttl_sha256"] = "0" * 64
-
-    input_before_rejection = source_payload
-    before = deepcopy(input_before_rejection)
-    with pytest.raises(RuntimeError):
-        verify_wp2_local.source_hashes(input_before_rejection)
-    assert input_before_rejection == before

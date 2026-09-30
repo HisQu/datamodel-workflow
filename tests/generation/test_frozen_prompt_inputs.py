@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from datamodel_workflow.content_hash import json_sha256
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
-from datamodel_workflow.extraction.candidate import extraction_candidate_sha256, prepare_candidate
+from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.engine import run_extraction
 from datamodel_workflow.extraction.prepared import PreparedExtractionRun, prepare_extraction
 from datamodel_workflow.generation.examples import AcceptedExampleGroup
@@ -170,20 +170,48 @@ def test_old_or_missing_policy_marker_requires_explicit_recipe_upgrade(marker) -
     assert failure.value.code == ('recipe.legacy_interpretation_policy' if marker == '{interpretation_policy}' else 'recipe.workflow_context_required')
 
 
-@pytest.mark.asyncio
-async def test_legacy_attempt_stays_readable_but_cannot_dispatch_without_frozen_inputs() -> None:
+@pytest.mark.parametrize("missing", [
+    "resolved_workflow", "resolved_workflow_sha256",
+    "rendered_inputs", "input_sha256",
+])
+def test_saved_modelling_preparation_requires_current_frozen_identities(missing: str) -> None:
     prepared = prepare_modelling(modelling_inputs(), prompt_yaml=bundled_cq_prompt(), source=SOURCE)
     payload = prepared.model_dump(mode="json")
-    payload["resolved_workflow"].pop("rendered_inputs")
-    payload["resolved_workflow"].pop("input_sha256")
-    payload["resolved_workflow_sha256"] = json_sha256(payload["resolved_workflow"])
-    legacy = PreparedModellingRun.model_validate_json(json.dumps(payload))
-    assert legacy.model_dump(mode="json") == payload
-    adapter = MockAdapter([])
-    with pytest.raises(InvalidRequest) as failure:
-        await run_modelling(legacy, service=CompletionService(adapter))
-    assert failure.value.code == ('modelling.frozen_prompt_inputs_required')
-    assert not adapter.requests
+    assert PreparedModellingRun.model_validate_json(json.dumps(payload)) == prepared
+    target = payload if missing.startswith("resolved_workflow") else payload["resolved_workflow"]
+    target.pop(missing)
+    expected = (missing,) if target is payload else ("resolved_workflow", missing)
+    with pytest.raises(ValidationError) as failure:
+        PreparedModellingRun.model_validate_json(json.dumps(payload))
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [("missing", expected)]
+
+
+@pytest.mark.parametrize("obsolete", [
+    "examples", "example_task", "example_requested_count",
+    "example_selection_reason", "example_selection_warnings",
+])
+def test_saved_modelling_input_rejects_archived_example_fields(obsolete: str) -> None:
+    prepared = prepare_modelling(modelling_inputs(), prompt_yaml=bundled_cq_prompt(), source=SOURCE)
+    payload = prepared.model_dump(mode="json")
+    assert PreparedModellingRun.model_validate_json(json.dumps(payload)) == prepared
+    payload["inputs"][obsolete] = []
+    with pytest.raises(ValidationError) as failure:
+        PreparedModellingRun.model_validate_json(json.dumps(payload))
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [
+        ("extra_forbidden", ("inputs", obsolete)),
+    ]
+
+
+def test_saved_resolved_prompt_rejects_version_one() -> None:
+    prepared = prepare_modelling(modelling_inputs(), prompt_yaml=bundled_cq_prompt(), source=SOURCE)
+    payload = prepared.model_dump(mode="json")
+    assert PreparedModellingRun.model_validate_json(json.dumps(payload)) == prepared
+    payload["resolved_workflow"]["prompt_set"]["schema_version"] = 1
+    with pytest.raises(ValidationError) as failure:
+        PreparedModellingRun.model_validate_json(json.dumps(payload))
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [
+        ("literal_error", ("resolved_workflow", "prompt_set", "schema_version")),
+    ]
 
 
 def test_frozen_unit_keys_and_missing_static_values_are_rejected() -> None:
@@ -222,7 +250,7 @@ async def test_extraction_uses_saved_bytes_without_reauthoring_or_current_schema
 
 
 @pytest.mark.asyncio
-async def test_extraction_messages_are_bound_to_content_and_input_and_legacy_cannot_dispatch() -> None:
+async def test_extraction_messages_are_bound_to_content_and_input() -> None:
     candidate = prepare_candidate(prompt_source=EXTRACT_SOURCE, prompt_text=PROMPT, contract=extraction_contract())
     prepared = prepare_extraction(candidate, source=extraction_source(), intent="Extract names.",
                                   selection=CompletionSelection(provider="test", model="test"))
@@ -232,18 +260,10 @@ async def test_extraction_messages_are_bound_to_content_and_input_and_legacy_can
         with pytest.raises(IntegrityViolation):
             await run_extraction(prepared.model_copy(update=changes), service=CompletionService(adapter))
         assert not adapter.requests
-    payload = prepared.model_dump(mode="json")
-    for name in ("messages", "messages_sha256", "messages_input_sha256"):
-        payload.pop(name)
-    legacy_candidate = payload["candidate"]
-    legacy_candidate.pop("resolved_prompt_sha256")
-    legacy_candidate["candidate_sha256"] = extraction_candidate_sha256(
-        legacy_candidate["prompt_source"], legacy_candidate["prompt_sha256"], legacy_candidate["contract_sha256"],
-    )
-    legacy = PreparedExtractionRun.model_validate_json(json.dumps(payload))
-    assert legacy.model_dump(mode="json") == payload
-    adapter = MockAdapter([])
-    with pytest.raises(InvalidRequest) as failure:
-        await run_extraction(legacy, service=CompletionService(adapter))
-    assert failure.value.code == "extraction.execution.frozen_messages_required"
-    assert not adapter.requests
+    for missing in ("messages", "messages_sha256", "messages_input_sha256"):
+        payload = prepared.model_dump(mode="json")
+        assert PreparedExtractionRun.model_validate_json(json.dumps(payload)) == prepared
+        payload.pop(missing)
+        with pytest.raises(IntegrityViolation) as failure:
+            PreparedExtractionRun.model_validate_json(json.dumps(payload))
+        assert failure.value.code == "integrity_violation"
