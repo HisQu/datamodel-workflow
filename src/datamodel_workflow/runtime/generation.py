@@ -6,6 +6,7 @@ import asyncio
 import os
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
+from pymongo.asynchronous.database import AsyncDatabase
 
 from fastapi import HTTPException
 from gta.completion import (
@@ -80,10 +81,13 @@ from .inputs import (CurrentCorpusAccess, WorkflowExampleRequest, load_thread_do
 from .extraction import extraction_reasons, saved_extraction_reasons
 
 
-async def thread_service(settings: ApplicationSettings) -> ThreadService:
+async def thread_service(
+    settings: ApplicationSettings, *, database: AsyncDatabase[MongoDocument] | None = None,
+) -> ThreadService:
     from MongoDBAPI.database_connector import get_db
 
-    database = await get_db(os.environ.get("MONGO_DB", "UserData"))
+    if database is None:
+        database = await get_db(os.environ.get("MONGO_DB", "UserData"))
     corpus_access = CurrentCorpusAccess(settings.project, os.environ, database)
 
     async def check_sources(

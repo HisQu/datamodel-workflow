@@ -91,6 +91,19 @@ all 85 frontend suites (440 tests), type checking and lint pass. Windows/Linux
 backend typing, Ruff, complexity and generated API drift gates pass. The combined
 backend suite remains due after A9. No cleanup item is marked closed here.
 
+**Ready for independent re-check — A5:** Docker installs with
+`uv sync --frozen --no-dev`. A local image check matched all 95 dependency packages
+and Git pins against the lockfile, with no unexpected packages. The default
+deployment includes one worker; unused NER/OPA mounts and Torch/Hugging Face cache
+settings were deleted. One shared MongoDB 5+ replica-set requirement guards API
+and worker startup before storage initialization. The worker checks and reuses
+the configured database. The built API refused a temporary standalone MongoDB
+with the expected deployment message; all temporary containers were removed.
+The 25 startup/JWT checks, three disposable corpus transaction checks, Compose
+validation, full Ruff/mypy, complexity and generated API drift gates pass.
+Deployment notes record production login throttling as Johannes's later decision.
+This receipt does not close A5 or claim a server rollout.
+
 **CI review receipt:** the cost-control workflow is committed separately and passes
 actionlint 1.7.12, including its dynamic OS matrix and concurrency expressions.
 Routine PR/dev checks use Linux; manual dispatch and main pushes also use Windows.

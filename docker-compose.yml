@@ -13,20 +13,13 @@ services:
     environment:
       HOME: /home/appuser
       XDG_CACHE_HOME: /home/appuser/.cache
-      HF_HOME: /home/appuser/.cache/huggingface
-      TRANSFORMERS_CACHE: /home/appuser/.cache/huggingface/transformers
-      TORCH_HOME: /home/appuser/.cache/torch
-      TORCHINDUCTOR_CACHE_DIR: /tmp/torchinductor
     volumes:
-      - /home/general/ner_assi/Faiss_Vectorstore:/home/general/ner_assi/Faiss_Vectorstore:ro
-      - /home/general/opa_files/current_ontology:/home/general/opa_files/current_ontology
       - /home/general/github/dmw_key.pem:/home/general/github/dmw_key.pem:ro
     ports:
       - "127.0.0.1:8000:8000"
 
   worker:
     <<: *backend
-    profiles: ["reviewed-workflow"]
     container_name: dmw-annotation-worker
     command: ["python", "-m", "datamodel_workflow.worker", "--lock-file", "/app/.local/workflow-worker.lock"]
     ports: []

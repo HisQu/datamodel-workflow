@@ -11,6 +11,7 @@ from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
 from ..content_hash import json_sha256
+from ..mongo_topology import MongoDeploymentError, require_transactions
 from .models import CorpusScope, SourceConflict
 
 TRANSACTION_TIMEOUT_SECONDS = 30
@@ -30,9 +31,10 @@ class CorpusVisibility:
         self.database = database
 
     async def require_transactions(self) -> None:
-        hello = await self.database.command("hello")
-        if not hello.get("setName") or hello.get("maxWireVersion", 0) < 13:
-            raise CorpusUnavailable("corpus publication requires a MongoDB 5+ replica set")
+        try:
+            await require_transactions(self.database)
+        except MongoDeploymentError:
+            raise CorpusUnavailable("corpus publication requires a MongoDB 5+ replica set") from None
 
     async def version(self, scope: CorpusScope, *, session: Any = None) -> int:
         row = await self.collection.find_one({"_id": scope_key(scope)}, session=session)

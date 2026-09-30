@@ -59,7 +59,9 @@ async def test_actual_api_startup_accepts_valid_utf8_secret(monkeypatch, secret)
     monkeypatch.setattr(application, "ImportService", Mock(return_value=service))
     monkeypatch.setattr(application, "ConnectionService", Mock(return_value=service))
     monkeypatch.setattr(application, "ConnectionUsageService", Mock(return_value=service))
-    monkeypatch.setattr(application, "get_db", AsyncMock(return_value=MagicMock()))
+    database = MagicMock()
+    database.command = AsyncMock(return_value={"setName": "rs0", "maxWireVersion": 13})
+    monkeypatch.setattr(application, "get_db", AsyncMock(return_value=database))
     monkeypatch.setattr(application, "_corpus_service", AsyncMock(return_value=SimpleNamespace(repository=object())))
     monkeypatch.setattr(application, "_runner_service", AsyncMock(return_value=service))
     monkeypatch.setattr(application, "_export_service", AsyncMock(return_value=SimpleNamespace(repository=service)))
@@ -68,6 +70,7 @@ async def test_actual_api_startup_accepts_valid_utf8_secret(monkeypatch, secret)
 
     async with application.app.router.lifespan_context(application.app):
         assert get_jwt_settings().secret.get_secret_value() == secret
+        database.command.assert_awaited_once_with("hello")
         assert indexes.await_count == 7
 
     application.close_snapshot_source.assert_called_once()

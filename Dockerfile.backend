@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
 FROM python:3.12-slim
+COPY --from=ghcr.io/astral-sh/uv:0.11.28 /uv /uvx /bin/
 
 ARG UID=1000
 ARG GID=1000
@@ -13,11 +14,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN groupadd -g ${GID} appuser && \
     useradd -m -u ${UID} -g ${GID} -s /bin/bash appuser && \
-    mkdir -p /home/appuser/.cache /home/appuser/.config /tmp/torchinductor && \
-    chown -R appuser:appuser /home/appuser /tmp/torchinductor /app
+    mkdir -p /home/appuser/.cache /home/appuser/.config && \
+    chown -R appuser:appuser /home/appuser /app
 
-COPY pyproject.toml .
-RUN touch README.md
+COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
 
 RUN --mount=type=secret,id=github_token \
@@ -25,22 +25,19 @@ RUN --mount=type=secret,id=github_token \
     GITHUB_TOKEN="$(cat /run/secrets/github_token)"; \
     git config --global url."https://${GITHUB_TOKEN}@github.com/".insteadOf "https://github.com/"; \
     trap 'git config --global --remove-section url."https://${GITHUB_TOKEN}@github.com/" || true' EXIT; \
-    pip install --no-cache-dir .
+    uv sync --frozen --no-dev
 
 COPY . .
 
-# app code + package cache dirs writable for runtime user
-RUN mkdir -p /app/.local /usr/local/lib/python3.12/site-packages/vectorstore/hf_cache && \
-    chown -R appuser:appuser /app /usr/local/lib/python3.12/site-packages/vectorstore /home/appuser /tmp/torchinductor
+# app state directory writable for the runtime user
+RUN mkdir -p /app/.local && \
+    chown -R appuser:appuser /app /home/appuser
 
 ENV PYTHONUNBUFFERED=1
 ENV PYTHONPATH=/app/src
+ENV PATH=/app/.venv/bin:$PATH
 ENV HOME=/home/appuser
 ENV XDG_CACHE_HOME=/home/appuser/.cache
-ENV HF_HOME=/home/appuser/.cache/huggingface
-ENV TRANSFORMERS_CACHE=/home/appuser/.cache/huggingface/transformers
-ENV TORCH_HOME=/home/appuser/.cache/torch
-ENV TORCHINDUCTOR_CACHE_DIR=/tmp/torchinductor
 
 EXPOSE 8000
 

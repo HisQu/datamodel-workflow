@@ -23,8 +23,8 @@ the saved database operation without generating again. Cancellation and stale
 attempt tokens cannot overwrite a newer draft.
 
 Deploy exactly one worker for this database, with a shared lock path. The local
-launcher manages it separately from the API. Docker exposes the worker through
-the `reviewed-workflow` profile and a shared lock volume. Multiple hosts or replicas
+launcher manages it separately from the API. Docker Compose starts the worker in
+the default deployment with a shared lock volume. Multiple hosts or replicas
 require a distributed ownership design before they are enabled; the current
 configuration deliberately runs one container. Restarting only the API leaves the
 worker independent.
@@ -39,13 +39,17 @@ repeating the same batch ID and frozen request after a lost response returns the
 committed batch without preparing again. A different request with that ID
 conflicts. There is no partial-scheduling or repair state.
 
-Batch creation therefore requires a MongoDB replica set (or a sharded deployment
-that supports transactions); a standalone MongoDB server cannot run this path.
+Batch creation and corpus publication require MongoDB 5+ configured as a replica
+set; a standalone MongoDB server cannot run these paths. The API and worker check
+this requirement at startup and stop with an explanatory error if it is not met.
 Before deploying over an installation that used an earlier partial-batch build,
 check `thread_batches` for old incomplete manifests and resolve them with their
 child threads before cutover. The local development database checked for this
 change had no batch manifests or batch child threads. No compatibility repair
 path is retained in the worker or API.
+
+Production deployments must throttle `/login`, `/register` and `/refresh` at the
+reverse proxy or in the application.
 
 ## Frontend handoff
 

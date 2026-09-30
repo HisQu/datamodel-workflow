@@ -37,6 +37,7 @@ from .request_logging import (
     sanitize_validation_errors,
 )
 from MongoDBAPI.database_connector import close_mongo_client, get_db
+from .mongo_topology import require_transactions
 from .routes.ner import create_ner_router
 from .routes.ontology import create_ontology_router
 from .routes.core_preview import create_core_preview_router
@@ -101,17 +102,18 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def _app_lifespan(_app: FastAPI) -> AsyncIterator[None]:
     get_jwt_settings()
-    await auth.ensure_auth_indexes()
-    await branch_storage.ensure_main_branch()
-    await ImportService(
-        (await _corpus_service()).repository,
-        limits=application_settings.project.corpus_imports.limits,
-    ).ensure_indexes()
-    await ConnectionService((await get_db(DB_NAME))[CONNECTIONS_COLLECTION]).ensure_indexes()
-    await ConnectionUsageService(await get_db(DB_NAME)).ensure_indexes()
-    await (await _runner_service()).ensure_indexes()
-    await (await _export_service()).repository.ensure_indexes()
     try:
+        await require_transactions(await get_db(DB_NAME))
+        await auth.ensure_auth_indexes()
+        await branch_storage.ensure_main_branch()
+        await ImportService(
+            (await _corpus_service()).repository,
+            limits=application_settings.project.corpus_imports.limits,
+        ).ensure_indexes()
+        await ConnectionService((await get_db(DB_NAME))[CONNECTIONS_COLLECTION]).ensure_indexes()
+        await ConnectionUsageService(await get_db(DB_NAME)).ensure_indexes()
+        await (await _runner_service()).ensure_indexes()
+        await (await _export_service()).repository.ensure_indexes()
         yield
     finally:
         close_snapshot_source()

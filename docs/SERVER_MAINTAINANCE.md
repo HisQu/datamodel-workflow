@@ -43,6 +43,15 @@ If backend workers repeatedly die and frontend shows `502 Bad Gateway`, set:
 UVICORN_WORKERS=1
 ```
 
+## Deployment requirements
+
+The default Compose deployment starts one API and one durable workflow worker.
+Keep exactly one worker for a database; multiple worker hosts or replicas need a
+distributed ownership design first. MongoDB must be version 5 or newer and run as
+a replica set. The API and worker check this at startup and stop with an error if
+the topology is unsupported. In production, throttle `/login`, `/register` and
+`/refresh` at the reverse proxy or in the application.
+
 ## 2. Deep update (force fresh dependencies)
 
 Use this if fixes are not applied after a normal rebuild (for example VCS deps from `pyproject.toml`).
