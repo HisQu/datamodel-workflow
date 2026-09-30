@@ -60,10 +60,11 @@ async def test_gta_status_projection_retains_provider_owned_capability(
     )
     invoked = 0
 
-    async def all_statuses(*, codex_profile=None) -> tuple[Status, ...]:
+    async def all_statuses(*, codex_profile=None, gemini_profile=None) -> tuple[Status, ...]:
         nonlocal invoked
         invoked += 1
         assert codex_profile is None
+        assert gemini_profile is None
         return statuses
 
     local.probe_local_providers = all_statuses  # type: ignore[attr-defined]
@@ -125,8 +126,9 @@ async def test_dedicated_profile_status_preserves_gta_rejection(
 
     native = tmp_path / "native" / "codex.exe"
 
-    async def probe(*, codex_profile) -> tuple[Status, ...]:
+    async def probe(*, codex_profile, gemini_profile) -> tuple[Status, ...]:
         assert codex_profile == Profile(tmp_path, native)
+        assert gemini_profile is None
         return (Status("openai", True, "0.159.2", "signed_out",
                        "unknown", state, reason),)
 
@@ -138,6 +140,63 @@ async def test_dedicated_profile_status_preserves_gta_rejection(
     assert result[0]["reason_code"] == reason
     assert result[0]["auth_state"] == "signed_out"
     assert str(tmp_path) not in json.dumps(result)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("state,reason", [
+    ("ready", "capability_verified"),
+    ("blocked", "subscription_auth_required"),
+    ("unverified", "cli_version_unverified"),
+])
+async def test_gemini_status_uses_explicit_profile_without_exposing_paths(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, state: str, reason: str,
+) -> None:
+    local = ModuleType("gta.completion.local")
+
+    @dataclass(frozen=True)
+    class Profile:
+        state_home: Path
+        cli_bundle: Path
+        node_executable: Path
+
+    bundle, node = tmp_path / "bundle" / "gemini.js", tmp_path / "node.exe"
+
+    async def probe(*, codex_profile, gemini_profile) -> tuple[Status, ...]:
+        assert codex_profile is None
+        assert gemini_profile == Profile(tmp_path, bundle, node)
+        return (Status("google", True, "0.62.0", "signed_out",
+                       "unknown", state, reason, (Model("advertised-model", "Gemini"),)),)
+
+    local.GeminiLocalProfile = Profile  # type: ignore[attr-defined]
+    local.probe_local_providers = probe  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "gta.completion.local", local)
+    result = await probe_observations(
+        gemini_home=tmp_path, gemini_cli_bundle=bundle, gemini_node_executable=node,
+    )
+    assert result[0]["capability_state"] == state
+    assert result[0]["reason_code"] == reason
+    assert result[0]["models"] == [{"id": "advertised-model", "label": "Gemini"}]
+    assert str(tmp_path) not in json.dumps(result)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("present", [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1)])
+async def test_partial_gemini_configuration_never_probes(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, present: tuple[int, int, int],
+) -> None:
+    local = ModuleType("gta.completion.local")
+
+    async def unexpected(**kwargs):
+        raise AssertionError("Incomplete local configuration must not reach GTA")
+
+    local.probe_local_providers = unexpected  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "gta.completion.local", local)
+    with pytest.raises(ValueError):
+        await probe_observations(
+            gemini_home=tmp_path if present[0] else None,
+            gemini_cli_bundle=tmp_path / "gemini.js" if present[1] else None,
+            gemini_node_executable=tmp_path / "node.exe" if present[2] else None,
+        )
 
 
 @pytest.mark.asyncio

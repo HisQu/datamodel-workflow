@@ -56,7 +56,8 @@ def test_status_does_not_print_provider_exception_details(monkeypatch, capsys) -
 def test_status_passes_explicit_dedicated_profile_without_printing_paths(monkeypatch, capsys, tmp_path) -> None:
     native = tmp_path / "codex.exe"
     async def observations(**kwargs):
-        assert kwargs == {"codex_home": tmp_path, "codex_native_executable": native}
+        assert kwargs == {"codex_home": tmp_path, "codex_native_executable": native,
+                          "gemini_home": None, "gemini_cli_bundle": None, "gemini_node_executable": None}
         return [{"provider": "openai", "reason_code": "subscription_auth_required"}]
     monkeypatch.setattr(sys, "argv", ["dmw-connect", "status", "--codex-home", str(tmp_path),
                                      "--codex-executable", str(native)])
@@ -77,3 +78,42 @@ def test_run_uses_same_profile_configuration_as_status(monkeypatch, tmp_path) ->
     monkeypatch.setattr(cli, "load", lambda origin: object())
     monkeypatch.setattr(cli, "serve", serve)
     assert cli.main() == 0
+
+
+@pytest.mark.parametrize("command", ["status", "run"])
+def test_cli_passes_same_gemini_configuration_without_printing_paths(
+    monkeypatch, capsys, tmp_path, command,
+) -> None:
+    home = tmp_path / "gemini"
+    bundle, node = tmp_path / "bundle" / "gemini.js", tmp_path / "node.exe"
+    expected = {"gemini_home": home, "gemini_cli_bundle": bundle, "gemini_node_executable": node}
+    arguments = [command, "--gemini-home", str(home), "--gemini-bundle", str(bundle), "--gemini-node", str(node)]
+
+    async def observations(**kwargs):
+        assert kwargs == {"codex_home": None, "codex_native_executable": None, **expected}
+        return [{"provider": "google", "reason_code": "subscription_auth_required"}]
+
+    async def serve(origin, identity, *, options):
+        assert origin == "https://example.org"
+        assert options.gemini_home == home
+        assert options.gemini_cli_bundle == bundle
+        assert options.gemini_node_executable == node
+
+    if command == "run":
+        arguments = ["--server", "https://example.org", *arguments]
+    monkeypatch.setattr(sys, "argv", ["dmw-connect", *arguments])
+    monkeypatch.setattr(cli, "probe_observations", observations)
+    monkeypatch.setattr(cli, "serve", serve)
+    monkeypatch.setattr(cli, "require_store", lambda: None)
+    monkeypatch.setattr(cli, "load", lambda origin: object())
+    assert cli.main() == 0
+    assert str(tmp_path) not in capsys.readouterr().out
+
+
+def test_partial_gemini_cli_configuration_cannot_probe(monkeypatch, capsys, tmp_path) -> None:
+    from dmw_connect.providers import probe_observations
+
+    monkeypatch.setattr(sys, "argv", ["dmw-connect", "status", "--gemini-home", str(tmp_path)])
+    monkeypatch.setattr(cli, "probe_observations", probe_observations)
+    assert cli.main() == 1
+    assert capsys.readouterr().err == "Provider status unavailable; retry the recheck.\n"

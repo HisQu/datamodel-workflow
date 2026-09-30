@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from gta.completion.local import CodexLocalProfile
+    from gta.completion.local import CodexLocalProfile, GeminiLocalProfile
 
 _PROBE_CLOSE_SECONDS = 2.0
 DEFAULT_PROBE_TIMEOUT_SECONDS = 90.0
@@ -32,12 +32,42 @@ def codex_profile(
     return CodexLocalProfile(state_home, native_executable=native_executable)
 
 
+def validate_gemini_profile_paths(
+    state_home: Path | None,
+    cli_bundle: Path | None,
+    node_executable: Path | None,
+) -> None:
+    """Require a complete local configuration without inspecting provider state."""
+    paths = (state_home, cli_bundle, node_executable)
+    if any(path is not None for path in paths) and any(path is None for path in paths):
+        raise ValueError("Gemini requires a dedicated home, CLI bundle and Node executable")
+
+
+def gemini_profile(
+    state_home: Path | None,
+    cli_bundle: Path | None,
+    node_executable: Path | None,
+) -> GeminiLocalProfile | None:
+    """Compose GTA's explicit profile without inspecting provider state."""
+    validate_gemini_profile_paths(state_home, cli_bundle, node_executable)
+    if state_home is None:
+        return None
+    assert cli_bundle is not None and node_executable is not None
+    from gta.completion.local import GeminiLocalProfile
+
+    return GeminiLocalProfile(state_home, cli_bundle, node_executable)
+
+
 async def probe_observations(
     *,
     codex_home: Path | None = None,
     codex_native_executable: Path | None = None,
+    gemini_home: Path | None = None,
+    gemini_cli_bundle: Path | None = None,
+    gemini_node_executable: Path | None = None,
 ) -> list[dict[str, Any]]:
     """Observe installed CLIs and proven capabilities without a model request."""
+    validate_gemini_profile_paths(gemini_home, gemini_cli_bundle, gemini_node_executable)
     try:
         from gta.completion.local import (
             probe_local_providers,
@@ -48,6 +78,7 @@ async def probe_observations(
 
     statuses = await probe_local_providers(
         codex_profile=codex_profile(codex_home, codex_native_executable),
+        gemini_profile=gemini_profile(gemini_home, gemini_cli_bundle, gemini_node_executable),
     )
     return [
         {

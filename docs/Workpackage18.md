@@ -54,22 +54,23 @@ GTA verifies profile configuration, exact native launch and process cleanup;
 discovery alone does not enable execution. Authentication still needs verification
 with the user's dedicated profile.
 
-Gemini CLI 0.62.0's ACP route passed offline checks for scoped text, output caps,
-temperature, disabled tools/MCP and cancellation in a clean dedicated profile.
-Global/project memory must be excluded explicitly. Singleton native model chains
-prevent fallback; the CLI's advertised-to-backend name translation is provider
-owned and does not establish the actual inference model. These are feasibility
-checks, not an implemented production adapter.
+The [Gemini adapter](../../GTA-refactor/src/gta/completion/local/gemini/adapter.py)
+uses CLI 0.62.0's ACP route on Windows x64. A dedicated profile keeps authentication
+provider-owned; an OS lease protects temporary restricted settings until the
+native process has stopped and the original settings are restored. Model selection
+uses the current native catalogue and singleton chains to prevent fallback. Native
+identifier translation does not establish the actual inference model. ACP's output
+count omits thinking tokens, so total output usage remains unknown.
 
-Expired synthetic OAuth exposed a remaining authentication boundary: stock ACP
-starts manual login despite `NO_BROWSER=true`, supplies no typed authentication
-failure, and waits until terminated. No browser opened or completion was sent.
-The hidden process has no user-facing prompt or browser, and no research material
-is sent before valid ACP initialization. Bounded startup can terminate this case
-and report unverified readiness without parsing human prompts or inspecting
-credentials; it cannot infer a typed authentication failure. The production
-adapter and its lifecycle checks remain to be completed. Gemini API-key access
-remains separate and available. See the pinned
+An observed exact-release loopback trial drove the production adapter through
+successful requests, caps/temperature, tool refusal, quota failure, cancellation
+and invalid cached authentication. No paid calls were made; every case restored
+settings and removed the workspace. This manual native proof is separate from the
+committed offline lifecycle tests and from real sign-in/application acceptance.
+No research material is submitted before valid ACP initialization. Invalid sign-in
+can make the hidden stock process wait for authorization; GTA terminates failed
+startup and reports unavailable readiness without forwarding or parsing its human
+prompts. Gemini API-key access remains separate. See the pinned
 [ACP configuration](https://github.com/google-gemini/gemini-cli/blob/v0.62.0/packages/cli/src/config/config.ts)
 and [OAuth implementation](https://github.com/google-gemini/gemini-cli/blob/v0.62.0/packages/core/src/code_assist/oauth2.ts).
 
@@ -97,7 +98,7 @@ Relevant findings: **R7, R8, R13** in the [implementation review](archive/Implem
 
 Sibling-repository links refer to the local workspace layout and must be checked against the eventual dependency pin.
 
-- [completion contract](../../GTA-refactor/docs/completion.md) and [Claude local adapter](../../GTA-refactor/src/gta/completion/local/claude.py) — GTA's provider boundary.
+- [completion contract](../../GTA-refactor/docs/completion.md), [Claude local adapter](../../GTA-refactor/src/gta/completion/local/claude.py), [Codex adapter](../../GTA-refactor/src/gta/completion/local/codex/adapter.py) and [Gemini adapter](../../GTA-refactor/src/gta/completion/local/gemini/adapter.py) — GTA's provider boundary.
 - [local capability probe](../../GTA-refactor/src/gta/completion/local/probe.py) — Read-only auth and tool-free initialization.
 - [auth.py](../src/datamodel_workflow/auth.py) — Pairing identity.
 - [threads.py](../src/datamodel_workflow/routes/threads.py) and [thread repository](../src/datamodel_workflow/threads/repository.py) — Durable thread status and replayable history, including work dispatched through Connect.
@@ -110,7 +111,7 @@ The [gateway routes](../src/datamodel_workflow/routes/runners.py), [durable disp
 
 GTA owns launching, capability restrictions and response translation. DMW's existing execution loop owns scoped research tools; Connect does not introduce a second tool engine. Dispatch expiry, deduplication and uncertainty handling prevent automatic duplicate execution after a lost connection. Offline or unavailable providers require user action; revocation blocks new work without silently choosing another connection.
 
-Remaining checks are real dedicated-profile sign-in and application acceptance for each new adapter, provider-specific execution proofs on the declared OS matrix, and dated deployment-terms review. Gemini still needs its production adapter and lifecycle tests. Signed setup remains WP19. The current status is maintained in the [completion plan](RefactorCompletionPlan.md).
+Remaining checks are real dedicated-profile sign-in and application acceptance for each new adapter, provider-specific execution proofs on the declared OS matrix, and dated deployment-terms review. Signed setup remains WP19. The current status is maintained in the [completion plan](RefactorCompletionPlan.md).
 
 ## Acceptance and verification
 

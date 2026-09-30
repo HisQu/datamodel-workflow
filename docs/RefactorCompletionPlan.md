@@ -18,7 +18,7 @@ it does not approve that result.
 | D2 | Compose workflows, prompts, materials and reusable results | Shared recipe, prompt and saved-result paths include independent plans, private annotation collections, CQ consolidation sources and explicitly shared CQ examples. Frozen inputs and replay are verified; scientific NER/OPA parity needs review. |
 | D3 | Import, correct and integrate a corpus | Revision/import and deterministic field mapping share the extraction/checking contracts. The neutral embedding index producer and DMW entry point are pinned and tested. Real corpus/index quality review remains. |
 | D4 | Publish a reviewed model, batch-extract and export checked data | Immutable release decisions, prospective corpus acceptance, recoverable batch work and accepted export are implemented. The complete HTTP/worker/review path passes a second-domain engineering trial; a real Core pilot still needs scientific approval. |
-| D5 | Connect personal API keys and local providers | Personal keys, explicit routing and project/thread/batch usage guards are implemented. Claude has a bounded local adapter and read-only client status. Provider-managed output policy, restricted local Codex/Gemini execution and signed setup remain open. |
+| D5 | Connect personal API keys and local providers | Personal keys, explicit routing and project/thread/batch usage guards are implemented. Provider-managed output freezes a positive estimate; numeric cap policies retain their requirement. Restricted Claude, Codex and Gemini adapters and Connect routing are implemented. Codex/Gemini native evidence covers Windows x64; real profile/application acceptance and signed setup remain open. |
 | D6 | Verify generalisation and retire replaced code | Old NER/OPA/haiu execution dependencies are removed. A second-domain engineering test exercises the same modules; real scientific quality/cost comparisons remain. |
 | D7 | Use a visual pipeline laboratory notebook | Dedicated Pipelines tab, shared recipe workspace and XYFlow overview are implemented. Full drag/wire graph authoring, execution/batch actions from the tab, frozen historical graph display and broad filters remain open. |
 
@@ -37,22 +37,8 @@ deliveries, chiefly D2/D4/D6; they do not create another workpackage series.
 - [x] **Q5/Q6:** the reported input, snapshot, prompt, reuse, execution, import and publication hotspots are below the complexity threshold; shared scope and limits rules have one owner.
 - [x] **Q6:** the ratchet checks router assembly and each endpoint separately; inline `noqa` cannot bypass it. Six reviewed catch allowances cover process, queue and HTTP failure boundaries, with no complexity/branch/statement allowances.
 - [x] **Q12:** all exception-regex assertions are replaced by codes, typed findings or state/identity checks. Positive controls reject unconditional-failure mutations; unused auth fakes are deleted.
-- [x] **Q13/S4:** one current status page and an ordered review guide with receipts and line accounting in [PR183](https://github.com/HisQu/datamodel-workflow/pull/183).
+- [x] **Q13/S4:** one current status page and an ordered review guide with verification receipts in [PR183](https://github.com/HisQu/datamodel-workflow/pull/183).
 - [x] **P1/S1 tooling:** evaluation verifies the recorded workflow identity and frozen steps, including the source pin, rather than parsing the current recipe.
-
-Integration checks at code commit `f4676d0` pass: 1,487 offline backend tests,
-329 disposable-Mongo tests, and 438 frontend tests across 85 suites. Two Fuseki
-tests were skipped because this run did not configure that separate service;
-the unchanged Fuseki/SHACL and local-client slices retain their earlier two- and
-19-test receipts. Strict Windows/Linux types cover all 265 application/script
-files; Python/frontend lint, the complexity ratchet, API schema drift, production
-frontend build and Python wheel build pass. The installed dependency pins are
-the tested commits, including the combined ontology processor. Its focused tests
-and independent repeatability checks cover shared anonymous RDF structures and
-identifier collisions. Local refresh/read and cloud CI receipts are recorded in
-PR183. CI passed at `f02902c`; subsequent GitHub jobs could not start because of
-the account billing/spending limit. Local passes are not a successful cloud run.
-These checks do not establish scientific acceptance; interface review remains.
 
 ## Modular backend completion slice
 
@@ -84,6 +70,13 @@ The following use the existing execution, review and storage owners:
   project, thread and batch allowances. It retains unknown outcomes and never
   presents estimates as money limits or provider credit. Owner-scoped usage APIs
   provide the frontend contract; chart design remains separate.
+- **Output choice and provenance:** annotation, modelling, extraction and batches
+  use [one per-run output contract](../src/datamodel_workflow/generation/limits.py).
+  The existing private receipt ledger records requested models and observed
+  response/runtime facts separately. Symbolic provenance uses those frozen facts;
+  missing observations stay unknown. The current mapping is required before new
+  release execution or acceptance, while already accepted historical graphs remain
+  readable without reconstruction.
 
 The new backend slices retain the same worker, checker, source store, acceptance
 journal and provider boundary. The second-domain engineering trial goes through
@@ -93,26 +86,40 @@ whose correct answer differs from the published sample, public preview before
 acceptance, preserved history after corpus advancement/checker-version changes,
 and rejection after source access is revoked.
 
-Local verification for this slice: 1,565 offline backend tests and 439 frontend
-tests pass. The broad Mongo run passed 374 cases and caught a test using an authored
-CQ ID after publication had canonicalized it. The corrected full research-loop
-test now passes; 40 additional focused mapping/acceptance/engine checks cover the
-new read/preview interfaces. All 40 export checks pass with both local Fuseki and
-authenticated QLever enabled. Strict Windows/Linux checking covers 294 application
-and script files; lint, complexity, generated API drift, frontend types and the
-production build pass. Backend wheels now build from the isolated source archive:
-the built wheel contains exactly the 259 current modules, excluding retired files
-left in a stale local build directory. No paid completion or original-corpus write
-was made. These are engineering checks, not scientific approval or cloud CI success.
+Backend commit `1b15624` passed 1,590 offline tests and 397 integration tests with
+local Mongo, Fuseki and authenticated QLever. That full run used GTA `f304346`;
+after pinning the independently reviewed Gemini addition at `8d699a1`, all 101
+provider/runner tests, 94 focused provider/provenance checks and 60 Connect tests
+passed against the installed dependency. GTA itself passed 260 tests and 19
+subtests. The Connect transport-only installation passed 59 tests with one expected
+optional-GTA skip; it needs no provider package for pairing/transport.
+
+Strict Windows/Linux checking covers 295 application/script files. Lint,
+complexity, generated API drift, frontend types and production build pass; the
+four affected usage-panel tests pass. The isolated-source backend wheel contains
+exactly the 260 current modules, excluding retired files from stale build output.
+No paid completion or original-corpus write was made. GitHub Actions could not
+start because of account billing/spending limits. These local engineering checks
+are neither scientific approval nor successful cloud CI.
+
+The existing local application at `http://127.0.0.1:3012/app` was refreshed with
+the pinned dependencies, preserving accounts and data. Authenticated login,
+workflow-stage discovery, the Core closure/module byte checks and the output-choice
+API pass. This smoke check requested neither a model catalogue nor a completion.
 
 ## Remaining implementation and release boundaries
 
 - **Local providers (WP18):** Johannes's final direction on 2026-09-30 leaves local
-  provider limits with the provider. DMW needs explicit provider-managed output
-  with a frozen positive estimate, while existing hard-cap policies stay enforced.
-  Codex discovery is available; its production restricted-execution adapter and
-  Gemini's equivalent are still unverified. No route becomes executable merely
-  because it can list models or report a signed-in account.
+  provider limits with the provider. Explicit provider-managed output now freezes
+  a positive usage estimate; numeric cap policies still require an enforceable
+  ceiling. Historical uncapped records remain readable but require fresh preparation
+  before executing. Codex/Gemini native adapters and Connect integration have passed
+  independent lifecycle review. Gemini's production adapter also passed six manual
+  exact-release loopback scenarios, including invalid cached authentication without
+  material submission. Those native fixtures are separate from committed offline
+  tests. Real dedicated-profile sign-in, full application acceptance and additional
+  platform verification remain. API-key access is available separately.
+  Discovery or a signed-in account alone cannot establish readiness.
 - **Session optimisation (WP14):** full-transcript execution and retained native
   provider state are supported. Cross-attempt provider session reuse still needs a
   real supported adapter and explicit retention policy; an unused DMW cursor store

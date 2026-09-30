@@ -3,8 +3,9 @@
 This package keeps a personal machine connected to the DMW website through an
 outbound WebSocket. It supports pairing, heartbeat, revocation and one bounded
 local completion through GTA. The optional `local` extra installs GTA's restricted
-Claude Code SDK adapter and its verified local Codex adapter. Without it, pairing and presence work but no provider
-can execute. Signed installers and guided login are WP19 work.
+Claude Code SDK adapter and its verified local Codex and Gemini adapters. Without
+it, pairing and presence work but no provider can execute. Signed installers and
+guided login are WP19 work.
 
 For a source checkout, install this small package into its own environment:
 
@@ -91,3 +92,43 @@ verifies this executable and version; this option is not a shell command. Status
 reports GTA's non-secret blocked, signed-out, or unverified reason without
 exposing profile paths. No profile is inferred from the server or copied into a
 Connect settings store.
+
+Gemini also uses an explicitly selected dedicated profile. GTA verifies the
+official `@google/gemini-cli` **0.62.0** package's `bundle/gemini.js`, its bundle
+contents and the selected Node executable before allowing its restricted local
+adapter. This path is currently verified on Windows x64 only. Provide all three
+absolute paths together: `--gemini-home`, `--gemini-bundle` and `--gemini-node`.
+An incomplete configuration is rejected locally; omitting all three leaves
+Gemini unverified. GTA owns provider authentication, model discovery, request
+controls and the tool-free execution boundary.
+
+The Gemini home is the parent of the provider's `.gemini` directory, separate
+from your normal home. In a separate PowerShell terminal, select that directory
+and start the official CLI without a model prompt:
+
+```powershell
+$env:GEMINI_CLI_HOME = Join-Path $env:LOCALAPPDATA 'DMWConnect/Gemini'
+New-Item -ItemType Directory -Force -Path $env:GEMINI_CLI_HOME | Out-Null
+& 'C:/Program Files/nodejs/node.exe' 'C:/path/to/@google/gemini-cli/bundle/gemini.js'
+```
+
+Select **Sign in with Google**, complete the provider's browser sign-in and exit
+the CLI. The official [Gemini authentication guide](https://geminicli.com/docs/get-started/authentication/)
+describes this flow; [GEMINI_CLI_HOME selects the parent of `.gemini`](https://geminicli.com/docs/reference/configuration/#environment-variables-and-env-files).
+Keep this dedicated profile for GTA's managed settings and provider-owned
+authentication. Connect does not initiate login or read or copy authentication
+files. A missing sign-in, unsupported installation or failed probe cannot grant
+readiness.
+
+Use the same three paths for the local recheck and outbound connection:
+
+```powershell
+dmw-connect status --gemini-home 'C:/Users/you/AppData/Local/DMWConnect/Gemini' --gemini-bundle 'C:/path/to/@google/gemini-cli/bundle/gemini.js' --gemini-node 'C:/Program Files/nodejs/node.exe'
+dmw-connect --server https://your-dmw-site.example run --gemini-home 'C:/Users/you/AppData/Local/DMWConnect/Gemini' --gemini-bundle 'C:/path/to/@google/gemini-cli/bundle/gemini.js' --gemini-node 'C:/Program Files/nodejs/node.exe'
+```
+
+These are local configuration paths, not shell commands or website-controlled
+parameters. Codex and Gemini options can be supplied together; each retains its
+own profile. Status reports only GTA's non-secret observations, without profile
+paths. No provider installation, login or model request is performed by the
+offline Connect tests.

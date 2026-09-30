@@ -42,6 +42,12 @@ def main() -> int:
                              help="Dedicated provider-owned Codex profile directory")
         command.add_argument("--codex-executable", type=Path,
                              help="Native Codex executable verified by GTA")
+        command.add_argument("--gemini-home", type=Path,
+                             help="Dedicated provider-owned Gemini CLI home directory")
+        command.add_argument("--gemini-bundle", type=Path,
+                             help="Official Gemini CLI bundle/gemini.js verified by GTA")
+        command.add_argument("--gemini-node", type=Path,
+                             help="Node executable verified by GTA")
     args = parser.parse_args()
     if args.command != "status" and not args.server:
         parser.error("--server is required for pair, run and forget")
@@ -51,6 +57,9 @@ def main() -> int:
                 probe_observations,
                 codex_home=args.codex_home,
                 codex_native_executable=args.codex_executable,
+                gemini_home=args.gemini_home,
+                gemini_cli_bundle=args.gemini_bundle,
+                gemini_node_executable=args.gemini_node,
             ), timeout_seconds=args.probe_timeout_seconds))
             print(json.dumps({"reported_providers": observations}, allow_nan=False))
             return 0
@@ -74,6 +83,9 @@ def main() -> int:
                         maximum_frame_bytes=args.max_frame_bytes,
                         codex_home=args.codex_home,
                         codex_native_executable=args.codex_executable,
+                        gemini_home=args.gemini_home,
+                        gemini_cli_bundle=args.gemini_bundle,
+                        gemini_node_executable=args.gemini_node,
                     ),
                 )
             )

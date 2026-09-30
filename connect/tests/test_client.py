@@ -86,6 +86,18 @@ def test_origin_and_backoff_contract() -> None:
             server_origin(value)
 
 
+@pytest.mark.parametrize("present", [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1)])
+def test_partial_gemini_connection_configuration_rejected(
+    tmp_path: Path, present: tuple[int, int, int],
+) -> None:
+    with pytest.raises(ValueError):
+        ConnectionOptions(
+            gemini_home=tmp_path if present[0] else None,
+            gemini_cli_bundle=tmp_path / "gemini.js" if present[1] else None,
+            gemini_node_executable=tmp_path / "node.exe" if present[2] else None,
+        )
+
+
 @pytest.mark.asyncio
 async def test_connection_uses_one_explicit_profile_for_probe_and_dispatch(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
@@ -95,7 +107,10 @@ async def test_connection_uses_one_explicit_profile_for_probe_and_dispatch(
     probes = []
     invoked = []
     native = tmp_path / "codex.exe"
-    expected = {"codex_home": tmp_path, "codex_native_executable": native}
+    gemini_home = tmp_path / "gemini"
+    bundle, node = tmp_path / "bundle" / "gemini.js", tmp_path / "node.exe"
+    expected = {"codex_home": tmp_path, "codex_native_executable": native,
+                "gemini_home": gemini_home, "gemini_cli_bundle": bundle, "gemini_node_executable": node}
 
     class Reporter:
         def __init__(self, probe) -> None:
@@ -140,7 +155,7 @@ async def test_connection_uses_one_explicit_profile_for_probe_and_dispatch(
         with pytest.raises(ConnectionClosed):
             await asyncio.wait_for(connect_once(
                 origin, DeviceIdentity("device-one", "b" * 40),
-                options=ConnectionOptions(codex_home=tmp_path, codex_native_executable=native),
+                options=ConnectionOptions(**expected),
             ), 5)
     assert invoked == [request_id]
     assert await probes[0]() == []

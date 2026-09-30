@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 from uuid import UUID
 
-from .providers import codex_profile
+from .providers import codex_profile, gemini_profile, validate_gemini_profile_paths
 
 _FAILURES = frozenset(
     {
@@ -62,10 +62,17 @@ async def run_dispatch(
     *,
     codex_home: Path | None = None,
     codex_native_executable: Path | None = None,
+    gemini_home: Path | None = None,
+    gemini_cli_bundle: Path | None = None,
+    gemini_node_executable: Path | None = None,
 ) -> dict[str, Any]:
     """Validate local-only scope, prove capability, and delegate one call to GTA."""
     remaining = (dispatch.expires_at - datetime.now(UTC)).total_seconds()
     if remaining <= 0:
+        return failure(dispatch.request_id, "capability_blocked")
+    try:
+        validate_gemini_profile_paths(gemini_home, gemini_cli_bundle, gemini_node_executable)
+    except ValueError:
         return failure(dispatch.request_id, "capability_blocked")
     try:
         from gta.completion.errors import (
@@ -97,6 +104,7 @@ async def run_dispatch(
         adapter = local_completion_adapter(
             request.provider,
             codex_profile=codex_profile(codex_home, codex_native_executable),
+            gemini_profile=gemini_profile(gemini_home, gemini_cli_bundle, gemini_node_executable),
         )
         try:
             response = await asyncio.wait_for(

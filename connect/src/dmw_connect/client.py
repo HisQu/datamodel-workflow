@@ -20,7 +20,7 @@ from websockets.asyncio.client import connect
 from websockets.exceptions import ConnectionClosed, InvalidMessage, InvalidStatus
 
 from .dispatch import Dispatch, failure, parse_dispatch, run_dispatch
-from .providers import ProviderReporter, probe_observations
+from .providers import ProviderReporter, probe_observations, validate_gemini_profile_paths
 
 _LOG = logging.getLogger("dmw_connect")
 
@@ -40,10 +40,16 @@ class ConnectionOptions:
     maximum_frame_bytes: int = 1_000_000
     codex_home: Path | None = None
     codex_native_executable: Path | None = None
+    gemini_home: Path | None = None
+    gemini_cli_bundle: Path | None = None
+    gemini_node_executable: Path | None = None
 
     def __post_init__(self) -> None:
         if self.codex_native_executable is not None and self.codex_home is None:
             raise ValueError("A Codex executable requires a dedicated Codex home")
+        validate_gemini_profile_paths(
+            self.gemini_home, self.gemini_cli_bundle, self.gemini_node_executable,
+        )
 
 
 class RevokedError(Exception):
@@ -156,11 +162,17 @@ async def connect_once(
         run_dispatch,
         codex_home=options.codex_home,
         codex_native_executable=options.codex_native_executable,
+        gemini_home=options.gemini_home,
+        gemini_cli_bundle=options.gemini_cli_bundle,
+        gemini_node_executable=options.gemini_node_executable,
     )
     reporter = ProviderReporter(partial(
         probe_observations,
         codex_home=options.codex_home,
         codex_native_executable=options.codex_native_executable,
+        gemini_home=options.gemini_home,
+        gemini_cli_bundle=options.gemini_cli_bundle,
+        gemini_node_executable=options.gemini_node_executable,
     ))
     authenticated = False
     try:
