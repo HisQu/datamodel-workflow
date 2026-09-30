@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from datetime import datetime
 from typing import Any, Literal, overload
 
@@ -10,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_valid
 
 from ..errors import stored_data_errors
 from ..text_references import DocumentRef, ReferenceId, TextSha256
-from ..threads.models import ModellingDraftRef, Status, ThreadScope
+from ..threads.models import ModellingDraftRef, Status, ThreadScope, declared_reference_fields
 from ..threads.repository import MongoDocument
 from ..threads.records import ItemKind, ThreadItemRecord, ThreadRecord
 
@@ -34,13 +33,6 @@ class StageReviewGateView(PublicReference):
 class ContinuationSourceView(PublicReference):
     thread_id: ReferenceId
     revision: int
-
-
-def _reference_fields(model: type[BaseModel], value: Any) -> Any:
-    """Retain a shared reference contract without accepting storage-only additions."""
-    if isinstance(value, Mapping):
-        return {key: value[key] for key in model.model_fields if key in value}
-    return value
 
 
 class PublicThreadView(ThreadScope):
@@ -71,13 +63,13 @@ class PublicThreadView(ThreadScope):
     @classmethod
     def public_documents(cls, value: Any) -> Any:
         if isinstance(value, (list, tuple)):
-            return [_reference_fields(DocumentRef, item) for item in value]
+            return [declared_reference_fields(DocumentRef, item) for item in value]
         return value
 
     @field_validator("model_draft", mode="before")
     @classmethod
     def public_model_draft(cls, value: Any) -> Any:
-        return _reference_fields(ModellingDraftRef, value)
+        return declared_reference_fields(ModellingDraftRef, value)
 
     @field_serializer("created_at", "updated_at", when_used="json")
     def timestamp(self, value: datetime) -> str:

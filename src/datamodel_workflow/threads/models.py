@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -44,6 +45,13 @@ class ModellingDraftRef(FrozenModel):
     model_thread_id: str = Field(min_length=1, max_length=120)
     draft_item_id: str = Field(min_length=1, max_length=120)
     draft_revision: int = Field(strict=True, ge=1)
+
+
+def declared_reference_fields(model: type[BaseModel], value: Any) -> Any:
+    """Project raw references onto their declared fields before boundary validation."""
+    if isinstance(value, Mapping):
+        return {name: value[name] for name in model.model_fields if name in value}
+    return value
 
 
 class ArtifactRevision(FrozenModel):

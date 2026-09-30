@@ -4,14 +4,13 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
-from collections.abc import Mapping
 from typing import Any, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ..errors import IntegrityViolation, stored_data_errors
 from ..text_references import DocumentRef, ReferenceId, TextSha256
-from .models import Attempt, Draft, ModellingDraftRef, Status, ThreadScope
+from .models import Attempt, Draft, ModellingDraftRef, Status, ThreadScope, declared_reference_fields
 
 
 class StoredEnvelope(BaseModel):
@@ -133,13 +132,13 @@ class ThreadRecord(ThreadScope):
     @classmethod
     def reference_documents(cls, value: Any) -> Any:
         if isinstance(value, (list, tuple)):
-            return tuple(_reference_fields(DocumentRef, item) for item in value)
+            return tuple(declared_reference_fields(DocumentRef, item) for item in value)
         return value
 
     @field_validator("model_draft", mode="before")
     @classmethod
     def reference_model_draft(cls, value: Any) -> Any:
-        return _reference_fields(ModellingDraftRef, value)
+        return declared_reference_fields(ModellingDraftRef, value)
 
     @model_validator(mode="after")
     def scoped_claim(self) -> Self:
@@ -187,12 +186,6 @@ class ThreadRecord(ThreadScope):
 def stored_thread(value: dict[str, Any]) -> ThreadRecord:
     with stored_data_errors():
         return ThreadRecord.model_validate(value)
-
-
-def _reference_fields(model: type[BaseModel], value: Any) -> Any:
-    if isinstance(value, Mapping):
-        return {name: value[name] for name in model.model_fields if name in value}
-    return value
 
 
 def stored_item(value: dict[str, Any]) -> ThreadItemRecord:
