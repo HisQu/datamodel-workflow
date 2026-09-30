@@ -9,6 +9,7 @@ interface OntologyRelationTreeProps {
   entitiesByIri: Map<string, OntologyEntity>;
   relationsBySource: Map<string, OntologyRelation[]>;
   selectedIri: string | null;
+  highlightedIris?: ReadonlySet<string>;
   storageKey: string;
   onSelect: (iri: string) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -40,6 +41,7 @@ export default function OntologyRelationTree({
   entitiesByIri,
   relationsBySource,
   selectedIri,
+  highlightedIris,
   storageKey,
   onSelect,
   t,
@@ -72,13 +74,15 @@ export default function OntologyRelationTree({
 
   const renderEntityButton = (entity: OntologyEntity, isSelected: boolean, isCycle = false) => {
     const label = entityDisplayName(entity);
+    const isHighlighted = Boolean(highlightedIris?.has(entity.iri));
 
     return (
       <button
         type="button"
         className={classNames(
           "min-w-0 rounded px-2 py-1 text-left text-sm",
-          isSelected ? "font-medium" : "app-action-link"
+          isSelected ? "font-medium" : "app-action-link",
+          isHighlighted && !isSelected && "app-warning-highlight"
         )}
         style={isSelected ? { background: "var(--app-accent-soft)", color: "var(--app-text)" } : undefined}
         title={entity.iri}
