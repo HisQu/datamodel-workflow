@@ -6,10 +6,11 @@ import pytest
 from fastapi import FastAPI, Header
 from gta.completion import Usage
 from httpx import ASGITransport, AsyncClient
-from rdflib import Graph
+from rdflib import Graph, URIRef
 from rdflib.namespace import PROV, RDF
 
 from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.assertion_provenance import OA
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.generation.context import AnnotationDraft, CompletionSelection, GenerationTurn, ValidationReport
@@ -38,7 +39,7 @@ def _graph(response):
     return Graph().parse(data=payload["content"], format="nt")
 
 
-async def _draft_http(database, kind):
+async def _draft_http(database, kind, *, proposal=None):
     repository = ThreadRepository(database)
     service = ThreadService(repository, AcceptanceService(database), policy=WorkerPolicy())
     if kind == "annotation":
@@ -56,6 +57,8 @@ async def _draft_http(database, kind):
         content = {"kind": "extraction", "candidate_sha256": prepared.candidate.candidate_sha256,
                    "run_input_sha256": prepared.input_sha256, "report": {"valid": True},
                    "checker_report": {"historical_version": "original-not-recomputed"}}
+        if proposal is not None:
+            content["proposal"] = proposal
     content["turns"] = [GenerationTurn(
         messages=messages, raw_response="private response", usage=Usage(input_tokens=2, output_tokens=3),
         report=ValidationReport(valid=True),
@@ -163,6 +166,45 @@ async def test_extraction_historical_hashes_do_not_reapply_current_checker(dispo
         await disposable_mongo.thread_items.update_one({"thread_id": "extraction", "type": "draft"},
                                                       {"$set": {"body.content.run_input_sha256": "0" * 64}})
         assert (await client.get(path, params={"revision": 1})).status_code == 500
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+@pytest.mark.parametrize("quote,selector_count", (("Alice", 1), ("invented", 0)))
+async def test_extraction_claim_projection_uses_actual_frozen_source_and_event(
+    disposable_mongo, quote, selector_count,
+):
+    proposal = {
+        "summary": "Source claim for review",
+        "abox": "<urn:person:alice> a <https://example.test/Person> .",
+        "evidence": [{
+            "subject_iri": "urn:person:alice", "predicate_iri": str(RDF.type),
+            "object": {"kind": "uri", "value": "https://example.test/Person"},
+            "source_id": "record-1", "segment_id": "whole", "start": 0, "end": 5,
+            "quote": quote, "basis": "explicit",
+        }],
+    }
+    client, _service, _owner, thread, prepared = await _draft_http(
+        disposable_mongo, "extraction", proposal=proposal,
+    )
+    async with client:
+        path = f"/api/threads/extraction/drafts/{thread.current_draft.item_id}/provenance"
+        response = await client.get(path, params={"revision": 1})
+        graph = _graph(response)
+        assert len(list(graph.subjects(RDF.type, OA.TextPositionSelector))) == selector_count
+        assert len(list(graph.subjects(RDF.type, PROV.Activity))) == 1
+        if selector_count:
+            assertion = next(graph.subjects(RDF.type, RDF.Statement))
+            assert (assertion, RDF.subject, URIRef("urn:person:alice")) in graph
+            from datamodel_workflow.provenance import identity_iri
+
+            source = identity_iri("test", "entity:document", prepared.source.document.model_dump(mode="json"))
+            assert (assertion, PROV.wasDerivedFrom, source) in graph
+            target = next(graph.subjects(OA.hasSource, source))
+            assert (target, RDF.type, OA.SpecificResource) in graph
+            assert (graph.value(assertion, PROV.wasGeneratedBy), PROV.used, source) in graph
+        assert quote not in response.json()["content"]
+        assert (await client.get(path, params={"revision": 1})).json() == response.json()
 
 
 @pytest.mark.integration

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.generation.prompts import expanded_stage_messages
+from datamodel_workflow.generation.prompts import bundled_modelling_prompt, expanded_stage_messages
 
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -13,7 +13,7 @@ from types import SimpleNamespace
 
 import pytest
 import yaml
-from rdflib import Graph, Literal
+from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF
 
 from datamodel_workflow.content_hash import json_sha256, utf8_sha256
@@ -24,7 +24,9 @@ from datamodel_workflow.generation.modelling_output import DurableStage, Modelli
 from datamodel_workflow.generation.saved_artifacts import SelectedSavedArtifact
 from datamodel_workflow.generation.prompts import parse_prompt_set
 from datamodel_workflow.generation.stages.assessments import SavedArtifactOrigin
-from datamodel_workflow.generation.stages.modelling import CQProposal, ProposedQuestion
+from datamodel_workflow.generation.stages.artifacts import ABoxProposal
+from datamodel_workflow.generation.stages.modelling import CQProposal, ModelProposal, PlanProposal, ProposedQuestion
+from datamodel_workflow.assertion_provenance import OA
 from datamodel_workflow.threads.modelling_drafts import SavedModellingDraft, processing_prepared
 from datamodel_workflow.threads.modelling_drafts import verified_saved_output
 from datamodel_workflow.threads.models import ModellingDraftRef, ThreadScope, ThreadCreate, Attempt, ArtifactRevision
@@ -37,7 +39,10 @@ from datamodel_workflow.threads.prepared import prepared_evidence_documents
 from datamodel_workflow.threads.provenance import (
     DraftProvenance, draft_provenance_input, load_draft_provenance,
 )
-from tests.support.modelling import SOURCE, cq_only_recipe, modelling_inputs, source_document
+from tests.support.modelling import (
+    EX, SOURCE, artifact_recipe, cq_only_recipe, model_response, modelling_inputs,
+    plan_response, source_document,
+)
 from tests.support.modelling_actions import saved_model_draft
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
@@ -81,13 +86,13 @@ def _item_record(values):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("fixture_name", ("saved-workflow-v2", "unrecorded-workflow-v2"))
+@pytest.mark.parametrize("fixture_name", ("saved-workflow-v3", "unrecorded-workflow-v3"))
 async def test_saved_provenance_golden_ignores_current_parser_and_resolver(
     fixture_name, monkeypatch,
 ) -> None:
     """Replay real scripted execution receipts, never a reconstructed recipe graph."""
     payload = json.loads((_GOLDEN / "saved-workflow-v1.json").read_text(encoding="utf-8"))
-    if fixture_name == "unrecorded-workflow-v2":
+    if fixture_name == "unrecorded-workflow-v3":
         payload["attempt"]["body"]["prepared"].pop("resolved_workflow")
         payload["attempt"]["body"]["prepared"].pop("resolved_workflow_sha256")
     for item in (payload["attempt"], payload["draft"], *payload["checkpoints"]):
@@ -165,7 +170,7 @@ async def test_saved_provenance_golden_ignores_current_parser_and_resolver(
                 if str(label).startswith(("seed_questions:", "questions:"))}
     activity = graph.value(outcomes["questions"], PROV.wasGeneratedBy)
     assert ((activity, PROV.used, outcomes["seed_questions"]) in graph) == (
-        fixture_name == "saved-workflow-v2"
+        fixture_name == "saved-workflow-v3"
     )
     workflow = history.drafts[0].prepared.resolved_workflow
     if workflow is not None:
@@ -246,6 +251,56 @@ def test_failed_saved_stage_has_origin_without_invented_checkpoint_or_private_te
     assert _iri("rg", "entity:draft", ("thread-1", "draft-1")) != _iri(
         "other-project", "entity:draft", ("thread-1", "draft-1"),
     )
+
+
+def _assertion_history(kind, *, quote="Alice"):
+    saved = _history().drafts[0]
+    prepared = prepare_modelling(
+        modelling_inputs(), source=SOURCE,
+        prompt_yaml=artifact_recipe("abox") if kind == "abox" else bundled_modelling_prompt(),
+    )
+    model = json.loads(model_response())
+    model["evidence"][0]["quote"] = quote
+    proposals = ({"abox": ABoxProposal.model_validate_json(json.dumps({
+        key: model[key] for key in ("summary", "abox", "evidence")
+    }))} if kind == "abox" else {
+        "plan": PlanProposal.model_validate_json(plan_response()),
+        "turtle": ModelProposal.model_validate_json(json.dumps(model)),
+    })
+    stages = tuple(saved.output.stages[0].model_copy(update={
+        "stage_id": stage_id, "proposal_kind": "plan" if stage_id == "plan" else kind,
+        "proposal": proposal,
+    }) for stage_id, proposal in proposals.items())
+    output = saved.output.model_copy(update={
+        "kind": "abox" if kind == "abox" else "datamodel", "stages": stages,
+        "input_sha256": prepared.input_sha256, "prompt_sha256": prepared.prompt_sha256,
+    })
+    attempt = _item_record({
+        "thread_id": "thread-1", "item_id": "attempt-1", "type": "attempt",
+        "body": {"prepared": prepared.model_dump(mode="json")}, "created_at": saved.attempt.created_at,
+    })
+    draft = _item_record({
+        "thread_id": "thread-1", "item_id": "draft-1", "type": "draft",
+        "body": {"attempt_id": "attempt-1", "revision": 1, "content": output.model_dump(mode="json")},
+        "created_at": saved.draft.created_at,
+    })
+    verified_saved_output(attempt, draft, project_id="rg", branch="proposal")
+    return DraftProvenance((replace(saved, prepared=prepared, output=output,
+                                    attempt=attempt, draft=draft),), (), (), (), ())
+
+
+@pytest.mark.parametrize("kind", ("abox", "model"))
+@pytest.mark.parametrize("quote,expected", (("Alice", 1), ("invented", 0)))
+def test_failed_saved_model_or_abox_claims_project_only_exact_grounding(kind, quote, expected):
+    history = _assertion_history(kind, quote=quote)
+    projected = draft_provenance_input(history)
+    graph = Graph().parse(data=projected.content, format="nt")
+    assert len(list(graph.subjects(RDF.type, OA.TextPositionSelector))) == expected
+    assertion = next(graph.subjects(DCTERMS.type, Literal("explicit")))
+    action = graph.value(assertion, PROV.wasGeneratedBy)
+    assert (action, RDF.type, PROV.Activity) in graph
+    assert not list(graph.objects(action, PROV.wasAssociatedWith))
+    assert b"invented" not in projected.content
 
 
 def test_saved_stage_sequence_is_checked_before_audit_or_reuse() -> None:
@@ -376,8 +431,12 @@ async def test_owner_download_historical_source_exclusion_and_human_revision(mod
     model_activity = next(original_graph.objects(named["turtle"], PROV.wasGeneratedBy))
     assert (model_activity, PROV.used, named["plan"]) in original_graph
     assert len(set(original_graph.subjects(RDF.type, PROV.SoftwareAgent))) == 1
-    assert not any("https://example.org/own#" in str(term)
-                   for triple in original_graph for term in triple)
+    assertion = next(original_graph.subjects(RDF.type, RDF.Statement))
+    assert (assertion, RDF.subject, URIRef(EX + "p1")) in original_graph
+    assert (assertion, RDF.predicate, URIRef(EX + "petitioner")) in original_graph
+    assert (assertion, RDF.object, URIRef(EX + "alice")) in original_graph
+    assert (assertion, PROV.wasGeneratedBy, model_activity) in original_graph
+    assert len(list(original_graph.subjects(RDF.type, OA.TextPositionSelector))) == 1
 
     state["excluded_sources"] = {state["sources"]["s1"].document}
     assert (await client.get(original_path)).json() == first.json()
@@ -412,6 +471,11 @@ async def test_owner_download_historical_source_exclusion_and_human_revision(mod
     assert (edit_activity, RDF.type, PROV.Activity) in graph
     assert (edit_activity, PROV.wasAssociatedWith, None) in graph
     assert len(set(graph.subjects(RDF.type, PROV.SoftwareAgent))) == 1
+    assert len(list(graph.subjects(RDF.type, OA.TextPositionSelector))) == 2
+    edited_assertion = next(node for node in graph.subjects(RDF.type, RDF.Statement)
+                            if (node, PROV.wasGeneratedBy, edit_activity) in graph)
+    assert (edited_assertion, PROV.wasDerivedFrom, revisions["2"]) in graph
+    assert (edited_assertion, PROV.wasGeneratedBy, model_activity) not in graph
     content = response.json()["content"]
     assert "human correction" not in content
     assert "Alice petitioned" not in content

@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
     ("generation.context", ("threads.acceptance", "threads.repository", "runtime")),
     ("generation.engine", ("threads.acceptance", "threads.repository", "runtime")),
     ("generation.modelling", ("threads.acceptance", "threads.repository", "runtime")),
+    ("assertion_provenance", ("threads.acceptance", "threads.repository", "application_settings", "runtime", "projects.config")),
 ])
 def test_domain_api_imports_without_application_or_storage(module, forbidden):
     # A fresh process catches eager imports that a shared pytest process can hide.
@@ -31,7 +32,7 @@ import importlib
 import sys
 
 sys.path.insert(0, 'src')
-if MODULE in {'generation.context', 'generation.engine', 'generation.modelling'}:
+if MODULE in {'generation.context', 'generation.engine', 'generation.modelling', 'assertion_provenance'}:
     # GTA eagerly imports dotenv; load that dependency before guarding domain imports.
     import gta
 class RejectAdapters(importlib.abc.MetaPathFinder):

@@ -11,11 +11,15 @@ from datetime import datetime
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF
 
+from ..assertion_provenance import RecordedAssertionArtifact, emit_assertion_provenance
 from ..content_hash import json_sha256
 from ..generation.modelling_checkpoint import ModellingCheckpoint
-from ..generation.modelling_output import DurableStage
+from ..generation.modelling_inputs import evidence_sources
+from ..generation.modelling_output import DurableStage, discovered_sources
 from ..generation.prompts import PREPARED_ANNOTATIONS, PREPARED_CQS
 from ..generation.saved_artifacts import SelectedSavedArtifact, selected_saved_artifact
+from ..generation.stages.artifacts import ABoxProposal
+from ..generation.stages.modelling import ModelProposal
 from ..rdf import RdfInput, canonical_rdf_input
 from ..provenance import (
     PROVENANCE_NAMESPACE as _URN, RecordedEvent,
@@ -31,7 +35,7 @@ from .repository import ThreadRepository
 from .records import ThreadItemRecord, stored_item
 
 
-PROVENANCE_PROJECTOR_VERSION = 2
+PROVENANCE_PROJECTOR_VERSION = 3
 _REVIEWS = ("model_review", "cq_review", "artifact_review")
 
 
@@ -258,6 +262,25 @@ def _draft_revision(
         graph.add((activity, PROV.used, _document(graph, project_id, reference)))
     graph.add((draft, PROV.wasGeneratedBy, activity))
     graph.add((draft, PROV.wasRevisionOf, parent))
+    if saved.output.stages:
+        _stage_assertions(graph, project_id, saved, len(saved.output.stages) - 1, draft, activity)
+
+
+def _stage_assertions(
+    graph: Graph, project_id: str, saved: SavedModellingDraft,
+    index: int, output: URIRef, action: URIRef,
+) -> None:
+    """Use only exact source receipts available through this recorded producer."""
+    proposal = saved.output.stages[index].proposal
+    if not isinstance(proposal, (ModelProposal, ABoxProposal)) or not proposal.evidence:
+        return
+    sources = evidence_sources(
+        saved.prepared.inputs, discovered_sources(saved.prepared, saved.output.stages[:index + 1]),
+    )
+    emit_assertion_provenance(graph, RecordedAssertionArtifact(
+        project_id=project_id, output=output, action=action,
+        abox=proposal.abox, evidence=proposal.evidence, sources=sources,
+    ))
 
 
 def _stage_inputs(
@@ -337,6 +360,7 @@ def _stages(
         graph.add((activity, DCTERMS.isPartOf, attempt))
         graph.add((artifact, PROV.wasGeneratedBy, activity))
         graph.add((draft, PROV.wasDerivedFrom, artifact))
+        _stage_assertions(graph, project_id, saved, index, artifact, activity)
         stage_config = configured.get(outcome.stage_id)
         if stage_config is not None:
             _stage_inputs(graph, project_id, activity,

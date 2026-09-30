@@ -11,13 +11,15 @@ from pydantic import BaseModel, ConfigDict
 from rdflib import Graph, URIRef
 from rdflib.namespace import PROV
 
+from ..assertion_provenance import RecordedAssertionArtifact, emit_assertion_provenance
 from ..content_hash import json_sha256, utf8_sha256
 from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
 from ..extraction.candidate import extraction_candidate_sha256
+from ..extraction.engine import ExtractionProposal
 from ..extraction.prepared import extraction_input_sha256
 from ..generation.context import AnnotationDraft, CompletionSelection, GenerationTurn, SourceSection, _require_sections
 from ..generation.prompts import PromptSource
-from ..generation.stages.modelling import SourceDocument
+from ..generation.stages.modelling import SourceDocument, parse_proposal
 from ..projects.context import DatamodelSnapshotRef
 from ..provenance import (
     RecordedEvent, associate_plan, document, emit_recorded_event, entity, model_agent, person,
@@ -236,8 +238,26 @@ def thread_draft_events_input(history: ThreadDraftEvents) -> RdfInput:
             ))
             if generated and actor is not None:
                 associate_plan(graph, project_id, action, actor, plan)
+            if history.thread.task == "extraction":
+                _extraction_assertions(graph, history, extraction.source, output, action)
         _extraction_reviews(graph, history, outputs)
         return canonical_rdf_input("provenance.nt", graph, format="nt")
+
+
+def _extraction_assertions(
+    graph: Graph, history: ThreadDraftEvents, source: SourceDocument,
+    output: URIRef, action: URIRef,
+) -> None:
+    """Missing or malformed old proposals keep event audit without invented proof."""
+    raw = history.drafts[0].body["content"].get("proposal")
+    if raw is None:
+        return
+    proposal, _issues = parse_proposal(json.dumps(raw), "extraction", ExtractionProposal)
+    if proposal is not None:
+        emit_assertion_provenance(graph, RecordedAssertionArtifact(
+            project_id=history.thread.project_id, output=output, action=action,
+            abox=proposal.abox, evidence=proposal.evidence, sources=(source,),
+        ))
 
 
 def _extraction_reviews(
