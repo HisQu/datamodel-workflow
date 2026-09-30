@@ -23,6 +23,7 @@ import time
 import resend
 
 from MongoDBAPI.database_connector import get_collection
+from .application_settings import get_jwt_settings
 from .i18n import resolve_locale, t as _t
 from .profile_portrait import portrait_data_url
 from .routes.error_contracts import domain_errors
@@ -44,7 +45,6 @@ VERIFICATION_TOKENS_COLLECTION = "verification_tokens"
 PASSWORD_RESET_TOKENS_COLLECTION = "password_reset_tokens"
 
 # --- Settings
-JWT_SECRET = os.getenv("JWT_SECRET", "please-change-me")
 JWT_ALG = "HS256"
 ACCESS_TTL_SECONDS = int(os.getenv("ACCESS_TTL_SECONDS", "900"))
 REFRESH_TTL_SECONDS = int(os.getenv("REFRESH_TTL_SECONDS", "1209600"))
@@ -161,7 +161,7 @@ def make_access_token(user_id: str) -> str:
         "exp": now + ACCESS_TTL_SECONDS,
         "iss": ISSUER,
     }
-    encoded: str = jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALG)
+    encoded: str = jwt.encode(payload, get_jwt_settings().secret.get_secret_value(), algorithm=JWT_ALG)
     return encoded
 
 
@@ -169,7 +169,7 @@ def verify_access_token(token: str, *, locale: str = "en") -> dict[str, Any]:
     try:
         decoded: dict[str, Any] = jwt.decode(
             token,
-            JWT_SECRET,
+            get_jwt_settings().secret.get_secret_value(),
             algorithms=[JWT_ALG],
             options={"require_exp": True},
             issuer=ISSUER,

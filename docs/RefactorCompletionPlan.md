@@ -48,16 +48,20 @@ exception-type diagnostics, correlated with the existing error/attempt identity.
 Messages, source lines, locals and provider payloads are excluded. Independent
 review and 89 focused checks cover the change.
 
-The other findings are not marked complete. Finish rule-level error classification
-and precise rejection assertions (**N2/N4**), then typed item payloads and generated
-response contracts (**N3**), reusing existing domain models. Evaluate the local
-history contract (**N5**) before removing its codec or data; do not reset history
-implicitly. Formatting, repeated parameter groups and shared private helpers
-(**N8–N10**) belong to focused cleanup, not another workflow variant. Real-result
+The current work order sets three phases: cleanup in A2/A3/A4/A5/A8/A9 order,
+then the existing D2–D6 backend gaps, then Johannes's manual evaluation setup.
+Johannes has approved dropping and reseeding only the two named local refactor
+databases; the server database and original checkout are outside that permission.
+A9 begins with warm sandbox workers and centralized settings. Real-result
 evaluation and a working cloud CI run remain necessary before release; local test
-counts do not replace either. Finish the existing D2–D6 implementation contracts
-before Johannes's manual real-model evaluation. The agent makes no paid or
-subscription model calls; D7 and additional capabilities remain deferred.
+counts do not replace either. The agent makes no paid or subscription model calls;
+D7 and additional capabilities remain deferred.
+
+**Ready for independent re-check — A2:** API startup rejects missing, default or
+short JWT secrets before database initialization. Signing and verification use one
+private immutable settings owner; auth/schema imports stay lazy. The focused
+49-test set, full Ruff, mypy and complexity gates pass. This is implementation
+evidence, not closure under the work order's section 7.
 
 **CI review receipt:** the cost-control workflow is committed separately and passes
 actionlint 1.7.12, including its dynamic OS matrix and concurrency expressions.

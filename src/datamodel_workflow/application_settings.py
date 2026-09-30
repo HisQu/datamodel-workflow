@@ -1,19 +1,22 @@
-"""Explicit settings composition before legacy bootstrap changes os.environ.
+"""Settings owners for explicit application composition and private JWT runtime data.
 
 Precedence: explicit nonsecret overrides > captured process environment > approved
 YAML files (last wins) > defaults. Only DMW_ variables are part of this contract.
-There is no .env discovery, private-file loading, provider setup or global instance.
+There is no .env discovery, private-file loading or provider setup. JWT settings are
+resolved separately and lazily after compatibility bootstrap; they never enter the
+serializable application configuration.
 """
 
 from __future__ import annotations
 
 import os
 from collections.abc import Mapping, Sequence
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator, model_validator
 from pydantic_settings import (
     BaseSettings,
     EnvSettingsSource,
@@ -29,6 +32,44 @@ from .threads.config import WorkflowConfig
 from .runners.config import RunnerPolicy
 from .profile_portrait import PortraitPolicy
 from .export.config import ExportConfig
+
+
+_JWT_SECRET_ERROR = "JWT_SECRET must be configured with a non-default secret of at least 32 UTF-8 bytes"
+
+
+class JwtSettings(BaseModel):
+    """Private, immutable signing settings shared by token creation and verification."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+
+    secret: SecretStr = Field(exclude=True, repr=False)
+
+    @field_validator("secret")
+    @classmethod
+    def require_secure_secret(cls, value: SecretStr) -> SecretStr:
+        secret = value.get_secret_value()
+        try:
+            valid = secret != "please-change-me" and len(secret.encode("utf-8")) >= 32
+        except UnicodeEncodeError:
+            valid = False
+        if not valid:
+            raise ValueError(_JWT_SECRET_ERROR)
+        return value
+
+
+def load_jwt_settings(*, environ: Mapping[str, str] | None = None) -> JwtSettings:
+    """Read only the runtime JWT environment, with a value-free startup failure."""
+    environment = os.environ if environ is None else environ
+    try:
+        return JwtSettings(secret=SecretStr(environment.get("JWT_SECRET", "")))
+    except ValidationError:
+        raise SettingsError(_JWT_SECRET_ERROR) from None
+
+
+@lru_cache(maxsize=1)
+def get_jwt_settings() -> JwtSettings:
+    """Resolve on first startup/token use, never merely by importing auth routes."""
+    return load_jwt_settings()
 
 
 class ApplicationSettings(BaseSettings):

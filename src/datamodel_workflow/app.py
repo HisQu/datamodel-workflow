@@ -60,7 +60,7 @@ from .runtime.inputs import CurrentCorpusAccess, load_thread_references
 from .runtime.exports import export_service
 from .export.service import ExportService
 from .export.config import ExportConfig
-from .application_settings import load_application_settings
+from .application_settings import get_jwt_settings, load_application_settings
 from .text_references import DocumentRef
 from .threads.models import ThreadScope
 from .threads.repository import ThreadRepository
@@ -100,6 +100,7 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def _app_lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    get_jwt_settings()
     await auth.ensure_auth_indexes()
     await branch_storage.ensure_main_branch()
     await ImportService(
