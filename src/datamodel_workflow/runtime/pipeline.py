@@ -37,6 +37,7 @@ from datamodel_workflow.core.artifacts import ArtifactRef, SavedArtifactOrigin
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.datamodel_snapshots.models import SourceRequest
 from datamodel_workflow.generation.connection_policy import require_selection_route
 from datamodel_workflow.generation.context import (
     CompletionSelection,
@@ -124,13 +125,40 @@ class PipelineRuntime(PipelineService):
         )
 
     def recipe_source_for(
-        self, choice: PersonalPromptChoice | None = None
+        self,
+        choice: PersonalPromptChoice | None = None,
+        recipe_id: str | None = None,
     ) -> PromptSource:
-        default = self.settings.workflow.prompt_source
-        if default is None:
+        """Pin a configured recipe at a commit; with an ID, pick the one providing it."""
+        workflow = self.settings.workflow
+        configured = [
+            source
+            for source in (
+                workflow.prompt_source,
+                workflow.modelling.prompt_source if workflow.modelling else None,
+                workflow.extraction.prompt_source if workflow.extraction else None,
+            )
+            if source is not None
+        ]
+        if not configured:
             raise InvalidRequest(
                 "Recipe source is unconfigured", code="recipe.source_unconfigured"
             )
+        if choice is not None or recipe_id is None:
+            return self._pinned(configured[0], choice)
+        for configured_source in configured:
+            source = self._pinned(configured_source, None)
+            if load_recipe(read_pinned_prompt(source), source).id == recipe_id:
+                return source
+        raise InvalidRequest(
+            "No configured recipe source provides this recipe",
+            code="recipe.source_unconfigured",
+        )
+
+    @staticmethod
+    def _pinned(
+        default: SourceRequest, choice: PersonalPromptChoice | None
+    ) -> PromptSource:
         if default.ref_type != "commit":
             from .snapshots import get_snapshot_source
 
@@ -311,7 +339,9 @@ class PipelineRuntime(PipelineService):
         scope = ThreadScope(project_id=thread.project_id, owner_id=thread.owner_id)
         source = command.recipe_source
         if source is None:
-            source = await asyncio.to_thread(self.recipe_source_for)
+            source = await asyncio.to_thread(
+                self.recipe_source_for, None, thread.recipe_id
+            )
         if source.scope == "personal" and source.owner_id != scope.owner_id:
             raise InvalidRequest("Recipe belongs to another owner", code="recipe.owner")
         recipe = load_recipe(

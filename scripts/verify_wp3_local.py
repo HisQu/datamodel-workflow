@@ -1,6 +1,6 @@
 """Read-only checks for the disposable local application and installed workflow.
 
-The authenticated, generated-output journey lives in scripts.research_trial.
+The generated-output journey is covered by docs/ManualTestGuide.md.
 This helper only checks the local services, model catalogue, installed stage
 catalogue, and Core preview; it never creates records or runs a provider.
 """
@@ -138,7 +138,7 @@ def verify(session: requests.Session) -> None:
     verify_stage_catalogue(session)
     verify_core_preview(session)
     print("WP3 local catalogue, Core, stage, and frontend diagnostics passed.")
-    print("For a generated-output journey, use scripts.research_trial.")
+    print("For a generated-output journey, follow docs/ManualTestGuide.md.")
 
 
 def main() -> int:

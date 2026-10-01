@@ -281,3 +281,44 @@ async def test_cancel_during_a_provider_call_records_no_late_result():
     current = await store.get(thread.thread_id, value.scope)
     assert current.status == "cancelled"
     assert await store.checkpoints(current) == ()
+
+
+def test_a_run_uses_the_configured_recipe_source_that_provides_its_recipe(
+    monkeypatch,
+):
+    from importlib import resources
+
+    from datamodel_workflow.datamodel_snapshots.models import SourceRequest
+    from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+    from datamodel_workflow.runtime import pipeline as runtime
+
+    def configured(name):
+        return SourceRequest(
+            repository="HisQu/Prompts",
+            ref_type="commit",
+            ref_name="a" * 40,
+            path=f"recipes/{name}.yaml",
+        )
+
+    def read(source):
+        name = source.path.rsplit("/", 1)[-1].removesuffix(".yaml")
+        return (
+            resources.files("datamodel_workflow.generation")
+            .joinpath(f"prompt_sets/{name}_recipe.yaml")
+            .read_text(encoding="utf-8")
+        )
+
+    monkeypatch.setattr(runtime, "read_pinned_prompt", read)
+    workflow = SimpleNamespace(
+        prompt_source=configured("annotation"),
+        modelling=SimpleNamespace(prompt_source=configured("ner_opa")),
+        extraction=None,
+    )
+    service = runtime.PipelineRuntime(
+        PipelineStore(Database()), SimpleNamespace(workflow=workflow), REGISTRY
+    )
+    assert service.recipe_source_for(None, "ner_opa").path == "recipes/ner_opa.yaml"
+    assert service.recipe_source_for().path == "recipes/annotation.yaml"
+    with pytest.raises(InvalidRequest) as failure:
+        service.recipe_source_for(None, "map")
+    assert failure.value.code == "recipe.source_unconfigured"

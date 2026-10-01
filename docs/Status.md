@@ -1,60 +1,67 @@
 # Refactor status
 
-Implemented blocks remain subject to acceptance. No delivery or workpackage is closed. [WorkOrder](WorkOrder.md) owns the binding phase sequence; [Contracts](Contracts.md) and the [plan](refactor_plan.md) define the target. Linked workpackages retain their acceptance criteria.
+[WorkOrder](WorkOrder.md) owns the phase order; [Contracts](Contracts.md) and the [plan](refactor_plan.md) define the target. Every criterion below is one of: **met** (works and a current test covers it), **waiting** for a named person or input, or **Later** ([WorkOrder §10](WorkOrder.md#10-later-ideas-kept-not-part-of-the-core)). "Johannes" here includes his real-model test in Phase 5.
+
+## Where the core stands
+
+- **One pipeline (M1–M3).** Every workflow is a recipe run by one prepared run and one loop: annotation, NER & OPA, CQ & SHACL (with `verify_abox`), released extraction (with `verify_abox`), rule-based `map`. A batch is the same recipe over many documents. Human review, edit, decide and accept are steps with provenance. The worker and all thread, run, batch, release, acceptance, publication, export and provenance routes use only this core. The old per-workflow middle is deleted.
+- **Size.** Backend statements fell from 29,271 to about 22,300, and test statements from 31,812 to about 16,300 (same counting method). Sibling import cycles fell from 156 to 23.
+- **Proof.** Scripted-provider tests run NER & OPA on one document and as a batch of three through the same code. The run pauses at review, resumes without repeating a model call, and ends in an accepted result with provenance. Integration tests against a disposable MongoDB cover acceptance, batch enqueue, claims, recovery, continuation and released extraction through to the export loader.
+- **Not yet shown.** Real-model quality, the real frontend, real stores and accounts. These wait for the people named below.
 
 ## Deliveries
 
-| Delivery | Implemented blocks | Open acceptance |
-|---|---|---|
-| D1: generate, correct, review | Private threads, frozen attempts, bounded feedback, scripted trials | Johannes's real-model and historian review |
-| D2: compose, reuse | Versioned recipes/prompts, exact preview/replay, saved artifacts, CQ decisions | One registry, context ports, prepared run and loop; scientific NER/OPA parity |
-| D3: import, correct sources | Neutral corpus revisions/imports, deterministic mapping, index producer | Lemma scope, cleaning recipes, original scan, real corpus/index quality |
-| D4: release, batch, export | Immutable releases, dataset checks, recoverable batches, accepted export | Unified recipe/batch/acceptance; Core pilot, reviewed release, real stores |
-| D5: personal connections | Private keys, routing/usage guards, restricted Claude/Codex/Gemini adapters, development packaging | Profiles/sign-in, Antigravity, signed Windows/macOS distribution |
-| D6: generalise, remove replaced stacks | NER/OPA/haiu execution dependencies removed; second-domain engineering trials | Neutral naming, single-pipeline deletion, real quality/cost comparison |
-| D7: pipeline notebook | Test-harness tab, controlled XYFlow overview | Johannes/Patrick's frontend design and human walkthrough |
-
-Shared completion, checking, immutable inputs, scheduling and storage exist. Annotation, modelling and extraction retain separate preparation/run/acceptance paths; extraction lacks arbitrary checking/review stages. Step-kind decisions remain distributed. Scripted trials and the overview do not establish one pipeline.
+| Delivery | State |
+|---|---|
+| D1: generate, correct, review | Core met; waiting for Johannes's real-model and historian review |
+| D2: compose, reuse | Core met: one registry, context providers, prepared run, loop and result reuse |
+| D3: import, correct sources | Core met; lemma scope and the original-corpus scan are Later |
+| D4: release, batch, export | Core met; waiting for a reviewed Core release, real stores and the FCO mapping (Lotta) |
+| D5: personal connections | Core met; signed installers and macOS are Later (WP19) |
+| D6: generalise, remove replaced stacks | Single-pipeline deletion done; neutral naming is Later (WP23) |
+| D7: pipeline notebook | The thread, pipeline and import screens are a test harness; waiting for Johannes and Patrick's design |
 
 ## Workpackages
 
-| WP | Implemented blocks; open acceptance |
-|---|---|
-| [1](Workpackage1.md) | Offline baseline/fixtures; Johannes's reviewed gold expectations and held-out quality. |
-| [2](Workpackage2.md) | Identities/private settings; deployment hardening and final isolation review. |
-| [3](Workpackage3.md) | GTA boundary/deterministic checks; Johannes's real-provider matrix. |
-| [4](Workpackage4.md) | Pinned closures/ownership/cache; real Core/import review. |
-| [5](Workpackage5.md) | Append-only drafts/recoverable acceptance; unified result/acceptance policies. |
-| [6](Workpackage6.md) | Accepted-example eligibility/ranking/index producer; neutral vector naming and quality review. |
-| [7](Workpackage7.md) | Bounded full/ranked context; Johannes's held-out quality/default-cutoff decisions. |
-| [8](Workpackage8.md) | Prompt revisions/frozen messages/annotation feedback; ordinary-step unification. |
-| [9](Workpackage9.md) | Durable worker/concurrency/cancellation/batch scheduling; one recipe batch service. |
-| [9a](Workpackage9a.md) | Inbox/history/linked-record harness; complete historian/interface walkthrough. |
-| [10](Workpackage10.md) | CQ/SHACL/dataset checking and reviewed-answer distinction; final policies/domain fixtures. |
-| [11](Workpackage11.md) | Modelling composition/evidence/correction; registry/ports and annotation-accounting plan check. |
-| [12](Workpackage12.md) | Checked publication/receipts/expected-head recovery; real reviewed publication. |
-| [13](Workpackage13.md) | Retained backend/frontend contracts covered; Johannes/Patrick's integrated frontend acceptance. |
-| [14](Workpackage14.md) | Frozen follow-up/session contracts; real continuation quality and measured usage benefit. |
-| [15](Workpackage15.md) | Old execution dependencies/readers removed; final staging/rollback and real comparison. |
-| [16](Workpackage16.md) | Project configuration/second-domain engineering trial; real second-project acceptance. |
-| [17](Workpackage17.md) | Personal keys/routing/usage policy; actual account/revocation/backup review. |
-| [18](Workpackage18.md) | Restricted runner protocol/lease/replay checks; native profiles and disconnect review. |
-| [19](Workpackage19.md) | Development packaging/protocol tests; signing identity/licence, macOS and human setup trials. |
-| [20](Workpackage20.md) | Candidate/release/symbolic provenance; Johannes's release policy, Lotta's FCO mapping. No public export before mapping. |
-| [21](Workpackage21.md) | Pilot/released batch/prospective acceptance; one recipe service and real semantic thresholds. |
-| [22](Workpackage22.md) | Idempotent export/store contracts; real versioned Fuseki/QLever evidence and release authorization. |
-| [23](Workpackage23.md) | Neutral corpus identities; remaining backend RG naming and EMB-5 neutral vector IDs. |
-| [24](Workpackage24.md) | Shared project/setup boundaries; operator permissions and real ResearchSpace/project walkthrough. |
-| [25](Workpackage25.md) | Optional pilot criteria retained; ODK/ROBOT pilot/reviewed fixtures pending, outside normal runtime prerequisites. |
-| [26](Workpackage26.md) | Revision/CAS/replay blocks; Johannes's lemma scope and correction/index workflow review. |
-| [27](Workpackage27.md) | Upload/read-only import/atomic activation; original scan awaits read-only account. |
-| [28](Workpackage28.md) | Deterministic field mapping; complete reviewed cleaning as map steps. |
-| [29](Workpackage29.md) | Recipe authoring/scopes/preview/frozen inputs; one registry/preparation/executor and NER/OPA acceptance. |
-| [30](Workpackage30.md) | Recipe overview/harness; real CQ workspace, graph authoring and batch-interface replacement. |
-| [31](Workpackage31.md) | Exact private CQ decisions/bounded reuse; cross-owner sharing, full HYP-001 review, optional capture. |
+| WP | Met | Waiting (who) | Later |
+|---|---|---|---|
+| [1](Workpackage1.md) | AC1 | AC2 which harness aliases survive (Johannes, Patrick); AC3 gold expectations (Johannes) | |
+| [2](Workpackage2.md) | AC1–AC6 | | |
+| [3](Workpackage3.md) | AC1–AC3; AC4 with mocks | AC4 live-provider evidence (Johannes) | |
+| [4](Workpackage4.md) | AC1–AC5 | | |
+| [5](Workpackage5.md) | AC1–AC4 | | |
+| [6](Workpackage6.md) | AC1–AC4 | | |
+| [7](Workpackage7.md) | AC1–AC3 | AC4 cutoff approval after the benchmark (Johannes) | |
+| [8](Workpackage8.md) | AC1–AC4 | | |
+| [9](Workpackage9.md) | AC1–AC3, AC5 | AC4 frontend transitions (Johannes, Patrick) | |
+| [9a](Workpackage9a.md) | | Inbox and history walkthrough (Johannes, Patrick) | |
+| [10](Workpackage10.md) | AC1–AC5, AC7, AC8; AC6 without ROBOT | | AC6 ROBOT part (WP25) |
+| [11](Workpackage11.md) | AC1–AC4, AC6–AC8 | AC5 held-out comparison (Johannes); AC9 in the real interface (Johannes, Patrick) | |
+| [12](Workpackage12.md) | AC1–AC6 | A real reviewed publication (Johannes) | |
+| [13](Workpackage13.md) | | AC1–AC6 delivered frontend (Johannes, Patrick) | |
+| [14](Workpackage14.md) | AC1, AC3 | AC2: continuation carries intent and sources, and earlier results are reused by explicit selection; whether decisions must carry over automatically (Johannes); AC4 measured session savings (Johannes) | |
+| [15](Workpackage15.md) | AC1, AC2, AC4 | AC3 staging approval (Johannes, historians); AC5 rollback rehearsal (Johannes, Phase 5); AC6 interface scenario (Johannes, Patrick) | |
+| [16](Workpackage16.md) | AC2–AC4; AC1 with a non-RG fixture project | AC1 a real second project (Johannes) | |
+| [17](Workpackage17.md) | AC1–AC4 | AC5 key rotation and backup review (Johannes) | |
+| [18](Workpackage18.md) | AC1–AC5 | Native profile and disconnect review (Johannes) | |
+| [19](Workpackage19.md) | | | AC1–AC6 |
+| [20](Workpackage20.md) | AC1–AC5 | Release policy (Johannes); FCO mapping before any public export (Lotta) | |
+| [21](Workpackage21.md) | AC1, AC3–AC6, AC8 | AC2 semantic threshold, AC7 historian return to Mode A (Johannes) | |
+| [22](Workpackage22.md) | AC1–AC4, AC6 | AC5, AC7 evidence on real Fuseki/QLever stores (Johannes) | |
+| [23](Workpackage23.md) | AC4 | | AC1–AC3 neutral naming |
+| [24](Workpackage24.md) | | | AC1–AC4 |
+| [25](Workpackage25.md) | | | AC1–AC6 |
+| [26](Workpackage26.md) | AC1–AC5, AC7 | AC6 browser correction flow (Johannes, Patrick) | Lemma scope |
+| [27](Workpackage27.md) | AC1–AC6 | AC7 a real read-only connector (Johannes) | Full original-corpus scan |
+| [28](Workpackage28.md) | AC1–AC5 (cleaning runs as `map` steps) | AC6 comparison in the real interface (Johannes, Patrick) | |
+| [29](Workpackage29.md) | AC3, AC6, AC8–AC12 | AC1, AC5, AC7 interface (Johannes, Patrick); AC4 real NER/OPA run (Johannes); AC13 historian walkthrough (Johannes) | AC2 graph authoring (WP30) |
+| [30](Workpackage30.md) | | Interface design (Johannes, Patrick) | AC1–AC7 graph editor |
+| [31](Workpackage31.md) | AC3 | AC1, AC2 HYP-001 review with the `decide` step (Johannes) | AC4 CQ-Manager capture, cross-owner sharing |
 
-## Review gates
+## What others supply
 
-Cleanup slices are ready for independent re-check: JWT guards, diagnostics/rule codes, typed public bodies, compact storage, old-format removal, warm sandbox/settings and parameter/helper cleanup. Gate counts do not close structural or pipeline work.
+- **Johannes:** domain expectations and strictness, the real-model test, read-only corpus access, signing identity and licence, deployment decisions, and review of the WP26–31 criteria.
+- **Johannes and Patrick:** the frontend design.
+- **Lotta:** the FCO mapping.
 
-Johannes supplies domain expectations/strictness, real-model results, read-only corpus access, signing identity/licence and deployment decisions. Lotta reviews FCO mapping; Johannes/Patrick approve the interface. Production TLS/firewall, login throttling and upstream branch/merge review remain separate. No agent-paid/subscription calls or native release workflow.
+Production TLS and firewall, login throttling and the upstream branch review stay separate (Phase 5). No agent-paid or subscription calls are made.

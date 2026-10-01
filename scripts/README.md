@@ -7,7 +7,6 @@ modules rather than maintaining separate implementations of their rules.
 | Purpose | Commands |
 | --- | --- |
 | Start or inspect local development | `dev_server.py`, `local_wp2.py` |
-| Run the isolated unpaid research trial | `python -m scripts.research_trial` (`setup`, `start`, `accounts`, `status`, `stop`, `reset-replies`) |
 | Seed an isolated local corpus | `seed_wp2_local.py` |
 | Verify retained local diagnostics | `verify_wp2_local.py`, `verify_wp3_local.py`, `verify_workflow_local.py`, `verify_corpus_local.py` |
 | Explicit live provider smoke checks | `verify_wp3_providers.py` |
@@ -28,16 +27,9 @@ credentials, caches and copied corpus data belong under ignored `.local/`, not
 beside the commands. Synthetic evaluation checks establish reproducibility and
 mechanics; approved historical examples are maintained separately.
 
-The [status page](../docs/Status.md) distinguishes scripted research trials from
-human acceptance. The `research_trial` commands above provide local setup, start,
-inspection and stop; the package groups
-its launcher, local Git adapter and scripted provider; application rules stay
-in their existing modules. Trial state and credentials remain in ignored
-`.local/research-trial`, with a separate local database.
-
 `verify_wp3_local.py` performs read-only model and stage catalogue, Core, and
-frontend checks on the fixed local instance. It does not run generation. Use
-the research trial for the thread generation, review, and acceptance journey.
+frontend checks on the fixed local instance. It does not run generation; the
+generation journey is covered by the manual test guide.
 
 `generate_thread_api.py` mounts the existing thread, batch, and publishing route
 factories with dependencies that fail if invoked. It does not start the app or
