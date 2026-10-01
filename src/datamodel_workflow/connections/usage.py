@@ -25,6 +25,7 @@ from .usage_models import (
     UsagePolicyUpdate as UsagePolicyUpdate, UsageSummary as UsageSummary,
 )
 from ..content_hash import json_sha256
+from ..errors import IntegrityViolation, InvalidRequest
 from ..generation.token_accounting import estimated_request_tokens, output_reservation_tokens
 
 RESOURCE_COLLECTION = "dmw_resource_usage"
@@ -42,11 +43,11 @@ class UsageReservation:
     requested_model: str | None = None
 
 
-class UsageLimitExceeded(ValueError):
+class UsageLimitExceeded(InvalidRequest):
     """Configured connection or resource allowance denies another transport attempt."""
 
 
-class UsagePolicyConflict(ValueError):
+class UsagePolicyConflict(InvalidRequest):
     """The connection policy changed or cannot be reduced below usage already charged."""
 
 
@@ -85,14 +86,16 @@ def _summary(document: dict[str, Any]) -> UsageSummary:
 
 def _reservation_tokens(reservation_id: str, estimated_tokens: int, max_output_tokens: int | None,
                         estimated_output_tokens: int | None) -> int:
-    if (not reservation_id or len(reservation_id) > 120 or type(estimated_tokens) is not int
-            or not 0 <= estimated_tokens <= MAX_BSON_INTEGER
-            or (max_output_tokens is not None and (type(max_output_tokens) is not int
-                or not 1 <= max_output_tokens <= MAX_BSON_INTEGER))):
-        raise ValueError("invalid usage reservation")
+    if not reservation_id or len(reservation_id) > 120:
+        raise InvalidRequest("invalid usage reservation", code="usage.reservation.invalid_id")
+    if type(estimated_tokens) is not int or not 0 <= estimated_tokens <= MAX_BSON_INTEGER:
+        raise InvalidRequest("invalid usage reservation", code="usage.reservation.invalid_estimated_tokens")
+    if max_output_tokens is not None and (type(max_output_tokens) is not int
+            or not 1 <= max_output_tokens <= MAX_BSON_INTEGER):
+        raise InvalidRequest("invalid usage reservation", code="usage.reservation.invalid_output_cap")
     guard_tokens = estimated_tokens + output_reservation_tokens(max_output_tokens, estimated_output_tokens)
     if guard_tokens > MAX_BSON_INTEGER:
-        raise ValueError("usage reservation exceeds storage integer range")
+        raise InvalidRequest("usage reservation exceeds storage integer range", code="usage.reservation.storage_limit")
     return guard_tokens
 
 
@@ -100,14 +103,18 @@ def _check_allowance(document: dict[str, Any], guard_tokens: int, max_output_tok
     usage = {**initial_usage(), **document.get("usage", {})}
     if (usage["reserved_calls"] >= MAX_BSON_INTEGER
             or usage["guard_tokens"] > MAX_BSON_INTEGER - guard_tokens):
-        raise UsageLimitExceeded("usage_counter_storage_limit")
+        raise UsageLimitExceeded("usage_counter_storage_limit", code="usage.counter.storage_limit")
     policy = usage["policy"]
-    if policy is not None and ((policy["max_output_tokens"] is not None and max_output_tokens is None)
-            or usage["reserved_calls"] + 1 > policy["max_calls"]
-            or usage["guard_tokens"] + guard_tokens > policy["max_estimated_tokens"]
-            or (policy["max_output_tokens"] is not None and max_output_tokens is not None
-                and max_output_tokens > policy["max_output_tokens"])):
-        raise UsageLimitExceeded("connection_usage_limit_exceeded")
+    if policy is None:
+        return
+    if policy["max_output_tokens"] is not None and max_output_tokens is None:
+        raise UsageLimitExceeded("connection_usage_limit_exceeded", code="usage.limit.output_cap_required")
+    if usage["reserved_calls"] + 1 > policy["max_calls"]:
+        raise UsageLimitExceeded("connection_usage_limit_exceeded", code="usage.limit.calls")
+    if usage["guard_tokens"] + guard_tokens > policy["max_estimated_tokens"]:
+        raise UsageLimitExceeded("connection_usage_limit_exceeded", code="usage.limit.tokens")
+    if policy["max_output_tokens"] is not None and max_output_tokens is not None and max_output_tokens > policy["max_output_tokens"]:
+        raise UsageLimitExceeded("connection_usage_limit_exceeded", code="usage.limit.output_cap")
 
 
 def _reconciled_usage(guard_tokens: int, usage: Usage | None) -> tuple[bool, dict[str, int]]:
@@ -141,7 +148,7 @@ async def _update_usage(collection: Any, identity: dict[str, Any], document: dic
              "$set": {"usage.policy": usage["policy"]}}, session=session,
         )
     if not result.matched_count:
-        raise UsagePolicyConflict("usage_policy_changed")
+        raise UsagePolicyConflict("usage_policy_changed", code="usage.policy.stale")
 
 
 class ConnectionUsageService:
@@ -161,7 +168,7 @@ class ConnectionUsageService:
             {"_id": connection_id, "owner_id": owner_id}, {"usage": 1},
         )
         if document is None:
-            raise ConnectionUnavailable("connection_unavailable")
+            raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
         return _summary(document)
 
     async def set_policy(
@@ -175,13 +182,13 @@ class ConnectionUsageService:
                 {"usage": 1}, session=session,
             )
             if document is None:
-                raise ConnectionUnavailable("connection_unavailable")
+                raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
             usage = {**initial_usage(), **document.get("usage", {})}
             if usage["policy_version"] != update.expected_version:
-                raise UsagePolicyConflict("usage_policy_changed")
+                raise UsagePolicyConflict("usage_policy_changed", code="usage.policy.stale")
             if (usage["reserved_calls"] > policy.max_calls
                     or usage["guard_tokens"] > policy.max_estimated_tokens):
-                raise UsagePolicyConflict("usage_policy_below_charged_usage")
+                raise UsagePolicyConflict("usage_policy_below_charged_usage", code="usage.policy.below_charged")
             result = await self.connections.update_one(
                 {"_id": connection_id, "owner_id": owner_id, "status": "active",
                  "usage.policy_version": update.expected_version},
@@ -200,12 +207,13 @@ class ConnectionUsageService:
                     {"$set": {"usage": initial}}, session=session,
                 )
             if not result.matched_count:
-                raise UsagePolicyConflict("usage_policy_changed")
+                raise UsagePolicyConflict("usage_policy_changed", code="usage.policy.stale")
             updated = await self.connections.find_one(
                 {"_id": connection_id, "owner_id": owner_id},
                 {"usage": 1}, session=session,
             )
-            assert updated is not None
+            if updated is None:
+                raise IntegrityViolation("Updated connection usage disappeared")
             return _summary(updated)
 
         async with self.database.client.start_session() as session:
@@ -240,14 +248,14 @@ class ConnectionUsageService:
         request_sha256, requested_model = reservation.request_sha256, reservation.requested_model
         guard_tokens = _reservation_tokens(reservation_id, estimated_tokens, max_output_tokens, estimated_output_tokens)
         if context is None and any((self.resource_policy.project, self.resource_policy.thread, self.resource_policy.batch)):
-            raise ConnectionUnavailable("resource_usage_scope_unavailable")
+            raise IntegrityViolation("resource_usage_scope_unavailable")
         if (context is not None and context.batch_work and context.batch_id is None
                 and self.resource_policy.batch is not None):
-            raise ConnectionUnavailable("batch_usage_scope_unavailable")
+            raise IntegrityViolation("batch_usage_scope_unavailable")
         personal = connection_mode == "api" and connection_id != "installation"
         scopes = self.resource_scopes(owner_id, context) if context is not None else ()
         if not personal and not scopes:
-            raise ConnectionUnavailable("resource_usage_scope_unavailable")
+            raise IntegrityViolation("resource_usage_scope_unavailable")
         # Bootstrap empty aggregates independently; only the following transaction
         # grants reservations, atomically across every configured scope.
         for scope in scopes:
@@ -264,18 +272,17 @@ class ConnectionUsageService:
                             "provider": provider, "status": "active"}
                 document = await self.connections.find_one(identity, {"usage": 1}, session=session)
                 if document is None:
-                    raise ConnectionUnavailable("connection_unavailable")
+                    raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
                 targets.append((self.connections, identity, document))
             for scope in scopes:
                 document = await self.resources.find_one(scope, {"usage": 1}, session=session)
-                assert document is not None
+                if document is None:
+                    raise IntegrityViolation("Authoritative resource usage bucket disappeared")
                 usage = {**initial_usage(), **document.get("usage", {})}
                 policy = getattr(self.resource_policy, scope["kind"])
                 usage["policy"] = policy.model_dump() if policy is not None else None
                 document = {**document, "usage": usage}
                 targets.append((self.resources, scope, document))
-            for _, _, document in targets:
-                _check_allowance(document, guard_tokens, max_output_tokens)
             receipt = {"_id": reservation_id, "owner_id": owner_id,
                        "connection_id": connection_id, "provider": provider,
                        "connection_mode": connection_mode, "personal_connection": personal,
@@ -286,6 +293,8 @@ class ConnectionUsageService:
                        "max_output_tokens": max_output_tokens,
                        "estimated_output_tokens": (estimated_output_tokens if max_output_tokens is None else None)}
             await self.receipts.insert_one(receipt, session=session)
+            for _, _, document in targets:
+                _check_allowance(document, guard_tokens, max_output_tokens)
             increments = {"reserved_calls": 1, "pending_calls": 1, "guard_tokens": guard_tokens}
             for collection, identity, document in targets:
                 await _update_usage(collection, identity, document, increments, session=session)
@@ -294,7 +303,7 @@ class ConnectionUsageService:
             async with self.database.client.start_session() as session:
                 await session.with_transaction(change)
         except DuplicateKeyError as error:
-            raise UsageLimitExceeded("usage_reservation_replayed") from error
+            raise UsageLimitExceeded("usage_reservation_replayed", code="usage.reservation.replayed") from error
 
     async def finalize(
         self, owner_id: str, connection_id: str, reservation_id: str,
@@ -331,7 +340,7 @@ class ConnectionUsageService:
                                "$set": {"usage.observed_at": now}}, session=session,
                 )
                 if not result.matched_count:
-                    raise ConnectionUnavailable("usage_scope_unavailable")
+                    raise IntegrityViolation("usage_scope_unavailable")
             return True
 
         async with self.database.client.start_session() as session:

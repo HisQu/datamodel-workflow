@@ -123,6 +123,6 @@ def create_connections_router(
         except ConnectionUnavailable as error:
             raise HTTPException(404, "Connection not found") from error
         except UsagePolicyConflict as error:
-            raise HTTPException(409, str(error)) from error
+            raise HTTPException(409, {"code": error.code, "message": error.public_message}) from error
 
     return router

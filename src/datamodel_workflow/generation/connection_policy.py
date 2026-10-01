@@ -16,7 +16,7 @@ def connection_route(connection_id: str, connection_mode: str) -> ConnectionRout
 
 def require_route(route: ConnectionRoute, policy: ConnectionRoutingPolicy) -> None:
     if route not in policy.allowed_routes:
-        raise ConnectionUnavailable("connection_route_not_permitted")
+        raise ConnectionUnavailable("connection_route_not_permitted", code="connection.route.not_permitted")
 
 
 def require_selection_route(selection: CompletionSelection | None, policy: ConnectionRoutingPolicy) -> ConnectionRoute | None:

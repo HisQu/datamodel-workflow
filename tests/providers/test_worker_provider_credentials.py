@@ -9,6 +9,7 @@ from gta.completion import Credentials
 
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.connections.models import ConnectionUnavailable
+from datamodel_workflow.errors import IntegrityViolation
 from datamodel_workflow.connections.usage import MeteredAdapter
 from datamodel_workflow.runtime import generation as generation_runtime
 from datamodel_workflow.threads.worker import ExecutionContext
@@ -103,7 +104,7 @@ async def test_personal_selection_uses_exact_owner_connection_without_installati
         async def credentials(self, owner_id, connection_id, provider):
             assert (connection_id, provider) == ("personal-1", "openai")
             if owner_id != "alice":
-                raise ConnectionUnavailable("connection_unavailable")
+                raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
             return Credentials(api_key="alice-key")
 
     monkeypatch.setattr(generation_runtime, "CompletionService", Service)
@@ -136,7 +137,7 @@ async def test_personal_connection_requires_durable_meter_before_service(
     monkeypatch.setattr(generation_runtime, "CompletionService", lambda *_args, **_kwargs: pytest.fail("provider service launched without a durable meter"))
     executor = generation_runtime.WorkflowExecutor(1, connections=Connections())
     assert executor.connection_usage is None
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(IntegrityViolation):
         await executor(selected, _context("alice"))
 
 
@@ -220,7 +221,7 @@ async def test_selected_personal_unavailability_cannot_fall_through_allowed_inst
                                connection_id="unavailable-personal", connection_mode="api"))
     class Connections:
         async def credentials(self, *args):
-            raise ConnectionUnavailable("connection_unavailable")
+            raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
     monkeypatch.setattr(generation_runtime, "OpenAIAdapter", lambda: pytest.fail("transport created"))
     executor = generation_runtime.WorkflowExecutor(
         1, project=ProjectConfig(connection_policy={"allowed_routes": ["installation", "personal"]}),

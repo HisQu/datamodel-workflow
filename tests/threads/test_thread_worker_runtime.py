@@ -89,7 +89,7 @@ async def test_unavailable_owner_connection_needs_input_without_retry() -> None:
 
     async def execute(_payload: PreparedWork, context: ExecutionContext) -> tuple[dict[str, Any], bool]:
         owners.append(context.owner_id)
-        raise ConnectionUnavailable("connection_unavailable")
+        raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
 
     worker = ThreadWorker(queue, execute, policy=WorkerPolicy())
     await worker._execute(_claim("datamodel"))
@@ -120,7 +120,7 @@ async def test_connection_usage_limit_freezes_claim_without_retry() -> None:
     async def execute(_payload: PreparedWork, _owner_id: str) -> tuple[dict[str, Any], bool]:
         nonlocal calls
         calls += 1
-        raise UsageLimitExceeded("connection_usage_limit_exceeded")
+        raise UsageLimitExceeded("connection_usage_limit_exceeded", code="usage.limit.calls")
 
     await ThreadWorker(queue, execute, policy=WorkerPolicy())._execute(_claim("datamodel"))
     assert calls == 1

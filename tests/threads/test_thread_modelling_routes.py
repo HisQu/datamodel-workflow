@@ -325,7 +325,7 @@ async def test_revoked_connection_can_start_new_model_attempt_without_new_messag
     assert claimed is not None
 
     async def unavailable(_payload, _owner):
-        raise ConnectionUnavailable("connection_unavailable")
+        raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
 
     await ThreadWorker(service.queue, unavailable, policy=service.policy)._execute(claimed)
     failed = (await client.get("/api/threads/revoked-model")).json()

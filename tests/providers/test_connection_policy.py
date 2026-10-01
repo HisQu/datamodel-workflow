@@ -19,7 +19,7 @@ async def test_disallowed_route_rejects_before_prepare_reads(task):
     settings = ApplicationSettings(project=ProjectConfig(connection_policy={"allowed_routes": ["local"]}))
     scope = ThreadScope(owner_id="alice", project_id="project")
     selection = CompletionSelection(provider="openai", model="fixture", connection_id="personal")
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as rejected:
         if task == "annotation":
             await prepare_request(SimpleNamespace(selection=selection), scope, settings)
         elif task == "modelling":
@@ -31,3 +31,4 @@ async def test_disallowed_route_rejects_before_prepare_reads(task):
                                                        "intent", selection, branch="main")
         else:
             await prepare_extraction_request(settings, scope, None, "source", "intent", selection)
+    assert rejected.value.code == "connection.route.not_permitted"

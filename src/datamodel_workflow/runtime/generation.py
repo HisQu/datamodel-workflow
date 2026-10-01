@@ -39,7 +39,7 @@ from ..runners.dispatch import DispatchStore, RemoteCompletionAdapter, RunnerNot
 from ..application_settings import ApplicationSettings, load_database_settings
 from ..content_hash import utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
-from ..errors import InvalidRequest, stored_data_errors
+from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 from ..extraction.engine import run_extraction, check_extraction_proposal
 from ..corpus.mapping import map_source
 from ..extraction.output import encode_extraction_result
@@ -383,9 +383,9 @@ class WorkflowExecutor:
             return _mock_completion_adapter(prepared), None, RetryPolicy()
         route = require_selection_route(selection, self.project.connection_policy)
         if context.project_id != self.project.project_id:
-            raise ConnectionUnavailable("connection_route_not_permitted")
+            raise ConnectionUnavailable("connection_route_not_permitted", code="connection.route.not_permitted")
         if self.connection_usage is None:
-            raise ConnectionUnavailable("connection_usage_unavailable")
+            raise IntegrityViolation("connection_usage_unavailable")
         if route == "local":
             if self.runner_dispatch is None:
                 raise RunnerNotReady("runner_dispatch_unavailable")
@@ -418,15 +418,15 @@ class WorkflowExecutor:
         configured = next(((provider, factory) for provider, factory in factories.items()
                            if provider == selection.provider), None)
         if configured is None:
-            raise ConnectionUnavailable("connection_provider_unavailable")
+            raise ConnectionUnavailable("connection_provider_unavailable", code="connection.provider.unavailable")
         provider, factory = configured
         if selection.connection_id == "installation":
             credentials = self.installation_credentials.get(provider)
             if credentials is None:
-                raise ConnectionUnavailable("installation_connection_unavailable")
+                raise ConnectionUnavailable("installation_connection_unavailable", code="connection.installation.unavailable")
         else:
             if self.connections is None:
-                raise ConnectionUnavailable("connection_unavailable")
+                raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
             credentials = await self.connections.credentials(context.owner_id, selection.connection_id, provider)
         return factory(), credentials
 

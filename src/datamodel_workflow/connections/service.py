@@ -84,7 +84,7 @@ class ConnectionService:
             "provider": provider, "status": "active",
         })
         if document is None:
-            raise ConnectionUnavailable("connection_unavailable")
+            raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
         api_key = self._keyring().decrypt(
             owner_id=owner_id, connection_id=connection_id,
             provider=document["provider"], sealed=document.get("secret", {}),

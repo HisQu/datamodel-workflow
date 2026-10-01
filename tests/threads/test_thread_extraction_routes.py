@@ -142,7 +142,7 @@ async def test_revoked_connection_allows_new_extraction_attempt_without_draft(di
         assert claimed is not None
 
         async def unavailable(_payload, _owner):
-            raise ConnectionUnavailable("connection_unavailable")
+            raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
 
         await ThreadWorker(service.queue, unavailable, policy=service.policy)._execute(claimed)
         failed = await repository.get("revoked-extraction", SCOPE)

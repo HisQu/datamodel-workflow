@@ -72,13 +72,20 @@ async def test_policy_reservations_are_atomic_owner_scoped_and_replay_safe(dispo
     assert sum(result is None for result in results) == 1
     assert sum(isinstance(result, UsageLimitExceeded) for result in results) == 1
     winner = "attempt-1" if results[0] is None else "attempt-2"
-    with pytest.raises(UsageLimitExceeded):
+    before_replay = (await usage.summary("alice", connection_id)).model_dump()
+    with pytest.raises(UsageLimitExceeded) as replay:
         await usage.reserve(
             "alice",
             connection_id,
             "openai",
             UsageReservation(reservation_id=winner, estimated_tokens=50, max_output_tokens=20),
         )
+    assert replay.value.code == "usage.reservation.replayed"
+    assert (await usage.summary("alice", connection_id)).model_dump() == before_replay
+    assert await usage.receipts.count_documents({}) == 1
+    receipt = await usage.receipts.find_one({"_id": winner})
+    assert (receipt["owner_id"], receipt["connection_id"], receipt["state"]) == ("alice", connection_id, "pending")
+    assert next(result.code for result in results if isinstance(result, UsageLimitExceeded)) == "usage.limit.calls"
     with pytest.raises(ConnectionUnavailable):
         await usage.summary("bob", connection_id)
     with pytest.raises(ConnectionUnavailable):
@@ -136,21 +143,23 @@ async def test_unknown_usage_keeps_guard_and_policy_update_preserves_counters(di
     assert (summary.guard_tokens, summary.unknown_calls) == (90, 1)
     assert summary.reported_input_tokens == 13
     assert summary.reported_output_tokens is None
-    with pytest.raises(UsagePolicyConflict):
+    with pytest.raises(UsagePolicyConflict) as below_charged:
         await usage.set_policy("alice", connection_id, UsagePolicyUpdate(
             max_calls=1, max_estimated_tokens=80, max_output_tokens=20,
             expected_version=0,
         ))
+    assert below_charged.value.code == "usage.policy.below_charged"
     summary = await usage.set_policy("alice", connection_id, UsagePolicyUpdate(
         max_calls=2, max_estimated_tokens=100, max_output_tokens=20,
         expected_version=0,
     ))
     assert (summary.policy_version, summary.guard_tokens) == (1, 90)
-    with pytest.raises(UsagePolicyConflict):
+    with pytest.raises(UsagePolicyConflict) as stale:
         await usage.set_policy("alice", connection_id, UsagePolicyUpdate(
             max_calls=2, max_estimated_tokens=100, max_output_tokens=20,
             expected_version=0,
         ))
+    assert stale.value.code == "usage.policy.stale"
     with pytest.raises(UsageLimitExceeded):
         await usage.reserve(
             "alice",
@@ -213,7 +222,10 @@ async def test_usage_routes_are_owner_only_and_revoked_usage_stays_readable(disp
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "bob"}
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         url = f"/api/connections/{connection_id}/usage"
-        assert (await client.get(url)).status_code == 404
+        masked = await client.get(url)
+        missing = await client.get("/api/connections/missing/usage")
+        assert masked.status_code == missing.status_code == 404
+        assert masked.json() == missing.json() == {"detail": "Connection not found"}
         assert (await client.put(url + "-policy", json={
             "expected_version": 0, "max_calls": 2,
             "max_estimated_tokens": 1000, "max_output_tokens": 20,
@@ -229,13 +241,17 @@ async def test_usage_routes_are_owner_only_and_revoked_usage_stays_readable(disp
         })
         assert updated.status_code == 200
         assert updated.json()["policy_version"] == 1
-        assert (await client.put(url + "-policy", json={
+        stale = await client.put(url + "-policy", json={
             "expected_version": 0, "max_calls": 2,
             "max_estimated_tokens": 1000, "max_output_tokens": 20,
-        })).status_code == 409
+        })
+        assert stale.status_code == 409
+        assert stale.json() == {"detail": {"code": "usage.policy.stale", "message": "usage_policy_changed"}}
         assert await service.revoke("alice", connection_id)
         assert (await client.get(url)).status_code == 200
-        assert (await client.put(url + "-policy", json={
+        revoked = await client.put(url + "-policy", json={
             "expected_version": 1, "max_calls": 3,
             "max_estimated_tokens": 1000, "max_output_tokens": 20,
-        })).status_code == 404
+        })
+        assert revoked.status_code == 404
+        assert revoked.json() == masked.json()

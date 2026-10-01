@@ -7,10 +7,12 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
+from ..errors import InvalidRequest
+
 Provider = Literal["openai", "google", "kisski", "anthropic"]
 
 
-class ConnectionUnavailable(ValueError):
+class ConnectionUnavailable(InvalidRequest):
     """A selected connection cannot authorize a new provider dispatch."""
 
 

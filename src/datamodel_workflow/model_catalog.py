@@ -72,7 +72,7 @@ async def build_model_catalog(
         assert personal_connections is not None and owner_id is not None
         connection = await personal_connections.metadata(owner_id, connection_id)
         if connection is None or connection.status != "active":
-            raise ConnectionUnavailable("connection_unavailable")
+            raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
         if connection.provider in supported:
             credential = await personal_connections.credentials(
                 owner_id, connection.id, connection.provider,
@@ -83,7 +83,7 @@ async def build_model_catalog(
             )
             current = await personal_connections.metadata(owner_id, connection.id)
             if current is None or current.status != "active":
-                raise ConnectionUnavailable("connection_unavailable")
+                raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
             connection_status[connection.id] = state
             status[connection.provider] = state
             models.extend({**entry, "connection_id": connection.id,
@@ -127,7 +127,7 @@ async def build_local_model_catalog(
     require_route("local", routing_policy or ConnectionRoutingPolicy())
     device = await runners.catalogue(owner_id, device_id)
     if device is None:
-        raise ConnectionUnavailable("connection_unavailable")
+        raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
     models: list[dict[str, Any]] = []
     status: dict[str, dict[str, str]] = {}
     for provider in device["reported_providers"]:
