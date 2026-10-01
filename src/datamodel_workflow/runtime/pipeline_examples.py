@@ -180,13 +180,7 @@ class _Selection:
         evidence: tuple[DocumentRef, ...],
         sections: tuple[str, ...],
         score: float,
-    ) -> Example | None:
-        """Only results whose evidence the owner can still read become examples."""
-        visible = await self.access.visible_frozen_sources(
-            self.request.scope.owner_id, evidence
-        )
-        if len(visible) != len(evidence):
-            return None
+    ) -> Example:
         result_type, project = _EXAMPLE_TYPES[task]
         content = await self.blobs.get_blob(row["payload_sha256"])
         if content is None:
@@ -223,25 +217,39 @@ class _Selection:
             reason = "missing_index"
         else:
             by_reference, current = await self.candidates(_EXAMPLE_TYPES[task][0])
+            # Only current results whose evidence the owner can still read compete.
+            visible = set(
+                await self.access.visible_frozen_sources(
+                    self.request.scope.owner_id,
+                    tuple(
+                        dict.fromkeys(
+                            item
+                            for _, evidence in by_reference.values()
+                            for item in evidence
+                        )
+                    ),
+                )
+            )
             eligible = {
                 document_vector_id(reference): reference
-                for reference in by_reference
+                for reference, (_, evidence) in by_reference.items()
                 if reference.document_id in current
                 and current[reference.document_id].document == reference
+                and visible.issuperset(evidence)
             }
             for key, score in await self.ranked(eligible, count):
                 reference = eligible[key]
                 row, evidence = by_reference[reference]
-                example = await self.example(
-                    task,
-                    reference,
-                    row,
-                    evidence,
-                    current[reference.document_id].sections,
-                    score,
+                examples.append(
+                    await self.example(
+                        task,
+                        reference,
+                        row,
+                        evidence,
+                        current[reference.document_id].sections,
+                        score,
+                    )
                 )
-                if example is not None:
-                    examples.append(example)
             reason = (
                 "ranked_accepted_results"
                 if examples

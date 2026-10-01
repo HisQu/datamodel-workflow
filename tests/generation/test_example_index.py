@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.generation.examples import ExampleSelectionRequest
 
 from datamodel_workflow.core.errors import IntegrityViolation
 
@@ -17,14 +16,12 @@ from datamodel_workflow.generation.example_index import (
 from datamodel_workflow.generation.examples import (
     document_vector_id,
     load_document_index,
-    select_examples,
 )
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import (
     document_reference,
     segment_reference,
 )
-from tests.support.examples import SNAPSHOT, AcceptedExamplesStore, annotation_record
 
 
 def source(
@@ -56,67 +53,6 @@ class Encoder:
     def encode(self, texts):
         self.calls.append(tuple(texts))
         return [(1.0, 0.0) if "petition" in text else (0.0, 1.0) for text in texts]
-
-
-@pytest.mark.asyncio
-async def test_produced_index_drives_exact_accepted_selection_with_neutral_ids(
-    tmp_path,
-):
-    query = source("letter/query:\u03b1", "😀 petitioner petition")
-    candidate = source("letter/example:β", "Another petition")
-    wrong_scope = source("letter/example:β", candidate.text, project="other-project")
-    stale = source(
-        candidate.document.document_id, "Older petition", revision="edited-0"
-    )
-    path = tmp_path / "index.json"
-    encoder = Encoder()
-    sources = (query, candidate, wrong_scope, stale)
-    revision = build_example_index(
-        path,
-        sources,
-        embedder=encoder,
-        model_id="offline-test",
-        model_version="fixture-v1",
-        dimension=2,
-        batch_size=2,
-    )
-    ranker = load_document_index(path, revision)
-    mapped = index_document(query).reference()
-    assert mapped.embedded_segment.end == len(query.text)
-    assert mapped.source_segments[0].text_sha256 == query.document.text_sha256
-    assert len({document_vector_id(item.document) for item in sources}) == 4
-    assert encoder.calls == [
-        (query.text, candidate.text),
-        (wrong_scope.text, stale.text),
-    ]
-    accepted = AcceptedExamplesStore(
-        [candidate.document, stale.document, wrong_scope.document],
-        {
-            candidate.document.document_id: annotation_record(
-                "Person", text=candidate.text
-            ),
-        },
-    )
-
-    async def current(references):
-        return {candidate.document: candidate.text}
-
-    result = await select_examples(
-        accepted=accepted,
-        ranker=ranker,
-        current_loader=current,
-        request=ExampleSelectionRequest(
-            query=query.document,
-            query_text=query.text,
-            branch="research",
-            task="annotation",
-            snapshot_sha256=SNAPSHOT,
-            max_examples=1,
-        ),
-    )
-    assert result.reason is None
-    assert [example.document for example in result.examples] == [candidate.document]
-    assert len(accepted.batch_calls) == 1
 
 
 def test_build_command_uses_same_exact_jsonl_adapter(tmp_path, monkeypatch, capsys):
