@@ -1,7 +1,9 @@
 name: Python CI
 
 on:
+  # Draft pull requests run no jobs; start a run by hand with workflow_dispatch.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     branches: [dev, main]
     paths-ignore: ["**/*.md"]
   push:
@@ -19,7 +21,9 @@ concurrency:
 jobs:
   offline-baseline:
     name: Offline baseline (${{ matrix.os }})
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -77,7 +81,9 @@ jobs:
 
   mongo-integration:
     name: Disposable Mongo integration
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - name: Start disposable replica-set Mongo
@@ -98,7 +104,9 @@ jobs:
 
   frontend-baseline:
     name: Existing frontend tests
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
