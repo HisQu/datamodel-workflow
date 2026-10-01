@@ -53,6 +53,48 @@ are the remaining workpackage gaps closed.
 
 ---
 
+## 2a. How to work (binding from 2026-10-01 evening)
+
+The direction has been right, but the way of working has kept the project in place:
+- about 100 worktrees in `.local/`, 67 of them retries named `final-v1` … `final-v9`
+- every structural commit adds code
+- Phase 2 has not started
+
+From now on:
+
+1. **One checkout, no new worktrees.** Work only in this checkout on
+   `refactor/datamodel-workflow`. Before you start, remove the worktrees in `.local/`
+   (`git worktree remove`, then `git worktree prune`). If one holds a commit that exists
+   nowhere else, list it in the PR description instead of keeping the copy.
+2. **At most two attempts per step.** If a step fails twice, stop. Write the blocker in
+   at most five lines under "Proposals" (section 9), then continue with the next item.
+   Do not start a third attempt in a fresh copy.
+3. **Good enough is done.** A step is done when the contract works and its contract
+   tests pass. Edge cases, polish and extra hardening go to "Later" (section 10). Do not
+   gold-plate.
+4. **Test what you change.** Run focused tests while working. Run the full gates once,
+   before each push.
+5. **Delete, do not move.** Moving code is not progress. Phase 2 commits must reduce
+   the code, measured as net lines in the commit message.
+6. **No new documents.** `docs/status-review-2026-10-01/` is committed once as written,
+   and nothing is added to it. All further reporting goes in the PR description.
+7. **Progress is measured by milestones** (section 6), not by commit counts or test
+   counts.
+8. **Drop the pending candidates.** The isolated Phase 1 candidates are listed in
+   `status-review-2026-10-01/VerificationAndHandoff.md`: provider relocation,
+   thread/batch storage ports, export, publication and snapshot I/O moves, pure-model
+   moves, partial error-precision work and the annotation processor pin.
+   - **Integrate only the import-contract check.**
+   - **Do not integrate the others.** Most of them touch the middle that the new core
+     replaces; the rest is polish for "Later".
+   - Record their names in one line in the PR description, then remove the worktrees.
+9. **No proof rituals.** The gates are the proof: tests, lint, types, complexity, API
+   drift. Do not write receipts, file-hash manifests, parity checks or evidence files in
+   `.local/quality/` or anywhere else, and do not re-verify byte hashes of your own
+   working copies.
+
+---
+
 ## 3. Decisions already made (do not ask again)
 
 | Topic | Decision |
@@ -70,6 +112,8 @@ are the remaining workpackage gaps closed.
 ---
 
 ## 4. Phase 0: clean slate
+
+**Done (2026-10-01).** Kept for reference only.
 
 ### 4.1 Finish what is in progress
 
@@ -123,6 +167,10 @@ are the remaining workpackage gaps closed.
 
 ## 5. Phase 1: structure (mechanical, behaviour unchanged)
 
+**Status (2026-10-01):** items 1, 2 and 4 are largely done. Only item 3 remains. Add the
+import-contract check with today's baseline in **one commit**, then go to Phase 2.
+Remaining Phase 1 polish waits until after Phase 2.
+
 1. **`core` package** (Contracts §3):
    - move the shared basic types into it
    - delete the duplicate `FrozenModel`
@@ -156,7 +204,62 @@ are the remaining workpackage gaps closed.
 
 ## 6. Phase 2: one pipeline (the main step)
 
-Do it in this order. Every step keeps all existing behaviour tests passing.
+### 6.0 Approach: build the new core, then delete the old middle in one sweep
+
+Do **not** migrate the three workflow families step by step. Instead:
+
+1. **Build the new core next to the old code,** in its own small package (for example
+   `src/datamodel_workflow/pipeline/`):
+   - the step registry
+   - recipe resolution
+   - one `PreparedRun`
+   - one run loop with checkpoints, human steps and tools
+   - one batch service
+   - acceptance per result type
+2. **Reuse the proven parts as they are:**
+   - `run_stage` and GTA
+   - the existing parse and check functions per kind
+   - the validation checker
+   - snapshots and knowledge context
+   - the corpus model
+   - the provenance core
+   - connections and usage
+   - the publication and export cores
+3. **Switch** the worker and the run and batch API to the new core.
+4. **Delete the old middle in one sweep,** together with its tests:
+   - annotation, modelling and extraction preparation and run
+   - the per-workflow thread and acceptance modules
+   - the family assembly in `runtime`
+   - the task concept
+   - the old start endpoints that no current caller needs
+
+   Do not port the old tests. Write tests for the new contracts: one per contract rule,
+   plus one end-to-end test per recipe.
+
+**Milestones.** Report each one in the PR description when you reach it, then
+**continue directly** with the next one. Do not wait for a review. The reviewer checks
+your milestone reports while you work and will tell you if something must change. Stop
+only if Johannes says so, or if a blocker remains after two attempts (section 2a).
+
+- **M1: proof.** The **NER & OPA** recipe (`annotate` → `plan` → `model` → `review` →
+  `accept`) runs through the new core with the scripted test provider:
+  - on one document and as a batch of three, through the same code
+  - pausing at `review`, resuming without repeating AI calls, and ending in an accepted
+    result with provenance
+- **M2: coverage.**
+  - CQ & SHACL (including `verify_abox`) runs through the new core
+  - extraction under a release runs, including `verify_abox` inside the extraction
+    recipe
+  - rule-based `map` runs
+  - automatic acceptance follows the batch checkbox (only fully valid results)
+- **M3: switch and delete.**
+  - the worker and the API use only the new core
+  - the old middle is deleted
+  - backend statements clearly lower than today's 29,300 (guideline: 10,000–14,000 for
+    the full core), and tests no larger than the code
+  - all gates pass
+
+The numbered list below is the content of the new core, not a migration order.
 
 1. **Step registry** (Contracts §5). Create a `StepSpec` for every existing kind, reusing
    the existing parse and check functions; no rewrite. Replace the tables in
@@ -199,19 +302,40 @@ Do it in this order. Every step keeps all existing behaviour tests passing.
 
 ---
 
-## 7. Phase 3: complete the workpackage contracts
+## 7. Phase 3: finish the core contracts
 
-1. **Write numbered acceptance criteria for WP26–31**, from their prose, in the same
-   style as WP1–25. Submit them for Johannes's review before implementing against them.
-2. **WP23 neutral naming** in the backend. RG names stay only in the RG adapter.
-   Includes EMB-5 (neutral vector IDs).
-3. **WP28 cleaning recipes** as `map`-type steps; **WP26** lemma scope (propose, then
-   implement); **WP31** sharing CQ decisions between owners.
-4. **WP27** full scan of the original corpus, once the read-only account exists.
-5. **WP19** signing and macOS, once a signing identity and licence exist.
+Directly after M3:
 
-**Done when:** every WP acceptance criterion is met, or explicitly listed in `Status.md`
-as waiting for a named person or external input.
+1. **The OPA annotation-accounting check,** if it is not already done in M2 (section 6,
+   item 9).
+2. **WP28 cleaning recipes** as `map`-type steps.
+3. **Numbered acceptance criteria for WP26–31,** written from their prose in the same
+   style as WP1–25, so they can be checked. Johannes reviews them; implementing the
+   non-core parts waits for "Later" (section 10).
+4. **`Status.md` brought up to date:** per workpackage, either met, or waiting for a
+   named person or external input, or "Later".
+
+Items listed in section 10 (neutral naming, lemma scope, full scan, signing, ResearchSpace,
+…) are **not** part of this phase.
+
+**Done when:** every core contract in `Contracts.md` works, and `Status.md` shows for
+each workpackage criterion whether it is met, waiting for a named person, or Later.
+
+---
+
+## 7a. The end state you work towards
+
+The core rewrite is **finished** when all of these hold:
+1. M1, M2 and M3 are reached: one pipeline, the old middle deleted, code clearly smaller.
+2. Phase 3 is done.
+3. The two Phase 5 preparations exist: the manual test guide with its results template,
+   and the deployment checklist.
+4. All gates pass, and one cloud run on the head is green.
+5. The PR description says "core complete, ready for Johannes's manual testing", with
+   the net size change.
+
+Then stop and wait for Johannes. Everything after that (his real-model test and its
+fixes, the frontend design, the Later items) starts on his instruction.
 
 ---
 
@@ -247,3 +371,21 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 ### Proposals
 
 *(none yet)*
+
+---
+
+## 10. Later: ideas kept, not part of the core
+
+These stay in the specification as ideas. They are **not** built before the end state
+(section 7a) is reached and Johannes asks for them:
+- signed installers, macOS and guided setup for DMW Connect (WP19)
+- ResearchSpace integration (WP24)
+- neutral naming polish (WP23)
+- CQ-Manager capture and cross-owner CQ sharing (WP31)
+- the ODK/ROBOT pilot (WP25)
+- the pipeline graph editor (WP30)
+- the lemma scope (WP26)
+- the full original-corpus scan (WP27)
+- extra hardening and edge cases found while building the core
+
+Add new ideas here in one line each instead of implementing them.
