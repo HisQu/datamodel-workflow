@@ -111,3 +111,35 @@ async def test_worker_checkpoints_survive_reload_from_the_store(disposable_mongo
     )
     assert await store.checkpoints(reloaded) == outcome.checkpoints
     assert await store.prepared_for(reloaded) == run
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_continuing_into_a_new_thread_is_one_atomic_change(disposable_mongo):
+    from datamodel_workflow.threads.pipeline import ContinuedBody, PipelineService
+
+    store = PipelineStore(disposable_mongo)
+    (run,) = await runs(1)
+    source = await store.enqueue(run, branch="main")
+    source = await store.append(
+        source,
+        StatusBody(status="complete"),
+        actor_id="dmw",
+        changes={"status": "complete"},
+    )
+    service = PipelineService(store)
+    with pytest.raises(PipelineConflict):
+        await service.continue_run(
+            source.thread_id, run.scope, source.revision - 1, new_thread_id="next"
+        )
+    parent = await service.continue_run(
+        source.thread_id, run.scope, source.revision, new_thread_id="next"
+    )
+    child = await store.get("next", run.scope)
+    assert isinstance(parent.items[-1].body, ContinuedBody)
+    assert (child.status, child.documents, child.recipe_id) == (
+        "draft",
+        source.documents,
+        source.recipe_id,
+    )
+    assert child.items[0].body.source_thread_id == source.thread_id

@@ -228,3 +228,56 @@ async def test_unavailable_connection_returns_the_run_for_new_input():
     assert (current.status, current.claim_token) == ("draft", None)
     view = public_thread(current)
     assert (view.status, view.last_error) == ("needs_input", "connection_unavailable")
+
+
+@pytest.mark.asyncio
+async def test_cancel_during_a_provider_call_records_no_late_result():
+    from gta.completion import CompletionResponse, CompletionService, Message
+
+    from datamodel_workflow.generation.execution import ProviderExecution
+    from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+    from datamodel_workflow.pipeline.registry import StepServices
+    from datamodel_workflow.pipeline.runner import RunPorts
+    from datamodel_workflow.runtime.bounded_execution import run_bounded
+    from datamodel_workflow.threads.pipeline import PipelineWorker
+    from tests.pipeline.fixtures import accept_result, prepared
+
+    store = PipelineStore(Database())
+    value = await prepared(REGISTRY, name="annotation")
+    thread = await store.enqueue(value, branch="main")
+    thread = await store.append(
+        thread,
+        StatusBody(status="running"),
+        actor_id="dmw",
+        changes={"status": "running", "claim_token": "claim"},
+    )
+
+    class CancelledWhileWaiting:
+        async def complete(self, request, credentials=None):
+            current = await store.get(thread.thread_id, value.scope)
+            await PipelineService(store).cancel(
+                thread.thread_id, value.scope, current.revision, "Owner cancelled"
+            )
+            return CompletionResponse(
+                message=Message(
+                    role="assistant",
+                    content='Header:\nEntities: [Person: "Alice"]\nSubentries:',
+                )
+            )
+
+        async def close(self):
+            return None
+
+    async def ports(preparation, current, save):
+        return RunPorts(
+            REGISTRY,
+            ProviderExecution(CompletionService(CancelledWhileWaiting())),
+            StepServices(run_bounded, accept=accept_result),
+            save,
+        )
+
+    with pytest.raises(PipelineConflict):
+        await PipelineWorker(store, ports).execute(thread)
+    current = await store.get(thread.thread_id, value.scope)
+    assert current.status == "cancelled"
+    assert await store.checkpoints(current) == ()

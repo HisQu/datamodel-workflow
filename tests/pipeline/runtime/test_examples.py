@@ -114,6 +114,7 @@ class Selection:
                 snapshot=SNAPSHOT,
                 documents=(source_document(reference("query"), ("Alice",)),),
             ),
+            "main",
             {"accepted_results": Collection()},
             Access(),
             Blobs(),
@@ -164,6 +165,7 @@ async def test_ranked_examples_are_current_visible_accepted_and_scoped(monkeypat
     assert group.examples[0].accepted.operation_id == "op-best"
     (query,) = fixture.queries
     assert query["snapshot_sha256"] == SNAPSHOT.closure_sha256
+    assert query["branch"] == "main"
     assert query["result_type"] == "cqs"
     assert query["$or"] == [{"owner_id": "owner"}, {"shared": True}]
 
@@ -193,7 +195,7 @@ async def test_missing_index_and_zero_count_are_reported_not_guessed():
     unindexed = await pipeline_examples._Selection(
         *(
             getattr(fixture.value, name)
-            for name in ("settings", "request", "database", "access", "blobs")
+            for name in ("settings", "request", "branch", "database", "access", "blobs")
         ),
         None,
     ).group("cq", 2)

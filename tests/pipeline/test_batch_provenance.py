@@ -6,6 +6,7 @@ from rdflib import Literal
 from rdflib.namespace import DCTERMS, PROV, RDF
 
 from datamodel_workflow.core.context import DatamodelSnapshotRef
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.source import SourceDocument
@@ -271,3 +272,35 @@ async def test_runtime_result_lookup_restores_authoritative_historical_context()
 
     with pytest.raises(ResourceNotFound):
         await results.lookup(mismatched, prepared.scope)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failing", [None, 150])
+async def test_two_hundred_members_are_all_accounted_for_before_any_start(failing):
+    recipe, document, prepared = fixtures()
+    started = []
+    validated = []
+
+    async def prepare(recipe_value, documents, automation):
+        index = len(validated) + len(started)
+        if index == failing:
+            raise InvalidRequest("Source unavailable", code="pipeline.source_scope")
+        validated.append(index)
+        return prepared.model_copy(update={"run_id": f"run-{index}"})
+
+    async def validate(values):
+        assert len(values) == 200
+
+    async def start(run):
+        started.append(run.run_id)
+        return run.run_id
+
+    service = BatchService(BatchPorts(prepare, start, validate_prepared=validate))
+    if failing is not None:
+        with pytest.raises(InvalidRequest):
+            await service.start_batch(recipe, (document,) * 200, AutomationPolicy())
+        assert started == []
+        return
+    results = await service.start_batch(recipe, (document,) * 200, AutomationPolicy())
+    assert results == tuple(f"run-{index}" for index in range(200))
+    assert started == list(results)

@@ -373,6 +373,7 @@ class PipelineRuntime(PipelineService):
             intent=command.intent if command.intent is not None else thread.intent,
             context_choice=command.context_choice,
             bound_inputs=inputs,
+            branch=thread.branch,
         )
         for alias, stored in recorded.items():
             inputs[alias] = await resolver.resolve(

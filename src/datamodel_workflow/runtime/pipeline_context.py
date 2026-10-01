@@ -162,6 +162,7 @@ async def build_context(
     intent: str = "",
     context_choice: WorkflowContextChoice | None = None,
     bound_inputs: Mapping[str, StepResult] | None = None,
+    branch: str = "main",
 ) -> tuple[DatamodelSnapshotRef, Mapping[str, ContextProvider]]:
     """Resolve one snapshot, then provide only explicitly requested context slices."""
     if scope.project_id != settings.project.project_id:
@@ -288,7 +289,7 @@ async def build_context(
         from .pipeline_examples import load_example_context
 
         return await load_example_context(
-            settings, request, context_choice=context_choice
+            settings, request, branch=branch, context_choice=context_choice
         )
 
     snapshot = DatamodelSnapshotRef(

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import functools
 import json
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -100,13 +101,19 @@ def _requested_counts(
     return counts
 
 
+@functools.lru_cache(maxsize=4)
+def _cached_index(path: str, revision: str) -> Any:
+    """One loaded index per process and revision; a missing file is not cached."""
+    return load_document_index(path, revision)
+
+
 async def _ranker(settings: ApplicationSettings) -> Any:
     if settings.workflow.index_path is None or settings.workflow.index_revision is None:
         return None
     with contextlib.suppress(FileNotFoundError):
         return await asyncio.to_thread(
-            load_document_index,
-            settings.workflow.index_path,
+            _cached_index,
+            str(settings.workflow.index_path),
             settings.workflow.index_revision,
         )
     return None
@@ -118,6 +125,7 @@ class _Selection:
 
     settings: ApplicationSettings
     request: ContextRequest
+    branch: str
     database: Any
     access: CurrentCorpusAccess
     blobs: AsyncSnapshotBlobs
@@ -132,6 +140,7 @@ class _Selection:
             {
                 "project_id": scope.project_id,
                 "snapshot_sha256": self.request.snapshot.closure_sha256,
+                "branch": self.branch,
                 "result_type": result_type,
                 "$or": [{"owner_id": scope.owner_id}, {"shared": True}],
             }
@@ -267,6 +276,7 @@ async def load_example_context(
     settings: ApplicationSettings,
     request: ContextRequest,
     *,
+    branch: str,
     context_choice: WorkflowContextChoice | None = None,
 ) -> JsonValue:
     counts = _requested_counts(settings, request, context_choice)
@@ -282,6 +292,7 @@ async def load_example_context(
     selection = _Selection(
         settings,
         request,
+        branch,
         database,
         access,
         AsyncSnapshotBlobs(database),
