@@ -12,6 +12,7 @@ import pytest
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 
 from datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
+from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import (
     PriorModellingProposal, prepare_modelling, run_modelling,
 )
@@ -19,10 +20,12 @@ from datamodel_workflow.generation.modelling_output import (
     encode_modelling_result, selected_proposals,
 )
 from datamodel_workflow.generation.stages.modelling import PlanProposal
-from datamodel_workflow.publishing.preparation import build_publication_candidate
+from datamodel_workflow.publishing.preparation import (
+    PublicationReviews, PublicationTarget, build_publication_candidate,
+)
 from datamodel_workflow.threads.carry_forward import carry_forward
 from datamodel_workflow.generation.pipelines import terminal_model_stage_ids
-from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.threads.models import ModellingDraftRef, ThreadScope
 from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.validation.models import ExpectedAnswer, ValidationPolicy
 from tests.support.extraction import PROMPT as EXTRACTION_PROMPT
@@ -67,7 +70,10 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
         _answer(json.dumps(terminal_model)),
     ])
     async with CompletionService(adapter) as completion:
-        result = await run_modelling(prepared, service=completion)
+        result = await run_modelling(
+            prepared,
+            execution=ProviderExecution(completion),
+        )
     assert result.status == "proposed"
     assert [stage.stage_id for stage in result.stages] == [
         "plan", "model_a", "replan", "model_from_replan", "model_b",
@@ -84,18 +90,33 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
     assert chosen_model is not None and chosen_model.summary == terminal_model["summary"]
     assert selected.model_stage is not None and selected.model_stage.candidate is not None
     publication = build_publication_candidate(
-        prepared=prepared, output=output, durable=selected.model_stage.candidate,
-        repository="HisQu/test", branch="proposal", expected_head="a" * 40,
-        thread_id="selected-plan", draft_item_id="draft-1", draft_revision=1,
-        owner_id="alice", project_id="rg",
-        reviewed_cqs={"q1": ExpectedAnswer(reviewed_revision="cq:1", ask=True)},
-        reviewed_current_cqs={"known": ExpectedAnswer(
-            reviewed_revision="current:1", ask=True,
-        )},
-        shapes_review_revision="shape:1",
-        reviewed_fixtures={"accepted-1": {"q1": ExpectedAnswer(
-            reviewed_revision="fixture:1", ask=True,
-        )}},
+        prepared=prepared,
+        output=output,
+        durable=selected.model_stage.candidate,
+        target=PublicationTarget(repository="HisQu/test", expected_head="a" * 40),
+        branch="proposal",
+        draft=ModellingDraftRef(
+            model_thread_id="selected-plan", draft_item_id="draft-1", draft_revision=1
+        ),
+        scope=ThreadScope(project_id="rg", owner_id="alice"),
+        reviews=PublicationReviews(
+            reviewed_cqs={"q1": ExpectedAnswer(reviewed_revision="cq:1", ask=True)},
+            shapes_review_revision="shape:1",
+            reviewed_current_cqs={
+                "known": ExpectedAnswer(
+                    reviewed_revision="current:1",
+                    ask=True,
+                )
+            },
+            reviewed_fixtures={
+                "accepted-1": {
+                    "q1": ExpectedAnswer(
+                        reviewed_revision="fixture:1",
+                        ask=True,
+                    )
+                }
+            },
+        ),
     )
     proposed_release = [cq for cq in publication.validation.cqs if cq.cq_id.startswith("proposal:")]
     assert len(proposed_release) == 1 and proposed_release[0].question == "Who petitioned?"
@@ -104,15 +125,25 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
     assert earlier_candidate is not None
     with pytest.raises(IntegrityViolation) as failure:
         build_publication_candidate(
-            prepared=prepared, output=output, durable=earlier_candidate,
-            repository="HisQu/test", branch="proposal", expected_head="a" * 40,
-            thread_id="selected-plan", draft_item_id="draft-1", draft_revision=1,
-            owner_id="alice", project_id="rg",
-            reviewed_cqs={"q1": ExpectedAnswer(reviewed_revision="cq:1", ask=True)},
-            reviewed_current_cqs={"known": ExpectedAnswer(
-                reviewed_revision="current:1", ask=True,
-            )},
-            shapes_review_revision="shape:1",
+            prepared=prepared,
+            output=output,
+            durable=earlier_candidate,
+            target=PublicationTarget(repository="HisQu/test", expected_head="a" * 40),
+            branch="proposal",
+            draft=ModellingDraftRef(
+                model_thread_id="selected-plan", draft_item_id="draft-1", draft_revision=1
+            ),
+            scope=ThreadScope(project_id="rg", owner_id="alice"),
+            reviews=PublicationReviews(
+                reviewed_cqs={"q1": ExpectedAnswer(reviewed_revision="cq:1", ask=True)},
+                shapes_review_revision="shape:1",
+                reviewed_current_cqs={
+                    "known": ExpectedAnswer(
+                        reviewed_revision="current:1",
+                        ask=True,
+                    )
+                },
+            ),
         )
     assert failure.value.code == "integrity_violation"
     old_output = output.model_copy(update={

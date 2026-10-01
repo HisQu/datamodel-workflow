@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.execution import ProviderExecution
+from datamodel_workflow.generation.modelling import CheckpointPersistence
+
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 
 import json
@@ -64,8 +67,9 @@ async def test_plan_and_terminal_model_gates_resume_without_replay(monkeypatch, 
 
     first_adapter = MockAdapter([_response(plan_response())])
     first = await run_modelling(
-        prepared, service=CompletionService(first_adapter),
-        run_id="attempt-1", on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(CompletionService(first_adapter)),
+        checkpoint=CheckpointPersistence(run_id="attempt-1", on_checkpoint=save),
     )
     assert first.status == "paused"
     assert len(first_adapter.requests) == 1
@@ -88,16 +92,18 @@ async def test_plan_and_terminal_model_gates_resume_without_replay(monkeypatch, 
     frozen_state = (first, tuple(leaves))
     with pytest.raises(IntegrityViolation) as failure:
         await run_modelling(
-            prepared, service=None, run_id="attempt-1",
-            resume=tuple(leaves), on_checkpoint=save,
+            prepared,
+            execution=ProviderExecution(None),
+            checkpoint=CheckpointPersistence(run_id="attempt-1", resume=tuple(leaves), on_checkpoint=save),
         )
     assert failure.value.code == ('integrity_violation')
     assert (first, tuple(leaves)) == frozen_state
 
     second_adapter = MockAdapter([_response(model_response())])
     second = await run_modelling(
-        prepared, service=CompletionService(second_adapter),
-        run_id="attempt-1", resume=tuple(leaves), on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(CompletionService(second_adapter)),
+        checkpoint=CheckpointPersistence(run_id="attempt-1", resume=tuple(leaves), on_checkpoint=save),
     )
     assert second.status == "paused"
     assert len(second_adapter.requests) == 1
@@ -113,16 +119,18 @@ async def test_plan_and_terminal_model_gates_resume_without_replay(monkeypatch, 
     reversed_adapter = MockAdapter([])
     with pytest.raises(IntegrityViolation) as failure:
         await run_modelling(
-            prepared, service=CompletionService(reversed_adapter),
-            run_id="attempt-1", resume=tuple(reversed(leaves)), on_checkpoint=save,
+            prepared,
+            execution=ProviderExecution(CompletionService(reversed_adapter)),
+            checkpoint=CheckpointPersistence(run_id="attempt-1", resume=tuple(reversed(leaves)), on_checkpoint=save),
         )
     assert failure.value.code == ('integrity_violation')
     assert not reversed_adapter.requests
 
     assert not remaining_modelling_requires_provider(prepared, resume=tuple(leaves))
     final = await run_modelling(
-        prepared, service=None,
-        run_id="attempt-1", resume=tuple(leaves), on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(None),
+        checkpoint=CheckpointPersistence(run_id="attempt-1", resume=tuple(leaves), on_checkpoint=save),
     )
     assert final.status == "proposed"
     assert pauses == [True, True]
@@ -142,7 +150,10 @@ async def test_review_gate_without_persistence_fails_before_provider_call() -> N
     )
     adapter = MockAdapter([_response(plan_response())])
     with pytest.raises(IntegrityViolation) as failure:
-        await run_modelling(prepared, service=CompletionService(adapter))
+        await run_modelling(
+            prepared,
+            execution=ProviderExecution(CompletionService(adapter)),
+        )
     assert failure.value.code == ('integrity_violation')
     assert not adapter.requests
 
@@ -184,8 +195,9 @@ async def test_interrupted_annotation_source_resumes_aggregate_before_plan() -> 
     first_adapter = MockAdapter([_response('Header:\nEntities: [Person: "Alice"]\nSubentries:\n')])
     with pytest.raises(RuntimeError) as failure:
         await run_modelling(
-            prepared, service=CompletionService(first_adapter),
-            run_id="attempt-annotations", on_checkpoint=interrupted_save,
+            prepared,
+            execution=ProviderExecution(CompletionService(first_adapter)),
+            checkpoint=CheckpointPersistence(run_id="attempt-annotations", on_checkpoint=interrupted_save),
         )
     assert failure.value is interruption
     assert len(first_adapter.requests) == 1
@@ -198,8 +210,9 @@ async def test_interrupted_annotation_source_resumes_aggregate_before_plan() -> 
 
     second_adapter = MockAdapter([_response('Header:\nEntities: [Person: "Bob"]\nSubentries:\n')])
     second = await run_modelling(
-        prepared, service=CompletionService(second_adapter),
-        run_id="attempt-annotations", resume=tuple(leaves), on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(CompletionService(second_adapter)),
+        checkpoint=CheckpointPersistence(run_id="attempt-annotations", resume=tuple(leaves), on_checkpoint=save),
     )
     assert second.status == "paused"
     assert len(second_adapter.requests) == 1
@@ -208,8 +221,9 @@ async def test_interrupted_annotation_source_resumes_aggregate_before_plan() -> 
 
     final_adapter = MockAdapter([_response(plan_response()), _response(model_response())])
     final = await run_modelling(
-        prepared, service=CompletionService(final_adapter),
-        run_id="attempt-annotations", resume=tuple(leaves), on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(CompletionService(final_adapter)),
+        checkpoint=CheckpointPersistence(run_id="attempt-annotations", resume=tuple(leaves), on_checkpoint=save),
     )
     assert final.status == "proposed"
     assert len(final_adapter.requests) == 2
@@ -229,13 +243,15 @@ async def test_failed_suffix_does_not_checkpoint_or_replay_completed_plan() -> N
         leaves.append(leaf)
 
     await run_modelling(
-        prepared, service=CompletionService(MockAdapter([_response(plan_response())])),
-        run_id="attempt-failed", on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(CompletionService(MockAdapter([_response(plan_response())]))),
+        checkpoint=CheckpointPersistence(run_id="attempt-failed", on_checkpoint=save),
     )
     adapter = MockAdapter([_response("{}")])
     result = await run_modelling(
-        prepared, service=CompletionService(adapter),
-        run_id="attempt-failed", resume=tuple(leaves), on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+        checkpoint=CheckpointPersistence(run_id="attempt-failed", resume=tuple(leaves), on_checkpoint=save),
     )
     assert result.status == "needs_review"
     assert len(adapter.requests) == 1
@@ -255,8 +271,9 @@ async def test_feedback_rounds_and_reserved_budget_survive_reload() -> None:
 
     adapter = MockAdapter([_response("{}"), _response(plan_response())])
     paused = await run_modelling(
-        prepared, service=CompletionService(adapter),
-        run_id="attempt-feedback", on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+        checkpoint=CheckpointPersistence(run_id="attempt-feedback", on_checkpoint=save),
     )
     assert paused.status == "paused"
     assert len(adapter.requests) == 2
@@ -294,15 +311,17 @@ async def test_saved_cq_decision_remains_bound_after_plan_gate() -> None:
 
     first_adapter = MockAdapter([_response(plan_response())])
     paused = await run_modelling(
-        prepared, service=CompletionService(first_adapter),
-        run_id="attempt-selected-cqs", on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(CompletionService(first_adapter)),
+        checkpoint=CheckpointPersistence(run_id="attempt-selected-cqs", on_checkpoint=save),
     )
     assert paused.status == "paused"
     assert "Saved CQ decision" in (first_adapter.requests[0].messages[-1].content or "")
     second_adapter = MockAdapter([_response(model_response())])
     final_pause = await run_modelling(
-        prepared, service=CompletionService(second_adapter),
-        run_id="attempt-selected-cqs", resume=tuple(leaves), on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(CompletionService(second_adapter)),
+        checkpoint=CheckpointPersistence(run_id="attempt-selected-cqs", resume=tuple(leaves), on_checkpoint=save),
     )
     assert final_pause.status == "paused"
     assert len(second_adapter.requests) == 1
@@ -327,8 +346,9 @@ async def test_deterministic_verification_suffix_needs_no_provider_service(monke
         artifact_response("shacl"),
     )])
     paused = await run_modelling(
-        prepared, service=CompletionService(adapter),
-        run_id="attempt-offline", on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+        checkpoint=CheckpointPersistence(run_id="attempt-offline", on_checkpoint=save),
     )
     assert paused.status == "paused"
     assert len(adapter.requests) == 4
@@ -337,8 +357,9 @@ async def test_deterministic_verification_suffix_needs_no_provider_service(monke
     ]
     assert not remaining_modelling_requires_provider(prepared, resume=tuple(leaves))
     completed = await run_modelling(
-        prepared, service=None, run_id="attempt-offline",
-        resume=tuple(leaves), on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(None),
+        checkpoint=CheckpointPersistence(run_id="attempt-offline", resume=tuple(leaves), on_checkpoint=save),
     )
     assert completed.status == "proposed"
     assert len(completed.stages) == 5
@@ -375,12 +396,14 @@ async def test_candidate_decoder_uses_frozen_nondefault_triple_limit(monkeypatch
         leaves.append(ModellingCheckpoint.model_validate_json(leaf.model_dump_json()))
 
     await run_modelling(
-        prepared, service=CompletionService(MockAdapter([_response(plan_response())])),
-        run_id="attempt-policy", on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(CompletionService(MockAdapter([_response(plan_response())]))),
+        checkpoint=CheckpointPersistence(run_id="attempt-policy", on_checkpoint=save),
     )
     await run_modelling(
-        prepared, service=CompletionService(MockAdapter([_response(model_response())])),
-        run_id="attempt-policy", resume=tuple(leaves), on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(CompletionService(MockAdapter([_response(model_response())]))),
+        checkpoint=CheckpointPersistence(run_id="attempt-policy", resume=tuple(leaves), on_checkpoint=save),
     )
     observed_limits: list[int] = []
     original_parse = output_codec.parse_rdf
@@ -391,8 +414,9 @@ async def test_candidate_decoder_uses_frozen_nondefault_triple_limit(monkeypatch
 
     monkeypatch.setattr(output_codec, "parse_rdf", observed_parse)
     completed = await run_modelling(
-        prepared, service=None, run_id="attempt-policy",
-        resume=tuple(leaves), on_checkpoint=save,
+        prepared,
+        execution=ProviderExecution(None),
+        checkpoint=CheckpointPersistence(run_id="attempt-policy", resume=tuple(leaves), on_checkpoint=save),
     )
     assert completed.status == "proposed"
     assert observed_limits and set(observed_limits) == {2_000}

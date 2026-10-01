@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.routes.thread_dependencies import ThreadPreparations
+from datamodel_workflow.routes.thread_dependencies import ThreadServices
+
 from typing import Any, Literal
 
 import pytest
@@ -40,15 +43,16 @@ async def test_revoked_reader_cannot_replay_thread_or_batch_before_service_io():
     app = FastAPI()
     app.dependency_overrides[get_authorized_user] = identity
     app.include_router(create_thread_router(
-        project_id="rg", service_factory=service_factory, prepare=prepare,
-        check_branch=check_branch, corpus_policy=policy,
-    ))
+                           project_id="rg",
+                           services=ThreadServices(service_factory=service_factory, check_branch=check_branch, corpus_policy=policy),
+                           preparations=ThreadPreparations(annotation=prepare)
+                       ))
     app.include_router(create_batch_router(
-        project_id="rg", service_factory=service_factory, prepare=prepare,
-        check_branch=check_branch, corpus_policy=policy,
-        max_batch_documents=WorkflowConfig().max_batch_documents,
-        check_frozen_sources=prepare,
-    ))
+                           project_id="rg",
+                           max_batch_documents=WorkflowConfig().max_batch_documents,
+                           services=ThreadServices(service_factory=service_factory, check_branch=check_branch, corpus_policy=policy, check_frozen_sources=prepare),
+                           preparations=ThreadPreparations(annotation=prepare)
+                       ))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         requests = (
             ("get", "/api/threads", None),
@@ -104,10 +108,10 @@ async def test_granted_owner_reaches_thread_service_and_default_policy_preserves
     app = FastAPI()
     app.dependency_overrides[get_authorized_user] = identity
     app.include_router(create_thread_router(
-        project_id="rg", service_factory=service_factory, prepare=prepare,
-        check_branch=check_branch,
-        corpus_policy=CorpusPolicy(read_user_ids=("allowed",)),
-    ))
+                           project_id="rg",
+                           services=ThreadServices(service_factory=service_factory, check_branch=check_branch, corpus_policy=CorpusPolicy(read_user_ids=("allowed",))),
+                           preparations=ThreadPreparations(annotation=prepare)
+                       ))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         response = await client.get("/api/threads/t/items")
         assert response.status_code == 200 and response.json() == []
@@ -119,9 +123,10 @@ async def test_granted_owner_reaches_thread_service_and_default_policy_preserves
     app_without_policy = FastAPI()
     app_without_policy.dependency_overrides[get_authorized_user] = identity
     app_without_policy.include_router(create_thread_router(
-        project_id="rg", service_factory=service_factory, prepare=prepare,
-        check_branch=check_branch,
-    ))
+                                          project_id="rg",
+                                          services=ThreadServices(service_factory=service_factory, check_branch=check_branch),
+                                          preparations=ThreadPreparations(annotation=prepare)
+                                      ))
     async with AsyncClient(transport=ASGITransport(app=app_without_policy),
                            base_url="http://test") as client:
         response = await client.get("/api/threads/t/items", headers={"x-owner": "other"})

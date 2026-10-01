@@ -1,5 +1,7 @@
 """Recorded prompt inserts survive code changes and stay bound to one attempt."""
 
+from datamodel_workflow.generation.execution import ProviderExecution
+
 import json
 from dataclasses import replace
 
@@ -45,7 +47,10 @@ async def test_saved_context_and_literal_markers_survive_current_builder_changes
     restored = PreparedModellingRun.model_validate_json(prepared.model_dump_json())
     assert first_modelling_stage_messages(restored)[0][1] == expected
     adapter = MockAdapter([CompletionResponse(message=Message(role="assistant", content=cq_response()))])
-    result = await run_modelling(restored, service=CompletionService(adapter))
+    result = await run_modelling(
+        restored,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "proposed"
     assert adapter.requests[0].messages == expected
     text = "\n".join(message.content or "" for message in expected)

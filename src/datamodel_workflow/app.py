@@ -44,6 +44,7 @@ from .routes.github_annotation import create_github_annotation_router
 from .routes.github_webhook import create_github_webhook_router
 from .routes.datamodel_snapshots import create_snapshot_router
 from .routes.threads import create_thread_router
+from .routes.thread_dependencies import ExtractionPreparations, ThreadPreparations, ThreadServices, ThreadSources
 from .routes.thread_batches import create_batch_router
 from .runtime.modelling import prepare_modelling_request
 from .runtime.extraction import (
@@ -216,61 +217,41 @@ _thread_catalogue_reader = partial(
 
 
 app.include_router(create_thread_router(
-    usage_policy=application_settings.project.usage_limits,
-    project_id=application_settings.project.project_id,
-    corpus_policy=current_corpus_access.allows_read,
-    service_factory=lambda: thread_service(application_settings),
-    prepare=lambda body, scope: prepare_request(
+                       project_id=application_settings.project.project_id,
+                       capabilities=lambda: thread_capabilities(application_settings),
+                       publication_repository=application_settings.workflow.publication_repository,
+                       export_service_factory=_export_service,
+                       services=ThreadServices(service_factory=lambda: thread_service(application_settings), check_branch=check_branch, corpus_policy=current_corpus_access.allows_read, check_frozen_sources=_check_thread_sources, catalogue_reader=_thread_catalogue_reader, usage_policy=application_settings.project.usage_limits),
+                       preparations=ThreadPreparations(annotation=lambda body, scope: prepare_request(
         body, scope, application_settings, context_choice=body.context_choice,
-    ),
-    check_branch=check_branch,
-    prepare_model=partial(prepare_modelling_request, settings=application_settings),
-    extraction_candidate=partial(prepare_extraction_candidate, application_settings),
-    saved_extraction_candidate=partial(
+    ), modelling=partial(prepare_modelling_request, settings=application_settings)),
+                       extraction=ExtractionPreparations(candidate=partial(prepare_extraction_candidate, application_settings), saved_candidate=partial(
         prepare_saved_modelling_candidate, application_settings,
         check_frozen_sources=_check_thread_sources,
-    ),
-    prepare_extraction=partial(prepare_extraction_request, application_settings),
-    prepare_released_extraction=partial(prepare_released_extraction_request, application_settings),
-    prepare_published_extraction=partial(
+    ), run=partial(prepare_extraction_request, application_settings), released=partial(prepare_released_extraction_request, application_settings), published=partial(
         prepare_published_extraction, application_settings, check_frozen_sources=_check_thread_sources,
-    ),
-    load_documents=lambda document_ids, scope: load_thread_references(
+    )),
+                       sources=ThreadSources(corpus_id=application_settings.project.corpus_id, load_documents=lambda document_ids, scope: load_thread_references(
         document_ids, scope, application_settings
-    ),
-    normalize_document_id=lambda document_id: normalize_source_document_id(
+    ), normalize_document_id=lambda document_id: normalize_source_document_id(
         application_settings.project, document_id
-    ),
-    corpus_id=application_settings.project.corpus_id,
-    capabilities=lambda: thread_capabilities(application_settings),
-    publication_repository=application_settings.workflow.publication_repository,
-    check_frozen_sources=_check_thread_sources,
-    export_service_factory=_export_service,
-    catalogue_reader=_thread_catalogue_reader,
-))
+    ))
+                   ))
 
 
 app.include_router(create_batch_router(
-    usage_policy=application_settings.project.usage_limits,
-    project_id=application_settings.project.project_id,
-    corpus_policy=current_corpus_access.allows_read,
-    service_factory=lambda: thread_service(application_settings),
-    prepare=lambda body, scope: prepare_request(
+                       project_id=application_settings.project.project_id,
+                       max_batch_documents=application_settings.workflow.max_batch_documents,
+                       check_reprocessing_sources=_check_reprocessing_sources,
+                       services=ThreadServices(service_factory=lambda: thread_service(application_settings), check_branch=check_branch, corpus_policy=current_corpus_access.allows_read, check_frozen_sources=_check_thread_sources, catalogue_reader=_thread_catalogue_reader, usage_policy=application_settings.project.usage_limits),
+                       preparations=ThreadPreparations(annotation=lambda body, scope: prepare_request(
         body, scope, application_settings, context_choice=body.context_choice,
-    ),
-    check_branch=check_branch,
-    prepare_model=partial(prepare_modelling_request, settings=application_settings),
-    catalogue_reader=_thread_catalogue_reader,
-    max_batch_documents=application_settings.workflow.max_batch_documents,
-    check_frozen_sources=_check_thread_sources,
-    check_reprocessing_sources=_check_reprocessing_sources,
-    saved_candidate=partial(
+    ), modelling=partial(prepare_modelling_request, settings=application_settings)),
+                       extraction=ExtractionPreparations(saved_candidate=partial(
         prepare_saved_modelling_candidate, application_settings,
         check_frozen_sources=_check_thread_sources,
-    ),
-    prepare_extraction=partial(prepare_extraction_request, application_settings),
-    prepare_released_run=partial(prepare_released_extraction_request, application_settings),
-))
+    ), run=partial(prepare_extraction_request, application_settings), released=partial(prepare_released_extraction_request, application_settings))
+                   ))
 app.include_router(create_snapshot_router(
     catalog=application_settings.snapshot_catalog,
     project_id=application_settings.project.project_id,

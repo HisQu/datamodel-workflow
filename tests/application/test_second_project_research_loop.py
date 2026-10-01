@@ -12,6 +12,11 @@ import json
 
 import pytest
 import yaml
+from datamodel_workflow.routes.thread_dependencies import ExtractionPreparations
+from datamodel_workflow.routes.thread_dependencies import ThreadPreparations
+from datamodel_workflow.routes.thread_dependencies import ThreadServices
+from datamodel_workflow.routes.thread_dependencies import ThreadSources
+
 from fastapi import FastAPI, Header
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 from httpx import ASGITransport, AsyncClient, Request, Response
@@ -32,7 +37,8 @@ from datamodel_workflow.extraction.output import encode_extraction_result
 from datamodel_workflow.extraction.release import AcceptedExtractionRef
 from datamodel_workflow.export.repository import ExportRepository
 from datamodel_workflow.export.service import ExportService
-from datamodel_workflow.generation.modelling import PreparedModellingRun, run_modelling
+from datamodel_workflow.generation.execution import ProviderExecution
+from datamodel_workflow.generation.modelling import CheckpointPersistence, PreparedModellingRun, run_modelling
 from datamodel_workflow.generation.modelling_output import encode_modelling_result
 from datamodel_workflow.generation.prompts import PromptSource, bundled_modelling_prompt
 from datamodel_workflow.generation.starters import build_starters
@@ -206,8 +212,11 @@ async def _model_worker(service, prepared):
         adapter = MockAdapter([CompletionResponse(message=Message(role="assistant", content=json.dumps(item)))
                                for item in proposals])
         async with CompletionService(adapter) as completion:
-            result = await run_modelling(frozen, service=completion, run_id=context.attempt_id,
-                                        on_checkpoint=context.on_checkpoint)
+            result = await run_modelling(
+                frozen, execution=ProviderExecution(completion),
+                checkpoint=CheckpointPersistence(run_id=context.attempt_id,
+                                                 on_checkpoint=context.on_checkpoint),
+            )
         calls.extend(adapter.requests)
         output = encode_modelling_result(frozen, result)
         return output.model_dump(mode="json"), output.report.valid
@@ -311,8 +320,8 @@ async def test_second_project_composes_releases_extracts_and_exports_exact_offli
     async def documents(ids, scope):
         return await runtime_inputs.load_thread_references(ids, scope, settings)
 
-    async def prepare_model(**kwargs):
-        return await modelling_runtime.prepare_modelling_request(settings=settings, **kwargs)
+    async def prepare_model(request, *, scope):
+        return await modelling_runtime.prepare_modelling_request(request, scope=scope, settings=settings)
 
     async def annotation(*_args):
         raise AssertionError("No annotation variant is needed for the equipment domain.")
@@ -356,13 +365,13 @@ async def test_second_project_composes_releases_extracts_and_exports_exact_offli
         operations_factory=lambda _service: operations, check_frozen_sources=frozen_sources,
     ), prefix="/api/threads")
     app.include_router(create_thread_router(
-        project_id=PROJECT, corpus_id=CORPUS, service_factory=factory, prepare=annotation,
-        check_branch=branch, load_documents=documents, prepare_model=prepare_model,
-        corpus_policy=settings.project.corpus_policy, check_frozen_sources=frozen_sources,
-        extraction_candidate=candidate, prepare_extraction=prepare_extract,
-        prepare_published_extraction=prepare_publication, prepare_released_extraction=prepare_released,
-        export_service_factory=export_factory,
-    ))
+                           project_id=PROJECT,
+                           export_service_factory=export_factory,
+                           services=ThreadServices(service_factory=factory, check_branch=branch, corpus_policy=settings.project.corpus_policy, check_frozen_sources=frozen_sources),
+                           preparations=ThreadPreparations(annotation=annotation, modelling=prepare_model),
+                           extraction=ExtractionPreparations(candidate=candidate, run=prepare_extract, released=prepare_released, published=prepare_publication),
+                           sources=ThreadSources(corpus_id=CORPUS, load_documents=documents)
+                       ))
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         created = await client.post("/api/threads/intents", json={

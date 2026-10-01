@@ -1,15 +1,43 @@
 """Shared time bounds and keyset ordering for private workflow history."""
 
 from datetime import UTC, datetime
+from dataclasses import dataclass
 from typing import Any
 
 from ..errors import InvalidRequest
+from .models import Status
 
 HISTORY_PAGE_SIZE = 50
 HISTORY_PAGE_LIMIT = 200
 HISTORY_SEARCH_LENGTH = 120
 HISTORY_QUERY_TIMEOUT_MS = 10000
 RECORDED_RECIPE_PATHS = ("prompt_source", "candidate.prompt_source", "candidate.recipe_source")
+
+
+@dataclass(frozen=True)
+class HistoryPage:
+    after: str = ""
+    limit: int = HISTORY_PAGE_SIZE
+
+
+@dataclass(frozen=True)
+class HistoryFilters:
+    """Owner-scoped discovery criteria shared by thread and cohort histories."""
+    branch: str | None = None
+    task: str | None = None
+    document_id: str | None = None
+    status: Status | None = None
+    q: str | None = None
+    corpus_id: str | None = None
+    created_after: datetime | None = None
+    created_before: datetime | None = None
+
+
+@dataclass(frozen=True)
+class RecipeIdentity:
+    repository: str | None = None
+    commit_sha: str | None = None
+    path: str | None = None
 
 
 def history_search(q: str | None, limit: int) -> str:

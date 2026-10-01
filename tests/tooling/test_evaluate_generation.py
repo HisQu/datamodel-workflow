@@ -13,6 +13,7 @@ from gta.completion import CompletionResponse, CompletionService, Message, MockA
 
 from scripts import evaluate_generation as evaluation
 from scripts import evaluation_baseline as baseline
+from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import ModellingInput, prepare_modelling, run_modelling
 from datamodel_workflow.generation.modelling_output import encode_modelling_result
 from datamodel_workflow.generation.prompts import PromptSource, bundled_modelling_prompt
@@ -79,7 +80,7 @@ async def test_compares_exact_pinned_run_and_explicit_review(tmp_path: Path, mon
         CompletionResponse(message=Message(role="assistant", content=model_response())),
     ])
     output = encode_modelling_result(
-        prepared, await run_modelling(prepared, service=CompletionService(adapter)),
+        prepared, await run_modelling(prepared, execution=ProviderExecution(CompletionService(adapter))),
     )
     assert output.status == "proposed" and output.report.valid
     model = next(stage for stage in output.stages

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datamodel_workflow.corpus.imports.commands import AbsenceDecisionCommand
 
+from datamodel_workflow.generation.execution import ProviderExecution
 
 from datetime import UTC, datetime
 from types import SimpleNamespace
@@ -200,10 +201,10 @@ async def test_worker_next_provider_dispatch_rechecks_newly_discovered_ref(
 
     monkeypatch.setattr(runtime, "MockAdapter", adapter)
 
-    async def run(_prepared, *, service, corpus_search, on_discovered, **_kwargs):
+    async def run(_prepared, *, execution, corpus_search, on_discovered, **_kwargs):
         receipt = await corpus_search("Alice", policy.default_results)
         on_discovered(tuple(hit.source.document for hit in receipt.hits))
-        await service.complete(CompletionRequest(
+        await execution.service.complete(CompletionRequest(
             provider="test", model="test", messages=(Message(role="user", content="Continue"),),
         ))
         raise AssertionError("provider dispatch should be denied")
@@ -273,7 +274,10 @@ async def test_worker_restored_nonsearch_prior_checks_access_before_deterministi
     async with CompletionService(MockAdapter([
         CompletionResponse(message=Message(role="assistant", content=cq_response())),
     ])) as completion:
-        result = await run_modelling(prepared, service=completion)
+        result = await run_modelling(
+            prepared,
+            execution=ProviderExecution(completion),
+        )
     assert result.status == "proposed"
     saved = encode_modelling_result(prepared, result).stages[0]
     prompt = parse_prompt_set(prepared.prompt_yaml)

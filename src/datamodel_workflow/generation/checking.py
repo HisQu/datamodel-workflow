@@ -1,0 +1,20 @@
+"""Frozen writable-source and evidence requirements shared by draft checkers."""
+
+from typing import Literal
+
+from ..projects.context import SourcePath
+from .context import FrozenModel
+from .stages.modelling import AssertionRef
+
+
+class DraftEditScope(FrozenModel):
+    target_module_path: SourcePath
+    owned_namespaces: tuple[str, ...]
+    target_shapes_path: SourcePath | None = None
+    target_cqs_path: SourcePath | None = None
+    schema_term_mode: Literal["extend_owned", "existing_only"] | None = None
+
+
+class EvidenceRequirements(FrozenModel):
+    interpretation_allowed: bool = False
+    required_assertions: tuple[AssertionRef, ...] | None = None

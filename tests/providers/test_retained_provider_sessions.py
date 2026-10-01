@@ -11,7 +11,7 @@ from openai.types.responses import ResponseOutputMessage, ResponseOutputText
 from pydantic import ValidationError
 
 from datamodel_workflow.generation.context import AnnotationIssue, CompletionSelection, ValidationReport
-from datamodel_workflow.generation.execution import run_stage
+from datamodel_workflow.generation.execution import ProviderExecution, run_stage
 from datamodel_workflow.runtime import generation as runtime
 from datamodel_workflow.threads.worker import ExecutionContext
 from tests.support.annotation import prepared_annotation
@@ -83,7 +83,7 @@ async def test_executor_metered_credentials_lifetime_reuses_within_stage_and_res
         service.complete = record
         for _stage in range(2):
             result = await run_stage(value, evaluate=evaluate, feedback=lambda _issues: "Correction",
-                service=service, credentials=credentials, before_sensitive_use=authorize)
+                execution=ProviderExecution(service=service, credentials=credentials, before_sensitive_use=authorize))
             assert result.report.valid and len(result.turns) == 2
             assert result.usage_by_call[1].input_tokens == 70
         return NS(model_dump=lambda **_kwargs: {"kind": "annotation"}, report=NS(valid=True))

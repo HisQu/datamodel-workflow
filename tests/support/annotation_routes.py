@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import pytest_asyncio
+from datamodel_workflow.routes.thread_dependencies import ThreadPreparations, ThreadServices, ThreadSources
+
 from fastapi import FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 
@@ -94,14 +96,16 @@ async def http_workflow(disposable_mongo):
     app = FastAPI()
     app.dependency_overrides[get_authorized_user] = authorized
     app.include_router(create_thread_router(
-        project_id="rg", service_factory=service_factory, prepare=prepare,
-        check_branch=check_branch, load_documents=load_documents, corpus_id="rg",
-        capabilities=lambda: {
+                           project_id="rg",
+                           capabilities=lambda: {
             "can_save_intent": True, "annotation_ready": False,
             "datamodel_generation_ready": False,
             "reasons": ["core_snapshot_unconfigured"],
             "stages": {"intent": True, "annotation": False, "datamodel": False},
         },
-    ))
+                           services=ThreadServices(service_factory=service_factory, check_branch=check_branch),
+                           preparations=ThreadPreparations(annotation=prepare),
+                           sources=ThreadSources(corpus_id="rg", load_documents=load_documents)
+                       ))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client, service, disposable_mongo, prepared_count

@@ -1,5 +1,6 @@
 """Stored envelopes fail closed before scheduler or command side effects."""
 
+from datamodel_workflow.threads.repository import AuditItem
 from copy import deepcopy
 from datetime import UTC, datetime
 from types import SimpleNamespace
@@ -166,9 +167,13 @@ async def test_invalid_command_projection_is_rejected_before_cas_write():
     }
     repository = ThreadRepository(database)
     with pytest.raises(IntegrityViolation):
-        await repository.record_item("record", ThreadScope(project_id="rg", owner_id="alice"),
-            item_id="invalid", kind="status", body={"to": "running"},
-            expected_revision=1, changes={"status": "running"})
+        await repository.record_item(
+                  "record",
+                  ThreadScope(project_id="rg", owner_id="alice"),
+                  expected_revision=1,
+                  changes={"status": "running"},
+                  item=AuditItem(item_id="invalid", kind="status", body={"to": "running"})
+              )
     database["threads"].find_one_and_update.assert_not_awaited()
 
 

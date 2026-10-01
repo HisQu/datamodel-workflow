@@ -233,8 +233,9 @@ async def reviewed_model_output(
     check_frozen_sources: CheckFrozenSources | None = None,
 ) -> ReviewedModelOutput:
     """Resolve a reviewed full model for its publishing or example consumer."""
-    reviewed = await _reviewed_output(repository, thread_id, scope,
-        draft_item_id=draft_item_id, draft_revision=draft_revision,
+    reviewed = await _reviewed_output(repository, scope,
+        ModellingDraftRef(model_thread_id=thread_id, draft_item_id=draft_item_id,
+                          draft_revision=draft_revision),
         expected_revision=expected_revision, check_frozen_sources=check_frozen_sources,
         kind="datamodel", review_kind="model_review")
     selected = selected_proposals(reviewed.prepared, reviewed.output)
@@ -250,8 +251,9 @@ async def reviewed_cq_output(
     check_frozen_sources: CheckFrozenSources | None,
 ) -> ReviewedCQOutput:
     """Resolve explicitly reviewed questions without granting query or release authority."""
-    reviewed = await _reviewed_output(repository, thread_id, scope,
-        draft_item_id=draft_item_id, draft_revision=draft_revision,
+    reviewed = await _reviewed_output(repository, scope,
+        ModellingDraftRef(model_thread_id=thread_id, draft_item_id=draft_item_id,
+                          draft_revision=draft_revision),
         expected_revision=None, check_frozen_sources=check_frozen_sources,
         kind="cqs", review_kind="cq_review")
     stage_id = reviewed.output.selected_cq_stage_id
@@ -268,27 +270,25 @@ async def reviewed_cq_output(
 
 
 async def _reviewed_output(
-    repository: ThreadRepository, thread_id: str, scope: ThreadScope, *,
-    draft_item_id: str, draft_revision: int, expected_revision: int | None,
+    repository: ThreadRepository, scope: ThreadScope, reference: ModellingDraftRef, *,
+    expected_revision: int | None,
     check_frozen_sources: CheckFrozenSources | None,
     kind: Literal["datamodel", "cqs"], review_kind: Literal["model_review", "cq_review"],
 ) -> ReviewedModellingOutput:
     """One current-draft, source and exact owner-receipt boundary for shared examples."""
     loaded = await load_saved_modelling_draft(
-        repository, scope,
-        ModellingDraftRef(model_thread_id=thread_id, draft_item_id=draft_item_id,
-                          draft_revision=draft_revision),
+        repository, scope, reference,
         None, check_frozen_sources=check_frozen_sources,
     )
     thread, draft = loaded.thread, loaded.draft
     prepared, output = loaded.prepared, loaded.output
-    if (thread.status != "accepted" or not thread.is_current_draft(draft_item_id, draft_revision)
+    if (thread.status != "accepted" or not thread.is_current_draft(reference.draft_item_id, reference.draft_revision)
             or (expected_revision is not None and thread.revision != expected_revision)):
         raise ThreadConflict("reviewed output requires the current owner draft", thread)
     if draft.body.attempt_id != thread.current_attempt_id:
         raise ThreadConflict("reviewed draft belongs to another modelling attempt", thread)
-    review = await repository.review_decision_item(thread, draft_item_id, review_kind)
-    if (review is None or review.type not in ("model_review", "cq_review") or review.body.draft_revision != draft_revision
+    review = await repository.review_decision_item(thread, reference.draft_item_id, review_kind)
+    if (review is None or review.type not in ("model_review", "cq_review") or review.body.draft_revision != reference.draft_revision
             or review.body.decision != "reviewed" or review.body.reviewer_id != scope.owner_id):
         raise ThreadConflict("current draft has no exact owner review", thread)
     output_sha256 = json_sha256(draft.body.content.model_dump(mode="json", exclude_unset=True))

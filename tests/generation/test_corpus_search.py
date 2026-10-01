@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.execution import ProviderExecution
+from datamodel_workflow.generation.modelling import CheckpointPersistence
+
 from datamodel_workflow.errors import IntegrityViolation
 
 import json
@@ -130,8 +133,11 @@ async def test_search_then_reference_and_citation_in_one_stage() -> None:
         return raw, ValidationReport(valid=not check.issues, issues=check.issues)
 
     result = await run_stage(
-        _Call(), evaluate=evaluate, feedback=lambda _issues: "Fix",
-        finish=FINISH_MESSAGES, service=CompletionService(MockAdapter(responses)),
+        _Call(),
+        evaluate=evaluate,
+        feedback=lambda _issues: "Fix",
+        finish=FINISH_MESSAGES,
+        execution=ProviderExecution(CompletionService(MockAdapter(responses))),
         tools=ToolRuntime(context, search_session=session, corpus_search=search),
     )
     assert result.report.valid
@@ -269,11 +275,11 @@ async def test_completed_search_checkpoint_restores_without_searching_again() ->
     from datamodel_workflow.runtime.modelling import rebuild_modelling_tool_context
 
     resumed = await run_modelling(
-        prepared, service=None,
+        prepared,
+        execution=ProviderExecution(None, before_sensitive_use=check_access),
         tool_context=rebuild_modelling_tool_context(prepared),
-        run_id="attempt-search", resume=(leaf,),
-        on_checkpoint=unexpected_checkpoint,
-        before_sensitive_use=check_access, on_discovered=discovered.update,
+        on_discovered=discovered.update,
+        checkpoint=CheckpointPersistence(run_id="attempt-search", resume=(leaf,), on_checkpoint=unexpected_checkpoint),
     )
     assert resumed.status == "proposed"
     assert access_checks == 1
@@ -310,8 +316,11 @@ async def test_invalid_search_query_becomes_tool_feedback_without_adapter_use() 
         CompletionResponse(message=Message(role="assistant", content="final")),
     ])
     result = await run_stage(
-        _Call(), evaluate=evaluate, feedback=lambda _issues: "Correct the answer",
-        finish=FINISH_MESSAGES, service=CompletionService(adapter),
+        _Call(),
+        evaluate=evaluate,
+        feedback=lambda _issues: "Correct the answer",
+        finish=FINISH_MESSAGES,
+        execution=ProviderExecution(CompletionService(adapter)),
         tools=ToolRuntime(context, search_session=session, corpus_search=search),
     )
     assert result.report.valid and len(adapter.requests) == 2

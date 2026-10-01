@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.execution import ProviderExecution
+from datamodel_workflow.generation.modelling import CheckpointPersistence
+
 import asyncio
 from collections.abc import Awaitable, Callable
 from contextlib import AsyncExitStack
@@ -507,13 +510,12 @@ class WorkflowExecutor:
             if isinstance(prepared, PreparedModellingRun):
                 has_gate = any(stage.review_after for stage in prepared_workflow(prepared).stages)
                 result = await run_modelling(
-                    prepared, service=service, credentials=credentials,
+                    prepared,
+                    execution=ProviderExecution(service, credentials=credentials, before_sensitive_use=before_sensitive_use),
                     tool_context=rebuild_modelling_tool_context(prepared),
-                    run_id=context.attempt_id, resume=context.resume,
-                    on_checkpoint=(context.on_checkpoint if has_gate or context.resume else None),
-                    before_sensitive_use=before_sensitive_use,
                     corpus_search=corpus_search,
                     on_discovered=discovered.update,
+                    checkpoint=CheckpointPersistence(run_id=context.attempt_id, resume=context.resume, on_checkpoint=context.on_checkpoint if has_gate or context.resume else None),
                 )
                 if result.status == "paused":
                     return PausedRun()

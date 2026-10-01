@@ -13,6 +13,7 @@ from datamodel_workflow.corpus.config import CorpusSearchPolicy
 from datamodel_workflow.content_hash import utf8_sha256
 from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
 from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.prompts import (
     PromptSource, bundled_cq_prompt, bundled_modelling_prompt,
 )
@@ -236,7 +237,7 @@ async def search_output(
     replies = [CompletionResponse(message=message) for message in messages]
     async with CompletionService(MockAdapter(replies)) as completion:
         result = await run_modelling(
-            prepared, service=completion,
+            prepared, execution=ProviderExecution(completion),
             tool_context=rebuild_modelling_tool_context(prepared),
             corpus_search=search,
         )

@@ -7,6 +7,9 @@ import json
 import pytest
 import yaml
 
+from datamodel_workflow.threads.repository import DraftCompletion
+from datamodel_workflow.threads.queue import QueueSchedule
+
 from MongoDBAPI import database_connector
 from datamodel_workflow.application_settings import load_application_settings
 from datamodel_workflow.corpus.models import CorpusScope
@@ -109,23 +112,34 @@ async def test_selected_accepted_annotation_is_public_but_run_rechecks_slot_and_
             ), prompt_yaml=bundled_annotation_prompt(), source=PromptSource(
                 repository="HisQu/test", commit_sha="c" * 40, path="annotation.yaml", scope="default",
             ))
-        await queue.enqueue(producer_id, owner, make_attempt(prepared, (f"{producer_id}:initial",)).model_copy(
+        await queue.enqueue(
+                  producer_id,
+                  owner,
+                  make_attempt(prepared, (f"{producer_id}:initial",)).model_copy(
             update={"attempt_id": f"{producer_id}:attempt"},
-        ), prepared, current.revision, policy=WorkerPolicy())
+        ),
+                  prepared,
+                  current.revision,
+                  schedule=QueueSchedule(policy=WorkerPolicy())
+              )
         current = await queue.claim()
         assert current is not None and current.thread_id == producer_id
         draft = AnnotationDraft(header=(AnnotationEntity(
             type="Person", value="Alice", start=0, end=5,
         ),), subentries=())
         await service.repository.add_draft(
-            producer_id, owner, Draft(
+                  producer_id,
+                  owner,
+                  Draft(
                 attempt_id=f"{producer_id}:attempt", revision=1,
                 content={"draft": draft.model_dump(mode="json"),
                          "report": ValidationReport(valid=True).model_dump(mode="json"),
                          "section_spans": [[0, len("Alice petitioned.")]]},
-            ), current.revision, item_id=f"{producer_id}:draft",
-            completion_token=current.require_claim_token(), completion_status="needs_review",
-        )
+            ),
+                  current.revision,
+                  item_id=f"{producer_id}:draft",
+                  completion=DraftCompletion(token=current.require_claim_token(), status="needs_review")
+              )
         await service.accept(AcceptCommand(
             project_id="rg", owner_id="alice", thread_id=producer_id,
             operation_id=f"accept-annotation-{revision}",

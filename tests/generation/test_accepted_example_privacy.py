@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.examples import ExampleSelectionRequest
+
 import json
 from dataclasses import replace
 from types import SimpleNamespace
@@ -91,10 +93,10 @@ async def test_other_owner_receives_only_reviewed_annotation_projection(disposab
         return {document: "one"}
 
     selected = await select_examples(
-        accepted=service, ranker=OneAcceptedRanker(document_vector_id(document)),
-        query=query, query_text="two", branch="main", task="annotation",
-        snapshot_sha256="b" * 64, max_examples=1,
+        accepted=service,
+        ranker=OneAcceptedRanker(document_vector_id(document)),
         current_loader=current_sources,
+        request=ExampleSelectionRequest(query=query, query_text="two", branch="main", task="annotation", snapshot_sha256="b" * 64, max_examples=1),
     )
     assert len(selected.examples) == 1
     example = selected.examples[0]

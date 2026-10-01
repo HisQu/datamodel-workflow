@@ -1,5 +1,7 @@
 """Explicit CQ sharing uses the accepted slot and freezes only reviewed questions."""
 
+from datamodel_workflow.generation.examples import ExampleSelectionRequest
+
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -12,6 +14,7 @@ from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, Resour
 from datamodel_workflow.generation.examples import (
     AcceptedExampleGroup, document_vector_id, select_examples, validate_cq_example,
 )
+from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import (
     first_modelling_stage_messages, prepare_modelling, run_modelling,
 )
@@ -118,8 +121,10 @@ async def test_reviewed_cq_is_private_until_shared_then_ranked_and_frozen(model_
             return set(await current(references))
 
         return await select_examples(accepted=service.acceptance, ranker=Ranker(),
-            query=query.document, query_text=query.text, branch="proposal", task="cq",
-            snapshot_sha256=scope.snapshot_sha256, max_examples=1, current_loader=current,
+            request=ExampleSelectionRequest(
+                query=query.document, query_text=query.text, branch="proposal", task="cq",
+                snapshot_sha256=scope.snapshot_sha256, max_examples=1,
+            ), current_loader=current,
             check_evidence=visible)
 
     selected = await select()
@@ -139,7 +144,7 @@ async def test_reviewed_cq_is_private_until_shared_then_ranked_and_frozen(model_
     assert "share-questions" not in rendered and command.draft_item_id not in rendered
     adapter = MockAdapter([completion_response(cq_response())])
     async with CompletionService(adapter) as completion:
-        executed = await run_modelling(prepared, service=completion)
+        executed = await run_modelling(prepared, execution=ProviderExecution(completion))
     assert executed.status == "proposed" and executed.stages[0].report.valid
     assert tuple(adapter.requests[0].messages) == frozen_messages
     assert prepared.inputs.example_groups[0].examples[0].accepted == example.accepted

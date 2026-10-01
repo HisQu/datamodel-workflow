@@ -16,7 +16,8 @@ from pymongo.errors import DuplicateKeyError
 
 from datamodel_workflow.content_hash import json_sha256
 from datamodel_workflow.errors import IntegrityViolation
-from datamodel_workflow.generation.modelling import run_modelling
+from datamodel_workflow.generation.execution import ProviderExecution
+from datamodel_workflow.generation.modelling import CheckpointPersistence, run_modelling
 from datamodel_workflow.generation.modelling_output import encode_modelling_result
 from datamodel_workflow.threads.item_storage import ItemStorage
 from datamodel_workflow.threads.models import ThreadCreate
@@ -37,8 +38,10 @@ async def frozen_outputs():
 
     adapter = MockAdapter([CompletionResponse(message=Message(role="assistant", content=value))
                            for value in (plan_response(), model_response())])
-    result = await run_modelling(prepared, service=CompletionService(adapter),
-                                run_id="attempt", on_checkpoint=save)
+    result = await run_modelling(
+        prepared, execution=ProviderExecution(CompletionService(adapter)),
+        checkpoint=CheckpointPersistence(run_id="attempt", on_checkpoint=save),
+    )
     output = encode_modelling_result(prepared, result)
     assert len(checkpoints) == 2
     blobs = CachedBlobs()

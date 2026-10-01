@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+from datamodel_workflow.routes.thread_dependencies import ThreadPreparations
+from datamodel_workflow.routes.thread_dependencies import ThreadServices
+from datamodel_workflow.routes.thread_dependencies import ThreadSources
+
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -19,6 +23,7 @@ from datamodel_workflow.generation.context import (
 )
 from datamodel_workflow.generation.engine import prepare_annotation
 from datamodel_workflow.generation.examples import (
+    ExampleSelectionRequest,
     document_vector_id,
     select_examples,
 )
@@ -144,10 +149,11 @@ async def test_source_free_intent_uses_real_runtime_loader(disposable_mongo):
     app = FastAPI()
     app.dependency_overrides[get_authorized_user] = authorized
     app.include_router(create_thread_router(
-        project_id="rg", service_factory=service_factory,
-        prepare=unused_preparation,
-        check_branch=check_branch, load_documents=documents, corpus_id="rg",
-    ))
+                           project_id="rg",
+                           services=ThreadServices(service_factory=service_factory, check_branch=check_branch),
+                           preparations=ThreadPreparations(annotation=unused_preparation),
+                           sources=ThreadSources(corpus_id="rg", load_documents=documents)
+                       ))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         created = await client.post("/api/threads/intents", json={
             "thread_id": "source-free", "task": "datamodel", "branch": "main",
@@ -1042,11 +1048,13 @@ async def test_accepted_worker_output_becomes_renderable_exact_example(http_work
         accepted=service.acceptance,
         ranker=Ranker(),
         current_loader=current_loader,
-        query=query,
-        query_text=query_text,
-        branch="main",
-        task="annotation",
-        snapshot_sha256=SNAPSHOT.closure_sha256,
+        request=ExampleSelectionRequest(
+            query=query,
+            query_text=query_text,
+            branch="main",
+            task="annotation",
+            snapshot_sha256=SNAPSHOT.closure_sha256,
+        ),
     )
     assert len(selection.examples) == 1
     assert selection.examples[0].accepted_output["section_spans"] == [[0, 9], [10, 14]]

@@ -1,5 +1,8 @@
 """Public thread views preserve their wire contract and exclude private additions."""
 
+from datamodel_workflow.routes.thread_dependencies import ExtractionPreparations
+from datamodel_workflow.routes.thread_dependencies import ThreadPreparations
+from datamodel_workflow.routes.thread_dependencies import ThreadServices
 from copy import deepcopy
 from datetime import UTC, datetime
 
@@ -144,10 +147,11 @@ def test_real_route_openapi_exposes_concrete_thread_and_nested_response_schemas(
 
     app = FastAPI()
     app.include_router(create_thread_router(
-        project_id="rg", service_factory=unavailable, prepare=unavailable,
-        check_branch=unavailable, prepare_model=unavailable,
-        extraction_candidate=unavailable, prepare_extraction=unavailable,
-    ))
+                           project_id="rg",
+                           services=ThreadServices(service_factory=unavailable, check_branch=unavailable),
+                           preparations=ThreadPreparations(annotation=unavailable, modelling=unavailable),
+                           extraction=ExtractionPreparations(candidate=unavailable, run=unavailable)
+                       ))
     schema = app.openapi()
     thread_schema = schema["components"]["schemas"]["PublicThreadView"]
     assert "_id" in thread_schema["properties"]

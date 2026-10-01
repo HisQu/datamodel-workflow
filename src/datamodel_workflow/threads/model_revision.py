@@ -7,12 +7,13 @@ from ..errors import InvalidRequest
 
 import asyncio
 import json
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from pydantic import ValidationError
 
 from ..content_hash import json_sha256
+from ..generation.checking import DraftEditScope, EvidenceRequirements
 from ..generation.modelling_checks import check_candidate
 from ..generation.modelling_evaluation import schema_term_mode
 from ..generation.modelling_inputs import evidence_sources
@@ -30,13 +31,24 @@ from .repository import ThreadConflict
 from .service import ThreadService
 
 
+@dataclass(frozen=True)
+class ModelRdfEdit:
+    """Replacement RDF text for a human correction of one terminal model."""
+
+    tbox: str
+    abox: str
+    shapes: str
+
+
 async def revise_terminal_model(
-    service: ThreadService, thread_id: str, scope: ThreadScope, *,
-    expected_revision: int, draft_item_id: str, draft_revision: int,
-    tbox: str, abox: str, shapes: str,
+    service: ThreadService, scope: ThreadScope, draft: ModellingDraftRef, *,
+    expected_revision: int, edit: ModelRdfEdit,
     check_frozen_sources: CheckFrozenSources | None,
 ) -> ThreadRecord:
     """Recheck edited RDF against the exact saved attempt and append a new draft."""
+    thread_id, draft_item_id, draft_revision = (
+        draft.model_thread_id, draft.draft_item_id, draft.draft_revision,
+    )
     repository = service.repository
     await repository.recover_item(thread_id, scope)
     thread = await repository.get(thread_id, scope)
@@ -46,10 +58,7 @@ async def revise_terminal_model(
             or thread.pending_stage_review is not None):
         raise ThreadConflict("edit must select the current open modelling draft", thread)
     loaded = await load_saved_modelling_draft(
-        repository, scope, ModellingDraftRef(
-            model_thread_id=thread_id, draft_item_id=draft_item_id,
-            draft_revision=draft_revision,
-        ), thread.branch, check_frozen_sources=check_frozen_sources,
+        repository, scope, draft, thread.branch, check_frozen_sources=check_frozen_sources,
     )
     if loaded.draft.body.attempt_id != thread.current_attempt_id:
         raise ThreadConflict("draft belongs to another modelling attempt", thread)
@@ -69,12 +78,12 @@ async def revise_terminal_model(
 
     original = model_stage.proposal
     fields: tuple[tuple[Literal["tbox", "abox", "shapes"], str], ...] = (
-        ("tbox", tbox), ("abox", abox), ("shapes", shapes),
+        ("tbox", edit.tbox), ("abox", edit.abox), ("shapes", edit.shapes),
     )
     changed = tuple(field for field, value in fields if getattr(original, field) != value)
     if not changed:
         raise InvalidRequest("model correction contains no RDF changes", code="thread.correction.rdf_changes_missing")
-    model = original.model_copy(update={"tbox": tbox, "abox": abox, "shapes": shapes})
+    model = original.model_copy(update={"tbox": edit.tbox, "abox": edit.abox, "shapes": edit.shapes})
     # model_copy does not validate updates; enforce all ModelProposal bounds before checking.
     try:
         model = ModelProposal.model_validate_json(model.model_dump_json())
@@ -85,14 +94,19 @@ async def revise_terminal_model(
     checked = await asyncio.to_thread(
         check_candidate, plan, model,
         base=inputs.base, sources=evidence_sources(inputs, discovered),
-        target_module_path=inputs.target_module_path,
         target_module_id=inputs.target_module_id,
-        owned_namespaces=inputs.owned_namespaces, shape_modules=inputs.shape_modules,
-        target_shapes_path=inputs.target_shapes_path,
-        target_cqs_path=inputs.target_cqs_path,
-        interpretation_allowed=inputs.interpretation_allowed,
-        required_assertions=inputs.required_assertions,
-        schema_term_mode=schema_term_mode(inputs),
+        edit=DraftEditScope(
+            target_module_path=inputs.target_module_path,
+            owned_namespaces=inputs.owned_namespaces,
+            target_shapes_path=inputs.target_shapes_path,
+            target_cqs_path=inputs.target_cqs_path,
+            schema_term_mode=schema_term_mode(inputs),
+        ),
+        shape_modules=inputs.shape_modules,
+        evidence_requirements=EvidenceRequirements(
+            interpretation_allowed=inputs.interpretation_allowed,
+            required_assertions=inputs.required_assertions,
+        ),
     )
     prior_result = restore_durable_stage(model_stage, max_triples=inputs.base.policy.max_triples)
     revised_stage = durable_stage(replace(

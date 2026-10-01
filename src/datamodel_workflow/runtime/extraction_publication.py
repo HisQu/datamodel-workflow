@@ -16,7 +16,7 @@ from ..extraction.release import PublicationRelease, verify_publication_sources
 from ..generation.modelling_output import selected_proposals
 from ..generation.prompts import selected_prompt_source
 from ..publishing.core import PublicationCandidate, check_candidate
-from ..publishing.preparation import build_publication_candidate
+from ..publishing.preparation import PublicationReviews, PublicationTarget, build_publication_candidate
 from ..rdf import RdfInput
 from ..threads.extraction_releases import ReleasePreparation
 from ..threads.models import ModellingDraftRef, ThreadScope
@@ -115,13 +115,14 @@ async def _reviewed_publication_candidate(
         fixture.update(reviewed_answers([value]))
     return await asyncio.to_thread(build_publication_candidate,
         prepared=prepared, output=saved.output, durable=selected.model_stage.candidate,
-        repository=operation["repository"], branch=branch, expected_head=operation["head"],
-        thread_id=operation["thread"], draft_item_id=operation["draft"],
-        draft_revision=draft_ref.draft_revision, owner_id=scope.owner_id, project_id=scope.project_id,
-        reviewed_cqs=reviewed_answers([ReviewedCQ.model_validate(row) for row in request["reviewed_cqs"]]),
-        reviewed_current_cqs=reviewed_answers([
-            ReviewedCQ.model_validate(row) for row in request.get("current_sample_cqs", [])]),
-        reviewed_fixtures=fixtures, shapes_review_revision=request["shapes_review_revision"],
+        target=PublicationTarget(repository=operation["repository"], expected_head=operation["head"]),
+        branch=branch, draft=draft_ref, scope=scope,
+        reviews=PublicationReviews(
+            reviewed_cqs=reviewed_answers([ReviewedCQ.model_validate(row) for row in request["reviewed_cqs"]]),
+            reviewed_current_cqs=reviewed_answers([
+                ReviewedCQ.model_validate(row) for row in request.get("current_sample_cqs", [])]),
+            reviewed_fixtures=fixtures, shapes_review_revision=request["shapes_review_revision"],
+        ),
     )
 
 

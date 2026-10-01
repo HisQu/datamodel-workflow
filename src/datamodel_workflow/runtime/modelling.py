@@ -16,15 +16,14 @@ from ..datamodel_snapshots.resolver import SnapshotResolver
 from ..datamodel_snapshots.config import SnapshotCatalog
 from ..datamodel_snapshots.models import ManifestModule, SnapshotManifest
 from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
-from ..generation.context import CompletionSelection, SourceSection, WorkflowContextChoice
-from ..generation.limits import OutputChoice, resolve_output_choice
+from ..generation.context import SourceSection, WorkflowContextChoice
+from ..generation.limits import resolve_output_choice
 from ..generation.engine import parse_annotation_guidelines, validate_annotation_example
 from ..generation.examples import AcceptedExampleGroup, ExampleTask, ExampleValidator, validate_cq_example, validate_model_example
 from ..generation.modelling import (
     AnnotationSourceInput,
     ModellingInput,
     PreparedModellingRun,
-    SelectedCQs,
     prepare_modelling,
 )
 from ..generation.modelling_inputs import (
@@ -33,7 +32,6 @@ from ..generation.modelling_inputs import (
 )
 from ..generation.prompts import (
     PREPARED_ANNOTATIONS,
-    PersonalPromptChoice,
     PromptSet,
     example_markers,
     prepare_prompt,
@@ -47,13 +45,14 @@ from ..knowledge.config import KnowledgeConfig, ModuleOwnership
 from ..projects.context import DatamodelSnapshotRef
 from ..text_references import DocumentRef
 from ..generation.stages.modelling import SourceDocument
+from .modelling_requests import ModellingRequest
 from .snapshots import get_snapshot_source, load_snapshot_artifacts
 from ..threads.acceptance import AcceptanceService
 from ..threads.config import ModellingConfig
 from ..threads.models import AcceptedScope, ThreadScope
 from ..threads.prepared import prepared_payload
 from ..threads.repository import ThreadRepository
-from ..threads.saved_artifacts import SavedArtifactSelector, resolve_saved_artifact
+from ..threads.saved_artifacts import SavedArtifactContext, SavedArtifactSelector, resolve_saved_artifact
 from ..validation import ValidationPolicy
 from .inputs import (
     CurrentCorpusAccess, WorkflowExampleRequest, load_reference_materials,
@@ -196,13 +195,13 @@ def _owned_module(
 
 
 async def _approved_example_groups(
-    prompt_set: PromptSet, context_choice: WorkflowContextChoice | None, config: ModellingConfig,
-    sources: tuple[SourceDocument, ...], guidelines: str, *, branch: str, snapshot_sha256: str,
+    prompt_set: PromptSet, request: ModellingRequest, config: ModellingConfig,
+    sources: tuple[SourceDocument, ...], guidelines: str, *, snapshot_sha256: str,
     scope: ThreadScope, settings: ApplicationSettings,
 ) -> tuple[AcceptedExampleGroup, ...]:
     """Allocate recipe task counts and freeze only authorized reviewed example selections."""
     counts, variable_annotation = _example_counts(
-        prompt_set, context_choice, settings.workflow.max_examples,
+        prompt_set, request.context_choice, settings.workflow.max_examples,
         annotation_examples_enabled=config.example_task == "annotation",
     )
     unavailable_annotation = (variable_annotation and config.example_task is None
@@ -223,7 +222,7 @@ async def _approved_example_groups(
             requests.append(WorkflowExampleRequest(task, counts[task], validate))
     example_selections = (await load_workflow_examples(
         queries=tuple((item.document, item.text) for item in sources),
-        branch=branch, snapshot_sha256=snapshot_sha256,
+        branch=request.branch, snapshot_sha256=snapshot_sha256,
         scope=scope, settings=settings, requests=tuple(requests),
     )) if requests else {}
     example_groups = tuple(AcceptedExampleGroup(
@@ -231,8 +230,8 @@ async def _approved_example_groups(
         examples=example_selections[task].examples if task in example_selections else (),
         requested_count=count,
         selection_reason=(example_selections[task].reason or "selected") if task in example_selections
-        else ("disabled_by_context_choice" if context_choice is not None
-              and context_choice.example_count == 0 else
+        else ("disabled_by_context_choice" if request.context_choice is not None
+              and request.context_choice.example_count == 0 else
               "accepted_example_task_unconfigured" if unavailable_annotation
               and task == "annotation" else "example_budget_allocated"),
         selection_warnings=example_selections[task].warnings if task in example_selections else (),
@@ -263,9 +262,9 @@ async def _saved_artifact_inputs(
 
         resolved_artifacts = [
             await resolve_saved_artifact(
-                repository, scope, branch=branch,
-                snapshot_sha256=snapshot_sha256,
-                primary_sources=tuple(item.document for item in sources),
+                repository, scope, SavedArtifactContext(
+                    branch, snapshot_sha256, tuple(item.document for item in sources),
+                ),
                 alias=alias, kind=kind, selector=artifact_selections[alias],
                 check_frozen_sources=check_sources,
             )
@@ -278,29 +277,18 @@ async def _saved_artifact_inputs(
 
 
 async def prepare_modelling_request(
-    *,
-    document_ids: tuple[str, ...],
-    intent: str,
-    branch: str,
-    selection: CompletionSelection,
-    scope: ThreadScope,
-    settings: ApplicationSettings,
-    personal_prompt: PersonalPromptChoice | None = None,
-    context_choice: WorkflowContextChoice | None = None,
-    selected_cqs: SelectedCQs | None = None,
-    artifact_inputs: dict[str, SavedArtifactSelector] | None = None,
-    output_choice: OutputChoice | None = None,
+    request: ModellingRequest, *, scope: ThreadScope, settings: ApplicationSettings,
 ) -> PreparedModellingRun:
     """Authorize sources and freeze exact Core, prompt, and knowledge inputs."""
-    require_selection_route(selection, settings.project.connection_policy)
-    output = resolve_output_choice(output_choice,
+    require_selection_route(request.selection, settings.project.connection_policy)
+    output = resolve_output_choice(request.output_choice,
                                   max_output_tokens=settings.workflow.max_output_tokens,
                                   estimated_output_tokens=settings.workflow.estimated_output_tokens)
     config, catalog, knowledge_config = _modelling_configuration(
-        settings, scope, context_choice, document_ids, intent, branch,
+        settings, scope, request.context_choice, request.document_ids, request.intent, request.branch,
     )
     prompt = config.prompt_source
-    loaded = await load_thread_documents(document_ids, scope, settings)
+    loaded = await load_thread_documents(request.document_ids, scope, settings)
     sources = tuple(
         source_document(document, texts)
         for document, texts in loaded
@@ -322,9 +310,9 @@ async def prepare_modelling_request(
         knowledge_from_frozen_inputs,
         build.manifest, artifacts.base.modules, knowledge_config,
         token_budget=settings.workflow.context_token_budget,
-        mode=context_choice.knowledge_mode if context_choice else "full",
-        query_text=(intent + "\n" + "\n".join(item.text for item in sources))
-        if context_choice and context_choice.knowledge_mode == "ranked" else "",
+        mode=request.context_choice.knowledge_mode if request.context_choice else "full",
+        query_text=(request.intent + "\n" + "\n".join(item.text for item in sources))
+        if request.context_choice and request.context_choice.knowledge_mode == "ranked" else "",
     )
     if config.target_shapes_path is not None:
         existing = [
@@ -338,14 +326,14 @@ async def prepare_modelling_request(
                 or any(module_id != target.module_id or role != "shapes"
                        for module_id, role in existing)):
             raise HTTPException(409, "Writable shape path conflicts with pinned Core artifacts.")
-    source = selected_prompt_source(prompt, personal_prompt)
+    source = selected_prompt_source(prompt, request.personal_prompt)
     prompt_bytes = await asyncio.to_thread(
         resolver.source.read_pinned_file,
         source.repository, source.commit_sha, source.path,
     )
     prompt_yaml = prompt_bytes.content.decode("utf-8")
     prompt_set = prepare_prompt(prompt_yaml, source)
-    artifact_selections = artifact_inputs or {}
+    artifact_selections = request.artifact_inputs or {}
     if set(artifact_selections) != set(prompt_set.external_inputs):
         raise InvalidRequest("selected saved artifacts must match the recipe aliases", code="recipe.saved_artifact_bindings_mismatch")
     uses_corpus_search = any("corpus_search" in stage.tools for stage in prompt_set.stages)
@@ -360,12 +348,12 @@ async def prepare_modelling_request(
             for item, (_, texts) in zip(sources, loaded)
         )
     selected_annotations = (await _selected_source_annotations(
-        sources, branch=branch, snapshot_sha256=build.closure_sha256,
+        sources, branch=request.branch, snapshot_sha256=build.closure_sha256,
         scope=scope, settings=settings,
     )) if any(stage.inputs.get("annotations") == PREPARED_ANNOTATIONS
               for stage in prompt_set.stages) else ()
     selected_artifacts, inherited_sources = await _saved_artifact_inputs(
-        prompt_set, artifact_selections, sources, branch=branch,
+        prompt_set, artifact_selections, sources, branch=request.branch,
         snapshot_sha256=build.closure_sha256, scope=scope, settings=settings,
     )
     material_sources = merge_evidence_sources(sources, inherited_sources)
@@ -377,11 +365,11 @@ async def prepare_modelling_request(
     reference_materials = tuple(source for source in merged_sources
                                 if source.document not in primary_documents)
     example_groups = await _approved_example_groups(
-        prompt_set, context_choice, config, sources, artifacts.guidelines,
-        branch=branch, snapshot_sha256=build.closure_sha256, scope=scope, settings=settings,
+        prompt_set, request, config, sources, artifacts.guidelines,
+        snapshot_sha256=build.closure_sha256, scope=scope, settings=settings,
     )
     inputs = ModellingInput(
-        project_id=scope.project_id, branch=branch, intent=intent,
+        project_id=scope.project_id, branch=request.branch, intent=request.intent,
         sources=sources,
         reference_materials=reference_materials,
         corpus_search_policy=config.corpus_search if uses_corpus_search else None,
@@ -394,7 +382,7 @@ async def prepare_modelling_request(
             commit_sha=target.tbox.commit_sha,
             closure_sha256=build.closure_sha256,
         ),
-        selection=selection,
+        selection=request.selection,
         configuration_sha256=utf8_sha256(settings.model_dump_json()),
         base=artifacts.base,
         target_module_path=target.tbox.path,
@@ -408,12 +396,12 @@ async def prepare_modelling_request(
         index_identity_sha256=knowledge.index.identity_sha256,
         knowledge_config=knowledge_config,
         example_groups=example_groups,
-        context_choice=context_choice,
-        selected_cqs=selected_cqs,
+        context_choice=request.context_choice,
+        selected_cqs=request.selected_cqs,
         interpretation_allowed=(
-            config.interpretation_allowed if context_choice is None
-            or context_choice.interpretation_allowed is None
-            else context_choice.interpretation_allowed
+            config.interpretation_allowed if request.context_choice is None
+            or request.context_choice.interpretation_allowed is None
+            else request.context_choice.interpretation_allowed
         ),
         feedback_limit=settings.workflow.feedback_limit,
         max_output_tokens=output.max_output_tokens,

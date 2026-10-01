@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, HTTPException
@@ -17,7 +18,11 @@ from ..generation.context import AnnotationDraft, CompletionSelection, WorkflowC
 from ..generation.prompts import PersonalPromptChoice
 from ..generation.limits import OutputChoice
 from ..text_references import ReferenceId
-from ..threads.models import ModellingDraftRef, ThreadScope
+from ..threads.models import ModellingDraftRef, ThreadScope, Status
+from ..threads.discovery import (
+    HISTORY_PAGE_SIZE, HISTORY_PAGE_LIMIT, HISTORY_SEARCH_LENGTH,
+    HistoryPage, HistoryFilters, RecipeIdentity,
+)
 from ..threads.acceptance.service import AcceptedRevisionConflict
 from ..threads.repository import ThreadConflict, ThreadRevisionConflict
 from .error_contracts import domain_errors
@@ -46,6 +51,40 @@ def thread_scope_dependency(
 
 class RequestModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+class HistoryListingQuery(BaseModel):
+    """Flat public query fields translated to frozen private discovery criteria."""
+    model_config = ConfigDict(frozen=True)
+    after: str = ""
+    limit: int = Field(default=HISTORY_PAGE_SIZE, ge=1, le=HISTORY_PAGE_LIMIT)
+    branch: str | None = None
+    task: ReferenceId | None = None
+    document_id: str | None = None
+    status: Status | None = None
+    q: str | None = Field(default=None, max_length=HISTORY_SEARCH_LENGTH)
+    corpus_id: str | None = Field(default=None, min_length=1, max_length=120)
+    created_after: datetime | None = None
+    created_before: datetime | None = None
+
+    def page(self) -> HistoryPage:
+        return HistoryPage(self.after, self.limit)
+
+    def filters(self) -> HistoryFilters:
+        return HistoryFilters(
+            branch=self.branch, task=self.task, document_id=self.document_id,
+            status=self.status, q=self.q, corpus_id=self.corpus_id,
+            created_after=self.created_after, created_before=self.created_before,
+        )
+
+
+class ThreadListingQuery(HistoryListingQuery):
+    recipe_repository: str | None = Field(default=None, min_length=1, max_length=240)
+    recipe_commit_sha: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
+    recipe_path: str | None = Field(default=None, min_length=1, max_length=1024)
+
+    def recipe(self) -> RecipeIdentity:
+        return RecipeIdentity(self.recipe_repository, self.recipe_commit_sha, self.recipe_path)
 
 
 class StartAnnotation(RequestModel):

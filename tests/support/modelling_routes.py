@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.modelling_requests import ModellingRequest
+
+from datamodel_workflow.routes.thread_dependencies import ExtractionPreparations, ThreadPreparations, ThreadServices, ThreadSources
+from datamodel_workflow.threads.saved_artifacts import SavedArtifactContext
+
 from collections.abc import AsyncIterator
 
 import pytest_asyncio
@@ -15,15 +20,13 @@ from datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
 from datamodel_workflow.extraction.config import ExtractionLimits
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.generation.context import (
-    CompletionSelection, SourceSection, WorkflowContextChoice,
+    SourceSection,
 )
 from datamodel_workflow.generation.modelling import (
     AnnotationSourceInput, ModellingInput,
-    PreparedModellingRun, SelectedCQs,
     prepare_modelling,
 )
 from datamodel_workflow.generation.prompts import (
-    PersonalPromptChoice,
     bundled_modelling_prompt,
     example_markers, parse_prompt_set,
 )
@@ -39,7 +42,7 @@ from datamodel_workflow.threads.models import ThreadScope
 from datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.service import ThreadService
-from datamodel_workflow.threads.saved_artifacts import SavedArtifactSelector, resolve_saved_artifact
+from datamodel_workflow.threads.saved_artifacts import resolve_saved_artifact
 from tests.support.modelling import SOURCE, modelling_inputs, source_document
 from tests.support.modelling_actions import POLICY
 from tests.support.extraction import PROMPT as EXTRACTION_PROMPT, SOURCE as EXTRACTION_SOURCE
@@ -76,15 +79,11 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
         except KeyError:
             raise ResourceNotFound("source not found") from None
 
-    async def prepare_model(
-        *, document_ids: tuple[str, ...], intent: str, branch: str,
-        selection: CompletionSelection, scope: ThreadScope,
-        personal_prompt: PersonalPromptChoice | None,
-        context_choice: WorkflowContextChoice | None = None,
-        selected_cqs: SelectedCQs | None = None,
-        artifact_inputs: dict[str, SavedArtifactSelector] | None = None,
-        output_choice: OutputChoice | None = None,
-    ) -> PreparedModellingRun:
+    async def prepare_model(request: ModellingRequest, *, scope: ThreadScope):
+        document_ids, intent, branch, selection = request.document_ids, request.intent, request.branch, request.selection
+        personal_prompt, context_choice, selected_cqs = request.personal_prompt, request.context_choice, request.selected_cqs
+        output_choice = request.output_choice
+        artifact_inputs = request.artifact_inputs
         preparations = state["preparations"]
         assert isinstance(preparations, list)
         preparations.append((document_ids, intent, branch, scope.owner_id))
@@ -141,12 +140,14 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
                                  code="recipe.saved_artifact_bindings_mismatch")
         if selections:
             resolved_artifacts = [await resolve_saved_artifact(
-                repository, scope, branch=branch,
-                snapshot_sha256=inputs.snapshot.closure_sha256,
-                primary_sources=tuple(item.document for item in selected_sources),
-                alias=alias, kind=kind, selector=selections[alias],
-                check_frozen_sources=check_frozen_sources,
-            ) for alias, kind in prompt_set.external_inputs.items()]
+                                            repository,
+                                            scope,
+                                            SavedArtifactContext(branch=branch, snapshot_sha256=inputs.snapshot.closure_sha256, primary_sources=tuple(item.document for item in selected_sources)),
+                                            alias=alias,
+                                            kind=kind,
+                                            selector=selections[alias],
+                                            check_frozen_sources=check_frozen_sources
+                                        ) for alias, kind in prompt_set.external_inputs.items()]
             inherited_sources = tuple(source for item in resolved_artifacts
                                       for source in item.evidence_sources)
             merged_sources = merge_evidence_sources(
@@ -213,20 +214,17 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
     app = FastAPI()
     app.dependency_overrides[get_authorized_user] = authorized
     app.include_router(create_thread_router(
-        project_id="rg", service_factory=factory, prepare=prepare_annotation,
-        check_branch=check_branch, load_documents=load_documents,
-        normalize_document_id=RgCorpusSource.normalize_document_id,
-        prepare_model=prepare_model,
-        check_frozen_sources=check_frozen_sources,
-        extraction_candidate=configured_candidate,
-        saved_extraction_candidate=saved_candidate,
-        prepare_extraction=prepare_extraction_run,
-    ))
+                           project_id="rg",
+                           services=ThreadServices(service_factory=factory, check_branch=check_branch, check_frozen_sources=check_frozen_sources),
+                           preparations=ThreadPreparations(annotation=prepare_annotation, modelling=prepare_model),
+                           extraction=ExtractionPreparations(candidate=configured_candidate, saved_candidate=saved_candidate, run=prepare_extraction_run),
+                           sources=ThreadSources(load_documents=load_documents, normalize_document_id=RgCorpusSource.normalize_document_id)
+                       ))
     app.include_router(create_batch_router(
-        project_id="rg", service_factory=factory, prepare=prepare_annotation,
-        check_branch=check_branch, prepare_model=prepare_model,
-        check_frozen_sources=check_frozen_sources,
-        max_batch_documents=WorkflowConfig().max_batch_documents,
-    ))
+                           project_id="rg",
+                           max_batch_documents=WorkflowConfig().max_batch_documents,
+                           services=ThreadServices(service_factory=factory, check_branch=check_branch, check_frozen_sources=check_frozen_sources),
+                           preparations=ThreadPreparations(annotation=prepare_annotation, modelling=prepare_model)
+                       ))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client, service, disposable_mongo, state

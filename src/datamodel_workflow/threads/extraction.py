@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from .queue import QueueSchedule
+
+from .repository import AuditItem
+
 from ..errors import InvalidRequest
 
 from typing import TYPE_CHECKING, Literal
@@ -68,9 +72,13 @@ async def enqueue_extraction(
     if prepared.source.document not in thread.documents:
         raise ThreadConflict("source changed since the thread linked it", thread)
     await service.queue.enqueue(
-        thread_id, scope, make_attempt(prepared, (intent_item_id,)),
-        prepared, expected_revision, policy=service.policy,
-    )
+              thread_id,
+              scope,
+              make_attempt(prepared, (intent_item_id,)),
+              prepared,
+              expected_revision,
+              schedule=QueueSchedule(policy=service.policy)
+          )
     return await service.repository.get(thread_id, scope)
 
 
@@ -116,8 +124,9 @@ async def review_extraction(
         if not assessment.report.valid or assessment.unassessed_cqs or assessment.checker_report is None:
             raise InvalidRequest("Reviewed CQ outcomes do not pass the exact source proposal", code="thread.extraction.cq_checks_failed")
     await repository.record_item(
-        thread_id, scope, item_id=uuid4().hex, kind="extraction_review",
-        body={
+            thread_id,
+            scope,
+            item=AuditItem(item_id=uuid4().hex, kind="extraction_review", body={
             "draft_item_id": draft_item_id, "draft_revision": draft_revision,
             "decision": decision, "candidate_sha256": content.candidate_sha256,
             "run_input_sha256": content.run_input_sha256,
@@ -127,12 +136,12 @@ async def review_extraction(
                 "assessment_sha256": assessment.checker_report.report_sha256}
                if current_sample_cqs is not None and assessment is not None
                and assessment.checker_report is not None else {}),
-        },
-        expected_revision=expected_revision,
-        changes={"status": "accepted" if decision == "reviewed" else "needs_input"},
-        required={"current_draft": current, "status": thread.status,
-                  "task": "extraction", "accept_operation_id": None},
-    )
+        }),
+            expected_revision=expected_revision,
+            changes={"status": "accepted" if decision == "reviewed" else "needs_input"},
+            required={"current_draft": current, "status": thread.status,
+                  "task": "extraction", "accept_operation_id": None}
+        )
     return await repository.get(thread_id, scope)
 
 

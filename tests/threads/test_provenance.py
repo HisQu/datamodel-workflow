@@ -24,7 +24,8 @@ from datamodel_workflow.connections.receipts import ProviderResponseFacts
 from gta.completion import CompletionRuntimeFacts, CompletionService, MockAdapter
 from datamodel_workflow.errors import IntegrityViolation
 from datamodel_workflow.generation.context import ValidationReport
-from datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
+from datamodel_workflow.generation.execution import ProviderExecution
+from datamodel_workflow.generation.modelling import CheckpointPersistence, prepare_modelling, run_modelling
 from datamodel_workflow.generation.modelling_output import encode_modelling_result
 from datamodel_workflow.generation.modelling_output import DurableStage, ModellingOutput
 from datamodel_workflow.generation.saved_artifacts import SelectedSavedArtifact
@@ -112,7 +113,10 @@ async def _current_saved_payload():
     async def checkpoint(leaf, _paused):
         checkpoints.append(leaf)
     async with CompletionService(MockAdapter([completion_response(cq_response()), completion_response(cq_response())])) as completion:
-        result = await run_modelling(prepared, service=completion, run_id="attempt-1", on_checkpoint=checkpoint)
+        result = await run_modelling(
+            prepared, execution=ProviderExecution(completion),
+            checkpoint=CheckpointPersistence(run_id="attempt-1", on_checkpoint=checkpoint),
+        )
     output = encode_modelling_result(prepared, result)
     assert output.status == "proposed"
     at = datetime(2026, 9, 29, 10, tzinfo=UTC)

@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.threads.repository import AuditItem
+from datamodel_workflow.threads.modelling import ModellingTurnSelection
+from datamodel_workflow.threads.queue import QueueSchedule
+
 from collections.abc import AsyncIterator
 
 import pytest
@@ -72,9 +76,13 @@ async def handoff(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, ThreadSe
         initial_message=prepared.intent, initial_status="needs_input",
     ))
     await service.queue.enqueue(
-        "extract-source", SCOPE, make_attempt(prepared, ("extract-source:initial",)),
-        prepared, created.revision, policy=service.policy,
-    )
+              "extract-source",
+              SCOPE,
+              make_attempt(prepared, ("extract-source:initial",)),
+              prepared,
+              created.revision,
+              schedule=QueueSchedule(policy=service.policy)
+          )
     claimed = await service.queue.claim()
     assert claimed is not None
     content = {
@@ -159,9 +167,11 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
     assert await db.accepted_results.count_documents({}) == 0
 
     turn = await modelling_context(
-        service, "model-target", SCOPE, expected_revision=target["revision"],
-        intent_item_id="model-target:initial", prior_draft_item_id=None,
-    )
+                     service,
+                     "model-target",
+                     SCOPE,
+                     ModellingTurnSelection(expected_revision=target["revision"], intent_item_id="model-target:initial", prior_draft_item_id=None)
+                 )
     assert turn.intent == body["reason"]
     assert turn.prior is None
     assert turn.correction is not None
@@ -181,13 +191,17 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
     # The exact completed operation replays after either thread has moved on.
     repository = service.repository
     await repository.record_item(
-        "extract-source", SCOPE, item_id="later-source-note", kind="user_message",
-        body={"text": "A later observation."}, expected_revision=source.revision,
-    )
+              "extract-source",
+              SCOPE,
+              expected_revision=source.revision,
+              item=AuditItem(item_id="later-source-note", kind="user_message", body={"text": "A later observation."})
+          )
     await repository.record_item(
-        "model-target", SCOPE, item_id="later-target-note", kind="user_message",
-        body={"text": "Add dates."}, expected_revision=target["revision"],
-    )
+              "model-target",
+              SCOPE,
+              expected_revision=target["revision"],
+              item=AuditItem(item_id="later-target-note", kind="user_message", body={"text": "Add dates."})
+          )
     replay = await client.post("/api/threads/extract-source/modelling-exception", json=body)
     assert replay.status_code == 201, replay.text
     assert replay.json()["revision"] == target["revision"] + 1
@@ -350,12 +364,12 @@ async def test_exception_recovers_reservation_without_recomputing_source(handoff
     original = service.repository.record_item
     interrupted = False
 
-    async def crash_once(thread_id, scope, *, kind, **kwargs):
+    async def crash_once(thread_id, scope, *, item, **kwargs):
         nonlocal interrupted
-        if kind == "carry_forward" and not interrupted:
+        if item.kind == "carry_forward" and not interrupted:
             interrupted = True
             raise RuntimeError("lost response after target reservation")
-        return await original(thread_id, scope, kind=kind, **kwargs)
+        return await original(thread_id, scope, item=item, **kwargs)
 
     monkeypatch.setattr(service.repository, "record_item", crash_once)
     failed = await client.post("/api/threads/extract-source/modelling-exception", json=body)
@@ -366,8 +380,8 @@ async def test_exception_recovers_reservation_without_recomputing_source(handoff
     assert pending["continuation_pending"]["extraction_exception"]
     assert pending["status"] == "queued"
     await original(
-        "extract-source", SCOPE, item_id="post-reservation-note", kind="user_message",
-        body={"text": "New source note after reservation."},
+        "extract-source", SCOPE, item=AuditItem(item_id="post-reservation-note", kind="user_message",
+            body={"text": "New source note after reservation."}),
         expected_revision=source.revision,
     )
     monkeypatch.setattr(service.repository, "record_item", original)

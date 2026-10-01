@@ -8,6 +8,7 @@ import os
 import shutil
 import subprocess
 import sys
+
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Never
@@ -43,18 +44,17 @@ def thread_schema() -> dict[str, object]:
         from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
         from datamodel_workflow.routes.thread_publishing import create_publishing_router
         from datamodel_workflow.routes.threads import create_thread_router
+        from datamodel_workflow.routes.thread_dependencies import ExtractionPreparations, ThreadPreparations, ThreadServices, ThreadSources
 
         app = FastAPI(title="Thread API", version="1")
         app.include_router(create_thread_router(
-            project_id="schema", service_factory=unavailable, prepare=unavailable,
-            check_branch=unavailable, load_documents=unavailable,
-            prepare_model=unavailable, extraction_candidate=unavailable,
-            saved_extraction_candidate=unavailable, prepare_extraction=unavailable,
-            check_frozen_sources=unavailable,
-            export_service_factory=unavailable,
-            prepare_published_extraction=unavailable,
-            prepare_released_extraction=unavailable,
-        ))
+                               project_id="schema",
+                               export_service_factory=unavailable,
+                               services=ThreadServices(service_factory=unavailable, check_branch=unavailable, check_frozen_sources=unavailable),
+                               preparations=ThreadPreparations(annotation=unavailable, modelling=unavailable),
+                               extraction=ExtractionPreparations(candidate=unavailable, saved_candidate=unavailable, run=unavailable, released=unavailable, published=unavailable),
+                               sources=ThreadSources(load_documents=unavailable)
+                           ))
         app.include_router(create_publishing_router(
             scope=thread_scope_dependency(project_id="schema"),
             service_factory=unavailable, check_branch=unavailable,
@@ -62,13 +62,13 @@ def thread_schema() -> dict[str, object]:
             check_frozen_sources=unavailable,
         ), prefix="/api/threads")
         app.include_router(create_batch_router(
-            project_id="schema", service_factory=unavailable, prepare=unavailable,
-            check_branch=unavailable, saved_candidate=unavailable,
-            prepare_extraction=unavailable, prepare_model=unavailable,
-            prepare_released_run=unavailable,
-            max_batch_documents=1, check_frozen_sources=unavailable,
-            check_reprocessing_sources=unavailable,
-        ))
+                               project_id="schema",
+                               max_batch_documents=1,
+                               check_reprocessing_sources=unavailable,
+                               services=ThreadServices(service_factory=unavailable, check_branch=unavailable, check_frozen_sources=unavailable),
+                               preparations=ThreadPreparations(annotation=unavailable, modelling=unavailable),
+                               extraction=ExtractionPreparations(saved_candidate=unavailable, run=unavailable, released=unavailable)
+                           ))
         for route in app.routes:
             if isinstance(route, APIRoute) and route.response_model is None:
                 if route.response_class is not Response:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .queue import QueueSchedule
+
 from ..errors import InvalidRequest, IntegrityViolation
 
 from ..generation.context import AnnotationDraft, PreparedRun
@@ -138,14 +140,13 @@ class ThreadService:
             raise ThreadConflict("this thread already has a queued attempt", thread)
         attempt = make_attempt(prepared, intent_ids)
         await self.queue.enqueue(
-            thread_id,
-            scope,
-            attempt,
-            prepared,
-            expected_revision,
-            policy=self.policy,
-            ready=schedule,
-        )
+                  thread_id,
+                  scope,
+                  attempt,
+                  prepared,
+                  expected_revision,
+                  schedule=QueueSchedule(policy=self.policy, ready=schedule)
+              )
         return await self.repository.get(thread_id, scope)
 
     async def edit(

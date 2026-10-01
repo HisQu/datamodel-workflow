@@ -124,6 +124,31 @@ ExampleValidator = Callable[[Example], None]
 EvidenceChecker = Callable[[Sequence[DocumentRef]], Awaitable[set[DocumentRef]]]
 
 
+@standard_dataclass(frozen=True)
+class ExampleSelectionRequest:
+    """Exact query scope and ranked selection bounds for one accepted task."""
+
+    query: DocumentRef
+    query_text: str
+    branch: str
+    task: ExampleTask
+    snapshot_sha256: str
+    max_examples: int = 5
+    candidate_limit: int = 1000
+
+
+@standard_dataclass(frozen=True)
+class RankedAcceptedExample:
+    """One selected record with its authorized current text and evidence closure."""
+
+    record: dict[str, Any]
+    document: DocumentRef
+    text: str
+    content: dict[str, Any]
+    auxiliary: tuple[DocumentRef, ...]
+    score: float
+
+
 def _accepted_revision(record: Mapping[str, Any]) -> AcceptedExampleRevision:
     provenance = record.get("provenance")
     if not isinstance(provenance, Mapping):
@@ -287,41 +312,40 @@ async def _current_example_text(
 
 
 def _validate_selection_request(
-    query: DocumentRef, query_text: str, max_examples: int, candidate_limit: int,
+    request: ExampleSelectionRequest,
     current_loader: CurrentLoader | None, current_documents: Sequence[DocumentRef] | None,
     text_loader: TextLoader | None,
 ) -> None:
-    if not 1 <= max_examples <= MAX_ACCEPTED_EXAMPLES:
+    if not 1 <= request.max_examples <= MAX_ACCEPTED_EXAMPLES:
         raise InvalidRequest(f"max_examples must be between 1 and {MAX_ACCEPTED_EXAMPLES}", code='examples.requested_count_out_of_range')
-    if not 1 <= candidate_limit <= 10000:
+    if not 1 <= request.candidate_limit <= 10000:
         raise InvalidRequest("candidate_limit must be between 1 and 10000", code='examples.candidate_limit_out_of_range')
     if (current_loader is None) == (current_documents is None or text_loader is None):
         raise InvalidRequest(
             "supply either a current batch loader or current refs/text loader"
         , code='examples.current_loader_selection_invalid')
-    require_document_text(query, query_text)
+    require_document_text(request.query, request.query_text)
 
 
 def _validated_example(
-    *, record: dict[str, Any], document: DocumentRef, text: str, content: dict[str, Any],
-    auxiliary: tuple[DocumentRef, ...], snapshot_sha256: str, score: float,
+    selected: RankedAcceptedExample, *, snapshot_sha256: str,
     task: ExampleTask, validate_example: ExampleValidator | None,
 ) -> tuple[Example | None, str | None]:
     try:
-        require_document_text(document, text)
+        require_document_text(selected.document, selected.text)
     except ValueError:
-        return None, f"source text revision changed: {document.document_id}"
-    explanation = record.get("reviewed_explanation")
+        return None, f"source text revision changed: {selected.document.document_id}"
+    explanation = selected.record.get("reviewed_explanation")
     try:
         example = Example(
-            document=document,
-            source_text=text,
-            accepted_output=deepcopy(content),
+            document=selected.document,
+            source_text=selected.text,
+            accepted_output=deepcopy(selected.content),
             snapshot_sha256=snapshot_sha256,
-            score=score,
+            score=selected.score,
             explanation=explanation if isinstance(explanation, str) else None,
-            accepted=_accepted_revision(record),
-            evidence_documents=auxiliary,
+            accepted=_accepted_revision(selected.record),
+            evidence_documents=selected.auxiliary,
         )
         if task == "datamodel":
             validate_model_example(example)
@@ -330,7 +354,7 @@ def _validated_example(
         if validate_example is not None:
             validate_example(example)
     except (TypeError, ValueError, InvalidRequest) as exc:
-        return None, f"accepted example incompatible: {document.document_id}: {exc}"
+        return None, f"accepted example incompatible: {selected.document.document_id}: {exc}"
     return example, None
 
 
@@ -338,13 +362,7 @@ async def select_examples(
     *,
     accepted: AcceptedExamples,
     ranker: ExampleRanker | None,
-    query: DocumentRef,
-    query_text: str,
-    branch: str,
-    task: ExampleTask,
-    snapshot_sha256: str,
-    max_examples: int = 5,
-    candidate_limit: int = 1000,
+    request: ExampleSelectionRequest,
     current_documents: Sequence[DocumentRef] | None = None,
     text_loader: TextLoader | None = None,
     current_loader: CurrentLoader | None = None,
@@ -353,18 +371,18 @@ async def select_examples(
 ) -> ExampleSelection:
     """Rank one authorized accepted set, then load only selected records/texts."""
     _validate_selection_request(
-        query, query_text, max_examples, candidate_limit, current_loader, current_documents, text_loader,
+        request, current_loader, current_documents, text_loader,
     )
     eligible = await accepted.eligible_document_refs(
-        project_id=query.project_id,
-        branch=branch,
-        task=task,
-        snapshot_sha256=snapshot_sha256,
-        corpus_id=query.corpus_id,
-        limit=candidate_limit,
+        project_id=request.query.project_id,
+        branch=request.branch,
+        task=request.task,
+        snapshot_sha256=request.snapshot_sha256,
+        corpus_id=request.query.corpus_id,
+        limit=request.candidate_limit,
     )
     if not eligible:
-        return ExampleSelection((), "no_accepted_examples", requested_count=max_examples)
+        return ExampleSelection((), "no_accepted_examples", requested_count=request.max_examples)
     current_texts = (
         await current_loader(eligible) if current_loader is not None else None
     )
@@ -374,32 +392,32 @@ async def select_examples(
     candidates = {
         document_vector_id(document): document
         for document in eligible
-        if document in authorized and document != query
+        if document in authorized and document != request.query
     }
     if not candidates:
-        return ExampleSelection((), "no_current_accepted_examples", requested_count=max_examples)
+        return ExampleSelection((), "no_current_accepted_examples", requested_count=request.max_examples)
     if ranker is None:
-        return ExampleSelection((), "missing_index", requested_count=max_examples)
+        return ExampleSelection((), "missing_index", requested_count=request.max_examples)
     ranked = await asyncio.to_thread(
         ranker.similar,
-        document_vector_id(query),
-        query.text_sha256,
+        document_vector_id(request.query),
+        request.query.text_sha256,
         {key: document.text_sha256 for key, document in candidates.items()},
-        max_examples,
+        request.max_examples,
     )
     if not ranked.hits:
-        return ExampleSelection((), ranked.reason or "no_candidate_vectors", requested_count=max_examples)
+        return ExampleSelection((), ranked.reason or "no_candidate_vectors", requested_count=request.max_examples)
     selected = [
         (hit, candidates[hit.document_id])
-        for hit in ranked.hits[:max_examples]
+        for hit in ranked.hits[:request.max_examples]
         if hit.document_id in candidates
     ]
     scopes = [
         AcceptedScope(
-            project_id=query.project_id,
-            branch=branch,
-            task=task,
-            snapshot_sha256=snapshot_sha256,
+            project_id=request.query.project_id,
+            branch=request.branch,
+            task=request.task,
+            snapshot_sha256=request.snapshot_sha256,
             document=document,
         )
         for _, document in selected
@@ -408,7 +426,7 @@ async def select_examples(
     if len(records) != len(selected):
         raise IntegrityViolation("accepted store returned an incomplete batch")
     evidence, incompatible, visible_evidence = await _visible_example_evidence(
-        selected, records, task, check_evidence,
+        selected, records, request.task, check_evidence,
     )
     examples: list[Example] = []
     warnings: list[str] = []
@@ -419,7 +437,7 @@ async def select_examples(
         if index in incompatible:
             warnings.append(f"accepted example incompatible: {document.document_id}: {incompatible[index]}")
             continue
-        content, warning = _accepted_content(record, document, task, snapshot_sha256)
+        content, warning = _accepted_content(record, document, request.task, request.snapshot_sha256)
         if warning is not None:
             warnings.append(warning)
             continue
@@ -433,8 +451,8 @@ async def select_examples(
             warnings.append(f"source text unavailable: {document.document_id}")
             continue
         example, warning = _validated_example(
-            record=record, document=document, text=text, content=content, auxiliary=auxiliary,
-            snapshot_sha256=snapshot_sha256, score=hit.score, task=task, validate_example=validate_example,
+            RankedAcceptedExample(record, document, text, content, auxiliary, hit.score),
+            snapshot_sha256=request.snapshot_sha256, task=request.task, validate_example=validate_example,
         )
         if warning is not None:
             warnings.append(warning)
@@ -445,5 +463,5 @@ async def select_examples(
         tuple(examples),
         None if examples else "selected_examples_unavailable",
         tuple(warnings),
-        max_examples,
+        request.max_examples,
     )

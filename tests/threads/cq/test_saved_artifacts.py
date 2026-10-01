@@ -6,6 +6,8 @@ import json
 
 import pytest
 import yaml
+from datamodel_workflow.threads.saved_artifacts import SavedArtifactContext
+
 from rdflib import Graph
 from rdflib.namespace import DCTERMS, PROV
 
@@ -200,10 +202,15 @@ async def test_saved_draft_cq_source_checks_private_identity_hash_and_live_linea
     assert preview.status_code == 200, preview.text
     prepared = await service.repository.prepared_for(await service.repository.get(attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), attempt["item_id"])
     with pytest.raises(InvalidRequest) as rejection:
-        await resolve_saved_artifact(service.repository, scope, branch="proposal",
-            selector=SavedArtifactSelector.model_validate(selector), kind="plan", alias="seed",
-            snapshot_sha256=prepared.inputs.snapshot.closure_sha256,
-            primary_sources=(prepared.inputs.sources[0].document,), check_frozen_sources=check)
+        await resolve_saved_artifact(
+                  service.repository,
+                  scope,
+                  SavedArtifactContext(branch="proposal", snapshot_sha256=prepared.inputs.snapshot.closure_sha256, primary_sources=(prepared.inputs.sources[0].document,)),
+                  selector=SavedArtifactSelector.model_validate(selector),
+                  kind="plan",
+                  alias="seed",
+                  check_frozen_sources=check
+              )
     assert rejection.value.code == "thread.saved_artifact.source_mismatch"
     with pytest.raises(ResourceNotFound):
         await load_cq_decision_item(service, "cq-consumer", ThreadScope(project_id="other", owner_id="alice"),

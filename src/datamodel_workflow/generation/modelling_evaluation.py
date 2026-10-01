@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.checking import DraftEditScope, EvidenceRequirements
+from datamodel_workflow.generation.verification import VerificationBindings
+
 from ..errors import IntegrityViolation, InvalidRequest
 
 import asyncio
@@ -61,17 +64,14 @@ async def run_verification(
         raise IntegrityViolation("verification bindings have unexpected proposal types")
     try:
         proposal = await asyncio.to_thread(
-            verify_abox, tbox, abox, shacl,
-            tbox_stage_id=stage.inputs["tbox"], abox_stage_id=stage.inputs["abox"],
-            shacl_stage_id=stage.inputs["shacl"], base=inputs.base,
-            tbox_ref=bound_artifact_ref(inputs.selected_artifacts, stage.inputs["tbox"], "tbox", tbox),
-            abox_ref=bound_artifact_ref(inputs.selected_artifacts, stage.inputs["abox"], "abox", abox),
-            shacl_ref=bound_artifact_ref(inputs.selected_artifacts, stage.inputs["shacl"], "shacl", shacl),
-            target_module_path=inputs.target_module_path,
-            owned_namespaces=inputs.owned_namespaces,
+            verify_abox,
+            tbox,
+            abox,
+            shacl,
+            base=inputs.base,
             shape_modules=inputs.shape_modules,
-            target_shapes_path=inputs.target_shapes_path,
-            schema_term_mode=schema_term_mode(inputs),
+            edit=DraftEditScope(target_module_path=inputs.target_module_path, owned_namespaces=inputs.owned_namespaces, target_shapes_path=inputs.target_shapes_path, schema_term_mode=schema_term_mode(inputs)),
+            bindings=VerificationBindings(tbox_stage_id=stage.inputs["tbox"], abox_stage_id=stage.inputs["abox"], shacl_stage_id=stage.inputs["shacl"], tbox_ref=bound_artifact_ref(inputs.selected_artifacts, stage.inputs["tbox"], "tbox", tbox), abox_ref=bound_artifact_ref(inputs.selected_artifacts, stage.inputs["abox"], "abox", abox), shacl_ref=bound_artifact_ref(inputs.selected_artifacts, stage.inputs["shacl"], "shacl", shacl)),
         )
     except (ValueError, InvalidRequest, TimeoutError) as error:
         return None, ValidationReport(valid=False, issues=(AnnotationIssue(
@@ -146,14 +146,13 @@ async def _evaluate_partial(
     if proposal is None or issues:
         return proposal, ValidationReport(valid=False, issues=issues)
     report = await asyncio.to_thread(
-        check_artifact, proposal, base=inputs.base, sources=evidence_sources(inputs, discovered),
-        target_module_path=inputs.target_module_path,
-        owned_namespaces=inputs.owned_namespaces,
+        check_artifact,
+        proposal,
+        base=inputs.base,
+        sources=evidence_sources(inputs, discovered),
         shape_modules=inputs.shape_modules,
-        target_shapes_path=inputs.target_shapes_path,
-        interpretation_allowed=inputs.interpretation_allowed,
-        required_assertions=inputs.required_assertions,
-        schema_term_mode=schema_term_mode(inputs),
+        edit=DraftEditScope(target_module_path=inputs.target_module_path, owned_namespaces=inputs.owned_namespaces, target_shapes_path=inputs.target_shapes_path, schema_term_mode=schema_term_mode(inputs)),
+        evidence_requirements=EvidenceRequirements(interpretation_allowed=inputs.interpretation_allowed, required_assertions=inputs.required_assertions),
     )
     return proposal, report
 
@@ -181,14 +180,15 @@ async def _evaluate_model(
     if not isinstance(bound_plan, PlanProposal):
         raise IntegrityViolation("model stage cannot run without a parsed plan")
     candidate = await asyncio.to_thread(
-        check_candidate, bound_plan, model, base=inputs.base, sources=evidence_sources(inputs, discovered),
-        target_module_path=inputs.target_module_path, target_module_id=inputs.target_module_id,
-        owned_namespaces=inputs.owned_namespaces, shape_modules=inputs.shape_modules,
-        target_shapes_path=inputs.target_shapes_path,
-        target_cqs_path=inputs.target_cqs_path,
-        interpretation_allowed=inputs.interpretation_allowed,
-        required_assertions=inputs.required_assertions,
-        schema_term_mode=schema_term_mode(inputs),
+        check_candidate,
+        bound_plan,
+        model,
+        base=inputs.base,
+        sources=evidence_sources(inputs, discovered),
+        target_module_id=inputs.target_module_id,
+        shape_modules=inputs.shape_modules,
+        edit=DraftEditScope(target_module_path=inputs.target_module_path, owned_namespaces=inputs.owned_namespaces, target_shapes_path=inputs.target_shapes_path, target_cqs_path=inputs.target_cqs_path, schema_term_mode=schema_term_mode(inputs)),
+        evidence_requirements=EvidenceRequirements(interpretation_allowed=inputs.interpretation_allowed, required_assertions=inputs.required_assertions),
     )
     return model, candidate.report, candidate
 

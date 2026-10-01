@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.checking import DraftEditScope
+from datamodel_workflow.generation.verification import VerificationBindings
+
 from datamodel_workflow.errors import InvalidRequest
 
 import json
@@ -166,10 +169,13 @@ def _proposals() -> tuple[TBoxProposal, ABoxProposal, SHACLProposal]:
 def _verify(shacl: SHACLProposal) -> VerificationArtifact:
     tbox, abox, _ = _proposals()
     return verify_abox(
-        tbox, abox, shacl, tbox_stage_id="tbox", abox_stage_id="abox",
-        shacl_stage_id="shacl", base=modelling_base(),
-        target_module_path="own.ttl", owned_namespaces=(EX,),
-        shape_modules=(), target_shapes_path="shapes.ttl",
+        tbox,
+        abox,
+        shacl,
+        base=modelling_base(),
+        shape_modules=(),
+        edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,), target_shapes_path="shapes.ttl"),
+        bindings=VerificationBindings(tbox_stage_id="tbox", abox_stage_id="abox", shacl_stage_id="shacl"),
     )
 
 
@@ -231,10 +237,10 @@ def test_full_candidate_does_not_apply_base_example_oracle_to_new_abox() -> None
     candidate = check_candidate(
         PlanProposal.model_validate_json(plan_response()),
         ModelProposal.model_validate_json(model_response(abox="# no current individuals", evidence=[])),
-        base=base, sources=(source_document("s1", "Alice petitioned."),),
-        target_module_path="own.ttl", target_module_id="own",
-        owned_namespaces=(EX,), target_shapes_path="shapes.ttl",
-        target_cqs_path="own-cqs.json",
+        base=base,
+        sources=(source_document("s1", "Alice petitioned."),),
+        target_module_id="own",
+        edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,), target_shapes_path="shapes.ttl", target_cqs_path="own-cqs.json"),
     )
     assert candidate.report.valid, candidate.report.issues
     assert candidate.contracts is not None

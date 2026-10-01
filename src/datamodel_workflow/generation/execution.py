@@ -38,6 +38,15 @@ from .search import (
 Output = TypeVar("Output")
 
 
+@dataclass(frozen=True)
+class ProviderExecution:
+    """Runtime provider transport and authorization; never a frozen input record."""
+
+    service: CompletionService | None = field(repr=False)
+    credentials: Credentials | None = field(default=None, repr=False)
+    before_sensitive_use: Callable[[], Awaitable[None]] | None = field(default=None, repr=False)
+
+
 class StageCall(Protocol):
     @property
     def selection(self) -> CompletionSelection: ...
@@ -347,14 +356,15 @@ async def run_stage(
     *,
     evaluate: Callable[[str], Awaitable[tuple[Output | None, ValidationReport]]],
     feedback: Callable[[tuple[AnnotationIssue, ...]], str | tuple[Message, ...]],
-    service: CompletionService,
-    credentials: Credentials | None = None,
+    execution: ProviderExecution,
     tools: ToolRuntime | None = None,
     run_budget: RunBudget | None = None,
-    before_sensitive_use: Callable[[], Awaitable[None]] | None = None,
     finish: tuple[Message, ...] = (),
 ) -> StageExecution[Output]:
     """GTA owns transport; this loop owns bounded tools and draft feedback."""
+    service = execution.service
+    if service is None:
+        raise IntegrityViolation("provider stage requires a completion service")
     if tools is not None and tools.context.enabled_tools and not finish:
         raise InvalidRequest("This recipe needs tool-finish messages. Edit the recipe and save an upgraded revision before running.", code='recipe.finish_messages_required')
     progress: _StageProgress[Output] = _StageProgress(prepared.messages)
@@ -373,15 +383,15 @@ async def run_stage(
     max_provider_calls = tools.max_provider_calls if tools else prepared.run_limits.feedback_limit + 1
     while progress.provider_calls < max_provider_calls:
         response = await _complete_round(
-            prepared, progress, definitions, service, credentials, tools, run_budget,
-            before_sensitive_use,
+            prepared, progress, definitions, service, execution.credentials, tools, run_budget,
+            execution.before_sensitive_use,
         )
         if response is None:
             break
         if response.message.tool_calls:
             if not await _tool_round(
                 response, progress, tools, definitions, max_provider_calls, finish,
-                before_sensitive_use,
+                execution.before_sensitive_use,
             ):
                 break
         elif not await _draft_round(

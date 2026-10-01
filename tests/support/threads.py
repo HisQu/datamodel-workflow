@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.threads.queue import QueueSchedule
+from datamodel_workflow.threads.repository import DraftCompletion
+
 from datamodel_workflow.projects.context import DatamodelSnapshotRef
 from datamodel_workflow.text_references import DocumentRef, document_reference
 from datamodel_workflow.threads.models import (
@@ -94,8 +97,14 @@ async def create_reviewable(
         "attempt_id": f"{thread_id}:attempt", "documents": documents,
     })
     queue = ThreadQueue(repository)
-    await queue.enqueue(thread_id, scope, attempt, prepared,
-                        thread.revision, policy=WorkerPolicy())
+    await queue.enqueue(
+              thread_id,
+              scope,
+              attempt,
+              prepared,
+              thread.revision,
+              schedule=QueueSchedule(policy=WorkerPolicy())
+          )
     claimed = await queue.claim()
     assert claimed is not None and claimed.thread_id == thread_id
     draft = Draft(attempt_id=attempt.attempt_id, revision=1,
@@ -105,9 +114,13 @@ async def create_reviewable(
                   annotation_links=("annotation-a",),
                   ontology_links=("ontology-a",))
     draft_item = await repository.add_draft(
-        thread_id, scope, draft, claimed.revision, item_id=f"{thread_id}:draft:1",
-        completion_token=claimed.require_claim_token(), completion_status="needs_review",
-    )
+                           thread_id,
+                           scope,
+                           draft,
+                           claimed.revision,
+                           item_id=f"{thread_id}:draft:1",
+                           completion=DraftCompletion(token=claimed.require_claim_token(), status="needs_review")
+                       )
     return scope, documents[0], draft_item
 
 

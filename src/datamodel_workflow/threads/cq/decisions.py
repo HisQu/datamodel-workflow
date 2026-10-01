@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..repository import AuditItem
+
 from ...errors import IntegrityViolation, ResourceNotFound, stored_data_errors
 
 from dataclasses import dataclass
@@ -76,9 +78,11 @@ async def save_cq_decision(
     )
     try:
         saved = await repository.record_item(
-            thread_id, scope, item_id=request.operation_id, kind="cq_decision",
-            body=body.model_dump(mode="json"), expected_revision=expected_revision,
-            required={"task": "datamodel", "accept_operation_id": None},
+            thread_id,
+            scope,
+            item=AuditItem(item_id=request.operation_id, kind="cq_decision", body=body.model_dump(mode="json")),
+            expected_revision=expected_revision,
+            required={"task": "datamodel", "accept_operation_id": None}
         )
         if saved.type != "cq_decision":
             raise IntegrityViolation("saved CQ operation has an unexpected item type")

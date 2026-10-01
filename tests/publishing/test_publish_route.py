@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 from httpx import ASGITransport, AsyncClient
 
+from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import PreparedModellingRun, prepare_modelling, run_modelling
 from datamodel_workflow.generation.modelling_output import ModellingOutput, encode_modelling_result
 from datamodel_workflow.content_hash import json_sha256
@@ -203,7 +204,7 @@ async def test_http_prepare_and_publish_rechecks_real_candidate(linked: bool) ->
     responses = [CompletionResponse(message=Message(role="assistant", content=value))
                  for value in (_plan(), _model())]
     async with CompletionService(MockAdapter(responses)) as completion:
-        result = await run_modelling(prepared, service=completion)
+        result = await run_modelling(prepared, execution=ProviderExecution(completion))
     assert result.status == "proposed" and all(stage.report.valid for stage in result.stages)
     output = encode_modelling_result(prepared, result)
     repository = Repository(prepared, output)
@@ -285,7 +286,7 @@ async def test_reviewed_questions_cannot_authorize_ontology_publication() -> Non
                                  prompt_yaml=cq_only_recipe(), source=SOURCE)
     reply = CompletionResponse(message=Message(role="assistant", content=cq_response()))
     async with CompletionService(MockAdapter([reply])) as completion:
-        result = await run_modelling(prepared, service=completion)
+        result = await run_modelling(prepared, execution=ProviderExecution(completion))
     output = encode_modelling_result(prepared, result)
     assert output.kind == "cqs" and output.report.valid
     repository = Repository(prepared, output)
@@ -313,7 +314,7 @@ async def test_reviewed_partial_artifact_cannot_authorize_ontology_publication(k
     prepared = prepare_modelling(release_inputs(), prompt_yaml=artifact_recipe(kind), source=SOURCE)
     response = CompletionResponse(message=Message(role="assistant", content=artifact_response(kind)))
     async with CompletionService(MockAdapter([response])) as completion:
-        result = await run_modelling(prepared, service=completion)
+        result = await run_modelling(prepared, execution=ProviderExecution(completion))
     output = encode_modelling_result(prepared, result)
     assert output.kind == kind and output.report.valid
     repository = Repository(prepared, output)
@@ -351,7 +352,7 @@ async def test_reviewed_report_or_ai_findings_cannot_authorize_publication(kind:
             role="assistant", content=assessment_response(),
         )))
     async with CompletionService(MockAdapter(responses)) as completion:
-        result = await run_modelling(prepared, service=completion)
+        result = await run_modelling(prepared, execution=ProviderExecution(completion))
     output = encode_modelling_result(prepared, result)
     assert output.kind == kind and output.report.valid
     repository = Repository(prepared, output)

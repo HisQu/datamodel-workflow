@@ -1,5 +1,7 @@
 """Plan completion retains its exact questions without granting model authority."""
 
+from datamodel_workflow.generation.execution import ProviderExecution
+
 import json
 
 import pytest
@@ -31,7 +33,8 @@ async def test_plan_only_output_roundtrip_and_model_authority_denial() -> None:
     preview = renderable_modelling_stage_messages(prepared)
     adapter = MockAdapter([completion_response(plan_response())])
     output = encode_modelling_result(prepared, await run_modelling(
-        prepared, service=CompletionService(adapter),
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
     ))
     saved = ModellingOutput.model_validate_json(output.model_dump_json())
     assert saved.kind == "plan" and saved.status == "proposed"
@@ -66,7 +69,8 @@ async def test_independent_plan_selection_rejects_changed_identity(change) -> No
     prepared = prepare_modelling(modelling_inputs(), prompt_yaml=plan_only_recipe(), source=SOURCE)
     adapter = MockAdapter([completion_response(plan_response())])
     output = encode_modelling_result(prepared, await run_modelling(
-        prepared, service=CompletionService(adapter),
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
     ))
     expected = selected_artifact_proposal(prepared, output)
     assert isinstance(expected, PlanProposal)
@@ -95,7 +99,8 @@ async def test_plan_correction_records_question_diff_and_exact_prior() -> None:
     revised["questions"][0]["question"] = "Which named people petitioned?"
     adapter = MockAdapter([completion_response(json.dumps(revised))])
     output = encode_modelling_result(prepared, await run_modelling(
-        prepared, service=CompletionService(adapter),
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
     ))
     assert [(change.kind, change.question_id) for change in output.cq_changes] == [("revised", "q1")]
     assert output.cq_changes[0].previous == plan.questions[0]
@@ -119,7 +124,8 @@ async def test_terminal_plan_preserves_explicitly_selected_cq_questions() -> Non
     changed["questions"][0]["question"] = "An unauthorized new question?"
     adapter = MockAdapter([completion_response(json.dumps(changed)), completion_response(plan_response())])
     output = encode_modelling_result(prepared, await run_modelling(
-        prepared, service=CompletionService(adapter),
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
     ))
     assert len(adapter.requests) == 2
     assert output.stages[0].rounds[0].report.issues[0].code == "cq_questions_changed"

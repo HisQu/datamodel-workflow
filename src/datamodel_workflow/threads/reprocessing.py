@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from ..corpus.models import CorpusScope
 from ..corpus.repository import CorpusRepository
@@ -15,7 +15,7 @@ from ..extraction.prepared import PreparedExtractionRun, extraction_configuratio
 from ..extraction.release import ExtractionReleaseRef, release_reference, require_current_provenance_mapping
 from ..generation.context import CompletionSelection
 from ..generation.limits import OutputChoice
-from ..text_references import DocumentRef, TextSha256
+from ..text_references import DocumentRef, ReferenceId, TextSha256
 from .batches import BatchService, batch_thread_id
 from .extraction_releases import ExtractionReleases
 from .models import AcceptedScope, ThreadScope
@@ -27,6 +27,15 @@ ReprocessingReason = Literal[
     "release_changed", "configuration_changed", "source_changed", "source_unavailable",
     "missing_prior", "prior_not_accepted", "unknown_prior",
 ]
+
+
+class ReprocessingRequest(BaseModel):
+    """Explicit source set and frozen target selected for advisory reprocessing."""
+    model_config = ConfigDict(frozen=True, extra="forbid")
+    corpus_id: ReferenceId = Field(max_length=120)
+    document_ids: list[Annotated[str, Field(min_length=1, max_length=120)]] = Field(min_length=1)
+    target_thread_id: ReferenceId = Field(max_length=120)
+    target_release_sha256: TextSha256
 
 
 class ReprocessingPins(BaseModel):
@@ -137,11 +146,12 @@ def _reasons(current: DocumentRef | None, prior: ReprocessingPins | None,
 
 
 async def preview_reprocessing(
-    batch: BatchService, owner: ThreadScope, *, batch_id: str, corpus_id: str,
-    document_ids: list[str], target_thread_id: str, target_release_sha256: str,
+    batch: BatchService, owner: ThreadScope, request: ReprocessingRequest, *, batch_id: str,
     check_sources: CheckFrozenSources,
     check_branch: Callable[[str], Awaitable[None]],
 ) -> ReprocessingPreview:
+    corpus_id, document_ids = request.corpus_id, request.document_ids
+    target_thread_id, target_release_sha256 = request.target_thread_id, request.target_release_sha256
     if (not 1 <= len(document_ids) <= batch.max_batch_documents
             or len(set(document_ids)) != len(document_ids)):
         raise InvalidRequest("Select a bounded set of distinct source documents.", code="extraction.reprocessing.documents_selection")

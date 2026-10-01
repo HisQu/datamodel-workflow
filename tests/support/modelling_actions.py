@@ -9,9 +9,11 @@ from gta.completion import CompletionResponse, CompletionService, Message, MockA
 from httpx import AsyncClient
 
 from datamodel_workflow.generation.modelling import (
+    CheckpointPersistence,
     PreparedModellingRun,
     run_modelling,
 )
+from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling_output import encode_modelling_result
 from datamodel_workflow.generation.prompts import parse_prompt_set
 from datamodel_workflow.threads.config import WorkerPolicy
@@ -38,9 +40,11 @@ async def run_model_worker(service: ThreadService, state: dict[str, object]) -> 
                 prepared.prompt_yaml,
             ).stages)
             result = await run_modelling(
-                prepared, service=completion, run_id=context.attempt_id,
-                resume=context.resume,
-                on_checkpoint=(context.on_checkpoint if has_gate or context.resume else None),
+                prepared, execution=ProviderExecution(completion),
+                checkpoint=CheckpointPersistence(
+                    run_id=context.attempt_id, resume=context.resume,
+                    on_checkpoint=(context.on_checkpoint if has_gate or context.resume else None),
+                ),
             )
         calls = state["calls"]
         assert isinstance(calls, list)

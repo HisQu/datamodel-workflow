@@ -2,57 +2,42 @@
 
 
 from ..connections.usage import ConnectionUsageService
-from ..connections.usage_models import ResourceUsagePolicy, UsageContext, UsageSummary
-from ..errors import InvalidRequest
-from collections.abc import Awaitable, Callable
-from datetime import datetime
+from ..connections.usage_models import UsageContext, UsageSummary
+from ..errors import IntegrityViolation, InvalidRequest
+from .thread_dependencies import ThreadServices, ThreadPreparations, ExtractionPreparations
 from typing import Annotated, Any, Self
+from pydantic import field_validator, model_validator
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import Field, field_validator, model_validator
 
-from ..corpus.config import CorpusPolicy
 from ..extraction.candidate import ExtractionCandidate
 from ..extraction.prepared import PreparedExtractionRun
-from ..generation.context import CompletionSelection, PreparedRun, WorkflowContextChoice
-from ..generation.limits import OutputChoice
+from ..generation.context import CompletionSelection, PreparedRun
 from ..generation.modelling import PreparedModellingRun
+from ..runtime.modelling_requests import ModellingRequest
 from ..generation.prompts import PersonalPromptChoice
-from ..text_references import ReferenceId, TextSha256
-from ..threads.batch_inputs import BatchMemberInputs
+from ..threads.batch_inputs import BatchPreparationRequest, BatchStartRequest
 from ..threads.cq.decisions import load_cq_decision_item
-from ..threads.cq.catalogue import CatalogueReader, PinnedCQCatalogue
+from ..threads.cq.catalogue import PinnedCQCatalogue
 from ..threads.batches import BatchService, BatchTask, PrepareBatch
-from ..threads.models import ModellingDraftRef, Status, ThreadScope
-from ..threads.discovery import HISTORY_PAGE_SIZE, HISTORY_PAGE_LIMIT, HISTORY_SEARCH_LENGTH
+from ..threads.models import ThreadScope
 from ..threads.prepared import CheckFrozenSources
-from ..threads.service import ThreadService
 from .thread_contracts import (
-    RequestModel,
+    HistoryListingQuery,
     StartAnnotation,
     thread_errors,
     thread_scope_dependency,
 )
-from .thread_extraction import PrepareExtraction, ReleasedPrepare, SavedCandidateFactory
-from .thread_modelling import PrepareModel, read_pinned_catalogue
+from .thread_modelling import read_pinned_catalogue
 from .thread_reprocessing import create_reprocessing_router
 from .thread_responses import DatamodelBatchPreview, ThreadBatchView
 
 
-class BatchRequest(RequestModel):
-    branch: str = Field(default="main", min_length=1, max_length=120)
-    task: BatchTask = "annotation"
-    document_ids: list[str] = Field(min_length=1)
-    intent: str = Field(min_length=1, max_length=16000)
-    selection: CompletionSelection | None = None
-    output_choice: OutputChoice | None = None
-    personal_prompt: PersonalPromptChoice | None = None
-    context_choice: WorkflowContextChoice | None = None
-    model_draft: ModellingDraftRef | None = None
-    candidate_sha256: TextSha256 | None = None
-    release_sha256: TextSha256 | None = None
-    member_inputs: dict[ReferenceId, BatchMemberInputs] = Field(default_factory=dict)
 
+
+
+
+class BatchRequest(BatchPreparationRequest):
     @model_validator(mode="after")
     def task_inputs(self) -> Self:
         if self.task == "extraction":
@@ -72,6 +57,7 @@ class BatchRequest(RequestModel):
             raise ValueError("provider selection is required unless a released contract supplies deterministic mapping")
         return self
 
+
     @field_validator("document_ids")
     @classmethod
     def unique_documents(cls, value: list[str]) -> list[str]:
@@ -82,10 +68,8 @@ class BatchRequest(RequestModel):
         return value
 
 
-class StartBatch(BatchRequest):
-    batch_id: str = Field(min_length=1, max_length=105, pattern=r"^[a-zA-Z0-9_-]+$")
-    expected_prepared_sha256: TextSha256 | None = None
 
+class StartBatch(BatchRequest, BatchStartRequest):
     @model_validator(mode="after")
     def model_preview_required(self) -> Self:
         if self.task == "datamodel" and self.expected_prepared_sha256 is None:
@@ -95,21 +79,25 @@ class StartBatch(BatchRequest):
         return self
 
 
+
+class BatchListingQuery(HistoryListingQuery):
+    branch: str
+    task: BatchTask | None = None
+
+
 def create_batch_router(
-    *, project_id: str, service_factory: Callable[[], Awaitable[ThreadService]],
-    prepare: Callable[[StartAnnotation, ThreadScope], Awaitable[PreparedRun]],
-    check_branch: Callable[[str], Awaitable[None]],
-    corpus_policy: CorpusPolicy | Callable[[str], bool] | None = None,
-    saved_candidate: SavedCandidateFactory | None = None,
-    prepare_extraction: PrepareExtraction | None = None,
-    prepare_model: PrepareModel | None = None,
-    prepare_released_run: ReleasedPrepare | None = None,
-    catalogue_reader: CatalogueReader | None = None,
-    max_batch_documents: int,
-    check_frozen_sources: CheckFrozenSources,
-    usage_policy: ResourceUsagePolicy | None = None,
+    *, project_id: str, services: ThreadServices, preparations: ThreadPreparations,
+    extraction: ExtractionPreparations = ExtractionPreparations(), max_batch_documents: int,
     check_reprocessing_sources: CheckFrozenSources | None = None,
 ) -> APIRouter:
+    service_factory, check_branch = services.service_factory, services.check_branch
+    corpus_policy, catalogue_reader = services.corpus_policy, services.catalogue_reader
+    usage_policy = services.usage_policy
+    check_frozen_sources = services.check_frozen_sources
+    if check_frozen_sources is None:
+        raise IntegrityViolation("Batch source access check is not configured")
+    prepare, prepare_model = preparations.annotation, preparations.modelling
+    saved_candidate, prepare_extraction, prepare_released_run = extraction.saved_candidate, extraction.run, extraction.released
     router = APIRouter(prefix="/api/thread-batches", tags=["thread batches"])
     scope = thread_scope_dependency(project_id=project_id, corpus_policy=corpus_policy)
 
@@ -150,9 +138,9 @@ def create_batch_router(
                 )
                 options["selected_cqs"] = decision.selected_cqs
             return await prepare_model(
-                document_ids=(document_id,), intent=intent, branch=branch,
-                selection=selection, scope=item_scope, personal_prompt=personal_prompt,
-                context_choice=body.context_choice, **options,
+                ModellingRequest(document_ids=(document_id,), intent=intent, branch=branch,
+                    selection=selection, personal_prompt=personal_prompt,
+                    context_choice=body.context_choice, **options), scope=item_scope,
             )
 
         return prepare_item
@@ -160,14 +148,9 @@ def create_batch_router(
     @router.post("/preview", response_model=DatamodelBatchPreview, response_model_exclude_unset=True)
     async def preview(body: BatchRequest, owner: Owner) -> DatamodelBatchPreview:
         with thread_errors():
-            if body.task != "datamodel":
-                raise InvalidRequest("cohort preview requires a datamodel task", code="thread.batch.datamodel_required")
             await check_branch(body.branch)
             return DatamodelBatchPreview.from_wire(await (await batch_service()).preview(
-                scope=owner, branch=body.branch, intent=body.intent,
-                document_ids=body.document_ids, selection=body.selection,
-                personal_prompt=body.personal_prompt,
-                prepare=modelling_items(body),
+                owner, body, modelling_items(body),
             ))
 
     @router.post("", status_code=202, response_model=ThreadBatchView, response_model_exclude_unset=True)
@@ -237,34 +220,17 @@ def create_batch_router(
                 item_preparer = prepare_extraction_item
 
             return ThreadBatchView.from_wire(await service.start(
-                batch_id=body.batch_id, scope=owner, branch=body.branch,
-                intent=body.intent, document_ids=body.document_ids,
-                selection=body.selection, personal_prompt=body.personal_prompt,
-                prepare=item_preparer, task=body.task,
-                model_draft=body.model_draft, candidate_sha256=body.candidate_sha256,
-                release_sha256=body.release_sha256,
-                context_choice=body.context_choice,
-                expected_prepared_sha256=body.expected_prepared_sha256,
-                member_inputs=body.member_inputs,
-                output_choice=body.output_choice,
+                owner, body, prepare=item_preparer,
                 check_frozen_sources=check_frozen_sources,
             ))
 
     @router.get("", response_model=list[ThreadBatchView], response_model_exclude_unset=True)
-    async def listing(owner: Owner, branch: str, after: str = "",
-                      limit: int = Query(default=HISTORY_PAGE_SIZE, ge=1, le=HISTORY_PAGE_LIMIT),
-                      task: BatchTask | None = None, document_id: str | None = None,
-                      status: Status | None = None,
-                      q: str | None = Query(default=None, max_length=HISTORY_SEARCH_LENGTH),
-                      corpus_id: str | None = Query(default=None, min_length=1, max_length=120),
-                      created_after: datetime | None = None,
-                      created_before: datetime | None = None) -> list[ThreadBatchView]:
+    async def listing(owner: Owner,
+                      query: Annotated[BatchListingQuery, Query()]) -> list[ThreadBatchView]:
         with thread_errors():
-            await check_branch(branch)
+            await check_branch(query.branch)
             return [ThreadBatchView.from_wire(row) for row in await (await batch_service()).list_for(
-                owner, branch, after=after, limit=limit, task=task, document_id=document_id,
-                status=status, q=q, corpus_id=corpus_id,
-                created_after=created_after, created_before=created_before,
+                owner, page=query.page(), filters=query.filters(),
             )]
 
     @router.get("/{batch_id}/usage", response_model=UsageSummary)

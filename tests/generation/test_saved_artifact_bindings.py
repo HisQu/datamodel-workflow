@@ -1,5 +1,11 @@
 """Saved stage inputs keep their origin while a new recipe consumes their value."""
 
+from datamodel_workflow.generation.checking import DraftEditScope
+from datamodel_workflow.generation.verification import VerificationBindings
+
+from datamodel_workflow.generation.execution import ProviderExecution
+from datamodel_workflow.generation.modelling import CheckpointPersistence
+
 import json
 
 import pytest
@@ -93,16 +99,22 @@ async def test_external_plan_is_the_frozen_plan_for_model_selection() -> None:
     async def save(leaf, pause_after):
         leaves.append(ModellingCheckpoint.model_validate_json(leaf.model_dump_json()))
 
-    result = await run_modelling(prepared, service=CompletionService(adapter),
-                                run_id="new-attempt", on_checkpoint=save)
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+        checkpoint=CheckpointPersistence(run_id="new-attempt", on_checkpoint=save),
+    )
     assert result.status == "proposed", result.stages[-1].report
     output = encode_modelling_result(prepared, result)
     assert output.selected_plan_stage_id == "external.saved_plan"
     assert bound_model_plan(prepared, output) == selected.proposal
     assert selected_proposals(prepared, output).plan == selected.proposal
     assert len(adapter.requests) == 1
-    resumed = await run_modelling(prepared, service=None, run_id="new-attempt",
-                                 resume=tuple(leaves), on_checkpoint=save)
+    resumed = await run_modelling(
+        prepared,
+        execution=ProviderExecution(None),
+        checkpoint=CheckpointPersistence(run_id="new-attempt", resume=tuple(leaves), on_checkpoint=save),
+    )
     assert encode_modelling_result(prepared, resumed) == output
 
 
@@ -124,10 +136,13 @@ def saved_parts():
         "shacl": SHACLProposal.model_validate_json(artifact_response("shacl")),
     }
     proposals["verification"] = verify_abox(
-        proposals["tbox"], proposals["abox"], proposals["shacl"],
-        tbox_stage_id="tbox", abox_stage_id="abox", shacl_stage_id="shacl",
-        base=modelling_base(), target_module_path="own.ttl", owned_namespaces=(EX,),
-        shape_modules=(), target_shapes_path="shapes.ttl",
+        proposals["tbox"],
+        proposals["abox"],
+        proposals["shacl"],
+        base=modelling_base(),
+        shape_modules=(),
+        edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,), target_shapes_path="shapes.ttl"),
+        bindings=VerificationBindings(tbox_stage_id="tbox", abox_stage_id="abox", shacl_stage_id="shacl"),
     )
     return proposals
 
@@ -235,11 +250,13 @@ def test_verification_api_rejects_ref_of_unrelated_proposal(saved_parts):
     frozen_state = tuple((kind, value.model_dump_json()) for kind, value in saved_parts.items())
     with pytest.raises(IntegrityViolation) as failure:
         verify_abox(
-            saved_parts["tbox"], saved_parts["abox"], saved_parts["shacl"],
-            tbox_stage_id="tbox", abox_stage_id="abox", shacl_stage_id="shacl",
-            tbox_ref=artifact_ref("tbox", "tbox", {"unrelated": "value"}),
-            base=modelling_base(), target_module_path="own.ttl", owned_namespaces=(EX,),
-            shape_modules=(), target_shapes_path="shapes.ttl",
+            saved_parts["tbox"],
+            saved_parts["abox"],
+            saved_parts["shacl"],
+            base=modelling_base(),
+            shape_modules=(),
+            edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,), target_shapes_path="shapes.ttl"),
+            bindings=VerificationBindings(tbox_stage_id="tbox", abox_stage_id="abox", shacl_stage_id="shacl", tbox_ref=artifact_ref("tbox", "tbox", {"unrelated": "value"})),
         )
     assert failure.value.code == ('integrity_violation')
     assert tuple((kind, value.model_dump_json()) for kind, value in saved_parts.items()) == frozen_state
@@ -287,6 +304,9 @@ async def test_execution_rejects_self_consistent_missing_selection_before_provid
     })
     adapter = MockAdapter([])
     with pytest.raises(IntegrityViolation) as failure:
-        await run_modelling(malformed, service=CompletionService(adapter))
+        await run_modelling(
+            malformed,
+            execution=ProviderExecution(CompletionService(adapter)),
+        )
     assert failure.value.code == ('integrity_violation')
     assert not adapter.requests

@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from .queue import QueueSchedule
+
+from .repository import AuditItem
+
 from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 
 from dataclasses import dataclass
@@ -134,19 +138,26 @@ async def _initial_modelling_turn(
     return ModellingTurn(thread, text, None, None, selected_cqs)
 
 
+@dataclass(frozen=True)
+class ModellingTurnSelection:
+    """Explicit saved messages and proposal selected for one revision of a turn."""
+    expected_revision: int
+    intent_item_id: str
+    prior_draft_item_id: str | None
+    cq_decision_item_id: str | None = None
+
+
 async def modelling_context(
     service: ThreadService,
     thread_id: str,
-    scope: ThreadScope,
-    *,
-    expected_revision: int,
-    intent_item_id: str,
-    prior_draft_item_id: str | None,
-    cq_decision_item_id: str | None = None,
+    scope: ThreadScope, selection: ModellingTurnSelection, *,
     check_frozen_sources: CheckFrozenSources | None = None,
     catalogue_reader: CatalogueReader | None = None,
 ) -> ModellingTurn:
     """Resolve only explicitly selected owner-scoped messages/artifacts, never all history."""
+    expected_revision = selection.expected_revision
+    intent_item_id, prior_draft_item_id = selection.intent_item_id, selection.prior_draft_item_id
+    cq_decision_item_id = selection.cq_decision_item_id
     repository = service.repository
     await repository.recover_item(thread_id, scope)
     thread = await repository.get(thread_id, scope)
@@ -244,9 +255,13 @@ async def enqueue_modelling(
            for doc in prepared_documents(prepared)):
         raise ThreadConflict("source changed since the thread linked it", thread)
     await service.queue.enqueue(
-        thread_id, scope, make_attempt(prepared, (intent_item_id,)),
-        prepared, expected_revision, policy=service.policy,
-    )
+              thread_id,
+              scope,
+              make_attempt(prepared, (intent_item_id,)),
+              prepared,
+              expected_revision,
+              schedule=QueueSchedule(policy=service.policy)
+          )
     return await service.repository.get(thread_id, scope)
 
 
@@ -260,11 +275,13 @@ async def continue_modelling(
     }:
         raise ThreadConflict("only a closed modelling thread needs continuing", thread)
     await repository.record_item(
-        thread_id, scope, item_id=uuid4().hex, kind="status",
-        body={"from": thread.status, "to": "needs_input", "reason": "owner_continue"},
-        expected_revision=expected_revision, changes={"status": "needs_input"},
-        required={"task": "datamodel", "status": thread.status, "accept_operation_id": None},
-    )
+            thread_id,
+            scope,
+            item=AuditItem(item_id=uuid4().hex, kind="status", body={"from": thread.status, "to": "needs_input", "reason": "owner_continue"}),
+            expected_revision=expected_revision,
+            changes={"status": "needs_input"},
+            required={"task": "datamodel", "status": thread.status, "accept_operation_id": None}
+        )
     return await repository.get(thread_id, scope)
 
 
@@ -333,14 +350,15 @@ async def review_modelling(
     # This receipt records the owner's interpretation. It never publishes files or
     # inserts a single-document annotation into the accepted-example collection.
     await repository.record_item(
-        thread_id, scope, item_id=uuid4().hex, kind=review_kind,
-        body={"draft_item_id": draft_item_id, "draft_revision": draft_revision,
+            thread_id,
+            scope,
+            item=AuditItem(item_id=uuid4().hex, kind=review_kind, body={"draft_item_id": draft_item_id, "draft_revision": draft_revision,
               "decision": decision, "input_sha256": content.input_sha256,
               "prompt_sha256": content.prompt_sha256, "reviewer_id": scope.owner_id,
-              **partial_identity},
-        expected_revision=expected_revision,
-        changes={"status": "accepted" if decision == "reviewed" else "needs_input"},
-        required={"current_draft": current, "status": thread.status,
-                  "task": "datamodel", "accept_operation_id": None},
-    )
+              **partial_identity}),
+            expected_revision=expected_revision,
+            changes={"status": "accepted" if decision == "reviewed" else "needs_input"},
+            required={"current_draft": current, "status": thread.status,
+                  "task": "datamodel", "accept_operation_id": None}
+        )
     return await repository.get(thread_id, scope)

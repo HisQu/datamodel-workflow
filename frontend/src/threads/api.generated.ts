@@ -3612,7 +3612,10 @@ export interface components {
             /** Target Thread Id */
             target_thread_id: string;
         };
-        /** ReprocessingRequest */
+        /**
+         * ReprocessingRequest
+         * @description Explicit source set and frozen target selected for advisory reprocessing.
+         */
         ReprocessingRequest: {
             /** Corpus Id */
             corpus_id: string;

@@ -7,6 +7,8 @@ is durable. A replacement keeps the previous visible version inside the slot.
 
 from __future__ import annotations
 
+from ..repository import AuditItem
+
 from ...errors import IntegrityViolation, InvalidRequest, ResourceNotFound, stored_data_errors
 
 import json
@@ -382,15 +384,16 @@ class AcceptanceService:
         if audit is None and thread.status == expected_status:
             try:
                 await self.repository.record_item(
-                    command.thread_id, command, item_id=audit_id, kind="accepted",
-                    body={"operation_id": command.operation_id, "scope": operation["scope"],
+            command.thread_id,
+            command,
+            item=AuditItem(item_id=audit_id, kind="accepted", body={"operation_id": command.operation_id, "scope": operation["scope"],
                           "accepted_revision": target_revision,
-                          "draft_item_id": command.draft_item_id},
-                    expected_revision=thread.revision,
-                    changes={},
-                     required={"status": expected_status,
-                               "accept_operation_id": command.operation_id},
-                )
+                          "draft_item_id": command.draft_item_id}),
+            expected_revision=thread.revision,
+            changes={},
+            required={"status": expected_status,
+                               "accept_operation_id": command.operation_id}
+        )
             except ThreadConflict:
                 await self.repository.recover_item(command.thread_id, command)
                 if await self._accepted_audit(thread, command.operation_id) is None:

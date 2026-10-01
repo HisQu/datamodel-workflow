@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.examples import ExampleSelectionRequest
+
 from dataclasses import dataclass
 
 import pytest
@@ -80,13 +82,8 @@ async def test_one_rank_and_one_bounded_batch_after_exact_authorized_intersectio
         accepted=store,
         ranker=ranker,
         text_loader=text_loader,
-        query=query,
-        query_text="query",
         current_documents=(query, accepted),
-        branch="main",
-        task="annotation",
-        snapshot_sha256=SNAPSHOT,
-        max_examples=1,
+        request=ExampleSelectionRequest(query=query, query_text="query", branch="main", task="annotation", snapshot_sha256=SNAPSHOT, max_examples=1),
     )
     assert len(ranker.calls) == len(store.batch_calls) == 1
     assert ranker.calls[0][2] == {document_vector_id(accepted): accepted.text_sha256}
@@ -131,10 +128,11 @@ async def test_model_examples_batch_check_historical_evidence_and_omit_only_hidd
         return {historical}
 
     chosen = await select_examples(
-        accepted=store, ranker=ranker, current_loader=current,
-        check_evidence=visible, query=query, query_text="query",
-        branch="main", task="datamodel", snapshot_sha256=SNAPSHOT,
-        max_examples=2,
+        accepted=store,
+        ranker=ranker,
+        current_loader=current,
+        check_evidence=visible,
+        request=ExampleSelectionRequest(query=query, query_text="query", branch="main", task="datamodel", snapshot_sha256=SNAPSHOT, max_examples=2),
     )
     assert checks == [(historical, hidden)]
     assert [example.document for example in chosen.examples] == [first]
@@ -154,24 +152,16 @@ async def test_clean_start_missing_index_and_missing_query_vector_are_visible():
         accepted=AcceptedExamplesStore([], {}),
         ranker=None,
         text_loader=text_loader,
-        query=query,
-        query_text="query",
         current_documents=(query,),
-        branch="main",
-        task="annotation",
-        snapshot_sha256=SNAPSHOT,
+        request=ExampleSelectionRequest(query=query, query_text="query", branch="main", task="annotation", snapshot_sha256=SNAPSHOT),
     )
     assert empty.examples == () and empty.reason == "no_accepted_examples"
     missing = await select_examples(
         accepted=AcceptedExamplesStore([accepted], {}),
         ranker=None,
         text_loader=text_loader,
-        query=query,
-        query_text="query",
         current_documents=(query, accepted),
-        branch="main",
-        task="annotation",
-        snapshot_sha256=SNAPSHOT,
+        request=ExampleSelectionRequest(query=query, query_text="query", branch="main", task="annotation", snapshot_sha256=SNAPSHOT),
     )
     assert missing.reason == "missing_index"
     ranker = Ranker((), "missing_query_vector")
@@ -179,12 +169,8 @@ async def test_clean_start_missing_index_and_missing_query_vector_are_visible():
         accepted=AcceptedExamplesStore([accepted], {}),
         ranker=ranker,
         text_loader=text_loader,
-        query=query,
-        query_text="query",
         current_documents=(query, accepted),
-        branch="main",
-        task="annotation",
-        snapshot_sha256=SNAPSHOT,
+        request=ExampleSelectionRequest(query=query, query_text="query", branch="main", task="annotation", snapshot_sha256=SNAPSHOT),
     )
     assert no_vector.reason == "missing_query_vector"
 
@@ -201,12 +187,8 @@ async def test_late_accepted_or_source_revision_change_is_omitted():
         accepted=AcceptedExamplesStore([accepted], {"a": annotation_record("Person")}),
         ranker=ranker,
         text_loader=wrong_text,
-        query=query,
-        query_text="query",
         current_documents=(query, accepted),
-        branch="main",
-        task="annotation",
-        snapshot_sha256=SNAPSHOT,
+        request=ExampleSelectionRequest(query=query, query_text="query", branch="main", task="annotation", snapshot_sha256=SNAPSHOT),
     )
     assert result.examples == () and result.reason == "selected_examples_unavailable"
     assert "source text revision changed" in result.warnings[0]
@@ -224,8 +206,9 @@ async def test_new_selection_requires_accepted_slot_and_producer_revision():
     selected = await select_examples(
         accepted=AcceptedExamplesStore([candidate], {"a": incomplete}),
         ranker=Ranker((Hit(document_vector_id(candidate), 0.8),)),
-        query=query, query_text="query", current_documents=(query, candidate),
-        text_loader=text_loader, branch="main", task="annotation", snapshot_sha256=SNAPSHOT,
+        current_documents=(query, candidate),
+        text_loader=text_loader,
+        request=ExampleSelectionRequest(query=query, query_text="query", branch="main", task="annotation", snapshot_sha256=SNAPSHOT),
     )
     assert selected.examples == ()
     assert selected.reason == "selected_examples_unavailable"
@@ -247,11 +230,7 @@ async def test_batch_current_loader_sees_one_accepted_eligibility_snapshot():
         accepted=accepted,
         ranker=ranker,
         current_loader=current_loader,
-        query=query,
-        query_text="query",
-        branch="main",
-        task="annotation",
-        snapshot_sha256=SNAPSHOT,
+        request=ExampleSelectionRequest(query=query, query_text="query", branch="main", task="annotation", snapshot_sha256=SNAPSHOT),
     )
     assert accepted.eligibility_calls == 1
     assert loaded == [(candidate,)]
@@ -308,12 +287,7 @@ async def test_real_index_filters_stale_vectors_before_deterministic_selection(
         accepted=store,
         ranker=ranker,
         current_loader=current_loader,
-        query=query,
-        query_text="query",
-        branch="main",
-        task="annotation",
-        snapshot_sha256=SNAPSHOT,
-        max_examples=2,
+        request=ExampleSelectionRequest(query=query, query_text="query", branch="main", task="annotation", snapshot_sha256=SNAPSHOT, max_examples=2),
     )
     assert [example.document for example in selected.examples] == sorted(
         (first, second),
@@ -354,10 +328,10 @@ async def test_selected_acceptance_revision_and_incompatible_output_are_frozen()
             "a": accepted_record("Alice", "Person", 2),
             "b": accepted_record("Bob", "Place", 1),
         }),
-        ranker=ranker, current_loader=current_loader,
-        query=query, query_text="query", branch="main", task="annotation",
-        snapshot_sha256=SNAPSHOT, max_examples=2,
+        ranker=ranker,
+        current_loader=current_loader,
         validate_example=lambda example: validate_annotation_example(example, ("Person",)),
+        request=ExampleSelectionRequest(query=query, query_text="query", branch="main", task="annotation", snapshot_sha256=SNAPSHOT, max_examples=2),
     )
     assert selected.requested_count == 2
     assert len(selected.examples) == 1

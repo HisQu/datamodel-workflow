@@ -1,6 +1,9 @@
 """Owner usage projections use the existing ledger and thread/batch authorities."""
 from __future__ import annotations
 
+from datamodel_workflow.routes.thread_dependencies import ThreadPreparations
+from datamodel_workflow.routes.thread_dependencies import ThreadServices
+
 from datamodel_workflow.connections.usage import UsageReservation
 import pytest
 from fastapi import FastAPI, Header
@@ -48,8 +51,11 @@ async def test_usage_routes_hide_other_owners_and_share_exact_ledger(batch_env):
         return {"_id": x_test_owner}
     app = FastAPI()
     app.dependency_overrides[get_authorized_user] = authorized
-    app.include_router(create_thread_router(project_id="rg", service_factory=service,
-                                            prepare=unused, check_branch=branch))
+    app.include_router(create_thread_router(
+                           project_id="rg",
+                           services=ThreadServices(service_factory=service, check_branch=branch),
+                           preparations=ThreadPreparations(annotation=unused)
+                       ))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         result = await client.get("/api/threads/metered_000/usage")
         assert result.status_code == 200, result.text

@@ -1,5 +1,6 @@
 """Real Mongo checks at the scheduling, cancellation and recovery boundaries."""
 
+from datamodel_workflow.threads.queue import QueueSchedule
 import asyncio
 from datetime import timedelta
 
@@ -14,7 +15,7 @@ from datamodel_workflow.threads.models import (
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.queue import ThreadQueue, now_utc
 from datamodel_workflow.threads.repository import (
-    ThreadConflict, ThreadRepository, ThreadRevisionConflict,
+    AuditItem, ThreadConflict, ThreadRepository, ThreadRevisionConflict,
 )
 from datamodel_workflow.threads.worker import ThreadWorker, singleton_lock
 from datamodel_workflow.threads.prepared import make_attempt
@@ -73,13 +74,13 @@ async def enqueue(database, key, lane="interactive", branch="main"):
         )
     )
     await ThreadQueue(repository).enqueue(
-        key,
-        SCOPE,
-        make_attempt(run, (key + ":initial",)).model_copy(update={"attempt_id": key + "-attempt"}),
-        run,
-        thread.revision,
-        policy=POLICY,
-    )
+              key,
+              SCOPE,
+              make_attempt(run, (key + ":initial",)).model_copy(update={"attempt_id": key + "-attempt"}),
+              run,
+              thread.revision,
+              schedule=QueueSchedule(policy=POLICY)
+          )
     return repository
 
 
@@ -174,14 +175,15 @@ async def test_completion_survives_multiple_audit_appends(disposable_mongo, monk
     draft_ids = []
 
     async def interleave(*args, **kwargs):
-        if kwargs["kind"] == "draft":
-            draft_ids.append(kwargs["item_id"])
+        if kwargs["item"].kind == "draft":
+            draft_ids.append(kwargs["item"].item_id)
             if competing:
                 kind, body = competing.pop(0)
                 current = await repository.get(claimed.thread_id, SCOPE)
                 await original_record(
-                    claimed.thread_id, SCOPE, item_id=f"concurrent-{kind}",
-                    kind=kind, body=body, expected_revision=current.revision,
+                    claimed.thread_id, SCOPE,
+                    item=AuditItem(item_id=f"concurrent-{kind}", kind=kind, body=body),
+                    expected_revision=current.revision,
                 )
         return await original_record(*args, **kwargs)
 
@@ -213,12 +215,13 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
 
     async def cancel_before_draft(*args, **kwargs):
         nonlocal cancelled
-        if kwargs["kind"] == "draft" and not cancelled:
+        if kwargs["item"].kind == "draft" and not cancelled:
             cancelled = True
             current = await repository.get(claimed.thread_id, SCOPE)
             await original_record(
-                claimed.thread_id, SCOPE, item_id="owner-cancel", kind="status",
-                body={"from": "running", "to": "cancelled", "reason": "owner_cancel"},
+                claimed.thread_id, SCOPE,
+                item=AuditItem(item_id="owner-cancel", kind="status",
+                               body={"from": "running", "to": "cancelled", "reason": "owner_cancel"}),
                 expected_revision=current.revision, changes={"status": "cancelled"},
             )
         return await original_record(*args, **kwargs)
@@ -236,12 +239,13 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
 
     async def replace_before_status(*args, **kwargs):
         nonlocal replaced
-        if kwargs["kind"] == "status" and kwargs["body"].get("reason") == "failed" and not replaced:
+        if kwargs["item"].kind == "status" and kwargs["item"].body.get("reason") == "failed" and not replaced:
             replaced = True
             current = await replacement.get(first.thread_id, SCOPE)
             await original_replacement_record(
-                first.thread_id, SCOPE, item_id="replacement-claim", kind="status",
-                body={"from": "running", "to": "running", "reason": "replace"},
+                first.thread_id, SCOPE,
+                item=AuditItem(item_id="replacement-claim", kind="status",
+                               body={"from": "running", "to": "running", "reason": "replace"}),
                 expected_revision=current.revision, changes={"work.token": "new-token"},
             )
         return await original_replacement_record(*args, **kwargs)
@@ -311,13 +315,15 @@ async def test_rate_limit_outcome_survives_concurrent_cq_audit(disposable_mongo,
     status_ids = []
 
     async def interleave(*args, **kwargs):
-        if kwargs["kind"] == "status" and kwargs["body"].get("reason") == "rate_limited":
-            status_ids.append(kwargs["item_id"])
+        if kwargs["item"].kind == "status" and kwargs["item"].body.get("reason") == "rate_limited":
+            status_ids.append(kwargs["item"].item_id)
             if len(status_ids) == 1:
                 current = await repository.get(claimed.thread_id, SCOPE)
                 await original_record(
-                    claimed.thread_id, SCOPE, item_id="concurrent-cq", kind="cq_decision",
-                    body=_cq_decision(claimed.thread_id, operation_id="concurrent-cq"), expected_revision=current.revision,
+                    claimed.thread_id, SCOPE,
+                    item=AuditItem(item_id="concurrent-cq", kind="cq_decision",
+                                   body=_cq_decision(claimed.thread_id, operation_id="concurrent-cq")),
+                    expected_revision=current.revision,
                 )
         return await original_record(*args, **kwargs)
 

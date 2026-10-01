@@ -7,7 +7,9 @@ from datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob
 from datamodel_workflow.extraction.candidate import prepare_mapping_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.threads.acceptance import AcceptanceService
+from datamodel_workflow.threads.batch_inputs import BatchStartRequest
 from datamodel_workflow.threads.batches import BatchService
+from datamodel_workflow.threads.discovery import RecipeIdentity
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.models import ThreadScope
 from datamodel_workflow.threads.repository import ThreadRepository
@@ -51,18 +53,15 @@ async def test_mapping_history_matches_frozen_source_and_excludes_source_less_or
         async def check_sources(_repository, item_scope, references):
             assert item_scope == owner and references == (source.document,)
 
-        await batches.start(batch_id=identifier, scope=owner, branch="review",
-            intent=prepared.intent, document_ids=[source.document.document_id], selection=None,
-            personal_prompt=None, prepare=prepare_member, task="extraction",
-            candidate_sha256=candidate.candidate_sha256, check_frozen_sources=check_sources)
+        await batches.start(owner, BatchStartRequest(batch_id=identifier, branch="review", intent=prepared.intent, document_ids=[source.document.document_id], selection=None, personal_prompt=None, task="extraction", candidate_sha256=candidate.candidate_sha256), prepare=prepare_member, check_frozen_sources=check_sources)
 
     pinned_thread = await repository.get("pinned_000", scope)
     assert pinned_thread.work is not None
     assert not hasattr(pinned_thread.work, "prepared")
-    selectors = {"recipe_repository": pin.repository, "recipe_commit_sha": pin.commit_sha,
-                 "recipe_path": pin.path}
-    found = await repository.list_for(scope, corpus_id="records", **selectors)
+    selectors = {"repository": pin.repository, "commit_sha": pin.commit_sha,
+                 "path": pin.path}
+    found = await repository.list_for(scope, corpus_id="records", recipe=RecipeIdentity(**selectors))
     assert [thread.thread_id for thread in found] == ["pinned_000"]
-    for wrong in ({"recipe_commit_sha": "f" * 40}, {"recipe_path": "mapping/other.json"},
-                  {"recipe_repository": "HisQu/Other"}):
-        assert await repository.list_for(scope, corpus_id="records", **{**selectors, **wrong}) == []
+    for wrong in ({"commit_sha": "f" * 40}, {"path": "mapping/other.json"},
+                  {"repository": "HisQu/Other"}):
+        assert await repository.list_for(scope, corpus_id="records", recipe=RecipeIdentity(**{**selectors, **wrong})) == []

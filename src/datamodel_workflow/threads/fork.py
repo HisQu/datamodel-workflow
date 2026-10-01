@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .repository import AuditItem
+
 from ..errors import IntegrityViolation
 
 from .context_models import CarryContext
@@ -82,11 +84,13 @@ async def fork_thread(
     assert target is not None and saved is not None
     try:
         await repository.record_item(
-            new_thread_id, scope, item_id=carry_id, kind="carry_forward",
-            body=CarryForwardBody(source_thread_id=source.thread_id, source_revision=source_revision,
-                                  context=saved).model_dump(mode="json"),
-            expected_revision=target.revision, changes={"status": "needs_input"},
-            required={"status": "queued", "continuation_source": origin},
+            new_thread_id,
+            scope,
+            item=AuditItem(item_id=carry_id, kind="carry_forward", body=CarryForwardBody(source_thread_id=source.thread_id, source_revision=source_revision,
+                                  context=saved).model_dump(mode="json")),
+            expected_revision=target.revision,
+            changes={"status": "needs_input"},
+            required={"status": "queued", "continuation_source": origin}
         )
     except ThreadConflict:
         # A concurrent identical request can reserve the same item first.

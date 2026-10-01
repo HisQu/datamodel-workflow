@@ -4,34 +4,29 @@
 from __future__ import annotations
 
 from ..connections.usage import ConnectionUsageService
-from ..connections.usage_models import ResourceUsagePolicy, UsageContext, UsageSummary
+from ..connections.usage_models import UsageContext, UsageSummary
 from ..errors import InvalidRequest
 
 from collections.abc import Awaitable, Callable
-from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from ..corpus.config import CorpusPolicy
 from ..corpus.models import CorpusReadAccessDenied
 from ..generation.context import PreparedRun
 from ..generation.modelling_inputs import PreparedModellingRun
-from ..text_references import DocumentRef, ReferenceId
 from ..threads.models import (
-    AcceptCommand, AcceptedScope, Status, ThreadCreate, ThreadScope,
+    AcceptCommand, AcceptedScope, ThreadCreate, ThreadScope,
 )
-from ..threads.cq.catalogue import CatalogueReader
 from ..threads.modelling_drafts import reviewed_cq_output, reviewed_model_output
 from ..threads.modelling_drafts import load_saved_modelling_draft
-from ..threads.prepared import CheckFrozenSources
 from ..threads.records import ThreadRecord, may_reselect_after_connection_failure
-from ..threads.repository import ThreadConflict
-from ..threads.discovery import HISTORY_PAGE_SIZE, HISTORY_PAGE_LIMIT, HISTORY_SEARCH_LENGTH
+from ..threads.repository import ThreadConflict, ThreadIntentIdentity
 from ..threads.run_preview import WorkflowPreview, prepared_input_sha256, prepared_preview
 from ..threads.service import ThreadService
 from ..export.service import ExportService
 from .thread_continuation import create_continuation_router
+from .thread_dependencies import ThreadServices, ThreadPreparations, ThreadSources, ExtractionPreparations
 from .thread_contracts import (
     AcceptDraft,
     AddMessage,
@@ -41,6 +36,7 @@ from .thread_contracts import (
     RevisionRequest,
     RunAnnotation,
     StartIntent,
+    ThreadListingQuery,
     public_thread,
     thread_errors,
     thread_scope_dependency,
@@ -48,11 +44,11 @@ from .thread_contracts import (
 from .thread_contracts import (
     StartAnnotation as StartAnnotation,
 )
-from .thread_modelling import PrepareModel, create_modelling_router
+from .thread_modelling import create_modelling_router
 from .thread_extraction import (
-    CandidateFactory, PrepareExtraction, ReleasedPrepare, SavedCandidateFactory, create_extraction_router,
+    create_extraction_router,
 )
-from .extraction_releases import PublishedPrepare, create_extraction_release_router
+from .extraction_releases import create_extraction_release_router
 from .extraction_acceptance import create_extraction_acceptance_router
 from .thread_responses import (
     AcceptanceReceipt, AnnotationPreparationView, PublicThreadView, PublicThreadItemView,
@@ -72,28 +68,21 @@ def _require_annotation_turn(thread: ThreadRecord, expected_revision: int) -> No
 
 
 def create_thread_router(
-    *,
-    project_id: str,
-    usage_policy: ResourceUsagePolicy | None = None,
-    service_factory: Callable[[], Awaitable[ThreadService]],
-    prepare: Callable[[StartAnnotation, ThreadScope], Awaitable[PreparedRun]],
-    check_branch: Callable[[str], Awaitable[None]],
-    load_documents: Callable[[list[str], ThreadScope], Awaitable[tuple[DocumentRef, ...]]] | None = None,
-    normalize_document_id: Callable[[str], str] | None = None,
-    corpus_id: str = "rg",
+    *, project_id: str, services: ThreadServices, preparations: ThreadPreparations,
+    sources: ThreadSources = ThreadSources(),
     capabilities: Callable[[], dict[str, object]] | None = None,
-    prepare_model: PrepareModel | None = None,
-    extraction_candidate: CandidateFactory | None = None,
-    saved_extraction_candidate: SavedCandidateFactory | None = None,
-    prepare_extraction: PrepareExtraction | None = None,
-    prepare_released_extraction: ReleasedPrepare | None = None,
-    prepare_published_extraction: PublishedPrepare | None = None,
+    extraction: ExtractionPreparations = ExtractionPreparations(),
     publication_repository: str | None = None,
-    corpus_policy: CorpusPolicy | Callable[[str], bool] | None = None,
-    check_frozen_sources: CheckFrozenSources | None = None,
-    catalogue_reader: CatalogueReader | None = None,
     export_service_factory: Callable[[], Awaitable[ExportService]] | None = None,
 ) -> APIRouter:
+    service_factory, check_branch = services.service_factory, services.check_branch
+    corpus_policy, check_frozen_sources = services.corpus_policy, services.check_frozen_sources
+    catalogue_reader, usage_policy = services.catalogue_reader, services.usage_policy
+    prepare, prepare_model = preparations.annotation, preparations.modelling
+    load_documents, normalize_document_id, corpus_id = sources.load_documents, sources.normalize_document_id, sources.corpus_id
+    extraction_candidate, saved_extraction_candidate = extraction.candidate, extraction.saved_candidate
+    prepare_extraction, prepare_released_extraction = extraction.run, extraction.released
+    prepare_published_extraction = extraction.published
     router = APIRouter(prefix="/api/threads", tags=["reviewed annotation workflow"])
     scope = thread_scope_dependency(project_id=project_id, corpus_policy=corpus_policy)
 
@@ -202,9 +191,11 @@ def create_thread_router(
             document_ids = canonical_ids(body.document_ids)
             service = await service_factory()
             existing = await service.repository.find_existing_intent(
-                body.thread_id, owner, task=body.task, branch=body.branch,
-                document_ids=document_ids, initial_message=body.intent,
-                model_draft=body.model_draft,
+                body.thread_id, owner, ThreadIntentIdentity(
+                    task=body.task, branch=body.branch,
+                    document_ids=tuple(document_ids), initial_message=body.intent,
+                    model_draft=body.model_draft,
+                ),
             )
             if existing is not None:
                 return public_thread(existing)
@@ -240,29 +231,14 @@ def create_thread_router(
 
     @router.get("", response_model=list[PublicThreadView], response_model_exclude_unset=True)
     async def listing(
-        after: str = "",
-        limit: int = Query(default=HISTORY_PAGE_SIZE, ge=1, le=HISTORY_PAGE_LIMIT),
-        branch: str | None = None,
-        task: ReferenceId | None = None,
-        document_id: str | None = None,
-        status: Status | None = None,
-        q: str | None = Query(default=None, max_length=HISTORY_SEARCH_LENGTH),
-        corpus: str | None = Query(default=None, alias="corpus_id", min_length=1, max_length=120),
-        created_after: datetime | None = None,
-        created_before: datetime | None = None,
-        recipe_repository: str | None = Query(default=None, min_length=1, max_length=240),
-        recipe_commit_sha: str | None = Query(default=None, pattern=r"^[0-9a-f]{40}$"),
-        recipe_path: str | None = Query(default=None, min_length=1, max_length=1024),
+        query: Annotated[ThreadListingQuery, Query()],
         owner: ThreadScope = Depends(scope),
     ) -> list[PublicThreadView]:
         with thread_errors():
             service = await service_factory()
             rows = await service.repository.list_for(
-                owner, corpus_id=corpus_id, after=after, limit=limit,
-                branch=branch, task=task, document_id=document_id, status=status, q=q,
-                selected_corpus_id=corpus, created_after=created_after, created_before=created_before,
-                recipe_repository=recipe_repository, recipe_commit_sha=recipe_commit_sha,
-                recipe_path=recipe_path,
+                owner, corpus_id=corpus_id, page=query.page(), filters=query.filters(),
+                recipe=query.recipe(),
             )
             return [public_thread(row) for row in rows]
 

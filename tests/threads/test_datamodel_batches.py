@@ -7,17 +7,44 @@ import json
 import pytest
 import yaml
 
+from datamodel_workflow.errors import InvalidRequest
 from datamodel_workflow.generation.prompts import (
     PromptSource, bundled_annotation_prompt, bundled_modelling_prompt,
 )
 from datamodel_workflow.generation.starters import build_starters
 from datamodel_workflow.threads.config import WorkflowConfig
+from datamodel_workflow.threads.batch_inputs import BatchPreparationRequest
+from datamodel_workflow.threads.batches import BatchService
 from datamodel_workflow.threads.modelling import review_modelling
 from tests.support.batches import request, scope
 from tests.support.modelling import SOURCE as MODEL_SOURCE, model_response, plan_response
 from tests.support.modelling_actions import completion_response, run_model_worker
 
 pytest_plugins = ("tests.support.mongo", "tests.support.batches")
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+@pytest.mark.parametrize("task", ("annotation", "extraction"))
+async def test_cohort_preview_rejects_non_datamodel_tasks_before_preparation(batch_env, task):
+    env = batch_env
+    body = {key: value for key, value in request("wrong_preview").items() if key != "batch_id"}
+    body["task"] = task
+    if task == "extraction":
+        body.update(model_draft=env.draft.model_dump(mode="json"),
+                    candidate_sha256=env.candidate.candidate_sha256)
+
+    async def prepare(*_args):
+        raise AssertionError("unsupported preview must not prepare a child")
+
+    batch = BatchService(env.service, max_batch_documents=20)
+    with pytest.raises(InvalidRequest) as rejection:
+        await batch.preview(scope(), BatchPreparationRequest.model_validate(body), prepare)
+    assert rejection.value.code == "thread.batch.datamodel_required"
+    response = await env.client.post("/api/thread-batches/preview", json=body)
+    assert response.status_code == 422, response.text
+    assert response.json()["detail"]["code"] == "thread.batch.datamodel_required"
+    assert env.prepared_calls == env.model_calls == env.extraction_calls == []
 
 
 @pytest.mark.integration

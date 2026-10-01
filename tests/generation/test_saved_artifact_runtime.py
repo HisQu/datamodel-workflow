@@ -1,5 +1,7 @@
 """Runtime preparation binds exact selected artifacts through the current grant."""
 
+from datamodel_workflow.runtime.modelling_requests import ModellingRequest
+
 import pytest
 from datamodel_workflow.errors import InvalidRequest
 import yaml
@@ -62,12 +64,12 @@ async def test_runtime_freezes_saved_selection_and_checks_grant_before_new_use(m
         if revoked:
             raise CorpusReadAccessDenied("grant revoked")
 
-    async def resolve(selected_repository, scope, **options):
+    async def resolve(selected_repository, scope, context, **options):
         assert selected_repository is repository
         assert options["selector"] == selector
-        assert options["snapshot_sha256"] == build.closure_sha256
+        assert context.snapshot_sha256 == build.closure_sha256
         assert (options["alias"], options["kind"]) == ("saved_plan", "plan")
-        references = options["primary_sources"]
+        references = context.primary_sources
         assert [item.document_id for item in references] == ["first", "second"]
         await options["check_frozen_sources"](
             selected_repository, scope, (*references, original.document),
@@ -100,22 +102,17 @@ async def test_runtime_freezes_saved_selection_and_checks_grant_before_new_use(m
     monkeypatch.setattr(input_runtime, "_runtime_corpus_source", lambda *_args: SimpleNamespace(
         repository=Materials(),
     ))
-    options = dict(
-        document_ids=("first", "second"), intent="Model these people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="alice"), settings=settings,
-        personal_prompt=PersonalPromptChoice(
-            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
-        ),
-    )
+
     for selections in ({}, {"wrong_alias": selector}):
         with pytest.raises(InvalidRequest) as failure:
-            await runtime.prepare_modelling_request(**options, artifact_inputs=selections)
+            await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model these people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        ), artifact_inputs=selections), scope=ThreadScope(project_id="rg", owner_id="alice"), settings=settings)
         assert failure.value.code == "recipe.saved_artifact_bindings_mismatch"
     assert loaded_databases == []
-    prepared = await runtime.prepare_modelling_request(
-        **options, artifact_inputs={"saved_plan": selector},
-    )
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model these people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        ), artifact_inputs={"saved_plan": selector}), scope=ThreadScope(project_id="rg", owner_id="alice"), settings=settings)
     selected, = prepared.inputs.selected_artifacts
     assert selected.proposal == proposal
     assert selected.origin.attempt_id == "producer"
@@ -130,9 +127,9 @@ async def test_runtime_freezes_saved_selection_and_checks_grant_before_new_use(m
     frozen_identity = prepared.input_sha256
     revoked = True
     with pytest.raises(CorpusReadAccessDenied) as failure:
-        await runtime.prepare_modelling_request(
-            **options, artifact_inputs={"saved_plan": selector},
-        )
+        await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model these people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        ), artifact_inputs={"saved_plan": selector}), scope=ThreadScope(project_id="rg", owner_id="alice"), settings=settings)
     assert type(failure.value) is CorpusReadAccessDenied
     assert len(grants) == 2
     assert resolutions == [selector]

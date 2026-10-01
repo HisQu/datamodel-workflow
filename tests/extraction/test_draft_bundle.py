@@ -21,10 +21,13 @@ from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.datamodel_snapshots.models import SourceRequest
 from datamodel_workflow.extraction.config import ExtractionConfig
 from datamodel_workflow.generation.context import CompletionSelection, ValidationReport
+from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
 from datamodel_workflow.generation.modelling_output import ModellingOutput, encode_modelling_result
 from datamodel_workflow.generation.prompts import PromptSource, bundled_modelling_prompt
-from datamodel_workflow.publishing.preparation import build_publication_candidate
+from datamodel_workflow.publishing.preparation import (
+    PublicationReviews, PublicationTarget, build_publication_candidate,
+)
 from datamodel_workflow.runtime import extraction as runtime_extraction
 from datamodel_workflow.threads.config import WorkflowConfig
 from datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
@@ -140,7 +143,7 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
     responses = [CompletionResponse(message=Message(role="assistant", content=text))
                  for text in (plan_response(), model_response())]
     async with CompletionService(MockAdapter(responses)) as completion:
-        result = await run_modelling(prepared, service=completion)
+        result = await run_modelling(prepared, execution=ProviderExecution(completion))
     assert result.status == "proposed"
     output = encode_modelling_result(prepared, result)
     reference = ModellingDraftRef(model_thread_id="model-1", draft_item_id="draft-1",
@@ -209,18 +212,29 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empt
     checked_model = next(stage for stage in output.stages if stage.proposal_kind == "model")
     assert checked_model.candidate is not None
     reviewed = build_publication_candidate(
-        prepared=prepared, output=output, durable=checked_model.candidate,
-        repository="HisQu/test", branch="proposal", expected_head="a" * 40,
-        thread_id="model-1", draft_item_id="draft-1", draft_revision=1,
-        owner_id="owner-1", project_id="rg",
-        reviewed_cqs={"q1": ExpectedAnswer("cq:1", ask=True)},
-        reviewed_current_cqs=({} if empty_core else {
-            "known": ExpectedAnswer("current:1", ask=True),
-        }),
-        shapes_review_revision="shape:1",
-        reviewed_fixtures=({} if empty_core else {
-            "accepted-1": {"q1": ExpectedAnswer("fixture:1", ask=True)},
-        }),
+        prepared=prepared,
+        output=output,
+        durable=checked_model.candidate,
+        target=PublicationTarget(repository="HisQu/test", expected_head="a" * 40),
+        branch="proposal",
+        draft=ModellingDraftRef(
+            model_thread_id="model-1", draft_item_id="draft-1", draft_revision=1
+        ),
+        scope=ThreadScope(project_id="rg", owner_id="owner-1"),
+        reviews=PublicationReviews(
+            reviewed_cqs={"q1": ExpectedAnswer("cq:1", ask=True)},
+            shapes_review_revision="shape:1",
+            reviewed_current_cqs={}
+            if empty_core
+            else {
+                "known": ExpectedAnswer("current:1", ask=True),
+            },
+            reviewed_fixtures={}
+            if empty_core
+            else {
+                "accepted-1": {"q1": ExpectedAnswer("fixture:1", ask=True)},
+            },
+        ),
     )
     proposed_id = next(cq.cq_id for cq in candidate.contract.cqs if cq.cq_id.startswith("proposal:"))
     assert proposed_id == next(cq.cq_id for cq in reviewed.validation.cqs

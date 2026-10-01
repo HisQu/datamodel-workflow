@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.threads.saved_artifacts import SavedArtifactContext
+
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 
 import pytest
@@ -96,10 +98,14 @@ async def test_saved_stage_menu_and_exact_private_resolution(model_http) -> None
                       snapshot=prepared.inputs.snapshot.closure_sha256,
                       documents=primary):
         resolved = await resolve_saved_artifact(
-            service.repository, owner, branch=branch, snapshot_sha256=snapshot,
-            primary_sources=documents, alias="seed", kind="plan", selector=chosen,
-            check_frozen_sources=check_sources,
-        )
+                             service.repository,
+                             owner,
+                             SavedArtifactContext(branch=branch, snapshot_sha256=snapshot, primary_sources=documents),
+                             alias="seed",
+                             kind="plan",
+                             selector=chosen,
+                             check_frozen_sources=check_sources
+                         )
         return resolved.selected
 
     selected = await resolve()
@@ -169,12 +175,14 @@ async def test_valid_plan_in_failed_terminal_draft_remains_an_exact_candidate(mo
 
 async def _resolve(service, prepared, selector, kind, check):
     resolved = await resolve_saved_artifact(
-        service.repository, ThreadScope(project_id="rg", owner_id="alice"),
-        branch=prepared.inputs.branch,
-        snapshot_sha256=prepared.inputs.snapshot.closure_sha256,
-        primary_sources=tuple(source.document for source in prepared.inputs.sources),
-        alias="seed", kind=kind, selector=selector, check_frozen_sources=check,
-    )
+                         service.repository,
+                         ThreadScope(project_id="rg", owner_id="alice"),
+                         SavedArtifactContext(branch=prepared.inputs.branch, snapshot_sha256=prepared.inputs.snapshot.closure_sha256, primary_sources=tuple(source.document for source in prepared.inputs.sources)),
+                         alias="seed",
+                         kind=kind,
+                         selector=selector,
+                         check_frozen_sources=check
+                     )
     return resolved.selected
 
 

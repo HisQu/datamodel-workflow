@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.execution import ProviderExecution
+
 import pytest
 from gta.completion import CompletionService, MockAdapter
 from pydantic import ValidationError
@@ -76,9 +78,12 @@ async def test_modelling_dispatch_passes_one_chosen_model_to_stage_tools_and_bud
         raise AssertionError("dispatch inspection must not execute a search")
 
     monkeypatch.setattr(modelling, "run_stage", inspect)
-    await modelling.run_modelling(prepared, service=CompletionService(MockAdapter([])),
-                                  tool_context=rebuild_modelling_tool_context(prepared),
-                                  corpus_search=no_search)
+    await modelling.run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(MockAdapter([]))),
+        tool_context=rebuild_modelling_tool_context(prepared),
+        corpus_search=no_search,
+    )
     assert len(captured) == 1
     assert captured[0].max_tool_calls == 3
     assert captured[0].max_provider_calls_per_stage == 5

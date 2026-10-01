@@ -8,6 +8,7 @@ from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.runtime.generation import prepare_request
 from datamodel_workflow.runtime.modelling import prepare_modelling_request
+from datamodel_workflow.runtime.modelling_requests import ModellingRequest
 from datamodel_workflow.runtime.extraction import prepare_extraction_request, prepare_released_extraction_request
 from datamodel_workflow.threads.models import ThreadScope
 
@@ -22,8 +23,9 @@ async def test_disallowed_route_rejects_before_prepare_reads(task):
         if task == "annotation":
             await prepare_request(SimpleNamespace(selection=selection), scope, settings)
         elif task == "modelling":
-            await prepare_modelling_request(document_ids=("source",), intent="intent", branch="main",
-                                            selection=selection, scope=scope, settings=settings)
+            await prepare_modelling_request(ModellingRequest(
+                document_ids=("source",), intent="intent", branch="main", selection=selection,
+            ), scope=scope, settings=settings)
         elif task == "released_extraction":
             await prepare_released_extraction_request(settings, scope, "a" * 64, "source",
                                                        "intent", selection, branch="main")

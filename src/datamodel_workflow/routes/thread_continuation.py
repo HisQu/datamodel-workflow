@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+from ..threads.repository import AuditItem
+
 from ..errors import InvalidRequest
 
 from collections.abc import Awaitable, Callable
@@ -88,17 +90,15 @@ def create_continuation_router(
                     "finish the current attempt before compaction", thread
                 )
             await service.repository.record_item(
-                thread_id,
-                owner,
-                item_id=body.operation_id,
-                kind="compaction",
-                body={
+            thread_id,
+            owner,
+            item=AuditItem(item_id=body.operation_id, kind="compaction", body={
                     "context": context.model_dump(mode="json"),
                     "through_sequence": thread.next_sequence - 1,
-                },
-                expected_revision=body.expected_revision,
-                required={"status": thread.status, "accept_operation_id": None},
-            )
+                }),
+            expected_revision=body.expected_revision,
+            required={"status": thread.status, "accept_operation_id": None}
+        )
             return public_thread(await service.repository.get(thread_id, owner))
 
     @router.post("/{thread_id}/continue-in-new-thread", status_code=201, response_model=PublicThreadView, response_model_exclude_unset=True)

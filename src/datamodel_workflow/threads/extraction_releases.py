@@ -37,6 +37,16 @@ class ReleasePreparation:
     recipe_source: PinnedSource | None = None
 
 
+@dataclass(frozen=True)
+class ReleaseSelection:
+    """Exact pilot evidence and prepared candidate/policy/mapping chosen for review."""
+    pilot_thread_id: str
+    pilot_id: str
+    candidate_sha256: str
+    policy_sha256: str
+    mapping_sha256: str
+
+
 class ExtractionReleases:
     def __init__(self, database: Any) -> None:
         self.database = database
@@ -64,10 +74,11 @@ class ExtractionReleases:
 
     async def approved_operation(
         self, scope: ThreadScope, operation_id: str, *, publication_operation_id: str,
-        branch: str, pilot_thread_id: str, pilot_id: str, candidate_sha256: str,
-        policy_sha256: str, mapping_sha256: str, review: ScientificReview,
+        branch: str, selection: ReleaseSelection, review: ScientificReview,
     ) -> ExtractionRelease | None:
         """Replay a persisted human decision without resolving today's preparation settings."""
+        pilot_thread_id, pilot_id = selection.pilot_thread_id, selection.pilot_id
+        candidate_sha256, policy_sha256, mapping_sha256 = selection.candidate_sha256, selection.policy_sha256, selection.mapping_sha256
         row = await self.collection.find_one({"_id": operation_id})
         if row is None:
             return None
@@ -82,11 +93,12 @@ class ExtractionReleases:
 
     async def approve(
         self, scope: ThreadScope, *, operation_id: str, branch: str,
-        preparation: ReleasePreparation, pilot_thread_id: str, pilot_id: str,
-        candidate_sha256: str, policy_sha256: str, mapping_sha256: str,
+        preparation: ReleasePreparation, selection: ReleaseSelection,
         review: ScientificReview, check_sources: CheckFrozenSources,
     ) -> ExtractionRelease:
         """Approve only loaded current evidence; duplicate decisions replay one envelope."""
+        pilot_thread_id, pilot_id = selection.pilot_thread_id, selection.pilot_id
+        candidate_sha256, policy_sha256, mapping_sha256 = selection.candidate_sha256, selection.policy_sha256, selection.mapping_sha256
         request = {
             "project_id": scope.project_id, "owner_id": scope.owner_id, "branch": branch,
             "publication": preparation.publication.model_dump(mode="json"),

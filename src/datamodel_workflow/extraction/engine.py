@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.execution import ProviderExecution
+
 import asyncio
 import json
 from collections.abc import Mapping
@@ -114,14 +116,18 @@ async def run_extraction(
         return proposal, checked.report
 
     execution = await run_stage(
-        call, evaluate=evaluate, feedback=lambda issues: tuple(
+        call,
+        evaluate=evaluate,
+        feedback=lambda issues: tuple(
             Message(role=role, content=content) for role, content in render_followup_messages(
                 expanded_stage_messages(candidate.prompt_set, stage.id, kind="feedback"), issues,
             )
-        ), finish=tuple(Message(role=role, content=content) for role, content in render_followup_messages(
+        ),
+        finish=tuple(Message(role=role, content=content) for role, content in render_followup_messages(
             expanded_stage_messages(candidate.prompt_set, stage.id, kind="finish"),
-        )), service=service,
-        credentials=credentials, run_budget=run_budget,
+        )),
+        execution=ProviderExecution(service, credentials=credentials),
+        run_budget=run_budget,
     )
     verify_candidate(candidate)
     return ExtractionResult(

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from datamodel_workflow.threads.queue import QueueSchedule
+
 from datetime import UTC, datetime
 
 import pytest
@@ -16,7 +18,7 @@ from datamodel_workflow.extraction.release import (
     release_reference, verify_release, require_current_provenance_mapping, UnsupportedProvenanceMapping,
 )
 from datamodel_workflow.provenance import PROVENANCE_SERIALIZER_SHA256, PROVENANCE_TERM_ROLES
-from datamodel_workflow.threads.extraction_releases import ExtractionReleases
+from datamodel_workflow.threads.extraction_releases import ExtractionReleases, ReleaseSelection
 from datamodel_workflow.threads.models import ThreadScope
 from tests.support.extraction import extraction_source
 
@@ -165,7 +167,14 @@ async def test_worker_checks_released_mapping_before_executor(disposable_mongo, 
     attempt = make_attempt(prepared, (thread.thread_id + ":initial",)).model_copy(update={
         "attempt_id": "queued-attempt",
     })
-    await queue.enqueue(thread.thread_id, scope, attempt, prepared, thread.revision, policy=policy)
+    await queue.enqueue(
+              thread.thread_id,
+              scope,
+              attempt,
+              prepared,
+              thread.revision,
+              schedule=QueueSchedule(policy=policy)
+          )
     claimed = await queue.claim()
     calls = []
     async def execute(payload, context):
@@ -257,6 +266,9 @@ async def test_release_decision_retry_reads_recorded_authority_not_current_prepa
         pilot_id="pilot", candidate_sha256=release.candidate.candidate_sha256,
         policy_sha256=release_reference(release).policy_sha256,
         mapping_sha256=release_reference(release).mapping_sha256, review=release.review)
+    selection["selection"] = ReleaseSelection(**{key: selection.pop(key) for key in (
+        "pilot_thread_id", "pilot_id", "candidate_sha256", "policy_sha256", "mapping_sha256",
+    )})
     assert await store.approved_operation(scope, "approval", **selection) == release
     selection["review"] = release.review.model_copy(update={"rationale": "Different approval"})
     from datamodel_workflow.threads.repository import ThreadConflict

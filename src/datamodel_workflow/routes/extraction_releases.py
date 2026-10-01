@@ -13,7 +13,7 @@ from ..errors import InvalidRequest
 from ..extraction.candidate import ExtractionCandidate
 from ..extraction.release import ExtractionReleaseRef, PublicationRelease, ScientificReview, release_reference
 from ..text_references import ReferenceId, TextSha256
-from ..threads.extraction_releases import ExtractionReleases, ReleasePreparation
+from ..threads.extraction_releases import ExtractionReleases, ReleasePreparation, ReleaseSelection
 from ..threads.models import ThreadScope
 from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService
@@ -107,8 +107,14 @@ def create_extraction_release_router(
                 raise InvalidRequest("The authenticated owner must record the release decision", code="extraction.release.reviewer_mismatch")
             service = await service_factory()
             store = ExtractionReleases(service.repository.threads.database)
+            selection = ReleaseSelection(
+                pilot_thread_id=body.pilot_thread_id, pilot_id=body.pilot_id,
+                candidate_sha256=body.candidate_sha256, policy_sha256=body.policy_sha256,
+                mapping_sha256=body.mapping_sha256,
+            )
             existing = await store.approved_operation(
-                owner, body.operation_id, **body.model_dump(exclude={"operation_id", "review"}), review=body.review,
+                owner, body.operation_id, publication_operation_id=body.publication_operation_id,
+                branch=body.branch, selection=selection, review=body.review,
             )
             if existing is not None:
                 return ExtractionReleaseView(authority="released", release_authorized=True,
@@ -116,9 +122,7 @@ def create_extraction_release_router(
             prepared = await prepare(service, owner, body.publication_operation_id, body.branch)
             release = await store.approve(
                 owner, operation_id=body.operation_id, branch=body.branch, preparation=prepared,
-                pilot_thread_id=body.pilot_thread_id, pilot_id=body.pilot_id,
-                candidate_sha256=body.candidate_sha256, policy_sha256=body.policy_sha256,
-                mapping_sha256=body.mapping_sha256, review=body.review, check_sources=check_sources,
+                selection=selection, review=body.review, check_sources=check_sources,
             )
             return ExtractionReleaseView(authority="released", release_authorized=True,
                                          release=release_reference(release))

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.threads.queue import QueueSchedule
+
 from datamodel_workflow.errors import ResourceNotFound
 
 from typing import Any
@@ -346,9 +348,13 @@ async def test_extraction_route_pins_owner_candidate_and_reviews_only_draft(disp
         later_prepared = prepare_extraction(candidate, source=source, intent="Try again.",
                                             selection=CompletionSelection.model_validate(SELECTION))
         await service.queue.enqueue(
-            "pilot-later", SCOPE, make_attempt(later_prepared, ("pilot-later:initial",)),
-            later_prepared, later.revision, policy=service.policy,
-        )
+                  "pilot-later",
+                  SCOPE,
+                  make_attempt(later_prepared, ("pilot-later:initial",)),
+                  later_prepared,
+                  later.revision,
+                  schedule=QueueSchedule(policy=service.policy)
+              )
         later_claim = await service.queue.claim()
         assert later_claim is not None
         assert await service.queue.fail(later_claim, "provider_unavailable")
@@ -408,9 +414,13 @@ async def test_pilot_membership_survives_link_refresh_and_is_owner_scoped(dispos
     )
     service = ThreadService(repository, object(), policy=WorkerPolicy())
     await service.queue.enqueue(
-        "membership", SCOPE, make_attempt(prepared, ("membership:initial",)),
-        prepared, refreshed.revision, policy=service.policy,
-    )
+              "membership",
+              SCOPE,
+              make_attempt(prepared, ("membership:initial",)),
+              prepared,
+              refreshed.revision,
+              schedule=QueueSchedule(policy=service.policy)
+          )
     claimed = await service.queue.claim()
     assert claimed is not None and await service.queue.fail(claimed, "provider_unavailable")
     replay = await pilots.register("membership", SCOPE, pilot_id="membership-1",

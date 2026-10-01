@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.examples import ExampleSelectionRequest
+
 import asyncio
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
@@ -366,14 +368,14 @@ async def load_workflow_examples(
         selections = []
         for document, text in queries:
             selected = await select_examples(
-                accepted=cached, ranker=ranker, current_loader=current_sources,
-                query=document, query_text=text, branch=branch, task=request.task,
-                snapshot_sha256=snapshot_sha256, max_examples=request.count,
-                candidate_limit=settings.workflow.example_candidate_limit,
+                accepted=cached,
+                ranker=ranker,
+                current_loader=current_sources,
                 validate_example=request.validate_example,
                 check_evidence=(lambda references: access.visible_frozen_sources(
                     scope.owner_id, references,
                 )) if request.task in {"datamodel", "cq"} else None,
+                request=ExampleSelectionRequest(query=document, query_text=text, branch=branch, task=request.task, snapshot_sha256=snapshot_sha256, max_examples=request.count, candidate_limit=settings.workflow.example_candidate_limit),
             )
             if configured_index_missing and selected.reason == "missing_index":
                 selected = replace(selected, reason="configured_index_missing")

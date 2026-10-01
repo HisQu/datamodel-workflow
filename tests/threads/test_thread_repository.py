@@ -1,4 +1,5 @@
 from __future__ import annotations
+from datamodel_workflow.threads.discovery import HistoryPage, HistoryFilters
 
 import pytest
 
@@ -53,7 +54,7 @@ async def test_many_to_many_owner_scope_and_explicit_document_selection(disposab
     first, second, scope, _ = sample_refs()
     for invalid_limit in (0, 201):
         with pytest.raises(InvalidRequest) as rejection:
-            await repository.list_for(scope, corpus_id="rg", limit=invalid_limit)
+            await repository.list_for(scope, corpus_id="rg", page=HistoryPage(limit=invalid_limit))
         assert rejection.value.code == "thread.history.page_limit"
     await create_reviewable(repository, thread_id="t1", docs=(first, second))
     await create_reviewable(repository, thread_id="t2", docs=(first,))
@@ -69,7 +70,7 @@ async def test_many_to_many_owner_scope_and_explicit_document_selection(disposab
     with pytest.raises(ResourceNotFound):
         await repository.get("t1", ThreadScope(project_id="other", owner_id="alice"))
     assert {thread.thread_id for thread in await repository.list_for(
-        scope, corpus_id="rg", branch="main", task="annotation", document_id=first.document_id,
+        scope, corpus_id="rg", filters=HistoryFilters(branch="main", task="annotation", document_id=first.document_id),
     )} == {"t1", "t2"}
 
 

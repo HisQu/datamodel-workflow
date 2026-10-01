@@ -5,6 +5,9 @@ The accepted metadata fixtures deliberately contain no historical RDF payload.
 """
 
 from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.routes.thread_dependencies import ExtractionPreparations
+from datamodel_workflow.routes.thread_dependencies import ThreadPreparations
+from datamodel_workflow.routes.thread_dependencies import ThreadServices
 from copy import deepcopy
 from types import SimpleNamespace
 
@@ -29,6 +32,7 @@ from datamodel_workflow.runtime.inputs import CurrentCorpusAccess
 from datamodel_workflow.text_references import segment_reference
 from datamodel_workflow.threads.acceptance import AcceptanceService
 from datamodel_workflow.threads.acceptance.projection import slot_key
+from datamodel_workflow.threads.batch_inputs import BatchStartRequest
 from datamodel_workflow.threads.batches import BatchService
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.models import AcceptedScope, ThreadScope
@@ -85,10 +89,7 @@ async def _environment(database, monkeypatch, *, count=2, maximum=200):
         await access.require_readonly_sources(scope.owner_id, refs)
     async def prepare(identifier, *_args):
         return prepared(identifier)
-    await batch.start(batch_id="prior", scope=owner, branch="main", intent="Extract people.",
-        document_ids=identifiers, selection=selection, personal_prompt=None, prepare=prepare,
-        task="extraction", candidate_sha256=candidate.candidate_sha256,
-        release_sha256=reference.release_sha256, check_frozen_sources=checked)
+    await batch.start(owner, BatchStartRequest(batch_id="prior", branch="main", intent="Extract people.", document_ids=identifiers, selection=selection, personal_prompt=None, task="extraction", candidate_sha256=candidate.candidate_sha256, release_sha256=reference.release_sha256), prepare=prepare, check_frozen_sources=checked)
     for position, identifier in enumerate(identifiers):
         thread_id = f"prior_{position:03d}"
         thread = await repository.get(thread_id, owner)
@@ -126,10 +127,14 @@ async def _environment(database, monkeypatch, *, count=2, maximum=200):
         assert value == "main"
     app = FastAPI()
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": flags["owner"]}
-    app.include_router(create_batch_router(project_id="test", corpus_policy=access.allows_read,
-        service_factory=factory, prepare=forbidden, prepare_released_run=forbidden,
-        check_branch=branch, max_batch_documents=maximum, check_frozen_sources=forbidden,
-        check_reprocessing_sources=checked))
+    app.include_router(create_batch_router(
+                           project_id="test",
+                           max_batch_documents=maximum,
+                           check_reprocessing_sources=checked,
+                           services=ThreadServices(service_factory=factory, check_branch=branch, corpus_policy=access.allows_read, check_frozen_sources=forbidden),
+                           preparations=ThreadPreparations(annotation=forbidden),
+                           extraction=ExtractionPreparations(released=forbidden)
+                       ))
     return SimpleNamespace(app=app, database=database, owner=owner, corpus=corpus,
         sources=sources, reference=reference, prepared=prepared, flags=flags, access=access,
         body={"corpus_id": "records", "document_ids": identifiers, "target_thread_id": "target",

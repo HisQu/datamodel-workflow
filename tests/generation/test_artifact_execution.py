@@ -1,5 +1,7 @@
 """Independent artifacts and exact composition through the shared run loop."""
 
+from datamodel_workflow.generation.execution import ProviderExecution
+
 import json
 
 import pytest
@@ -54,7 +56,10 @@ def test_existing_output_json_omits_new_partial_identity_when_unset() -> None:
 async def test_independent_artifact_is_checked_saved_and_selected(kind, proposal_type) -> None:
     prepared = prepare_modelling(modelling_inputs(), prompt_yaml=artifact_recipe(kind), source=SOURCE)
     adapter = MockAdapter([_response(artifact_response(kind))])
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "proposed", result.stages[-1].report
     assert len(adapter.requests) == 1
     assert result.stages[-1].candidate is None
@@ -81,14 +86,16 @@ async def test_independent_artifact_is_checked_saved_and_selected(kind, proposal
 async def test_partial_provider_failure_malformed_response_and_budget() -> None:
     prepared = prepare_modelling(modelling_inputs(), prompt_yaml=artifact_recipe("tbox"), source=SOURCE)
     failed = await run_modelling(
-        prepared, service=CompletionService(
+        prepared,
+        execution=ProviderExecution(CompletionService(
             MockAdapter([RateLimitedError(retry_after=60)]), policy=RetryPolicy(max_attempts=1),
-        ),
+        )),
     )
     assert failed.status == "needs_review"
     assert failed.stages[-1].report.issues[0].code == "rate_limited"
     malformed = await run_modelling(
-        prepared, service=CompletionService(MockAdapter([_response('{"summary":"bad"}')])),
+        prepared,
+        execution=ProviderExecution(CompletionService(MockAdapter([_response('{"summary":"bad"}')]))),
     )
     assert malformed.status == "needs_review"
     assert selected_artifact_proposal(prepared, encode_modelling_result(prepared, malformed)) is None
@@ -101,7 +108,7 @@ async def test_partial_provider_failure_malformed_response_and_budget() -> None:
     budgeted = await run_modelling(
         prepare_modelling(modelling_inputs(max_total_provider_calls=1),
                           prompt_yaml=yaml.safe_dump(two_stages), source=SOURCE),
-        service=CompletionService(budget_adapter),
+        execution=ProviderExecution(CompletionService(budget_adapter)),
     )
     assert budgeted.status == "needs_review"
     assert budgeted.stages[-1].report.issues[0].code == "run_budget_exceeded"
@@ -117,7 +124,10 @@ async def test_composed_model_preserves_exact_parts_and_checks_full_candidate() 
         plan_response(), artifact_response("tbox"), artifact_response("abox"),
         artifact_response("shacl"), artifact_response("model"),
     )])
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "proposed", result.stages[-1].report
     assert [stage.stage_id for stage in result.stages] == [
         "plan", "tbox", "abox", "shacl", "model",
@@ -165,7 +175,8 @@ async def test_revising_prior_model_into_standalone_artifact_has_no_unbound_cq_c
         prompt_yaml=artifact_recipe("tbox"), source=SOURCE,
     )
     result = await run_modelling(
-        prepared, service=CompletionService(MockAdapter([_response(artifact_response("tbox"))])),
+        prepared,
+        execution=ProviderExecution(CompletionService(MockAdapter([_response(artifact_response("tbox"))]))),
     )
     output = encode_modelling_result(prepared, result)
     assert output.kind == "tbox"
@@ -196,9 +207,10 @@ async def test_partial_bound_plan_records_only_its_question_changes() -> None:
         prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
     )
     result = await run_modelling(
-        prepared, service=CompletionService(MockAdapter([
+        prepared,
+        execution=ProviderExecution(CompletionService(MockAdapter([
             _response(plan_response()), _response(artifact_response("tbox")),
-        ])),
+        ]))),
     )
     output = encode_modelling_result(prepared, result)
     assert output.kind == "tbox"

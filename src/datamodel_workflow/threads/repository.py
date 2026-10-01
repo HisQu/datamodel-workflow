@@ -7,6 +7,7 @@ from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, store
 import re
 from copy import deepcopy
 from datetime import UTC, datetime
+from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import uuid4
 
@@ -14,7 +15,7 @@ from bson import BSON
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from ..text_references import DocumentRef, ReferenceId
+from ..text_references import DocumentRef
 from ..datamodel_snapshots.content_cache import AsyncSnapshotBlobs, MONGO_DOCUMENT_BUDGET
 from ..connections.receipts import SubmissionReceipt
 from ..connections.receipts import load_submission_receipts
@@ -33,7 +34,8 @@ from .preparation_storage import (
 )
 from .prepared import PreparedWork, make_attempt
 from .item_storage import ItemStorage
-from .discovery import (HISTORY_PAGE_SIZE, HISTORY_QUERY_TIMEOUT_MS, RECORDED_RECIPE_PATHS, created_at_filter,
+from .discovery import (HISTORY_QUERY_TIMEOUT_MS, RECORDED_RECIPE_PATHS,
+                        HistoryPage, HistoryFilters, RecipeIdentity, created_at_filter,
                         history_search, older_than, recorded_recipe_stages)
 
 MongoDocument = dict[str, Any]
@@ -52,6 +54,32 @@ class ThreadConflict(RuntimeError):
 
 class ThreadRevisionConflict(ThreadConflict):
     """The expected revision lost an optimistic write race."""
+
+
+@dataclass(frozen=True)
+class AuditItem:
+    """Immutable audit identity and body reserved with a thread state transition."""
+    item_id: str
+    kind: str
+    body: MongoDocument
+
+
+@dataclass(frozen=True)
+class ThreadIntentIdentity:
+    """Original create intent checked before resolving mutable source references."""
+    task: str
+    branch: str
+    document_ids: tuple[str, ...]
+    initial_message: str
+    lane: str = "interactive"
+    model_draft: ModellingDraftRef | None = None
+
+
+@dataclass(frozen=True)
+class DraftCompletion:
+    """One worker claim and its terminal technical outcome."""
+    token: str
+    status: Literal["needs_review", "needs_input"] = "needs_review"
 
 
 class ThreadRepository:
@@ -289,9 +317,7 @@ class ThreadRepository:
         return stored_item(row) if row is not None else None
 
     async def find_existing_intent(
-        self, thread_id: str, scope: ThreadScope, *, task: str, branch: str,
-        document_ids: list[str], initial_message: str, lane: str = "interactive",
-        model_draft: ModellingDraftRef | None = None,
+        self, thread_id: str, scope: ThreadScope, identity: ThreadIntentIdentity,
     ) -> ThreadRecord | None:
         """Match immutable create identity even after links or source bytes change."""
         existing = await self.threads.find_one(self._scope(thread_id, scope))
@@ -299,9 +325,9 @@ class ThreadRepository:
             return None
         existing = await self.decode_thread(existing)
         original_ids = existing.initial_document_ids or tuple(doc.document_id for doc in existing.documents)
-        if (existing.task != task or existing.branch != branch
-                or existing.lane != lane or original_ids != tuple(document_ids)
-                or existing.model_draft != model_draft):
+        if (existing.task != identity.task or existing.branch != identity.branch
+                or existing.lane != identity.lane or original_ids != identity.document_ids
+                or existing.model_draft != identity.model_draft):
             raise ThreadConflict("thread ID reused with different creation data", existing)
         initial_id = f"{thread_id}:initial"
         pending = existing.pending_item
@@ -311,7 +337,7 @@ class ThreadRepository:
         }) if first is None else None
         if raw_first is not None:
             first = stored_item(raw_first)
-        if first is None or first.type != "user_message" or first.body.text != initial_message:
+        if first is None or first.type != "user_message" or first.body.text != identity.initial_message:
             raise ThreadConflict("thread ID reused with different initial message", existing)
         await self.recover_item(thread_id, scope)
         return await self.get(thread_id, scope)
@@ -362,12 +388,12 @@ class ThreadRepository:
             matched = await self.find_existing_intent(
                 request.thread_id,
                 request,
-                task=request.task,
-                branch=request.branch,
-                document_ids=[doc.document_id for doc in request.documents],
-                initial_message=request.initial_message,
-                lane=request.lane,
-                model_draft=request.model_draft,
+                ThreadIntentIdentity(
+                    task=request.task, branch=request.branch,
+                    document_ids=tuple(doc.document_id for doc in request.documents),
+                    initial_message=request.initial_message, lane=request.lane,
+                    model_draft=request.model_draft,
+                ),
             )
             if matched is None:
                 raise ResourceNotFound("thread not found in owner/project scope")
@@ -375,17 +401,15 @@ class ThreadRepository:
         return await self.get(request.thread_id, request)
 
     async def list_for(
-        self, scope: ThreadScope, *, corpus_id: str, after: str = "",
-        limit: int = HISTORY_PAGE_SIZE, branch: str | None = None,
-        task: ReferenceId | None = None,
-        document_id: str | None = None, status: Status | None = None,
-        q: str | None = None,
-        selected_corpus_id: str | None = None,
-        created_after: datetime | None = None, created_before: datetime | None = None,
-        recipe_repository: str | None = None, recipe_commit_sha: str | None = None,
-        recipe_path: str | None = None,
+        self, scope: ThreadScope, *, corpus_id: str,
+        page: HistoryPage = HistoryPage(), filters: HistoryFilters = HistoryFilters(),
+        recipe: RecipeIdentity = RecipeIdentity(),
     ) -> list[ThreadRecord]:
         """Search scoped threads without loading transcripts into application memory."""
+        after, limit = page.after, page.limit
+        branch, task, document_id, status = filters.branch, filters.task, filters.document_id, filters.status
+        q, selected_corpus_id = filters.q, filters.corpus_id
+        created_after, created_before = filters.created_after, filters.created_before
         needle = history_search(q, limit)
         query: MongoDocument = {"project_id": scope.project_id, "owner_id": scope.owner_id}
         query.update(created_at_filter(created_after, created_before))
@@ -401,7 +425,7 @@ class ThreadRepository:
             }}
         if status is not None:
             query["status"] = status
-        recipe_stages = recorded_recipe_stages(recipe_repository, recipe_commit_sha, recipe_path)
+        recipe_stages = recorded_recipe_stages(recipe.repository, recipe.commit_sha, recipe.path)
 
         def search_stages() -> list[MongoDocument]:
             if not needle:
@@ -495,11 +519,11 @@ class ThreadRepository:
         )
 
     async def record_item(
-        self, thread_id: str, scope: ThreadScope, *, item_id: str, kind: str,
-        body: MongoDocument, expected_revision: int,
+        self, thread_id: str, scope: ThreadScope, *, item: AuditItem, expected_revision: int,
         changes: MongoDocument | None = None,
         required: MongoDocument | None = None,
     ) -> ThreadItemRecord:
+        item_id, kind, body = item.item_id, item.kind, item.body
         query = {**self._scope(thread_id, scope), "revision": expected_revision,
                  "pending_item": None, **(required or {})}
         thread = await self.get(thread_id, scope)
@@ -511,11 +535,11 @@ class ThreadRepository:
         if await self.items.find_one({"thread_id": thread_id, "item_id": item_id}):
             raise ThreadConflict("item ID already exists in this thread", thread)
         sequence = thread.next_sequence
-        item = await self.storage.freeze(stored_item(self.item_document(
+        reservation = await self.storage.freeze(stored_item(self.item_document(
             thread_id, item_id, sequence, kind, body, datetime.now(UTC))))
         if kind == "draft":
-            item["body"].pop("assistant_texts", None)
-        update = {"$set": {"pending_item": item, "updated_at": item["created_at"],
+            reservation["body"].pop("assistant_texts", None)
+        update = {"$set": {"pending_item": reservation, "updated_at": reservation["created_at"],
                            **(changes or {})},
                   "$inc": {"revision": 1, "next_sequence": 1}}
         projected = thread.storage_document()
@@ -540,7 +564,7 @@ class ThreadRepository:
                 "thread changed during item reservation", await self.get(thread_id, scope)
             )
         await self.recover_item(thread_id, scope)
-        return await self.decode_item(item)
+        return await self.decode_item(reservation)
 
     async def add_message(
         self, thread_id: str, scope: ThreadScope, text: str, expected_revision: int,
@@ -557,12 +581,14 @@ class ThreadRepository:
             raise ThreadConflict("message ID reused with different content", await self.get(thread_id, scope))
         try:
             return await self.record_item(
-                thread_id, scope, item_id=message_id, kind="user_message",
-                body={"text": text}, expected_revision=expected_revision,
-                required={"accept_operation_id": None,
+            thread_id,
+            scope,
+            item=AuditItem(item_id=message_id, kind="user_message", body={"text": text}),
+            expected_revision=expected_revision,
+            required={"accept_operation_id": None,
                           "status": {"$in": ["needs_input", "needs_review", "failed"]}
-                          if notes_only else {"$nin": ["accepted", "discarded", "cancelled"]}},
-            )
+                          if notes_only else {"$nin": ["accepted", "discarded", "cancelled"]}}
+        )
         except ThreadConflict:
             existing = await self.items.find_one({"thread_id": thread_id, "item_id": message_id})
             if existing is not None and existing["type"] == "user_message" and existing["body"] == {"text": text}:
@@ -599,11 +625,13 @@ class ThreadRepository:
                         "resolve the current draft before changing its source references", thread
                     )
         await self.record_item(
-            thread_id, scope, item_id=str(uuid4()), kind="documents",
-            body={"documents": serialized}, expected_revision=expected_revision,
+            thread_id,
+            scope,
+            item=AuditItem(item_id=str(uuid4()), kind="documents", body={"documents": serialized}),
+            expected_revision=expected_revision,
             changes={"documents": serialized},
             required={"status": {"$in": ["needs_input", "needs_review", "failed"]},
-                      "accept_operation_id": None},
+                      "accept_operation_id": None}
         )
         return await self.get(thread_id, scope)
 
@@ -647,16 +675,18 @@ class ThreadRepository:
             "pending_stage_review": None,
             "status": {"$nin": ["accepted", "discarded", "cancelled", "running"]}}
         return await self.record_item(
-            thread_id, scope, item_id=attempt.attempt_id, kind="attempt",
-            body=body,
-            expected_revision=expected_revision, changes=changes, required=required,
+            thread_id,
+            scope,
+            item=AuditItem(item_id=attempt.attempt_id, kind="attempt", body=body),
+            expected_revision=expected_revision,
+            changes=changes,
+            required=required
         )
 
     async def add_draft(
         self, thread_id: str, scope: ThreadScope, draft: Draft,
         expected_revision: int, *, item_id: str | None = None,
-        completion_token: str | None = None,
-        completion_status: Literal["needs_review", "needs_input"] = "needs_review",
+        completion: DraftCompletion | None = None,
         review_status: Literal["needs_review", "needs_input"] | None = None,
     ) -> ThreadItemRecord:
         attempt = await self.items.find_one({"item_id": draft.attempt_id,
@@ -675,16 +705,19 @@ class ThreadRepository:
         changes: MongoDocument = {"current_draft": {"item_id": draft_item_id, "revision": draft.revision}}
         required: MongoDocument = {"accept_operation_id": None, "current_attempt_id": draft.attempt_id,
                                   "status": {"$nin": ["accepted", "discarded", "cancelled"]}}
-        if completion_token is not None:
-            changes.update({"status": completion_status, "work.token": None})
-            required.update({"status": "running", "work.token": completion_token})
+        if completion is not None:
+            changes.update({"status": completion.status, "work.token": None})
+            required.update({"status": "running", "work.token": completion.token})
         elif review_status is not None:
             changes.update({"status": review_status})
             required.update({"status": {"$in": ["needs_review", "needs_input", "queued"]}})
         return await self.record_item(
-            thread_id, scope, item_id=draft_item_id, kind="draft",
-            body=deepcopy(draft.model_dump(mode="json")), expected_revision=expected_revision,
-            changes=changes, required=required,
+            thread_id,
+            scope,
+            item=AuditItem(item_id=draft_item_id, kind="draft", body=deepcopy(draft.model_dump(mode="json"))),
+            expected_revision=expected_revision,
+            changes=changes,
+            required=required
         )
 
     async def transition(
@@ -701,11 +734,13 @@ class ThreadRepository:
         if target in {"cancelled", "discarded"}:
             changes["pending_stage_review"] = None
         return await self.record_item(
-            thread_id, scope, item_id=str(uuid4()), kind="status",
-            body={"from": thread.status, "to": target, "reason": reason},
-            expected_revision=expected_revision, changes=changes,
+            thread_id,
+            scope,
+            item=AuditItem(item_id=str(uuid4()), kind="status", body={"from": thread.status, "to": target, "reason": reason}),
+            expected_revision=expected_revision,
+            changes=changes,
             required={"status": thread.status, "accept_operation_id": None,
-                      **({"pending_stage_review": None} if target == "queued" else {})},
+                      **({"pending_stage_review": None} if target == "queued" else {})}
         )
 
     async def items_for(

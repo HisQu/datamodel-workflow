@@ -1,5 +1,6 @@
 """Both reuse adapters verify the same frozen stage without sharing access policy."""
 
+from datamodel_workflow.threads.saved_artifacts import SavedArtifactContext
 from types import SimpleNamespace
 from datetime import UTC, datetime
 
@@ -90,10 +91,15 @@ async def test_cq_and_artifact_adapters_use_shared_stage_leaf_and_keep_owner_and
         return await resolve_cq_sources(SimpleNamespace(repository=repository), "producer", selected_scope,
                                         "proposal", (selection,), check)
     async def artifact(selected_scope=scope, primary=references):
-        return await resolve_saved_artifact(repository, selected_scope, branch="proposal",
-                                            snapshot_sha256=prepared.inputs.snapshot.closure_sha256,
-                                            primary_sources=primary, alias="saved", kind="cqs", selector=selector,
-                                            check_frozen_sources=check)
+        return await resolve_saved_artifact(
+                         repository,
+                         selected_scope,
+                         SavedArtifactContext(branch="proposal", snapshot_sha256=prepared.inputs.snapshot.closure_sha256, primary_sources=primary),
+                         alias="saved",
+                         kind="cqs",
+                         selector=selector,
+                         check_frozen_sources=check
+                     )
     (snapshot,) = await cqs()
     resolved = await artifact()
     assert snapshot.attempt_item_id == resolved.selected.origin.attempt_id == "attempt"

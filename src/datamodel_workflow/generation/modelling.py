@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from typing import Literal
 from collections.abc import Awaitable, Callable
 
-from gta.completion import CompletionService, Credentials, Message
+from gta.completion import Message
 from gta.completion.errors import RateLimitedError
 
 from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
@@ -23,7 +23,7 @@ from .context import (
     ValidationReport,
 )
 from .prompts import PREPARED_ANNOTATIONS, PREPARED_CQS, PromptDefinition, PromptSource, PromptStage
-from .execution import RunBudget, StageExecution, ToolRuntime, run_stage
+from .execution import ProviderExecution, RunBudget, StageExecution, ToolRuntime, run_stage
 from .limits import RunLimits
 from .token_accounting import output_reservation_tokens
 from .applicability import require_applicable_sources
@@ -321,12 +321,20 @@ def remaining_modelling_requires_provider(
     return any(stage.parser != "verify_abox" for stage, _ in units[len(resume):])
 
 
+@dataclass(frozen=True)
+class CheckpointPersistence:
+    """One exact replay prefix and its durable append callback."""
+
+    run_id: str | None = None
+    resume: tuple[ModellingCheckpoint, ...] = ()
+    on_checkpoint: Callable[[ModellingCheckpoint, bool], Awaitable[None]] | None = None
+
+
 async def _run_annotation_source(
     stage: PromptStage, prompt_set: PromptDefinition, prepared: PreparedModellingRun,
     artifacts: StageArtifacts,
     source_id: str | None,
-    service: CompletionService, credentials: Credentials | None, run_budget: RunBudget,
-    before_sensitive_use: Callable[[], Awaitable[None]] | None,
+    execution: ProviderExecution, run_budget: RunBudget,
 ) -> tuple[ModellingStageResult, tuple[Message, ...]]:
     if source_id is None:
         raise IntegrityViolation("annotation execution unit lacks a source")
@@ -342,30 +350,25 @@ async def _run_annotation_source(
         return await evaluate_annotation(raw, sections)
 
     try:
-        execution: StageExecution[AnnotationDraft] = await run_stage(
+        stage_execution: StageExecution[AnnotationDraft] = await run_stage(
             call, evaluate=evaluate, feedback=lambda issues: _followup_messages(
                 prompt_set, stage, kind="feedback", issues=issues,
-            ), finish=_followup_messages(prompt_set, stage, kind="finish"), service=service,
-            credentials=credentials, run_budget=run_budget,
-            before_sensitive_use=before_sensitive_use,
+            ), finish=_followup_messages(prompt_set, stage, kind="finish"), execution=execution,
+            run_budget=run_budget,
         )
     except RateLimitedError:
         return _rate_limited_stage(stage.id, call.messages, source_id=source_id), call.messages
     return ModellingStageResult(
-        stage.id, execution.output, execution.report, execution.turns,
-        execution.transcript, execution.usage_by_call, source_id=source_id,
+        stage.id, stage_execution.output, stage_execution.report, stage_execution.turns,
+        stage_execution.transcript, stage_execution.usage_by_call, source_id=source_id,
     ), call.messages
 
 
 async def _run_provider_stage(
     stage: PromptStage, prompt_set: PromptDefinition, prepared: PreparedModellingRun,
     artifacts: StageArtifacts,
-    service: CompletionService,
-    credentials: Credentials | None, tool_context: RequestToolContext | None,
+    execution: ProviderExecution, tools: ToolRuntime | None, run_budget: RunBudget,
     search_session: SearchSession | None,
-    corpus_search: Callable[[str, int], Awaitable[SearchReceipt]] | None,
-    run_budget: RunBudget,
-    before_sensitive_use: Callable[[], Awaitable[None]] | None,
 ) -> tuple[ModellingStageResult, tuple[Message, ...]]:
     inputs = prepared.inputs
     if stage.parser == "ai_review":
@@ -383,27 +386,18 @@ async def _run_provider_stage(
         )
         return proposal, report
 
-    tools = (
-        ToolRuntime(
-            replace(tool_context, enabled_tools=tuple(stage.tools)),
-            search_session=search_session, corpus_search=corpus_search,
-            limits=run_budget.limits,
-            tool_mode=inputs.tool_mode,
-        ) if tool_context is not None and stage.tools else None
-    )
     try:
-        execution: StageExecution[StageProposal] = await run_stage(
+        stage_execution: StageExecution[StageProposal] = await run_stage(
             call, evaluate=evaluate, feedback=lambda issues: _followup_messages(
                 prompt_set, stage, kind="feedback", issues=issues,
-            ), finish=_followup_messages(prompt_set, stage, kind="finish"), service=service,
-            credentials=credentials, tools=tools, run_budget=run_budget,
-            before_sensitive_use=before_sensitive_use,
+            ), finish=_followup_messages(prompt_set, stage, kind="finish"), execution=execution,
+            tools=tools, run_budget=run_budget,
         )
     except RateLimitedError:
         return _rate_limited_stage(stage.id, call.messages), call.messages
     return ModellingStageResult(
-        stage.id, execution.output, execution.report, execution.turns,
-        execution.transcript, execution.usage_by_call, candidate,
+        stage.id, stage_execution.output, stage_execution.report, stage_execution.turns,
+        stage_execution.transcript, stage_execution.usage_by_call, candidate,
     ), call.messages
 
 
@@ -422,20 +416,17 @@ def _require_checkpoint_persistence(
 
 
 async def run_modelling(
-    prepared: PreparedModellingRun, *, service: CompletionService | None,
-    credentials: Credentials | None = None,
+    prepared: PreparedModellingRun, *, execution: ProviderExecution,
     tool_context: RequestToolContext | None = None,
-    run_id: str | None = None,
-    resume: tuple[ModellingCheckpoint, ...] = (),
-    on_checkpoint: Callable[[ModellingCheckpoint, bool], Awaitable[None]] | None = None,
-    before_sensitive_use: Callable[[], Awaitable[None]] | None = None,
+    checkpoint: CheckpointPersistence = CheckpointPersistence(),
     corpus_search: Callable[[str, int], Awaitable[SearchReceipt]] | None = None,
     on_discovered: Callable[[tuple[DocumentRef, ...]], None] | None = None,
 ) -> ModellingResult:
     """Compute ordered typed stages with one provider loop and one run budget."""
+    run_id, resume, on_checkpoint = checkpoint.run_id, checkpoint.resume, checkpoint.on_checkpoint
     prompt_set, stages = _check_execution_scope(prepared, tool_context)
     _require_checkpoint_persistence(stages, run_id, resume, on_checkpoint)
-    if service is None and remaining_modelling_requires_provider(prepared, resume=resume):
+    if execution.service is None and remaining_modelling_requires_provider(prepared, resume=resume):
         raise IntegrityViolation("remaining modelling stages require a provider service")
     inputs = prepared.inputs
     search_session = (SearchSession(
@@ -451,8 +442,8 @@ async def run_modelling(
             prepared, prompt_set, stages, run_id=run_id, leaves=resume,
             search_session=search_session,
         )
-        if before_sensitive_use is not None:
-            await before_sensitive_use()
+        if execution.before_sensitive_use is not None:
+            await execution.before_sensitive_use()
         run_budget = restored.run_budget
         artifacts = restored.artifacts
         results = list(restored.results)
@@ -468,21 +459,23 @@ async def run_modelling(
         if (stage.id, source_id) in completed:
             continue
         if stage.parser == "annotation":
-            assert service is not None
             result, messages = await _run_annotation_source(
                 stage, prompt_set, prepared, artifacts, source_id,
-                service, credentials, run_budget, before_sensitive_use,
+                execution, run_budget,
             )
         elif stage.parser == "verify_abox":
             proposal, report = await run_verification(stage, inputs, artifacts)
             result = ModellingStageResult(stage.id, proposal, report, (), (), ())
             messages = ()
         else:
-            assert service is not None
+            tools = (ToolRuntime(
+                replace(tool_context, enabled_tools=tuple(stage.tools)),
+                search_session=search_session, corpus_search=corpus_search,
+                limits=run_budget.limits, tool_mode=inputs.tool_mode,
+            ) if tool_context is not None and stage.tools else None)
             result, messages = await _run_provider_stage(
                 stage, prompt_set, prepared, artifacts,
-                service, credentials, tool_context, search_session, corpus_search,
-                run_budget, before_sensitive_use,
+                execution, tools, run_budget, search_session,
             )
 
         if result.proposal is None or not result.report.valid:

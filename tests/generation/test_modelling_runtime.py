@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.modelling_requests import ModellingRequest
+
 from dataclasses import replace
 
 import pytest
@@ -184,15 +186,10 @@ async def test_prepared_model_consumes_current_accepted_annotations_without_rege
     monkeypatch.setattr(runtime.CurrentCorpusAccess, "require_frozen_sources", check)
     monkeypatch.setattr(runtime, "AcceptanceService", Accepted)
     monkeypatch.setattr(runtime, "load_workflow_examples", no_index)
-    options = dict(
-        document_ids=("first", "second"), intent="Model these people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings,
-        personal_prompt=PersonalPromptChoice(
+
+    first = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model these people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
             owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
-        ),
-    )
-    first = await runtime.prepare_modelling_request(**options)
+        )), scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings)
     assert [item.accepted_revision for item in first.inputs.selected_annotations] == [1, 1]
     assert [stage.stage_id for stage in prepared_preview(first).stages] == [
         "plan", "model_a", "replan", "model_b",
@@ -201,7 +198,9 @@ async def test_prepared_model_consumes_current_accepted_annotations_without_rege
     assert messages is not None
     assert "Header first" in messages[-1].content
     revision = 2
-    second = await runtime.prepare_modelling_request(**options)
+    second = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model these people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        )), scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings)
     assert second.input_sha256 != first.input_sha256
     assert [item.accepted_revision for item in second.inputs.selected_annotations] == [2, 2]
 
@@ -240,23 +239,20 @@ async def test_recipe_example_pool_respects_counts_and_variable_annotation_choic
         )}
 
     monkeypatch.setattr(runtime, "load_workflow_examples", select)
-    options = dict(
-        document_ids=("first",), intent="Model the people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-        personal_prompt=PersonalPromptChoice(
-            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
-        ),
-        context_choice=(WorkflowContextChoice(example_count=chosen_count)
-                        if chosen_count is not None else None),
-    )
+
     if error is not None:
         with pytest.raises(InvalidRequest) as failure:
-            await runtime.prepare_modelling_request(**options)
+            await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        ), context_choice=WorkflowContextChoice(example_count=chosen_count)
+                        if chosen_count is not None else None), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
         assert failure.value.code == ("modelling.examples.recipe_controlled" if error == "recipe controls" else "modelling.examples.recipe_limit")
         assert not selected_counts
         return
-    prepared = await runtime.prepare_modelling_request(**options)
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        ), context_choice=WorkflowContextChoice(example_count=chosen_count)
+                        if chosen_count is not None else None), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert selected_counts == ([requested] if requested is not None else [])
     assert prepared.inputs.example_groups[0].requested_count == (requested or 0)
     if chosen_count == 0 and requested is None:
@@ -291,16 +287,10 @@ async def test_mixed_legacy_and_model_markers_freeze_both_groups(
                 for request in requests}
 
     monkeypatch.setattr(runtime, "load_workflow_examples", select)
-    prepared = await runtime.prepare_modelling_request(
-        document_ids=("first",), intent="Model the people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-        personal_prompt=PersonalPromptChoice(
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
             owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
-        ),
-        context_choice=(WorkflowContextChoice(example_count=chosen_count)
-                        if chosen_count is not None else None),
-    )
+        ), context_choice=WorkflowContextChoice(example_count=chosen_count)
+                        if chosen_count is not None else None), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert calls == [expected_requests]
     assert [group.task for group in prepared.inputs.example_groups] == [
         "annotation", "datamodel",
@@ -331,14 +321,9 @@ async def test_typed_annotation_marker_selects_without_legacy_fallback_config(
         return {"annotation": ExampleSelection((), requested_count=1)}
 
     monkeypatch.setattr(runtime, "load_workflow_examples", select)
-    prepared = await runtime.prepare_modelling_request(
-        document_ids=("first",), intent="Model people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-        personal_prompt=PersonalPromptChoice(
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
             owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
-        ),
-    )
+        )), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert calls == [(('annotation', 1),)]
     assert prepared.inputs.example_groups[0].requested_count == 1
 
@@ -355,14 +340,9 @@ async def test_unconfigured_bare_marker_freezes_reason_without_index(
         raise AssertionError("unconfigured legacy example task must not open the index")
 
     monkeypatch.setattr(runtime, "load_workflow_examples", unexpected_selection)
-    prepared = await runtime.prepare_modelling_request(
-        document_ids=("first",), intent="Model people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-        personal_prompt=PersonalPromptChoice(
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
             owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
-        ),
-    )
+        )), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert prepared.inputs.example_groups[0].selection_reason == (
         "accepted_example_task_unconfigured"
     )
@@ -376,14 +356,9 @@ async def test_personal_modelling_recipe_is_frozen_at_selected_revision(
         "Help a historian develop a model", "Help a researcher develop a model",
     )
     settings, _ = _fixture(monkeypatch, personal_prompt=content)
-    prepared = await runtime.prepare_modelling_request(
-        document_ids=("first",), intent="Model the people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-        personal_prompt=PersonalPromptChoice(
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
             owner_id="colleague", set_id="rg_modelling_v1", commit_sha=COMMIT,
-        ),
-    )
+        )), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert prepared.prompt_source.scope == "personal"
     assert prepared.prompt_source.owner_id == "colleague"
     assert prepared.prompt_source.path == "prompts/personal/colleague/rg_modelling_v1.yaml"
@@ -396,12 +371,8 @@ async def test_context_choice_is_frozen_without_changing_legacy_input_hash(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     settings, _ = _fixture(monkeypatch)
-    arguments = dict(
-        document_ids=("first",), intent="Model Person evidence.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-    )
-    legacy = await runtime.prepare_modelling_request(**arguments)
+
+    legacy = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model Person evidence.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert "context_choice" not in legacy.inputs.model_dump(mode="json")
     assert '"context_choice"' not in legacy.inputs.model_dump_json()
     assert "corpus_search_policy" not in legacy.inputs.model_dump(mode="json")
@@ -410,7 +381,7 @@ async def test_context_choice_is_frozen_without_changing_legacy_input_hash(
     choice = WorkflowContextChoice(
         knowledge_mode="ranked", example_count=0, interpretation_allowed=False,
     )
-    selected = await runtime.prepare_modelling_request(**arguments, context_choice=choice)
+    selected = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model Person evidence.", branch="main", selection=CompletionSelection(provider="test", model="test"), context_choice=choice), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert selected.inputs.context_choice == choice
     assert selected.inputs.example_groups == ()
     assert selected.inputs.interpretation_allowed is False
@@ -426,16 +397,11 @@ async def test_search_recipe_requires_installed_policy_and_freezes_it(
     recipe = yaml.safe_load(bundled_modelling_prompt())
     recipe["stages"][0]["tools"] = ["corpus_search"]
     settings, _ = _fixture(monkeypatch, personal_prompt=yaml.safe_dump(recipe))
-    arguments = dict(
-        document_ids=("first",), intent="Model the people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"),
-        personal_prompt=PersonalPromptChoice(
-            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
-        ),
-    )
+
     with pytest.raises(HTTPException) as denied:
-        await runtime.prepare_modelling_request(**arguments, settings=settings)
+        await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        )), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert denied.value.status_code == 409
     modelling = settings.workflow.modelling
     assert modelling is not None
@@ -444,7 +410,9 @@ async def test_search_recipe_requires_installed_policy_and_freezes_it(
             "corpus_search": CorpusSearchPolicy(),
         })},
     )})
-    prepared = await runtime.prepare_modelling_request(**arguments, settings=configured)
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
+            owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
+        )), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=configured)
     assert prepared.inputs.corpus_search_policy == CorpusSearchPolicy()
     assert prepared.inputs.tool_mode == "emulated"
     assert "corpus_search_policy" in prepared.inputs.model_dump(mode="json")
@@ -455,25 +423,15 @@ async def test_context_choice_cannot_raise_example_or_interpretation_policy(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     settings, _ = _fixture(monkeypatch)
-    arguments = dict(
-        document_ids=("first",), intent="Model Person evidence.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-    )
+
     with pytest.raises(InvalidRequest) as failure:
-        await runtime.prepare_modelling_request(
-            **arguments, context_choice=WorkflowContextChoice(example_count=6),
-        )
+        await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model Person evidence.", branch="main", selection=CompletionSelection(provider="test", model="test"), context_choice=WorkflowContextChoice(example_count=6)), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert failure.value.code == ('modelling.examples.limit')
     with pytest.raises(InvalidRequest) as failure:
-        await runtime.prepare_modelling_request(
-            **arguments, context_choice=WorkflowContextChoice(interpretation_allowed=True),
-        )
+        await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model Person evidence.", branch="main", selection=CompletionSelection(provider="test", model="test"), context_choice=WorkflowContextChoice(interpretation_allowed=True)), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert failure.value.code == ('modelling.interpretation.forbidden')
     with pytest.raises(InvalidRequest) as failure:
-        await runtime.prepare_modelling_request(
-            **arguments, context_choice=WorkflowContextChoice(example_count=1),
-        )
+        await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model Person evidence.", branch="main", selection=CompletionSelection(provider="test", model="test"), context_choice=WorkflowContextChoice(example_count=1)), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert failure.value.code == ('modelling.examples.not_requested')
 
 
@@ -485,11 +443,7 @@ async def test_two_sources_empty_cq_catalogue_and_frozen_tools(monkeypatch: pyte
         raise AssertionError("recipe without examples must not open the example index")
 
     monkeypatch.setattr(runtime, "load_workflow_examples", unexpected_selection)
-    prepared = await runtime.prepare_modelling_request(
-        document_ids=("first", "second"), intent="Model the people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-    )
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     inputs = prepared.inputs
     assert inputs.tool_mode == "emulated"
     assert len(inputs.sources) == 2
@@ -514,11 +468,7 @@ async def test_core_without_artifacts_uses_explicit_new_shape_and_cq_paths(
         monkeypatch, core_only=True, target_shapes_path="new-shapes.ttl",
         target_cqs_path="new-cqs.json",
     )
-    prepared = await runtime.prepare_modelling_request(
-        document_ids=("first",), intent="Model the people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-    )
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert prepared.inputs.base.cqs == ()
     assert prepared.inputs.base.cq_catalogues == {}
     assert prepared.inputs.shape_modules == ()
@@ -532,11 +482,7 @@ async def test_core_without_catalogue_requires_explicit_new_path(
 ) -> None:
     settings, _ = _fixture(monkeypatch, core_only=True)
     with pytest.raises(ValidationError) as failure:
-        await runtime.prepare_modelling_request(
-            document_ids=("first",), intent="Model the people.", branch="main",
-            selection=CompletionSelection(provider="test", model="test"),
-            scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-        )
+        await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
@@ -544,12 +490,7 @@ async def test_core_without_catalogue_requires_explicit_new_path(
 async def test_preflight_requires_configured_core(monkeypatch: pytest.MonkeyPatch) -> None:
     del monkeypatch
     with pytest.raises(HTTPException) as failure:
-        await runtime.prepare_modelling_request(
-            document_ids=("first",), intent="Model people.", branch="main",
-            selection=CompletionSelection(provider="test", model="test"),
-            scope=ThreadScope(project_id="rg", owner_id="operator"),
-            settings=ApplicationSettings(),
-        )
+        await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=ApplicationSettings())
     assert failure.value.status_code == 409
 
 
@@ -558,11 +499,7 @@ async def test_shared_executor_persists_test_provider_modelling_draft(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     settings, _ = _fixture(monkeypatch)
-    prepared = await runtime.prepare_modelling_request(
-        document_ids=("first", "second"), intent="Model the people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-    )
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     from datamodel_workflow.threads.worker import ExecutionContext
 
     content, valid = await generation_runtime.WorkflowExecutor(1)(
@@ -651,14 +588,9 @@ async def test_composed_starter_freezes_and_renders_both_example_tasks(
         }
 
     monkeypatch.setattr(runtime, "load_workflow_examples", select)
-    prepared = await runtime.prepare_modelling_request(
-        document_ids=("first",), intent="Model the people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-        personal_prompt=PersonalPromptChoice(
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
             owner_id="colleague", set_id="rg_modelling_v1", commit_sha=COMMIT,
-        ),
-    )
+        )), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert calls == [(("annotation", 1), ("datamodel", 1))]
     assert [group.task for group in prepared.inputs.example_groups] == [
         "annotation", "datamodel",
@@ -694,11 +626,7 @@ async def test_annotation_first_prepares_each_exact_source(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     settings, _ = _fixture(monkeypatch, annotate=True)
-    prepared = await runtime.prepare_modelling_request(
-        document_ids=("first", "second"), intent="Model the people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-    )
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert [item.source_id for item in prepared.inputs.annotation_sources] == [
         item.source_id for item in prepared.inputs.sources
     ]
@@ -716,12 +644,7 @@ async def test_annotation_starter_cannot_prepare_without_installed_core_labels(
     )
     frozen_state = settings.model_dump_json()
     with pytest.raises(IntegrityViolation) as failure:
-        await runtime.prepare_modelling_request(
-            document_ids=("first",), intent="Model the people.", branch="main",
-            selection=CompletionSelection(provider="test", model="test"),
-            scope=ThreadScope(project_id="rg", owner_id="operator"),
-            settings=settings,
-        )
+        await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert failure.value.code == "integrity_violation"
     assert settings.model_dump_json() == frozen_state
 
@@ -731,11 +654,7 @@ async def test_explicit_new_shape_path_can_create_first_owned_rules(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     settings, _ = _fixture(monkeypatch, target_shapes_path="new-shapes.ttl")
-    prepared = await runtime.prepare_modelling_request(
-        document_ids=("first",), intent="Model the people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-    )
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert prepared.inputs.target_shapes_path == "new-shapes.ttl"
     assert {item.path for item in prepared.inputs.shape_modules} == {"shapes.ttl"}
 
@@ -747,11 +666,7 @@ async def test_shape_target_cannot_replace_other_artifact(
     settings, _ = _fixture(monkeypatch, target_shapes_path="guidelines.md")
     frozen_state = settings.model_dump_json()
     with pytest.raises(HTTPException) as failure:
-        await runtime.prepare_modelling_request(
-            document_ids=("first",), intent="Model the people.", branch="main",
-            selection=CompletionSelection(provider="test", model="test"),
-            scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-        )
+        await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert failure.value.status_code == 409
     assert settings.model_dump_json() == frozen_state
 
@@ -761,18 +676,9 @@ async def test_source_aliases_do_not_change_when_selection_is_reordered(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     settings, _ = _fixture(monkeypatch)
-    common = {
-        "intent": "Model the people.", "branch": "main",
-        "selection": CompletionSelection(provider="test", model="test"),
-        "scope": ThreadScope(project_id="rg", owner_id="operator"),
-        "settings": settings,
-    }
-    first = await runtime.prepare_modelling_request(
-        document_ids=("first", "second"), **common,
-    )
-    reversed_run = await runtime.prepare_modelling_request(
-        document_ids=("second", "first"), **common,
-    )
+
+    first = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
+    reversed_run = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("second", "first"), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     aliases = {
         item.document.document_id: item.source_id for item in first.inputs.sources
     }
@@ -818,11 +724,7 @@ async def test_similar_examples_are_selected_once_then_replayed_from_frozen_inpu
         ),))}
 
     monkeypatch.setattr(runtime, "load_workflow_examples", select)
-    prepared = await runtime.prepare_modelling_request(
-        document_ids=("first", "second"), intent="Model the people.", branch="main",
-        selection=CompletionSelection(provider="test", model="test"),
-        scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings,
-    )
+    prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     accepted_output["draft"]["header"][0]["value"] = "Changed later"
     assert len(calls) == 1
     assert prepared.inputs.example_groups[0].examples[0].accepted_output["draft"]["header"][0]["value"] == "Alice"

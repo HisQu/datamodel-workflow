@@ -16,9 +16,9 @@ from ..generation.modelling_inputs import PreparedModellingRun
 from ..generation.modelling_output import ModellingOutput, selected_proposals
 from ..ontology_versions import build_scoped_tag_name
 from ..publishing import GitPublisher, PublicationOperations, check_candidate, publish
-from ..publishing.preparation import reviewed_thread_candidate
+from ..publishing.preparation import PublicationReviews, PublicationTarget, reviewed_thread_candidate
 from ..threads.modelling_drafts import require_draft_sources
-from ..threads.models import ThreadScope
+from ..threads.models import ModellingDraftRef, ThreadScope
 from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService
 from ..validation.models import ExpectedAnswer, applicable_cqs
@@ -162,13 +162,16 @@ def create_publishing_router(
         thread = await service.repository.get(thread_id, owner)
         await check_branch(thread.branch)
         return await reviewed_thread_candidate(
-            service, thread_id, owner, expected_revision=body.expected_revision,
-            draft_item_id=body.draft_item_id, draft_revision=body.draft_revision,
-            expected_head=body.expected_head_sha, repository=repository,
-            reviewed_cqs=_answers(body.reviewed_cqs),
-            reviewed_current_cqs=_answers(body.current_sample_cqs),
-            reviewed_fixtures=_fixture_answers(body.reviewed_fixture_cqs),
-            shapes_review_revision=body.shapes_review_revision,
+            service, owner, ModellingDraftRef(model_thread_id=thread_id,
+                draft_item_id=body.draft_item_id, draft_revision=body.draft_revision),
+            expected_revision=body.expected_revision,
+            target=PublicationTarget(repository=repository, expected_head=body.expected_head_sha),
+            reviews=PublicationReviews(
+                reviewed_cqs=_answers(body.reviewed_cqs),
+                reviewed_current_cqs=_answers(body.current_sample_cqs),
+                reviewed_fixtures=_fixture_answers(body.reviewed_fixture_cqs),
+                shapes_review_revision=body.shapes_review_revision,
+            ),
             check_frozen_sources=check_frozen_sources)
 
     @router.post("/{thread_id}/publication/prepare", response_model=PublicationPreparation)

@@ -5,7 +5,7 @@ from __future__ import annotations
 from ..errors import IntegrityViolation, InvalidRequest
 
 from collections.abc import Awaitable, Callable
-from typing import Any, Literal, Protocol
+from typing import Literal, Protocol
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -17,20 +17,22 @@ from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
 from ..datamodel_snapshots.source import SnapshotSourceError
 from ..generation.context import CompletionSelection, WorkflowContextChoice
 from ..generation.limits import OutputChoice
-from ..generation.modelling import PreparedModellingRun, SelectedCQs
+from ..generation.modelling import PreparedModellingRun
 from ..generation.prompts import PersonalPromptChoice
+from ..runtime.modelling_requests import ModellingRequest
 from ..text_references import ReferenceId
 from ..threads.cq import CQDecisionRequest, save_cq_decision
 from ..threads.cq.catalogue import CatalogueReader, PinnedCQCatalogue, catalogue_menu
-from ..threads.models import ThreadScope
-from ..threads.model_revision import revise_terminal_model
+from ..threads.models import ModellingDraftRef, ThreadScope
+from ..threads.model_revision import ModelRdfEdit, revise_terminal_model
 from ..threads.modelling import (
     bind_modelling_turn, continue_modelling, enqueue_modelling, modelling_context,
-    review_modelling,
+    review_modelling, ModellingTurnSelection,
 )
 from ..threads.records import ThreadRecord
 from ..threads.repository import ThreadConflict
 from ..threads.stage_review import decide_stage_review, stage_review_context
+from ..threads.item_bodies import StageReviewRequest
 from ..threads.prepared import CheckFrozenSources, prepared_documents
 from ..threads.run_preview import WorkflowPreview, prepared_input_sha256, prepared_preview
 from ..generation.saved_artifacts import SavedArtifactKind
@@ -43,13 +45,7 @@ from .provenance import create_thread_provenance_router
 
 class PrepareModel(Protocol):
     async def __call__(
-        self, *, document_ids: tuple[str, ...], intent: str, branch: str,
-        selection: CompletionSelection, scope: ThreadScope,
-        personal_prompt: PersonalPromptChoice | None,
-        context_choice: WorkflowContextChoice | None = None,
-        selected_cqs: SelectedCQs | None = None,
-        artifact_inputs: dict[str, SavedArtifactSelector] | None = None,
-        output_choice: OutputChoice | None = None,
+        self, request: ModellingRequest, *, scope: ThreadScope,
     ) -> PreparedModellingRun: ...
 
 
@@ -120,6 +116,49 @@ async def read_pinned_catalogue(
         raise HTTPException(503, "CQ catalogue source is unavailable") from None
 
 
+async def prepare_modelling_turn(
+    service: ThreadService, thread_id: str, body: RunModel, owner: ThreadScope, *,
+    check_branch: Callable[[str], Awaitable[None]], prepare: PrepareModel | None,
+    check_frozen_sources: CheckFrozenSources | None, catalogue_reader: CatalogueReader | None,
+) -> PreparedModellingRun:
+    """Authorize a selected turn and freeze its exact request and saved evidence."""
+    turn = await modelling_context(
+        service, thread_id, owner, ModellingTurnSelection(
+            body.expected_revision, body.intent_item_id, body.prior_draft_item_id,
+            body.cq_decision_item_id,
+        ),
+        check_frozen_sources=check_frozen_sources,
+        catalogue_reader=catalogue_reader,
+    )
+    thread = turn.thread
+    await check_branch(thread.branch)
+    if not set(body.document_ids) <= {doc.document_id for doc in thread.documents}:
+        raise InvalidRequest("select only documents linked to this thread", code="thread.modelling.document_not_linked")
+    if prepare is None:
+        raise HTTPException(503, "Modelling snapshot and prompt are not configured")
+    base = await prepare(ModellingRequest(
+        document_ids=tuple(body.document_ids), intent=turn.intent, branch=thread.branch,
+        selection=body.selection, personal_prompt=body.personal_prompt,
+        context_choice=body.context_choice, selected_cqs=turn.selected_cqs,
+        artifact_inputs=body.artifact_inputs or None, output_choice=body.output_choice,
+    ), scope=owner)
+    prepared = bind_modelling_turn(base, correction=turn.correction, prior=turn.prior)
+    if any(doc not in thread.documents
+           for doc in prepared_documents(prepared)):
+        raise ThreadConflict("source changed since the thread linked it", thread)
+    return prepared
+
+
+async def authorized_modelling_service(
+    service_factory: Callable[[], Awaitable[ThreadService]],
+    thread_id: str, owner: ThreadScope, *, check_branch: Callable[[str], Awaitable[None]],
+) -> tuple[ThreadService, ThreadRecord]:
+    service = await service_factory()
+    thread = await service.repository.get(thread_id, owner)
+    await check_branch(thread.branch)
+    return service, thread
+
+
 def create_modelling_router(
     *, scope: Callable[..., ThreadScope],
     service_factory: Callable[[], Awaitable[ThreadService]],
@@ -138,35 +177,11 @@ def create_modelling_router(
         thread_id: str, body: RunModel, owner: ThreadScope,
     ) -> tuple[ThreadService, PreparedModellingRun]:
         service = await service_factory()
-        turn = await modelling_context(
-            service, thread_id, owner, expected_revision=body.expected_revision,
-            intent_item_id=body.intent_item_id, prior_draft_item_id=body.prior_draft_item_id,
-            cq_decision_item_id=body.cq_decision_item_id,
+        prepared = await prepare_modelling_turn(
+            service, thread_id, body, owner, check_branch=check_branch, prepare=prepare,
             check_frozen_sources=check_frozen_sources,
             catalogue_reader=read_catalogue if catalogue_reader else None,
         )
-        thread = turn.thread
-        await check_branch(thread.branch)
-        if not set(body.document_ids) <= {doc.document_id for doc in thread.documents}:
-            raise InvalidRequest("select only documents linked to this thread", code="thread.modelling.document_not_linked")
-        if prepare is None:
-            raise HTTPException(503, "Modelling snapshot and prompt are not configured")
-        options: dict[str, Any] = ({"context_choice": body.context_choice}
-                   if body.context_choice is not None else {})
-        if body.artifact_inputs:
-            options["artifact_inputs"] = body.artifact_inputs
-        if body.output_choice is not None:
-            options["output_choice"] = body.output_choice
-        base = await prepare(
-            document_ids=tuple(body.document_ids), intent=turn.intent, branch=thread.branch,
-            selection=body.selection, scope=owner, personal_prompt=body.personal_prompt,
-            selected_cqs=turn.selected_cqs,
-            **options,
-        )
-        prepared = bind_modelling_turn(base, correction=turn.correction, prior=turn.prior)
-        if any(doc not in thread.documents
-               for doc in prepared_documents(prepared)):
-            raise ThreadConflict("source changed since the thread linked it", thread)
         return service, prepared
 
     @router.post("/{thread_id}/model-preview", response_model=WorkflowPreview, response_model_exclude_unset=True)
@@ -207,20 +222,14 @@ def create_modelling_router(
                 expected_revision=body.expected_revision, intent_item_id=body.intent_item_id,
             ))
 
-    async def authorized_service(
-        thread_id: str, owner: ThreadScope,
-    ) -> tuple[ThreadService, ThreadRecord]:
-        service = await service_factory()
-        thread = await service.repository.get(thread_id, owner)
-        await check_branch(thread.branch)
-        return service, thread
-
     @router.get("/{thread_id}/cq-catalogue", response_model=CQCatalogueView, response_model_exclude_unset=True)
     async def cq_catalogue(
         thread_id: str, owner: ThreadScope = Depends(scope),
     ) -> CQCatalogueView:
         with thread_errors():
-            _service, thread = await authorized_service(thread_id, owner)
+            _service, thread = await authorized_modelling_service(
+                service_factory, thread_id, owner, check_branch=check_branch,
+            )
             if thread.task != "datamodel":
                 raise InvalidRequest("thread is not a modelling thread", code="thread.modelling.task_required")
             return CQCatalogueView.from_wire(catalogue_menu(await read_catalogue(None, None)))
@@ -230,7 +239,9 @@ def create_modelling_router(
         thread_id: str, body: RevisionRequest, owner: ThreadScope = Depends(scope),
     ) -> PublicThreadView:
         with thread_errors():
-            service, _ = await authorized_service(thread_id, owner)
+            service, _ = await authorized_modelling_service(
+                service_factory, thread_id, owner, check_branch=check_branch,
+            )
             return public_thread(await continue_modelling(
                 service, thread_id, owner, body.expected_revision,
             ))
@@ -240,7 +251,9 @@ def create_modelling_router(
         thread_id: str, body: ReviewModel, owner: ThreadScope = Depends(scope),
     ) -> PublicThreadView:
         with thread_errors():
-            service, _ = await authorized_service(thread_id, owner)
+            service, _ = await authorized_modelling_service(
+                service_factory, thread_id, owner, check_branch=check_branch,
+            )
             return public_thread(await review_modelling(
                 service, thread_id, owner, **body.model_dump(),
             ))
@@ -250,9 +263,15 @@ def create_modelling_router(
         thread_id: str, body: ReviseTerminalModel, owner: ThreadScope = Depends(scope),
     ) -> PublicThreadView:
         with thread_errors():
-            service, _ = await authorized_service(thread_id, owner)
+            service, _ = await authorized_modelling_service(
+                service_factory, thread_id, owner, check_branch=check_branch,
+            )
             return public_thread(await revise_terminal_model(
-                service, thread_id, owner, **body.model_dump(),
+                service, owner, ModellingDraftRef(
+                    model_thread_id=thread_id, draft_item_id=body.draft_item_id,
+                    draft_revision=body.draft_revision,
+                ), expected_revision=body.expected_revision,
+                edit=ModelRdfEdit(body.tbox, body.abox, body.shapes),
                 check_frozen_sources=check_frozen_sources,
             ))
 
@@ -261,7 +280,9 @@ def create_modelling_router(
         thread_id: str, owner: ThreadScope = Depends(scope),
     ) -> StageReviewDetail:
         with thread_errors():
-            service, _ = await authorized_service(thread_id, owner)
+            service, _ = await authorized_modelling_service(
+                service_factory, thread_id, owner, check_branch=check_branch,
+            )
             _thread, context = await stage_review_context(service, thread_id, owner)
             return StageReviewDetail.from_wire(context)
 
@@ -270,9 +291,12 @@ def create_modelling_router(
         thread_id: str, body: ReviewStage, owner: ThreadScope = Depends(scope),
     ) -> PublicThreadView:
         with thread_errors():
-            service, _ = await authorized_service(thread_id, owner)
+            service, _ = await authorized_modelling_service(
+                service_factory, thread_id, owner, check_branch=check_branch,
+            )
             return public_thread(await decide_stage_review(
-                service, thread_id, owner, **body.model_dump(),
+                service, thread_id, owner, operation_id=body.operation_id,
+                request=StageReviewRequest.model_validate(body.model_dump(exclude={"operation_id"})),
             ))
 
     @router.post("/{thread_id}/cq-decisions", response_model=PublicThreadView, response_model_exclude_unset=True)
@@ -280,7 +304,9 @@ def create_modelling_router(
         thread_id: str, body: SaveCQDecision, owner: ThreadScope = Depends(scope),
     ) -> PublicThreadView:
         with thread_errors():
-            service, _ = await authorized_service(thread_id, owner)
+            service, _ = await authorized_modelling_service(
+                service_factory, thread_id, owner, check_branch=check_branch,
+            )
             await save_cq_decision(
                 service, thread_id, owner,
                 expected_revision=body.expected_revision,

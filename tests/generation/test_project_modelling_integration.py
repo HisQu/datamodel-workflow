@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.routes.thread_dependencies import ThreadPreparations
+from datamodel_workflow.routes.thread_dependencies import ThreadServices
+from datamodel_workflow.routes.thread_dependencies import ThreadSources
+
+from datamodel_workflow.generation.execution import ProviderExecution
+
 import asyncio
 import json
 
@@ -80,8 +86,8 @@ async def test_non_rg_revision_flows_through_modelling_review_and_explicit_refre
     async def load_documents(document_ids: list[str], owner: ThreadScope):
         return await workflow_inputs.load_thread_references(document_ids, owner, settings)
 
-    async def prepare_model(**kwargs):
-        return await modelling_runtime.prepare_modelling_request(settings=settings, **kwargs)
+    async def prepare_model(request, *, scope):
+        return await modelling_runtime.prepare_modelling_request(request, scope=scope, settings=settings)
 
     async def prepare_annotation(_body, _scope):
         raise AssertionError("annotation was not selected")
@@ -89,11 +95,11 @@ async def test_non_rg_revision_flows_through_modelling_review_and_explicit_refre
     app = FastAPI()
     app.dependency_overrides[get_authorized_user] = authorized
     app.include_router(create_thread_router(
-        project_id="reports", corpus_id="annual", service_factory=factory,
-        prepare=prepare_annotation, check_branch=check_branch,
-        load_documents=load_documents, prepare_model=prepare_model,
-        corpus_policy=settings.project.corpus_policy,
-    ))
+                           project_id="reports",
+                           services=ThreadServices(service_factory=factory, check_branch=check_branch, corpus_policy=settings.project.corpus_policy),
+                           preparations=ThreadPreparations(annotation=prepare_annotation, modelling=prepare_model),
+                           sources=ThreadSources(corpus_id="annual", load_documents=load_documents)
+                       ))
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         created = await client.post("/api/threads/intents", json={
@@ -154,7 +160,10 @@ async def test_non_rg_revision_flows_through_modelling_review_and_explicit_refre
             replies = [CompletionResponse(message=Message(role="assistant", content=json.dumps(item)))
                        for item in (plan, *([model] * 5))]
             async with CompletionService(MockAdapter(replies)) as completion:
-                result = await run_modelling(prepared, service=completion)
+                result = await run_modelling(
+                    prepared,
+                    execution=ProviderExecution(completion),
+                )
             output = encode_modelling_result(prepared, result)
             return output.model_dump(mode="json"), output.report.valid
 

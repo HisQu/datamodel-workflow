@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from rdflib import Graph
 
@@ -21,7 +21,7 @@ from ..generation.modelling_output import (
 )
 from ..generation.stages.modelling import ModelProposal, PlanProposal, proposal_revision
 from ..rdf import canonical_rdf_input, combined_rdf_input, declared_terms
-from ..threads.models import ThreadScope
+from ..threads.models import ModellingDraftRef, ThreadScope
 from ..threads.modelling_drafts import reviewed_model_output
 from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService
@@ -38,6 +38,24 @@ from ..validation.models import (
     is_applicable_cq,
 )
 from .core import PublicationCandidate
+
+
+@dataclass(frozen=True)
+class PublicationTarget:
+    """The owned repository and head against which publication is reviewed."""
+
+    repository: str
+    expected_head: str
+
+
+@dataclass(frozen=True)
+class PublicationReviews:
+    """Explicit human oracles for generated questions and regression samples."""
+
+    reviewed_cqs: Mapping[str, ExpectedAnswer]
+    shapes_review_revision: str
+    reviewed_current_cqs: Mapping[str, ExpectedAnswer] | None = None
+    reviewed_fixtures: Mapping[str, Mapping[str, ExpectedAnswer]] | None = None
 
 
 def _rdf(item: DurableRdfFile) -> RdfInput:
@@ -196,25 +214,21 @@ def _publication_sources(
 
 def build_publication_candidate(
     *, prepared: PreparedModellingRun, output: ModellingOutput,
-    durable: DurableCandidate, repository: str, branch: str, expected_head: str,
-    thread_id: str, draft_item_id: str, draft_revision: int, owner_id: str,
-    project_id: str,
-    reviewed_cqs: Mapping[str, ExpectedAnswer], shapes_review_revision: str,
-    reviewed_current_cqs: Mapping[str, ExpectedAnswer] | None = None,
-    reviewed_fixtures: Mapping[str, Mapping[str, ExpectedAnswer]] | None = None,
+    durable: DurableCandidate, target: PublicationTarget, branch: str,
+    draft: ModellingDraftRef, scope: ThreadScope, reviews: PublicationReviews,
 ) -> PublicationCandidate:
     """No catalogue expectation is taken from a generated proposal."""
     inputs = prepared.inputs
     plan, model = _checked_model(prepared, output, durable, branch)
-    new_cqs, revision = _reviewed_questions(inputs, plan, model, reviewed_cqs)
+    new_cqs, revision = _reviewed_questions(inputs, plan, model, reviews.reviewed_cqs)
     current_sample_expectations, fixtures = _reviewed_expectations(
-        inputs.base, plan, new_cqs, revision, reviewed_cqs,
-        reviewed_current_cqs, reviewed_fixtures,
+        inputs.base, plan, new_cqs, revision, reviews.reviewed_cqs,
+        reviews.reviewed_current_cqs, reviews.reviewed_fixtures,
     )
     modules = tuple(_rdf(item) for item in durable.modules)
     shape_modules = tuple(_rdf(item) for item in durable.shape_modules)
     manifest, target_catalogue, owned = _owned_manifest(
-        inputs, modules, shape_modules, repository, expected_head, new_cqs,
+        inputs, modules, shape_modules, target.repository, target.expected_head, new_cqs,
     )
     sources, imported, catalogues, source_hashes = _publication_sources(
         inputs, modules, shape_modules, manifest, target_catalogue, owned,
@@ -232,7 +246,7 @@ def build_publication_candidate(
         cqs=(*base.cqs, *new_cqs), cq_catalogues=catalogues,
         policy=replace(base.policy, require_reviewed=True, require_shapes=True),
         shapes_origin="reviewed-modelling-draft",
-        shapes_review_revision=shapes_review_revision,
+        shapes_review_revision=reviews.shapes_review_revision,
         accepted_examples=tuple(fixtures),
         current_sample_expectations=current_sample_expectations,
         candidate_tree_sha256=source_hash, candidate_owned_paths=owned,
@@ -247,40 +261,36 @@ def build_publication_candidate(
     check_input = replace(check_input, owned_terms=owned_terms)
     output_bytes = canonical_rdf_input("generated/combined.nt", combined,
                                       format="nt").content
-    return PublicationCandidate(repository, branch, expected_head, thread_id,
-                                draft_item_id, draft_revision, owner_id, project_id, sources,
-                                imported, {"generated/combined.nt": output_bytes},
-                                check_input, shapes_review_revision)
+    return PublicationCandidate(
+        repository=target.repository, branch=branch, expected_head=target.expected_head,
+        thread_id=draft.model_thread_id, draft_item_id=draft.draft_item_id,
+        draft_revision=draft.draft_revision, owner_id=scope.owner_id, project_id=scope.project_id,
+        source_files=sources, imported_hashes=imported,
+        outputs={"generated/combined.nt": output_bytes}, validation=check_input,
+        shapes_review_revision=reviews.shapes_review_revision,
+    )
 
 
 async def reviewed_thread_candidate(
-    service: ThreadService, thread_id: str, scope: ThreadScope, *,
-    expected_revision: int, draft_item_id: str, draft_revision: int,
-    expected_head: str, repository: str,
-    reviewed_cqs: Mapping[str, ExpectedAnswer], shapes_review_revision: str,
-    reviewed_current_cqs: Mapping[str, ExpectedAnswer] | None = None,
-    reviewed_fixtures: Mapping[str, Mapping[str, ExpectedAnswer]] | None = None,
+    service: ThreadService, scope: ThreadScope, draft: ModellingDraftRef, *,
+    expected_revision: int, target: PublicationTarget, reviews: PublicationReviews,
     check_frozen_sources: CheckFrozenSources | None = None,
 ) -> PublicationCandidate:
     reviewed = await reviewed_model_output(
-        service.repository, thread_id, scope, expected_revision=expected_revision,
-        draft_item_id=draft_item_id, draft_revision=draft_revision,
+        service.repository, draft.model_thread_id, scope, expected_revision=expected_revision,
+        draft_item_id=draft.draft_item_id, draft_revision=draft.draft_revision,
         check_frozen_sources=check_frozen_sources,
     )
     prepared, output, selected = reviewed.prepared, reviewed.output, reviewed.selected
     durable = selected.model_stage.candidate if selected.model is not None and selected.model_stage else None
     if durable is None:
         raise InvalidRequest("select a reviewed draft with a checked candidate", code="publication.draft.checked_candidate_required")
-    return await asyncio.to_thread(run_bounded, build_publication_candidate, (),
-                                   seconds=prepared.inputs.base.policy.max_seconds,
-                                   label="publication candidate build", kwargs={
-        "prepared": prepared, "output": output, "durable": durable,
-                                    "repository": repository, "branch": reviewed.thread.branch,
-        "expected_head": expected_head, "thread_id": thread_id,
-        "draft_item_id": draft_item_id, "draft_revision": draft_revision,
-        "owner_id": scope.owner_id, "project_id": scope.project_id,
-        "reviewed_cqs": reviewed_cqs,
-        "reviewed_current_cqs": reviewed_current_cqs,
-        "shapes_review_revision": shapes_review_revision,
-        "reviewed_fixtures": reviewed_fixtures,
-    })
+    return await asyncio.to_thread(
+        run_bounded, build_publication_candidate, (),
+        seconds=prepared.inputs.base.policy.max_seconds,
+        label="publication candidate build", kwargs={
+            "prepared": prepared, "output": output, "durable": durable,
+            "target": target, "branch": reviewed.thread.branch,
+            "draft": draft, "scope": scope, "reviews": reviews,
+        },
+    )

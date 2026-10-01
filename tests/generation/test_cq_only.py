@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.execution import ProviderExecution
+
 import json
 
 import pytest
@@ -42,7 +44,10 @@ async def test_cq_only_run_saves_exact_selected_questions_and_no_model_authority
     prepared = prepare_modelling(modelling_inputs(), prompt_yaml=cq_only_recipe(), source=SOURCE)
     preview = renderable_modelling_stage_messages(prepared)
     adapter = MockAdapter([_answer(cq_response())])
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "proposed"
     assert [stage.stage_id for stage in result.stages] == ["questions"]
     assert adapter.requests[0].messages == preview[0][2]
@@ -83,7 +88,10 @@ async def test_selected_decision_can_feed_cq_revision_without_inheriting_approva
     corrected = json.loads(cq_response())
     corrected["questions"][0]["question"] = "Which person petitioned?"
     adapter = MockAdapter([_answer(json.dumps(corrected))])
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert prior.proposal.questions[0].question in str(adapter.requests[0].messages)
     assert result.status == "proposed"
     output = encode_modelling_result(prepared, result)
@@ -106,7 +114,10 @@ async def test_prior_cq_draft_and_correction_are_frozen_without_inventing_model(
     revision["questions"][0]["question"] = "Who submitted the petition?"
     adapter = MockAdapter([_answer(json.dumps(revision))])
     output = encode_modelling_result(
-        prepared, await run_modelling(prepared, service=CompletionService(adapter)),
+        prepared, await run_modelling(
+            prepared,
+            execution=ProviderExecution(CompletionService(adapter)),
+        ),
     )
     assert output.kind == "cqs"
     assert [(change.kind, change.question_id) for change in output.cq_changes] == [
@@ -133,7 +144,10 @@ async def test_invalid_model_prefix_cannot_be_hidden_by_cq_terminal() -> None:
         _answer(json.dumps({"questions": questions})),
         _answer(plan_response()), _answer("not valid model JSON"),
     ])
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     output = encode_modelling_result(prepared, result)
     assert output.kind == "cqs" and output.status == "needs_review"
     assert [stage.stage_id for stage in output.stages] == ["questions", "plan", "turtle"]

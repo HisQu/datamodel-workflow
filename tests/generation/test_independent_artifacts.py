@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.checking import DraftEditScope
+
 from datamodel_workflow.errors import InvalidRequest
 
 import json
@@ -103,8 +105,10 @@ def test_partial_check_reuses_owned_patch_and_rejects_wrong_namespace() -> None:
         "own:NewClass a owl:Class .\n"
     ))
     report = check_artifact(
-        valid, base=base, sources=(), target_module_path="own.ttl",
-        owned_namespaces=(EX,),
+        valid,
+        base=base,
+        sources=(),
+        edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,)),
     )
     assert report.valid
     built = candidate_tbox(
@@ -116,8 +120,10 @@ def test_partial_check_reuses_owned_patch_and_rejects_wrong_namespace() -> None:
         "<https://other.test/New> a <http://www.w3.org/2002/07/owl#Class> ."
     ))
     rejected = check_artifact(
-        outside, base=base, sources=(), target_module_path="own.ttl",
-        owned_namespaces=(EX,),
+        outside,
+        base=base,
+        sources=(),
+        edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,)),
     )
     assert not rejected.valid and rejected.issues[0].code == "candidate.term_not_owned"
 
@@ -127,16 +133,20 @@ def test_partial_abox_checks_source_evidence_and_frozen_triple_limit() -> None:
     source = source_document("s1", "Alice petitioned.")
     valid = ABoxProposal(summary="Example", abox=f"<{EX}p1> a <{EX}Petition> .")
     assert check_artifact(
-        valid, base=base, sources=(source,), target_module_path="own.ttl",
-        owned_namespaces=(EX,),
+        valid,
+        base=base,
+        sources=(source,),
+        edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,)),
     ).valid
     limited = replace(base, policy=replace(base.policy, max_triples=1))
     too_many = ABoxProposal(summary="Two", abox=(
         f"<{EX}p1> a <{EX}Petition> .\n<{EX}p2> a <{EX}Petition> ."
     ))
     report = check_artifact(
-        too_many, base=limited, sources=(source,), target_module_path="own.ttl",
-        owned_namespaces=(EX,),
+        too_many,
+        base=limited,
+        sources=(source,),
+        edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,)),
     )
     assert not report.valid and report.issues[0].code == "invalid_abox"
     from_model = json.loads(model_response())
@@ -146,8 +156,10 @@ def test_partial_abox_checks_source_evidence_and_frozen_triple_limit() -> None:
         "evidence": from_model["evidence"],
     }))
     report = check_artifact(
-        unsupported, base=base, sources=(source,), target_module_path="own.ttl",
-        owned_namespaces=(EX,),
+        unsupported,
+        base=base,
+        sources=(source,),
+        edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,)),
     )
     assert not report.valid and report.issues[0].code == "unknown_source"
 
@@ -159,8 +171,11 @@ def test_partial_shacl_checks_owned_patch_and_meta_syntax() -> None:
         f"<{EX}PetitionShape> a sh:NodeShape ; sh:targetClass <{EX}Petition> .\n"
     ))
     report = check_artifact(
-        valid, base=base, sources=(), target_module_path="own.ttl",
-        owned_namespaces=(EX,), shape_modules=(), target_shapes_path="shapes.ttl",
+        valid,
+        base=base,
+        sources=(),
+        shape_modules=(),
+        edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,), target_shapes_path="shapes.ttl"),
     )
     assert report.valid, report.issues
     built = candidate_shapes(
@@ -173,7 +188,10 @@ def test_partial_shacl_checks_owned_patch_and_meta_syntax() -> None:
         f"<{EX}Shape> a sh:NodeShape ; sh:target <{EX}target> .\n"
     ))
     rejected = check_artifact(
-        unsupported, base=base, sources=(), target_module_path="own.ttl",
-        owned_namespaces=(EX,), shape_modules=(), target_shapes_path="shapes.ttl",
+        unsupported,
+        base=base,
+        sources=(),
+        shape_modules=(),
+        edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,), target_shapes_path="shapes.ttl"),
     )
     assert not rejected.valid and rejected.issues[0].code == "invalid_shacl"

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.execution import ProviderExecution
+
 import json
 from dataclasses import dataclass
 
@@ -209,10 +211,13 @@ async def test_tool_and_feedback_reservations_match_live_budget(tool_mode: str) 
     ) for body, calls in ((None, (tool_call,)), ("invalid", ()), ("final", ()))]
     budget = RunBudget(RunLimits(max_total_provider_calls=10, max_total_estimated_tokens=100_000))
     execution = await run_stage(
-        _Call(), evaluate=_evaluate,
+        _Call(),
+        evaluate=_evaluate,
         feedback=lambda _issues: "Correct the draft",
-        finish=FINISH_MESSAGES, service=CompletionService(MockAdapter(responses)),
-        tools=ToolRuntime(context, tool_mode=tool_mode), run_budget=budget,
+        finish=FINISH_MESSAGES,
+        execution=ProviderExecution(CompletionService(MockAdapter(responses))),
+        tools=ToolRuntime(context, tool_mode=tool_mode),
+        run_budget=budget,
     )
     stage = PromptStage(
         id="cqs", parser="cq", validator="cq", tools=context.enabled_tools,

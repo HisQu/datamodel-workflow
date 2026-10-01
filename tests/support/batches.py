@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.modelling_requests import ModellingRequest
+
+from datamodel_workflow.routes.thread_dependencies import ExtractionPreparations, ThreadPreparations, ThreadServices
+
 from types import SimpleNamespace
 from typing import Any
 
@@ -120,8 +124,10 @@ async def batch_env(disposable_mongo, request):
         if frozen_denied[0]:
             raise CorpusReadAccessDenied("current source access denied")
 
-    async def prepare_model(*, document_ids, intent, branch, selection, scope,
-                            personal_prompt, context_choice=None, selected_cqs=None, output_choice=None):
+    async def prepare_model(request: ModellingRequest, *, scope: ThreadScope):
+        document_ids, intent, branch, selection = request.document_ids, request.intent, request.branch, request.selection
+        personal_prompt, context_choice, selected_cqs = request.personal_prompt, request.context_choice, request.selected_cqs
+        output_choice = request.output_choice
         assert scope == ThreadScope(project_id="rg", owner_id="alice")
         assert len(document_ids) == 1 and selected_cqs is None
         document_id = document_ids[0]
@@ -203,14 +209,13 @@ async def batch_env(disposable_mongo, request):
 
     app = FastAPI()
     app.dependency_overrides[get_authorized_user] = authorized
-    app.include_router(create_batch_router(project_id="rg", service_factory=service_factory,
-                                           prepare=prepare, check_branch=check_branch,
-                                           saved_candidate=saved_candidate,
-                                           prepare_extraction=prepare_extraction_item,
-                                           prepare_released_run=prepare_released_run,
-                                           prepare_model=prepare_model,
-                                           max_batch_documents=workflow.max_batch_documents,
-                                           check_frozen_sources=check_frozen_sources))
+    app.include_router(create_batch_router(
+                           project_id="rg",
+                           max_batch_documents=workflow.max_batch_documents,
+                           services=ThreadServices(service_factory=service_factory, check_branch=check_branch, check_frozen_sources=check_frozen_sources),
+                           preparations=ThreadPreparations(annotation=prepare, modelling=prepare_model),
+                           extraction=ExtractionPreparations(saved_candidate=saved_candidate, run=prepare_extraction_item, released=prepare_released_run)
+                       ))
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield SimpleNamespace(db=disposable_mongo, repository=repository, service=service,
                               client=client, prepared_calls=prepared_calls,

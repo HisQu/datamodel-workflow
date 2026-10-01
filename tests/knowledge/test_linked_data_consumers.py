@@ -21,6 +21,7 @@ from datamodel_workflow.datamodel_snapshots.models import (
     git_blob_sha,
 )
 from datamodel_workflow.generation.candidate import candidate_artifacts
+from datamodel_workflow.generation.checking import DraftEditScope
 from datamodel_workflow.generation.modelling_checks import check_candidate
 from datamodel_workflow.generation.stages.modelling import (
     ModelProposal,
@@ -383,8 +384,10 @@ def test_live_draft_keeps_v2_manifest_identity_and_can_add_new_shape_file():
     )
     result = check_candidate(
         plan, model, base=base, sources=(),
-        target_module_path=own.path, target_module_id="core",
-        owned_namespaces=(OWN,), target_shapes_path="owned-shapes.ttl",
+        target_module_id="core", edit=DraftEditScope(
+            target_module_path=own.path, owned_namespaces=(OWN,),
+            target_shapes_path="owned-shapes.ttl",
+        ),
     )
     assert result.artifacts is not None
     assert result.contracts is not None

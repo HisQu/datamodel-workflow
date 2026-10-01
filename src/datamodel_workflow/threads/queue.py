@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+from .repository import AuditItem
+
 from ..errors import IntegrityViolation
 
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, timezone
+from dataclasses import dataclass
 from typing import Literal
 from uuid import uuid4
 
@@ -18,7 +21,7 @@ from .records import ThreadRecord
 from .prepared import PreparedWork
 from .preparation_storage import StoredPreparedWork
 from .repository import (
-    MongoDocument, ThreadConflict, ThreadRepository, ThreadRevisionConflict,
+    DraftCompletion, MongoDocument, ThreadConflict, ThreadRepository, ThreadRevisionConflict,
 )
 
 
@@ -40,6 +43,14 @@ def queued_work(prepared: PreparedWork | StoredPreparedWork, policy: WorkerPolic
         "token": None,
         "ready": ready,
     }
+
+
+@dataclass(frozen=True)
+class QueueSchedule:
+    """Scheduling policy and initial readiness for one frozen attempt."""
+    policy: WorkerPolicy
+    at: datetime | None = None
+    ready: bool = True
 
 
 class ThreadQueue:
@@ -81,18 +92,16 @@ class ThreadQueue:
         prepared: PreparedWork | StoredPreparedWork,
         expected_revision: int,
         *,
-        policy: WorkerPolicy,
-        at: datetime | None = None,
-        ready: bool = True,
+        schedule: QueueSchedule,
     ) -> None:
-        at = at or now_utc()
+        at = schedule.at or now_utc()
         # One append reserves both the immutable attempt and its executable input.
         await self.repository.add_attempt(
             thread_id,
             scope,
             attempt,
             expected_revision,
-            work=queued_work(prepared, policy, at, ready=ready),
+            work=queued_work(prepared, schedule.policy, at, ready=schedule.ready),
         )
 
     async def claim(
@@ -128,19 +137,17 @@ class ThreadQueue:
             token = uuid4().hex
             try:
                 await self.repository.record_item(
-                    candidate.thread_id,
-                    scope,
-                    item_id=token,
-                    kind="status",
-                    body={"from": "queued", "to": "running", "attempt_token": token},
-                    expected_revision=candidate.revision,
-                    changes={"status": "running", "work.token": token},
-                    required={
+            candidate.thread_id,
+            scope,
+            item=AuditItem(item_id=token, kind="status", body={"from": "queued", "to": "running", "attempt_token": token}),
+            expected_revision=candidate.revision,
+            changes={"status": "running", "work.token": token},
+            required={
                         "status": "queued",
                         "current_attempt_id": candidate.current_attempt_id,
                         "accept_operation_id": None,
-                    },
-                )
+                    }
+        )
                 return await self.repository.get(candidate.thread_id, scope)
             except ThreadConflict:
                 continue
@@ -167,8 +174,7 @@ class ThreadQueue:
                 draft,
                 current.revision,
                 item_id=f"{token}:draft",
-                completion_token=token,
-                completion_status="needs_review" if valid else "needs_input",
+                completion=DraftCompletion(token, "needs_review" if valid else "needs_input"),
             )
 
         return await self._commit_claimed_outcome(claimed, record)
@@ -234,16 +240,18 @@ class ThreadQueue:
                     },
                 })
             await self.repository.record_item(
-                current.thread_id, scope_of(current), item_id=item_id,
-                kind="stage_checkpoint", body=leaf.model_dump(mode="json"),
-                expected_revision=current.revision, changes=changes,
-                required={
+            current.thread_id,
+            scope_of(current),
+            item=AuditItem(item_id=item_id, kind="stage_checkpoint", body=leaf.model_dump(mode="json")),
+            expected_revision=current.revision,
+            changes=changes,
+            required={
                     "status": "running", "current_attempt_id": attempt_id,
                     "work.token": token, "work.checkpoint_head": (
                         previous.model_dump(mode="json") if previous else None),
                     "pending_stage_review": None, "accept_operation_id": None,
-                },
-            )
+                }
+        )
 
         return await self._commit_claimed_outcome(claimed, record)
 
@@ -332,20 +340,18 @@ class ThreadQueue:
         async def record(current: ThreadRecord) -> None:
             transition_status(current.status, status)
             await self.repository.record_item(
-                current.thread_id,
-                scope_of(current),
-                item_id=item_id,
-                kind="status",
-                body=body,
-                expected_revision=current.revision,
-                changes=update,
-                required={
+            current.thread_id,
+            scope_of(current),
+            item=AuditItem(item_id=item_id, kind="status", body=body),
+            expected_revision=current.revision,
+            changes=update,
+            required={
                     "status": "running",
                     "work.token": claimed.require_work().token,
                     "current_attempt_id": claimed.current_attempt_id,
                     "accept_operation_id": None,
-                },
-            )
+                }
+        )
 
         return await self._commit_claimed_outcome(claimed, record)
 

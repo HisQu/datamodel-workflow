@@ -1,5 +1,7 @@
 """Offline verification and cited assessment use one frozen modelling run."""
 
+from datamodel_workflow.generation.execution import ProviderExecution
+
 from datamodel_workflow.errors import InvalidRequest
 
 import json
@@ -45,7 +47,10 @@ def _parts(*, min_count: int = 1) -> tuple[str, ...]:
 async def test_verification_is_offline_reviewable_and_bound_to_exact_parts() -> None:
     prepared = prepare_modelling(modelling_inputs(), prompt_yaml=verification_recipe(), source=SOURCE)
     adapter = MockAdapter([_response(value) for value in _parts()])
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "proposed", result.stages[-1].report
     assert [stage.stage_id for stage in result.stages] == [
         "plan", "tbox", "abox", "shacl", "verify_abox",
@@ -87,7 +92,10 @@ async def test_failed_conformance_is_data_for_cited_ai_review(monkeypatch) -> No
     adapter = MockAdapter([_response(value) for value in (
         *_parts(min_count=2), assessment_response(),
     )])
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "proposed", result.stages[-1].report
     assert len(adapter.requests) == 5
     assert check_calls == 1
@@ -125,7 +133,10 @@ async def test_bogus_ai_quote_uses_existing_feedback_and_budget() -> None:
     adapter = MockAdapter([_response(value) for value in (
         *_parts(), assessment_response(quote="Invented quotation"), assessment_response(),
     )])
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "proposed"
     assert len(adapter.requests) == 6
     assert [turn.report.valid for turn in result.stages[-1].turns] == [False, True]
@@ -136,7 +147,10 @@ async def test_bogus_ai_quote_uses_existing_feedback_and_budget() -> None:
         prompt_yaml=assessment_recipe(), source=SOURCE,
     )
     budget_adapter = MockAdapter([_response(value) for value in _parts()])
-    budget_result = await run_modelling(budgeted, service=CompletionService(budget_adapter))
+    budget_result = await run_modelling(
+        budgeted,
+        execution=ProviderExecution(CompletionService(budget_adapter)),
+    )
     assert budget_result.status == "needs_review"
     assert [stage.stage_id for stage in budget_result.stages][-2:] == ["verify_abox", "ai_review"]
     assert budget_result.stages[-1].report.issues[0].code == "run_budget_exceeded"
@@ -161,7 +175,8 @@ async def test_selected_cq_can_be_assessed_as_frozen_data_without_approval() -> 
     )
     cited = assessment_response(pointer="/questions/0/question", quote="Who petitioned?")
     result = await run_modelling(
-        prepared, service=CompletionService(MockAdapter([_response(cited)])),
+        prepared,
+        execution=ProviderExecution(CompletionService(MockAdapter([_response(cited)]))),
     )
     output = encode_modelling_result(prepared, result)
     assert output.kind == "assessment"
@@ -197,7 +212,8 @@ async def test_ai_provider_failure_keeps_completed_offline_report() -> None:
         *(_response(value) for value in _parts()), RateLimitedError(retry_after=60),
     ])
     result = await run_modelling(
-        prepared, service=CompletionService(adapter, policy=RetryPolicy(max_attempts=1)),
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter, policy=RetryPolicy(max_attempts=1))),
     )
     assert result.status == "needs_review"
     assert isinstance(result.stages[-2].proposal, VerificationArtifact)

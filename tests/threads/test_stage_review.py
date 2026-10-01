@@ -11,7 +11,8 @@ from rdflib import Graph
 from rdflib.namespace import DCTERMS, PROV, RDF
 
 from datamodel_workflow.generation.context import CompletionSelection
-from datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
+from datamodel_workflow.generation.execution import ProviderExecution
+from datamodel_workflow.generation.modelling import CheckpointPersistence, prepare_modelling, run_modelling
 from datamodel_workflow.generation.prompts import bundled_artifact_stages_prompt
 from datamodel_workflow.runtime.generation import WorkflowExecutor
 from datamodel_workflow.threads.models import ThreadScope
@@ -311,7 +312,8 @@ async def test_terminal_resume_finalizes_offline_without_provider_credentials() 
         completion_response(artifact_response("tbox")),
     ])) as completion:
         first = await run_modelling(
-            prepared, service=completion, run_id="offline-attempt", on_checkpoint=checkpoint,
+            prepared, execution=ProviderExecution(completion),
+            checkpoint=CheckpointPersistence(run_id="offline-attempt", on_checkpoint=checkpoint),
         )
     assert first.status == "paused" and len(leaves) == 1
     executor = WorkflowExecutor(1, connections=None)

@@ -14,6 +14,7 @@ from ..validation import RdfInput, ValidationInput
 from ..validation.shacl import check_shacl
 from .candidate import candidate_shapes, candidate_tbox
 from .context import AnnotationIssue, ValidationReport
+from .checking import DraftEditScope, EvidenceRequirements
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from .stages.modelling import (
     AssertionRef, SourceDocument, validate_assertion_evidence,
@@ -117,27 +118,24 @@ def check_shacl_proposal(
 def check_artifact(
     proposal: TBoxProposal | ABoxProposal | SHACLProposal, *,
     base: ValidationInput, sources: tuple[SourceDocument, ...],
-    target_module_path: str, owned_namespaces: tuple[str, ...],
-    shape_modules: tuple[RdfInput, ...] = (), target_shapes_path: str | None = None,
-    interpretation_allowed: bool = False,
-    required_assertions: tuple[AssertionRef, ...] | None = None,
-    schema_term_mode: Literal["extend_owned", "existing_only"] = "extend_owned",
+    edit: DraftEditScope, shape_modules: tuple[RdfInput, ...] = (),
+    evidence_requirements: EvidenceRequirements = EvidenceRequirements(),
 ) -> ValidationReport:
     """Dispatch the exact partial contract selected by its proposal type."""
     if isinstance(proposal, TBoxProposal):
         return check_tbox(
-            proposal, base=base, target_module_path=target_module_path,
-            owned_namespaces=owned_namespaces, schema_term_mode=schema_term_mode,
+            proposal, base=base, target_module_path=edit.target_module_path,
+            owned_namespaces=edit.owned_namespaces, schema_term_mode=edit.schema_term_mode or "extend_owned",
         )
     if isinstance(proposal, ABoxProposal):
         return check_abox(
             proposal, base=base, sources=sources,
-            interpretation_allowed=interpretation_allowed,
-            required_assertions=required_assertions,
+            interpretation_allowed=evidence_requirements.interpretation_allowed,
+            required_assertions=evidence_requirements.required_assertions,
         )
     if isinstance(proposal, SHACLProposal):
         return check_shacl_proposal(
             proposal, base=base, shape_modules=shape_modules,
-            target_shapes_path=target_shapes_path, owned_namespaces=owned_namespaces,
+            target_shapes_path=edit.target_shapes_path, owned_namespaces=edit.owned_namespaces,
         )
     raise IntegrityViolation("unsupported independent artifact proposal")

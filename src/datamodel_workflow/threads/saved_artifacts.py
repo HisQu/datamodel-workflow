@@ -212,20 +212,27 @@ async def load_saved_artifact(
     )
 
 
+@dataclass(frozen=True)
+class SavedArtifactContext:
+    """Exact consumer source scope and snapshot against which reuse is checked."""
+    branch: str
+    snapshot_sha256: str
+    primary_sources: tuple[DocumentRef, ...]
+
+
 async def resolve_saved_artifact(
-    repository: ThreadRepository, scope: ThreadScope, *, branch: str,
-    snapshot_sha256: str, primary_sources: tuple[DocumentRef, ...],
+    repository: ThreadRepository, scope: ThreadScope, context: SavedArtifactContext, *,
     alias: str, kind: SavedArtifactKind, selector: SavedArtifactSelector,
     check_frozen_sources: CheckFrozenSources | None,
 ) -> ResolvedSavedArtifact:
     """Bind a verified producer only to a compatible snapshot and primary sources."""
     loaded = await load_saved_artifact(
-        repository, scope, branch=branch, selector=selector,
+        repository, scope, branch=context.branch, selector=selector,
         expected_kinds=frozenset({kind}), check_frozen_sources=check_frozen_sources,
     )
-    if loaded.prepared.inputs.snapshot.closure_sha256 != snapshot_sha256:
+    if loaded.prepared.inputs.snapshot.closure_sha256 != context.snapshot_sha256:
         raise InvalidRequest("saved artifact differs from selected snapshot", code="thread.saved_artifact.snapshot_mismatch")
-    if tuple(source.document for source in loaded.prepared.inputs.sources) != primary_sources:
+    if tuple(source.document for source in loaded.prepared.inputs.sources) != context.primary_sources:
         raise InvalidRequest("saved artifact differs from exact primary sources", code="thread.saved_artifact.source_mismatch")
     return ResolvedSavedArtifact(
         selected=SelectedSavedArtifact(alias=alias, kind=kind, origin=loaded.origin,

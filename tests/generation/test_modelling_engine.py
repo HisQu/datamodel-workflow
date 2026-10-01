@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.execution import ProviderExecution
+
 import json
 from dataclasses import replace
 
@@ -152,7 +154,10 @@ async def test_selected_saved_decision_is_visible_and_plan_must_preserve_questio
     changed = json.loads(_plan())
     changed["questions"][0]["question"] = "Which person asked for support?"
     adapter = MockAdapter([_response(json.dumps(changed))])
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "needs_review"
     assert [stage.stage_id for stage in result.stages] == ["plan"]
     assert {issue.code for issue in result.stages[0].report.issues} == {"cq_questions_changed"}
@@ -179,7 +184,10 @@ async def test_cq_first_stage_is_frozen_and_preserved_through_plan() -> None:
     prepared = prepare_modelling(_inputs(), prompt_yaml=recipe, source=SOURCE)
     preview = renderable_modelling_stage_messages(prepared)
     assert [stage_id for stage_id, _, _ in preview] == ["questions"]
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "proposed", result.stages
     assert [stage.stage_id for stage in result.stages] == ["questions", "plan", "turtle"]
     assert adapter.requests[0].messages == preview[0][2]
@@ -201,7 +209,7 @@ async def test_bound_cqs_cannot_be_silently_changed_by_plan() -> None:
     inputs = _inputs(feedback_limit=0)
     result = await run_modelling(
         prepare_modelling(inputs, prompt_yaml=recipe, source=SOURCE),
-        service=CompletionService(adapter),
+        execution=ProviderExecution(CompletionService(adapter)),
     )
     assert result.status == "needs_review"
     assert [stage.stage_id for stage in result.stages] == ["questions", "plan"]
@@ -222,7 +230,7 @@ async def test_malformed_cqs_use_existing_feedback_and_shared_run_budget() -> No
     result = await run_modelling(
         prepare_modelling(_inputs(feedback_limit=1, max_total_provider_calls=2),
                           prompt_yaml=recipe, source=SOURCE),
-        service=CompletionService(adapter),
+        execution=ProviderExecution(CompletionService(adapter)),
     )
     assert result.status == "needs_review"
     assert [stage.stage_id for stage in result.stages] == ["questions", "plan"]
@@ -299,7 +307,7 @@ async def test_two_sources_plan_and_candidate_use_shared_checker_without_promoti
     adapter = MockAdapter([_response(_plan()), _response(_model())])
     result = await run_modelling(
         prepare_modelling(_inputs(), prompt_yaml=bundled_modelling_prompt(), source=SOURCE),
-        service=CompletionService(adapter),
+        execution=ProviderExecution(CompletionService(adapter)),
     )
     assert result.status == "proposed", result.stages
     assert [stage.stage_id for stage in result.stages] == ["plan", "turtle"]
@@ -335,7 +343,7 @@ async def test_invalid_plan_stops_before_model_stage_and_keeps_feedback() -> Non
     adapter = MockAdapter([_response("This is not a JSON plan.")])
     result = await run_modelling(
         prepare_modelling(_inputs(), prompt_yaml=bundled_modelling_prompt(), source=SOURCE),
-        service=CompletionService(adapter),
+        execution=ProviderExecution(CompletionService(adapter)),
     )
     assert result.status == "needs_review"
     assert len(adapter.requests) == len(result.stages) == 1
@@ -351,7 +359,7 @@ async def test_plain_intent_needs_no_preexisting_cq_catalogue() -> None:
     adapter = MockAdapter([_response(_plan()), _response(_model())])
     result = await run_modelling(
         prepare_modelling(_inputs(base=base), prompt_yaml=bundled_modelling_prompt(), source=SOURCE),
-        service=CompletionService(adapter),
+        execution=ProviderExecution(CompletionService(adapter)),
     )
     assert result.status == "proposed"
     checked = result.stages[-1].candidate
@@ -371,7 +379,10 @@ async def test_imported_edit_stays_reviewable_and_prepared_mutation_is_rejected(
     prepared = prepare_modelling(
         _inputs(), prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
     )
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "needs_review"
     assert {issue.code for issue in result.stages[-1].report.issues} == {"candidate.non_target_term_changed"}
     assert result.stages[-1].candidate is not None
@@ -380,7 +391,7 @@ async def test_imported_edit_stays_reviewable_and_prepared_mutation_is_rejected(
     with pytest.raises(IntegrityViolation) as corrupted:
         await run_modelling(
             prepared.model_copy(update={"prompt_yaml": prepared.prompt_yaml + "\n# modified"}),
-            service=CompletionService(MockAdapter([])),
+            execution=ProviderExecution(CompletionService(MockAdapter([]))),
         )
     assert corrupted.value.code == "integrity_violation"
 
@@ -400,7 +411,7 @@ async def test_configured_refine_stage_receives_plan_and_previous_model() -> Non
     adapter = MockAdapter([_response(_plan()), _response(_model()), _response(_model())])
     result = await run_modelling(
         prepare_modelling(_inputs(), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE),
-        service=CompletionService(adapter),
+        execution=ProviderExecution(CompletionService(adapter)),
     )
     assert result.status == "proposed", result.stages
     assert [stage.stage_id for stage in result.stages] == ["plan", "turtle", "refine"]
@@ -435,7 +446,10 @@ async def test_composed_replan_uses_the_exact_bound_plan_for_each_model() -> Non
         _response(_plan()), _response(_model()),
         _response(json.dumps(revised)), _response(_model()),
     ])
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "proposed", result.stages
     assert [stage.stage_id for stage in result.stages] == [
         "plan", "model_a", "replan", "model_b",
@@ -483,7 +497,10 @@ async def test_composed_annotation_after_plan_feeds_only_its_selected_consumer()
         _response('Header:\nEntities: [Person: "Bob"]\nSubentries:\n'),
         _response(_plan()), _response(_model()),
     ])
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "proposed", result.stages
     assert [stage.stage_id for stage in result.stages] == [
         "plan", "first_model", "annotate", "annotate", "source_plan", "turtle",
@@ -501,7 +518,7 @@ async def test_composed_stages_stop_on_invalid_plan_or_shared_call_budget() -> N
     invalid_adapter = MockAdapter([_response("not a plan")])
     invalid = await run_modelling(
         prepare_modelling(_inputs(), prompt_yaml=content, source=SOURCE),
-        service=CompletionService(invalid_adapter),
+        execution=ProviderExecution(CompletionService(invalid_adapter)),
     )
     assert invalid.status == "needs_review"
     assert [stage.stage_id for stage in invalid.stages] == ["plan"]
@@ -512,7 +529,7 @@ async def test_composed_stages_stop_on_invalid_plan_or_shared_call_budget() -> N
         prepare_modelling(
             _inputs(max_total_provider_calls=1), prompt_yaml=content, source=SOURCE,
         ),
-        service=CompletionService(budget_adapter),
+        execution=ProviderExecution(CompletionService(budget_adapter)),
     )
     assert budgeted.status == "needs_review"
     assert [stage.stage_id for stage in budgeted.stages] == ["plan", "turtle"]
@@ -546,7 +563,10 @@ async def test_annotate_two_exact_sources_before_plan_and_model() -> None:
     prepared = prepare_modelling(
         _inputs(annotation_sources=sections), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE,
     )
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "proposed", result.stages
     assert [stage.stage_id for stage in result.stages] == [
         "annotate", "annotate", "plan", "turtle",
@@ -627,7 +647,8 @@ async def test_rate_limit_after_plan_keeps_replayable_partial_draft() -> None:
         _inputs(), prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
     )
     result = await run_modelling(
-        prepared, service=CompletionService(adapter, policy=RetryPolicy(max_attempts=1)),
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter, policy=RetryPolicy(max_attempts=1))),
     )
     assert result.status == "needs_review"
     assert [stage.stage_id for stage in result.stages] == ["plan", "turtle"]
@@ -699,7 +720,10 @@ async def test_durable_output_carries_actual_summaries_patches_and_cq_delta() ->
         _inputs(correction="Include dates and identify the people.", prior_proposal=prior),
         prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
     )
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "proposed"
     output = encode_modelling_result(prepared, result)
     durable = output.model_dump(mode="json")
@@ -731,7 +755,10 @@ async def test_owned_patch_rejection_code_survives_feedback_and_correction() -> 
         _inputs(feedback_limit=1), prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
     )
     adapter = MockAdapter([_response(_plan()), _response(json.dumps(invalid)), _response(_model())])
-    result = await run_modelling(prepared, service=CompletionService(adapter))
+    result = await run_modelling(
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
+    )
     assert result.status == "proposed"
     assert len(adapter.requests) == 3
     first_attempt = result.stages[-1].turns[0]

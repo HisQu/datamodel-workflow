@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.examples import ExampleSelectionRequest
+
 from datamodel_workflow.errors import IntegrityViolation
 
 import json
@@ -57,9 +59,10 @@ async def test_produced_index_drives_exact_accepted_selection_with_neutral_ids(t
         return {candidate.document: candidate.text}
 
     result = await select_examples(
-        accepted=accepted, ranker=ranker, current_loader=current, query=query.document,
-        query_text=query.text, branch="research", task="annotation", snapshot_sha256=SNAPSHOT,
-        max_examples=1,
+        accepted=accepted,
+        ranker=ranker,
+        current_loader=current,
+        request=ExampleSelectionRequest(query=query.document, query_text=query.text, branch="research", task="annotation", snapshot_sha256=SNAPSHOT, max_examples=1),
     )
     assert result.reason is None
     assert [example.document for example in result.examples] == [candidate.document]

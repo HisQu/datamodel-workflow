@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from .repository import AuditItem
+
 from ..generation.modelling_inputs import prepared_prompt_set
 from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 
 from datetime import timedelta
-from typing import Any, Literal
+from typing import Any
 
 from pydantic import BaseModel
 
@@ -16,6 +18,7 @@ from ..generation.modelling_inputs import PreparedModellingRun
 from ..generation.prompts import PREPARED_CQS
 from ..generation.saved_artifacts import bound_artifact_ref, selected_saved_artifact
 from .models import ThreadScope, transition_status
+from .item_bodies import StageReviewRequest
 from .queue import now_utc
 from .records import ThreadRecord
 from .repository import ThreadRevisionConflict
@@ -92,24 +95,26 @@ async def stage_review_context(
 
 async def decide_stage_review(
     service: ThreadService, thread_id: str, scope: ThreadScope, *,
-    expected_revision: int, operation_id: str, attempt_id: str, stage_id: str,
-    checkpoint_item_id: str, checkpoint_sha256: str,
-    decision: Literal["continue", "changes_requested"], reason: str | None,
+    operation_id: str, request: StageReviewRequest,
 ) -> ThreadRecord:
     """Record one workflow-only decision and either requeue or close the paused attempt."""
     repository = service.repository
+    expected_revision = request.expected_revision
+    attempt_id, stage_id = request.attempt_id, request.stage_id
+    checkpoint_item_id, checkpoint_sha256 = request.checkpoint_item_id, request.checkpoint_sha256
+    decision, reason = request.decision, request.reason
     await repository.recover_item(thread_id, scope)
     thread = await repository.get(thread_id, scope)
     explanation = reason.strip() if reason is not None else None
     if decision == "changes_requested" and not explanation:
         raise InvalidRequest("explain the requested stage changes", code="thread.stage_review.reason_required")
-    request = {"expected_revision": expected_revision, "attempt_id": attempt_id,
+    recorded_request = {"expected_revision": expected_revision, "attempt_id": attempt_id,
                "stage_id": stage_id, "checkpoint_item_id": checkpoint_item_id,
                "checkpoint_sha256": checkpoint_sha256, "decision": decision,
                "reason": explanation}
     existing = await repository.item_for(thread, operation_id)
     if existing is not None:
-        if existing.type == "stage_review" and existing.body.request.model_dump(mode="json") == request:
+        if existing.type == "stage_review" and existing.body.request.model_dump(mode="json") == recorded_request:
             return thread
         raise ThreadConflict("stage review operation ID was reused", thread)
     if thread.revision != expected_revision:
@@ -135,11 +140,13 @@ async def decide_stage_review(
         transition_status("needs_review", "needs_input")
         changes["status"] = "needs_input"
     await repository.record_item(
-        thread_id, scope, item_id=operation_id, kind="stage_review",
-        body={"request": request, "reviewer_id": scope.owner_id},
-        expected_revision=expected_revision, changes=changes,
-        required={"status": "needs_review", "current_attempt_id": attempt_id,
+            thread_id,
+            scope,
+            item=AuditItem(item_id=operation_id, kind="stage_review", body={"request": recorded_request, "reviewer_id": scope.owner_id}),
+            expected_revision=expected_revision,
+            changes=changes,
+            required={"status": "needs_review", "current_attempt_id": attempt_id,
                   "pending_stage_review": gate, "current_draft": None,
-                  "work.token": None, "accept_operation_id": None},
-    )
+                  "work.token": None, "accept_operation_id": None}
+        )
     return await repository.get(thread_id, scope)

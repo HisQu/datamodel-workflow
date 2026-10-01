@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.generation.execution import ProviderExecution
+
 from ..errors import InvalidRequest
 
 import hashlib
@@ -305,11 +307,14 @@ async def run_annotation(
         )
 
     result = await run_stage(
-        prepared, evaluate=evaluate, feedback=lambda issues: tuple(
+        prepared,
+        evaluate=evaluate,
+        feedback=lambda issues: tuple(
             Message(role=role, content=content)
             for role, content in render_followup_messages(prepared.feedback, issues)
-        ), finish=prepared.finish,
-        service=service, credentials=credentials,
+        ),
+        finish=prepared.finish,
+        execution=ProviderExecution(service, credentials=credentials),
     )
     return StageResult(
         status="valid" if result.report.valid else "needs_review",
