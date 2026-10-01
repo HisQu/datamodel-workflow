@@ -24,7 +24,7 @@ from datamodel_workflow.generation.modelling_output import (
     discovered_documents, restore_durable_stage, selected_proposals,
 )
 from datamodel_workflow.generation.modelling_render import (
-    _initial_artifacts, _values, render_modelling_stage_messages,
+    initial_modelling_artifacts, _values, render_modelling_stage_messages,
 )
 from datamodel_workflow.generation.pipelines import resolve_installed_pipeline
 from datamodel_workflow.generation.prompts import parse_prompt_set
@@ -238,7 +238,7 @@ async def test_completed_search_checkpoint_restores_without_searching_again() ->
     stage = resolve_installed_pipeline(prompt, "datamodel")[0]
     rendered = render_modelling_stage_messages(
         prompt, stage, prepared.inputs, _values(prepared.inputs),
-        artifacts=_initial_artifacts(prepared.inputs),
+        artifacts=initial_modelling_artifacts(prepared.inputs),
     )
     saved = output.stages[0]
     result = restore_durable_stage(
@@ -252,7 +252,7 @@ async def test_completed_search_checkpoint_restores_without_searching_again() ->
     budget.restore_usage(calls, tokens)
     leaf = make_checkpoint(
         prepared, run_id="attempt-search", previous=None, stage=stage,
-        result=result, artifacts_before=_initial_artifacts(prepared.inputs),
+        result=result, artifacts_before=initial_modelling_artifacts(prepared.inputs),
         rendered_messages=rendered, run_budget=budget,
     )
     discovered: set = set()

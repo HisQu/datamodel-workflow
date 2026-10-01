@@ -43,7 +43,7 @@ class ModuleRequest:
     ontology_declarations: tuple[str, ...] | None = None
 
 
-def _iri(value: str) -> str:
+def validated_ontology_iri(value: str) -> str:
     parts = urlsplit(value)
     if (
         not value
@@ -71,7 +71,7 @@ def validate_ontology_declarations(
     if ontology_iri not in declarations:
         raise ValueError("ontology declarations must include the configured ontology IRI")
     for declaration in declarations:
-        _iri(declaration)
+        validated_ontology_iri(declaration)
     return tuple(sorted(declarations))
 
 
@@ -130,7 +130,7 @@ class ModuleSource(SnapshotModel):
     @field_validator("ontology_iri")
     @classmethod
     def absolute_iri(cls, value: str) -> str:
-        return _iri(value)
+        return validated_ontology_iri(value)
 
     @model_validator(mode="after")
     def declared_identities(self) -> Self:

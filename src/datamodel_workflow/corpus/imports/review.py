@@ -9,7 +9,7 @@ from typing import Any, cast
 from .page_journal import PageJournal
 from ..models import CorpusScope, SourceConflict, utc_timestamp, valid_request_id
 from ..repository import CorpusRepository
-from ..revision_encoding import _digest
+from ..revision_encoding import corpus_identity_sha256
 
 Row = dict[str, Any]
 
@@ -86,7 +86,7 @@ class ImportReviewer:
                 })
             if await self.corpus.visibility_version(scope) != visibility_version:
                 raise SourceConflict("corpus changed during import preview; review again", None)
-            review_hash = _digest((manifest["fingerprint"], source_manifest, visibility_version,
+            review_hash = corpus_identity_sha256((manifest["fingerprint"], source_manifest, visibility_version,
                                    [(row["document_id"], row["current_revision"], row["status"])
                                     for row in rows]))
             return {
@@ -147,7 +147,7 @@ class ImportReviewer:
             counts["conflict"] += await self._stale_absence_count(manifest, scope, version)
             if await self.corpus.visibility_version(scope) != version:
                 raise SourceConflict("corpus changed during generation review", None)
-            digest = self._generation_digest(manifest, active, version)
+            digest = self.generation_preview_sha256(manifest, active, version)
             first_page = await self.generation_rows(
                 scope, manifest["owner_id"], manifest["_id"],
                 expected_preview_sha256=digest, after_id=None, limit=100,
@@ -169,10 +169,10 @@ class ImportReviewer:
             }
 
     @staticmethod
-    def _generation_digest(manifest: Row, active: str | None, version: int) -> str:
+    def generation_preview_sha256(manifest: Row, active: str | None, version: int) -> str:
         facts = (manifest["fingerprint"], manifest["page_digest"], active, version)
         decision_digest = manifest.get("decision_digest")
-        return _digest((*facts, decision_digest) if decision_digest else facts)
+        return corpus_identity_sha256((*facts, decision_digest) if decision_digest else facts)
 
     async def _stale_absence_count(self, manifest: Row, scope: CorpusScope,
                                    version: int) -> int:
@@ -237,7 +237,7 @@ class ImportReviewer:
             source = await self.sources.find_one({"_id": manifest["source_key"]})
             active = source["active_manifest_id"] if source else None
             source_changed = active != manifest["expected_source_manifest_id"]
-            if self._generation_digest(manifest, active, version) != expected_preview_sha256:
+            if self.generation_preview_sha256(manifest, active, version) != expected_preview_sha256:
                 raise SourceConflict("import preview is stale; review again", None)
         return receipt, version, source_changed
 

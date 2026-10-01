@@ -209,7 +209,7 @@ def render_prepared_modelling_stage_messages(
     return _render_stage(workflow.prompt_set, stage, values, frozen.example_groups, frozen.example_fallbacks)
 
 
-def _initial_artifacts(
+def initial_modelling_artifacts(
     inputs: ModellingInput,
 ) -> dict[str, StageProposal | list[dict[str, object]]]:
     """Seed exact selected outputs for preview and execution alike."""
@@ -271,7 +271,7 @@ def first_modelling_stage_messages(
     """Preview only stage inputs available before any provider output exists."""
     prompt_set = prepared_prompt_set(prepared)
     first = prompt_set.stages[0]
-    artifacts = _initial_artifacts(prepared.inputs)
+    artifacts = initial_modelling_artifacts(prepared.inputs)
     source_ids = (tuple(source.source_id for source in prepared.inputs.sources)
                   if first.parser == "annotation" else (None,))
     return tuple((source_id, render_prepared_modelling_stage_messages(
@@ -286,7 +286,7 @@ def renderable_modelling_stage_messages(
     """Preview every stage whose typed inputs need no provider output yet."""
     prompt_set = prepared_prompt_set(prepared)
     stages = prompt_set.stages
-    artifacts = _initial_artifacts(prepared.inputs)
+    artifacts = initial_modelling_artifacts(prepared.inputs)
     result: list[tuple[str, str | None, tuple[Message, ...]]] = []
     for stage in stages:
         if any(producer not in artifacts for producer in stage.inputs.values()):

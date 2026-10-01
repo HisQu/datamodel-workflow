@@ -12,7 +12,7 @@ from datamodel_workflow.content_hash import json_sha256
 from datamodel_workflow.generation.modelling import prepare_modelling
 from datamodel_workflow.generation.modelling_inputs import SelectedSourceAnnotation
 from datamodel_workflow.generation.modelling_render import (
-    _initial_artifacts, renderable_modelling_stage_messages,
+    initial_modelling_artifacts, renderable_modelling_stage_messages,
 )
 from datamodel_workflow.generation.pipelines import (
     resolve_installed_pipeline, stage_type_catalogue,
@@ -210,7 +210,7 @@ def test_selected_source_annotation_is_frozen_and_rendered_without_annotation_st
         "document": item.document.model_dump(mode="json"),
         "annotation": item.draft.model_dump(mode="json"),
     } for item in selected]
-    assert _initial_artifacts(prepared.inputs)["prepared.annotations"] == expected
+    assert initial_modelling_artifacts(prepared.inputs)["prepared.annotations"] == expected
     first = renderable_modelling_stage_messages(prepared)[0]
     assert first[0] == "plan"
     assert json.dumps(expected, ensure_ascii=False) in first[2][-1].content

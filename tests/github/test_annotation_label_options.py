@@ -52,7 +52,7 @@ def test_label_options_read_only_authored_selection_at_pinned_head(monkeypatch, 
 
     monkeypatch.setattr(ontology_branches.branch_storage, "resolve_branch_context", resolve)
     monkeypatch.setattr(ontology_branches, "get_head_commit_sha", lambda *_: HEAD)
-    monkeypatch.setattr(ontology_branches, "_read_optional_release_file", read)
+    monkeypatch.setattr(ontology_branches, "read_optional_release_file", read)
     response = _client().post("/api/github_ontology/annotation-label-options", json={
         "branch": "proposal", "ontology_files": _uploads(),
     })
@@ -141,9 +141,9 @@ def test_branch_creation_prepares_selected_policy_before_creating_pinned_branch(
     monkeypatch.setattr(ontology_branches, "get_tag_ref_sha", lambda *_: None)
     monkeypatch.setattr(ontology_branches.branch_storage, "create_branch_record", record)
     monkeypatch.setattr(ontology_branches, "get_head_commit_sha", lambda *_: HEAD)
-    monkeypatch.setattr(ontology_publication, "_get_file_from_ref", read)
+    monkeypatch.setattr(ontology_publication, "read_github_file_at_ref", read)
     monkeypatch.setattr(ontology_branches, "create_branch_at_commit", lambda repo, branch, head: effects.append((branch, head)))
-    monkeypatch.setattr(ontology_branches, "_write_ontology_file_release_to_github", publish)
+    monkeypatch.setattr(ontology_branches, "publish_ontology_file_release", publish)
     response = _client().post("/api/github_ontology/branches", json={
         "branch_slug": "proposal", "ontology_files": _uploads(),
         "annotation_labels": labels, "changelog_entry": "Initial branch",
@@ -166,7 +166,7 @@ def test_invalid_or_absent_branch_label_policy_has_no_git_effect(monkeypatch, la
     monkeypatch.setattr(ontology_branches.branch_storage, "get_branch", absent)
     monkeypatch.setattr(ontology_branches, "get_tag_ref_sha", lambda *_: None)
     monkeypatch.setattr(ontology_branches, "get_head_commit_sha", lambda *_: HEAD)
-    monkeypatch.setattr(ontology_publication, "_read_optional_release_file", lambda *_: None)
+    monkeypatch.setattr(ontology_publication, "read_optional_release_file", lambda *_: None)
     monkeypatch.setattr(ontology_branches, "create_branch_at_commit", lambda *_: effects.append("create"))
     response = _client().post("/api/github_ontology/branches", json={
         "branch_slug": "proposal", "ontology_files": _uploads(),
@@ -206,7 +206,7 @@ def test_option_branch_rejections_are_domain_contracts_with_positive_control(mon
 
     monkeypatch.setattr(ontology_branches.branch_storage, "resolve_branch_context", resolve)
     monkeypatch.setattr(ontology_branches, "get_head_commit_sha", lambda *_: HEAD)
-    monkeypatch.setattr(ontology_branches, "_read_optional_release_file", lambda *_: None)
+    monkeypatch.setattr(ontology_branches, "read_optional_release_file", lambda *_: None)
     client = _client()
     response = client.post("/api/github_ontology/annotation-label-options", json={
         "branch": "unavailable", "ontology_files": _uploads(),

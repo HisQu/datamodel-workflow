@@ -180,11 +180,11 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
 
     # The exact completed operation replays after either thread has moved on.
     repository = service.repository
-    await repository._record(
+    await repository.record_item(
         "extract-source", SCOPE, item_id="later-source-note", kind="user_message",
         body={"text": "A later observation."}, expected_revision=source.revision,
     )
-    await repository._record(
+    await repository.record_item(
         "model-target", SCOPE, item_id="later-target-note", kind="user_message",
         body={"text": "Add dates."}, expected_revision=target["revision"],
     )
@@ -347,7 +347,7 @@ async def test_pilot_does_not_invent_a_decision_for_a_corrupted_review(handoff):
 async def test_exception_recovers_reservation_without_recomputing_source(handoff, monkeypatch):
     client, service, db, source = handoff
     body = request(source)
-    original = service.repository._record
+    original = service.repository.record_item
     interrupted = False
 
     async def crash_once(thread_id, scope, *, kind, **kwargs):
@@ -357,7 +357,7 @@ async def test_exception_recovers_reservation_without_recomputing_source(handoff
             raise RuntimeError("lost response after target reservation")
         return await original(thread_id, scope, kind=kind, **kwargs)
 
-    monkeypatch.setattr(service.repository, "_record", crash_once)
+    monkeypatch.setattr(service.repository, "record_item", crash_once)
     failed = await client.post("/api/threads/extract-source/modelling-exception", json=body)
     assert failed.status_code == 500, failed.text
     assert failed.json()["detail"]["code"] == "internal_error"
@@ -370,7 +370,7 @@ async def test_exception_recovers_reservation_without_recomputing_source(handoff
         body={"text": "New source note after reservation."},
         expected_revision=source.revision,
     )
-    monkeypatch.setattr(service.repository, "_record", original)
+    monkeypatch.setattr(service.repository, "record_item", original)
     replay = await client.post("/api/threads/extract-source/modelling-exception", json=body)
     assert replay.status_code == 201, replay.text
     assert replay.json()["status"] == "needs_input"

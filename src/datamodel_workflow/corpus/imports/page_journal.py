@@ -9,7 +9,7 @@ from typing import Any, cast
 
 from pymongo.errors import DuplicateKeyError
 
-from ..revision_encoding import _digest, _now
+from ..revision_encoding import corpus_identity_sha256, corpus_timestamp
 
 Row = dict[str, Any]
 
@@ -44,7 +44,7 @@ class PageJournal:
     async def append(self, manifest: Row, ordinal: int, page: Row) -> None:
         """A retry can only replay the same page at the same ordinal."""
         ref = {
-            "_id": _digest((manifest["_id"], ordinal)),
+            "_id": corpus_identity_sha256((manifest["_id"], ordinal)),
             "project_id": manifest["project_id"], "corpus_id": manifest["corpus_id"],
             "owner_id": manifest["owner_id"], "generation_id": manifest["_id"],
             "ordinal": ordinal, "page_import_id": page["_id"],
@@ -59,7 +59,7 @@ class PageJournal:
 
     async def observation(self, manifest: Row, ordinal: int) -> Row | None:
         return cast(Row | None, await self.refs.find_one({
-            "_id": _digest((manifest["_id"], ordinal)),
+            "_id": corpus_identity_sha256((manifest["_id"], ordinal)),
             "project_id": manifest["project_id"], "corpus_id": manifest["corpus_id"],
             "owner_id": manifest["owner_id"], "generation_id": manifest["_id"],
             "ordinal": ordinal,
@@ -68,10 +68,10 @@ class PageJournal:
     async def append_terminal(self, manifest: Row, ordinal: int, after_id: str | None) -> None:
         """Remember an empty terminal read before advancing the scan cursor."""
         ref = {
-            "_id": _digest((manifest["_id"], ordinal)),
+            "_id": corpus_identity_sha256((manifest["_id"], ordinal)),
             "project_id": manifest["project_id"], "corpus_id": manifest["corpus_id"],
             "owner_id": manifest["owner_id"], "generation_id": manifest["_id"],
-            "ordinal": ordinal, "terminal_after_id": after_id, "observed_at": _now(),
+            "ordinal": ordinal, "terminal_after_id": after_id, "observed_at": corpus_timestamp(),
         }
         try:
             await self.refs.insert_one(ref)

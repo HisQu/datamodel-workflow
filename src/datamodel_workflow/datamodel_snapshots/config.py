@@ -9,7 +9,7 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator, model_validator
 
-from .models import ManifestModule, PinnedSource, SnapshotManifest, _iri, validate_ontology_declarations
+from .models import ManifestModule, PinnedSource, SnapshotManifest, validated_ontology_iri, validate_ontology_declarations
 from .linked_data import LinkedDataPolicy
 from .models import ModuleRequest, SourceRequest
 
@@ -72,13 +72,13 @@ class SnapshotCatalog(BaseModel):
         for module in self.modules:
             if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", module.module_id):
                 raise ValueError(f"invalid snapshot module ID '{module.module_id}'")
-            _iri(module.ontology_iri)
+            validated_ontology_iri(module.ontology_iri)
             validate_ontology_declarations(module.ontology_iri, module.ontology_declarations)
             for item in (module.tbox, *(artifact.source for artifact in module.artifacts)):
                 self._validate_source(item)
         for requested, target in self.import_map.items():
-            _iri(requested)
-            _iri(target)
+            validated_ontology_iri(requested)
+            validated_ontology_iri(target)
         object.__setattr__(self, "import_map", MappingProxyType(dict(self.import_map)))
         return self
 

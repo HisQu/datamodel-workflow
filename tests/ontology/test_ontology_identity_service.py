@@ -17,7 +17,7 @@ async def test_resolve_tag_ontology_identity_rejects_empty_ttl(monkeypatch):
         github_branch="feature/foo",
     )
     fetched = Mock(return_value=("   ", "a" * 40, "b" * 40))
-    monkeypatch.setattr(ontology_identity, "_get_file_from_ref", fetched)
+    monkeypatch.setattr(ontology_identity, "read_github_file_at_ref", fetched)
 
     with pytest.raises(ResourceNotFound):
         await ontology_identity.resolve_tag_ontology_identity(
@@ -37,7 +37,7 @@ async def test_resolve_tag_ontology_identity_builds_scoped_ref(monkeypatch):
     )
     monkeypatch.setattr(
         ontology_identity,
-        "_get_file_from_ref",
+        "read_github_file_at_ref",
         lambda *args, **kwargs: ("TTL", "a" * 40, "b" * 40),
     )
 
@@ -64,7 +64,7 @@ async def test_resolve_tag_ontology_identity_builds_scoped_ref(monkeypatch):
 ])
 async def test_identity_guards_identify_conflict_before_source_read(monkeypatch, changes, code):
     fetched = Mock(return_value=("TTL", "a" * 40, "b" * 40))
-    monkeypatch.setattr(ontology_identity, "_get_file_from_ref", fetched)
+    monkeypatch.setattr(ontology_identity, "read_github_file_at_ref", fetched)
     baseline = {
         "ontology_identity": OntologyVersionIdentity(branch="main", version="1.2.3"),
         "branch_context": SimpleNamespace(branch_slug="main", github_branch="main"),

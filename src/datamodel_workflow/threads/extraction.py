@@ -115,7 +115,7 @@ async def review_extraction(
         )
         if not assessment.report.valid or assessment.unassessed_cqs or assessment.checker_report is None:
             raise InvalidRequest("Reviewed CQ outcomes do not pass the exact source proposal", code="thread.extraction.cq_checks_failed")
-    await repository._record(
+    await repository.record_item(
         thread_id, scope, item_id=uuid4().hex, kind="extraction_review",
         body={
             "draft_item_id": draft_item_id, "draft_revision": draft_revision,

@@ -44,7 +44,7 @@ async def test_publish_requires_verified_head_before_branch_advance(monkeypatch,
         reads.append((ref_type, ref_name))
         return "Previous changelog", ref_name, "b" * 40
 
-    monkeypatch.setattr(ontology, "_get_file_from_ref", read)
+    monkeypatch.setattr(ontology, "read_github_file_at_ref", read)
     monkeypatch.setattr(ontology, "get_tag_ref_sha", lambda *_: None)
     monkeypatch.setattr(ontology, "git_request", Mock(return_value={"tree": {"sha": "tree"}}))
     commit = Mock(return_value=CREATED)

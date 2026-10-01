@@ -17,15 +17,15 @@ pytest_plugins = ("tests.support.mongo",)
 
 
 def test_validation_rejects_oversized_or_invalid_exact_text():
-    from datamodel_workflow.corpus.revision_encoding import _validate_sections
+    from datamodel_workflow.corpus.revision_encoding import validate_source_sections
 
-    assert _validate_sections(("A\r\n", "ä"), 2, 5) == ("A\r\n", "ä")
+    assert validate_source_sections(("A\r\n", "ä"), 2, 5) == ("A\r\n", "ä")
     for parts, code in (((), "corpus.source.section_limit"),
                         (("",), "corpus.source.text_limit"),
                         (("abc", "def"), "corpus.source.text_limit"),
                         (("\ud800",), "corpus.source.text_encoding")):
         with pytest.raises(InvalidRequest) as failure:
-            _validate_sections(parts, 2, 5)
+            validate_source_sections(parts, 2, 5)
         assert failure.value.code == code
 
 

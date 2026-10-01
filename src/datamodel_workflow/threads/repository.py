@@ -494,7 +494,7 @@ class ThreadRepository:
             {"$set": {"pending_item": None}},
         )
 
-    async def _record(
+    async def record_item(
         self, thread_id: str, scope: ThreadScope, *, item_id: str, kind: str,
         body: MongoDocument, expected_revision: int,
         changes: MongoDocument | None = None,
@@ -556,7 +556,7 @@ class ThreadRepository:
                 return stored_item(existing)
             raise ThreadConflict("message ID reused with different content", await self.get(thread_id, scope))
         try:
-            return await self._record(
+            return await self.record_item(
                 thread_id, scope, item_id=message_id, kind="user_message",
                 body={"text": text}, expected_revision=expected_revision,
                 required={"accept_operation_id": None,
@@ -598,7 +598,7 @@ class ThreadRepository:
                     raise ThreadConflict(
                         "resolve the current draft before changing its source references", thread
                     )
-        await self._record(
+        await self.record_item(
             thread_id, scope, item_id=str(uuid4()), kind="documents",
             body={"documents": serialized}, expected_revision=expected_revision,
             changes={"documents": serialized},
@@ -646,7 +646,7 @@ class ThreadRepository:
         required: MongoDocument = {"accept_operation_id": None,
             "pending_stage_review": None,
             "status": {"$nin": ["accepted", "discarded", "cancelled", "running"]}}
-        return await self._record(
+        return await self.record_item(
             thread_id, scope, item_id=attempt.attempt_id, kind="attempt",
             body=body,
             expected_revision=expected_revision, changes=changes, required=required,
@@ -681,7 +681,7 @@ class ThreadRepository:
         elif review_status is not None:
             changes.update({"status": review_status})
             required.update({"status": {"$in": ["needs_review", "needs_input", "queued"]}})
-        return await self._record(
+        return await self.record_item(
             thread_id, scope, item_id=draft_item_id, kind="draft",
             body=deepcopy(draft.model_dump(mode="json")), expected_revision=expected_revision,
             changes=changes, required=required,
@@ -700,7 +700,7 @@ class ThreadRepository:
         changes: MongoDocument = {"status": target}
         if target in {"cancelled", "discarded"}:
             changes["pending_stage_review"] = None
-        return await self._record(
+        return await self.record_item(
             thread_id, scope, item_id=str(uuid4()), kind="status",
             body={"from": thread.status, "to": target, "reason": reason},
             expected_revision=expected_revision, changes=changes,

@@ -121,7 +121,7 @@ def get_relevant_annotation_labels_from_github(
     """Load labels from the same selected source revision as the guidelines."""
     from . import github_io
 
-    content, commit_sha, blob_sha = github_io._get_file_from_ref(
+    content, commit_sha, blob_sha = github_io.read_github_file_at_ref(
         github_io.ONTOLOGY_REPO_NAME, ANNOTATION_RELEVANT_LABELS_PATH,
         ref_type=ref_type, ref_name=ref_name,
     )

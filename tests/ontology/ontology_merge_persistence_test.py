@@ -27,7 +27,7 @@ async def test_persist_ontology_updates_writes_graph_and_loads_result(monkeypatc
     }
     branch_context = ontology_routes.branch_storage.build_branch_context("main")
 
-    result = await ontology_routes._persist_ontology_updates(
+    result = await ontology_routes.persist_ontology_updates(
         branch_context=branch_context,
         regest_id="10100004",
         lookup_version="1.15.0",
@@ -53,7 +53,7 @@ async def test_persist_ontology_updates_rejects_version_changes():
     branch_context = ontology_routes.branch_storage.build_branch_context("main")
 
     with pytest.raises(InvalidRequest) as failure:
-        await ontology_routes._persist_ontology_updates(
+        await ontology_routes.persist_ontology_updates(
             branch_context=branch_context,
             regest_id="10100004",
             lookup_version="1.15.0",
@@ -96,7 +96,7 @@ async def test_publish_creates_a_new_ontology_version_without_updating_source(mo
     )
     branch_context = ontology_routes.branch_storage.build_branch_context("main")
 
-    result = await ontology_routes._create_published_ontology_version(
+    result = await ontology_routes.create_published_ontology_version(
         branch_context=branch_context,
         source_ontology=source,
         published_version="0.0.2",

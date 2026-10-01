@@ -259,7 +259,7 @@ async def continue_modelling(
         "accepted", "discarded", "cancelled",
     }:
         raise ThreadConflict("only a closed modelling thread needs continuing", thread)
-    await repository._record(
+    await repository.record_item(
         thread_id, scope, item_id=uuid4().hex, kind="status",
         body={"from": thread.status, "to": "needs_input", "reason": "owner_continue"},
         expected_revision=expected_revision, changes={"status": "needs_input"},
@@ -332,7 +332,7 @@ async def review_modelling(
     partial_identity = _review_output_identity(prepared, content, kind, decision, thread)
     # This receipt records the owner's interpretation. It never publishes files or
     # inserts a single-document annotation into the accepted-example collection.
-    await repository._record(
+    await repository.record_item(
         thread_id, scope, item_id=uuid4().hex, kind=review_kind,
         body={"draft_item_id": draft_item_id, "draft_revision": draft_revision,
               "decision": decision, "input_sha256": content.input_sha256,

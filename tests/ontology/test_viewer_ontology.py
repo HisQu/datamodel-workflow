@@ -255,7 +255,7 @@ async def test_build_ontology_viewer_response_returns_scoped_tag_file_models(mon
     )
     monkeypatch.setattr(
         ontology_routes,
-        "_get_file_from_ref",
+        "read_github_file_at_ref",
         _fake_get_file_from_ref,
     )
 

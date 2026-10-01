@@ -38,7 +38,7 @@ def parse_and_validate_decisions(
     snippet_graph = snippet_document.combined_graph
     snippet_entities = extract_document_entities(snippet_document, operation_scope=target_context.operation_scope)
     source_by_iri = snippet_entities.by_iri()
-    expected_sources = {entity.iri for entity in _review_entities(snippet_graph, snippet_entities)}
+    expected_sources = {entity.iri for entity in reviewable_ontology_entities(snippet_graph, snippet_entities)}
     target_by_iri = target_context.writable_entities().by_iri()
 
     decision_list = list(decisions)
@@ -160,7 +160,7 @@ def _parse_merge_decision(
     return operation, decision_json
 
 
-def _review_entities(
+def reviewable_ontology_entities(
     graph: Graph,
     entities: OntologyEntitySet,
 ) -> tuple[EntityRecord, ...]:
@@ -178,7 +178,7 @@ def _review_entities(
 
 
 def _review_source_iris(graph: Graph) -> set[str]:
-    return {entity.iri for entity in _review_entities(graph, extract_entities(graph))}
+    return {entity.iri for entity in reviewable_ontology_entities(graph, extract_entities(graph))}
 
 
 def _parse_merge_field_decisions(
@@ -246,7 +246,7 @@ def _expand_identifier(raw_value: Any, graph: Graph, *, label: str) -> str:
     if ":" not in value:
         return value
     prefix, local_name = value.split(":", maxsplit=1)
-    namespace = _namespace_prefixes_from_graph(graph).get(prefix)
+    namespace = ontology_namespace_prefixes(graph).get(prefix)
     if namespace is None:
         raise MergeReviewError(f"Unknown prefix {prefix!r} in {label}: {value}", code="ontology.merge.identifier.unknown_prefix")
     return namespace + local_name
@@ -305,7 +305,7 @@ def _resolve_target_document_id(
     raise MergeReviewError(f"Unknown add target document: {value}", code="ontology.merge.add.target_document_unknown")
 
 
-def _namespace_prefixes_from_graph(base_graph: Graph | None) -> dict[str, str]:
+def ontology_namespace_prefixes(base_graph: Graph | None) -> dict[str, str]:
     prefixes: dict[str, str] = {
         "": "https://hisqu.de/rgo#",
         "rgo": "https://hisqu.de/rgo#",

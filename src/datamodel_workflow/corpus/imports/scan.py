@@ -15,9 +15,9 @@ from .capture import MongoReader, capture_installed_mongo_page
 from .config import MongoConnection
 from .mongo_source import MongoReadError
 from .runtime import read_installed_mongo
-from .service import ImportService, _import_key, _source_key
+from .service import ImportService, import_operation_key, import_source_key
 from ..models import CorpusScope, SourceConflict, utc_timestamp, valid_request_id
-from ..revision_encoding import _digest, _now
+from ..revision_encoding import corpus_identity_sha256, corpus_timestamp
 from ..service import CorpusService
 
 Row = dict[str, Any]
@@ -36,7 +36,7 @@ class ScanService:
 
     @staticmethod
     def _selection_sha256(connection: MongoConnection) -> str:
-        return _digest((connection.model_dump(mode="json", exclude={"label"}),))
+        return corpus_identity_sha256((connection.model_dump(mode="json", exclude={"label"}),))
 
     @staticmethod
     def _summary(row: Row) -> Row:
@@ -72,19 +72,19 @@ class ScanService:
             raise ResourceNotFound("installed source connection not found")
         source = {"kind": "installed_mongo", "connection_id": connection.source_id,
                   "locator": f"{connection.database}.{connection.collection}"}
-        source_key = _source_key(scope, source)
+        source_key = import_source_key(scope, source)
         active = await self.imports.sources.find_one({"_id": source_key})
         identity = self.imports.reviewer.identity(scope, owner_id)
-        scan_id = _import_key(scope, owner_id, operation_id)
+        scan_id = import_operation_key(scope, owner_id, operation_id)
         proposed = {
             "_id": scan_id, "kind": "scan", **identity,
             "operation_id": operation_id, "source": source, "source_key": source_key,
             "recipe": connection.recipe.model_dump(mode="json"),
-            "recipe_sha256": _digest((connection.recipe.model_dump(mode="json"),)),
+            "recipe_sha256": corpus_identity_sha256((connection.recipe.model_dump(mode="json"),)),
             "scan_config_sha256": self._selection_sha256(connection),
             "expected_source_manifest_id": active["active_manifest_id"] if active else None,
             "rights": {}, "status": "running", "page_count": 0,
-            "after_id": None, "terminal": False, "created_at": _now(),
+            "after_id": None, "terminal": False, "created_at": corpus_timestamp(),
         }
         try:
             await self.imports.manifests.insert_one(proposed)
@@ -180,7 +180,7 @@ class ScanService:
     async def _fail(self, claim: Row, kind: str) -> Row:
         row = await self.imports.manifests.find_one_and_update(
             {"_id": claim["_id"], "claim_token": claim["claim_token"],
-             "kind": "scan", "status": "running", "claim_until": {"$gt": _now()}},
+             "kind": "scan", "status": "running", "claim_until": {"$gt": corpus_timestamp()}},
             {"$set": {"status": "failed", "failure_kind": kind},
              "$unset": {"claim_token": "", "claim_until": ""}},
             return_document=ReturnDocument.AFTER,
@@ -244,7 +244,7 @@ class ScanService:
         with stored_data_errors():
             if row.get("after_id") is not None:
                 valid_request_id(row["after_id"], "source page cursor", code="corpus.import.page_cursor")
-        operation_id = _digest((row["_id"], ordinal, row.get("after_id")))
+        operation_id = corpus_identity_sha256((row["_id"], ordinal, row.get("after_id")))
         preview = await capture_installed_mongo_page(
             corpus, self.imports, connection, owner_id=row["owner_id"],
             operation_id=operation_id, after_id=row.get("after_id"), reader=self.reader,
@@ -275,7 +275,7 @@ class ScanService:
         result = await self.imports.manifests.find_one_and_update(
             {"_id": row["_id"], "claim_token": row["claim_token"],
              "kind": "scan", "status": "running", "page_count": row["page_count"],
-             "after_id": row.get("after_id"), "claim_until": {"$gt": _now()}},
+             "after_id": row.get("after_id"), "claim_until": {"$gt": corpus_timestamp()}},
             {"$set": changes, "$unset": {"claim_token": "", "claim_until": ""}},
             return_document=ReturnDocument.AFTER,
         )

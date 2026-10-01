@@ -18,7 +18,7 @@ from .derivatives import (
     segment_lines,
 )
 from .models import CorpusScope, SourceConflict, utc_timestamp, valid_request_id
-from .revision_encoding import _head_key, _now, _revision_key
+from .revision_encoding import head_storage_key, corpus_timestamp, revision_storage_key
 
 if TYPE_CHECKING:
     from .repository import CorpusRepository
@@ -170,7 +170,7 @@ class DerivativeStore:
             # A repeated review of identical material returns the first immutable
             # review. Its reviewer and reason are never silently overwritten.
             return await self._decode(scope, source.document_id, existing)
-        await self.sources._head(scope, source.document_id)
+        await self.sources.recover_head(scope, source.document_id)
         row = {
             "_id": key, "project_id": scope.project_id, "corpus_id": scope.corpus_id,
             "document_id": source.document_id, "name": proposal.name,
@@ -182,7 +182,7 @@ class DerivativeStore:
                           "text_sha256": segment.text_sha256}
                          for segment in proposal.segments],
             "reviewed_by": reviewed_by, "review_reason": review_reason,
-            "reviewed_at": _now(),
+            "reviewed_at": corpus_timestamp(),
         }
 
         async def publish(session: Any) -> bool:
@@ -190,15 +190,15 @@ class DerivativeStore:
             if replay:
                 return False
             head = await self.sources.heads.find_one({
-                "_id": _head_key(scope, source.document_id),
+                "_id": head_storage_key(scope, source.document_id),
             }, session=session)
             member = (await self.sources.generations.current_members(
                 scope, (source.document_id,), session=session,
             )).get(source.document_id)
-            current_id = self.sources._effective_revision(head, member)
+            current_id = self.sources.effective_revision(head, member)
             if current_id != source.revision:
                 actual = await self.sources.revisions.find_one({
-                    "_id": _revision_key(scope, source.document_id, current_id),
+                    "_id": revision_storage_key(scope, source.document_id, current_id),
                 }, session=session) if current_id else None
                 raise SourceConflict("source changed since derivative preview",
                                      DocumentRef.model_validate(actual["document"])

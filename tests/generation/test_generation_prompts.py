@@ -265,7 +265,7 @@ def test_personal_git_write_returns_exact_new_commit_and_blob(monkeypatch):
             "content": {"sha": git_blob_sha(content.encode("utf-8"))},
         }
 
-    monkeypatch.setattr("datamodel_workflow.github_io._put_github_file", put)
+    monkeypatch.setattr("datamodel_workflow.github_io.put_github_file", put)
     receipt = write_personal_branch(
         "HisQu/Prompts",
         "prompt-edits",
@@ -283,7 +283,7 @@ def test_personal_git_write_returns_exact_new_commit_and_blob(monkeypatch):
         calls.append((args, kwargs))
         return unverified
 
-    monkeypatch.setattr("datamodel_workflow.github_io._put_github_file", put_unverified)
+    monkeypatch.setattr("datamodel_workflow.github_io.put_github_file", put_unverified)
     with pytest.raises(IntegrityViolation) as failure:
         write_personal_branch(
             "HisQu/Prompts", "prompt-edits",
@@ -312,12 +312,12 @@ def test_shared_github_writer_uses_bounded_timeout_and_blob_cas(monkeypatch):
         calls.append((url, kwargs))
         return Response()
 
-    monkeypatch.setattr(github_io, "_get_github_headers", lambda: {})
+    monkeypatch.setattr(github_io, "get_github_write_headers", lambda: {})
     monkeypatch.setattr(github_io.requests, "put", put)
     monkeypatch.setattr(
         github_io, "invalidate_snapshot_refs", lambda *args, **kwargs: None
     )
-    result = github_io._put_github_file(
+    result = github_io.put_github_file(
         "Prompts",
         "prompts/a.yaml",
         "text",

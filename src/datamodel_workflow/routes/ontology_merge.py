@@ -15,7 +15,7 @@ import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .. import branch_storage
-from .ontology_reads import _get_manifest_processed_contents_for_version
+from .ontology_reads import read_manifest_processed_ontology_contents
 from ..api_models import (
     OntologyMergeAboxUpdateRequest,
     OntologyMergeDecisionDebugRequest,
@@ -36,7 +36,7 @@ from ..ontology_merge_review import (
 from ..i18n import tr as _tr
 
 
-from .ontology_review import _build_generated_data_from_ontology_entry, _persist_ontology_updates
+from .ontology_review import build_generated_data_from_ontology_entry, persist_ontology_updates
 
 logger = logging.getLogger(__name__)
 
@@ -67,13 +67,13 @@ async def review_ontology_merge(
                 )
 
             # Get TargetOntologyContext (contains version, entities and the graph)
-            generated_payload = _build_generated_data_from_ontology_entry(
+            generated_payload = build_generated_data_from_ontology_entry(
                 ontology_entry
             )
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
                 request.target_ontology_version,
-                content_loader=lambda version: _get_manifest_processed_contents_for_version(
+                content_loader=lambda version: read_manifest_processed_ontology_contents(
                     version, branch_slug=branch_context.branch_slug
                 ),
             )
@@ -119,7 +119,7 @@ async def update_ontology_merge_review_tbox(
                 )
 
             await asyncio.to_thread(validate_generated_tbox, request.tbox)
-            persisted = await _persist_ontology_updates(
+            persisted = await persist_ontology_updates(
                 branch_context=branch_context,
                 regest_id=request.regest_id,
                 lookup_version=request.version,
@@ -167,7 +167,7 @@ async def update_ontology_merge_review_abox(
                 )
 
             await asyncio.to_thread(validate_generated_abox, request.abox)
-            persisted = await _persist_ontology_updates(
+            persisted = await persist_ontology_updates(
                 branch_context=branch_context,
                 regest_id=request.regest_id,
                 lookup_version=request.version,
@@ -216,7 +216,7 @@ async def write_ontology_merge_decisions_debug(
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
                 request.target_ontology_version,
-                content_loader=lambda version: _get_manifest_processed_contents_for_version(
+                content_loader=lambda version: read_manifest_processed_ontology_contents(
                     version, branch_slug=branch_context.branch_slug
                 ),
             )
@@ -277,7 +277,7 @@ async def prepare_ontology_merge(
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
                 request.target_ontology_version,
-                content_loader=lambda version: _get_manifest_processed_contents_for_version(
+                content_loader=lambda version: read_manifest_processed_ontology_contents(
                     version, branch_slug=branch_context.branch_slug
                 ),
             )

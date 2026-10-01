@@ -34,10 +34,10 @@ _source: SnapshotSource | None = None
 
 
 def _github_request(url: str, headers: Mapping[str, str]) -> requests.Response:
-    from ..github_io import _get_github_read_headers
+    from ..github_io import get_github_read_headers
 
     return requests.get(
-        url, headers={**_get_github_read_headers(), **headers},
+        url, headers={**get_github_read_headers(), **headers},
         timeout=(5, 30), allow_redirects=False,
     )
 

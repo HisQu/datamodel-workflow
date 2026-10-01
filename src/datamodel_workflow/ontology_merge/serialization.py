@@ -9,7 +9,7 @@ from ontology_merging.operations import MergeFieldAction
 from ontology_merging.patch import MergeFieldComparison, PatchPlanner
 
 
-def _entity_to_json(entity: EntityRecord, graph: Graph) -> dict[str, Any]:
+def merge_entity_payload(entity: EntityRecord, graph: Graph) -> dict[str, Any]:
     subject = URIRef(entity.iri)
     direct_triples = sorted(
         graph.triples((subject, None, None)),
@@ -53,10 +53,10 @@ def _serialize_entity(graph: Graph, triples: list[tuple[Node, Node, Node]]) -> s
         entity_graph.bind(prefix, namespace)
     for triple in triples:
         entity_graph.add(triple)
-    return _serialize_graph(entity_graph)
+    return serialize_ontology_graph(entity_graph)
 
 
-def _serialize_graph(graph: Graph) -> str:
+def serialize_ontology_graph(graph: Graph) -> str:
     return str(graph.serialize(format="turtle")).strip()
 
 
@@ -78,7 +78,7 @@ def _plain_triple_to_json(triple: tuple[Node, Node, Node]) -> dict[str, str]:
     }
 
 
-def _patch_summary_to_json(patch_plan: Any) -> dict[str, Any]:
+def merge_patch_payload(patch_plan: Any) -> dict[str, Any]:
     """
     Convenience function to generate a json-summary including changes,
     decisions and mappings for debugging
@@ -133,7 +133,7 @@ def _patch_summary_to_json(patch_plan: Any) -> dict[str, Any]:
     }
 
 
-def _conflict_to_json(conflict: Any) -> dict[str, Any]:
+def merge_conflict_payload(conflict: Any) -> dict[str, Any]:
     """Convenience function to generate a json-summary of a conflict for debugging."""
     return {
         "conflict_id": conflict.conflict_id,
@@ -163,7 +163,7 @@ def _term_to_json(term: Node) -> dict[str, Any]:
     return {"kind": "unknown", "value": str(term)}
 
 
-def _score_to_json(score: SimilarityScore) -> dict[str, Any]:
+def merge_similarity_payload(score: SimilarityScore) -> dict[str, Any]:
     return {
         "total": score.total,
         "lexical": score.lexical,
@@ -173,7 +173,7 @@ def _score_to_json(score: SimilarityScore) -> dict[str, Any]:
     }
 
 
-def _merge_field_comparison_to_json(
+def merge_field_comparison_payload(
     comparison: MergeFieldComparison,
 ) -> dict[str, list[str]]:
     """Return a summary of merge predicates with identical values (same_fields) and different values (different_fields) for debugging."""
@@ -183,7 +183,7 @@ def _merge_field_comparison_to_json(
     }
 
 
-def _suggestion_to_json(suggestion: MergeSuggestion) -> dict[str, Any]:
+def merge_suggestion_payload(suggestion: MergeSuggestion) -> dict[str, Any]:
     return {
         "operation": suggestion.operation.value,
         "target_iri": (
@@ -191,7 +191,7 @@ def _suggestion_to_json(suggestion: MergeSuggestion) -> dict[str, Any]:
             if suggestion.target_entity is not None
             else None
         ),
-        "confidence": _score_to_json(suggestion.confidence),
+        "confidence": merge_similarity_payload(suggestion.confidence),
         "rationale": suggestion.rationale,
     }
 

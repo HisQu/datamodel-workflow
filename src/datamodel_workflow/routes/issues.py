@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from ..auth import get_authorized_user
 from ..application_settings import load_github_settings
-from ..github_io import GITHUB_API_URL, _get_github_headers, is_github_auth_configured
+from ..github_io import GITHUB_API_URL, get_github_write_headers, is_github_auth_configured
 from ..i18n import tr as _tr
 
 github_settings = load_github_settings()
@@ -53,7 +53,7 @@ def create_issue_router() -> APIRouter:
         issue_body = f"Reported by: {username}\n\n{payload.body}"
         response = requests.post(
             f"{GITHUB_API_URL}/repos/{github_settings.issue_repo_owner}/{github_settings.issue_repo_name}/issues",
-            headers=_get_github_headers(),
+            headers=get_github_write_headers(),
             json={
                 "title": payload.title,
                 "body": issue_body,

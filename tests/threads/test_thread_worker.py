@@ -168,7 +168,7 @@ async def test_completion_survives_multiple_audit_appends(disposable_mongo, monk
     repository = await enqueue(disposable_mongo, "audit-race")
     queue = ThreadQueue(repository)
     claimed = await queue.claim()
-    original_record = repository._record
+    original_record = repository.record_item
     competing = [("user_message", {"text": "Additional context"}),
                  ("cq_decision", _cq_decision(claimed.thread_id, operation_id="concurrent-cq_decision"))]
     draft_ids = []
@@ -185,7 +185,7 @@ async def test_completion_survives_multiple_audit_appends(disposable_mongo, monk
                 )
         return await original_record(*args, **kwargs)
 
-    monkeypatch.setattr(repository, "_record", interleave)
+    monkeypatch.setattr(repository, "record_item", interleave)
     assert await queue.finish(claimed, _output(), valid=True)
     assert len(draft_ids) == 3 and len(set(draft_ids)) == 1
     thread = await repository.get(claimed.thread_id, SCOPE)
@@ -208,7 +208,7 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
     repository = await enqueue(disposable_mongo, "lost-claim")
     queue = ThreadQueue(repository)
     claimed = await queue.claim()
-    original_record = repository._record
+    original_record = repository.record_item
     cancelled = False
 
     async def cancel_before_draft(*args, **kwargs):
@@ -223,7 +223,7 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
             )
         return await original_record(*args, **kwargs)
 
-    monkeypatch.setattr(repository, "_record", cancel_before_draft)
+    monkeypatch.setattr(repository, "record_item", cancel_before_draft)
     assert not await queue.finish(claimed, _output(), valid=True)
     assert await repository.items.count_documents({"thread_id": claimed.thread_id,
                                                    "type": "draft"}) == 0
@@ -231,7 +231,7 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
     replacement = await enqueue(disposable_mongo, "replaced-claim")
     replacement_queue = ThreadQueue(replacement)
     first = await replacement_queue.claim()
-    original_replacement_record = replacement._record
+    original_replacement_record = replacement.record_item
     replaced = False
 
     async def replace_before_status(*args, **kwargs):
@@ -246,14 +246,14 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
             )
         return await original_replacement_record(*args, **kwargs)
 
-    monkeypatch.setattr(replacement, "_record", replace_before_status)
+    monkeypatch.setattr(replacement, "record_item", replace_before_status)
     assert not await replacement_queue.fail(first, "failed")
     assert (await replacement.get(first.thread_id, SCOPE)).work.token == "new-token"
 
     async def collision(*args, **kwargs):
         raise injected_failure
 
-    monkeypatch.setattr(replacement, "_record", collision)
+    monkeypatch.setattr(replacement, "record_item", collision)
     current = await replacement.get(first.thread_id, SCOPE)
     injected_failure = ThreadConflict('audit item identity collision')
     with pytest.raises(ThreadConflict) as failure:
@@ -269,7 +269,7 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
             *args, **{**kwargs, "required": {**kwargs["required"], "lane": "missing"}}
         )
 
-    monkeypatch.setattr(replacement, "_record", unmet_predicate)
+    monkeypatch.setattr(replacement, "record_item", unmet_predicate)
     with pytest.raises(ThreadRevisionConflict):
         await replacement_queue.fail(current, "failed")
     assert calls == 1
@@ -307,7 +307,7 @@ async def test_rate_limit_outcome_survives_concurrent_cq_audit(disposable_mongo,
     repository = await enqueue(disposable_mongo, "limited-audit")
     queue = ThreadQueue(repository)
     claimed = await queue.claim()
-    original_record = repository._record
+    original_record = repository.record_item
     status_ids = []
 
     async def interleave(*args, **kwargs):
@@ -321,7 +321,7 @@ async def test_rate_limit_outcome_survives_concurrent_cq_audit(disposable_mongo,
                 )
         return await original_record(*args, **kwargs)
 
-    monkeypatch.setattr(repository, "_record", interleave)
+    monkeypatch.setattr(repository, "record_item", interleave)
     assert await queue.defer(claimed, policy=POLICY, retry_after=60.0)
     assert len(status_ids) == 2 and len(set(status_ids)) == 1
     thread = await repository.get(claimed.thread_id, SCOPE)

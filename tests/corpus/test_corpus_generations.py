@@ -6,7 +6,7 @@ import pytest
 
 from datamodel_workflow.corpus.models import CorpusScope
 from datamodel_workflow.corpus.repository import CorpusRepository
-from datamodel_workflow.corpus.revision_encoding import _head_key
+from datamodel_workflow.corpus.revision_encoding import head_storage_key
 from datamodel_workflow.corpus.service import CorpusService
 from datamodel_workflow.corpus.visibility import scope_key
 from datamodel_workflow.projects.corpus_sources import SourceRecord
@@ -101,7 +101,7 @@ async def test_legacy_import_base_generation_correction_and_unchanged_refresh(di
     )
     await repo.revisions.insert_one({**old, "activated": True, "sequence": 1})
     await repo.heads.insert_one({
-        "_id": _head_key(scope, "a"), "project_id": scope.project_id,
+        "_id": head_storage_key(scope, "a"), "project_id": scope.project_id,
         "corpus_id": scope.corpus_id, "document_id": "a",
         "original_revision": "import-old", "current_revision": "import-old",
         "upstream_revision": "import-old", "upstream_source_key": source_key,

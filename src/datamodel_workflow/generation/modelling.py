@@ -64,7 +64,7 @@ from .modelling_inputs import (
     require_prepared_identity,
 )
 from .modelling_render import (
-    _initial_artifacts, freeze_modelling_prompt_inputs,
+    initial_modelling_artifacts, freeze_modelling_prompt_inputs,
     first_modelling_stage_messages as first_modelling_stage_messages,
     material_source,
     modelling_execution_units,
@@ -235,7 +235,7 @@ def _validate_selected_artifacts(prompt_set: PromptDefinition, inputs: Modelling
     selected = {item.alias: item.kind for item in inputs.selected_artifacts}
     if selected != prompt_set.external_inputs:
         raise InvalidRequest("selected saved artifacts must match the frozen recipe aliases and kinds", code='recipe.saved_artifact_bindings_mismatch')
-    artifacts = _initial_artifacts(inputs)
+    artifacts = initial_modelling_artifacts(inputs)
     for stage in prompt_set.stages:
         if stage.parser == "ai_review" and all(
             producer in artifacts for producer in stage.inputs.values()
@@ -458,7 +458,7 @@ async def run_modelling(
         results = list(restored.results)
     else:
         run_budget = RunBudget(inputs.run_limits)
-        artifacts = _initial_artifacts(inputs)
+        artifacts = initial_modelling_artifacts(inputs)
         results = []
     completed = {(result.stage_id, result.source_id) for result in results}
     previous = resume[-1] if resume else None

@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 from datamodel_workflow.ontology_refs import build_ontology_ref, ttl_sha256
 from datamodel_workflow.routes.ontology_review import (
-    _build_generated_data_from_ontology_entry,
+    build_generated_data_from_ontology_entry,
     _load_prompts_from_debug_output,
 )
 import datamodel_workflow.routes.ontology_review as ontology_routes
@@ -121,7 +121,7 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
         ontology_context = {"workspace": "canonical"}
         private_metadata = {"private": "archived internal blob"}
 
-    payload = _build_generated_data_from_ontology_entry(_Entry())
+    payload = build_generated_data_from_ontology_entry(_Entry())
 
     assert payload.explanation == "exp"
     assert payload.prompts.system == "sys prompt"
@@ -144,7 +144,7 @@ def test_build_generated_data_from_entry_normalizes_prompt_cr_artifacts():
             "user": "u1\\ru2\ru3",
         }
 
-    payload = _build_generated_data_from_ontology_entry(_Entry())
+    payload = build_generated_data_from_ontology_entry(_Entry())
 
     assert payload.prompts.system == "line1\nline2\nline3"
     assert payload.prompts.user == "u1\nu2\nu3"
@@ -170,7 +170,7 @@ def test_build_generated_data_uses_debug_output_when_prompts_empty(monkeypatch):
         _fake_load_prompts,
     )
 
-    payload = _build_generated_data_from_ontology_entry(_Entry())
+    payload = build_generated_data_from_ontology_entry(_Entry())
 
     assert payload.explanation == "exp"
     assert payload.prompts.system == "debug sys"

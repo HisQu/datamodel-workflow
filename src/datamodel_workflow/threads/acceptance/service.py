@@ -381,7 +381,7 @@ class AcceptanceService:
         audit = await self._accepted_audit(thread, command.operation_id)
         if audit is None and thread.status == expected_status:
             try:
-                await self.repository._record(
+                await self.repository.record_item(
                     command.thread_id, command, item_id=audit_id, kind="accepted",
                     body={"operation_id": command.operation_id, "scope": operation["scope"],
                           "accepted_revision": target_revision,

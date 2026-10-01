@@ -115,14 +115,14 @@ def write_personal_branch(
     repository: str, branch: str, path: str, content: str, expected_blob_sha: str | None
 ) -> PromptWriteReceipt:
     """Use the existing GitHub App writer with explicit branch and blob CAS."""
-    from ..github_io import REPO_OWNER, _put_github_file
+    from ..github_io import REPO_OWNER, put_github_file
 
     owner, separator, repo_name = repository.partition("/")
     if separator != "/" or owner != REPO_OWNER or not repo_name:
         raise IntegrityViolation(
             "personal prompt repository must use the configured GitHub App owner"
         )
-    result = _put_github_file(
+    result = put_github_file(
         repo_name,
         path,
         content,

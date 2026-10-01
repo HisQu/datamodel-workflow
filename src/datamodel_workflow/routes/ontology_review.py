@@ -58,7 +58,7 @@ def _load_prompts_from_debug_output(regest_id: str, version: str) -> dict[str, s
     return {}
 
 
-def _build_generated_data_from_ontology_entry(
+def build_generated_data_from_ontology_entry(
     ontology_entry: Any,
 ) -> OntologyGeneratedData:
     generated_payload = build_generated_data_from_entry(ontology_entry)
@@ -140,7 +140,7 @@ async def _reject_ontology_impl(
     })
 
 
-async def _persist_ontology_updates(
+async def persist_ontology_updates(
     *,
     branch_context: branch_storage.BranchContext,
     regest_id: str,
@@ -201,7 +201,7 @@ async def review_ontology(
                 ),
             )
 
-        generated_payload = _build_generated_data_from_ontology_entry(
+        generated_payload = build_generated_data_from_ontology_entry(
             ontology_entry
         )
 
@@ -368,7 +368,7 @@ def _build_published_ontology_create(
         payload["annotations"] = annotations
     return OntologyCreate.model_validate(payload)
 
-async def _create_published_ontology_version(
+async def create_published_ontology_version(
     *,
     branch_context: branch_storage.BranchContext,
     source_ontology: Any,

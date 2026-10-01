@@ -11,7 +11,7 @@ from datamodel_workflow.corpus.imports.inputs import ImportLimits
 from datamodel_workflow.corpus.imports.service import ImportService
 from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
 from datamodel_workflow.corpus.repository import CorpusRepository
-from datamodel_workflow.corpus.revision_encoding import _digest
+from datamodel_workflow.corpus.revision_encoding import corpus_identity_sha256
 from tests.support.corpus_imports import _input, _stage, _stage_page
 
 pytest_plugins = ("tests.support.mongo",)
@@ -297,14 +297,14 @@ async def test_existing_array_generation_remains_reviewable_and_replayable(dispo
     staged = await disposable_mongo.corpus_import_manifests.find_one({"_id": page["import_id"]})
     assert staged is not None
     old_hashes = [(staged["source_sha256"], staged["fingerprint"])]
-    old_fingerprint = _digest((
+    old_fingerprint = corpus_identity_sha256((
         imports.reviewer.identity(scope, "owner"), "whole", (page["import_id"],),
         old_hashes, None, 0,
     ))
     await disposable_mongo.corpus_import_manifests.update_one(
         {"_id": whole["import_id"]},
         {"$set": {"page_import_ids": [page["import_id"]],
-                  "page_digest": _digest((old_hashes,)),
+                  "page_digest": corpus_identity_sha256((old_hashes,)),
                   "fingerprint": old_fingerprint},
          "$unset": {"page_count": ""}},
     )

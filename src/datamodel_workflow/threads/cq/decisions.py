@@ -75,7 +75,7 @@ async def save_cq_decision(
         result_sha256=json_sha256(result.model_dump(mode="json")), actor_id=scope.owner_id,
     )
     try:
-        saved = await repository._record(
+        saved = await repository.record_item(
             thread_id, scope, item_id=request.operation_id, kind="cq_decision",
             body=body.model_dump(mode="json"), expected_revision=expected_revision,
             required={"task": "datamodel", "accept_operation_id": None},

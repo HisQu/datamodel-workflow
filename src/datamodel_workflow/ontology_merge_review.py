@@ -40,13 +40,13 @@ from .ontology_merge.models import (
     MergeApplyResult as MergeApplyResult,
 )
 from .ontology_merge.decisions import (
-    parse_and_validate_decisions as parse_and_validate_decisions, _review_entities,
-    _namespace_prefixes_from_graph,
+    parse_and_validate_decisions as parse_and_validate_decisions, reviewable_ontology_entities,
+    ontology_namespace_prefixes,
 )
 from .ontology_merge.serialization import (
-    _entity_to_json, _serialize_graph, _patch_summary_to_json, _conflict_to_json,
-    _merge_field_comparison_to_json, _suggestion_to_json,
-    _score_to_json,
+    merge_entity_payload, serialize_ontology_graph, merge_patch_payload, merge_conflict_payload,
+    merge_field_comparison_payload, merge_suggestion_payload,
+    merge_similarity_payload,
 )
 
 
@@ -131,7 +131,7 @@ def build_merge_review(
         source_path=f"regest:{regest_id}:v{version}",
         entities=broad_snippet_entities.entities,
     )
-    review_entities = _review_entities(
+    review_entities = reviewable_ontology_entities(
         snippet_graph,
         broad_snippet_entities,
     )
@@ -176,18 +176,18 @@ def build_merge_review(
 
         rows.append(
             {
-                "source": _entity_to_json(source, snippet_graph),
-                "suggestion": _suggestion_to_json(suggestion),
+                "source": merge_entity_payload(source, snippet_graph),
+                "suggestion": merge_suggestion_payload(suggestion),
                 # for each candidate, include the entity data, the similarity score and an
                 # explanation of which predicates have identical or different values compared
                 # to the source entity
                 "candidates": [
                     {
-                        "entity": _entity_to_json(
+                        "entity": merge_entity_payload(
                             candidate.target_entity, target_context.graph
                         ),
-                        "confidence": _score_to_json(candidate.score),
-                        **_merge_field_comparison_to_json(
+                        "confidence": merge_similarity_payload(candidate.score),
+                        **merge_field_comparison_payload(
                             planner.compare_merge_fields(
                                 source_iri=source.iri,
                                 target_iri=candidate.target_entity.iri,
@@ -298,9 +298,9 @@ def evaluate_and_apply_merge(
     changed_documents = set(workflow_result.patch_plan.staged_additions_by_document) | set(workflow_result.patch_plan.staged_removals_by_document)
     if not changed_documents <= set(target_context.writable_document_ids()):
         raise IntegrityViolation("Merge patch would modify a read-only ontology document.")
-    patch_summary = _patch_summary_to_json(workflow_result.patch_plan)
+    patch_summary = merge_patch_payload(workflow_result.patch_plan)
     conflicts = [
-        _conflict_to_json(conflict)
+        merge_conflict_payload(conflict)
         for conflict in workflow_result.conflict_report.conflicts
     ]
 
@@ -355,12 +355,12 @@ def evaluate_and_apply_merge(
     )).combined_graph
     write_graph(graph=merged_graph, path=merged_path)
     merged_ontology_files = {
-        document_id: _serialize_graph(graph)
+        document_id: serialize_ontology_graph(graph)
         for document_id, graph in sorted(application_result.graphs.items())
     }
     default_merged_ttl = merged_ontology_files.get(
         target_context.default_document_id,
-        _serialize_graph(merged_graph),
+        serialize_ontology_graph(merged_graph),
     )
 
     return MergeApplyResult(
@@ -438,7 +438,7 @@ def _declared_prefixes(content: str) -> set[str]:
 
 def _repair_missing_prefixes(content: str, *, base_graph: Graph | None = None) -> str:
     declared = _declared_prefixes(content)
-    prefixes = _namespace_prefixes_from_graph(base_graph)
+    prefixes = ontology_namespace_prefixes(base_graph)
     missing: dict[str, str] = {}
     for prefix, iri in prefixes.items():
         if prefix in declared:
@@ -500,7 +500,7 @@ def _transform_generated_abox(
         patch_plan=patch_plan,
     )
     return (
-        _serialize_graph(abox_result.graph),
+        serialize_ontology_graph(abox_result.graph),
         len(abox_result.dropped_triples),
         sorted(abox_result.dropped_subjects),
         False,

@@ -87,7 +87,7 @@ async def test_search_backed_cq_draft_requires_current_discovered_source() -> No
         async def get(self, _thread_id, _scope):
             return thread_record(thread_id=_thread_id, project_id=_scope.project_id, owner_id=_scope.owner_id, revision=3)
 
-        async def _record(self, *_args, **kwargs):
+        async def record_item(self, *_args, **kwargs):
             written.append(kwargs["body"])
             return _item({"thread_id": "model", "item_id": kwargs["item_id"],
                           "type": "cq_decision", "sequence": 3, "body": kwargs["body"]})

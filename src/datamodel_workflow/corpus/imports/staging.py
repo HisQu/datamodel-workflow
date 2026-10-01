@@ -11,7 +11,7 @@ from pymongo import UpdateOne
 from .inputs import ImportLimits
 from ..models import CorpusScope
 from ..repository import CorpusRepository
-from ..revision_encoding import _digest
+from ..revision_encoding import corpus_identity_sha256
 
 Row = dict[str, Any]
 
@@ -36,7 +36,7 @@ class GenerationStager:
             head = heads.get(item["document_id"])
             prior_member = prior_members.get(item["document_id"])
             member = {
-                "_id": _digest((generation_id, item["document_id"])),
+                "_id": corpus_identity_sha256((generation_id, item["document_id"])),
                 "project_id": scope.project_id, "corpus_id": scope.corpus_id,
                 "source_key": source_key, "generation_id": generation_id,
                 "document_id": item["document_id"], "revision": item["revision"],
@@ -53,7 +53,7 @@ class GenerationStager:
         members = self.corpus.generations.members
         await members.bulk_write(operations, ordered=False)
         stored = await members.find({
-            "_id": {"$in": [_digest((generation_id, identifier)) for identifier in ids]},
+            "_id": {"$in": [corpus_identity_sha256((generation_id, identifier)) for identifier in ids]},
         }).limit(len(ids)).to_list(len(ids))
         if len(stored) != len(ids) or any(
             row["generation_id"] != generation_id or row["source_key"] != source_key
@@ -94,7 +94,7 @@ class GenerationStager:
             if candidate is not None and candidate["document_id"] == old["document_id"]:
                 continue
             retained = {
-                "_id": _digest((generation_id, old["document_id"])),
+                "_id": corpus_identity_sha256((generation_id, old["document_id"])),
                 "project_id": scope.project_id, "corpus_id": scope.corpus_id,
                 "source_key": source_key, "generation_id": generation_id,
                 "document_id": old["document_id"],

@@ -39,7 +39,7 @@ def test_issue_report_creates_github_issue_with_username(monkeypatch):
     monkeypatch.setattr(issues, "is_github_auth_configured", lambda: True)
     monkeypatch.setattr(
         issues,
-        "_get_github_headers",
+        "get_github_write_headers",
         lambda: {"Authorization": "Bearer installation-token"},
     )
     monkeypatch.setattr(issues.requests, "post", _fake_post)
@@ -88,7 +88,7 @@ def test_issue_report_keeps_body_separate_from_title(monkeypatch):
     monkeypatch.setattr(issues, "is_github_auth_configured", lambda: True)
     monkeypatch.setattr(
         issues,
-        "_get_github_headers",
+        "get_github_write_headers",
         lambda: {"Authorization": "Bearer installation-token"},
     )
     monkeypatch.setattr(issues.requests, "post", _fake_post)

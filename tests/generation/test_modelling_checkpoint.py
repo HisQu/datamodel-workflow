@@ -26,7 +26,7 @@ from datamodel_workflow.generation.modelling_checkpoint import (
 )
 from datamodel_workflow.generation.modelling_output import durable_stage, restore_durable_stage
 from datamodel_workflow.generation.modelling_render import (
-    _initial_artifacts, _values, render_modelling_stage_messages,
+    initial_modelling_artifacts, _values, render_modelling_stage_messages,
 )
 from datamodel_workflow.generation.modelling_results import ModellingStageResult
 from datamodel_workflow.generation.pipelines import resolve_installed_pipeline
@@ -48,7 +48,7 @@ def _single_cq() -> tuple:
     stages = resolve_installed_pipeline(prompt_set, "datamodel")
     messages = render_modelling_stage_messages(
         prompt_set, stages[0], prepared.inputs, _values(prepared.inputs),
-        artifacts=_initial_artifacts(prepared.inputs),
+        artifacts=initial_modelling_artifacts(prepared.inputs),
     )
     response = Message(role="assistant", content=cq_response())
     usage = Usage(input_tokens=13, output_tokens=17)
@@ -68,7 +68,7 @@ def _single_cq() -> tuple:
     ))
     leaf = make_checkpoint(
         prepared, run_id="attempt-1", previous=None, stage=stages[0],
-        result=result, artifacts_before=_initial_artifacts(prepared.inputs),
+        result=result, artifacts_before=initial_modelling_artifacts(prepared.inputs),
         rendered_messages=messages, run_budget=budget,
     )
     return prepared, prompt_set, stages, result, leaf

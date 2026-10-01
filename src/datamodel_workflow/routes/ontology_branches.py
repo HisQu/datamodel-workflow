@@ -29,9 +29,9 @@ from ..application_settings import ApplicationSettings
 from ..i18n import tr as _tr
 
 from .ontology_publication import (
-    require_legacy_publication, _raw_ontology_contents_from_uploads,
-    _process_ontology_file_set, _prepare_ontology_file_release,
-    _read_optional_release_file, _write_ontology_file_release_to_github,
+    require_legacy_publication, raw_ontology_contents_from_uploads,
+    process_ontology_file_set, prepare_ontology_file_release,
+    read_optional_release_file, publish_ontology_file_release,
 )
 from .ontology_responses import (OntologyBranchesResponse, OntologyLabelOptionsResponse,
     OntologyBranchCreatedResponse, OntologyBranchImportResponse)
@@ -64,11 +64,11 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
         with domain_errors():
             try:
                 context = await branch_storage.resolve_branch_context(payload.branch)
-                raw = _raw_ontology_contents_from_uploads(payload.ontology_files)
-                processed = _process_ontology_file_set(raw)
+                raw = raw_ontology_contents_from_uploads(payload.ontology_files)
+                processed = process_ontology_file_set(raw)
                 options = extract_annotation_label_options(processed)
                 commit_sha = get_head_commit_sha(ONTOLOGY_REPO_NAME, context.github_branch)
-                existing = _read_optional_release_file(ANNOTATION_RELEVANT_LABELS_PATH, commit_sha)
+                existing = read_optional_release_file(ANNOTATION_RELEVANT_LABELS_PATH, commit_sha)
                 return OntologyLabelOptionsResponse.model_validate({
                     "success": True, "branch": context.branch_slug, "options": options,
                     "selected_labels": carried_annotation_labels(options, existing or ""),
@@ -107,15 +107,15 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                     raise HTTPException(409, detail=f"Ontology branch '{branch_slug}' already exists.")
                 if get_tag_ref_sha(ONTOLOGY_REPO_NAME, identity.tag_name) is not None:
                     raise HTTPException(409, detail="This ontology release already exists.")
-                raw = _raw_ontology_contents_from_uploads(payload.ontology_files)
+                raw = raw_ontology_contents_from_uploads(payload.ontology_files)
                 expected_head = get_head_commit_sha(ONTOLOGY_REPO_NAME, branch_storage.MAIN_BRANCH)
-                prepared = _prepare_ontology_file_release(
+                prepared = prepare_ontology_file_release(
                     raw_contents=raw, annotation_labels=payload.annotation_labels,
                     expected_head=expected_head,
                 )
                 context = branch_storage.build_branch_context(branch_slug)
                 create_branch_at_commit(ONTOLOGY_REPO_NAME, branch_slug, expected_head)
-                response, _ = await _write_ontology_file_release_to_github(
+                response, _ = await publish_ontology_file_release(
                     version_identity=identity, prepared_release=prepared,
                     changelog_entry=payload.changelog_entry, commit_prefix="[BRANCH]",
                     http_request=http_request, current_user=current_user, branch_context=context,

@@ -15,8 +15,8 @@ from ..auth import get_current_user
 from ..text_references import ReferenceId
 from ..github_io import (
     ONTOLOGY_REPO_NAME,
-    _get_file_from_ref,
-    _get_github_tags,
+    read_github_file_at_ref,
+    list_github_release_tags,
     build_scoped_tag_name,
     get_changelog_entry_for_tag,
 )
@@ -59,7 +59,7 @@ def ontology_refs(
             "commit_sha": None,
         })
         if include_tags:
-            for tag in _get_github_tags(ONTOLOGY_REPO_NAME, payload["branch_slug"]):
+            for tag in list_github_release_tags(ONTOLOGY_REPO_NAME, payload["branch_slug"]):
                 refs.append({
                     "ref_type": "tag", "ref_name": tag["scoped_name"],
                     "branch_slug": payload["branch_slug"], "branch_name": payload["branch_name"],
@@ -81,17 +81,17 @@ def _build_ontology_files_response(
         selector=DatamodelSelector(
             ref_type=ref_type, ref_name=ref_name, base_ref_name=base_ref_name,
         ),
-        fetch_file=_get_file_from_ref,
+        fetch_file=read_github_file_at_ref,
     )
 
 
-def _get_manifest_processed_contents_for_version(
+def read_manifest_processed_ontology_contents(
     version: str, *, branch_slug: str = branch_storage.MAIN_BRANCH,
 ) -> dict[str, str]:
     modules = read_manifest_modules(
         repository=ONTOLOGY_REPO_NAME,
         selector=DatamodelSelector(ref_type="tag", ref_name=build_scoped_tag_name(branch_slug, version)),
-        fetch_file=_get_file_from_ref,
+        fetch_file=read_github_file_at_ref,
     )
     return {module.entry.id: module.processed_ttl for module in modules}
 
@@ -115,7 +115,7 @@ async def _build_ontology_viewer_response(*, tag: str, branch: str) -> dict[str,
     modules = await asyncio.to_thread(
         read_manifest_modules, repository=ONTOLOGY_REPO_NAME,
         selector=DatamodelSelector(ref_type="tag", ref_name=scoped_tag),
-        fetch_file=_get_file_from_ref, include_raw=True,
+        fetch_file=read_github_file_at_ref, include_raw=True,
     )
     files = [await asyncio.to_thread(
         _viewer_module_payload, module, branch=branch_context.branch_slug, version=scoped_tag,
@@ -166,7 +166,7 @@ class _OntologyReadEndpoints:
         """Get all available tags from the Ontology-Development repository."""
         try:
             branch_context = await branch_storage.resolve_branch_context(branch)
-            tag_list = _get_github_tags(ONTOLOGY_REPO_NAME, branch_context.branch_slug)
+            tag_list = list_github_release_tags(ONTOLOGY_REPO_NAME, branch_context.branch_slug)
             return OntologyTagPage.model_validate({"success": True, "tags": tag_list})
         except requests.RequestException as e:
             logger.warning("Ontology tags source unavailable: %s", type(e).__name__)
@@ -241,7 +241,7 @@ class _OntologyReadEndpoints:
             )
             return OntologyFilesView.model_validate(await asyncio.to_thread(
                 read_ontology_files, settings=self.settings, context=context,
-                fetch_file=_get_file_from_ref,
+                fetch_file=read_github_file_at_ref,
             ))
 
         except ProjectAccessError as exc:

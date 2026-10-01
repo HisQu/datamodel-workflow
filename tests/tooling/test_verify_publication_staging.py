@@ -43,7 +43,7 @@ def test_synthetic_candidate_passes_authoritative_checker_and_preflight_is_read_
         content = candidate.source_files[path]
         return content.decode("utf-8"), HEAD, git_blob_sha(content)
 
-    monkeypatch.setattr(harness.github_io, "_get_file_from_ref", source)
+    monkeypatch.setattr(harness.github_io, "read_github_file_at_ref", source)
     report = harness.preflight(candidate, "staging-wp12_v0.0.1", ReadOnlyGit())
     assert report["checks"] == "passed"
     assert read == sorted(candidate.source_files)
@@ -53,7 +53,7 @@ def test_preflight_rejects_wrong_head_seed_and_occupied_tag(monkeypatch):
     candidate = harness.staging_candidate(REPOSITORY, BRANCH, HEAD)
     before = deepcopy(candidate)
     source = Mock(side_effect=AssertionError("must reject before reading source"))
-    monkeypatch.setattr(harness.github_io, "_get_file_from_ref", source)
+    monkeypatch.setattr(harness.github_io, "read_github_file_at_ref", source)
     with pytest.raises(ValueError):
         harness.preflight(candidate, "staging-wp12_v0.0.1", ReadOnlyGit("b" * 40))
     with pytest.raises(ValueError):
@@ -61,7 +61,7 @@ def test_preflight_rejects_wrong_head_seed_and_occupied_tag(monkeypatch):
     source.assert_not_called()
     assert candidate == before
     bad_source = Mock(return_value=("wrong", HEAD, "b" * 40))
-    monkeypatch.setattr(harness.github_io, "_get_file_from_ref", bad_source)
+    monkeypatch.setattr(harness.github_io, "read_github_file_at_ref", bad_source)
     with pytest.raises(ValueError):
         harness.preflight(candidate, "staging-wp12_v0.0.1", ReadOnlyGit())
     bad_source.assert_called_once()
@@ -71,7 +71,7 @@ def test_preflight_rejects_wrong_head_seed_and_occupied_tag(monkeypatch):
 def test_explicit_recovery_commit_allows_advanced_ref_and_tag(monkeypatch):
     candidate = harness.staging_candidate(REPOSITORY, BRANCH, HEAD)
     commit = "c" * 40
-    monkeypatch.setattr(harness.github_io, "_get_file_from_ref",
+    monkeypatch.setattr(harness.github_io, "read_github_file_at_ref",
                         lambda repo, path, **kwargs: (
                             candidate.source_files[path].decode("utf-8"), HEAD,
                             git_blob_sha(candidate.source_files[path])))
@@ -101,7 +101,7 @@ def test_seed_is_explicit_local_output_and_target_guards(tmp_path):
 def test_cli_preflight_does_not_open_mongo_or_publish(monkeypatch, capsys):
     candidate = harness.staging_candidate(REPOSITORY, BRANCH, HEAD)
     monkeypatch.setattr(harness, "GitHubPublisher", lambda repository: ReadOnlyGit())
-    monkeypatch.setattr(harness.github_io, "_get_file_from_ref",
+    monkeypatch.setattr(harness.github_io, "read_github_file_at_ref",
                         lambda repo, path, **kwargs: (
                             candidate.source_files[path].decode("utf-8"), HEAD,
                             git_blob_sha(candidate.source_files[path])))

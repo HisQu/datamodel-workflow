@@ -24,7 +24,7 @@ from .models import (
     ModuleSource,
     PinnedSource,
     SnapshotManifest,
-    _iri,
+    validated_ontology_iri,
     git_blob_sha,
     validate_ontology_declarations,
 )
@@ -290,8 +290,8 @@ def _import_aliases(import_map: Mapping[str, str] | None, by_iri: Mapping[str, M
             if not isinstance(requested, str) or not isinstance(target_iri, str):
                 raise SnapshotBuildError("import_map keys and values must be IRI strings")
             try:
-                _iri(requested)
-                _iri(target_iri)
+                validated_ontology_iri(requested)
+                validated_ontology_iri(target_iri)
             except ValueError as error:
                 raise SnapshotBuildError(f"Invalid import_map IRI: {error}") from error
             if requested in by_iri and requested != target_iri:

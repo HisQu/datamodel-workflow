@@ -30,7 +30,7 @@ from ..auth import get_authorized_user
 from ..github_io import (
     ANNOTATION_GUIDELINES_PATH, ANNOTATION_RELEVANT_LABELS_PATH,
     CHANGELOG_FILE, ONTOLOGY_REPO_NAME, VERSION_FILE,
-    _get_file_from_ref, advance_branch, commit_files, create_tag_ref,
+    read_github_file_at_ref, advance_branch, commit_files, create_tag_ref,
     get_head_commit_sha, get_tag_ref_sha, git_request,
 )
 from ..github_errors import GitHubFileNotFoundError, GitHubPublicationConflictError
@@ -51,7 +51,7 @@ from ..i18n import tr as _tr
 from rg_ontology_processor import OntologyProcessingError, process_ttl_contents
 
 
-from .ontology_review import _create_published_ontology_version
+from .ontology_review import create_published_ontology_version
 
 logger = logging.getLogger(__name__)
 
@@ -65,7 +65,7 @@ def _validate_turtle_content(ttl_content: str) -> None:
         raise InvalidRequest("Invalid Turtle/RDF syntax.", code="ontology.publication.turtle_syntax") from None
 
 
-def _raw_ontology_contents_from_uploads(ontology_files: list[OntologyFileUpload]) -> dict[str, str]:
+def raw_ontology_contents_from_uploads(ontology_files: list[OntologyFileUpload]) -> dict[str, str]:
     raw_contents: dict[str, str] = {}
     for uploaded in ontology_files:
         file_id = uploaded.id.strip()
@@ -79,7 +79,7 @@ def _raw_ontology_contents_from_uploads(ontology_files: list[OntologyFileUpload]
     return {entry.id: raw_contents[entry.id] for entry in ontology_file_manifest()}
 
 
-def _process_ontology_file_set(raw_contents: dict[str, str]) -> dict[str, str]:
+def process_ontology_file_set(raw_contents: dict[str, str]) -> dict[str, str]:
     validate_complete_file_ids(raw_contents)
     try:
         processed: dict[str, str] = process_ttl_contents(raw_contents)
@@ -92,9 +92,9 @@ def _process_ontology_file_set(raw_contents: dict[str, str]) -> dict[str, str]:
     return {entry.id: processed[entry.id] for entry in ontology_file_manifest()}
 
 
-def _read_optional_release_file(path: str, expected_head: str) -> str | None:
+def read_optional_release_file(path: str, expected_head: str) -> str | None:
     try:
-        return _get_file_from_ref(
+        return read_github_file_at_ref(
             ONTOLOGY_REPO_NAME, path, ref_type="commit", ref_name=expected_head,
         )[0]
     except (requests.HTTPError, GitHubFileNotFoundError) as error:
@@ -108,7 +108,7 @@ def _resolve_release_annotation_labels(
     *, processed_contents: dict[str, str], annotation_labels: list[str] | None,
     expected_head: str,
 ) -> tuple[list[str], str]:
-    existing = (_read_optional_release_file(ANNOTATION_RELEVANT_LABELS_PATH, expected_head)
+    existing = (read_optional_release_file(ANNOTATION_RELEVANT_LABELS_PATH, expected_head)
                 if annotation_labels is None else None)
     return resolve_annotation_label_selection(
         processed_contents, annotation_labels, existing_content=existing,
@@ -127,10 +127,10 @@ class PreparedOntologyRelease:
     annotation_labels: tuple[str, ...]
 
 
-def _prepare_ontology_file_release(
+def prepare_ontology_file_release(
     raw_contents: dict[str, str], annotation_labels: list[str] | None, expected_head: str,
 ) -> PreparedOntologyRelease:
-    processed = _process_ontology_file_set(raw_contents)
+    processed = process_ontology_file_set(raw_contents)
     labels, labels_content = _resolve_release_annotation_labels(
         processed_contents=processed, annotation_labels=annotation_labels, expected_head=expected_head,
     )
@@ -158,18 +158,18 @@ async def _upload_ontology_files_to_github(
     context = branch_context or await branch_storage.resolve_branch_context(identity.branch)
     expected_head = _publication_base(context.github_branch)
     if isinstance(payload, OntologyUploadRequest) or payload.ontology_files:
-        raw_contents = _raw_ontology_contents_from_uploads(payload.ontology_files)
+        raw_contents = raw_ontology_contents_from_uploads(payload.ontology_files)
     else:
         raw_contents = {}
         for entry in ontology_file_manifest():
             content = (payload.ttl_content or "" if entry.id == generation_context_entry().id
-                       else _get_file_from_ref(ONTOLOGY_REPO_NAME, entry.raw_path,
+                       else read_github_file_at_ref(ONTOLOGY_REPO_NAME, entry.raw_path,
                                               ref_type="commit", ref_name=expected_head)[0])
             _validate_turtle_content(content)
             raw_contents[entry.id] = content
-    return await _write_ontology_file_release_to_github(
+    return await publish_ontology_file_release(
         version_identity=identity,
-        prepared_release=_prepare_ontology_file_release(raw_contents, payload.annotation_labels, expected_head),
+        prepared_release=prepare_ontology_file_release(raw_contents, payload.annotation_labels, expected_head),
         changelog_entry=payload.changelog_entry,
         commit_prefix=payload.commit_prefix, http_request=http_request,
         current_user=current_user, branch_context=context, expected_head=expected_head,
@@ -188,7 +188,7 @@ def _publish_release_files(files: dict[str, str], message: str, branch: str, exp
     return commit
 
 
-async def _write_ontology_file_release_to_github(
+async def publish_ontology_file_release(
     *, version_identity: OntologyVersionIdentity, prepared_release: PreparedOntologyRelease,
     changelog_entry: str, commit_prefix: str | None,
     http_request: Request, current_user: dict[str, Any], branch_context: branch_storage.BranchContext,
@@ -200,7 +200,7 @@ async def _write_ontology_file_release_to_github(
     if get_tag_ref_sha(ONTOLOGY_REPO_NAME, tag_name) is not None:
         raise HTTPException(409, "This ontology release already exists.")
     files = dict(prepared_release.files)
-    previous = (_read_optional_release_file(CHANGELOG_FILE, expected_head) or ""
+    previous = (read_optional_release_file(CHANGELOG_FILE, expected_head) or ""
                 if include_existing_changelog else "")
     actor = current_user.get("username") or f"User {current_user['_id']}"
     email = current_user.get("email") or f"{current_user['_id']}@hisqu.de"
@@ -349,7 +349,7 @@ def create_ontology_publication_router(source_settings: ApplicationSettings) -> 
                             request.annotation_version,
                         )
 
-                persisted_ontology = await _create_published_ontology_version(
+                persisted_ontology = await create_published_ontology_version(
                     branch_context=branch_context, source_ontology=source_ontology,
                     published_version=published_version, tbox=request.tbox, abox=request.abox,
                     annotations=published_annotations,

@@ -70,7 +70,7 @@ async def load_import_activation(
                 or review.recipe_sha256 != manifest["recipe_sha256"]
                 or receipt.preview_sha256 != review.preview_sha256
                 or receipt.visibility_version != review.visibility_version + 1
-                or receipt.preview_sha256 != imports.reviewer._generation_digest(
+                or receipt.preview_sha256 != imports.reviewer.generation_preview_sha256(
                     manifest, manifest["expected_source_manifest_id"], review.visibility_version,
                 )):
             raise IntegrityViolation("activation receipt differs from its recorded generation review")

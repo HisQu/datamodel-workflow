@@ -28,7 +28,7 @@ from datamodel_workflow.generation.modelling_output import (
     encode_modelling_result, restore_durable_stage,
 )
 from datamodel_workflow.generation.modelling_render import (
-    _initial_artifacts, _values, render_modelling_stage_messages,
+    initial_modelling_artifacts, _values, render_modelling_stage_messages,
 )
 from datamodel_workflow.generation.pipelines import resolve_installed_pipeline
 from datamodel_workflow.generation.prompts import bundled_cq_prompt, parse_prompt_set
@@ -229,10 +229,10 @@ async def test_worker_restored_search_checks_discovered_ref_before_deterministic
     budget.restore_usage(calls, tokens)
     leaf = make_checkpoint(
         prepared, run_id="attempt", previous=None, stage=stage, result=result,
-        artifacts_before=_initial_artifacts(prepared.inputs),
+        artifacts_before=initial_modelling_artifacts(prepared.inputs),
         rendered_messages=render_modelling_stage_messages(
             prompt, stage, prepared.inputs, _values(prepared.inputs),
-            artifacts=_initial_artifacts(prepared.inputs),
+            artifacts=initial_modelling_artifacts(prepared.inputs),
         ), run_budget=budget,
     )
     checked = []
@@ -283,10 +283,10 @@ async def test_worker_restored_nonsearch_prior_checks_access_before_deterministi
         prepared, run_id="attempt", previous=None, stage=stage,
         result=restore_durable_stage(saved,
                                      max_triples=prepared.inputs.base.policy.max_triples),
-        artifacts_before=_initial_artifacts(prepared.inputs),
+        artifacts_before=initial_modelling_artifacts(prepared.inputs),
         rendered_messages=render_modelling_stage_messages(
             prompt, stage, prepared.inputs, _values(prepared.inputs),
-            artifacts=_initial_artifacts(prepared.inputs),
+            artifacts=initial_modelling_artifacts(prepared.inputs),
         ), run_budget=budget,
     )
     checked = []

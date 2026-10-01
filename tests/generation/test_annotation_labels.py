@@ -34,7 +34,7 @@ def test_label_source_reports_distinct_commit_and_blob(monkeypatch):
         calls.append((repo_name, file_path, ref_type, ref_name))
         return "Person Ort\nPatrozinium", "a" * 40, "b" * 40
 
-    monkeypatch.setattr(github_io, "_get_file_from_ref", fetch)
+    monkeypatch.setattr(github_io, "read_github_file_at_ref", fetch)
     payload = annotation_labels.get_relevant_annotation_labels_from_github(
         ref_type="tag", ref_name="other_v1.2.3"
     )
@@ -68,7 +68,7 @@ def test_label_route_uses_review_branch_and_version(monkeypatch):
         return "Person\n", "a" * 40, "b" * 40
 
     monkeypatch.setattr(github_annotation.branch_storage, "resolve_branch_context", resolve)
-    monkeypatch.setattr(github_io, "_get_file_from_ref", fetch)
+    monkeypatch.setattr(github_io, "read_github_file_at_ref", fetch)
     response = _client().get(
         "/api/github_annotation/labels", params={"branch": "other", "version": "1.2.3"},
     )
@@ -83,7 +83,7 @@ def test_label_route_keeps_unversioned_main_compatibility(monkeypatch):
         calls.append((ref_type, ref_name))
         return "Person\n", "a" * 40, "b" * 40
 
-    monkeypatch.setattr(github_io, "_get_file_from_ref", fetch)
+    monkeypatch.setattr(github_io, "read_github_file_at_ref", fetch)
     response = _client().get("/api/github_annotation/labels")
     assert response.status_code == 200
     assert calls == [("branch", "main")]
@@ -96,7 +96,7 @@ def test_label_route_accepts_explicit_pinned_commit(monkeypatch):
         calls.append((ref_type, ref_name))
         return "Person\n", ref_name, "b" * 40
 
-    monkeypatch.setattr(github_io, "_get_file_from_ref", fetch)
+    monkeypatch.setattr(github_io, "read_github_file_at_ref", fetch)
     response = _client().get(
         "/api/github_annotation/labels",
         params={"ref_type": "commit", "ref_name": "a" * 40},
@@ -167,7 +167,7 @@ def test_historical_label_display_keeps_pinned_identity_and_rejects_mixed_refs(m
         return "Person\n", "a" * 40, "b" * 40
 
     monkeypatch.setattr(github_annotation.branch_storage, "resolve_branch_context", resolve)
-    monkeypatch.setattr(github_io, "_get_file_from_ref", fetch)
+    monkeypatch.setattr(github_io, "read_github_file_at_ref", fetch)
     client = _client()
     response = client.get(
         "/api/github_annotation/labels", params={"branch": "other", "ontology_version": "1.2.3"},
@@ -211,7 +211,7 @@ def test_guideline_route_reports_commit_not_blob(monkeypatch):
         return "Guidelines", "a" * 40, "b" * 40
 
     monkeypatch.setattr(github_annotation.branch_storage, "resolve_branch_context", resolve)
-    monkeypatch.setattr(github_annotation, "_get_file_from_ref", fetch)
+    monkeypatch.setattr(github_annotation, "read_github_file_at_ref", fetch)
     monkeypatch.setattr(github_annotation, "get_changelog_entry_for_tag", lambda *_: "")
     response = _client().get(
         "/api/github_annotation/file/1.2.3", params={"branch": "other"}
@@ -230,7 +230,7 @@ def test_moved_release_tag_is_a_conflict_for_labels_and_guidelines(monkeypatch):
 
     monkeypatch.setattr(github_annotation.branch_storage, "resolve_branch_context", resolve)
     monkeypatch.setattr(github_annotation, "get_relevant_annotation_labels_from_github", moved)
-    monkeypatch.setattr(github_annotation, "_get_file_from_ref", moved)
+    monkeypatch.setattr(github_annotation, "read_github_file_at_ref", moved)
     client = _client()
     labels = client.get(
         "/api/github_annotation/labels", params={"branch": "other", "version": "1.2.3"}
@@ -270,7 +270,7 @@ def test_guideline_driver_value_error_is_a_fault_not_invalid_request(monkeypatch
         raise ValueError("private Git response")
 
     monkeypatch.setattr(github_annotation.branch_storage, "resolve_branch_context", resolve)
-    monkeypatch.setattr(github_annotation, "_get_file_from_ref", fetch)
+    monkeypatch.setattr(github_annotation, "read_github_file_at_ref", fetch)
     response = _client().get("/api/github_annotation/file/1.2.3", params={"branch": "other"})
     assert response.status_code == 500
     assert response.json()["detail"]["code"] == "internal_error"

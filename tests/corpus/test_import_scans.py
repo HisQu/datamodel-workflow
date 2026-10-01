@@ -16,7 +16,7 @@ from datamodel_workflow.corpus.imports.scan import ScanService
 from datamodel_workflow.corpus.imports.service import ImportService
 from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
 from datamodel_workflow.corpus.repository import CorpusRepository
-from datamodel_workflow.corpus.revision_encoding import _now
+from datamodel_workflow.corpus.revision_encoding import corpus_timestamp
 from datamodel_workflow.corpus.service import CorpusService
 from tests.support.corpus_imports import _input
 
@@ -56,7 +56,7 @@ async def _setup(database, reader, *, connection=None, scope=SCOPE):
 
 async def _claim(scans: ScanService, scope=SCOPE, *, after_seconds: int = 0):
     claim = await scans.claim_next(
-        scope, now=_now() + timedelta(seconds=after_seconds), lease_seconds=120,
+        scope, now=corpus_timestamp() + timedelta(seconds=after_seconds), lease_seconds=120,
     )
     assert claim is not None
     return claim
@@ -223,7 +223,7 @@ async def test_ref_crash_and_owner_stop_do_not_advance_stale_claim(disposable_mo
     with pytest.raises(SourceConflict) as failure:
         await scans.step(corpus, stale)
     assert failure.value.current is None and failure.value.candidate is None
-    assert await scans.claim_next(SCOPE, now=_now(), lease_seconds=120) is None
+    assert await scans.claim_next(SCOPE, now=corpus_timestamp(), lease_seconds=120) is None
     await scans.resume(SCOPE, "owner", started["scan_id"])
     done = await scans.step(corpus, await _claim(scans))
     assert done["status"] == "terminal" and reads == 1
@@ -237,13 +237,13 @@ async def test_scope_configuration_and_source_pointer_fences(disposable_mongo):
 
     corpus, imports, scans = await _setup(disposable_mongo, reader)
     started = await scans.start(SCOPE, "owner", "fenced-scan", "installed")
-    assert await scans.claim_next(CorpusScope("other", "corpus"), now=_now(),
+    assert await scans.claim_next(CorpusScope("other", "corpus"), now=corpus_timestamp(),
                                   lease_seconds=120) is None
     with pytest.raises(ResourceNotFound) as failure:
         await scans.status(SCOPE, "other", started["scan_id"])
     assert failure.value.code == "not_found"
     changed = ScanService(imports, connections=(_connection(max_records=1),), reader=reader)
-    claim = await changed.claim_next(SCOPE, now=_now(), lease_seconds=120)
+    claim = await changed.claim_next(SCOPE, now=corpus_timestamp(), lease_seconds=120)
     assert claim is not None
     failed = await changed.step(corpus, claim)
     assert failed["status"] == "failed" and failed["failure_kind"] == "configuration_changed"

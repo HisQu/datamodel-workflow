@@ -172,11 +172,11 @@ def is_github_auth_configured() -> bool:
     return _github_auth.is_configured()
 
 
-def _get_github_headers() -> dict[str, str]:
+def get_github_write_headers() -> dict[str, str]:
     return _github_auth.headers()
 
 
-def _get_github_read_headers() -> dict[str, str]:
+def get_github_read_headers() -> dict[str, str]:
     """Use App auth first, then explicit read credentials or opt-in public access.
 
     Read credentials are never used by mutation helpers, even if the supplied
@@ -187,20 +187,20 @@ def _get_github_read_headers() -> dict[str, str]:
         if github_settings.read_token:
             headers["Authorization"] = f"Bearer {github_settings.read_token.get_secret_value()}"
         return headers
-    return _get_github_headers()
+    return get_github_write_headers()
 
 
 def _read_github(url: str, *, params: Mapping[str, str | int] | None = None) -> requests.Response:
     """Read mutable metadata fresh; immutable source caching belongs to SnapshotSource."""
     return session.get(
-        url, headers=_get_github_read_headers(), params=params,
+        url, headers=get_github_read_headers(), params=params,
         timeout=(5, 30),
     )
 
 
 def _get_file_sha(repo_name: str, file_path: str, branch: str = "main") -> str | None:
     try:
-        return _get_file_from_ref(
+        return read_github_file_at_ref(
             repo_name, file_path, ref_type="branch", ref_name=branch,
         )[2]
     except requests.HTTPError as error:
@@ -209,7 +209,7 @@ def _get_file_sha(repo_name: str, file_path: str, branch: str = "main") -> str |
         raise
 
 
-def _put_github_file(
+def put_github_file(
     repo_name: str,
     file_path: str,
     content: str,
@@ -223,7 +223,7 @@ def _put_github_file(
         raise InvalidRequest("GitHub writes require an explicit target branch.", code="github.write.branch_required")
     response = requests.put(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}",
-        headers=_get_github_headers(),
+        headers=get_github_write_headers(),
         json={
             "message": msg,
             "content": base64.b64encode(content.encode()).decode(),
@@ -245,7 +245,7 @@ def git_request(
     """Fresh Git database requests use the application's mutation credentials."""
     response = requests.request(
         method, f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/{path.lstrip('/')}",
-        headers=_get_github_headers(), timeout=30, json=json,
+        headers=get_github_write_headers(), timeout=30, json=json,
     )
     response.raise_for_status()
     payload = response.json()
@@ -292,7 +292,7 @@ def advance_branch(repo_name: str, branch: str, commit: str) -> None:
     invalidate_snapshot_refs(repo_name, branch=branch)
 
 
-def _get_github_tags(repo_name: str, branch_slug: str = "main") -> list[dict[str, str]]:
+def list_github_release_tags(repo_name: str, branch_slug: str = "main") -> list[dict[str, str]]:
     url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
     tags = []
     page = 1
@@ -325,7 +325,7 @@ def _get_github_tags(repo_name: str, branch_slug: str = "main") -> list[dict[str
 def _get_file_from_branch(
     repo_name: str, file_path: str, branch: str = "main"
 ) -> tuple[str, str]:
-    content, _, blob_sha = _get_file_from_ref(
+    content, _, blob_sha = read_github_file_at_ref(
         repo_name, file_path, ref_type="branch", ref_name=branch,
     )
     return content, blob_sha
@@ -333,7 +333,7 @@ def _get_file_from_branch(
 
 def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, str]:
     try:
-        content, _, blob_sha = _get_file_from_ref(
+        content, _, blob_sha = read_github_file_at_ref(
             repo_name, file_path, ref_type="tag", ref_name=tag,
         )
     except requests.HTTPError as error:
@@ -345,7 +345,7 @@ def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, s
     return content, blob_sha
 
 
-def _get_file_from_ref(
+def read_github_file_at_ref(
     repo_name: str,
     file_path: str,
     *,
@@ -417,7 +417,7 @@ def create_branch_ref(
     and return the commit SHA.
     """
     # Establish mutation authority before resolving or caching the source ref.
-    _get_github_headers()
+    get_github_write_headers()
     commit_sha = get_head_commit_sha(repo_name, source_branch)
     create_branch_at_commit(repo_name, branch_name, commit_sha)
     return commit_sha
@@ -432,7 +432,7 @@ def create_branch_at_commit(repo_name: str, branch_name: str, commit_sha: str) -
 def delete_branch_ref(repo_name: str, branch_name: str) -> None:
     requests.delete(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/heads/{branch_name}",
-        headers=_get_github_headers(),
+        headers=get_github_write_headers(),
     ).raise_for_status()
     invalidate_snapshot_refs(repo_name, branch=branch_name)
 
@@ -454,7 +454,7 @@ def create_tag_ref(repo_name: str, tag_name: str, commit_sha: str) -> None:
 def delete_tag_ref(repo_name: str, tag_name: str) -> None:
     requests.delete(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/refs/tags/{tag_name}",
-        headers=_get_github_headers(),
+        headers=get_github_write_headers(),
     ).raise_for_status()
     invalidate_snapshot_refs(repo_name, tag_name=tag_name)
 

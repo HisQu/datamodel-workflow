@@ -16,8 +16,8 @@ from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,
     ONTOLOGY_REPO_NAME,
     REPO_OWNER,
-    _get_file_from_ref,
-    _get_github_tags,
+    read_github_file_at_ref,
+    list_github_release_tags,
     build_scoped_tag_name,
     get_changelog_entry_for_tag,
 )
@@ -124,7 +124,7 @@ def create_github_annotation_router() -> APIRouter:
             try:
                 branch_context = await branch_storage.resolve_branch_context(branch)
                 tag_list = await asyncio.to_thread(
-                    _get_github_tags, ONTOLOGY_REPO_NAME, branch_context.branch_slug
+                    list_github_release_tags, ONTOLOGY_REPO_NAME, branch_context.branch_slug
                 )
                 return GitHubTagsResponse.model_validate({"success": True, "tags": tag_list})
             except requests.RequestException:
@@ -148,7 +148,7 @@ def create_github_annotation_router() -> APIRouter:
                     raise HTTPException(400, detail={"code": "invalid_release_ref",
                         "message": "Select a valid release version for this branch."}) from None
                 content, commit_sha, blob_sha = await asyncio.to_thread(
-                    _get_file_from_ref,
+                    read_github_file_at_ref,
                     ONTOLOGY_REPO_NAME, ANNOTATION_GUIDELINES_PATH,
                     ref_type="tag", ref_name=tag,
                 )

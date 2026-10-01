@@ -65,7 +65,7 @@ def remote(monkeypatch):
         response._content = json.dumps(result).encode()
         return response
 
-    monkeypatch.setattr(github_io, "_get_github_headers", lambda: {"Authorization": "test"})
+    monkeypatch.setattr(github_io, "get_github_write_headers", lambda: {"Authorization": "test"})
     monkeypatch.setattr(github_io.requests, "request", request)
     monkeypatch.setattr(github_io, "invalidate_snapshot_refs", lambda *a, **kw: None)
     monkeypatch.setattr(ontology, "get_head_commit_sha", lambda *a: "concurrent" if state.concurrent else state.head)
@@ -104,8 +104,8 @@ def release(monkeypatch, remote):
         reads.append((path, ref_name))
         return ("Person\n" if path == ontology.ANNOTATION_RELEVANT_LABELS_PATH else "previous changelog", ref_name, "blob")
 
-    monkeypatch.setattr(ontology, "_get_file_from_ref", load_file)
-    monkeypatch.setattr(ontology, "_process_ontology_file_set", lambda _: processed)
+    monkeypatch.setattr(ontology, "read_github_file_at_ref", load_file)
+    monkeypatch.setattr(ontology, "process_ontology_file_set", lambda _: processed)
     monkeypatch.setattr(ontology, "_generate_guidelines_for_processed_files", lambda *a: "guidelines")
     monkeypatch.setattr(ontology, "_tr", lambda *a, **kw: "success")
     monkeypatch.setattr(ontology.branch_storage, "update_branch_latest_version", AsyncMock())
@@ -113,9 +113,9 @@ def release(monkeypatch, remote):
 
 
 async def publish(release):
-    return await ontology._write_ontology_file_release_to_github(
+    return await ontology.publish_ontology_file_release(
         version_identity=OntologyVersionIdentity(branch="main", version="2.0.0"),
-        prepared_release=ontology._prepare_ontology_file_release(release.raw, None, "base"),
+        prepared_release=ontology.prepare_ontology_file_release(release.raw, None, "base"),
         changelog_entry="changes",
         commit_prefix=None, http_request=None, current_user={"_id": "user"},
         branch_context=ontology.branch_storage.build_branch_context("main"),
@@ -176,8 +176,8 @@ async def test_legacy_merge_carries_forward_modules_from_pinned_base(monkeypatch
         return by_path[path], ref_name, "blob"
 
     write = AsyncMock(return_value=({}, context))
-    monkeypatch.setattr(ontology, "_get_file_from_ref", load_file)
-    monkeypatch.setattr(ontology, "_write_ontology_file_release_to_github", write)
+    monkeypatch.setattr(ontology, "read_github_file_at_ref", load_file)
+    monkeypatch.setattr(ontology, "publish_ontology_file_release", write)
     payload = SimpleNamespace(
         ontology_identity=OntologyVersionIdentity(branch="main", version="2.0.0"),
         ontology_files=[], ttl_content=release.raw[entries[0].id],

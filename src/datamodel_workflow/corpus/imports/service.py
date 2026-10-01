@@ -26,7 +26,7 @@ from .staging import GenerationStager
 from .review import ImportReviewer
 from ..models import CorpusScope, SourceConflict, SourceRevision, valid_request_id
 from ..repository import CorpusRepository
-from ..revision_encoding import _as_revision, _digest, _now, _revision_key
+from ..revision_encoding import source_revision_from_row, corpus_identity_sha256, corpus_timestamp, revision_storage_key
 
 Row = dict[str, Any]
 MAX_MANIFEST_BSON = 12_000_000
@@ -36,13 +36,13 @@ def _hash_bytes(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
-def _source_key(scope: CorpusScope, source: Row) -> str:
-    return _digest((scope.project_id, scope.corpus_id,
+def import_source_key(scope: CorpusScope, source: Row) -> str:
+    return corpus_identity_sha256((scope.project_id, scope.corpus_id,
                     source["kind"], source["connection_id"], source["locator"]))
 
 
-def _import_key(scope: CorpusScope, owner_id: str, operation_id: str) -> str:
-    return _digest((scope.project_id, scope.corpus_id, owner_id, operation_id))
+def import_operation_key(scope: CorpusScope, owner_id: str, operation_id: str) -> str:
+    return corpus_identity_sha256((scope.project_id, scope.corpus_id, owner_id, operation_id))
 
 
 def _source_base(source_key: str, member: Row | None, head: Row | None) -> str | None:
@@ -120,7 +120,7 @@ class ImportService:
             not isinstance(value, str) or len(value) > 2000 for value in rights.values()
         ):
             raise InvalidRequest("rights metadata is invalid", code="corpus.import.rights")
-        retrieved_at = retrieved_at or _now()
+        retrieved_at = retrieved_at or corpus_timestamp()
         if retrieved_at.tzinfo is None:
             raise InvalidRequest("retrieval time must be timezone-aware", code="corpus.import.retrieval_timezone")
         retrieved_at = retrieved_at.astimezone(UTC)
@@ -158,11 +158,11 @@ class ImportService:
         self._validate_import_bytes(raw, parsed)
         rights, retrieved_at = self._validate_source_details(source, rights, retrieved_at)
         ids = self._validate_import_records(parsed)
-        import_id = _import_key(scope, owner_id, operation_id)
-        source_key = _source_key(scope, source)
+        import_id = import_operation_key(scope, owner_id, operation_id)
+        source_key = import_source_key(scope, source)
         recipe_payload = recipe.model_dump(mode="json")
-        recipe_sha = _digest((recipe_payload,))
-        fingerprint = _digest((identity, operation_id, request_sha256, after_id, next_after,
+        recipe_sha = corpus_identity_sha256((recipe_payload,))
+        fingerprint = corpus_identity_sha256((identity, operation_id, request_sha256, after_id, next_after,
                                source, parsed.source_sha256,
                                recipe_payload, rights, [(r.document_id, r.sections,
                                r.metadata, r.row_locator) for r in parsed.records]))
@@ -184,12 +184,12 @@ class ImportService:
                 source_key, active_members.get(document_id), heads.get(document_id),
             ) for document_id in ids
         }
-        base_keys = [_revision_key(scope, document_id, revision)
+        base_keys = [revision_storage_key(scope, document_id, revision)
                      for document_id, revision in bases_by_id.items() if revision]
         base_rows = await self.corpus.revisions.find({
             "_id": {"$in": base_keys},
         }).limit(len(base_keys)).to_list(len(base_keys)) if base_keys else []
-        bases = {row["_id"]: _as_revision(row) for row in base_rows}
+        bases = {row["_id"]: source_revision_from_row(row) for row in base_rows}
         if len(bases) != len(base_keys):
             raise IntegrityViolation("import base revision is missing")
         rows: list[Row] = []
@@ -198,9 +198,9 @@ class ImportService:
             head = heads.get(record.document_id)
             member = active_members.get(record.document_id)
             base_revision = bases_by_id[record.document_id]
-            base_ref = (bases[_revision_key(scope, record.document_id, base_revision)]
+            base_ref = (bases[revision_storage_key(scope, record.document_id, base_revision)]
                         if base_revision else None)
-            incoming_revision = "import-" + _digest((
+            incoming_revision = "import-" + corpus_identity_sha256((
                 scope.project_id, scope.corpus_id, source_key, record.document_id,
                 base_revision, record.text_sha256, record.sections, recipe_sha,
             ))
@@ -237,7 +237,7 @@ class ImportService:
         # bounding round trips for a 500-row page. Orphans remain inert if one
         # candidate fails before the final manifest insert.
         for offset in range(0, len(candidates), 16):
-            await asyncio.gather(*(self.corpus._insert_candidate(candidate)
+            await asyncio.gather(*(self.corpus.insert_candidate(candidate)
                                    for candidate in candidates[offset:offset + 16]))
         manifest: Row = {
             "_id": import_id, **identity, "operation_id": operation_id,
@@ -247,7 +247,7 @@ class ImportService:
             "expected_source_manifest_id": source_state["active_manifest_id"] if source_state else None,
             "source_sha256": parsed.source_sha256, "original_bytes": raw,
             "recipe": recipe_payload, "recipe_sha256": recipe_sha,
-            "rights": rights, "rows": rows, "created_at": _now(),
+            "rights": rights, "rows": rows, "created_at": corpus_timestamp(),
             "retrieved_at": retrieved_at,
             "fingerprint": fingerprint,
         }
@@ -269,7 +269,7 @@ class ImportService:
             scope, record.document_id, sections=record.sections,
             revision=revision, parent=base_ref.document if base_ref else None,
             author_id="import", reason="Imported source", origin="import",
-            fingerprint=_digest((document.model_dump(), record.sections,
+            fingerprint=corpus_identity_sha256((document.model_dump(), record.sections,
                                  base_revision, source_key, recipe_sha)),
         )
 
@@ -281,7 +281,7 @@ class ImportService:
             character not in "0123456789abcdef" for character in request_sha256
         ):
             raise InvalidRequest("request SHA-256 must be lowercase hexadecimal", code="corpus.import.request_hash")
-        import_id = _import_key(scope, owner_id, operation_id)
+        import_id = import_operation_key(scope, owner_id, operation_id)
         existing = await self.manifests.find_one({"_id": import_id})
         if existing is None:
             return None
@@ -325,7 +325,7 @@ class ImportService:
                         or page.get("after_id") != expected_after):
                     raise InvalidRequest("generation pages do not form one cursor chain", code="corpus.generation.cursor_chain")
                 expected_after = page.get("next_after")
-            page_digest.update(_digest((page["source_sha256"], page["fingerprint"])).encode())
+            page_digest.update(corpus_identity_sha256((page["source_sha256"], page["fingerprint"])).encode())
             source_digest.update(page["source_sha256"].encode())
             retrieved_at = page["retrieved_at"]
             ids = tuple(item["document_id"] for item in page["rows"])
@@ -347,7 +347,7 @@ class ImportService:
             "recipe": recipe, "recipe_sha256": basis["recipe_sha256"],
             "expected_source_manifest_id": expected_source,
             "page_count": page_count, "page_digest": page_digest.hexdigest(),
-            "row_count": row_count, "created_at": _now(),
+            "row_count": row_count, "created_at": corpus_timestamp(),
             "retrieved_at": retrieved_at, "source_sha256": source_digest.hexdigest(),
             "rights": basis["rights"],
         }
@@ -361,7 +361,7 @@ class ImportService:
             raise InvalidRequest("generation needs distinct staged pages", code="corpus.generation.distinct_pages")
         identity = self.reviewer.identity(scope, owner_id)
         valid_request_id(operation_id, "operation ID", code="corpus.operation_id")
-        generation_id = _import_key(scope, owner_id, operation_id)
+        generation_id = import_operation_key(scope, owner_id, operation_id)
         existing = await self.manifests.find_one({"_id": generation_id})
         if existing is not None and any(existing.get(key) != value for key, value in identity.items()):
             raise IntegrityViolation("stored generation identity differs from its operation key")
@@ -371,7 +371,7 @@ class ImportService:
             hashes = [(page["source_sha256"], page["fingerprint"])
                       for page_id in page_import_ids
                       for page in [await self.reviewer.manifest(scope, owner_id, page_id)]]
-            if existing["page_digest"] != _digest((hashes,)):
+            if existing["page_digest"] != corpus_identity_sha256((hashes,)):
                 raise InvalidRequest("generation operation ID reused with different pages", code="corpus.generation.operation_reuse")
             return await self.preview(scope, owner_id, generation_id)
         first = await self.reviewer.manifest(scope, owner_id, page_import_ids[0])
@@ -410,7 +410,7 @@ class ImportService:
         final_source = await self.sources.find_one({"_id": source_key})
         if (final_source["active_manifest_id"] if final_source else None) != expected_source:
             raise SourceConflict("source advanced during generation assembly", None)
-        fingerprint = _digest((self.reviewer.identity(scope, owner_id),
+        fingerprint = corpus_identity_sha256((self.reviewer.identity(scope, owner_id),
                                reservation["operation_id"], proposed["page_digest"], expected_source,
                                unresolved_removals))
         result = await self.manifests.update_one(
@@ -540,7 +540,7 @@ class ImportService:
                 manifest_filter["decision_revision"] = manifest["decision_revision"]
                 manifest_filter["decision_digest"] = manifest["decision_digest"]
             sealed = await self.manifests.update_one(
-                manifest_filter, {"$set": {"activated_at": _now()}}, session=session,
+                manifest_filter, {"$set": {"activated_at": corpus_timestamp()}}, session=session,
             )
             if sealed.modified_count != 1:
                 raise SourceConflict("absence decisions changed since review", None)
@@ -563,7 +563,7 @@ class ImportService:
                 "page_digest": manifest["page_digest"],
                 "preview_sha256": expected_preview_sha256,
                 "visibility_version": review["visibility_version"] + 1,
-                "activated_at": _now(), "review": review,
+                "activated_at": corpus_timestamp(), "review": review,
             }, session=session)
             await self.corpus.advance_visibility(
                 scope, expected_version=review["visibility_version"], session=session,

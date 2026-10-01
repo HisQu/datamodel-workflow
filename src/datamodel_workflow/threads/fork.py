@@ -81,7 +81,7 @@ async def fork_thread(
             return await completed(target)
     assert target is not None and saved is not None
     try:
-        await repository._record(
+        await repository.record_item(
             new_thread_id, scope, item_id=carry_id, kind="carry_forward",
             body=CarryForwardBody(source_thread_id=source.thread_id, source_revision=source_revision,
                                   context=saved).model_dump(mode="json"),

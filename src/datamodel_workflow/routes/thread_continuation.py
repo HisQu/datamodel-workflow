@@ -87,7 +87,7 @@ def create_continuation_router(
                 raise ThreadConflict(
                     "finish the current attempt before compaction", thread
                 )
-            await service.repository._record(
+            await service.repository.record_item(
                 thread_id,
                 owner,
                 item_id=body.operation_id,

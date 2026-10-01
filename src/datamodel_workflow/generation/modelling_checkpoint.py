@@ -21,7 +21,7 @@ from .modelling_output import (
     MAX_DURABLE_OUTPUT_BYTES, DurableStage, durable_stage, restore_durable_stage,
 )
 from .modelling_render import (
-    _initial_artifacts, modelling_execution_units, remember_modelling_result,
+    initial_modelling_artifacts, modelling_execution_units, remember_modelling_result,
     render_prepared_modelling_stage_messages,
 )
 from .modelling_results import ModellingStageResult
@@ -170,7 +170,7 @@ def restore_checkpoint_prefix(
     units = modelling_execution_units(prepared, stages)
     if len(leaves) > len(units):
         raise IntegrityViolation("checkpoint has more results than the frozen recipe")
-    artifacts = _initial_artifacts(prepared.inputs)
+    artifacts = initial_modelling_artifacts(prepared.inputs)
     results: list[ModellingStageResult] = []
     calls_used = estimated_tokens_used = 0
     previous_hash: str | None = None

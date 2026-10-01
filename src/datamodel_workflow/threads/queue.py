@@ -127,7 +127,7 @@ class ThreadQueue:
             scope = scope_of(candidate)
             token = uuid4().hex
             try:
-                await self.repository._record(
+                await self.repository.record_item(
                     candidate.thread_id,
                     scope,
                     item_id=token,
@@ -233,7 +233,7 @@ class ThreadQueue:
                         "checkpoint_sha256": leaf.checkpoint_sha256,
                     },
                 })
-            await self.repository._record(
+            await self.repository.record_item(
                 current.thread_id, scope_of(current), item_id=item_id,
                 kind="stage_checkpoint", body=leaf.model_dump(mode="json"),
                 expected_revision=current.revision, changes=changes,
@@ -331,7 +331,7 @@ class ThreadQueue:
 
         async def record(current: ThreadRecord) -> None:
             transition_status(current.status, status)
-            await self.repository._record(
+            await self.repository.record_item(
                 current.thread_id,
                 scope_of(current),
                 item_id=item_id,

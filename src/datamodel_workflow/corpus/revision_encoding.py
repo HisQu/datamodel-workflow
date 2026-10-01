@@ -19,24 +19,24 @@ Row = dict[str, Any]
 MAX_LISTING_CURSOR = 2048
 
 
-def _now() -> datetime:
+def corpus_timestamp() -> datetime:
     now = datetime.now(UTC)
     return now.replace(microsecond=now.microsecond // 1000 * 1000)
 
 
-def _digest(parts: Sequence[Any]) -> str:
+def corpus_identity_sha256(parts: Sequence[Any]) -> str:
     return utf8_sha256(json.dumps(parts, ensure_ascii=False, separators=(",", ":")))
 
 
-def _head_key(scope: CorpusScope, document_id: str) -> str:
-    return _digest((scope.project_id, scope.corpus_id, document_id))
+def head_storage_key(scope: CorpusScope, document_id: str) -> str:
+    return corpus_identity_sha256((scope.project_id, scope.corpus_id, document_id))
 
 
-def _revision_key(scope: CorpusScope, document_id: str, revision: str) -> str:
-    return _digest((scope.project_id, scope.corpus_id, document_id, revision))
+def revision_storage_key(scope: CorpusScope, document_id: str, revision: str) -> str:
+    return corpus_identity_sha256((scope.project_id, scope.corpus_id, document_id, revision))
 
 
-def _validate_sections(sections: Sequence[str], maximum_sections: int,
+def validate_source_sections(sections: Sequence[str], maximum_sections: int,
                        maximum_characters: int) -> tuple[str, ...]:
     if isinstance(sections, (str, bytes)) or not isinstance(sections, Sequence):
         raise InvalidRequest("sections must be a sequence of strings", code="corpus.source.section_type")
@@ -55,7 +55,7 @@ def _validate_sections(sections: Sequence[str], maximum_sections: int,
     return parts
 
 
-def _as_revision(row: Row) -> SourceRevision:
+def source_revision_from_row(row: Row) -> SourceRevision:
     with stored_data_errors():
         created = utc_timestamp(row["created_at"])
         document = DocumentRef.model_validate(row["document"])
@@ -69,7 +69,7 @@ def _as_revision(row: Row) -> SourceRevision:
         )
 
 
-def _as_summary(row: Row) -> SourceRevisionSummary:
+def source_summary_from_row(row: Row) -> SourceRevisionSummary:
     with stored_data_errors():
         created = utc_timestamp(row["created_at"])
         return SourceRevisionSummary(
@@ -83,12 +83,12 @@ def _as_summary(row: Row) -> SourceRevisionSummary:
 def history_cursor(summary: SourceRevisionSummary) -> str:
     """Stable cursor for history's per-document commit sequence."""
     scope = CorpusScope(summary.document.project_id, summary.document.corpus_id)
-    key = _revision_key(scope, summary.document.document_id, summary.document.revision)
+    key = revision_storage_key(scope, summary.document.document_id, summary.document.revision)
     value = json.dumps((summary.sequence, key), separators=(",", ":"))
     return base64.urlsafe_b64encode(value.encode("ascii")).decode("ascii").rstrip("=")
 
 
-def _parse_cursor(value: str) -> tuple[int, str]:
+def decode_source_history_cursor(value: str) -> tuple[int, str]:
     if not isinstance(value, str) or not 1 <= len(value) <= 512:
         raise InvalidRequest("invalid history cursor", code="corpus.history.cursor")
     try:
@@ -103,7 +103,7 @@ def _parse_cursor(value: str) -> tuple[int, str]:
         raise InvalidRequest("invalid history cursor", code="corpus.history.cursor") from error
 
 
-def _listing_cursor(scope: CorpusScope, version: int, document_id: str,
+def encode_source_listing_cursor(scope: CorpusScope, version: int, document_id: str,
                     query: str = "") -> str:
     parts = (scope_key(scope), version, document_id)
     value = json.dumps((*parts, query) if query else parts,
@@ -111,7 +111,7 @@ def _listing_cursor(scope: CorpusScope, version: int, document_id: str,
     return base64.urlsafe_b64encode(value.encode("utf-8")).decode("ascii").rstrip("=")
 
 
-def _parse_listing_cursor(value: str, scope: CorpusScope,
+def decode_source_listing_cursor(value: str, scope: CorpusScope,
                           query: str = "") -> tuple[int, str]:
     if not isinstance(value, str) or not 1 <= len(value) <= MAX_LISTING_CURSOR:
         raise InvalidRequest("invalid source listing cursor", code="corpus.source.cursor")
@@ -127,7 +127,7 @@ def _parse_listing_cursor(value: str, scope: CorpusScope,
                 or cursor_query != query):
             raise ValueError
         valid_id(document_id, "document ID")
-        if _listing_cursor(scope, version, document_id, query) != value:
+        if encode_source_listing_cursor(scope, version, document_id, query) != value:
             raise ValueError
         return version, document_id
     except (ValueError, TypeError, UnicodeError) as error:

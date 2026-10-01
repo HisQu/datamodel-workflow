@@ -78,7 +78,7 @@ def test_get_github_tags_filters_by_branch(monkeypatch):
 
     monkeypatch.setattr(github_io.session, "get", lambda *_args, **_kwargs: _Response())
 
-    tags = github_io._get_github_tags(github_io.ONTOLOGY_REPO_NAME, "draft")
+    tags = github_io.list_github_release_tags(github_io.ONTOLOGY_REPO_NAME, "draft")
 
     assert tags == [
         {
@@ -116,7 +116,7 @@ def test_get_github_tags_paginates_before_filtering(monkeypatch):
 
     monkeypatch.setattr(github_io.session, "get", _fake_get)
 
-    tags = github_io._get_github_tags(github_io.ONTOLOGY_REPO_NAME, "draft")
+    tags = github_io.list_github_release_tags(github_io.ONTOLOGY_REPO_NAME, "draft")
 
     assert calls == [{"per_page": 100, "page": 1}, {"per_page": 100, "page": 2}]
     assert tags == [
@@ -139,7 +139,7 @@ def test_get_file_from_ref_returns_content_commit_and_blob(monkeypatch):
 
     monkeypatch.setattr(github_io, "get_snapshot_source", lambda: SimpleNamespace(resolve_file=resolve))
 
-    content, commit_sha, blob_sha = github_io._get_file_from_ref(
+    content, commit_sha, blob_sha = github_io.read_github_file_at_ref(
         github_io.ONTOLOGY_REPO_NAME,
         github_io.ONTOLOGY_TTL_PROCESSED,
         ref_type="branch",
@@ -164,7 +164,7 @@ def test_moved_release_tag_keeps_typed_error(monkeypatch):
 
     monkeypatch.setattr(github_io, "get_snapshot_source", lambda: SimpleNamespace(resolve_file=resolve))
     with pytest.raises(github_io.MovedReleaseTagError):
-        github_io._get_file_from_ref(
+        github_io.read_github_file_at_ref(
             github_io.ONTOLOGY_REPO_NAME, github_io.ONTOLOGY_TTL_RAW,
             ref_type="tag", ref_name="main_v1.0.0",
         )
@@ -180,7 +180,7 @@ def test_build_scoped_tag_name_rejects_version_from_another_branch():
 
 def test_put_github_file_requires_explicit_branch():
     with pytest.raises(TypeError):
-        github_io._put_github_file("repo", "file", "content", "message")
+        github_io.put_github_file("repo", "file", "content", "message")
 
 
 def test_commit_source_keeps_requested_revision_without_redundant_history_lookup(monkeypatch):
@@ -193,7 +193,7 @@ def test_commit_source_keeps_requested_revision_without_redundant_history_lookup
 
     monkeypatch.setattr(github_io, "get_snapshot_source", lambda: SimpleNamespace(resolve_file=resolve))
 
-    content, commit_sha, blob_sha = github_io._get_file_from_ref(
+    content, commit_sha, blob_sha = github_io.read_github_file_at_ref(
         github_io.ONTOLOGY_REPO_NAME,
         github_io.ONTOLOGY_TTL_PROCESSED,
         ref_type="commit",
@@ -326,7 +326,7 @@ def test_get_changelog_entry_for_tag_fetches_changelog_and_extracts(monkeypatch)
 
 
 def test_get_github_headers_uses_cached_installation_token():
-    assert github_io._get_github_headers() == {
+    assert github_io.get_github_write_headers() == {
         "Authorization": "Bearer installation-token",
         "Accept": "application/vnd.github+json",
     }
@@ -370,7 +370,7 @@ def test_github_app_auth_fetches_and_caches_installation_token(monkeypatch):
 
 
 @pytest.mark.parametrize("operation,code", [
-    (lambda: github_io._put_github_file("repo", "file", "content", "message", branch=" "),
+    (lambda: github_io.put_github_file("repo", "file", "content", "message", branch=" "),
      "github.write.branch_required"),
     (lambda: github_io.advance_branch("repo", " ", "commit"), "github.write.branch_required"),
     (lambda: github_io.commit_files("repo", {}, base_tree="tree", parent_commit="parent", message="publish"),
@@ -378,12 +378,12 @@ def test_github_app_auth_fetches_and_caches_installation_token(monkeypatch):
     (lambda: github_io.commit_files("repo", {"../outside.ttl": b"bytes"},
                                   base_tree="tree", parent_commit="parent", message="publish"),
      "github.publication.invalid_path"),
-    (lambda: github_io._get_file_from_ref("repo", "file", ref_type="unsupported", ref_name="main"),
+    (lambda: github_io.read_github_file_at_ref("repo", "file", ref_type="unsupported", ref_name="main"),
      "github.ref.unsupported_type"),
 ])
 def test_github_command_guards_identify_rule_before_io(monkeypatch, operation, code):
     monkeypatch.setattr(github_io, "git_request", lambda *args, **kwargs: pytest.fail("Invalid input reached GitHub"))
-    monkeypatch.setattr(github_io, "_get_github_headers", lambda: pytest.fail("Invalid input reached credentials"))
+    monkeypatch.setattr(github_io, "get_github_write_headers", lambda: pytest.fail("Invalid input reached credentials"))
     with pytest.raises(github_io.InvalidRequest) as failure:
         operation()
     assert failure.value.code == code

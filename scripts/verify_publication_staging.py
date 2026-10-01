@@ -92,7 +92,7 @@ def preflight(candidate: PublicationCandidate, tag: str, git: GitHubPublisher,
         raise ValueError(f"staging tag already exists at {existing_tag}; use a fresh version")
     repo_name = candidate.repository.split("/", 1)[1]
     for path, content in sorted(candidate.source_files.items()):
-        remote, commit, blob = github_io._get_file_from_ref(
+        remote, commit, blob = github_io.read_github_file_at_ref(
             repo_name, path, ref_type="commit", ref_name=candidate.expected_head,
         )
         if commit != candidate.expected_head or remote.encode("utf-8") != content or blob != git_blob_sha(content):

@@ -93,7 +93,7 @@ class SourceSection(FrozenModel):
         return self
 
 
-def _require_sections(
+def require_annotation_sections(
     document: DocumentRef, text: str, sections: tuple[SourceSection, ...]
 ) -> None:
     require_document_text(document, text)
@@ -145,7 +145,7 @@ class AnnotationInput(FrozenModel):
     def exact_source(self) -> Self:
         if not self.intent.strip():
             raise ValueError("annotation intent must contain text")
-        _require_sections(
+        require_annotation_sections(
             self.document, self.document_text, (self.header, *self.subentries)
         )
         if self.context_text and self.context_identity_sha256 is None:
@@ -232,7 +232,7 @@ class PreparedRun(FrozenModel):
     @model_validator(mode="after")
     def pinned_source(self) -> Self:
         sections = (self.header, *self.subentries)
-        _require_sections(
+        require_annotation_sections(
             self.document, "\n".join(section.text for section in sections), sections
         )
         if not self.allowed_labels:

@@ -17,7 +17,7 @@ from datamodel_workflow.corpus.imports.service import ImportService
 from datamodel_workflow.corpus.models import CorpusScope, SourceRevision, valid_id
 from datamodel_workflow.corpus.repository import CorpusRepository
 from datamodel_workflow.corpus.revision_encoding import (
-    _as_revision, _listing_cursor, _parse_cursor, _parse_listing_cursor, _validate_sections,
+    source_revision_from_row, encode_source_listing_cursor, decode_source_history_cursor, decode_source_listing_cursor, validate_source_sections,
     history_cursor,
 )
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
@@ -81,9 +81,9 @@ def test_scope_is_a_command_boundary_while_identity_parser_stays_value_error(pro
     (("\ud800",), "corpus.source.text_encoding"),
 ])
 def test_source_text_shape_count_size_and_encoding_are_distinct(parts, code):
-    assert _validate_sections(("ab", "cd"), 2, 5) == ("ab", "cd")
+    assert validate_source_sections(("ab", "cd"), 2, 5) == ("ab", "cd")
     with pytest.raises(InvalidRequest) as failure:
-        _validate_sections(parts, 2, 5)
+        validate_source_sections(parts, 2, 5)
     assert failure.value.code == code
 
 
@@ -101,16 +101,16 @@ def test_current_batch_rules_reject_before_storage(ids, code):
 
 def test_listing_cursor_binds_identity_and_query_without_leaking_identity_rule():
     scope = CorpusScope("project", "corpus")
-    cursor = _listing_cursor(scope, 4, "document", "doc")
-    assert _parse_listing_cursor(cursor, scope, "doc") == (4, "document")
+    cursor = encode_source_listing_cursor(scope, 4, "document", "doc")
+    assert decode_source_listing_cursor(cursor, scope, "doc") == (4, "document")
     for invalid, selected, query in (
         ("bad-base64", scope, "doc"),
         (cursor, CorpusScope("project", "other"), "doc"),
         (cursor, scope, "other"),
-        (_listing_cursor(scope, 4, "", "doc"), scope, "doc"),
+        (encode_source_listing_cursor(scope, 4, "", "doc"), scope, "doc"),
     ):
         with pytest.raises(InvalidRequest) as failure:
-            _parse_listing_cursor(invalid, selected, query)
+            decode_source_listing_cursor(invalid, selected, query)
         assert failure.value.code == "corpus.source.cursor"
 
 
@@ -121,12 +121,12 @@ def test_history_and_derivative_cursor_errors_preserve_their_own_contract(reposi
                                    fingerprint="fingerprint")
     from datamodel_workflow.corpus.models import SourceRevisionSummary
 
-    source = _as_revision(row)
+    source = source_revision_from_row(row)
     summary = SourceRevisionSummary(document=source.document, parent=None, author_id="author",
                                      reason="review", created_at=source.created_at, sequence=1)
-    assert _parse_cursor(history_cursor(summary))[0] == 1
+    assert decode_source_history_cursor(history_cursor(summary))[0] == 1
     with pytest.raises(InvalidRequest) as failure:
-        _parse_cursor("bad-base64")
+        decode_source_history_cursor("bad-base64")
     assert failure.value.code == "corpus.history.cursor"
     facts = {"reviewed_at": datetime.now(UTC), "_id": "a" * 64}
     cursor = DerivativeStore._cursor(scope, "document", facts)
@@ -140,7 +140,7 @@ def test_segmentation_budget_and_empty_output_are_caller_rules(repository):
     row = repository.candidate_row(CorpusScope("p", "c"), "d", sections=("line",), revision="r",
                                    parent=None, author_id="a", reason="review", origin="manual",
                                    fingerprint="fingerprint")
-    source = _as_revision(row)
+    source = source_revision_from_row(row)
     assert len(segment_lines(source, "lines", max_segments=1).segments) == 1
     with pytest.raises(InvalidRequest) as failure:
         segment_lines(source, "lines", max_segments=0)
@@ -207,13 +207,13 @@ async def test_stored_head_identity_is_integrity_failure(repository):
     with pytest.raises(IntegrityViolation) as failure:
         await repository._flush_pending(head)
     assert failure.value.code == "integrity_violation"
-    repository._head = AsyncMock(return_value={"original_revision": ""})
+    repository.recover_head = AsyncMock(return_value={"original_revision": ""})
     with pytest.raises(IntegrityViolation) as failure:
         await repository.original(scope, "document")
     assert failure.value.code == "integrity_violation"
-    repository._head.return_value = {"original_revision": "revision"}
+    repository.recover_head.return_value = {"original_revision": "revision"}
     repository.revisions.find_one = AsyncMock(return_value=row)
-    assert await repository.original(scope, "document") == _as_revision(row).document
+    assert await repository.original(scope, "document") == source_revision_from_row(row).document
 
 
 @pytest.mark.asyncio

@@ -86,7 +86,7 @@ def test_annotation_labels_endpoint_accepts_real_source_payload_and_preserves_re
         calls.append((repo, path, ref_type, ref_name))
         return "Person Ort\nPerson\n", "a" * 40, "b" * 40
 
-    monkeypatch.setattr(github_io, "_get_file_from_ref", read_file)
+    monkeypatch.setattr(github_io, "read_github_file_at_ref", read_file)
     monkeypatch.setattr(branch_storage, "resolve_branch_context",
                         AsyncMock(return_value=branch_storage.build_branch_context("other")))
     app = FastAPI()
@@ -114,7 +114,7 @@ def test_merge_review_endpoint_validates_real_nested_review_payload(monkeypatch)
     monkeypatch.setattr(branch_storage, "resolve_branch_context",
                         AsyncMock(return_value=branch_storage.build_branch_context("main")))
     monkeypatch.setattr(branch_storage, "get_ontology_by_id_and_version", AsyncMock(return_value=SimpleNamespace()))
-    monkeypatch.setattr(ontology_merge, "_build_generated_data_from_ontology_entry", lambda _: generated)
+    monkeypatch.setattr(ontology_merge, "build_generated_data_from_ontology_entry", lambda _: generated)
     monkeypatch.setattr(ontology_merge, "get_target_ontology_context", lambda *args, **kwargs: target)
 
     def review(**kwargs):

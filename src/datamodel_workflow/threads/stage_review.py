@@ -134,7 +134,7 @@ async def decide_stage_review(
     else:
         transition_status("needs_review", "needs_input")
         changes["status"] = "needs_input"
-    await repository._record(
+    await repository.record_item(
         thread_id, scope, item_id=operation_id, kind="stage_review",
         body={"request": request, "reviewer_id": scope.owner_id},
         expected_revision=expected_revision, changes=changes,

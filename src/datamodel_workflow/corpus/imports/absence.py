@@ -11,7 +11,7 @@ from pymongo.errors import DuplicateKeyError, PyMongoError
 from .review import ImportReviewer
 from ..models import CorpusScope, SourceConflict, valid_request_id
 from ..repository import CorpusRepository
-from ..revision_encoding import _digest, _now
+from ..revision_encoding import corpus_identity_sha256, corpus_timestamp
 
 Row = dict[str, Any]
 
@@ -57,8 +57,8 @@ class AbsenceDecisions:
         if (manifest.get("kind") != "generation" or "scan_config_sha256" not in manifest
                 or manifest["source"]["kind"] != "installed_mongo"):
             raise InvalidRequest("absence decisions require a sealed installed-source scan", code="corpus.absence.scan_required")
-        event_id = _digest((import_id, "absence_decision", operation_id))
-        fingerprint = _digest((document_id, action, reason, expected_preview_sha256))
+        event_id = corpus_identity_sha256((import_id, "absence_decision", operation_id))
+        fingerprint = corpus_identity_sha256((document_id, action, reason, expected_preview_sha256))
 
         def replay(event: Row) -> Row:
             if (event.get("fingerprint") != fingerprint
@@ -77,7 +77,7 @@ class AbsenceDecisions:
         )
         reviewed = current.get(document_id)
         reviewed_document = reviewed.document.model_dump() if reviewed else None
-        decided_at = _now().isoformat()
+        decided_at = corpus_timestamp().isoformat()
 
         async def commit(session: Any) -> Row:
             prior_event = await self.events.find_one({"_id": event_id}, session=session)
@@ -102,7 +102,7 @@ class AbsenceDecisions:
                 "reason": reason, "decided_at": decided_at, "operation_id": operation_id,
                 "decision_revision": revision, "reviewed_document": reviewed_document,
             }
-            digest = _digest((fresh.get("decision_digest"), decision))
+            digest = corpus_identity_sha256((fresh.get("decision_digest"), decision))
             counts = {
                 "unresolved_removal": fresh["unresolved_removals"] - (old_action is None),
                 "kept_absent": fresh.get("kept_absent", 0)
@@ -110,7 +110,7 @@ class AbsenceDecisions:
                 "excluded_absent": fresh.get("excluded_absent", 0)
                 + (action == "exclude") - (old_action == "exclude"),
             }
-            next_preview = self.reviewer._generation_digest(
+            next_preview = self.reviewer.generation_preview_sha256(
                 {**fresh, "decision_digest": digest}, active,
                 reviewed_version,
             )
@@ -154,7 +154,7 @@ class AbsenceDecisions:
         active = source_state["active_manifest_id"] if source_state else None
         version = await self.corpus.visibility.version(scope, session=session)
         if (version != reviewed_version or active != fresh["expected_source_manifest_id"]
-                or self.reviewer._generation_digest(
+                or self.reviewer.generation_preview_sha256(
                     fresh, active, version,
                 ) != expected_preview_sha256):
             raise SourceConflict("import preview is stale; review again", None)

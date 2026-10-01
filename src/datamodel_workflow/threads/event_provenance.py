@@ -18,7 +18,7 @@ from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound, store
 from ..extraction.candidate import ExtractionCandidate, MappingCandidate, extraction_candidate_sha256, mapping_candidate_sha256
 from ..extraction.output import ExtractionOutput
 from ..extraction.prepared import PreparedExtractionRun
-from ..generation.context import PreparedRun, GenerationTurn, _require_sections
+from ..generation.context import PreparedRun, GenerationTurn, require_annotation_sections
 from ..generation.stages.modelling import SourceDocument
 from ..provenance import (
     RecordedEvent, associate_plan, document, emit_recorded_event, entity, requested_model,
@@ -101,7 +101,7 @@ def _annotation_facts(history: ThreadDraftEvents) -> tuple[PreparedRun, tuple[Ge
     prepared = history.prepared
     if not isinstance(prepared, PreparedRun):
         raise IntegrityViolation("annotation draft refers to another workflow kind")
-    _require_sections(prepared.document, "\n".join(
+    require_annotation_sections(prepared.document, "\n".join(
         section.text for section in (prepared.header, *prepared.subentries)
     ), (prepared.header, *prepared.subentries))
     output = history.drafts[-1].body.content

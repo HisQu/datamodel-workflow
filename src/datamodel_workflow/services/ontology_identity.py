@@ -7,7 +7,7 @@ from ..errors import InvalidRequest, ResourceNotFound
 from ..ontology_file_manifest import generation_context_entry
 from ..github_io import (
     ONTOLOGY_REPO_NAME,
-    _get_file_from_ref,
+    read_github_file_at_ref,
     build_scoped_tag_name,
 )
 from ..ontology_refs import (
@@ -63,7 +63,7 @@ async def resolve_tag_ontology_identity(
             "Branch context conflicts with the supplied ontology identity."
         , code="ontology.identity.context_conflict")
     ttl_content, commit_sha, _ = await asyncio.to_thread(
-        _get_file_from_ref, ONTOLOGY_REPO_NAME, generation_context_entry().processed_path,
+        read_github_file_at_ref, ONTOLOGY_REPO_NAME, generation_context_entry().processed_path,
         ref_type="tag", ref_name=ontology_identity.tag_name,
     )
     if not ttl_content.strip():
