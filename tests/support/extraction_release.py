@@ -42,8 +42,9 @@ def pinned_release_source(path: str, content: bytes) -> PinnedSource:
     )
 
 
-def release_fixture() -> ExtractionRelease:
-    base = extraction_contract()
+def release_fixture(*, reviewed: bool = False) -> ExtractionRelease:
+    """A synthetic release; reviewed=True also satisfies corpus acceptance review."""
+    base = extraction_contract(reviewed=reviewed)
     assert base.manifest_json is not None and base.shapes is not None
     schema = provenance_schema_input()
     manifest = json.loads(base.manifest_json)
@@ -74,6 +75,13 @@ def release_fixture() -> ExtractionRelease:
         candidate_shape_modules=(base.shapes,),
         current_sample_expectations={},
     )
+    if reviewed:
+        contract = replace(
+            contract,
+            owned_terms=("https://example.test/Person",),
+            shapes_origin="reviewed-pipeline-result",
+            shapes_review_revision="shapes-review-1",
+        )
     candidate = prepare_candidate(contract)
     files = {
         item.path: item.sha256

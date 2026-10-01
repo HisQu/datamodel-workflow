@@ -68,6 +68,7 @@ def extraction_contract(
     *,
     expected: ExpectedAnswer | None = None,
     declare_meta_class: bool = False,
+    reviewed: bool = False,
 ) -> ValidationInput:
     ontology = (
         b"<https://example.test/Person> a <http://www.w3.org/2002/07/owl#Class> .\n"
@@ -92,6 +93,7 @@ def extraction_contract(
         "document",
         "ASK { ?s a <https://example.test/Person> }",
         expected=expected,
+        reviewed_revision="review:1" if reviewed else None,
     )
     cq_bytes = json.dumps(
         {
