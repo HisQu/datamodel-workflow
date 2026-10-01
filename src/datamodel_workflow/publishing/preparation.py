@@ -125,7 +125,7 @@ def _reviewed_expectations(
     current_sample_expectations = {
         **current_reviews,
         **{cq.cq_id: reviewed_cqs[question.id]
-           for cq, question in zip(new_cqs, plan.questions)
+           for cq, question in zip(new_cqs, plan.questions, strict=True)
            if is_applicable_cq(cq, base.policy.scope)},
     }
     fixture_decisions = reviewed_fixtures or {}
@@ -133,7 +133,7 @@ def _reviewed_expectations(
     known_fixtures = {item.fixture_id for item in base.accepted_examples}
     if not set(fixture_decisions) <= known_fixtures:
         raise InvalidRequest("reviewed fixture decision references an unknown accepted example", code="publication.fixture.unknown_review")
-    required = {question.id for cq, question in zip(new_cqs, plan.questions)
+    required = {question.id for cq, question in zip(new_cqs, plan.questions, strict=True)
                 if is_applicable_cq(cq, base.policy.scope)}
     for fixture in base.accepted_examples:
         decisions = fixture_decisions.get(fixture.fixture_id, {})

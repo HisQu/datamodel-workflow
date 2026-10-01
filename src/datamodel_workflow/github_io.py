@@ -4,11 +4,11 @@ import base64
 import logging
 import re
 import time
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
 from threading import Lock
 from collections.abc import Mapping
-from typing import Any, Literal, Optional
+from typing import Any, Literal
 from urllib.parse import quote
 
 from jose import jwt  # type: ignore[import-untyped]  # python-jose ships no stubs.
@@ -131,7 +131,7 @@ class GitHubAppAuth:
             self._installation_token = payload["token"]
             self._installation_token_expires_at = (
                 datetime.strptime(payload["expires_at"], "%Y-%m-%dT%H:%M:%SZ")
-                .replace(tzinfo=timezone.utc)
+                .replace(tzinfo=UTC)
                 .timestamp()
                 if payload.get("expires_at")
                 else now + 3600
@@ -376,7 +376,7 @@ def read_github_file_at_ref(
 def invalidate_snapshot_refs(
     repo_name: str,
     *,
-    tag_name: Optional[str] = None,
+    tag_name: str | None = None,
     branch: str = "main",
 ) -> None:
     """Invalidate mutable snapshot refs after writes; file blobs stay content-addressed."""

@@ -58,7 +58,7 @@ def test_csv_rejects_whole_invalid_input(raw, code):
 
 
 def test_json_selected_types_metadata_and_duplicate_keys():
-    raw = ('[{"id":"α", "heading":"H", "body":"B", '
+    raw = ('[{"id":"\u03b1", "heading":"H", "body":"B", '
            '"date":1492}, {"id":"β", "heading":"K", '
            '"body":"L", "date":null}]').encode()
     parsed = parse_import_bytes(raw, recipe("json"), ImportLimits())

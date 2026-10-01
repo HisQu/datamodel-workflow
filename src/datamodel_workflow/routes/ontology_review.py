@@ -43,7 +43,7 @@ def _load_prompts_from_debug_output(regest_id: str, version: str) -> dict[str, s
     if not os.path.exists(debug_path):
         return {}
     try:
-        with open(debug_path, "r", encoding="utf-8") as debug_file:
+        with open(debug_path, encoding="utf-8") as debug_file:
             payload = json.load(debug_file)
         if not isinstance(payload, dict):
             return {}

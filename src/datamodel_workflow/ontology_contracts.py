@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -38,7 +37,7 @@ class OntologyGeneratedData(BaseModel):
     abox: str = ""
     prompts: OntologyPrompts = Field(default_factory=OntologyPrompts)
     generation_placeholder: bool = False
-    ontology_ref: Optional[OntologyRef] = Field(default=None, alias="ontologyRef")
+    ontology_ref: OntologyRef | None = Field(default=None, alias="ontologyRef")
     prompt_token_report: OntologyPromptTokenReport = Field(
         default_factory=OntologyPromptTokenReport,
         alias="promptTokenReport",

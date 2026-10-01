@@ -7,7 +7,8 @@ import uuid
 from os import getcwd
 from os.path import relpath
 from pathlib import Path, PurePath
-from typing import Any, Callable, Iterable
+from typing import Any
+from collections.abc import Callable, Iterable
 
 from rdflib import Graph
 from rdflib.exceptions import ParserError

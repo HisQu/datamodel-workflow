@@ -122,9 +122,8 @@ def test_timestamp_and_reference_wire_shape_is_preserved(timezone):
 
 
 def test_conflict_current_uses_the_same_allow_list_projection():
-    with pytest.raises(HTTPException) as caught:
-        with thread_errors():
-            raise ThreadConflict("stale thread revision", stored_thread(_thread()))
+    with pytest.raises(HTTPException) as caught, thread_errors():
+        raise ThreadConflict("stale thread revision", stored_thread(_thread()))
     assert caught.value.status_code == 409
     current = caught.value.detail["current"]
     assert "PRIVATE" not in str(current)

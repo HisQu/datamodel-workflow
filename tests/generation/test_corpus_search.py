@@ -10,7 +10,7 @@ from datamodel_workflow.generation.modelling import CheckpointPersistence
 from datamodel_workflow.errors import IntegrityViolation
 
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 import pytest
 from pydantic import ValidationError
@@ -76,7 +76,9 @@ def _receipt(
 
 @dataclass(frozen=True)
 class _Call:
-    selection: CompletionSelection = CompletionSelection(provider="test", model="test")
+    selection: CompletionSelection = field(
+        default_factory=lambda: CompletionSelection(provider="test", model="test"),
+    )
     messages: tuple[Message, ...] = (Message(role="user", content="Find evidence"),)
     feedback_limit: int = 0
     max_output_tokens: int = 100

@@ -56,7 +56,7 @@ def transform_questions(
         raise IntegrityViolation("CQ source collections differ from the ordered selections")
     questions = tuple(collection.questions for collection in collections)
     selected: list[tuple[str, ...]] = []
-    for source_questions, selection in zip(questions, request.source_selections):
+    for source_questions, selection in zip(questions, request.source_selections, strict=True):
         by_id = {question.id: question for question in source_questions}
         if len(by_id) != len(source_questions):
             raise IntegrityViolation("saved CQ source has duplicate question identities")

@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from types import SimpleNamespace
 import pytest
 
@@ -39,7 +39,7 @@ def _annotation(version: str, *, placeholder: bool = False) -> SimpleNamespace:
         type=GENERATION_PLACEHOLDER_TYPE if placeholder else None,
         value=GENERATION_PLACEHOLDER_VALUE if placeholder else None,
         dependency={"ner_commit": "source-commit"},
-        created_at=datetime(2026, 8, 31, tzinfo=timezone.utc),
+        created_at=datetime(2026, 8, 31, tzinfo=UTC),
     )
 
 

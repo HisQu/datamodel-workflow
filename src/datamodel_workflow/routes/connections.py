@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -97,7 +97,7 @@ def create_connections_router(
         return ConnectionTestResult.model_validate({
             "status": "unavailable" if models is None else "available",
             "model_count": None if models is None else len(models),
-            "checked_at": datetime.now(timezone.utc),
+            "checked_at": datetime.now(UTC),
         })
 
     @router.get("/{connection_id}/usage", response_model=UsageSummary, response_model_exclude_unset=True)

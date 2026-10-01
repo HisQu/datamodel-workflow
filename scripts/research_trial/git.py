@@ -6,9 +6,10 @@ import os
 import re
 import subprocess
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
+from collections.abc import Mapping
 
 import requests
 from pymongo.database import Database
@@ -176,7 +177,7 @@ class LocalPromptGit:
         if not value:
             return None
         return datetime.fromisoformat(value.decode("ascii").strip()).astimezone(
-            timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+            UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 def seed_repository(repo_path: Path, database: Database[dict[str, Any]], files: Mapping[str, bytes]) -> str:

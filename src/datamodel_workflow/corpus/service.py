@@ -13,6 +13,7 @@ from .derivatives import ReviewedDerivative, SegmentationProposal, segment_lines
 from .models import CorpusScope, SourceConflict, SourceRevision
 from .repository import CorpusRepository
 from .search import CurrentSearchPage, search_current
+import contextlib
 
 
 class CorpusService:
@@ -107,10 +108,8 @@ class CorpusService:
     ) -> SourceRevision:
         # Preserve the exact seed before first correction. Explicit new records
         # also check an existing upstream ID instead of shadowing it silently.
-        try:
+        with contextlib.suppress(ResourceNotFound):
             await self.current(document_id)
-        except ResourceNotFound:
-            pass
         return await self.repository.save(
             self.scope, document_id, sections=sections,
             expected_revision=expected_revision, operation_id=operation_id,

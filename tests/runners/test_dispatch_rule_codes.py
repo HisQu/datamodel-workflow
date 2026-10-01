@@ -1,6 +1,6 @@
 """Runner transport guards preserve local billing and bounded caller payloads."""
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from types import SimpleNamespace
 
 import pytest
@@ -24,7 +24,7 @@ class Collection:
 
 
 def transport():
-    device = {"status": "active", "last_seen_at": datetime.now(timezone.utc),
+    device = {"status": "active", "last_seen_at": datetime.now(UTC),
               "reported_providers": [{"provider": "openai", "auth_state": "signed_in",
                                        "capability_state": "ready", "models": [{"id": "fixture"}]}]}
     devices, dispatches = Collection(device), Collection(None)

@@ -47,11 +47,11 @@ async def test_mapping_history_matches_frozen_source_and_excludes_source_less_or
         prepared = prepare_extraction(candidate, source=source, intent="Map the name.",
                                       selection=None, mapping_recipe=recipe)
 
-        async def prepare_member(*_args):
-            return prepared
+        async def prepare_member(*_args, frozen=prepared):
+            return frozen
 
-        async def check_sources(_repository, item_scope, references):
-            assert item_scope == owner and references == (source.document,)
+        async def check_sources(_repository, item_scope, references, expected_owner=owner):
+            assert item_scope == expected_owner and references == (source.document,)
 
         await batches.start(owner, BatchStartRequest(batch_id=identifier, branch="review", intent=prepared.intent, document_ids=[source.document.document_id], selection=None, personal_prompt=None, task="extraction", candidate_sha256=candidate.candidate_sha256), prepare=prepare_member, check_frozen_sources=check_sources)
 

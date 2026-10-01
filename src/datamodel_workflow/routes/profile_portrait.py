@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from typing import Any
 
 from bson import Binary
@@ -47,7 +47,7 @@ def create_profile_portrait_router(policy: PortraitPolicy) -> APIRouter:
             users = await get_collection(DB_NAME, USERS_COLLECTION)
             updated = await users.find_one_and_update(
                 {"_id": current["_id"]},
-                {"$set": {"portrait_data": Binary(image), "updated_at": datetime.now(timezone.utc)}},
+                {"$set": {"portrait_data": Binary(image), "updated_at": datetime.now(UTC)}},
                 return_document=ReturnDocument.AFTER,
             )
             if updated is None:
@@ -63,7 +63,7 @@ def create_profile_portrait_router(policy: PortraitPolicy) -> APIRouter:
             updated = await users.find_one_and_update(
                 {"_id": current["_id"]},
                 {"$unset": {"portrait_data": ""},
-                 "$set": {"updated_at": datetime.now(timezone.utc)}},
+                 "$set": {"updated_at": datetime.now(UTC)}},
                 return_document=ReturnDocument.AFTER,
             )
             if updated is None:

@@ -102,7 +102,7 @@ def create_publishing_router(
 
     @router.get("/{thread_id}/publication/readiness", response_model=PublicationReadiness)
     async def readiness(thread_id: str,
-                        owner: ThreadScope = Depends(scope)) -> PublicationReadiness:  # noqa: B008
+                        owner: ThreadScope = Depends(scope)) -> PublicationReadiness:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
@@ -176,7 +176,7 @@ def create_publishing_router(
 
     @router.post("/{thread_id}/publication/prepare", response_model=PublicationPreparation)
     async def prepare(thread_id: str, body: PreparePublication,
-                      owner: ThreadScope = Depends(scope)) -> PublicationPreparation:  # noqa: B008
+                      owner: ThreadScope = Depends(scope)) -> PublicationPreparation:
         with thread_errors():
             service = await service_factory()
             proposed = await candidate(thread_id, owner, body, service)
@@ -203,7 +203,7 @@ def create_publishing_router(
 
     @router.post("/{thread_id}/publish", response_model=PublicationReceipt)
     async def publish_route(thread_id: str, body: PublishPublication,
-                            owner: ThreadScope = Depends(scope)) -> PublicationReceipt:  # noqa: B008
+                            owner: ThreadScope = Depends(scope)) -> PublicationReceipt:
         with thread_errors():
             service = await service_factory()
             collection = service.repository.threads.database["publication_preparations"]

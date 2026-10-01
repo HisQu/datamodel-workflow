@@ -1,5 +1,5 @@
 """Explicit thread API for the separately owned inbox frontend and local Swagger checks."""
-# ruff: noqa: B008, PLC0414 -- FastAPI Depends defaults and compatibility re-export.
+
 
 from __future__ import annotations
 

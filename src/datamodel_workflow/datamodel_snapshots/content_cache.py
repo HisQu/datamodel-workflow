@@ -16,6 +16,7 @@ from pymongo.errors import DuplicateKeyError
 from .models import PinnedSource, SnapshotManifest, git_blob_sha
 from ..errors import InvalidRequest, IntegrityViolation
 from .errors import SnapshotIntegrityError as SnapshotIntegrityError
+import contextlib
 
 MONGO_DOCUMENT_BUDGET = 15 * 1024 * 1024
 
@@ -113,13 +114,11 @@ class MongoSnapshotCache:
     def ensure_ref(self, repository: str, ref_type: str, ref_name: str) -> dict[str, Any]:
         """Create a generation marker before HTTP so an invalidation cannot be lost."""
         key = _ref_key(repository, ref_type, ref_name)
-        try:
+        with contextlib.suppress(DuplicateKeyError):
             self.refs.insert_one({
                 "_id": key, "repository": repository, "generation": 0,
                 "invalidated": False,
             })
-        except DuplicateKeyError:
-            pass
         document = self.get_ref(repository, ref_type, ref_name)
         if document is None:
             raise SnapshotIntegrityError("Git ref marker disappeared")
@@ -232,11 +231,9 @@ class MongoSnapshotCache:
         return document["closure_sha256"] if document is not None else None
 
     def put_recent_discovery(self, key: str, closure_sha256: str) -> None:
-        try:
+        with contextlib.suppress(DuplicateKeyError):
             self.refs.insert_one({"_id": f"linked-discovery:{key}",
                                   "closure_sha256": closure_sha256})
-        except DuplicateKeyError:
-            pass
 
     def put_manifest(self, manifest: SnapshotManifest) -> None:
         """Publish manifest only after every referenced source was stored."""

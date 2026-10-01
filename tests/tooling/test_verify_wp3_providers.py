@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import argparse
 import json
 
 import pytest
@@ -32,7 +33,7 @@ def test_only_fixed_toy_tool_arguments_are_executable(calls):
 
 @pytest.mark.parametrize("value", ["openai", "openai=", "other=model", "openai= model"])
 def test_model_selection_requires_explicit_exact_pair(value):
-    with pytest.raises(Exception):
+    with pytest.raises(argparse.ArgumentTypeError):
         verifier.parse_model(value)
     assert verifier.parse_model("openai=same-raw-id") == ("openai", "same-raw-id")
     assert verifier.parse_model("google=same-raw-id") == ("google", "same-raw-id")

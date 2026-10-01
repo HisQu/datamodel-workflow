@@ -54,7 +54,7 @@ class SearchReceipt(FrozenModel):
                 or len({hit.source.source_id for hit in self.hits}) != len(self.hits)
                 or len({hit.source.document for hit in self.hits}) != len(self.hits)
                 or any(first.score < second.score
-                       for first, second in zip(self.hits, self.hits[1:]))):
+                       for first, second in zip(self.hits, self.hits[1:], strict=False))):
             raise ValueError("corpus search result metadata is inconsistent")
         return self
 

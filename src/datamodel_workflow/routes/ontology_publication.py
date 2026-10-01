@@ -99,7 +99,7 @@ def read_optional_release_file(path: str, expected_head: str) -> str | None:
         )[0]
     except (requests.HTTPError, GitHubFileNotFoundError) as error:
         if (isinstance(error, GitHubFileNotFoundError)
-                or error.response is not None and error.response.status_code == 404):
+                or (error.response is not None and error.response.status_code == 404)):
             return None
         raise
 

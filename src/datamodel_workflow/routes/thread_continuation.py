@@ -1,5 +1,5 @@
 """Scoped compaction and continuation commands over the existing thread audit."""
-# ruff: noqa: B008 -- FastAPI dependency injection requires Depends defaults.
+
 
 from __future__ import annotations
 

@@ -205,7 +205,7 @@ async def test_ref_crash_and_owner_stop_do_not_advance_stale_claim(disposable_mo
         reads += 1
         return _result([{"id": "a", "text": "A"}], None)
 
-    corpus, imports, scans = await _setup(disposable_mongo, reader)
+    corpus, _imports, scans = await _setup(disposable_mongo, reader)
     started = await scans.start(SCOPE, "owner", "stopped-scan", "installed")
     advance = scans._advance
 
@@ -272,7 +272,7 @@ async def test_expired_claim_cannot_advance_but_its_first_durable_ref_replays(di
         new_claim = await _claim(scans, after_seconds=121)
         return _result([{"id": "a", "text": "A"}], None)
 
-    corpus, imports, scans = await _setup(disposable_mongo, reader)
+    corpus, _imports, scans = await _setup(disposable_mongo, reader)
     started = await scans.start(SCOPE, "owner", "expired-scan", "installed")
     old_claim = await _claim(scans)
     with pytest.raises(SourceConflict) as failure:
@@ -291,7 +291,7 @@ async def test_owner_list_recovers_lost_start_response_and_scan_is_not_reviewabl
     async def reader(_connection, _after_id):
         return _result([], None)
 
-    corpus, imports, scans = await _setup(disposable_mongo, reader)
+    _corpus, imports, scans = await _setup(disposable_mongo, reader)
     first = await scans.start(SCOPE, "owner", "lost-one", "installed")
     await scans.start(SCOPE, "owner", "lost-two", "installed")
     listed = await scans.list_for(SCOPE, "owner", limit=1)

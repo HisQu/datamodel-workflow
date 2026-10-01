@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from collections.abc import Buffer
-from typing import Optional, SupportsIndex, SupportsInt
+from typing import SupportsIndex, SupportsInt
 
 
-def coerce_subentry_index(value: object) -> Optional[int]:
+def coerce_subentry_index(value: object) -> int | None:
     try:
         if not isinstance(value, (str, Buffer, SupportsInt, SupportsIndex)):
             return None
@@ -14,7 +14,7 @@ def coerce_subentry_index(value: object) -> Optional[int]:
 
 
 def infer_subentry_index_base(
-    indices: list[int], total_subentries: Optional[int] = None
+    indices: list[int], total_subentries: int | None = None
 ) -> int:
     if not indices:
         return 0
@@ -30,7 +30,7 @@ def infer_subentry_index_base(
 
 
 def normalize_subentry_entities(
-    subentry_entities: object, target_base: int, total_subentries: Optional[int] = None
+    subentry_entities: object, target_base: int, total_subentries: int | None = None
 ) -> list[dict[str, object]]:
     if not isinstance(subentry_entities, list):
         return []

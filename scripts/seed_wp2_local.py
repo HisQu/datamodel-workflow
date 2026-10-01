@@ -9,7 +9,7 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 import hashlib
 from itertools import zip_longest
 import json
@@ -24,7 +24,7 @@ from pymongo.database import Database
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.local_wp2 import LOCAL_MONGO_DB, LOCAL_MONGO_URI, ROOT, RUNTIME  # noqa: E402
+from scripts.local_wp2 import LOCAL_MONGO_DB, LOCAL_MONGO_URI, ROOT, RUNTIME
 
 
 TARGET_COLLECTIONS = {
@@ -329,7 +329,7 @@ def seed(checkout: Path, limit: int, related: int) -> Document:
         report = insert_sample(target[LOCAL_MONGO_DB], sample)
     report.update(
         {
-            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_at": datetime.now(UTC).isoformat(),
             "source_database": config.database,
             "source_branch": "main",
             "source_collections": sample.collections,

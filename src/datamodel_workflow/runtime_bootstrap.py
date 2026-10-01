@@ -31,7 +31,7 @@ def ensure_stdlib_uuid_preload() -> None:
     stdlib_uuid_path = os.path.join(os.path.dirname(os.__file__), "uuid.py")
     spec = importlib.util.spec_from_file_location("uuid", stdlib_uuid_path)
     if spec is None or spec.loader is None:
-        import uuid as stdlib_uuid  # noqa: PLC0415
+        import uuid as stdlib_uuid
 
         sys.modules["uuid"] = stdlib_uuid
         return
@@ -72,4 +72,4 @@ def install_global_log_redaction() -> None:
         return record
 
     logging.setLogRecordFactory(_redacting_factory)
-    setattr(logging, "_datamodel_log_redaction_installed", True)
+    logging.__dict__["_datamodel_log_redaction_installed"] = True

@@ -128,7 +128,7 @@ class AcceptanceService:
         ).limit(len(set(keys))).to_list(len(set(keys)))
         visible = {row["_id"]: visible_record(row) for row in rows}
         return [await self._projection(visible.get(key), scope.task)
-                for key, scope in zip(keys, scopes)]
+                for key, scope in zip(keys, scopes, strict=True)]
 
     async def eligible_document_refs(
         self, *, project_id: str, branch: str, task: str,
@@ -253,7 +253,7 @@ class AcceptanceService:
             existing = await self.operations.find_one({"_id": command.operation_id})
             if (existing is None or existing["fingerprint"] != fingerprint
                     or existing["scope"]["task"] != task):
-                raise AcceptanceConflict("operation ID reused with different command")
+                raise AcceptanceConflict("operation ID reused with different command") from None
             return cast(MongoDocument, existing)
         return operation
     async def _record_for(self, command: AcceptCommand, task: str) -> tuple[MongoDocument, MongoDocument]:

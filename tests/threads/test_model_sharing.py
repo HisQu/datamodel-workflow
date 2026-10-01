@@ -17,7 +17,7 @@ pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 
 
 async def reviewed_model(model_http, thread_id: str, *, source_ids=("s1",)):
-    client, service, database, state = model_http
+    client, service, _database, state = model_http
 
     async def check(_repository, _scope, references):
         if any(reference in state.get("excluded_sources", set()) for reference in references):
@@ -178,7 +178,7 @@ async def test_share_requires_one_primary_and_matching_review_hash(model_http):
     "claimed", "audit_written", "published", "share_finalized", "finalizing",
 ])
 async def test_model_share_recovers_after_each_journal_boundary(model_http, crash_step):
-    client, service, database, _state = model_http
+    client, service, _database, _state = model_http
     thread = await reviewed_model(model_http, f"crash-{crash_step}")
     prepared = await service.repository.prepared_for(await service.repository.get(
         f"crash-{crash_step}", ThreadScope(project_id="rg", owner_id="alice")))
@@ -248,7 +248,7 @@ async def test_model_share_never_finalizes_an_unpublished_mismatched_slot(model_
 async def test_revoked_source_keeps_pending_share_hidden_and_worker_recovery_continues(
     model_http,
 ):
-    client, service, database, state = model_http
+    client, service, _database, state = model_http
     thread = await reviewed_model(model_http, "pending-share")
     prepared = await service.repository.prepared_for(await service.repository.get(
         "pending-share", ThreadScope(project_id="rg", owner_id="alice")))

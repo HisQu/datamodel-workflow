@@ -288,18 +288,17 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
     vocabulary = vocabulary_result(
         tbox, abox, shapes, references, reference_tbox=reference_tbox,
     )
-    if manifest is not None and vocabulary.status == "failed":
-        if manifest.linked_data is not None:
-            missing = set(vocabulary.issues)
-            diagnostics = tuple(
-                f"{item.iri}: Linked Data {item.status}: {item.detail}"
-                for item in manifest.linked_data.resolutions
-                if item.kind == "term" and item.status != "resolved" and item.iri in missing
-            )
-            vocabulary = SectionResult(
-                "failed", "schema definitions absent from frozen closure",
-                vocabulary.issues + diagnostics,
-            )
+    if manifest is not None and vocabulary.status == "failed" and manifest.linked_data is not None:
+        missing = set(vocabulary.issues)
+        diagnostics = tuple(
+            f"{item.iri}: Linked Data {item.status}: {item.detail}"
+            for item in manifest.linked_data.resolutions
+            if item.kind == "term" and item.status != "resolved" and item.iri in missing
+        )
+        vocabulary = SectionResult(
+            "failed", "schema definitions absent from frozen closure",
+            vocabulary.issues + diagnostics,
+        )
     return ValidationReport(
         report_sha256,
         hashes,

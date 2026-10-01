@@ -370,9 +370,9 @@ class CorpusRepository:
             return head["current_revision"] if head else None
         if member["disposition"] == "removed":
             return None
-        if head is not None and head.get("upstream_source_key") == member["source_key"]:
-            if head["current_revision"] != head.get("upstream_revision"):
-                return cast(str, head["current_revision"])
+        if (head is not None and head.get("upstream_source_key") == member["source_key"]
+                and head["current_revision"] != head.get("upstream_revision")):
+            return cast(str, head["current_revision"])
         if head is not None and head.get("upstream_source_key") is None:
             if (head["current_revision"] == head["original_revision"]
                     and member["original_revision"] == head["original_revision"]):
@@ -446,11 +446,11 @@ class CorpusRepository:
         valid_request_id(document_id, "document ID", code="corpus.source.document_id")
         valid_request_id(revision, "revision", code="corpus.source.revision")
         row = await self.revisions.find_one({"_id": revision_storage_key(scope, document_id, revision)})
-        if row and row["origin"] == "import" and not row["activated"] and not include_staged:
-            if not await self.generations.published(
-                scope, document_id, revision, session=None,
-            ):
-                return None
+        if (row and row["origin"] == "import" and not row["activated"] and not include_staged
+                and not await self.generations.published(
+                    scope, document_id, revision, session=None,
+                )):
+            return None
         return source_revision_from_row(row) if row else None
 
     async def read_recorded_revision(self, scope: CorpusScope, document_id: str,
@@ -690,9 +690,9 @@ class CorpusRepository:
         _, current_rows = await self.current_many_with_version(scope, (document_id,))
         current = current_rows.get(document_id)
         head = await self.recover_head(scope, document_id)
-        if not previous and current and current.document.revision == expected_revision:
-            if current.sections == parts:
-                raise InvalidRequest("source save has no section changes", code="corpus.source.unchanged")
+        if (not previous and current and current.document.revision == expected_revision
+                and current.sections == parts):
+            raise InvalidRequest("source save has no section changes", code="corpus.source.unchanged")
         document = document_reference(project_id=scope.project_id, corpus_id=scope.corpus_id,
                                       document_id=document_id, revision=revision,
                                       text="\n".join(parts))

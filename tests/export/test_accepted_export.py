@@ -29,7 +29,7 @@ from datamodel_workflow.validation.models import (
     CQResult, CompetencyQuestion, ExpectedAnswer, RdfTerm, SectionResult,
 )
 from tests.support.export import Loader, accepted, rdf, reference
-from tests.support.mongo import disposable_mongo as disposable_mongo  # noqa: F401
+from tests.support.mongo import disposable_mongo as disposable_mongo
 
 _SESSION_REQUEST = requests.sessions.Session.request
 

@@ -384,7 +384,7 @@ class ThreadRepository:
             ):
                 raise ThreadConflict(
                     "thread ID reused with different continuation", existing
-                )
+                ) from None
             matched = await self.find_existing_intent(
                 request.thread_id,
                 request,
@@ -396,7 +396,7 @@ class ThreadRepository:
                 ),
             )
             if matched is None:
-                raise ResourceNotFound("thread not found in owner/project scope")
+                raise ResourceNotFound("thread not found in owner/project scope") from None
         await self.recover_item(request.thread_id, request)
         return await self.get(request.thread_id, request)
 
@@ -512,7 +512,7 @@ class ThreadRepository:
             if existing is None or {
                 key: value for key, value in existing.items() if key != "created_at"
             } != {key: value for key, value in item_document.items() if key != "created_at"}:
-                raise IntegrityViolation('audit item identity collision')
+                raise IntegrityViolation('audit item identity collision') from None
         await self.threads.update_one(
             {**self._scope(thread_id, scope), "pending_item._id": item.storage_id},
             {"$set": {"pending_item": None}},

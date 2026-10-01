@@ -7,7 +7,8 @@ import json
 import time
 from dataclasses import dataclass
 from collections.abc import Callable
-from typing import Any, Mapping, cast
+from typing import Any, cast
+from collections.abc import Mapping
 
 from rdflib import Graph, URIRef
 from rdflib.namespace import OWL

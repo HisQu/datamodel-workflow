@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Optional
+from typing import Any
 
 from .generation_placeholders import is_generation_placeholder_entry
 from .ontology_contracts import OntologyGeneratedData, OntologyPromptTokenReport
@@ -42,7 +42,7 @@ def coerce_prompts_payload(raw_prompts: Any) -> dict[str, str]:
 def build_generated_data_from_entry(
     ontology_entry: Any,
     *,
-    fallback_prompts: Optional[dict[str, str]] = None,
+    fallback_prompts: dict[str, str] | None = None,
 ) -> OntologyGeneratedData:
     """Return explanation, tbox, abox and prompts for a given ontology entry, coercing the prompts if necessary. If prompts are not found in the entry, fallback_prompts will be used if provided."""
     raw_prompts = (

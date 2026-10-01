@@ -103,7 +103,7 @@ def _stage_values(stage: PromptStage, inputs: ModellingInput, source_id: str | N
 def _example_values(prompt_set: PromptDefinition, inputs: ModellingInput) -> dict[ExampleTask, tuple[str, ...]]:
     markers = {name for stage in prompt_set.stages for name, _ in stage_placeholders(prompt_set, stage.id)}
     tasks = {task for task in EXAMPLE_TASKS if f"examples.{task}" in markers
-             or task == "annotation" and "examples" in markers}
+             or (task == "annotation" and "examples" in markers)}
     groups = {group.task: group.examples for group in inputs.reuse.example_groups}
     return {task: tuple(
         format_example(task, index, example)

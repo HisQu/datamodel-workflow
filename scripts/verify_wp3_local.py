@@ -19,8 +19,8 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.local_wp2 import API, UI, LOCAL_MONGO_DB, LOCAL_MONGO_URI, ROOT  # noqa: E402
-from scripts.verify_wp2_local import request, require, verify_core_preview  # noqa: E402
+from scripts.local_wp2 import API, UI, LOCAL_MONGO_DB, LOCAL_MONGO_URI, ROOT
+from scripts.verify_wp2_local import request, require, verify_core_preview
 
 LOGIN = ROOT / ".local" / "wp3" / "login.json"
 

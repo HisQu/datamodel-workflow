@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Mapping
+from collections.abc import Mapping
 
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import OWL, RDF, RDFS
@@ -83,9 +83,9 @@ def _closure_and_ownership(
             declaration = (
                 predicate_iri
                 in declaration_predicates
-                or predicate == RDF.type
+                or (predicate == RDF.type
                 and isinstance(obj, URIRef)
-                and str(obj) in term_types
+                and str(obj) in term_types)
             )
             if declaration:
                 prior = declared_by.setdefault(iri, module)

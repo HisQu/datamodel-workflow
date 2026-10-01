@@ -80,7 +80,7 @@ def test_exact_iri_selection_and_carry_preserve_same_named_classes_without_guess
     iris = ["https://example.org/one#Person", "https://example.org/two/Person"]
     options = extract_annotation_label_options(documents)
     assert all(iri in {option["id"] for option in options} for iri in iris)
-    assert resolve_annotation_label_selection(documents, iris + [iris[0]]) == (iris, "\n".join(iris) + "\n")
+    assert resolve_annotation_label_selection(documents, [*iris, iris[0]]) == (iris, "\n".join(iris) + "\n")
     assert resolve_annotation_label_selection(documents, None, existing_content="\n".join(iris))[0] == iris
     assert resolve_annotation_label_selection(documents, None, existing_content="Person Document")[0] == ["https://example.org/two/Document"]
     with pytest.raises(InvalidRequest) as failure:

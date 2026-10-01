@@ -130,8 +130,8 @@ def verified_saved_output(
         workflow = prepared.resolved_workflow
         if len(output.stages) > len(workflow.execution_units) or any(
             (result.stage_id, result.source_id) != unit
-            or result.proposal_kind is not None
-            and result.proposal_kind != workflow.proposal_kinds[unit[0]]
+            or (result.proposal_kind is not None
+            and result.proposal_kind != workflow.proposal_kinds[unit[0]])
             for result, unit in zip(output.stages, workflow.execution_units, strict=False)
         ):
             raise IntegrityViolation("selected modelling draft stages differ from the frozen recipe")

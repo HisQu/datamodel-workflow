@@ -13,8 +13,8 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.verify_wp2_local import request, require  # noqa: E402
-from scripts.verify_wp3_local import local_database, login  # noqa: E402
+from scripts.verify_wp2_local import request, require
+from scripts.verify_wp3_local import local_database, login
 
 DOCUMENT_ID = "99992602"
 THREAD_ID = "thread_wp26_api_review"

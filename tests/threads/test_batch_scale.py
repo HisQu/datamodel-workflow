@@ -83,7 +83,7 @@ async def test_large_batch_finishes_without_replaying_failures_or_completed_sour
     assert Counter(item["status"] for item in completed["items"]) == {
         "needs_review": 198, "failed": 2,
     }
-    assert calls == Counter(document_ids + ["source012"])
+    assert calls == Counter([*document_ids, "source012"])
     assert await env.repository.items.count_documents({"type": "draft"}) == 198
     assert await env.db.accepted_results.count_documents({}) == 0
 
@@ -91,7 +91,7 @@ async def test_large_batch_finishes_without_replaying_failures_or_completed_sour
     assert replay.status_code == 202 and replay.json() == completed
     await worker.recover()
     await worker.run(stop=asyncio.Event(), until_idle=True)
-    assert calls == Counter(document_ids + ["source012"])
+    assert calls == Counter([*document_ids, "source012"])
     assert env.prepared_calls == document_ids
     assert await env.repository.threads.count_documents({}) == 200
     assert (await env.client.get("/api/thread-batches/cohort",

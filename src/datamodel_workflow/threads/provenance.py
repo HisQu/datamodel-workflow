@@ -84,9 +84,9 @@ async def load_draft_provenance(
             original_attempt_id = saved.attempt.item_id
         elif saved.attempt.item_id != original_attempt_id:
             raise IntegrityViolation("human edit parent belongs to another attempt")
-        if (prior_revision is not None and next_revision >= prior_revision
-                or expected_parent_hash is not None
-                and json_sha256(item.body.content.model_dump(mode="json", exclude_unset=True)) != expected_parent_hash):
+        if ((prior_revision is not None and next_revision >= prior_revision)
+                or (expected_parent_hash is not None
+                and json_sha256(item.body.content.model_dump(mode="json", exclude_unset=True)) != expected_parent_hash)):
             raise IntegrityViolation("human edit parent differs from saved draft revision or hash")
         drafts.append(saved)
         edit = _human_edit(item)

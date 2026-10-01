@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from ...errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 
-from typing import TYPE_CHECKING, Iterator
+from typing import TYPE_CHECKING
+from collections.abc import Iterator
 
 from pydantic import ValidationError
 
@@ -293,7 +294,7 @@ class _SourceResolver:
         request = body.request
         if len(sources) != len(request.source_selections) or any(
             source_selector(snapshot) != selection.source
-            for snapshot, selection in zip(sources, request.source_selections)
+            for snapshot, selection in zip(sources, request.source_selections, strict=True)
         ):
             raise IntegrityViolation("saved CQ decision sources differ from its recorded request")
         return sources

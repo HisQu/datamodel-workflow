@@ -11,7 +11,8 @@ from copy import deepcopy
 from dataclasses import dataclass as standard_dataclass
 from importlib import import_module
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Literal, Mapping, Protocol, Self, Sequence, cast
+from typing import Any, Literal, Protocol, Self, cast
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.dataclasses import dataclass
@@ -263,7 +264,7 @@ async def _visible_example_evidence(
     evidence: dict[int, tuple[DocumentRef, ...]] = {}
     incompatible: dict[int, str] = {}
     if task in {"datamodel", "cq"}:
-        for index, ((_, document), record) in enumerate(zip(selected, records)):
+        for index, ((_, document), record) in enumerate(zip(selected, records, strict=True)):
             if not isinstance(record, Mapping):
                 continue
             try:
@@ -437,7 +438,7 @@ async def select_examples(
     )
     examples: list[Example] = []
     warnings: list[str] = []
-    for index, ((hit, document), record) in enumerate(zip(selected, records)):
+    for index, ((hit, document), record) in enumerate(zip(selected, records, strict=True)):
         if not isinstance(record, dict):
             warnings.append(f"accepted record unavailable: {document.document_id}")
             continue

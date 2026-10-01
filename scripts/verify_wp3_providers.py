@@ -8,14 +8,15 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from importlib import metadata
 import json
 from pathlib import Path
 import re
 import subprocess
 import sys
-from typing import Any, Mapping, Protocol
+from typing import Any, Protocol
+from collections.abc import Mapping
 
 from dotenv import dotenv_values
 
@@ -197,7 +198,7 @@ def gta_metadata() -> dict[str, str | None]:
 
 
 def write_report(records: list[dict[str, Any]], *, selected: bool) -> Path:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     directory = ROOT / ".local" / "wp3"
     directory.mkdir(parents=True, exist_ok=True)
     report = {

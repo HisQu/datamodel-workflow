@@ -4,8 +4,8 @@ import logging
 from .errors import InvalidRequest
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Optional
+from datetime import datetime, UTC
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 from pymongo.errors import DuplicateKeyError
@@ -24,6 +24,7 @@ from .ontology_versions import (
     validate_branch_slug as validate_branch_slug,
     version_sort_key,
 )
+import contextlib
 
 logger = logging.getLogger(__name__)
 
@@ -55,9 +56,9 @@ class OntologyBranchInDB(BaseModel):
     ontology_collection: str
     latest_version: str = INITIAL_BRANCH_VERSION
     status: str = "active"
-    creator_id: Optional[str] = None
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    creator_id: str | None = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     model_config = ConfigDict(populate_by_name=True, arbitrary_types_allowed=True)
 
@@ -172,7 +173,7 @@ async def ensure_main_branch() -> OntologyBranchInDB:
     await ensure_branch_registry_indexes()
     context = await ensure_branch_collections(MAIN_BRANCH)
     collection = await _registry_collection()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "branch_slug": MAIN_BRANCH,
         "branch_name": "Main",
@@ -184,14 +185,12 @@ async def ensure_main_branch() -> OntologyBranchInDB:
         "created_at": now,
         "updated_at": now,
     }
-    try:
+    with contextlib.suppress(DuplicateKeyError):
         await collection.update_one(
             {"branch_slug": MAIN_BRANCH},
             {"$setOnInsert": payload},
             upsert=True,
         )
-    except DuplicateKeyError:
-        pass
     doc = await collection.find_one({"branch_slug": MAIN_BRANCH})
     if not doc:
         raise RuntimeError("Could not bootstrap main ontology branch.")
@@ -254,7 +253,7 @@ async def create_branch_record(
     await ensure_branch_registry_indexes()
     context = await ensure_branch_collections(branch_slug)
     collection = await _registry_collection()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {
         "branch_slug": branch_slug,
         "branch_name": (branch_name or branch_slug).strip() or branch_slug,
@@ -285,7 +284,7 @@ async def update_branch_latest_version(branch: str, version: str) -> None:
         {
             "$set": {
                 "latest_version": version,
-                "updated_at": datetime.now(timezone.utc),
+                "updated_at": datetime.now(UTC),
             }
         },
     )
@@ -537,7 +536,7 @@ def _repository(
 
 async def add_annotated_regest(
     context: BranchContext, annotation_data: AnnotatedRegestCreate
-) -> Optional[str]:
+) -> str | None:
     annotations = _repository(context).annotations
     try:
         result: str | None = await annotations.add_annotated_regest(annotation_data)
@@ -555,7 +554,7 @@ async def add_annotated_regest(
 
 async def get_annotated_regest_by_id_and_version(
     context: BranchContext, regest_id: str, version: str
-) -> Optional[AnnotatedRegestInDB]:
+) -> AnnotatedRegestInDB | None:
     return await _repository(context).annotations.get_by_regest_id_and_version(
         regest_id, version
     )
@@ -570,7 +569,7 @@ async def get_annotated_regests_by_regest_id(
 
 async def get_annotated_regest_by_mongo_id(
     context: BranchContext, mongo_id: str
-) -> Optional[AnnotatedRegestInDB]:
+) -> AnnotatedRegestInDB | None:
     return await _repository(context).annotations.get_by_mongo_id(mongo_id)
 
 
@@ -597,14 +596,14 @@ async def delete_annotated_regest_by_mongo_id(
 
 async def add_ontology(
     context: BranchContext, ontology_data: OntologyCreate
-) -> Optional[str]:
+) -> str | None:
     result: str | None = await _repository(context).ontologies.add_ontology(ontology_data)
     return result
 
 
 async def get_ontology_by_id_and_version(
     context: BranchContext, regest_id: str, version: str
-) -> Optional[OntologyInDB]:
+) -> OntologyInDB | None:
     return await _repository(context).ontologies.get_by_regest_id_and_version(
         regest_id, version
     )
@@ -619,7 +618,7 @@ async def get_ontology_by_regest_id(
 
 async def get_ontology_by_mongo_id(
     context: BranchContext, mongo_id: str
-) -> Optional[OntologyInDB]:
+) -> OntologyInDB | None:
     return await _repository(context).ontologies.get_by_mongo_id(mongo_id)
 
 

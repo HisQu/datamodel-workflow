@@ -90,7 +90,7 @@ def create_extraction_acceptance_router(
     async def preview(thread_id: str, body: PreviewExtractionAcceptance,
                       owner: ThreadScope = Depends(scope)) -> ExtractionAcceptancePreview:
         with thread_errors():
-            service, prepared, branch = await context(thread_id, owner)
+            service, prepared, _branch = await context(thread_id, owner)
             assert prepared.release is not None
             command = ExtractionPreviewCommand(**owner.model_dump(), thread_id=thread_id,
                 document=prepared.source.document, release_sha256=prepared.release.release_sha256,

@@ -203,7 +203,7 @@ async def test_model_preview_guards_drift_scope_and_correction(model_http):
     None, {"max_output_tokens": None, "estimated_output_tokens": 2000},
 ])
 async def test_annotation_preview_is_read_only_and_its_hash_guards_run(http_workflow, output_choice):
-    client, service, db, prepared_count = http_workflow
+    client, service, db, _prepared_count = http_workflow
     created = await client.post("/api/threads/intents", json={
         "thread_id": "preview-annotation", "task": "annotation", "branch": "main",
         "document_ids": ["source-1"], "intent": "Find the named people and places",

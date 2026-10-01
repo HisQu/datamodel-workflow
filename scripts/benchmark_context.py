@@ -15,7 +15,7 @@ from rdflib.namespace import OWL, RDF, RDFS, SKOS
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from datamodel_workflow.knowledge import (  # noqa: E402
+from datamodel_workflow.knowledge import (
     KnowledgeConfig,
     ModuleOwnership,
     build_index,

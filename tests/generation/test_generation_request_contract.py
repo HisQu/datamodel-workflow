@@ -1,3 +1,4 @@
+from typing import ClassVar
 
 from datamodel_workflow.api_models import OntologyReviewResponse
 from datamodel_workflow.api_models import OntologyBranchCreateRequest
@@ -110,7 +111,7 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
         tbox = "tbox"
         abox = "abox"
         prompts = '{"system": "sys prompt", "user": "usr prompt"}'
-        ontology_ref = {
+        ontology_ref: ClassVar[dict[str, str]] = {
             "repo": "HisQu/Ontology-Development",
             "ref_type": "tag",
             "ref_name": "main_v1.0.0",
@@ -118,8 +119,8 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
             "ttl_sha256": ttl_sha256("ttl"),
             "ontology_family_id": "HisQu/Ontology-Development",
         }
-        ontology_context = {"workspace": "canonical"}
-        private_metadata = {"private": "archived internal blob"}
+        ontology_context: ClassVar[dict[str, str]] = {"workspace": "canonical"}
+        private_metadata: ClassVar[dict[str, str]] = {"private": "archived internal blob"}
 
     payload = build_generated_data_from_ontology_entry(_Entry())
 
@@ -139,7 +140,7 @@ def test_build_generated_data_from_entry_normalizes_prompt_cr_artifacts():
         explanation = "exp"
         tbox = "tbox"
         abox = "abox"
-        prompts = {
+        prompts: ClassVar[dict[str, str]] = {
             "system": "line1\\r\\nline2\r\nline3",
             "user": "u1\\ru2\ru3",
         }
@@ -155,7 +156,7 @@ def test_build_generated_data_uses_debug_output_when_prompts_empty(monkeypatch):
         explanation = "exp"
         tbox = "tbox"
         abox = "abox"
-        prompts = {}
+        prompts: ClassVar[dict[str, str]] = {}
         regest_id = "reg-legacy"
         version = "1.0.0"
 

@@ -329,7 +329,7 @@ async def test_shared_ancestor_is_checked_once_for_ordered_sources() -> None:
 
 @pytest.mark.asyncio
 async def test_malformed_singular_saved_decision_is_rejected_at_storage_boundary() -> None:
-    service, thread_id, scope, records, root, discovered, checked, _, check = (
+    service, thread_id, scope, records, root, _discovered, checked, _, check = (
         await _shared_lineage()
     )
     old = records[("cq_decision", "a")]["body"]

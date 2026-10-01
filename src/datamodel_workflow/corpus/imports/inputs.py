@@ -205,7 +205,7 @@ def _csv_records(reader: Any, recipe: ImportRecipe,
             raise ImportInputError(f"{locator}: exceeds {limits.max_records} records", code="corpus.import.record_limit")
         if len(cells) != len(header):
             raise ImportInputError(f"{locator}: expected {len(header)} columns, got {len(cells)}", code="corpus.import.csv_columns")
-        record = _record(dict(zip(header, cells)), locator, recipe, limits)
+        record = _record(dict(zip(header, cells, strict=True)), locator, recipe, limits)
         _append_unique(records, seen, record)
     if not records:
         raise ImportInputError("CSV contains no records", code="corpus.import.csv_empty")

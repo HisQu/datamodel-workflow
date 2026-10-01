@@ -10,7 +10,7 @@ import json
 import math
 import re
 from collections.abc import Mapping
-from typing import Literal, Self, TypeVar
+from typing import Literal, Self
 
 from pydantic import BaseModel, Field, ValidationError, model_validator
 from rdflib import Graph, URIRef
@@ -31,8 +31,6 @@ from ..context import AnnotationIssue, FrozenModel
 _MAX_JSON_BYTES = 256_000
 _MAX_RDF_TRIPLES = 100_000
 MAX_PROPOSED_QUESTIONS = 100
-Proposal = TypeVar("Proposal", bound=BaseModel)
-
 
 class ProposedQuestion(FrozenModel):
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,79}$")
@@ -248,7 +246,7 @@ def _parse_error(stage: str, error: ValidationError) -> tuple[AnnotationIssue, .
     )
 
 
-def parse_proposal(
+def parse_proposal[Proposal: BaseModel](
     raw: str, stage: str, schema: type[Proposal],
 ) -> tuple[Proposal | None, tuple[AnnotationIssue, ...]]:
     """Bounded duplicate-free JSON, bare or in one complete JSON code fence."""

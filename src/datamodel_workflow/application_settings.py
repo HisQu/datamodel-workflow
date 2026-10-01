@@ -15,7 +15,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, Literal, TypeVar
+from typing import Any, Literal
 from types import MappingProxyType
 
 import yaml
@@ -256,10 +256,8 @@ def capture_application_environment() -> dict[str, str]:
     return captured
 
 
-_RuntimeModel = TypeVar("_RuntimeModel", bound=BaseModel)
 
-
-def _validated_runtime_settings(model: type[_RuntimeModel], values: dict[str, Any]) -> _RuntimeModel:
+def _validated_runtime_settings[RuntimeModel: BaseModel](model: type[RuntimeModel], values: dict[str, Any]) -> RuntimeModel:
     try:
         return model.model_validate(values)
     except ValidationError as error:

@@ -6,8 +6,9 @@ import base64
 import binascii
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Any, Callable, Literal, Mapping, Protocol
+from datetime import datetime, UTC
+from typing import Any, Literal, Protocol
+from collections.abc import Callable, Mapping
 from urllib.parse import quote
 
 import requests
@@ -268,7 +269,7 @@ class SnapshotSource:
             raise SnapshotSourceError("Invalid pinned file history date", code="snapshot.source.history_date_invalid") from error
         if parsed.tzinfo is None:
             raise SnapshotSourceError("Pinned file history date lacks a timezone", code="snapshot.source.history_timezone_missing")
-        return parsed.astimezone(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
+        return parsed.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
     def list_pinned_directory(
         self, repository: str, commit_sha: str, directory: str,

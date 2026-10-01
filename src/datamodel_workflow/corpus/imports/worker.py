@@ -41,7 +41,7 @@ class ScanWorker:
         except SourceConflict:
             # Stop or another owner action invalidated this claim while the page was read.
             logger.info("Installed source scan claim changed")
-        except Exception as error:  # noqa: BLE001 - keep source details out of worker logs
+        except Exception as error:
             logger.error("Installed source scan page failed: %s", type(error).__name__)
             raise RuntimeError("installed source scan worker stopped") from None
 

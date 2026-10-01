@@ -1,7 +1,8 @@
 """Validate explicit review decisions against source and target entities."""
 
 from __future__ import annotations
-from typing import Any, Iterable
+from typing import Any
+from collections.abc import Iterable
 import re
 from rdflib import Graph, URIRef
 from rdflib.namespace import RDF, RDFS, SKOS, OWL, XSD

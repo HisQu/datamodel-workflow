@@ -15,18 +15,18 @@ import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.local_wp2 import API  # noqa: E402
-from scripts.verify_wp2_local import request, require  # noqa: E402
-from scripts.verify_wp3_local import login  # noqa: E402
+from scripts.local_wp2 import API
+from scripts.verify_wp2_local import request, require
+from scripts.verify_wp3_local import login
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from datamodel_workflow.text_references import document_reference  # noqa: E402
-from datamodel_workflow.validation.datasets import (  # noqa: E402
+from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.validation.datasets import (
     DatasetMember,
     dataset_manifest_sha256,
 )
-from datamodel_workflow.validation.models import RdfInput  # noqa: E402
+from datamodel_workflow.validation.models import RdfInput
 
 
 def rdf(path: str, content: str) -> dict[str, str]:

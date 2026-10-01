@@ -18,15 +18,15 @@ from pydantic import TypeAdapter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from datamodel_workflow.extraction.candidate import prepare_candidate  # noqa: E402
-from datamodel_workflow.errors import InvalidRequest  # noqa: E402
-from datamodel_workflow.extraction.engine import run_extraction  # noqa: E402
-from datamodel_workflow.extraction.models import ExtractionResult  # noqa: E402
-from datamodel_workflow.extraction.prepared import prepare_extraction  # noqa: E402
-from datamodel_workflow.generation.context import CompletionSelection  # noqa: E402
-from datamodel_workflow.generation.prompts import PromptSource  # noqa: E402
-from datamodel_workflow.generation.stages.modelling import SourceDocument  # noqa: E402
-from datamodel_workflow.validation.local_inputs import (  # noqa: E402
+from datamodel_workflow.extraction.candidate import prepare_candidate
+from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.extraction.engine import run_extraction
+from datamodel_workflow.extraction.models import ExtractionResult
+from datamodel_workflow.extraction.prepared import prepare_extraction
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.generation.prompts import PromptSource
+from datamodel_workflow.generation.stages.modelling import SourceDocument
+from datamodel_workflow.validation.local_inputs import (
     read_local_bytes, validation_from_job,
 )
 

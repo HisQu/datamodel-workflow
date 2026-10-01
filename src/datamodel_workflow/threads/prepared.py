@@ -6,7 +6,7 @@ from ..errors import IntegrityViolation, stored_data_errors
 
 import json
 from collections.abc import Awaitable, Callable
-from typing import TYPE_CHECKING, Any, TypeAlias, cast
+from typing import TYPE_CHECKING, Any, cast
 from uuid import uuid4
 
 from ..datamodel_snapshots.models import SnapshotManifest
@@ -22,7 +22,7 @@ from .models import ArtifactRevision, Attempt, ThreadScope
 if TYPE_CHECKING:
     from .repository import ThreadRepository
 
-CheckFrozenSources: TypeAlias = Callable[
+type CheckFrozenSources = Callable[
     ["ThreadRepository", ThreadScope, tuple[DocumentRef, ...]], Awaitable[None],
 ]
 

@@ -370,7 +370,7 @@ async def test_visible_historical_material_survives_correction_but_live_grant_re
 async def test_reviewed_source_exclusion_denies_frozen_revision(
     disposable_mongo, tmp_path,
 ) -> None:
-    corpus, imports, config, seal = await installed_scan_fixture(disposable_mongo)
+    corpus, imports, _config, seal = await installed_scan_fixture(disposable_mongo)
     original = await seal("original", [
         {"id": "a", "text": "Alice"}, {"id": "b", "text": "Earlier letter"},
     ])

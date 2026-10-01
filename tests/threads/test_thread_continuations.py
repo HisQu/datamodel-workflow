@@ -359,7 +359,7 @@ async def test_continuation_recovers_atomic_reservation_after_source_changes(
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_new_thread_first_attempt_keeps_selected_correction(model_http):
-    client, service, database, state = model_http
+    client, service, _database, state = model_http
     source = await start_model_thread(client, "failed-source")
     request = {
         "selection": {"provider": "test", "model": "test"},

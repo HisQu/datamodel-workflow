@@ -326,7 +326,7 @@ class ImportService:
                     or page["expected_source_manifest_id"] != expected_source):
                 raise InvalidRequest("generation pages must use one source and recipe", code="corpus.generation.page_source")
             if source["kind"] == "installed_mongo":
-                if (page_count and expected_after is None
+                if ((page_count and expected_after is None)
                         or page.get("after_id") != expected_after):
                     raise InvalidRequest("generation pages do not form one cursor chain", code="corpus.generation.cursor_chain")
                 expected_after = page.get("next_after")

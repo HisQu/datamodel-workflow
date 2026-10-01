@@ -6,8 +6,9 @@ import asyncio
 from concurrent.futures import CancelledError
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
-from typing import Any, Iterator
+from datetime import datetime, timedelta, UTC
+from typing import Any
+from collections.abc import Iterator
 from uuid import uuid4
 
 import pytest
@@ -41,7 +42,7 @@ class Context:
 
 
 def test_online_projection_accepts_aware_and_naive_utc() -> None:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     base = {"_id": "device", "label": "Laptop", "status": "active",
             "created_at": now, "revoked_at": None}
     for observed in (now, now.replace(tzinfo=None)):

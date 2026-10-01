@@ -310,7 +310,7 @@ async def saved_artifact_candidates(
             raise IntegrityViolation("saved artifact query returned an unexpected item type")
         for stage, proposal in proposals:
             artifact_kind = saved_artifact_kind(stage.proposal_kind or "")
-            if artifact_kind not in SAVED_ARTIFACT_KINDS or kind is not None and artifact_kind != kind:
+            if artifact_kind not in SAVED_ARTIFACT_KINDS or (kind is not None and artifact_kind != kind):
                 continue
             candidates.append({
                 "selector": SavedArtifactSelector(

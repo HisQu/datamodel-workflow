@@ -45,7 +45,7 @@ def batch_thread_id(batch_id: str, position: int) -> str:
 
 def batch_state(manifest: MongoDocument, threads: list[MongoDocument | None]) -> MongoDocument:
     items = []
-    for position, (document_id, thread) in enumerate(zip(manifest["document_ids"], threads)):
+    for position, (document_id, thread) in enumerate(zip(manifest["document_ids"], threads, strict=True)):
         if thread is None or not (thread.get("work") or {}).get("ready"):
             raise RuntimeError("committed batch child is missing executable work")
         items.append({
@@ -126,7 +126,7 @@ class BatchService:
                           sum(child.get("batch_id") is None for child in children)))
         linked = 0
         if apply:
-            for manifest, (query, _) in zip(page, plans):
+            for manifest, (query, _) in zip(page, plans, strict=True):
                 result = await self.service.repository.threads.update_many(query, {"$set": {"batch_id": manifest["_id"]}})
                 if result.matched_count != len(manifest["document_ids"]):
                     raise IntegrityViolation("batch parent references changed during migration")
@@ -151,7 +151,7 @@ class BatchService:
         candidate_sha256, release_sha256 = request.candidate_sha256, request.release_sha256
         if any(len(prepared_documents(run)) != 1
                or prepared_documents(run)[0].document_id != document_id
-               for run, document_id in zip(prepared, document_ids)):
+               for run, document_id in zip(prepared, document_ids, strict=True)):
             raise IntegrityViolation("prepared source does not match requested document")
         first = prepared[0]
         if any(
@@ -193,7 +193,7 @@ class BatchService:
     def _preview_hash(document_ids: list[str], prepared: list[PreparedWork]) -> str:
         return json_sha256({"task": "datamodel", "items": [
             {"document_id": document_id, "prepared_input_sha256": prepared_input_sha256(run)}
-            for document_id, run in zip(document_ids, prepared)
+            for document_id, run in zip(document_ids, prepared, strict=True)
         ]})
 
     async def preview(
@@ -206,7 +206,7 @@ class BatchService:
         return {"task": "datamodel", "prepared_input_sha256": self._preview_hash(document_ids, prepared),
                 "items": [{"document_id": document_id,
                            "preview": prepared_preview(cast(PreparedModellingRun, run)).model_dump(mode="json", exclude_unset=True)}
-                          for document_id, run in zip(document_ids, prepared)]}
+                          for document_id, run in zip(document_ids, prepared, strict=True)]}
 
     async def _child_documents(self, scope: ThreadScope, request: BatchStartRequest,
                          prepared: list[PreparedWork], at: datetime,
@@ -269,9 +269,8 @@ class BatchService:
             self._check_identity(existing, scope, identity)
             return await self.status(batch_id, scope)
         prepared = await self._prepare_children(scope, request, prepare)
-        if task == "datamodel":
-            if expected_prepared_sha256 != self._preview_hash(document_ids, prepared):
-                raise ThreadConflict("prepared cohort changed since preview")
+        if task == "datamodel" and expected_prepared_sha256 != self._preview_hash(document_ids, prepared):
+            raise ThreadConflict("prepared cohort changed since preview")
         repository = self.service.repository
         at = datetime.now(UTC)
         children = await self._child_documents(scope, request, prepared, at)

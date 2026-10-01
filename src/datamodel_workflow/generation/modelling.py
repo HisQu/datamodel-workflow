@@ -104,9 +104,9 @@ def _validate_prepared_examples(prompt_set: PromptDefinition, inputs: ModellingI
             continue
         explicit = max((count for count in counts if count is not None), default=0)
         requested = groups[task].requested_count
-        if (requested is None and explicit
-                or requested is not None and requested < explicit
-                or None not in counts and requested != explicit):
+        if ((requested is None and explicit)
+                or (requested is not None and requested < explicit)
+                or (None not in counts and requested != explicit)):
             raise InvalidRequest("prepared example count differs from recipe markers", code='modelling.example_count_mismatch')
     if markers or (tool_examples and inputs.reuse.example_groups):
         validation_groups = inputs.reuse.example_groups

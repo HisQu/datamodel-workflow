@@ -155,7 +155,7 @@ class ThreadWorker:
         except UnsupportedProvenanceMapping:
             await self.queue.fail(claimed, "provenance_mapping_requires_republish")
             return None
-        except Exception as error:  # noqa: BLE001 - corrupt progress must never trigger paid replay
+        except Exception as error:
             _log_failure("Checkpoint recovery failed", claimed, error)
             await self.queue.fail(claimed, "checkpoint_invalid")
             return None
@@ -233,7 +233,7 @@ class ThreadWorker:
             await self._cancelled_execution(claimed, cancelled_by_owner, monitor_failed, error)
         except TimeoutError:
             await self.queue.fail(claimed, "generation_timeout")
-        except Exception as error:  # noqa: BLE001 - contain provider failure at durable queue boundary
+        except Exception as error:
             # Provider text may contain secrets or document content; persist only error type.
             _log_failure("Generation failed", claimed, error)
             await self.queue.fail(claimed, type(error).__name__)
@@ -257,7 +257,7 @@ class ThreadWorker:
             await asyncio.sleep(self.policy.poll_seconds)
             try:
                 current = await self.queue.repository.get(claimed.thread_id, scope_of(claimed))
-            except Exception as error:  # noqa: BLE001 - lost claim verification must stop provider work
+            except Exception as error:
                 _log_failure("Claim monitor failed", claimed, error)
                 monitor_failed.set()
                 execution.cancel()

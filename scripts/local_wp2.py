@@ -29,7 +29,7 @@ from dotenv import dotenv_values
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.dev_server import FRONTEND, ROOT as ROOT, _port_is_open  # noqa: E402
+from scripts.dev_server import FRONTEND, ROOT as ROOT, _port_is_open
 
 
 RUNTIME = ROOT / ".local" / "wp2"

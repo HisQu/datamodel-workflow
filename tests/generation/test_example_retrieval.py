@@ -250,7 +250,7 @@ async def test_real_index_filters_stale_vectors_before_deterministic_selection(
     ids = {document.document_id: document_vector_id(document) for document in documents}
     references = {
         ids[document.document_id]: index_document(source_document(document, (text,))).reference()
-        for document, text in zip(documents, ("query", "old text", "accepted a", "accepted b"))
+        for document, text in zip(documents, ("query", "old text", "accepted a", "accepted b"), strict=True)
     }
     revision = write_index(
         tmp_path / "vectors.json",

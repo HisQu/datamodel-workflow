@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from typing import Any
 from uuid import uuid4
 
@@ -37,7 +37,7 @@ class ConnectionService:
 
     async def create(self, owner_id: str, body: CreateConnection) -> ConnectionMetadata:
         connection_id = uuid4().hex
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         sealed = self._keyring().encrypt(
             owner_id=owner_id, connection_id=connection_id, provider=body.provider,
             api_key=body.api_key.get_secret_value(),
@@ -72,7 +72,7 @@ class ConnectionService:
     async def revoke(self, owner_id: str, connection_id: str) -> bool:
         result = await self.collection.update_one(
             {"_id": connection_id, "owner_id": owner_id, "status": "active"},
-            {"$set": {"status": "revoked", "revoked_at": datetime.now(timezone.utc)},
+            {"$set": {"status": "revoked", "revoked_at": datetime.now(UTC)},
              "$unset": {"secret": ""}},
         )
         return bool(result.matched_count)

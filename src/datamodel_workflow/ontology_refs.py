@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal, Optional
+from typing import Literal
 
 from .ontology_file_manifest import generation_context_entry
 from pydantic import BaseModel, Field, field_validator, model_validator
@@ -41,10 +41,10 @@ class OntologyRef(BaseModel):
     repo: str
     ref_type: Literal["branch", "tag", "commit"]
     ref_name: str
-    base_ref_name: Optional[str] = None
-    commit_sha: Optional[str] = None
+    base_ref_name: str | None = None
+    commit_sha: str | None = None
     file_path: str = Field(default_factory=lambda: generation_context_entry().processed_path)
-    ttl_sha256: Optional[str] = None
+    ttl_sha256: str | None = None
     ontology_family_id: str = DEFAULT_ONTOLOGY_FAMILY_ID
 
     @field_validator("repo", "ref_name", "file_path", "ontology_family_id")
@@ -57,7 +57,7 @@ class OntologyRef(BaseModel):
 
     @field_validator("base_ref_name", "commit_sha", "ttl_sha256")
     @classmethod
-    def _empty_to_none(cls, value: Optional[str]) -> Optional[str]:
+    def _empty_to_none(cls, value: str | None) -> str | None:
         if value is None:
             return None
         normalized = str(value).strip()
@@ -88,9 +88,9 @@ def build_ontology_ref(
     ref_type: Literal["branch", "tag", "commit"],
     ref_name: str,
     ttl_content: str,
-    base_ref_name: Optional[str] = None,
-    commit_sha: Optional[str] = None,
-    repo_name: Optional[str] = None,
+    base_ref_name: str | None = None,
+    commit_sha: str | None = None,
+    repo_name: str | None = None,
     file_path: str | None = None,
     ontology_family_id: str = DEFAULT_ONTOLOGY_FAMILY_ID,
 ) -> OntologyRef:

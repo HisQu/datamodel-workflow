@@ -36,7 +36,7 @@ class Encoder:
 
 @pytest.mark.asyncio
 async def test_produced_index_drives_exact_accepted_selection_with_neutral_ids(tmp_path):
-    query = source("letter/query:α", "😀 petitioner petition")
+    query = source("letter/query:\u03b1", "😀 petitioner petition")
     candidate = source("letter/example:β", "Another petition")
     wrong_scope = source("letter/example:β", candidate.text, project="other-project")
     stale = source(candidate.document.document_id, "Older petition", revision="edited-0")
@@ -114,7 +114,7 @@ def test_invalid_command_inputs_fail_before_model_loading(tmp_path, monkeypatch)
     inputs.write_text(valid_source.model_dump_json() + "\n", encoding="utf-8")
     assert command.read_sources(inputs) == (valid_source,)
     with pytest.raises(ValueError):
-        command.main(arguments[:-1] + ["0"])
+        command.main([*arguments[:-1], "0"])
     assert model_calls == []
     assert path.read_bytes() == original
 

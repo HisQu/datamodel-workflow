@@ -11,10 +11,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from datamodel_workflow.env import load_application_runtime  # noqa: E402
-from datamodel_workflow.runtime.generation import thread_service  # noqa: E402
-from datamodel_workflow.threads.batches import BatchService  # noqa: E402
-from datamodel_workflow.threads.discovery import HISTORY_PAGE_SIZE, HISTORY_PAGE_LIMIT  # noqa: E402
+from datamodel_workflow.env import load_application_runtime
+from datamodel_workflow.runtime.generation import thread_service
+from datamodel_workflow.threads.batches import BatchService
+from datamodel_workflow.threads.discovery import HISTORY_PAGE_SIZE, HISTORY_PAGE_LIMIT
 
 
 async def run(database: str, after: str, limit: int, apply: bool) -> None:

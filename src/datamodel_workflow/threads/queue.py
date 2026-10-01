@@ -7,7 +7,7 @@ from .repository import AuditItem
 from ..errors import IntegrityViolation
 
 from collections.abc import Awaitable, Callable
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, UTC
 from dataclasses import dataclass
 from typing import Literal
 from uuid import uuid4
@@ -26,7 +26,7 @@ from .repository import (
 
 
 def now_utc() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def scope_of(thread: ThreadRecord) -> ThreadScope:
@@ -277,7 +277,7 @@ class ThreadQueue:
         due = at + timedelta(
             seconds=max(policy.rate_limit_delay_seconds, retry_after or 0)
         )
-        deadline = work.deadline.replace(tzinfo=timezone.utc)
+        deadline = work.deadline.replace(tzinfo=UTC)
         if work.deferrals >= policy.max_rate_limit_deferrals or due > deadline:
             return await self.fail(claimed, "rate_limit_budget_exhausted")
         return await self._outcome(

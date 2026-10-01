@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from ..errors import IntegrityViolation
+import contextlib
 
 
 @dataclass(frozen=True)
@@ -62,10 +63,8 @@ class WorkScheduler:
                 elif until_idle:
                     return
                 else:
-                    try:
+                    with contextlib.suppress(TimeoutError):
                         await asyncio.wait_for(stop.wait(), self.poll_seconds)
-                    except TimeoutError:
-                        pass
         finally:
             for task in active:
                 task.cancel()

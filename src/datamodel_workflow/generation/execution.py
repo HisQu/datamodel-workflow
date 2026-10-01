@@ -7,7 +7,7 @@ import asyncio
 from time import monotonic
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field, replace
-from typing import Generic, Literal, Protocol, TypeVar
+from typing import Literal, Protocol
 from uuid import uuid4
 
 from gta.completion import (
@@ -34,8 +34,6 @@ from .request_tools import (
 from .search import (
     SearchReceipt, SearchSession, search_arguments,
 )
-
-Output = TypeVar("Output")
 
 
 @dataclass(frozen=True)
@@ -139,7 +137,7 @@ class ToolRuntime:
 
 
 @dataclass(frozen=True)
-class StageExecution(Generic[Output]):
+class StageExecution[Output]:
     output: Output | None
     report: ValidationReport
     turns: tuple[GenerationTurn, ...]
@@ -200,7 +198,7 @@ async def _tool_answers(
 
 
 @dataclass
-class _StageProgress(Generic[Output]):
+class _StageProgress[Output]:
     """Live transcript and reservations for one stage; never a stored run contract."""
 
     messages: tuple[Message, ...]
@@ -219,7 +217,7 @@ class _StageProgress(Generic[Output]):
     finish_only: bool = False
 
 
-async def _complete_round(
+async def _complete_round[Output](
     prepared: StageCall, progress: _StageProgress[Output], definitions: tuple[ToolDefinition, ...],
     service: CompletionService, credentials: Credentials | None, tools: ToolRuntime | None,
     run_budget: RunBudget | None, before_sensitive_use: Callable[[], Awaitable[None]] | None,
@@ -271,7 +269,7 @@ async def _complete_round(
         ) if remaining is not None else service.complete(
             request, credentials=credentials,
         ))
-    except asyncio.TimeoutError:
+    except TimeoutError:
         progress.report = _incomplete(progress.report, "run_deadline_exceeded",
                                       "run deadline reached during a provider call; outcome may be unknown")
         return None
@@ -287,7 +285,7 @@ async def _complete_round(
     return response
 
 
-async def _tool_round(
+async def _tool_round[Output](
     response: CompletionResponse, progress: _StageProgress[Output], tools: ToolRuntime | None,
     definitions: tuple[ToolDefinition, ...], max_provider_calls: int, finish: tuple[Message, ...],
     before_sensitive_use: Callable[[], Awaitable[None]] | None,
@@ -327,7 +325,7 @@ async def _tool_round(
     return True
 
 
-async def _draft_round(
+async def _draft_round[Output](
     response: CompletionResponse, progress: _StageProgress[Output], feedback_limit: int,
     evaluate: Callable[[str], Awaitable[tuple[Output | None, ValidationReport]]],
     feedback: Callable[[tuple[AnnotationIssue, ...]], str | tuple[Message, ...]],
@@ -351,7 +349,7 @@ async def _draft_round(
     return True
 
 
-async def run_stage(
+async def run_stage[Output](
     prepared: StageCall,
     *,
     evaluate: Callable[[str], Awaitable[tuple[Output | None, ValidationReport]]],

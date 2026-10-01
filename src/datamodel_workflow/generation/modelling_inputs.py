@@ -303,13 +303,14 @@ def _validate_selected_evidence(inputs: ModellingInput) -> None:
             inputs.reuse.selected_cqs.evidence_documents, project_id=inputs.scope.project_id,
             corpus_id=inputs.evidence.sources[0].document.corpus_id, label="selected CQ",
         )
-    if inputs.reuse.selected_annotations:
-        if len(inputs.reuse.selected_annotations) != len(inputs.evidence.sources) or any(
+    if inputs.reuse.selected_annotations and (
+        len(inputs.reuse.selected_annotations) != len(inputs.evidence.sources) or any(
             (annotation.source_id, annotation.document, annotation.snapshot_sha256)
             != (source.source_id, source.document, inputs.scope.snapshot.closure_sha256)
             for annotation, source in zip(inputs.reuse.selected_annotations, inputs.evidence.sources, strict=True)
-        ):
-            raise ValueError("selected annotations must match every exact primary source")
+        )
+    ):
+        raise ValueError("selected annotations must match every exact primary source")
     if len({item.alias for item in inputs.reuse.selected_artifacts}) != len(inputs.reuse.selected_artifacts):
         raise ValueError("selected saved artifact aliases must be distinct")
     require_evidence_scope(

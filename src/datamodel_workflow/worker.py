@@ -8,6 +8,7 @@ import signal
 from pathlib import Path
 
 from .application_settings import load_database_settings
+import contextlib
 
 
 def _shutdown_event() -> asyncio.Event:
@@ -15,10 +16,9 @@ def _shutdown_event() -> asyncio.Event:
     stop = asyncio.Event()
     loop = asyncio.get_running_loop()
     for signum in (signal.SIGINT, signal.SIGTERM):
-        try:
+        # Windows: asyncio.run handles Ctrl+C cancellation.
+        with contextlib.suppress(NotImplementedError):
             loop.add_signal_handler(signum, stop.set)
-        except NotImplementedError:  # Windows: asyncio.run handles Ctrl+C cancellation.
-            pass
     return stop
 
 
@@ -118,10 +118,8 @@ def main(argv: list[str] | None = None) -> int:
         "--until-idle", action="store_true", help="Process currently due jobs and exit."
     )
     args = parser.parse_args(argv)
-    try:
+    with contextlib.suppress(KeyboardInterrupt):
         asyncio.run(run_worker(lock_file=args.lock_file, until_idle=args.until_idle))
-    except KeyboardInterrupt:
-        pass
     return 0
 
 

@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from multiprocessing.connection import _ConnectionBase, wait
 from multiprocessing.process import BaseProcess
 from pathlib import Path
-from typing import BinaryIO, NoReturn, TypeVar, cast
+from typing import BinaryIO, NoReturn, cast
 
 from .sandbox_config import SandboxPolicy
 from .sandbox_imports import forbid_lazy_imports, preload_offline_tools
@@ -24,7 +24,6 @@ from .sandbox_imports import forbid_lazy_imports, preload_offline_tools
 from .diagnostics import CapturedDiagnostic, DiagnosticCarrier, capture_exception_diagnostic
 from .errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 
-T = TypeVar("T")
 # Process.start() polls the global child registry.  A concurrent close must not
 # invalidate a handle already captured by that poll, particularly on Windows.
 _process_lifecycle = threading.Lock()
@@ -357,7 +356,7 @@ def _get_pool(deadline: float, seconds: float, label: str) -> _SandboxPool:
         _pool_lock.release()
 
 
-def run_bounded(
+def run_bounded[T](
     function: Callable[..., T],
     args: tuple[object, ...],
     *,

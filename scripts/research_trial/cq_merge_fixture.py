@@ -43,6 +43,7 @@ def _exact_sources(content: str) -> None:
     sources = cast(list[JsonObject], decoded)
     for source, document_id, text in zip(
         sources, ("99993101", "99993102"), ("Alice petitioned.", "Bob petitioned."),
+        strict=True,
     ):
         document = source.get("document", {}) if isinstance(source, dict) else {}
         if (not isinstance(document, dict) or document.get("document_id") != document_id

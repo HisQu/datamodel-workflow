@@ -85,7 +85,7 @@ def verify_abox(
         )
         if supplied is not None and (
             supplied != reference
-            or supplied.origin is None and supplied.producer_id != producer_id
+            or (supplied.origin is None and supplied.producer_id != producer_id)
         ):
             raise IntegrityViolation("verification reference differs from its supplied proposal")
         references.append(reference)

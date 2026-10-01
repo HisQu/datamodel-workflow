@@ -7,11 +7,15 @@ import socket
 import time
 from dataclasses import dataclass
 from html.parser import HTMLParser
+from typing import TYPE_CHECKING
 from urllib.parse import urldefrag, urljoin, urlsplit
 
 import urllib3
 from urllib3.response import BaseHTTPResponse
 from ..http_response import ResponseReadError, read_http_response
+
+if TYPE_CHECKING:
+    from .linked_data import LinkedDataPolicy
 
 
 class LinkedDataRetrievalError(ValueError):
@@ -137,11 +141,11 @@ def _link_alternates(header: str) -> list[str]:
     return found
 
 
-def fetch_http_rdf(url: str, policy: object) -> HttpRdfResponse:
+def fetch_http_rdf(url: str, policy: LinkedDataPolicy) -> HttpRdfResponse:
     """Follow checked redirects and an RDF alternate; send no ambient credentials."""
-    max_bytes = int(getattr(policy, "max_document_bytes"))
-    timeout = float(getattr(policy, "timeout_seconds"))
-    max_redirects = int(getattr(policy, "max_redirects"))
+    max_bytes = int(policy.max_document_bytes)
+    timeout = float(policy.timeout_seconds)
+    max_redirects = int(policy.max_redirects)
     deadline = time.monotonic() + float(getattr(policy, "max_total_seconds", timeout))
     requested = url
     alternates = 0

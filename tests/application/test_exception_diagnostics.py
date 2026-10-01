@@ -131,9 +131,8 @@ def test_http_error_id_links_sanitized_log_to_original_raise_site(caplog, fresh_
     if fresh_classifier:
         failure = server_failure(IntegrityViolation("CLASSIFIER-SECRET"), cause=original)
     else:
-        with pytest.raises(HTTPException) as caught:
-            with domain_errors():
-                raise original
+        with pytest.raises(HTTPException) as caught, domain_errors():
+            raise original
         failure = caught.value
     assert failure.status_code == 500
     assert failure.detail["error_id"] in caplog.text

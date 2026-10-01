@@ -38,7 +38,7 @@ async def test_actual_api_startup_rejects_invalid_jwt_before_database(monkeypatc
     monkeypatch.setattr(application, "configure_sandbox", Mock())
     monkeypatch.setattr(application, "close_sandbox", Mock())
 
-    with pytest.raises(SettingsError, match="JWT_SECRET.*at least 32 UTF-8 bytes") as failure:
+    with pytest.raises(SettingsError, match=r"JWT_SECRET.*at least 32 UTF-8 bytes") as failure:
         async with application.app.router.lifespan_context(application.app):
             pytest.fail("Invalid JWT configuration started the API")
 

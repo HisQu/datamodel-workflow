@@ -6,7 +6,7 @@ from datamodel_workflow.generation.execution import ProviderExecution
 
 import json
 import asyncio
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pytest
 from pydantic import ValidationError
@@ -31,7 +31,9 @@ from tests.support.knowledge import EX, request_tool_context
 
 @dataclass(frozen=True)
 class Prepared:
-    selection: CompletionSelection = CompletionSelection(provider="test", model="test")
+    selection: CompletionSelection = field(
+        default_factory=lambda: CompletionSelection(provider="test", model="test"),
+    )
     messages: tuple[Message, ...] = (Message(role="user", content="Explain the petition"),)
     feedback_limit: int = 1
     max_output_tokens: int | None = None
@@ -110,7 +112,8 @@ def test_local_selection_requires_device_and_supported_provider() -> None:
 @pytest.mark.asyncio
 async def test_local_request_uses_single_completion_contract_and_rejects_unsupported_temperature() -> None:
     class Service:
-        requests = []
+        def __init__(self):
+            self.requests = []
 
         async def complete(self, request, credentials=None):
             self.requests.append((request, credentials))

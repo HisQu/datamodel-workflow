@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Sequence
+from collections.abc import Sequence
 
 from embedding.index_builder import BatchEmbedder, IndexDocument, build_index
 from embedding.index_provenance import DocumentReference, SegmentReference, text_hash

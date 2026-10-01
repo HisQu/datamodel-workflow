@@ -304,7 +304,7 @@ def test_query_parser_runtime_fault_is_not_correction_feedback(monkeypatch, adap
         raise RuntimeError("implementation fault")
 
     monkeypatch.setattr(cq, adapter, fault)
-    with pytest.raises(RuntimeError, match="^implementation fault$"):
+    with pytest.raises(RuntimeError, match=r"^implementation fault$"):
         cq.readonly_query_details("ASK { ?s ?p ?o }")
 
 
@@ -328,7 +328,7 @@ def test_rdf_parser_runtime_fault_is_not_correction_feedback(monkeypatch) -> Non
         raise RuntimeError("implementation fault")
 
     monkeypatch.setattr(Graph, "parse", fault)
-    with pytest.raises(RuntimeError, match="^implementation fault$"):
+    with pytest.raises(RuntimeError, match=r"^implementation fault$"):
         parse_rdf(_rdf("source.ttl", TBOX), 100)
 
 
@@ -336,7 +336,7 @@ def test_rdf_parser_runtime_fault_is_not_correction_feedback(monkeypatch) -> Non
 def test_known_rdf_syntax_failures_stay_parser_errors(format: str, content: bytes) -> None:
     from datamodel_workflow.rdf import parse_rdf
 
-    with pytest.raises(ValueError, match="^invalid RDF in source"):
+    with pytest.raises(ValueError, match=r"^invalid RDF in source"):
         parse_rdf(RdfInput("source", content, digest(content), format), 100)
 
 
@@ -437,7 +437,7 @@ def test_shacl_runtime_fault_is_not_correction_feedback(monkeypatch) -> None:
         raise RuntimeError("implementation fault")
 
     monkeypatch.setattr("pyshacl.validate", fault)
-    with pytest.raises(RuntimeError, match="^implementation fault$"):
+    with pytest.raises(RuntimeError, match=r"^implementation fault$"):
         shacl._validate_shacl_graphs("", "", "")
 
 
@@ -575,7 +575,7 @@ def test_pyshacl_validation_failure_is_not_a_data_violation(monkeypatch):
             "Validation Failure",
         ),
     )
-    with pytest.raises(ValueError, match="^ValidationFailure: validation could not complete$"):
+    with pytest.raises(ValueError, match=r"^ValidationFailure: validation could not complete$"):
         shacl._validate_shacl_graphs("", "", "")
     monkeypatch.setattr("pyshacl.validate", lambda *_args, **_kwargs: (False, Graph(), "data violation"))
     assert shacl._validate_shacl_graphs("", "", "") == (False, "data violation", False)

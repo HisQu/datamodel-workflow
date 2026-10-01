@@ -7,7 +7,7 @@ MongoDB transaction. A missing policy records usage without imposing a new limit
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from typing import Any, cast
 from uuid import uuid4
 
@@ -263,7 +263,7 @@ class ConnectionUsageService:
                 {"_id": scope["_id"]},
                 {"$setOnInsert": {**scope, "usage": initial_usage()}}, upsert=True,
             )
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         async def change(session: Any) -> None:
             targets: list[tuple[Any, dict[str, Any], dict[str, Any]]] = []
@@ -311,7 +311,7 @@ class ConnectionUsageService:
         *, response_facts: ProviderResponseFacts | None = None,
     ) -> bool:
         """Return false for a repeated finalization; unknown remains charged."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
 
         async def change(session: Any) -> bool:
             receipt = await self.receipts.find_one(

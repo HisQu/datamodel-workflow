@@ -38,6 +38,7 @@ def _sources(content: str) -> list[JsonObject]:
     sources = cast(list[JsonObject], decoded)
     for source, identifier, text in zip(
         sources, ("99993101", "99993102"), ("Alice petitioned.", "Bob petitioned."),
+        strict=True,
     ):
         document = source.get("document", {}) if isinstance(source, dict) else {}
         if (not isinstance(document, dict) or document.get("document_id") != identifier
@@ -73,9 +74,8 @@ def starter_reply(request: JsonObject, index: int, fixtures: Path) -> tuple[Json
         if index == 3:
             if "Propose a source-grounded ontology design, SHACL data requirements" not in content:
                 raise ValueError("NER & OPA omitted the pinned full model directive")
-        elif kind == "model":
-            if "Complete the bound ontology proposal" not in content:
-                raise ValueError("CQ & SHACL omitted its composed completion directive")
+        elif kind == "model" and "Complete the bound ontology proposal" not in content:
+            raise ValueError("CQ & SHACL omitted its composed completion directive")
         fixture = json.loads((fixtures / filename).read_text(encoding="utf-8"))
         if kind == "model" and index == 3:
             for evidence in fixture["evidence"]:

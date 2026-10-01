@@ -348,7 +348,7 @@ async def prepare_modelling_request(
             labels, categories = parse_annotation_guidelines(artifacts.guidelines)
         annotation_sources = tuple(
             _annotation_source(item.source_id, texts, labels, categories)
-            for item, (_, texts) in zip(sources, loaded)
+            for item, (_, texts) in zip(sources, loaded, strict=True)
         )
     selected_annotations = (await _selected_source_annotations(
         sources, branch=request.branch, snapshot_sha256=build.closure_sha256,

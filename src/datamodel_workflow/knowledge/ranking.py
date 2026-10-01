@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Callable, Literal
+from typing import Literal
+from collections.abc import Callable
 
 from ..errors import IntegrityViolation, InvalidRequest
 from .index import KnowledgeIndex, Term

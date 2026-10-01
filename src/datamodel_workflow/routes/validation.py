@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import asdict
 from collections.abc import Callable
-from typing import Literal, TypeVar
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -31,10 +31,8 @@ from .validation_responses import DraftIntegrationResponse, DraftValidationRespo
 from .error_contracts import domain_errors
 
 _CHECK_SLOTS = asyncio.Semaphore(2)
-_CheckResult = TypeVar("_CheckResult")
 
-
-async def _checked_job(job: Callable[[], _CheckResult]) -> _CheckResult:
+async def _checked_job[CheckResult](job: Callable[[], CheckResult]) -> CheckResult:
     """One capacity and cancellation boundary for both draft check routes."""
     try:
         await asyncio.wait_for(_CHECK_SLOTS.acquire(), timeout=0.25)
@@ -42,7 +40,7 @@ async def _checked_job(job: Callable[[], _CheckResult]) -> _CheckResult:
         raise HTTPException(status_code=503, detail="validation capacity is busy") from exc
     running = asyncio.create_task(asyncio.to_thread(job))
 
-    def release_slot(finished: asyncio.Task[_CheckResult]) -> None:
+    def release_slot(finished: asyncio.Task[CheckResult]) -> None:
         # A disconnected caller no longer awaits the shielded worker. Observe a
         # late failure so asyncio does not report an unhandled task exception.
         if not finished.cancelled():

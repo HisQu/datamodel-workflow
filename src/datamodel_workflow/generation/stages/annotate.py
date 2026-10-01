@@ -120,8 +120,8 @@ def parse_annotation(
         section = _annotation_section(stripped)
         if section is not None:
             kind, number = section
-            if (kind == "header" and subentries_heading_seen
-                    or kind == "subentry" and not subentries_heading_seen):
+            if ((kind == "header" and subentries_heading_seen)
+                    or (kind == "subentry" and not subentries_heading_seen)):
                 issues.append(
                     AnnotationIssue(
                         code="unexpected_section",
@@ -190,9 +190,10 @@ def validate_annotation(
 ) -> tuple[AnnotationDraft, ValidationReport]:
     """Assign stable code-point spans and report labels, boundaries and overlaps."""
     issues = list(parse_issues)
-    sections = (("header", header_text, draft.header),) + tuple(
-        (f"subentry_{index + 1}", text, draft.subentries[index])
-        for index, text in enumerate(subentry_texts)
+    sections = (
+        ("header", header_text, draft.header),
+        *((f"subentry_{index + 1}", text, draft.subentries[index])
+          for index, text in enumerate(subentry_texts)),
     )
     checked: list[tuple[AnnotationEntity, ...]] = []
     for name, text, entities in sections:

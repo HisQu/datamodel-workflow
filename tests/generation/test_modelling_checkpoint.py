@@ -5,7 +5,7 @@ from __future__ import annotations
 from datamodel_workflow.generation.execution import ProviderExecution
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pytest
 from pydantic import ValidationError
@@ -174,7 +174,9 @@ def test_review_flag_defaults_omit_it_and_v1_authoring_is_rejected() -> None:
 
 @dataclass(frozen=True)
 class _Call:
-    selection: CompletionSelection = CompletionSelection(provider="test", model="test")
+    selection: CompletionSelection = field(
+        default_factory=lambda: CompletionSelection(provider="test", model="test"),
+    )
     messages: tuple[Message, ...] = (Message(role="user", content="Check the petition"),)
     feedback_limit: int = 1
     max_output_tokens: int = 32

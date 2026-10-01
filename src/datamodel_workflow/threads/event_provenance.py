@@ -127,7 +127,7 @@ def _extraction_facts(history: ThreadDraftEvents) -> tuple[PreparedExtractionRun
         pinned = candidate.recipe_source
         if pinned is not None and (
             MappingRecipe.model_validate_json(pinned.content).sha256 != candidate.recipe_sha256
-            or pinned.expected_blob_sha is not None and git_blob_sha(pinned.content) != pinned.expected_blob_sha
+            or (pinned.expected_blob_sha is not None and git_blob_sha(pinned.content) != pinned.expected_blob_sha)
         ):
             raise IntegrityViolation("mapped extraction differs from its pinned recipe bytes")
         return prepared, ()

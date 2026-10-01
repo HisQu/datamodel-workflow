@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 import secrets
 import sys
 from pathlib import Path
@@ -16,7 +16,7 @@ from rdflib import Graph
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from scripts.local_wp2 import API, RUNTIME, UI  # noqa: E402
+from scripts.local_wp2 import API, RUNTIME, UI
 
 
 LOGIN = RUNTIME / "login.json"
@@ -334,7 +334,7 @@ def verify(session: requests.Session) -> dict[str, Any]:
     core_preview = verify_core_preview(session)
     corpus = verify_corpus(session)
     return {
-        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "checked_at": datetime.now(UTC).isoformat(),
         "api": API,
         "ui": UI,
         "username": user["username"],

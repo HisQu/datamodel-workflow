@@ -3,7 +3,7 @@ import hashlib
 import secrets
 import logging
 from datetime import timedelta
-from typing import Any, Optional
+from typing import Any
 from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.errors import (
     AutoReconnect, ConnectionFailure, DuplicateKeyError, InvalidOperation,
@@ -82,7 +82,7 @@ async def _ensure_expires_ttl_index(coll: AsyncCollection[dict[str, Any]], colle
         return
 
     # Existing TTL index with expected shape.
-    for existing_name, existing_spec in index_info.items():
+    for _existing_name, existing_spec in index_info.items():
         if (
             existing_spec.get("key") == [("expires_at", 1)]
             and existing_spec.get("expireAfterSeconds") == 0
@@ -175,7 +175,7 @@ def verify_access_token(token: str, *, locale: str = "en") -> dict[str, Any]:
         raise HTTPException(
             status_code=401,
             detail=_t("auth.invalid_or_expired_access_token", locale),
-        )
+        ) from None
 
 
 def make_refresh_token() -> tuple[str, str]:
@@ -189,7 +189,7 @@ def make_csrf_token() -> str:
 
 
 async def store_refresh_token(
-    user_id: str, token_hash_hex: str, parent_id: Optional[str] = None
+    user_id: str, token_hash_hex: str, parent_id: str | None = None
 ) -> str:
     coll = await get_collection(DB_NAME, REFRESH_TOKENS_COLLECTION)
     doc = {
@@ -336,7 +336,7 @@ class PasswordResetConfirmIn(BaseModel):
 
 #  Dependency
 async def get_current_user(
-    request: Request, Authorization: Optional[str] = Header(default=None)
+    request: Request, Authorization: str | None = Header(default=None)
 ) -> dict[str, Any]:
     locale = resolve_locale(request.headers.get("accept-language"))
     if not Authorization or not Authorization.lower().startswith("bearer "):
@@ -372,7 +372,7 @@ async def get_current_user(
                 if users is None:
                     raise HTTPException(
                         status_code=503, detail=_t("auth.db_unavailable", locale)
-                    )
+                    ) from None
 
     if not user:
         raise HTTPException(status_code=401, detail=_t("auth.user_not_found", locale))
@@ -498,7 +498,7 @@ async def login(payload: LoginIn, response: Response, request: Request) -> Token
     try:
         ph.verify(user["password_hash"], payload.password)
     except (VerificationError, InvalidHashError):
-        raise HTTPException(401, detail=_t("auth.invalid_credentials", locale))
+        raise HTTPException(401, detail=_t("auth.invalid_credentials", locale)) from None
 
     user_id = str(user["_id"])
 
@@ -515,7 +515,7 @@ async def login(payload: LoginIn, response: Response, request: Request) -> Token
 async def refresh(
     request: Request,
     response: Response,
-    x_csrf_token: Optional[str] = Header(default=None),
+    x_csrf_token: str | None = Header(default=None),
 ) -> TokenOut | JSONResponse:
     locale = resolve_locale(request.headers.get("accept-language"))
     csrf_cookie = request.cookies.get("csrf_refresh")

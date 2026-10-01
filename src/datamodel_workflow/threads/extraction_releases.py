@@ -68,7 +68,7 @@ class ExtractionReleases:
             release = ExtractionRelease.model_validate_json(row["envelope"])
             await asyncio.to_thread(verify_release, release)
         if (release.release_sha256 != release_sha256 or release.project_id != scope.project_id
-                or release.owner_id != scope.owner_id or branch is not None and release.branch != branch):
+                or release.owner_id != scope.owner_id or (branch is not None and release.branch != branch)):
             raise IntegrityViolation("Extraction release index differs from its frozen envelope")
         return release
 

@@ -97,7 +97,7 @@ async def test_exact_catalogue_reads_only_selected_module_blob(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_current_catalogue_resolves_once_and_lists_installed_modules(monkeypatch):
-    catalog, resolver, build, resolutions = _fixture(monkeypatch)
+    catalog, _resolver, build, resolutions = _fixture(monkeypatch)
     loaded = await runtime.load_cq_catalogue(
         None, None, catalog=catalog, source_factory=lambda: None,
     )
@@ -108,7 +108,7 @@ async def test_current_catalogue_resolves_once_and_lists_installed_modules(monke
 
 @pytest.mark.asyncio
 async def test_exact_catalogue_rejects_wrong_hash_or_uninstalled_inventory(monkeypatch):
-    catalog, resolver, build, _ = _fixture(monkeypatch)
+    catalog, _resolver, build, _ = _fixture(monkeypatch)
     with pytest.raises(ResourceNotFound) as failure:
         await runtime.load_cq_catalogue(
             "0" * 64, ("right",), catalog=catalog, source_factory=lambda: None,

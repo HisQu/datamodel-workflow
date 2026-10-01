@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from typing import Literal, Optional, Self
+from typing import Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 from .ontology_contracts import OntologyGeneratedData
@@ -94,11 +94,11 @@ class OntologyFileUpload(BaseModel):
 class OntologyUploadRequest(BaseModel):
     ontology_identity: OntologyVersionIdentity
     ontology_files: list[OntologyFileUpload]
-    annotation_labels: Optional[list[str]] = None
+    annotation_labels: list[str] | None = None
     version: str
     changelog_entry: str
     branch: str = "main"
-    commit_prefix: Optional[str] = None
+    commit_prefix: str | None = None
 
     @model_validator(mode="before")
     @classmethod
@@ -113,10 +113,10 @@ class OntologyUploadRequest(BaseModel):
 class OntologyBranchCreateRequest(BaseModel):
     ontology_identity: OntologyVersionIdentity
     branch_slug: str
-    branch_name: Optional[str] = None
+    branch_name: str | None = None
     version: str = "0.1.0"
     ontology_files: list[OntologyFileUpload]
-    annotation_labels: Optional[list[str]] = None
+    annotation_labels: list[str] | None = None
     changelog_entry: str
 
     @model_validator(mode="before")
@@ -142,7 +142,7 @@ class OntologyBranchImportRequest(BaseModel):
     source_branch: str
     target_branch: str = "main"
     import_all: bool = False
-    regest_ids: Optional[list[str]] = None
+    regest_ids: list[str] | None = None
 
     @field_validator("regest_ids", mode="before")
     @classmethod
@@ -209,9 +209,9 @@ class OntologyMergeAboxUpdateRequest(BaseModel):
 class OntologyMergeDecision(BaseModel):
     operation: Literal["add", "merge", "reject"]
     source_iri: str
-    target_iri: Optional[str] = None
-    target_document: Optional[str] = None
-    fields: Optional[dict[str, Literal["add", "replace", "reject"]]] = None
+    target_iri: str | None = None
+    target_document: str | None = None
+    fields: dict[str, Literal["add", "replace", "reject"]] | None = None
     note: str = ""
 
     @model_validator(mode="after")
@@ -243,11 +243,11 @@ class OntologyMergePublishRequest(BaseModel):
     branch: str = "main"
     ontology_identity: OntologyVersionIdentity
     ontology_files: list[OntologyFileUpload] = Field(default_factory=list)
-    annotation_labels: Optional[list[str]] = None
-    ttl_content: Optional[str] = None
+    annotation_labels: list[str] | None = None
+    ttl_content: str | None = None
     changelog_entry: str
-    commit_prefix: Optional[str] = None
-    annotation_version: Optional[str] = None
+    commit_prefix: str | None = None
+    annotation_version: str | None = None
     tbox: str
     abox: str
 
@@ -282,7 +282,7 @@ class OntologyAcceptRequest(BaseModel):
     regest_id: str
     version: str
     branch: str = "main"
-    annotation_version: Optional[str] = None
+    annotation_version: str | None = None
     explanation: str
     tbox: str
     abox: str

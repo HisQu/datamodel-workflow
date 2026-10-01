@@ -26,10 +26,10 @@ __all__ = [
     "RdfTerm",
     "RegressionFixture",
     "SectionResult",
+    "ShapeSuggestion",
     "ValidationInput",
     "ValidationPolicy",
     "ValidationReport",
-    "ShapeSuggestion",
     "derive_shape_suggestions",
     "run_check",
 ]

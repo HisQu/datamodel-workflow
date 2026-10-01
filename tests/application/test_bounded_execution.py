@@ -501,7 +501,7 @@ def test_delete_pending_old_reply_does_not_block_new_worker_progress(monkeypatch
     monkeypatch.setattr(Path, "unlink", delete_pending_reply)
     try:
         first = run_bounded(_pid, (), seconds=10, label="first")
-        previous, close_handle = retained[0]
+        previous, _close_handle = retained[0]
         assert previous.exists()
         with pytest.raises(PermissionError):
             previous.open("rb")

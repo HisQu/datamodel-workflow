@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import random
 from datetime import date, datetime
-from typing import Any, NotRequired, Optional, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -466,10 +466,10 @@ def create_regests_router(
     async def get_single_regest(
         regest_id: str,
         http_request: Request,
-        version: Optional[str] = None,
-        ontology_version: Optional[str] = None,
-        annotation_version: Optional[str] = None,
-        regest_type: Optional[str] = None,
+        version: str | None = None,
+        ontology_version: str | None = None,
+        annotation_version: str | None = None,
+        regest_type: str | None = None,
         branch: str = branch_storage.MAIN_BRANCH,
         current_user: dict[str, Any] = Depends(get_current_user),
     ) -> RegestResponse:
@@ -549,7 +549,7 @@ def create_regests_router(
     @router.get("/api/regests/random", response_model=RandomRegestResponse, response_model_exclude_unset=True)
     async def get_random_regest(
         http_request: Request,
-        seed: Optional[int] = None,
+        seed: int | None = None,
         current_user: dict[str, Any] = Depends(get_current_user),
     ) -> RandomRegestResponse:
         """Pick a random regest id from the full RG_raw collection and return raw payload."""
@@ -613,9 +613,9 @@ def create_regests_router(
         http_request: Request,
         page: int = 1,
         page_size: int = 50,
-        regest_type: Optional[str] = None,  # 'raw', 'annotated', 'ontology'
-        regest_id: Optional[str] = None,
-        sort_by: Optional[str] = None,  # 'created_at'
+        regest_type: str | None = None,  # 'raw', 'annotated', 'ontology'
+        regest_id: str | None = None,
+        sort_by: str | None = None,  # 'created_at'
         branch: str = branch_storage.MAIN_BRANCH,
         current_user: dict[str, Any] = Depends(get_current_user),
     ) -> RegestsMetadataResponse:

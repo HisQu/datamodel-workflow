@@ -13,7 +13,7 @@ import socket
 import subprocess
 import sys
 import time
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from pathlib import Path
 from shutil import which
 from typing import TextIO
@@ -63,10 +63,8 @@ def _pids_listening_on_port(port: int) -> set[int]:
             if state.upper() != "LISTENING":
                 continue
             if local_address.rsplit(":", 1)[-1] == str(port):
-                try:
+                with suppress(ValueError):
                     pids.add(int(pid))
-                except ValueError:
-                    pass
         return pids
 
     result = subprocess.run(
@@ -81,10 +79,8 @@ def _pids_listening_on_port(port: int) -> set[int]:
     )
     pids = set()
     for raw_pid in result.stdout.split():
-        try:
+        with suppress(ValueError):
             pids.add(int(raw_pid))
-        except ValueError:
-            pass
     return pids
 
 

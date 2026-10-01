@@ -229,7 +229,7 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_exception_rejects_stale_and_cross_scope_inputs(handoff):
-    client, service, db, source = handoff
+    client, _service, db, source = handoff
     body = request(source)
     assert (await client.post("/api/threads/extract-source/modelling-exception", json={
         **body, "expected_revision": source.revision - 1,

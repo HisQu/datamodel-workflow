@@ -273,10 +273,10 @@ def validate_template_material_prompt(
 def _alice_source_id(prompt: str, kind: str, scenario: str) -> str:
     marker = (
         "Exact source and offsets:" if kind == "extract"
-        else "Sources:" if (kind == "cq" or scenario in {
+        else "Sources:" if (kind == "cq" or (scenario in {
             "artifact-parts", "verification-assessment", "human-gate",
             "template-material-example",
-        } and kind != "plan")
+        } and kind != "plan"))
         else "Exact selected source revisions and segment offsets:"
     )
     before, separator, after = prompt.partition(marker)

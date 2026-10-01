@@ -7,14 +7,14 @@ from .ranking import KnowledgeContext, RankedTerm, rank_terms, select_context
 
 __all__ = [
     "KnowledgeConfig",
-    "ModuleOwnership",
-    "ShortDescription",
-    "describe_term",
+    "KnowledgeContext",
     "KnowledgeIndex",
+    "ModuleOwnership",
+    "RankedTerm",
+    "ShortDescription",
     "Term",
     "build_index",
-    "KnowledgeContext",
-    "RankedTerm",
+    "describe_term",
     "rank_terms",
     "select_context",
 ]

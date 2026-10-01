@@ -173,7 +173,7 @@ def _owned_removals(
     for triple in removals:
         subject, _, obj = triple
         if isinstance(subject, BNode) or isinstance(obj, BNode):
-            raise InvalidRequest("blank-node removal needs an explicit stable mapping", code='candidate.blank_node_removal')  # noqa: TRY004
+            raise InvalidRequest("blank-node removal needs an explicit stable mapping", code='candidate.blank_node_removal')
         if triple not in target or subject in other_subjects:
             raise InvalidRequest("removal is absent from or not owned by the selected source", code='candidate.removal_not_owned')
         if triple in snippet:
@@ -207,7 +207,7 @@ def _plan(
         if not isinstance(subject, URIRef):
             continue
         if not isinstance(predicate, URIRef):
-            raise InvalidRequest("RDF predicate must be an IRI", code='candidate.predicate_not_iri')  # noqa: TRY004
+            raise InvalidRequest("RDF predicate must be an IRI", code='candidate.predicate_not_iri')
         triple = (subject, predicate, obj)
         branch: set[Triple] = {triple}
         if isinstance(obj, BNode):

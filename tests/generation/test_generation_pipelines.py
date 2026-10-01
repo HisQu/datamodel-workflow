@@ -158,7 +158,7 @@ def test_selected_saved_cqs_are_a_typed_external_plan_source() -> None:
 
 def test_accepted_source_annotations_use_existing_typed_annotations_port() -> None:
     recipe = yaml.safe_load(bundled_modelling_prompt())
-    plan, model = recipe["stages"]
+    plan, _model = recipe["stages"]
     plan["inputs"] = {"annotations": "prepared.annotations"}
     plan["messages"][-1]["template"] += "\nSelected: {input.annotations}"
     parsed = parse_prompt_set(yaml.safe_dump(recipe))

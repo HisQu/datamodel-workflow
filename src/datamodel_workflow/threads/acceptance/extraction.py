@@ -148,7 +148,7 @@ async def extraction_dataset_state(
         raise InvalidRequest("Extraction dataset exceeds its member budget.", code="extraction.acceptance.dataset_limit")
     with stored_data_errors():
         sources = tuple(DocumentRef.model_validate(entry["source"]) for entry in entries)
-    await service.check_sources(service.repository, scope, sources + (document,))
+    await service.check_sources(service.repository, scope, (*sources, document))
     slot = await service.slots.find_one({"_id": slot_key(accepted_scope.model_dump(mode="json"))})
     current = visible_record(slot)
     if current is not None and not await extraction_visible(service, current):
@@ -193,7 +193,7 @@ async def prospective_extraction(
         RdfInput("accepted-record.ttl", proposal.abox.encode(), utf8_sha256(proposal.abox)))
     change = DatasetChange("replace" if old else "add", member_id,
                            member_fingerprint(old) if old else None, member)
-    prospective = tuple(item.source for item in members if item.member_id != member_id) + (command.document,)
+    prospective = (*(item.source for item in members if item.member_id != member_id), command.document)
     await service.check_sources(service.repository, command, prospective)
     contract = replace(release.candidate.contract,
         policy=replace(release.candidate.contract.policy, scope="corpus",
