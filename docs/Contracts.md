@@ -1,0 +1,408 @@
+# DMW contracts
+
+**Binding. Decided by Johannes on 2026-10-01.**
+
+This document says what each part of DMW must be. [WorkOrder.md](WorkOrder.md) says in
+which order to get there. If code and this document disagree, the code is wrong. If you
+think this document is wrong, write a proposal (section 9). Do not change the code in
+silence.
+
+---
+
+## 1. The central rule
+
+**There is one pipeline creator and one pipeline runner.** Every workflow is the same
+workflow with a different **recipe** and a different **automation level**.
+
+- **A recipe** is an ordered list of steps. Each step names its kind, which earlier
+  results it takes as inputs, and its prompts if it is an AI step.
+- **A step** is anything that produces a result, whoever does it:
+  - **AI steps:** `annotate`, `cq`, `plan`, `tbox`, `abox`, `shacl`, `model`, `extract`,
+    `ai_review`
+  - **Computed steps** (no AI): `verify_abox`, `map`
+  - **Human steps** (a person, or the agent acting on a person's behalf): `review`,
+    `edit`, `decide`, `accept`
+
+  Every step has declared inputs, a typed result and provenance.
+- **The automation level** is a setting of the recipe and the run, never separate code.
+  It decides:
+  - which steps are human steps
+  - where the run pauses
+  - whether results that pass every check are accepted automatically (a checkbox per
+    batch; only fully valid results are accepted automatically)
+- **A batch** is the same recipe applied to many documents. Each document becomes an
+  ordinary run. Batches have no type of their own.
+- **The named workflows are only recipes:**
+
+  | Workflow | Recipe |
+  |---|---|
+  | Annotation only | `annotate` → `review` |
+  | NER & OPA | `annotate` → `plan` → `model` → `review` |
+  | CQ & SHACL | `cq` → `plan` → `tbox` → `abox` → `shacl` → `verify_abox` → `model` → `review` |
+  | Extraction (Mode B) | `extract` → `verify_abox` → `accept`, under a released model |
+  | Rule-based integration | `map` → `accept` |
+  | Re-processing | the same recipe, run again on new source or model versions |
+
+**Forbidden:**
+- code that branches on a workflow or task name (`annotation | datamodel | extraction`)
+- a second runner, batch engine, scheduler or artifact store
+- per-workflow copies of prepare, run, store, accept or provenance code
+
+---
+
+## 2. Layers
+
+```
+core          shared basic types: ids, scopes, references, reports, errors, hashing
+capabilities  rdf · snapshots · knowledge · validation · corpus model · provenance core · export
+steps         step registry: one definition per step kind
+pipeline      recipe resolver · context providers · the single run loop
+orchestration threads: commands, queue, worker, batches, acceptance policies
+composition   runtime: Mongo, GitHub, GTA, settings adapters; wires everything together
+transport     HTTP routes, worker entry point, CLI
+```
+
+- **Imports only point down.** A layer never imports a layer above it. CI enforces this
+  with an import-contract checker.
+- **Capabilities and steps are pure:** data in, result out. They reach storage, network,
+  settings or AI providers only through small interfaces (ports) that `runtime` passes
+  in.
+- **`runtime` is the only place** that knows Mongo, GitHub, GTA and the settings.
+
+---
+
+## 3. Core (shared basic types)
+
+**For:** the vocabulary every other part uses. Imports nothing from the project.
+
+**Contains exactly one definition of each:**
+- `FrozenModel`
+- identities and scopes: project, owner, `DocumentRef`, `SegmentRef`, `ArtifactRef`
+- `SourceDocument`
+- `Issue` and `StageReport` (the report a step gives about its own result)
+- the error types `InvalidRequest`, `ResourceNotFound` and `IntegrityViolation`, each
+  with a stable rule code
+- the hashing helpers (`json_sha256`, `utf8_sha256`)
+
+**Must hold:** no duplicates; no imports from any other DMW package.
+
+---
+
+## 4. Capabilities
+
+Each capability is a set of pure functions. The lines below give the main contract as
+`input → output`.
+
+### 4.1 RDF (`rdf.py`)
+
+- **Contracts:**
+  - RDF bytes → parsed graph, within size limits
+  - graph → canonical Turtle or N-Triples plus hash
+  - graph → the schema terms it declares or uses
+- **Must hold:** the same bytes always give the same canonical form.
+
+### 4.2 Text references (`text_references.py`, moves into core)
+
+- **Contracts:**
+  - (project, corpus, document, revision, text) → `DocumentRef` with text hash
+  - span → `SegmentRef`, with UTF-8/UTF-16 offset conversion
+- **Must hold:** a reference identifies one exact text; a mismatch is an error.
+
+### 4.3 Datamodel snapshots (`datamodel_snapshots/`)
+
+- **Contracts:**
+  - module files (repository, commit, path, bytes) + root modules → manifest + closure
+    hash, a fingerprint of the whole ontology stack including its imports
+  - snapshot request → snapshot, through the ports `SourceReader` (Git),
+    `LinkedDataReader` (HTTP) and `ContentStore` (blobs and refs)
+- **Must hold:**
+  - the same closure hash means identical module bytes
+  - external documents are fetched only from public addresses and are frozen
+- **Adapters:** the Mongo and HTTP adapters live in `runtime`. The package `__init__`
+  re-exports nothing heavy.
+
+### 4.4 Knowledge (`knowledge/`)
+
+- **Contracts:**
+  - snapshot graphs + knowledge configuration → term index
+  - (index, query, token budget, `full | ranked`) → context text plus the terms it
+    contains
+  - term → short description
+- **Must hold:** pure. It takes snapshot *data*, not a resolver.
+
+### 4.5 Validation (`validation/`)
+
+- **Contracts:**
+  - `ValidationInput` → `DatasetCheckReport`, which reports syntax, vocabulary, SHACL,
+    CQ results against expected answers, catalogue consistency, regressions on accepted
+    examples and shape suggestions
+  - (accepted dataset + proposed changes) → composed dataset + report
+- **Must hold:**
+  - a check that cannot run never passes
+  - runs sandboxed and bounded
+  - decides technical validity only, never historical correctness
+- **Note:** `DatasetCheckReport` is today's `validation.models.ValidationReport`,
+  renamed so it is not confused with `StageReport`.
+
+### 4.6 Corpus (`corpus/`)
+
+- **Contracts:**
+  - `SourceRevision{document, sections, parent, author, reason}` is immutable
+  - correction (document, expected revision, new sections, reason) → new revision; a
+    stale expected revision → conflict
+  - (revision, segmentation recipe) → derived representation, linked to its parent
+  - import: raw input + import recipe → staged batch → review (including decisions on
+    missing records) → atomic activation
+  - (query, policy) → ranked current documents with exact references
+- **Must hold:**
+  - original evidence is never overwritten
+  - reads are permission-checked
+- **Adapters:** the import worker and its runtime glue live in `runtime`.
+- **Mapping:** rule-based mapping is the `map` step kind (section 5), not part of corpus.
+
+### 4.7 Provenance core (`provenance.py`)
+
+- **Contract:** recorded events (who, what, when, which inputs, derived from what) →
+  PROV-O graph.
+- **Must hold:**
+  - deterministic
+  - built from recorded facts only; never authored by an AI
+  - unknown facts stay unknown
+  - recipes appear as plans
+- **Mapping:** the mapping from each step kind and result type to events comes from the
+  step registry. The namespace and FCO terms are agreed later with Lotta.
+
+### 4.8 Export (`export/`)
+
+- **Contract:** an accepted extraction under a release → named graphs + provenance graph
+  + CQ view → a download, or a write to a triple store through the `ExportDestination`
+  port. CQs are re-run on the store.
+- **Must hold:**
+  - only accepted, released results are exported
+  - a repeated export gives identical results
+  - an interrupted export can be resumed
+
+### 4.9 Publication (`publishing/`)
+
+- **Contracts:**
+  - reviewed model candidate (TBox + shapes + CQs) → evidence → one Git commit + tag
+  - Git and the operation journal are reached through ports
+- **Must hold:**
+  - everything lands in one commit
+  - the branch is never force-updated
+  - the tag points to the exact commit
+  - recoverable after a crash
+- **Adapters:** the preparation that reads threads lives in orchestration, not in
+  `publishing`.
+
+### 4.10 Connections and usage (`connections/`, `runners/`)
+
+- **Contracts:**
+  - personal API keys are encrypted and bound to their owner
+  - usage is reserved before every call and settled after; limits apply per connection,
+    project, thread and batch
+  - the Connect runner is paired per user; requests are routed to that user's PC
+- **Must hold:**
+  - a run stores which connection to use, never a key
+  - unknown cost or quota stays unknown, never 0
+  - the billing party never changes silently
+
+---
+
+## 5. Steps: the step registry
+
+**For:** one place that defines each step kind. Nothing else in the code knows step
+kinds.
+
+**Each step kind is one module, registered once:**
+
+```
+StepSpec
+  kind      e.g. "tbox"
+  mode      ai | computed | human
+  inputs    {port name -> (accepted result type, required?)}
+  needs     the context it reads (sources, ontology context, examples, guidelines, ...)
+  output    result type (with its storage codec and provenance entity)
+  render    inputs + context -> messages                     (AI steps)
+  parse     model answer -> result or issues                 (AI steps)
+  produce   inputs + context -> result or issues             (computed steps)
+  await     what the person must provide; the result is that decision or edit  (human steps)
+  check     result + inputs -> StageReport
+```
+
+**Step kinds:**
+
+| Kind | Mode | Inputs | Result | Checked by |
+|---|---|---|---|---|
+| `annotate` | ai | – | Annotations (labelled spans) | spans exact in the text, labels allowed, sections complete |
+| `cq` | ai | earlier CQs?, earlier model? | CQs | unique, meaningful questions |
+| `plan` | ai | annotations?, CQs?, earlier model? | Plan | structure, links to the CQs |
+| `tbox` | ai | plan?, earlier model? | TBox | parses; terms known or in own namespace |
+| `abox` | ai | plan?, TBox?, earlier model? | ABox + evidence | as `tbox`; quotes match the source exactly |
+| `shacl` | ai | plan?, TBox?, ABox?, earlier model? | Shapes | parses; targets exist |
+| `model` | ai | plan (required); TBox/ABox/shapes (all or none); verification?, assessment? | Model (TBox, ABox, shapes, SPARQL per CQ, evidence) | the full validation (4.5) |
+| `verify_abox` | computed | TBox, ABox, shapes (all required) | Verification report | – |
+| `ai_review` | ai | exactly one target; verification? | Assessment (findings with citations) | citations point to real content; never an approval |
+| `extract` | ai | released or draft model, document | Extraction (ABox + evidence) | against the frozen model contract |
+| `map` | computed | mapping recipe, document | Extraction | as `extract` |
+| `review` | human | any result | Decision (accept / change / reject + reason) | – |
+| `edit` | human | any editable result | a new revision of that result | the result type's own check |
+| `decide` | human | CQs, plans | CQ decision (keep, reword, merge, split, defer) | – |
+| `accept` | human or automatic | a reviewed or fully valid result | accepted record | the result type's acceptance policy (section 7) |
+
+**Must hold:**
+- adding a step kind means one new module plus one registry entry
+- the step catalogue shown in the UI is generated from the registry
+- no `if kind == …` outside the registry
+- the existing parse and check functions (`generation/stages/*`, `verification.py`,
+  `artifact_checks.py`) are reused as the registry's implementations; they are not
+  rewritten
+
+**Old behaviour that must be kept (no regression from NER and OPA):**
+- **Annotation:** labels taken verbatim from the guidelines; values exact from the
+  source; complete header and subentry output.
+- **Plan and model:** existing-terms-only versus extend-own-namespace policy; the
+  interpretation policy; regeneration from historian corrections.
+- **Gap to close:** when annotations are supplied, the plan must account for each
+  annotation, used or omitted with a reason. OPA did this; it is not enforced yet.
+- **Feedback:** a bounded correction loop with the issues sent back to the model.
+- **Examples:** from **accepted** results only, same snapshot, ranked by similarity.
+
+---
+
+## 6. Pipeline
+
+### 6.1 Recipe (`generation/prompts.py`)
+
+- **Contract:** a YAML file in Git, pinned by commit. It contains:
+  - steps: id, kind, input bindings, allowed tools, messages with placeholders,
+    correction and finish messages
+  - shared text blocks, pinned by hash
+  - materials (exact documents)
+  - external inputs (saved results)
+  - the automation policy
+- **Resolve:** `resolve(recipe) → ordered steps`. It checks that every input gets the
+  right result type, every producer comes before its consumer, and every step's result
+  is used.
+- **Must hold:** a recorded recipe hash reproduces the exact messages.
+
+### 6.2 Context providers
+
+- **Providers:** one per kind of context: sources, ontology context, examples per task,
+  guidelines and labels, CQ catalogue, materials, tools (term lookup, corpus search, …).
+- **Contract:** each step receives **only the context it declares in `needs`**. The
+  resolved context is frozen into the prepared run.
+- **Replaces:** today's 41-field `ModellingInput`.
+
+### 6.3 Prepare and run
+
+- **Prepare:** `prepare(recipe, documents, bound inputs, automation policy) →
+  PreparedRun`. A `PreparedRun` holds the recipe hash, the resolved steps, the frozen
+  inputs per step, the limits (`RunLimits`) and an input hash.
+- **Run:** `run(PreparedRun, ports, resume) → RunResult | Paused`.
+- **The one loop.** For each step:
+  1. take the bound input results
+  2. produce the step's result:
+     - **AI step:** render → `run_stage` → parse
+     - **computed step:** produce
+     - **human step:** pause and wait
+  3. check the result
+  4. save a checkpoint
+- **`run_stage`** (`generation/execution.py`) stays the only code that talks to a
+  provider through GTA. It covers tools, correction rounds, budgets, deadline and access
+  re-checks.
+- **Must hold:**
+  - preview and run use the identical `PreparedRun`
+  - a resumed run never repeats a completed AI call
+  - limits are never exceeded
+  - every model exchange is recorded
+
+### 6.4 Results and reuse
+
+- **Result type:** schema + storage codec + provenance entity.
+- **`ArtifactRef`:** type, hash, origin.
+- **One resolver:** (`ArtifactRef`, scope) → result, which re-checks source access and
+  the snapshot.
+- **Must hold:** any stored result of type T can feed any input that accepts T; reuse
+  never implies approval.
+
+---
+
+## 7. Orchestration (`threads/`)
+
+### 7.1 Threads
+
+- **Thread:** owner, project, branch, linked documents, recipe reference, status, revision.
+- **Items:** append-only items with **typed bodies**, one model per item kind.
+- **Commands:**
+  - create a thread
+  - prepare and run
+  - cancel, retry
+  - continue: in the same thread, compacted, or in a new thread
+  - human step input: review, edit, decide
+  - accept
+  - select results for reuse
+- **Must hold:**
+  - every change is a compare-and-set on the thread revision
+  - threads are private per owner
+  - history is never rewritten
+
+### 7.2 Queue and worker
+
+- **Contract:**
+  - a single worker claims runs atomically and runs any `PreparedRun`
+  - it saves a checkpoint after each step and pauses at human steps
+- **Must hold:** after a crash, interrupted runs are marked failed; paid work is never
+  repeated automatically.
+
+### 7.3 Batches
+
+- **Contract:** `start_batch(recipe, documents, automation policy)` creates one ordinary
+  run per document, all at once.
+- **Must hold:** a batch has no task type, and no code differs between running one
+  document and running many.
+
+### 7.4 Acceptance and release policies
+
+- **Contract:** one policy per **result type**:
+  - **annotation:** the current accepted version per document
+  - **model:** shareable example; publication goes through 4.9
+  - **CQs:** shared decision
+  - **extraction:** dataset check, then accepted record
+- **Extraction release:** an immutable bundle of published model + acceptance policy +
+  provenance mapping + reviewed pilot results.
+- **Must hold:**
+  - repeatable by operation id
+  - recoverable
+  - no acceptance without a passing check
+  - automatic acceptance only for fully valid results, and only where the automation
+    policy allows it
+
+---
+
+## 8. Composition, transport and frontend
+
+- **`runtime`:** builds all adapters and ports and hands them to the services. Nothing
+  imports `runtime` except transport.
+- **HTTP (`routes/`):**
+  - the generated OpenAPI schema is the frontend's contract
+  - endpoints are grouped by resource: sources, recipes, threads, runs, results, steps,
+    releases, exports, connections
+  - one endpoint prepares and runs a recipe; one starts a batch
+  - old endpoints stay only while a current frontend caller uses them
+- **Frontend:**
+  - the current contract is Patrick's merged work: ontology viewer, merge review,
+    branches, Turtle editing, source view
+  - the thread, pipeline, import and profile screens are a test harness
+  - keep only the generated API client current; build no new screens or mockups unless
+    Johannes asks
+  - the real frontend is designed later by Johannes and Patrick, against these
+    contracts
+
+---
+
+## 9. Changing these contracts
+
+You may find a better design. Write it as a short proposal: what changes, why, and what
+it deletes. Put it in `docs/WorkOrder.md` under "Proposals". Only Johannes approves it.
+Until then, follow this document.
