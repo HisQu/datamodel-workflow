@@ -422,11 +422,16 @@ def test_startup_failure_uses_worker_transport_policy(monkeypatch):
             name = directory
 
         process = ExitedProcess()
-        worker = bounded_execution._Worker(process, Directory(), 1024)
+        class FailureNotification:
+            def recv_bytes(self, _limit):
+                return bounded_execution._STARTUP_FAILED
+
+        connection = FailureNotification()
+        worker = bounded_execution._Worker(process, Directory(), 1024, connection)
         bounded_execution._publish(worker.root / "startup_failure",
                                    bounded_execution._remote_failure(RuntimeError("private startup")),
                                    1024)
-        monkeypatch.setattr(bounded_execution, "wait", lambda *_args, **_kwargs: [process.sentinel])
+        monkeypatch.setattr(bounded_execution, "wait", lambda *_args, **_kwargs: [connection])
         observed = []
         original_load = bounded_execution._load
 
@@ -436,7 +441,138 @@ def test_startup_failure_uses_worker_transport_policy(monkeypatch):
 
         monkeypatch.setattr(bounded_execution, "_load", load)
         with pytest.raises(SandboxFailure) as failure:
-            bounded_execution._await_file(worker, worker.root / "ready", time.monotonic() + 1,
-                                          1, "startup")
+            bounded_execution._await_signal(worker, time.monotonic() + 1, 1, "startup")
         assert observed == [1024]
         assert "private startup" not in str(failure.value) + exception_diagnostic(failure.value)
+
+
+def test_retained_previous_reply_cannot_complete_or_block_next_lease(monkeypatch):
+    configure_sandbox(SandboxPolicy(workers=1))
+    retained = []
+    original_unlink = Path.unlink
+
+    def retain_reply(path, *args, **kwargs):
+        if path.name.startswith("response"):
+            retained.append(path)
+        else:
+            original_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", retain_reply)
+    first = run_bounded(_pid, (), seconds=10, label="first")
+    assert run_bounded(_sum, (4, 9), seconds=5, label="next") == 13
+    assert run_bounded(_pid, (), seconds=5, label="same worker") == first
+    assert len(set(retained)) == 3 and all(path.exists() for path in retained)
+
+
+def _retain_native_delete_pending(path):
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
+                                   wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    kernel.CreateFileW.restype = wintypes.HANDLE
+    kernel.SetFileInformationByHandle.argtypes = [wintypes.HANDLE, ctypes.c_int,
+                                                  wintypes.LPVOID, wintypes.DWORD]
+    kernel.SetFileInformationByHandle.restype = wintypes.BOOL
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    kernel.CloseHandle.restype = wintypes.BOOL
+    handle = kernel.CreateFileW(str(path), 0x80010000, 7, None, 3, 0, None)
+    assert handle != wintypes.HANDLE(-1).value
+    delete = wintypes.BOOL(True)
+    if not kernel.SetFileInformationByHandle(handle, 4, ctypes.byref(delete), ctypes.sizeof(delete)):
+        kernel.CloseHandle(handle)
+        pytest.fail("could not establish native delete-pending fixture")
+    return lambda: kernel.CloseHandle(handle)
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows retained delete-pending name")
+def test_delete_pending_old_reply_does_not_block_new_worker_progress(monkeypatch):
+    configure_sandbox(SandboxPolicy(workers=1))
+    original_unlink = Path.unlink
+    retained = []
+
+    def delete_pending_reply(path, *args, **kwargs):
+        if path.name.startswith("response") and not retained:
+            retained.append((path, _retain_native_delete_pending(path)))
+        else:
+            original_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "unlink", delete_pending_reply)
+    try:
+        first = run_bounded(_pid, (), seconds=10, label="first")
+        previous, close_handle = retained[0]
+        assert previous.exists()
+        with pytest.raises(PermissionError):
+            previous.open("rb")
+        assert run_bounded(_sum, (4, 9), seconds=5, label="next") == 13
+        assert run_bounded(_pid, (), seconds=5, label="same worker") == first
+    finally:
+        if retained:
+            assert retained[0][1]()
+    assert not previous.exists()
+
+
+def _observe_request_reads(path: str) -> None:
+    original_load = bounded_execution._load
+
+    def observed_load(payload, limit):
+        if payload.name.startswith("request"):
+            Path(path).touch()
+        return original_load(payload, limit)
+
+    bounded_execution._load = observed_load
+
+
+def test_child_waits_for_publisher_return_before_reading_visible_request(monkeypatch, tmp_path):
+    configure_sandbox(SandboxPolicy(workers=1))
+    observed = tmp_path / "request-read"
+    run_bounded(_observe_request_reads, (str(observed),), seconds=10, label="observe")
+    original_publish = bounded_execution._publish
+
+    def delayed_publish(path, value, limit):
+        if path.name.startswith("request"):
+            path.write_bytes(b"visible but not published")
+            release = _retain_native_delete_pending(path) if sys.platform == "win32" else None
+            try:
+                if release is not None:
+                    with pytest.raises(PermissionError):
+                        path.read_bytes()
+                time.sleep(0.05)
+                assert not observed.exists()
+            finally:
+                if release is not None:
+                    assert release()
+        original_publish(path, value, limit)
+
+    monkeypatch.setattr(bounded_execution, "_publish", delayed_publish)
+    assert run_bounded(_sum, (4, 9), seconds=5, label="publication") == 13
+    assert observed.exists()
+
+
+def test_notifications_match_concurrent_leases_and_recycled_workers():
+    configure_sandbox(SandboxPolicy(workers=2, max_tasks_per_worker=3))
+    with ThreadPoolExecutor(max_workers=4) as callers:
+        replies = list(callers.map(
+            lambda value: run_bounded(_identity, (value,), seconds=20, label="concurrent"),
+            range(12),
+        ))
+    assert replies == list(range(12))
+
+
+def _delay_visible_reply() -> None:
+    original_publish = bounded_execution._publish
+
+    def delayed_publish(path, value, limit):
+        if path.name.startswith("response"):
+            path.write_bytes(b"visible but not published")
+            time.sleep(0.05)
+        original_publish(path, value, limit)
+
+    bounded_execution._publish = delayed_publish
+
+
+def test_parent_waits_for_publisher_return_before_reading_visible_reply():
+    configure_sandbox(SandboxPolicy(workers=1))
+    run_bounded(_delay_visible_reply, (), seconds=10, label="delayed reply")
+    assert run_bounded(_sum, (4, 9), seconds=5, label="published reply") == 13

@@ -13,7 +13,7 @@ import ssl
 import threading
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from multiprocessing.connection import wait
+from multiprocessing.connection import _ConnectionBase, wait
 from multiprocessing.process import BaseProcess
 from pathlib import Path
 from typing import BinaryIO, NoReturn, TypeVar, cast
@@ -28,6 +28,9 @@ T = TypeVar("T")
 # Process.start() polls the global child registry.  A concurrent close must not
 # invalidate a handle already captured by that poll, particularly on Windows.
 _process_lifecycle = threading.Lock()
+
+_PUBLICATION_COMPLETED = b"\x01"
+_STARTUP_FAILED = b"\x00"
 
 
 class SandboxFailure(RuntimeError, DiagnosticCarrier):
@@ -165,31 +168,30 @@ def _execute_request(request: Path, limit: int) -> tuple[bool, object]:
         request.unlink(missing_ok=True)
 
 
-def _worker(directory: str, limit: int, extra_module: str | None) -> None:
+def _worker(directory: str, limit: int, extra_module: str | None, connection: _ConnectionBase) -> None:
     root = Path(directory)
-    request, response = root / "request", root / "response"
     try:
         preload_offline_tools(extra_module)
         _disable_network()
         forbid_lazy_imports()
     except Exception as error:
         _publish(root / "startup_failure", _remote_failure(error), limit)
+        connection.send_bytes(_STARTUP_FAILED)
         return
-    (root / "ready").touch()
-    while True:
-        if not request.exists():
-            time.sleep(0.001)
-            continue
+    connection.send_bytes(_PUBLICATION_COMPLETED)
+    task = 0
+    while connection.recv_bytes(1) == _PUBLICATION_COMPLETED:
+        request, response = root / f"request-{task}", root / f"response-{task}"
         result = _execute_request(request, limit)
         try:
             _publish(response, result, limit)
         except Exception as error:
             _publish(response, (False, _remote_failure(error)), limit)
+        connection.send_bytes(_PUBLICATION_COMPLETED)
         del result
-        # A lease is not released until the caller has consumed and removed the
-        # full response. This prevents accidental execution of a stale request.
-        while response.exists():
-            time.sleep(0.001)
+        # Each exclusive lease publishes one new indexed request. Old reply or
+        # deletion-pending names cannot acknowledge or replay later work.
+        task += 1
 
 
 @dataclass
@@ -197,6 +199,7 @@ class _Worker:
     process: BaseProcess
     directory: tempfile.TemporaryDirectory[str]
     transport_limit: int
+    connection: _ConnectionBase
     tasks: int = 0
 
     @property
@@ -207,26 +210,30 @@ class _Worker:
         try:
             _stop_process(self.process)
         finally:
+            self.connection.close()
             self.directory.cleanup()
 
 
-def _await_file(worker: _Worker, path: Path, deadline: float, seconds: float, label: str) -> None:
-    while not path.exists():
-        remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            raise TimeoutError(f"{label} exceeded {seconds:g} seconds")
-        if wait([worker.process.sentinel], timeout=0):
-            if path.exists():
-                return
-            failure = worker.root / "startup_failure"
-            if failure.exists():
-                detail = _load(failure, worker.transport_limit)
-                if isinstance(detail, _RemoteFailure):
-                    _raise_remote_failure(detail)
-            raise RuntimeError(f"{label} worker exited without a result")
-        time.sleep(min(remaining, 0.001))
-    if time.monotonic() >= deadline:
+def _await_signal(worker: _Worker, deadline: float, seconds: float, label: str) -> None:
+    """A tiny notification is published only after all payload file handles close."""
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
         raise TimeoutError(f"{label} exceeded {seconds:g} seconds")
+    available = wait([worker.connection, worker.process.sentinel], timeout=remaining)
+    if not available or time.monotonic() >= deadline:
+        raise TimeoutError(f"{label} exceeded {seconds:g} seconds")
+    if worker.connection not in available:
+        raise RuntimeError(f"{label} worker exited without a result")
+    try:
+        signal = worker.connection.recv_bytes(1)
+    except EOFError as error:
+        raise RuntimeError(f"{label} worker exited without a result") from error
+    if signal == _STARTUP_FAILED:
+        detail = _load(worker.root / "startup_failure", worker.transport_limit)
+        if isinstance(detail, _RemoteFailure):
+            _raise_remote_failure(detail)
+    if signal != _PUBLICATION_COMPLETED:
+        raise RuntimeError(f"{label} worker returned an invalid notification")
 
 
 class _SandboxPool:
@@ -254,23 +261,29 @@ class _SandboxPool:
                 return self.idle.pop()
         directory = tempfile.TemporaryDirectory(prefix="dmw-sandbox-")
         process: BaseProcess | None = None
+        connections: tuple[_ConnectionBase, _ConnectionBase] | None = None
         try:
+            connections = multiprocessing.Pipe(duplex=True)
             # Test callables are trusted test code, imported before task data.
             # Production tools use only the explicit offline closure above.
             module = function.__module__
             extra = module if module.startswith(("test_", "tests.")) else None
             process = multiprocessing.get_context("spawn").Process(
-                target=_worker, args=(directory.name, self.policy.max_transport_bytes, extra), daemon=True,
+                target=_worker, args=(directory.name, self.policy.max_transport_bytes, extra, connections[1]), daemon=True,
             )
             with _process_lifecycle:
                 process.start()
-            worker = _Worker(process, directory, self.policy.max_transport_bytes)
-            _await_file(worker, worker.root / "ready", deadline, seconds, label)
+            connections[1].close()
+            worker = _Worker(process, directory, self.policy.max_transport_bytes, connections[0])
+            _await_signal(worker, deadline, seconds, label)
             return worker
         except BaseException:
             try:
                 _stop_process(process)
             finally:
+                if connections is not None:
+                    for connection in connections:
+                        connection.close()
                 directory.cleanup()
                 with self.condition:
                     self.leased -= 1
@@ -366,9 +379,12 @@ def run_bounded(
     worker = pool.acquire(deadline, seconds, label, function)
     healthy = False
     try:
-        response = worker.root / "response"
-        _publish(worker.root / "request", (function, args, kwargs or {}), pool.policy.max_transport_bytes)
-        _await_file(worker, response, deadline, seconds, label)
+        response = worker.root / f"response-{worker.tasks}"
+        _publish(worker.root / f"request-{worker.tasks}", (function, args, kwargs or {}), pool.policy.max_transport_bytes)
+        # One outstanding lease sends one atomic byte, never a payload through
+        # the pipe. The child cannot read the file before publication returns.
+        worker.connection.send_bytes(_PUBLICATION_COMPLETED)
+        _await_signal(worker, deadline, seconds, label)
         result = _load(response, pool.policy.max_transport_bytes)
         response.unlink()
         if time.monotonic() >= deadline:
