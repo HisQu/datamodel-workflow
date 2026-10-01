@@ -62,6 +62,7 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
     documentIds: string[]; intent: string; task: "extraction"; modelDraft: ModelDraftRef;
   } | null>(null);
   const [generatingSaved, setGeneratingSaved] = useState(false);
+  const designTarget = useRef<{ payload: string; id: string } | null>(null);
   const [showMobileList, setShowMobileList] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -398,6 +399,21 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
                 expected_revision: selected.revision, draft_item_id: selected.current_draft!.item_id,
                 draft_revision: selected.current_draft!.revision, decision,
               })).thread);
+            }}
+            onDiscussExtractionModel={async (evidenceIndex, reason, stillCurrent) => {
+              const draft = selected.current_draft;
+              if (!draft || selected.task !== "extraction" || !reason.trim()) return;
+              const payload = JSON.stringify([userId, selected._id, selected.revision,
+                draft.item_id, draft.revision, evidenceIndex, reason.trim()]);
+              if (designTarget.current?.payload !== payload)
+                designTarget.current = { payload, id: threadId() };
+              const id = designTarget.current.id;
+              if (await createLinkedThread(() => threadApi.sendToDesign(selected._id, {
+                  expected_revision: selected.revision, new_thread_id: id, recipe_id: "ner_opa",
+                  draft_item_id: draft.item_id, draft_revision: draft.revision,
+                  reason: `Evidence ${evidenceIndex + 1}: ${reason.trim()}`,
+                }), stillCurrent))
+                designTarget.current = null;
             }}
             onCancel={async () => { await mutate(() => threadApi.cancel(selected._id, selected.revision)); }}
             onGenerateSaved={() => setGeneratingSaved(true)}

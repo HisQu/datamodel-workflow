@@ -400,3 +400,78 @@ def test_edited_result_type_propagates_to_consumers(source, registry):
     with pytest.raises(InvalidRequest) as rejected:
         resolve(recipe, dynamic, {"external.saved": "custom"})
     assert rejected.value.code == "recipe.input_kind_mismatch"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("corpus", ["corpus", "other"])
+async def test_recipe_applicability_limits_the_corpora_it_prepares_for(source, corpus):
+    from datamodel_workflow.core.context import DatamodelSnapshotRef
+    from datamodel_workflow.core.scopes import ThreadScope
+    from datamodel_workflow.core.source import SourceDocument
+    from datamodel_workflow.core.text_references import (
+        document_reference,
+        segment_reference,
+    )
+    from datamodel_workflow.generation.context import CompletionSelection
+    from datamodel_workflow.generation.limits import RunLimits
+
+    recipe = load_recipe(
+        "id: scoped\n"
+        "applicability: {corpora: [{project_id: project, corpus_id: corpus}]}\n"
+        "steps:\n- id: first\n  kind: create\n"
+        "  messages: [{role: user, template: '{intent}'}]\n",
+        source,
+    )
+    reference = document_reference(
+        project_id="project",
+        corpus_id=corpus,
+        document_id="one",
+        revision="1",
+        text="Latin",
+    )
+    document = SourceDocument(
+        source_id="one",
+        document=reference,
+        text="Latin",
+        segments=(
+            segment_reference(
+                document=reference, segment_id="header", text="Latin", start=0, end=5
+            ),
+        ),
+    )
+    registry = StepRegistry(
+        {
+            "create": StepSpec(
+                "create",
+                "ai",
+                {},
+                ("instruction",),
+                ResultCodec("text", Result, "urn:dmw:text"),
+                check,
+            )
+        }
+    )
+
+    async def instruction(request):
+        return {"intent": "Read"}
+
+    async def run():
+        return await prepare(
+            recipe,
+            (document,),
+            {},
+            AutomationPolicy(),
+            ThreadScope(project_id="project", owner_id="owner"),
+            DatamodelSnapshotRef(commit_sha="a" * 40, closure_sha256="b" * 64),
+            CompletionSelection(provider="test", model="test"),
+            RunLimits(),
+            {"instruction": instruction},
+            registry=registry,
+        )
+
+    if corpus == "corpus":
+        assert (await run()).recipe.applicability is not None
+        return
+    with pytest.raises(InvalidRequest) as failure:
+        await run()
+    assert failure.value.code == "recipe.corpus_not_applicable"

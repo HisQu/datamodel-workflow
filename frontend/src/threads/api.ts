@@ -52,6 +52,8 @@ export function createThreadApi(api: ApiClient) {
       api.post<Thread>(`${base}/${segment(id)}/model`, body),
     modelPreview: (id: string, body: ModelRunRequest) =>
       api.post<WorkflowPreview>(`${base}/${segment(id)}/model-preview`, body),
+    sendToDesign: (id: string, body: Wire["SendToDesign"]) =>
+      api.post<Thread>(`${base}/${segment(id)}/send-to-design`, body),
     continueModel: (id: string, expected_revision: number) =>
       api.post<Thread>(`${base}/${segment(id)}/continue`, { expected_revision }),
     continuationPreview: (id: string) => api.get<ContinuationPreview>(`${base}/${segment(id)}/continuation-preview`),

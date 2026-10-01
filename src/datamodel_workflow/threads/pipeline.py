@@ -8,6 +8,7 @@ from typing import Annotated, Any, Literal, Protocol
 
 from pydantic import Field
 
+from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.scopes import ThreadScope
@@ -64,6 +65,18 @@ class ContinuedBody(FrozenModel):
     compact: bool = False
 
 
+class SentToDesignBody(FrozenModel):
+    """An exact result goes back to design; the source thread stays unchanged."""
+
+    type: Literal["sent_to_design"] = "sent_to_design"
+    source_thread_id: str
+    source_revision: int
+    new_thread_id: str
+    recipe_id: str
+    result: ArtifactRef
+    reason: str = Field(min_length=1, max_length=16000)
+
+
 class MessageBody(FrozenModel):
     type: Literal["message"] = "message"
     message_id: str
@@ -95,6 +108,7 @@ Body = Annotated[
     | HumanBody
     | HumanInputsBody
     | ContinuedBody
+    | SentToDesignBody
     | StatusBody
     | MessageBody
     | DocumentsBody
@@ -175,7 +189,10 @@ class PipelineStore(Protocol):
     async def checkpoints(self, thread: RecipeThread) -> tuple[Checkpoint, ...]: ...
     async def recover_interrupted(self) -> None: ...
     async def continue_thread(
-        self, thread: RecipeThread, body: ContinuedBody, child: RecipeThread | None
+        self,
+        thread: RecipeThread,
+        body: ContinuedBody | SentToDesignBody,
+        child: RecipeThread | None,
     ) -> RecipeThread: ...
 
 
@@ -431,6 +448,59 @@ class PipelineService:
                     ),
                 ),
             )
+        return await self.store.continue_thread(thread, body, child)
+
+    async def send_to_design(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        expected_revision: int,
+        *,
+        result: ArtifactRef,
+        reason: str,
+        new_thread_id: str,
+        recipe_id: str,
+    ) -> RecipeThread:
+        """Open a linked design thread for one exact result and the owner's reason."""
+        thread = await self.store.get(thread_id, scope)
+        if thread.revision != expected_revision:
+            raise PipelineConflict()
+        if thread.status in {"queued", "running"}:
+            raise InvalidRequest(
+                "Cannot send active work to design", code="thread.continue_active"
+            )
+        if result.origin is None or result.origin.thread_id != thread_id:
+            raise InvalidRequest(
+                "Send back a result recorded in this thread",
+                code="thread.design_result",
+            )
+        body = SentToDesignBody(
+            source_thread_id=thread_id,
+            source_revision=thread.revision,
+            new_thread_id=new_thread_id,
+            recipe_id=recipe_id,
+            result=result,
+            reason=reason.strip(),
+        )
+        child = RecipeThread(
+            **scope.model_dump(),
+            thread_id=new_thread_id,
+            branch=thread.branch,
+            recipe_id=recipe_id,
+            revision=1,
+            status="draft",
+            documents=thread.documents,
+            document_ids=thread.document_ids,
+            intent=body.reason,
+            items=(
+                PipelineItem(
+                    sequence=1,
+                    created_at=datetime.now(UTC).isoformat(),
+                    actor_id=scope.owner_id,
+                    body=body,
+                ),
+            ),
+        )
         return await self.store.continue_thread(thread, body, child)
 
     async def retry(

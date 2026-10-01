@@ -20,6 +20,7 @@ from datamodel_workflow.core.text_references import DocumentRef, require_documen
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.context import Message
 from datamodel_workflow.generation.limits import RunLimits
+from datamodel_workflow.generation.applicability import require_applicable_sources
 from datamodel_workflow.generation.examples import AcceptedExampleGroup, format_example
 from datamodel_workflow.generation.prompts import (
     placeholders,
@@ -224,6 +225,9 @@ async def prepare(
         raise InvalidRequest(
             "Sources must belong to the run project", code="pipeline.source_scope"
         )
+    require_applicable_sources(
+        recipe.applicability, (document.document for document in documents)
+    )
     _check_bound_inputs(recipe, bound_inputs, registry)
     steps = []
     for step in resolve(

@@ -15,6 +15,7 @@ from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.generation.context import CompletionSelection, GenerationTurn
 from datamodel_workflow.generation.limits import RunLimits
+from datamodel_workflow.generation.applicability import RecipeApplicability
 from datamodel_workflow.generation.prompts import (
     PromptMessage,
     PromptSource,
@@ -46,6 +47,7 @@ class Recipe(FrozenModel):
     external_inputs: dict[str, str] = Field(default_factory=dict)
     materials: dict[str, DocumentRef] = Field(default_factory=dict)
     automation: AutomationPolicy = Field(default_factory=AutomationPolicy)
+    applicability: RecipeApplicability | None = None
 
 
 class StepResult(FrozenModel):

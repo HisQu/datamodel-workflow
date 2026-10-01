@@ -59,6 +59,7 @@ def load_recipe(
                 "external_inputs",
                 "automation",
                 "materials",
+                "applicability",
             )
             if name in payload
         }

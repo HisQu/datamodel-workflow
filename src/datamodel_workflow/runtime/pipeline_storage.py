@@ -17,6 +17,7 @@ from datamodel_workflow.threads.pipeline import (
     Body,
     CheckpointBody,
     ContinuedBody,
+    SentToDesignBody,
     PipelineConflict,
     PipelineItem,
     PreparedBody,
@@ -252,7 +253,10 @@ class PipelineStore:
             )
 
     async def continue_thread(
-        self, thread: RecipeThread, body: ContinuedBody, child: RecipeThread | None
+        self,
+        thread: RecipeThread,
+        body: ContinuedBody | SentToDesignBody,
+        child: RecipeThread | None,
     ) -> RecipeThread:
         if child is None:
             return await self.append(thread, body, actor_id=thread.owner_id)

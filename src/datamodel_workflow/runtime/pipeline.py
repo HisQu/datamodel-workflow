@@ -245,6 +245,56 @@ class PipelineRuntime(PipelineService):
             },
         )
 
+    async def selected_checkpoint(
+        self, thread: RecipeThread, draft_item_id: str, draft_revision: int
+    ) -> Checkpoint:
+        """The exact recorded result a person names by item and revision."""
+        selected = next(
+            (
+                value
+                for value in await self.store.checkpoints(thread)
+                if value.result is not None
+                and value.result.reference.origin is not None
+                and value.result.reference.origin.item_id == draft_item_id
+            ),
+            None,
+        )
+        if (
+            selected is None
+            or selected.result is None
+            or selected.ordinal + 1 != draft_revision
+        ):
+            raise InvalidRequest(
+                "Result selector differs from its checkpoint",
+                code="thread.accept_selector",
+            )
+        return selected
+
+    async def send_selected_to_design(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        expected_revision: int,
+        *,
+        draft_item_id: str,
+        draft_revision: int,
+        reason: str,
+        new_thread_id: str,
+        recipe_id: str,
+    ) -> RecipeThread:
+        thread = await self.store.get(thread_id, scope)
+        selected = await self.selected_checkpoint(thread, draft_item_id, draft_revision)
+        assert selected.result is not None
+        return await self.send_to_design(
+            thread_id,
+            scope,
+            expected_revision,
+            result=selected.result.reference,
+            reason=reason,
+            new_thread_id=new_thread_id,
+            recipe_id=recipe_id,
+        )
+
     async def approve_result(
         self,
         thread_id: str,
@@ -263,26 +313,7 @@ class PipelineRuntime(PipelineService):
                 "Acceptance needs a pending human step", code="thread.accept_state"
             )
         prepared = await self.store.prepared_for(thread)
-        checkpoints = await self.store.checkpoints(thread)
-        selected = next(
-            (
-                value
-                for value in checkpoints
-                if value.result is not None
-                and value.result.reference.origin is not None
-                and value.result.reference.origin.item_id == draft_item_id
-            ),
-            None,
-        )
-        if (
-            selected is None
-            or selected.result is None
-            or selected.ordinal + 1 != draft_revision
-        ):
-            raise InvalidRequest(
-                "Acceptance selector differs from checkpoint",
-                code="thread.accept_selector",
-            )
+        selected = await self.selected_checkpoint(thread, draft_item_id, draft_revision)
         positions = {step.id: index for index, step in enumerate(prepared.steps)}
         position = positions.get(thread.pending_step_id or "")
         if position is None:

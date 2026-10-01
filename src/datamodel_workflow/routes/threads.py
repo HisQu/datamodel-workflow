@@ -53,6 +53,16 @@ class CompactThread(RevisionRequest):
     operation_id: str = Field(min_length=1, max_length=120)
 
 
+class SendToDesign(RevisionRequest):
+    """Return one exact recorded result to a design recipe with the owner's reason."""
+
+    draft_item_id: str = Field(min_length=1, max_length=180)
+    draft_revision: int = Field(strict=True, ge=1)
+    reason: str = Field(min_length=1, max_length=16000)
+    new_thread_id: str = Field(min_length=1, max_length=120)
+    recipe_id: str = Field(min_length=1, max_length=120)
+
+
 class ContinueNew(RevisionRequest):
     new_thread_id: str = Field(min_length=1, max_length=120)
 
@@ -521,6 +531,28 @@ def create_thread_router(
                     body.expected_revision,
                     new_thread_id=body.new_thread_id,
                 ),
+            )
+
+    @router.post("/{thread_id}/send-to-design", response_model=PublicThreadView)
+    async def send_to_design(
+        thread_id: str, body: SendToDesign, owner: ThreadScope = Depends(scope)
+    ) -> PublicThreadView:
+        with pipeline_errors():
+            service = await service_factory()
+            thread = await service.store.get(thread_id, owner)
+            await check_branch(thread.branch)
+            await service.send_selected_to_design(
+                thread_id,
+                owner,
+                body.expected_revision,
+                draft_item_id=body.draft_item_id,
+                draft_revision=body.draft_revision,
+                reason=body.reason,
+                new_thread_id=body.new_thread_id,
+                recipe_id=body.recipe_id,
+            )
+            return await public_view(
+                service, await service.store.get(body.new_thread_id, owner)
             )
 
     @router.get("/{thread_id}/continuation-preview", response_model=ContinuationPreview)

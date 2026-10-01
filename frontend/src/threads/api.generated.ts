@@ -703,6 +703,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/threads/{thread_id}/send-to-design": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send To Design */
+        post: operations["send_to_design_api_threads__thread_id__send_to_design_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/threads/{thread_id}/share-example": {
         parameters: {
             query?: never;
@@ -2628,7 +2645,7 @@ export interface components {
             /** Actor Id */
             actor_id: string;
             /** Body */
-            body: components["schemas"]["PreparedBody"] | components["schemas"]["CheckpointBody"] | components["schemas"]["HumanBody"] | components["schemas"]["HumanInputsBody"] | components["schemas"]["ContinuedBody"] | components["schemas"]["StatusBody"] | components["schemas"]["MessageBody"] | components["schemas"]["DocumentsBody"] | components["schemas"]["CreatedBody"];
+            body: components["schemas"]["PreparedBody"] | components["schemas"]["CheckpointBody"] | components["schemas"]["HumanBody"] | components["schemas"]["HumanInputsBody"] | components["schemas"]["ContinuedBody"] | components["schemas"]["SentToDesignBody"] | components["schemas"]["StatusBody"] | components["schemas"]["MessageBody"] | components["schemas"]["DocumentsBody"] | components["schemas"]["CreatedBody"];
             /** Created At */
             created_at: string;
             /** Sequence */
@@ -3436,6 +3453,7 @@ export interface components {
         };
         /** Recipe */
         Recipe: {
+            applicability?: components["schemas"]["RecipeApplicability"] | null;
             automation?: components["schemas"]["AutomationPolicy"];
             /**
              * Block Sources
@@ -4118,6 +4136,46 @@ export interface components {
             result_sha256: string;
             /** Thread Id */
             thread_id: string;
+        };
+        /**
+         * SendToDesign
+         * @description Return one exact recorded result to a design recipe with the owner's reason.
+         */
+        SendToDesign: {
+            /** Draft Item Id */
+            draft_item_id: string;
+            /** Draft Revision */
+            draft_revision: number;
+            /** Expected Revision */
+            expected_revision: number;
+            /** New Thread Id */
+            new_thread_id: string;
+            /** Reason */
+            reason: string;
+            /** Recipe Id */
+            recipe_id: string;
+        };
+        /**
+         * SentToDesignBody
+         * @description An exact result goes back to design; the source thread stays unchanged.
+         */
+        SentToDesignBody: {
+            /** New Thread Id */
+            new_thread_id: string;
+            /** Reason */
+            reason: string;
+            /** Recipe Id */
+            recipe_id: string;
+            result: components["schemas"]["ArtifactRef"];
+            /** Source Revision */
+            source_revision: number;
+            /** Source Thread Id */
+            source_thread_id: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "sent_to_design";
         };
         /** SHACLProposal */
         SHACLProposal: {
@@ -6251,6 +6309,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SavedArtifactsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_to_design_api_threads__thread_id__send_to_design_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                thread_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendToDesign"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicThreadView"];
                 };
             };
             /** @description Validation Error */

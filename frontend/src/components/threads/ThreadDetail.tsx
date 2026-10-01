@@ -48,6 +48,7 @@ interface Props {
     Promise<{ commit_sha: string; tag: string }>;
   onReviewModel?: (decision: "reviewed" | "changes_requested") => Promise<void>;
   onReviewExtraction?: (decision: "reviewed" | "changes_requested") => Promise<void>;
+  onDiscussExtractionModel?: (evidenceIndex: number, reason: string, stillCurrent: () => boolean) => Promise<void>;
   onAddMessage: (text: string) => Promise<boolean>;
   onOpenDocument?: (documentId: string) => void;
   onOpenThread?: (threadId: string) => void;
@@ -64,7 +65,7 @@ function cloneDraft(draft: AnnotationDraft): AnnotationDraft {
 export default function ThreadDetail({ api, thread, items, ownerId, loading, busy, error, conflict, onRetryLoad,
   onEdit, onAccept, onShareExample, onRetry, onCancel, onGenerateSaved, onContinueModel, onPreviewContinuation,
   onCompact, onContinueNew, publicationReady, publicationReason, onPublicationReadiness,
-  onPreparePublication, onPublishPublication, onReviewModel, onReviewExtraction,
+  onPreparePublication, onPublishPublication, onReviewModel, onReviewExtraction, onDiscussExtractionModel,
   onAddMessage, onOpenDocument, onOpenThread, onTryExtraction, generationPanel }: Props) {
   const { t } = useTranslation();
   const pendingGate = thread.pending_stage_review ?? null;
@@ -257,7 +258,8 @@ export default function ThreadDetail({ api, thread, items, ownerId, loading, bus
     {extractionDraft && <ExtractionDraftReview key={`${ownerId}:${thread._id}:${thread.current_draft?.item_id}:${thread.current_draft?.revision}`}
       content={extractionDraft} revision={thread.current_draft?.revision}
       reviewed={extractionReviewRecorded} busy={busy} sourceDocuments={sourceDocuments} onOpenDocument={onOpenDocument}
-      onReview={["needs_review", "needs_input"].includes(thread.status) ? onReviewExtraction : undefined} />}
+      onReview={["needs_review", "needs_input"].includes(thread.status) ? onReviewExtraction : undefined}
+      onDiscussModel={!["queued", "running"].includes(thread.status) ? onDiscussExtractionModel : undefined} />}
     {!pendingGate && edit && <section className="threads-review">
       <div className="threads-section-heading"><h3>{t("threads.draftReview")}</h3>
         <span>{t("threads.revision", { revision: thread.current_draft?.revision })}</span>

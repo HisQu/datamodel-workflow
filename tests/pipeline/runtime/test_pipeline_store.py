@@ -143,3 +143,78 @@ async def test_continuing_into_a_new_thread_is_one_atomic_change(disposable_mong
         source.recipe_id,
     )
     assert child.items[0].body.source_thread_id == source.thread_id
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_an_exact_result_goes_back_to_design_without_changing_its_source(
+    disposable_mongo,
+):
+    from types import SimpleNamespace
+
+    from datamodel_workflow.core.artifacts import SavedArtifactOrigin
+    from datamodel_workflow.core.errors import InvalidRequest
+    from datamodel_workflow.runtime.pipeline import PipelineRuntime
+    from datamodel_workflow.threads.pipeline import SentToDesignBody
+
+    store = PipelineStore(disposable_mongo)
+    (run,) = await runs(1)
+    await store.enqueue(run, branch="main")
+    claimed = await store.claim()
+
+    async def ports(preparation, current, save):
+        return RunPorts(
+            REGISTRY,
+            ProviderExecution(
+                scripted_service(['Header:\nEntities: [Person: "Alice"]\nSubentries:'])
+            ),
+            StepServices(run_bounded, accept=accept_result),
+            save,
+            origin=lambda step, sha256: SavedArtifactOrigin(
+                thread_id=current.thread_id,
+                attempt_id=preparation.run_id,
+                item_id=f"{preparation.run_id}:{step.id}",
+                stage_id=step.id,
+                sha256=sha256,
+                draft_revision=1,
+            ),
+        )
+
+    outcome = await PipelineWorker(store, ports).execute(claimed)
+    source = await store.get(claimed.thread_id, run.scope)
+    runtime = PipelineRuntime(store, SimpleNamespace(), REGISTRY)
+    with pytest.raises(InvalidRequest):
+        await runtime.send_selected_to_design(
+            source.thread_id,
+            run.scope,
+            source.revision,
+            draft_item_id=f"{run.run_id}:annotate",
+            draft_revision=2,
+            reason="Wrong revision",
+            new_thread_id="design",
+            recipe_id="ner_opa",
+        )
+    await runtime.send_selected_to_design(
+        source.thread_id,
+        run.scope,
+        source.revision,
+        draft_item_id=f"{run.run_id}:annotate",
+        draft_revision=1,
+        reason="  The span names a place, not a person.  ",
+        new_thread_id="design",
+        recipe_id="ner_opa",
+    )
+    design = await store.get("design", run.scope)
+    after = await store.get(source.thread_id, run.scope)
+    link = design.items[0].body
+    assert isinstance(link, SentToDesignBody)
+    assert link.result == outcome.checkpoints[0].result.reference
+    assert (design.recipe_id, design.status, design.intent) == (
+        "ner_opa",
+        "draft",
+        "The span names a place, not a person.",
+    )
+    assert design.documents == source.documents
+    assert after.items[: len(source.items)] == source.items
+    assert after.items[-1].body == link
+    assert await store.checkpoints(after) == outcome.checkpoints

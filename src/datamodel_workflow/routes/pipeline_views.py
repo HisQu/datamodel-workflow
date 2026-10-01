@@ -9,6 +9,8 @@ from datamodel_workflow.pipeline.catalogue import LEGACY_TASKS
 from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun
 from datamodel_workflow.runtime.pipeline import PipelineRuntime
 from datamodel_workflow.threads.pipeline import (
+    ContinuedBody,
+    SentToDesignBody,
     StatusBody,
     RecipeThread,
     CheckpointBody,
@@ -204,6 +206,14 @@ _STATUS = {
 }
 
 
+def _source_link(thread: RecipeThread) -> dict[str, object] | None:
+    """A thread opened from another one links back to its exact source revision."""
+    first = thread.items[0].body if thread.items else None
+    if isinstance(first, (ContinuedBody, SentToDesignBody)):
+        return {"thread_id": first.source_thread_id, "revision": first.source_revision}
+    return None
+
+
 def _last_reason(thread: RecipeThread) -> str | None:
     """Why a run returned to the owner, from its latest recorded status."""
     if thread.status not in {"draft", "failed"}:
@@ -234,6 +244,7 @@ def public_thread(thread: RecipeThread) -> PublicThreadView:
             "current_draft": None,
             "current_attempt_id": thread.prepared.run_id if thread.prepared else None,
             "last_error": _last_reason(thread),
+            "continuation_source": _source_link(thread),
             "created_at": stamp,
             "updated_at": datetime.fromisoformat(thread.updated_at),
             "intent_preview": thread.intent,

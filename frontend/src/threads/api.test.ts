@@ -113,3 +113,12 @@ test("model generation binds the saved correction, selected sources and previous
   expect(post).toHaveBeenCalledWith("/api/threads/thread-1/review", { expected_revision: 9,
     draft_item_id: "draft-2", draft_revision: 1, decision: "reviewed" });
 });
+
+test("an extraction exception goes back to design with the exact draft and reason", async () => {
+  const post = jest.fn().mockResolvedValue({ _id: "design-1" });
+  const api = createThreadApi({ get: jest.fn(), post, put: jest.fn() } as unknown as ApiClient);
+  const request = { expected_revision: 4, new_thread_id: "design-1", recipe_id: "ner_opa",
+    draft_item_id: "run:extract", draft_revision: 1, reason: "Evidence 1: a place, not a person" };
+  expect(await api.sendToDesign("extract/1", request)).toEqual({ _id: "design-1" });
+  expect(post).toHaveBeenCalledWith("/api/threads/extract%2F1/send-to-design", request);
+});

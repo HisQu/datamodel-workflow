@@ -46,7 +46,7 @@
 | [18](Workpackage18.md) | AC1–AC5 | Native profile and disconnect review (Johannes) | |
 | [19](Workpackage19.md) | | | AC1–AC6 |
 | [20](Workpackage20.md) | AC1–AC5 | Release policy (Johannes); FCO mapping before any public export (Lotta) | |
-| [21](Workpackage21.md) | AC1, AC3–AC6, AC8 | AC2 semantic threshold, AC7 historian return to Mode A (Johannes) | |
+| [21](Workpackage21.md) | AC1, AC3–AC6, AC8; AC7 mechanics (send an exact result back to a design thread, source unchanged) | AC2 semantic threshold; AC7 historian revision under the rubric (Johannes) | |
 | [22](Workpackage22.md) | AC1–AC4, AC6 | AC5, AC7 evidence on real Fuseki/QLever stores (Johannes) | |
 | [23](Workpackage23.md) | AC4 | | AC1–AC3 neutral naming |
 | [24](Workpackage24.md) | | | AC1–AC4 |
