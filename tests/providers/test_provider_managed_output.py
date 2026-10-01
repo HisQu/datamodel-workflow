@@ -1,5 +1,7 @@
 """Pinned managed-output estimates preserve history and durable allowance guards."""
 from __future__ import annotations
+
+from datamodel_workflow.connections.usage import UsageReservation
 import json
 import pytest
 from gta.completion import CompletionService, MockAdapter, Usage
@@ -79,8 +81,19 @@ async def test_numeric_cap_denies_managed_before_any_receipt(disposable_mongo):
         project=UsagePolicy(max_calls=5, max_estimated_tokens=1000, max_output_tokens=20)))
     context = UsageContext(project_id="project", thread_id="thread")
     with pytest.raises(UsageLimitExceeded):
-        await meter.reserve("alice", "device", "openai", "blocked", 5, None,
-                            context=context, connection_mode="local", estimated_output_tokens=20)
+        await meter.reserve(
+            "alice",
+            "device",
+            "openai",
+            UsageReservation(
+                reservation_id="blocked",
+                estimated_tokens=5,
+                max_output_tokens=None,
+                estimated_output_tokens=20,
+            ),
+            context=context,
+            connection_mode="local",
+        )
     assert await meter.receipts.count_documents({}) == 0
     assert (await meter.resource_summary(meter.resource_scopes("alice", context)[0])).reserved_calls == 0
 
@@ -91,15 +104,36 @@ async def test_managed_allowance_reconciles_aggregate_usage_and_blocks_next_subm
     policy = UsagePolicy(max_calls=3, max_estimated_tokens=40, max_output_tokens=None)
     meter = ConnectionUsageService(disposable_mongo, resource_policy=ResourceUsagePolicy(project=policy, thread=policy, batch=policy))
     context = UsageContext(project_id="project", thread_id="thread", batch_id="batch")
-    await meter.reserve("alice", "device", "openai", "first", 5, None,
-                        context=context, connection_mode="local", estimated_output_tokens=20)
+    await meter.reserve(
+        "alice",
+        "device",
+        "openai",
+        UsageReservation(
+            reservation_id="first",
+            estimated_tokens=5,
+            max_output_tokens=None,
+            estimated_output_tokens=20,
+        ),
+        context=context,
+        connection_mode="local",
+    )
     await meter.finalize("alice", "device", "first", Usage(input_tokens=10, output_tokens=50))
     assert not await meter.finalize("alice", "device", "first", Usage(input_tokens=10, output_tokens=50))
     for scope in meter.resource_scopes("alice", context):
         assert (await meter.resource_summary(scope)).guard_tokens == 60
     with pytest.raises(UsageLimitExceeded):
-        await meter.reserve("bob", "installation", "openai", "second", 1, None,
-                            context=UsageContext(project_id="project", thread_id="other"), estimated_output_tokens=20)
+        await meter.reserve(
+            "bob",
+            "installation",
+            "openai",
+            UsageReservation(
+                reservation_id="second",
+                estimated_tokens=1,
+                max_output_tokens=None,
+                estimated_output_tokens=20,
+            ),
+            context=UsageContext(project_id="project", thread_id="other"),
+        )
     assert await meter.receipts.count_documents({}) == 1
     receipt = await meter.receipts.find_one({"_id": "first"})
     assert receipt["max_output_tokens"] is None and receipt["estimated_output_tokens"] == 20
@@ -112,14 +146,44 @@ async def test_managed_unknown_outcome_stays_charged_and_missing_estimate_cannot
     meter = ConnectionUsageService(disposable_mongo, resource_policy=ResourceUsagePolicy(project=policy))
     context = UsageContext(project_id="project", thread_id="thread")
     with pytest.raises(InvalidRequest) as failure:
-        await meter.reserve("alice", "device", "openai", "missing", 5, None,
-                            context=context, connection_mode="local")
+        await meter.reserve(
+            "alice",
+            "device",
+            "openai",
+            UsageReservation(
+                reservation_id="missing", estimated_tokens=5, max_output_tokens=None
+            ),
+            context=context,
+            connection_mode="local",
+        )
     assert failure.value.code == "generation.output_estimate_required"
-    await meter.reserve("alice", "device", "openai", "unknown", 5, None,
-                        context=context, connection_mode="local", estimated_output_tokens=20)
+    await meter.reserve(
+        "alice",
+        "device",
+        "openai",
+        UsageReservation(
+            reservation_id="unknown",
+            estimated_tokens=5,
+            max_output_tokens=None,
+            estimated_output_tokens=20,
+        ),
+        context=context,
+        connection_mode="local",
+    )
     await meter.finalize("alice", "device", "unknown", None)
     summary = await meter.resource_summary(meter.resource_scopes("alice", context)[0])
     assert (summary.guard_tokens, summary.unknown_calls, summary.pending_calls) == (25, 1, 0)
     with pytest.raises(UsageLimitExceeded):
-        await meter.reserve("alice", "device", "openai", "next", 5, None,
-                            context=context, connection_mode="local", estimated_output_tokens=20)
+        await meter.reserve(
+            "alice",
+            "device",
+            "openai",
+            UsageReservation(
+                reservation_id="next",
+                estimated_tokens=5,
+                max_output_tokens=None,
+                estimated_output_tokens=20,
+            ),
+            context=context,
+            connection_mode="local",
+        )

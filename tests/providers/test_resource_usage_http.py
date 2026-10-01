@@ -1,5 +1,7 @@
 """Owner usage projections use the existing ledger and thread/batch authorities."""
 from __future__ import annotations
+
+from datamodel_workflow.connections.usage import UsageReservation
 import pytest
 from fastapi import FastAPI, Header
 from httpx import ASGITransport, AsyncClient
@@ -19,8 +21,16 @@ async def test_usage_routes_hide_other_owners_and_share_exact_ledger(batch_env):
     assert created.status_code == 202, created.text
     meter = ConnectionUsageService(env.db)
     context = UsageContext(project_id="rg", thread_id="metered_000", batch_id="metered")
-    await meter.reserve("alice", "device", "anthropic", "attempt", 5, 20,
-                        context=context, connection_mode="local")
+    await meter.reserve(
+        "alice",
+        "device",
+        "anthropic",
+        UsageReservation(
+            reservation_id="attempt", estimated_tokens=5, max_output_tokens=20
+        ),
+        context=context,
+        connection_mode="local",
+    )
     await meter.finalize("alice", "device", "attempt", None)
     batch = await env.client.get("/api/thread-batches/metered/usage")
     assert batch.status_code == 200, batch.text

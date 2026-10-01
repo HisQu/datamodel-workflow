@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.connections.usage import UsageReservation
+
 import asyncio
 
 import pytest
@@ -49,19 +51,45 @@ async def test_policy_reservations_are_atomic_owner_scoped_and_replay_safe(dispo
     ))
     assert policy.policy_version == 1
     results = await asyncio.gather(
-        usage.reserve("alice", connection_id, "openai", "attempt-1", 50, 20),
-        usage.reserve("alice", connection_id, "openai", "attempt-2", 50, 20),
+        usage.reserve(
+            "alice",
+            connection_id,
+            "openai",
+            UsageReservation(
+                reservation_id="attempt-1", estimated_tokens=50, max_output_tokens=20
+            ),
+        ),
+        usage.reserve(
+            "alice",
+            connection_id,
+            "openai",
+            UsageReservation(
+                reservation_id="attempt-2", estimated_tokens=50, max_output_tokens=20
+            ),
+        ),
         return_exceptions=True,
     )
     assert sum(result is None for result in results) == 1
     assert sum(isinstance(result, UsageLimitExceeded) for result in results) == 1
     winner = "attempt-1" if results[0] is None else "attempt-2"
     with pytest.raises(UsageLimitExceeded):
-        await usage.reserve("alice", connection_id, "openai", winner, 50, 20)
+        await usage.reserve(
+            "alice",
+            connection_id,
+            "openai",
+            UsageReservation(reservation_id=winner, estimated_tokens=50, max_output_tokens=20),
+        )
     with pytest.raises(ConnectionUnavailable):
         await usage.summary("bob", connection_id)
     with pytest.raises(ConnectionUnavailable):
-        await usage.reserve("bob", connection_id, "openai", "bob-attempt", 1, 1)
+        await usage.reserve(
+            "bob",
+            connection_id,
+            "openai",
+            UsageReservation(
+                reservation_id="bob-attempt", estimated_tokens=1, max_output_tokens=1
+            ),
+        )
     summary = await usage.summary("alice", connection_id)
     assert (summary.reserved_calls, summary.pending_calls, summary.guard_tokens) == (1, 1, 70)
     assert summary.reported_input_tokens is None
@@ -77,7 +105,14 @@ async def test_policy_reservations_are_atomic_owner_scoped_and_replay_safe(dispo
     assert await service.revoke("alice", connection_id)
     assert (await usage.summary("alice", connection_id)).policy_version == 1
     with pytest.raises(ConnectionUnavailable):
-        await usage.reserve("alice", connection_id, "openai", "after-revoke", 1, 1)
+        await usage.reserve(
+            "alice",
+            connection_id,
+            "openai",
+            UsageReservation(
+                reservation_id="after-revoke", estimated_tokens=1, max_output_tokens=1
+            ),
+        )
 
 
 @pytest.mark.asyncio
@@ -85,7 +120,14 @@ async def test_policy_reservations_are_atomic_owner_scoped_and_replay_safe(dispo
 async def test_unknown_usage_keeps_guard_and_policy_update_preserves_counters(disposable_mongo):
     _, usage, connection_id = await _connection(disposable_mongo)
     # No policy preserves existing personal-key dispatch, with metering still active.
-    await usage.reserve("alice", connection_id, "openai", "unknown-1", 70, 20)
+    await usage.reserve(
+        "alice",
+        connection_id,
+        "openai",
+        UsageReservation(
+            reservation_id="unknown-1", estimated_tokens=70, max_output_tokens=20
+        ),
+    )
     assert await usage.finalize("alice", connection_id, "unknown-1", Usage(
         input_tokens=13,
     ))
@@ -110,7 +152,14 @@ async def test_unknown_usage_keeps_guard_and_policy_update_preserves_counters(di
             expected_version=0,
         ))
     with pytest.raises(UsageLimitExceeded):
-        await usage.reserve("alice", connection_id, "openai", "too-large", 1, 20)
+        await usage.reserve(
+            "alice",
+            connection_id,
+            "openai",
+            UsageReservation(
+                reservation_id="too-large", estimated_tokens=1, max_output_tokens=20
+            ),
+        )
 
 
 @pytest.mark.asyncio

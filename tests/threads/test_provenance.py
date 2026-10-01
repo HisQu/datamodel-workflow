@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.connections.usage import UsageReservation
+
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt, expanded_stage_messages
 
 from dataclasses import replace
@@ -282,13 +284,32 @@ async def test_submission_facts_are_owner_attempt_scoped_without_private_content
     reported_runtime = CompletionRuntimeFacts(adapter_id="ObservedAdapter", gta_version="0.0.test",
         gta_revision="a" * 40, cli_name="synthetic-native", cli_version="1.test")
     for index, owner in enumerate(("alice", "bob")):
-        await meter.reserve(owner, "installation", "test", f"receipt-{index}", 10, 20,
-            context=context, requested_model="requested-model", request_sha256=str(index) * 64)
+        await meter.reserve(
+            owner,
+            "installation",
+            "test",
+            UsageReservation(
+                reservation_id=f"receipt-{index}",
+                estimated_tokens=10,
+                max_output_tokens=20,
+                requested_model="requested-model",
+                request_sha256=str(index) * 64,
+            ),
+            context=context,
+        )
         assert await meter.finalize(owner, "installation", f"receipt-{index}", None,
             response_facts=ProviderResponseFacts(provider_model="observed-model",
                 request_id=f"reported-id-{index}", runtime_facts=reported_runtime))
     # An old receipt remains unknown; no current adapter/model/version is substituted.
-    await meter.reserve("alice", "installation", "test", "legacy-receipt", 10, 20, context=context)
+    await meter.reserve(
+        "alice",
+        "installation",
+        "test",
+        UsageReservation(
+            reservation_id="legacy-receipt", estimated_tokens=10, max_output_tokens=20
+        ),
+        context=context,
+    )
     await meter.finalize("alice", "installation", "legacy-receipt", None)
     repository = ThreadRepository(database)
     scope = ThreadScope(project_id="rg", owner_id="alice")

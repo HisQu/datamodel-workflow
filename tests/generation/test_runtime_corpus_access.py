@@ -414,9 +414,8 @@ async def test_live_access_denial_stops_gta_retry_before_usage_reservation() -> 
 
     class Usage:
         async def reserve(self, _owner, _connection, _provider, reservation,
-                          _estimate, _maximum, *, context=None, connection_mode="api", estimated_output_tokens=None,
-                          request_sha256=None, requested_model=None):
-            reservations.append(reservation)
+                          *, context=None, connection_mode="api"):
+            reservations.append(reservation.reservation_id)
 
         async def finalize(self, _owner, _connection, _reservation, _usage, *, response_facts=None):
             pass

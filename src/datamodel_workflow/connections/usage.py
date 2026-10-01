@@ -6,6 +6,7 @@ MongoDB transaction. A missing policy records usage without imposing a new limit
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, cast
 from uuid import uuid4
@@ -27,6 +28,18 @@ from ..content_hash import json_sha256
 from ..generation.token_accounting import estimated_request_tokens, output_reservation_tokens
 
 RESOURCE_COLLECTION = "dmw_resource_usage"
+
+
+@dataclass(frozen=True, kw_only=True)
+class UsageReservation:
+    """Submission identity, request facts and the token allowance to reserve."""
+
+    reservation_id: str
+    estimated_tokens: int
+    max_output_tokens: int | None
+    estimated_output_tokens: int | None = None
+    request_sha256: str | None = None
+    requested_model: str | None = None
 
 
 class UsageLimitExceeded(ValueError):
@@ -218,11 +231,13 @@ class ConnectionUsageService:
 
     async def reserve(
         self, owner_id: str, connection_id: str, provider: str,
-        reservation_id: str, estimated_tokens: int, max_output_tokens: int | None,
-        *, context: UsageContext | None = None, connection_mode: str = "api",
-        estimated_output_tokens: int | None = None,
-        request_sha256: str | None = None, requested_model: str | None = None,
+        reservation: UsageReservation, *, context: UsageContext | None = None,
+        connection_mode: str = "api",
     ) -> None:
+        reservation_id = reservation.reservation_id
+        estimated_tokens, max_output_tokens = reservation.estimated_tokens, reservation.max_output_tokens
+        estimated_output_tokens = reservation.estimated_output_tokens
+        request_sha256, requested_model = reservation.request_sha256, reservation.requested_model
         guard_tokens = _reservation_tokens(reservation_id, estimated_tokens, max_output_tokens, estimated_output_tokens)
         if context is None and any((self.resource_policy.project, self.resource_policy.thread, self.resource_policy.batch)):
             raise ConnectionUnavailable("resource_usage_scope_unavailable")
@@ -344,11 +359,19 @@ class MeteredAdapter:
         estimate = estimated_request_tokens(request.messages, request.tools)
         reservation_id = uuid4().hex
         await self.usage.reserve(
-            self.owner_id, self.connection_id, request.provider,
-            reservation_id, estimate, request.max_output_tokens,
-            context=self.context, connection_mode=request.connection_mode,
-            estimated_output_tokens=self.estimated_output_tokens,
-            request_sha256=json_sha256(request.model_dump(mode="json")), requested_model=request.model,
+            self.owner_id,
+            self.connection_id,
+            request.provider,
+            UsageReservation(
+                reservation_id=reservation_id,
+                estimated_tokens=estimate,
+                max_output_tokens=request.max_output_tokens,
+                estimated_output_tokens=self.estimated_output_tokens,
+                request_sha256=json_sha256(request.model_dump(mode="json")),
+                requested_model=request.model,
+            ),
+            context=self.context,
+            connection_mode=request.connection_mode,
         )
         try:
             response = await self.adapter.complete(request, credentials)
