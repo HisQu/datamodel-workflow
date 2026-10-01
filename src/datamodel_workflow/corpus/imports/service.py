@@ -19,12 +19,12 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from ...text_references import document_reference
-from .inputs import ImportLimits, ImportRecipe, ParsedImport
+from .inputs import ImportLimits, ImportRecipe, ParsedImport, ParsedRecord
 from .absence import AbsenceDecisions
 from .page_journal import PageJournal
 from .staging import GenerationStager
 from .review import ImportReviewer
-from ..models import CorpusScope, SourceConflict, valid_request_id
+from ..models import CorpusScope, SourceConflict, SourceRevision, valid_request_id
 from ..repository import CorpusRepository
 from ..revision_encoding import _as_revision, _digest, _now, _revision_key
 
@@ -211,22 +211,12 @@ class ImportService:
                   and record.document_id in current
                   and current[record.document_id].sections == record.sections):
                 incoming_revision = head["current_revision"]
-            document = document_reference(
-                project_id=scope.project_id, corpus_id=scope.corpus_id,
-                document_id=record.document_id, revision=incoming_revision,
-                text="\n".join(record.sections),
-            )
             existing_current = current.get(record.document_id)
             if (incoming_revision != base_revision
                     and (existing_current is None
                          or incoming_revision != existing_current.document.revision)):
-                candidate = self.corpus.candidate_row(
-                    scope, record.document_id, sections=record.sections,
-                    revision=incoming_revision,
-                    parent=base_ref.document if base_ref else None,
-                    author_id="import", reason="Imported source", origin="import",
-                    fingerprint=_digest((document.model_dump(), record.sections,
-                                         base_revision, source_key, recipe_sha)),
+                candidate = self._import_candidate(
+                    scope, record, incoming_revision, base_ref, base_revision, source_key, recipe_sha,
                 )
                 candidates.append(candidate)
             rows.append({
@@ -263,6 +253,25 @@ class ImportService:
         }
         await self._seal_manifest(scope, owner_id, manifest)
         return await self.preview(scope, owner_id, import_id)
+
+    def _import_candidate(
+        self, scope: CorpusScope, record: ParsedRecord, revision: str,
+        base_ref: SourceRevision | None, base_revision: str | None,
+        source_key: str, recipe_sha: str,
+    ) -> Row:
+        """Bind one selected import record to its exact parent and source receipt."""
+        document = document_reference(
+            project_id=scope.project_id, corpus_id=scope.corpus_id,
+            document_id=record.document_id, revision=revision,
+            text="\n".join(record.sections),
+        )
+        return self.corpus.candidate_row(
+            scope, record.document_id, sections=record.sections,
+            revision=revision, parent=base_ref.document if base_ref else None,
+            author_id="import", reason="Imported source", origin="import",
+            fingerprint=_digest((document.model_dump(), record.sections,
+                                 base_revision, source_key, recipe_sha)),
+        )
 
     async def resume(self, scope: CorpusScope, owner_id: str, operation_id: str,
                      request_sha256: str) -> Row | None:
