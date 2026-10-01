@@ -239,13 +239,15 @@ async def test_saved_workflow_hash_and_execution_units_cannot_change_after_prepa
     payload = await _current_saved_payload()
     prepared = payload["attempt"]["body"]["prepared"]
     prepared["resolved_workflow"]["prompt_set"]["stages"][-1]["inputs"] = {}
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         verified_saved_output(prepared_run(payload["attempt"]["body"]["prepared"]), _item_record(payload["attempt"]), _item_record(payload["draft"]), project_id="rg", branch="proposal")
+    assert rejection.value.code == "integrity_violation"
     prepared["resolved_workflow_sha256"] = json_sha256(prepared["resolved_workflow"])
     prepared["resolved_workflow"]["execution_units"][-1][1] = "invented-source"
     prepared["resolved_workflow_sha256"] = json_sha256(prepared["resolved_workflow"])
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         verified_saved_output(prepared_run(payload["attempt"]["body"]["prepared"]), _item_record(payload["attempt"]), _item_record(payload["draft"]), project_id="rg", branch="proposal")
+    assert rejection.value.code == "integrity_violation"
 
 
 def _history() -> DraftProvenance:
@@ -430,13 +432,15 @@ def test_saved_stage_sequence_is_checked_before_audit_or_reuse() -> None:
     changed = saved.draft.body.content.model_dump(mode="json")
     changed["stages"] = [{**changed["stages"][0], "stage_id": "invented"}]
     draft = saved.draft.model_copy(update={"body": saved.draft.body.model_copy(update={"content": ModellingOutput.model_validate_json(json.dumps(changed))})})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         verified_saved_output(saved.prepared, saved.attempt, draft, project_id="rg", branch="proposal")
+    assert rejection.value.code == "integrity_violation"
     changed_kind = saved.draft.body.content.model_dump(mode="json")
     changed_kind["stages"] = [{**changed_kind["stages"][0], "proposal_kind": "model"}]
     draft = saved.draft.model_copy(update={"body": saved.draft.body.model_copy(update={"content": ModellingOutput.model_validate_json(json.dumps(changed_kind))})})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         verified_saved_output(saved.prepared, saved.attempt, draft, project_id="rg", branch="proposal")
+    assert rejection.value.code == "integrity_violation"
 
 
 def test_declared_selected_cq_cannot_disappear_from_saved_stage_lineage() -> None:
@@ -464,8 +468,9 @@ def test_declared_selected_cq_cannot_disappear_from_saved_stage_lineage() -> Non
     draft = saved.draft.model_copy(update={"body": saved.draft.body.model_copy(update={"content": output})})
     malformed = replace(saved, attempt=attempt, draft=draft, prepared=prepared, output=output)
     verified_saved_output(prepared, attempt, draft, project_id="rg", branch="proposal")
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         draft_provenance_input(DraftProvenance((malformed,), (), (), (), ()))
+    assert rejection.value.code == "integrity_violation"
 
 
 def test_review_receipt_uses_saved_actor_and_exact_draft_without_call_text() -> None:

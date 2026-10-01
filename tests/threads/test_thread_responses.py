@@ -138,6 +138,7 @@ def test_malformed_stored_state_is_an_integrity_failure(field, value):
     thread[field] = value
     with pytest.raises(IntegrityViolation) as caught:
         public_thread(stored_thread(thread))
+    assert caught.value.code == "integrity_violation"
     assert "PRIVATE" not in str(caught.value)
 
 

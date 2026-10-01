@@ -173,8 +173,9 @@ async def test_cq_sharing_recovery_rechecks_sources_and_wrong_review_is_not_appr
         await service.acceptance.share_cq(command)
     await database.thread_items.update_one({"_id": receipt["_id"]}, {"$set": {"body.reviewer_id": "alice"}})
     await database.thread_items.update_one({"_id": receipt["_id"]}, {"$set": {"body.cq_sha256": "0" * 64}})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await service.acceptance.share_cq(command)
+    assert rejection.value.code == "integrity_violation"
     await database.thread_items.update_one({"_id": receipt["_id"]}, {"$set": {"body.cq_sha256": receipt["body"]["cq_sha256"]}})
 
     def crash(step):

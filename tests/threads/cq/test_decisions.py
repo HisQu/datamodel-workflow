@@ -399,7 +399,8 @@ async def test_malformed_singular_saved_decision_replay_is_rejected_without_rewr
     assert replay.json()["detail"]["code"] == "integrity_violation"
     assert (await database.thread_items.find_one(identity))["body"] == legacy
     assert await database.thread_items.count_documents({"thread_id": thread_id, "type": "cq_decision"}) == 1
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await load_cq_decision_item(
             service, thread_id, ThreadScope(project_id="rg", owner_id="alice"), "authored-cq", branch="proposal",
         )
+    assert rejection.value.code == "integrity_violation"

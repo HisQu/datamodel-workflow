@@ -147,8 +147,9 @@ async def test_published_head_cannot_reset_to_empty_when_prior_facts_are_damaged
     else:
         await service.slots.update_one({"_id": "dataset-head"}, {"$set": {"current.manifest_sha256": "d" * 64}})
     head = await service.slots.find_one({"_id": "dataset-head"})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await _head_operation(service, deepcopy(head))
+    assert rejection.value.code == "integrity_violation"
     assert head["revision"] == 1
 
 
@@ -185,5 +186,6 @@ async def test_composition_reads_exact_member_rdf_without_historical_dataset_pay
     assert members[0].rdf.content == abox.encode()
     assert members[0].source == source
     assert len(observed) == 1
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await _members(service, [entry], scope=scope.model_copy(update={"branch": "foreign"}))
+    assert rejection.value.code == "integrity_violation"

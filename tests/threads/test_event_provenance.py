@@ -248,8 +248,9 @@ async def test_cq_decision_provenance_reuses_exact_lineage_and_current_grants(mo
     from datamodel_workflow.errors import IntegrityViolation
     from datamodel_workflow.threads.cq import selected_cqs_from_item
     from datamodel_workflow.threads.records import stored_item
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         selected_cqs_from_item(stored_item(item))
+    assert rejection.value.code == "integrity_violation"
     await database.thread_items.update_one({"thread_id": "cq-provenance", "item_id": "decision"},
                                           {"$set": {"body": item["body"]}})
     assert (await client.get(path)).status_code == 500

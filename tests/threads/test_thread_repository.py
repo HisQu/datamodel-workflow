@@ -83,9 +83,10 @@ async def test_item_replay_and_draft_revision_guards(disposable_mongo):
     repository = ThreadRepository(disposable_mongo)
     scope, first, _ = await create_reviewable(repository)
     thread = await repository.get("t1", scope)
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await repository.add_draft("t1", scope,
             Draft(attempt_id="t1:attempt", revision=3, content={}), thread.revision)
+    assert rejection.value.code == "integrity_violation"
     with pytest.raises(InvalidRequest) as rejection:
         await repository.add_attempt("t1", scope,
             Attempt(attempt_id="bad", intent_item_ids=("missing",), documents=(first,),

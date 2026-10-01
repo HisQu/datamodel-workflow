@@ -105,8 +105,9 @@ def test_typed_draft_requires_its_exact_frozen_recipe(kind: str, missing: str) -
         del attempt["preparation"]
     else:
         attempt["preparation"]["model_stages"] = ["different-plan", "different-model"]
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         carry_forward(thread, items)
+    assert rejection.value.code == "integrity_violation"
 
 
 def test_new_thread_reuses_same_effective_context_without_promoting_note():

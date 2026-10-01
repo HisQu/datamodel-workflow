@@ -78,10 +78,12 @@ async def test_mapped_event_projects_frozen_recipe_and_rejects_relabelled_identi
         assert list(graph.subjects(PROV.wasDerivedFrom, recipe_source_entity))
     changed = deepcopy(body)
     changed["mapping_recipe"]["revision"] = "0" * 64
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         thread_draft_events_input(ThreadDraftEvents(history.thread, history.drafts,
                                                    _item("attempt", "attempt", changed, 1), prepared))
+    assert rejection.value.code == "integrity_violation"
     changed_prepared = prepared.model_copy(update={"mapping_recipe": recipe.model_copy(update={"class_rationale": "A different semantic decision."})})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         thread_draft_events_input(ThreadDraftEvents(history.thread, history.drafts,
                                                    history.attempt, changed_prepared))
+    assert rejection.value.code == "integrity_violation"

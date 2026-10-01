@@ -317,8 +317,9 @@ async def test_checkpoint_history_pages_verify_one_prefix_and_reject_broken_chai
             await decode_fixture_item({**checkpoint, "body": broken}),
         ))["body"]}},
     )
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await _resolve(service, prepared, selector, "shacl", check)
+    assert rejection.value.code == "integrity_violation"
 
 
 async def test_search_backed_history_stays_readable_but_new_use_rechecks_all_evidence(model_http) -> None:

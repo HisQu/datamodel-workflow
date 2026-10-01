@@ -170,9 +170,10 @@ async def test_partial_invalid_and_reordered_collections_are_unavailable(model_h
         with pytest.raises(InvalidRequest) as rejection:
             reusable_stage_proposal(prepared, altered, "annotate", expected_kinds={"annotation"})
         assert rejection.value.code == code
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         reusable_stage_proposal(prepared, (stages[0].model_copy(update={"proposal_kind": "plan"}), stages[1]),
                                 "annotate", expected_kinds={"annotation"})
+    assert rejection.value.code == "integrity_violation"
     first = await database.thread_items.find_one({"thread_id": "annotations-origin", "type": "stage_checkpoint", "body.ordinal": 0})
     menu = await client.get("/api/threads/annotations-origin/saved-artifacts", params={"kind": "annotations", "limit": 1})
     assert menu.status_code == 200, menu.text

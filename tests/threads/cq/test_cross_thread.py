@@ -226,8 +226,9 @@ async def test_cross_thread_cycle_and_changed_snapshot_fail_on_reuse(model_http)
     await database.thread_items.update_one({"_id": saved["_id"]}, {"$set": {
         "body.sources": altered,
     }})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await load_cq_decision_item(service, "cycle-b", scope, "b1", branch="proposal")
+    assert rejection.value.code == "integrity_violation"
     await database.thread_items.update_one({"_id": saved["_id"]}, {"$set": {
         "body.sources": saved["body"]["sources"],
     }})
@@ -248,8 +249,9 @@ async def test_cross_thread_cycle_and_changed_snapshot_fail_on_reuse(model_http)
         "body.request": cycle_request.model_dump(mode="json"),
         "body.sources": [cycle_snapshot],
     }})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await load_cq_decision_item(service, "cycle-b", scope, "b1", branch="proposal")
+    assert rejection.value.code == "integrity_violation"
 
 
 def test_legacy_local_selector_serialization_stays_unchanged() -> None:

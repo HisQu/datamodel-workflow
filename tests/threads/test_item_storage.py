@@ -75,15 +75,18 @@ async def test_output_and_checkpoint_share_original_units_and_hashes(frozen_outp
         assert restored.storage_document() == saved
         changed = restored.model_copy(update={"body": restored.body.model_copy(update={
             "revision": 2} if restored.type == "draft" else {"ordinal": 99})})
-        with pytest.raises(IntegrityViolation):
+        with pytest.raises(IntegrityViolation) as rejection:
             changed.storage_document()
-        with pytest.raises(IntegrityViolation):
+        assert rejection.value.code == "integrity_violation"
+        with pytest.raises(IntegrityViolation) as rejection:
             await storage.freeze(changed)
+        assert rejection.value.code == "integrity_violation"
     restored = await storage.item(saved_draft)
     tampered_projection = deepcopy(saved_draft)
     tampered_projection["body"]["assistant_texts"] = ["tampered summary"]
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await storage.item(tampered_projection)
+    assert rejection.value.code == "integrity_violation"
     assert json_sha256(restored.body.content.model_dump(mode="json", exclude_unset=True)) == saved_draft["body"]["content_sha256"]
     root = json.loads(await blobs.get_blob(saved_draft["body"]["content"]["sha256"]))
     candidate = root["stages"][-1]["candidate"]
@@ -115,8 +118,9 @@ async def test_output_references_fail_closed(frozen_outputs, kind, corrupt):
         blobs.cache.blobs.data[f"frozen:{address}"]["content"] = b"corrupt"
     else:
         saved["body"]["content_sha256" if kind == "draft" else "checkpoint_sha256"] = "0" * 64
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await storage.item(saved)
+    assert rejection.value.code == "integrity_violation"
 
 
 @pytest.mark.asyncio

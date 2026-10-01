@@ -55,8 +55,9 @@ async def test_recorded_extraction_hydration_never_calls_current_semantic_owners
     for changed in (replace(prepared.candidate, prompt_text=prepared.candidate.prompt_text + "\nchanged"),
                     replace(prepared.candidate, contract_sha256="0" * 64),
                     replace(prepared.candidate, candidate_sha256="0" * 64)):
-        with pytest.raises(IntegrityViolation):
+        with pytest.raises(IntegrityViolation) as rejection:
             await codec.store(prepared.model_copy(update={"candidate": changed}))
+        assert rejection.value.code == "integrity_violation"
 
 
 @pytest.mark.parametrize("prepare", [prepared_annotation, prepared_modelling, prepared_extraction])

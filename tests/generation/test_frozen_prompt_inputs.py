@@ -81,8 +81,9 @@ def test_frozen_graph_cannot_be_borrowed_from_another_attempt() -> None:
                                prompt_yaml=bundled_cq_prompt(), source=SOURCE)
     borrowed = second.model_copy(update={"resolved_workflow": first.resolved_workflow,
                                         "resolved_workflow_sha256": first.resolved_workflow_sha256})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         require_prepared_identity(borrowed)
+    assert rejection.value.code == "integrity_violation"
 
 
 def test_twenty_unicode_annotation_sources_share_large_context_and_source_values_once() -> None:
@@ -140,8 +141,9 @@ def test_annotation_formatting_reuses_exact_raw_sections_with_literal_braces(mon
     damaged_workflow = workflow.model_copy(update={"rendered_inputs": damaged_inputs})
     damaged = restored.model_copy(update={"resolved_workflow": damaged_workflow,
                                           "resolved_workflow_sha256": json_sha256(damaged_workflow.model_dump(mode="json"))})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         first_modelling_stage_messages(damaged)
+    assert rejection.value.code == "integrity_violation"
 
 
 @pytest.mark.parametrize("interpretation", [False, True])
@@ -260,8 +262,9 @@ async def test_extraction_messages_are_bound_to_content_and_input() -> None:
     for changes in ({"intent": "Different intent."},
                     {"messages": (Message(role="system", content="Different policy."),)}):
         adapter = MockAdapter([])
-        with pytest.raises(IntegrityViolation):
+        with pytest.raises(IntegrityViolation) as rejection:
             await run_extraction(prepared.model_copy(update=changes), service=CompletionService(adapter))
+        assert rejection.value.code == "integrity_violation"
         assert not adapter.requests
     for missing in ("messages", "messages_sha256", "messages_input_sha256"):
         payload = prepared.model_dump(mode="json")

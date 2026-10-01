@@ -338,10 +338,11 @@ async def test_malformed_singular_saved_decision_is_rejected_at_storage_boundary
     old["request"]["source_question_ids"] = selection["source_question_ids"]
     old["source"] = old.pop("sources")[0]
     checked.clear()
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await require_cq_decision_lineage(
             service, thread_id, scope, "proposal", root, check,
         )
+    assert rejection.value.code == "integrity_violation"
     assert checked == []
 
 
@@ -353,10 +354,11 @@ async def test_saved_lineage_rejects_foreign_stale_corrupt_and_cyclic_edges() ->
             service, thread_id, scope, "other", root, check,
         )
     foreign = root.model_copy(update={"thread_id": "other"})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await require_cq_decision_lineage(
             service, thread_id, scope, "proposal", foreign, check,
         )
+    assert rejection.value.code == "integrity_violation"
     original_body = root.body.model_dump(mode="json")
     def modified(source_id=None, *, corrupt=False, change_request=False):
         body = deepcopy(original_body)
@@ -368,19 +370,23 @@ async def test_saved_lineage_rejects_foreign_stale_corrupt_and_cyclic_edges() ->
             body["request"]["source_selections"][0]["source"]["item_id"] = source_id
         return _item({"thread_id": thread_id, "item_id": root.item_id, "type": "cq_decision",
                       "sequence": root.sequence, "body": body})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await require_cq_decision_lineage(service, thread_id, scope, "proposal", modified(corrupt=True), check)
+    assert rejection.value.code == "integrity_violation"
     records[("cq_decision", "foreign")] = {
         **records[("cq_decision", "b")], "thread_id": "other", "item_id": "foreign",
     }
     for change_request in (False, True):
-        with pytest.raises(IntegrityViolation):
+        with pytest.raises(IntegrityViolation) as rejection:
             await require_cq_decision_lineage(
                 service, thread_id, scope, "proposal", modified("foreign", change_request=change_request), check,
             )
+        assert rejection.value.code == "integrity_violation"
     records[("cq_decision", "b")]["sequence"] = root.sequence
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await require_cq_decision_lineage(service, thread_id, scope, "proposal", root, check)
+    assert rejection.value.code == "integrity_violation"
     records[("cq_decision", "b")]["sequence"] = 20
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await require_cq_decision_lineage(service, thread_id, scope, "proposal", modified("root", change_request=True), check)
+    assert rejection.value.code == "integrity_violation"

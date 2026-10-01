@@ -95,12 +95,15 @@ def test_menu_and_snapshot_share_one_local_proposal_and_preserve_original_row() 
 
 
 def test_catalogue_rejects_duplicate_missing_and_wrong_module_questions() -> None:
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         catalogue_menu(_catalogue(_question(), _question()))
-    with pytest.raises(IntegrityViolation):
+    assert rejection.value.code == "integrity_violation"
+    with pytest.raises(IntegrityViolation) as rejection:
         catalogue_menu(replace(_catalogue(), modules=(_catalogue().modules[0],) * 2))
-    with pytest.raises(IntegrityViolation):
+    assert rejection.value.code == "integrity_violation"
+    with pytest.raises(IntegrityViolation) as rejection:
         catalogue_snapshot(_catalogue(replace(_question(), module_id="other")), _source())
+    assert rejection.value.code == "integrity_violation"
     with pytest.raises(ResourceNotFound):
         catalogue_snapshot(_catalogue(_question()), _source("CQ2"))
     with pytest.raises(InvalidRequest) as rejection:
@@ -193,10 +196,11 @@ async def test_catalogue_source_and_lineage_read_exact_module_and_reject_changed
     assert calls == [(_CLOSURE, (_MODULE,)), (_CLOSURE, (_MODULE,))]
 
     catalogue = _catalogue(replace(_question(), query="ASK { ?x ?y ?z }"))
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await require_cq_decision_lineage(
             service, "thread", scope, "proposal", item, None, reader,
         )
+    assert rejection.value.code == "integrity_violation"
     catalogue = _catalogue(_question())
     changed_source = catalogue.modules[0].source.model_copy(
         update={"commit_sha": "f" * 40},
@@ -204,10 +208,11 @@ async def test_catalogue_source_and_lineage_read_exact_module_and_reject_changed
     catalogue = replace(catalogue, modules=(replace(
         catalogue.modules[0], source=changed_source,
     ),))
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await require_cq_decision_lineage(
             service, "thread", scope, "proposal", item, None, reader,
         )
+    assert rejection.value.code == "integrity_violation"
     calls_before = list(calls)
     body_before = json_sha256(item.body.model_dump(mode="json"))
     with pytest.raises(RuntimeError):
@@ -260,8 +265,9 @@ async def test_pinned_catalogue_decision_persists_one_row_and_rechecks_on_reuse(
     assert [question.model_dump(mode="json") for question in loaded.item.body.result.questions] == [choice["proposal"]]
 
     catalogue = _catalogue(replace(_question(), query="ASK { ?x ?y ?z }"))
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await load_cq_decision_item(
             service, "catalogue-owner", scope, "pinned-cq", branch="proposal",
             catalogue_reader=reader,
         )
+    assert rejection.value.code == "integrity_violation"

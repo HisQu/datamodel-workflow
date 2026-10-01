@@ -47,9 +47,10 @@ def test_historical_missing_time_stays_unknown_but_new_writes_require_recorded_t
     historical = stored_item(item)
     assert historical.created_at is None
     assert "created_at" not in historical.storage_document()
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         ThreadRepository.item_document("record", "new", 2, "user_message",
                                        {"text": "New instruction."}, None)
+    assert rejection.value.code == "integrity_violation"
 
 
 @pytest.mark.parametrize("changes", [
@@ -77,8 +78,9 @@ def test_pending_item_cannot_escape_or_corrupt_its_reservation(change):
         pending["type"] = "unknown"
     else:
         pending["body"] = {"text": 42}
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         stored_thread(raw)
+    assert rejection.value.code == "integrity_violation"
 
 
 def test_work_datetimes_and_claim_are_validated_with_only_an_attempt_pointer():
@@ -98,8 +100,9 @@ def test_work_datetimes_and_claim_are_validated_with_only_an_attempt_pointer():
     for field in ("not_before", "deadline"):
         corrupt = deepcopy(raw)
         corrupt["work"][field] = "2026-09-30T00:00:00Z"
-        with pytest.raises(IntegrityViolation):
+        with pytest.raises(IntegrityViolation) as rejection:
             stored_thread(corrupt)
+        assert rejection.value.code == "integrity_violation"
 
 
 @pytest.mark.parametrize("kind,body", [
@@ -109,8 +112,9 @@ def test_work_datetimes_and_claim_are_validated_with_only_an_attempt_pointer():
 def test_existing_body_models_validate_selected_item_kinds(kind, body):
     _raw, item = initial()
     item.update(type=kind, body=body)
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         stored_item(item)
+    assert rejection.value.code == "integrity_violation"
 
 
 def test_attempt_envelope_rejects_opaque_extension_facts_and_validates_known_fields():
@@ -120,12 +124,14 @@ def test_attempt_envelope_rejects_opaque_extension_facts_and_validates_known_fie
     assert stored_item(item).body.attempt_id == body["attempt_id"]
     assert stored_item(item).storage_document()["body"] == body
     body["opaque_metadata"] = {"recorded": "untyped value"}
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         stored_item(item)
+    assert rejection.value.code == "integrity_violation"
     body.pop("opaque_metadata")
     body["attempt_id"] = 42
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         stored_item(item)
+    assert rejection.value.code == "integrity_violation"
 
 
 @pytest.mark.parametrize("kind", [
@@ -151,8 +157,9 @@ async def test_corrupt_queued_work_is_rejected_before_claim_write():
         "thread_items": SimpleNamespace(),
     }
     repository = ThreadRepository(database)
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await ThreadQueue(repository).claim()
+    assert rejection.value.code == "integrity_violation"
     database["threads"].find_one_and_update.assert_not_awaited()
 
 
@@ -166,7 +173,7 @@ async def test_invalid_command_projection_is_rejected_before_cas_write():
         "thread_items": SimpleNamespace(find_one=AsyncMock(return_value=None)),
     }
     repository = ThreadRepository(database)
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await repository.record_item(
                   "record",
                   ThreadScope(project_id="rg", owner_id="alice"),
@@ -174,6 +181,7 @@ async def test_invalid_command_projection_is_rejected_before_cas_write():
                   changes={"status": "running"},
                   item=AuditItem(item_id="invalid", kind="status", body={"to": "running"})
               )
+    assert rejection.value.code == "integrity_violation"
     database["threads"].find_one_and_update.assert_not_awaited()
 
 
@@ -183,12 +191,13 @@ async def test_unknown_workflow_is_rejected_before_thread_insert():
     database = {"threads": SimpleNamespace(insert_one=AsyncMock()),
                 "thread_items": SimpleNamespace()}
     repository = ThreadRepository(database)
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await repository.create(ThreadCreate(
             thread_id="unknown", project_id="rg", owner_id="alice", task="unknown",
             branch="main", documents=stored_thread(raw).documents,
             initial_message="Prepare this source.",
         ))
+    assert rejection.value.code == "integrity_violation"
     database["threads"].insert_one.assert_not_awaited()
 
 
@@ -273,12 +282,16 @@ async def test_corrupt_database_reads_are_integrity_failures(disposable_mongo):
     thread = await repository.get("record", scope)
     await repository.items.update_one({"item_id": first["item_id"]},
                                      {"$set": {"body.text": 42}})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await repository.item_for(thread, first["item_id"])
-    with pytest.raises(IntegrityViolation):
+    assert rejection.value.code == "integrity_violation"
+    with pytest.raises(IntegrityViolation) as rejection:
         await repository.items_for("record", scope)
+    assert rejection.value.code == "integrity_violation"
     await repository.threads.update_one({"_id": "record"}, {"$set": {"status": "unknown"}})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await repository.get("record", scope)
-    with pytest.raises(IntegrityViolation):
+    assert rejection.value.code == "integrity_violation"
+    with pytest.raises(IntegrityViolation) as rejection:
         await repository.list_for(scope, corpus_id="rg")
+    assert rejection.value.code == "integrity_violation"

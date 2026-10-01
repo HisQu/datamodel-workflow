@@ -222,6 +222,7 @@ async def test_saved_draft_cq_source_checks_private_identity_hash_and_live_linea
     state["excluded_sources"] = set()
     await database.thread_items.update_one({"thread_id": "cq-consumer", "item_id": "consolidate"},
                                           {"$set": {"body.sources.0.origin.attempt_id": "another-attempt"}})
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await load_cq_decision_item(service, "cq-consumer", scope, "consolidate",
                                     branch="proposal", check_frozen_sources=check)
+    assert rejection.value.code == "integrity_violation"

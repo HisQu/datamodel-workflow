@@ -344,8 +344,9 @@ def test_manifest_reader_rejects_incomplete_or_mixed_release(failure):
                 return " ", "a" * 40, "blob"
             return "TTL", "b" * 40, "blob"
         return "TTL", "a" * 40, "blob"
-    with pytest.raises(IntegrityViolation if failure == "different_commit" else ResourceNotFound):
+    with pytest.raises(IntegrityViolation if failure == "different_commit" else ResourceNotFound) as rejection:
         read_manifest_modules(repository="Ontology-Development", selector=DatamodelSelector(ref_type="tag", ref_name="main_v1.0.0"), fetch_file=fetch)
+    assert rejection.value.code == ("integrity_violation" if failure == "different_commit" else "not_found")
 
 
 def test_viewer_keeps_obo_definitions_for_module_entities():

@@ -105,8 +105,9 @@ async def test_batch_link_upgrade_validates_complete_page_before_writing(batch_e
     await env.repository.threads.update_many({}, {"$unset": {"batch_id": ""}})
     await env.repository.threads.update_one({"_id": "old_b_000"}, {"$set": conflict})
     before = await env.repository.threads.find({}).sort("_id", 1).to_list(None)
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as rejection:
         await BatchService(env.service, max_batch_documents=200).migrate_links(apply=True)
+    assert rejection.value.code == "integrity_violation"
     assert await env.repository.threads.find({}).sort("_id", 1).to_list(None) == before
 
 
