@@ -10,6 +10,7 @@ from gta.completion import Credentials
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.connections.models import ConnectionUnavailable
 from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.connections.usage import MeteredAdapter
 from datamodel_workflow.runtime import generation as generation_runtime
 from datamodel_workflow.threads.worker import ExecutionContext
@@ -51,8 +52,9 @@ async def test_worker_rejects_installation_api_credentials_even_when_configured(
                         pytest.fail("provider service launched"))
     worker = generation_runtime.WorkflowExecutor(1)
     assert selected.selection.connection_id == "installation"
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as failure:
         await worker(selected, _context("owner"))
+    assert failure.value.code == "connection.route.not_permitted"
 
 
 @pytest.mark.asyncio
@@ -62,11 +64,15 @@ async def test_worker_rejects_unconfigured_selected_connection(
     selected = _prepared(CompletionSelection(
         provider="openai", model="fixture-model", connection_id="installation", connection_mode="api",
     ))
-    worker = generation_runtime.WorkflowExecutor(1)
+    worker = generation_runtime.WorkflowExecutor(
+        1, project=ProjectConfig(connection_policy={"allowed_routes": ["installation"]}),
+        connection_usage=object(),
+    )
     monkeypatch.setattr(generation_runtime, "CompletionService", lambda *_args, **_kwargs: pytest.fail("provider service launched"))
     assert selected.selection.connection_id == "installation"
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as failure:
         await worker(selected, _context("owner"))
+    assert failure.value.code == "connection.installation.unavailable"
 
 
 @pytest.mark.asyncio
@@ -116,8 +122,9 @@ async def test_personal_selection_uses_exact_owner_connection_without_installati
     )
     assert await executor(selected, _context("alice")) == ({"kind": "annotation"}, True)
     assert captured == ["alice-key"]
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as failure:
         await executor(selected, _context("bob"))
+    assert failure.value.code == "connection.unavailable"
     assert captured == ["alice-key"]
 
 
@@ -137,8 +144,9 @@ async def test_personal_connection_requires_durable_meter_before_service(
     monkeypatch.setattr(generation_runtime, "CompletionService", lambda *_args, **_kwargs: pytest.fail("provider service launched without a durable meter"))
     executor = generation_runtime.WorkflowExecutor(1, connections=Connections())
     assert executor.connection_usage is None
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         await executor(selected, _context("alice"))
+    assert failure.value.code == "integrity_violation"
 
 
 @pytest.mark.asyncio
@@ -193,7 +201,6 @@ async def test_local_selection_uses_exact_device_and_claim_without_api_credentia
 
 @pytest.mark.asyncio
 async def test_explicit_installation_policy_uses_injected_key_and_shared_meter(monkeypatch):
-    from datamodel_workflow.projects.config import ProjectConfig
     selected = _prepared(CompletionSelection(
         provider="openai", model="fixture", connection_id="installation", connection_mode="api"))
     transport = object()
@@ -210,13 +217,13 @@ async def test_explicit_installation_policy_uses_injected_key_and_shared_meter(m
     selected = selected.model_copy(update={"selection": CompletionSelection(
         provider="openai", model="fixture", connection_id="unavailable-personal", connection_mode="api",
     )})
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as failure:
         await executor._completion_adapter(selected, _context("alice"))
+    assert failure.value.code == "connection.route.not_permitted"
 
 
 @pytest.mark.asyncio
 async def test_selected_personal_unavailability_cannot_fall_through_allowed_instance(monkeypatch):
-    from datamodel_workflow.projects.config import ProjectConfig
     selected = _prepared(CompletionSelection(provider="openai", model="fixture",
                                connection_id="unavailable-personal", connection_mode="api"))
     class Connections:
@@ -227,5 +234,6 @@ async def test_selected_personal_unavailability_cannot_fall_through_allowed_inst
         1, project=ProjectConfig(connection_policy={"allowed_routes": ["installation", "personal"]}),
         installation_credentials={"openai": Credentials(api_key="instance-fixture")},
         connection_usage=object(), connections=Connections())
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as failure:
         await executor._completion_adapter(selected, _context("alice"))
+    assert failure.value.code == "connection.unavailable"

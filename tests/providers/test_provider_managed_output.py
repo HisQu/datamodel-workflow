@@ -89,7 +89,7 @@ async def test_numeric_cap_denies_managed_before_any_receipt(disposable_mongo):
     meter = ConnectionUsageService(disposable_mongo, resource_policy=ResourceUsagePolicy(
         project=UsagePolicy(max_calls=5, max_estimated_tokens=1000, max_output_tokens=20)))
     context = UsageContext(project_id="project", thread_id="thread")
-    with pytest.raises(UsageLimitExceeded):
+    with pytest.raises(UsageLimitExceeded) as failure:
         await meter.reserve(
             "alice",
             "device",
@@ -103,6 +103,7 @@ async def test_numeric_cap_denies_managed_before_any_receipt(disposable_mongo):
             context=context,
             connection_mode="local",
         )
+    assert failure.value.code == "usage.limit.output_cap_required"
     assert await meter.receipts.count_documents({}) == 0
     assert (await meter.resource_summary(meter.resource_scopes("alice", context)[0])).reserved_calls == 0
 
@@ -130,7 +131,7 @@ async def test_managed_allowance_reconciles_aggregate_usage_and_blocks_next_subm
     assert not await meter.finalize("alice", "device", "first", Usage(input_tokens=10, output_tokens=50))
     for scope in meter.resource_scopes("alice", context):
         assert (await meter.resource_summary(scope)).guard_tokens == 60
-    with pytest.raises(UsageLimitExceeded):
+    with pytest.raises(UsageLimitExceeded) as failure:
         await meter.reserve(
             "bob",
             "installation",
@@ -143,6 +144,7 @@ async def test_managed_allowance_reconciles_aggregate_usage_and_blocks_next_subm
             ),
             context=UsageContext(project_id="project", thread_id="other"),
         )
+    assert failure.value.code == "usage.limit.tokens"
     assert await meter.receipts.count_documents({}) == 1
     receipt = await meter.receipts.find_one({"_id": "first"})
     assert receipt["max_output_tokens"] is None and receipt["estimated_output_tokens"] == 20
@@ -182,7 +184,7 @@ async def test_managed_unknown_outcome_stays_charged_and_missing_estimate_cannot
     await meter.finalize("alice", "device", "unknown", None)
     summary = await meter.resource_summary(meter.resource_scopes("alice", context)[0])
     assert (summary.guard_tokens, summary.unknown_calls, summary.pending_calls) == (25, 1, 0)
-    with pytest.raises(UsageLimitExceeded):
+    with pytest.raises(UsageLimitExceeded) as failure:
         await meter.reserve(
             "alice",
             "device",
@@ -196,3 +198,4 @@ async def test_managed_unknown_outcome_stays_charged_and_missing_estimate_cannot
             context=context,
             connection_mode="local",
         )
+    assert failure.value.code == "usage.limit.calls"

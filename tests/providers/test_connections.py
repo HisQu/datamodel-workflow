@@ -46,8 +46,9 @@ async def test_owner_isolation_revocation_and_metadata_projection(disposable_mon
     assert "alice-secret" not in repr((await service.list_page("alice"))[0][0])
     assert [item.id for item in (await service.list_page("alice"))[0]] == [alice.id]
     assert not await service.revoke("bob", alice.id)
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as failure:
         await service.credentials("bob", alice.id, "openai")
+    assert failure.value.code == "connection.unavailable"
     alice_key, bob_key = await asyncio.gather(
         service.credentials("alice", alice.id, "openai"),
         service.credentials("bob", bob.id, "openai"),
@@ -55,8 +56,9 @@ async def test_owner_isolation_revocation_and_metadata_projection(disposable_mon
     assert (alice_key.api_key, bob_key.api_key) == ("alice-secret", "bob-secret")
     assert await service.revoke("alice", alice.id)
     assert "secret" not in await collection.find_one({"_id": alice.id})
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as failure:
         await service.credentials("alice", alice.id, "openai")
+    assert failure.value.code == "connection.unavailable"
 
 
 @pytest.mark.asyncio

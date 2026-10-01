@@ -313,3 +313,14 @@ async def test_forged_derivative_row_cannot_expose_another_corpus_parent(disposa
     with pytest.raises(IntegrityViolation) as failure:
         await repo.derivatives.list(public, "d")
     assert failure.value.code == "integrity_violation"
+
+
+def test_lines_recipe_rejects_corrupt_frozen_source_identity():
+    source = _source("exact")
+    corrupt = replace(source, sections=("changed",))
+    with pytest.raises(IntegrityViolation) as failure:
+        segment_lines(corrupt, "lines", max_segments=1)
+    assert failure.value.code == "integrity_violation"
+    proposal = segment_lines(source, "lines", max_segments=1)
+    assert proposal.source == source.document
+    assert [segment.text for segment in proposal.segments] == ["exact"]

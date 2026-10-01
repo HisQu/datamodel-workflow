@@ -60,9 +60,17 @@ def document_reference(
     )
 
 
+def document_text_matches(reference: DocumentRef, text: str) -> bool:
+    """Test whether exact text is bound to this immutable document reference."""
+    try:
+        return utf8_sha256(text) == reference.text_sha256
+    except UnicodeEncodeError:
+        return False
+
+
 def require_document_text(reference: DocumentRef, text: str) -> None:
     """Reject a stale reference before interpreting any offsets against text."""
-    if utf8_sha256(text) != reference.text_sha256:
+    if not document_text_matches(reference, text):
         raise ValueError("Document text does not match the reference text_sha256.")
 
 

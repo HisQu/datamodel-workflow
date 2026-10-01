@@ -23,14 +23,15 @@ from ..corpus.config import CorpusSearchPolicy
 from ..corpus.search import CurrentSearchPage
 from ..corpus.service import CorpusService
 from ..generation.examples import (
-    Example, ExampleSelection, ExampleTask, load_document_index, select_examples,
+    Example, ExampleSelection, ExampleTask, load_document_index,
+    require_example_query_text, select_examples,
 )
 from ..projects.corpus_sources import (
     accepted_current_texts, installed_corpus_source,
     load_current_documents, normalize_source_document_id,
 )
 from ..projects.config import ProjectConfig
-from ..text_references import DocumentRef, require_document_text, segment_reference
+from ..text_references import DocumentRef, segment_reference
 from ..threads.acceptance import AcceptanceService
 from ..threads.models import AcceptedScope, ThreadScope
 
@@ -292,7 +293,7 @@ def _require_example_queries(
         if (document.project_id != scope.project_id
                 or document.corpus_id != settings.project.corpus_id):
             raise HTTPException(403, "Example query is outside the project corpus")
-        require_document_text(document, text)
+        require_example_query_text(document, text)
     if not settings.project.corpus_policy.allows_read(scope.owner_id):
         raise HTTPException(403, "Corpus read access denied")
 

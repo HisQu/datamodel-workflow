@@ -17,6 +17,7 @@ from gta.completion import CompletionRequest, CompletionResponse, Credentials
 from gta.completion.models import response_from_dict
 from pymongo import ReturnDocument
 
+from ..errors import IntegrityViolation, InvalidRequest
 from .config import RunnerPolicy
 
 
@@ -92,7 +93,7 @@ class DispatchStore:
     async def submit(self, context: ExecutionContextLike, device_id: str,
                      request: CompletionRequest) -> str:
         if request.connection_mode != "local":
-            raise ValueError("remote runner accepts only local completion requests")
+            raise IntegrityViolation("remote runner accepts only local completion requests")
         if not await self.claim_is_current(context):
             raise RemoteOutcomeUnknown("claim_changed_before_remote_dispatch")
         device = await self.devices.find_one({
@@ -109,7 +110,10 @@ class DispatchStore:
                  "expires_at": (now + timedelta(seconds=self.policy.completion_deadline_seconds)).isoformat(),
                  "request": wire}
         if _json_size(frame) > self.policy.max_completion_frame_bytes:
-            raise ValueError("completion request exceeds runner frame limit")
+            raise InvalidRequest(
+                "completion request exceeds runner frame limit",
+                code="runner.request.frame_limit",
+            )
         await self.dispatches.insert_one({
             "_id": request_id,
             "owner_id": context.owner_id, "device_id": device_id,
@@ -338,7 +342,7 @@ class RemoteCompletionAdapter:
     async def complete(self, request: CompletionRequest,
                        credentials: Credentials | None) -> CompletionResponse:
         if credentials is not None:
-            raise ValueError("local runner must not receive API credentials")
+            raise IntegrityViolation("local runner must not receive API credentials")
         request_id = await self.store.submit(self.context, self.device_id, request)
         try:
             return await self.store.wait(request_id)

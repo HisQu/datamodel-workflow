@@ -16,7 +16,7 @@ from typing import Any, Awaitable, Callable, Literal, Mapping, Protocol, Self, S
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.dataclasses import dataclass
 
-from ..text_references import DocumentRef, require_document_text
+from ..text_references import DocumentRef, document_text_matches
 from ..threads.models import AcceptedScope
 from .limits import MAX_ACCEPTED_EXAMPLES
 
@@ -311,6 +311,15 @@ async def _current_example_text(
     return await text_loader(document) if text_loader is not None else None
 
 
+def require_example_query_text(document: DocumentRef, text: str) -> None:
+    """Reject a caller query whose text differs from its exact revision."""
+    if not document_text_matches(document, text):
+        raise InvalidRequest(
+            "Document text does not match the reference text_sha256.",
+            code="examples.query.text_mismatch",
+        )
+
+
 def _validate_selection_request(
     request: ExampleSelectionRequest,
     current_loader: CurrentLoader | None, current_documents: Sequence[DocumentRef] | None,
@@ -324,16 +333,14 @@ def _validate_selection_request(
         raise InvalidRequest(
             "supply either a current batch loader or current refs/text loader"
         , code='examples.current_loader_selection_invalid')
-    require_document_text(request.query, request.query_text)
+    require_example_query_text(request.query, request.query_text)
 
 
 def _validated_example(
     selected: RankedAcceptedExample, *, snapshot_sha256: str,
     task: ExampleTask, validate_example: ExampleValidator | None,
 ) -> tuple[Example | None, str | None]:
-    try:
-        require_document_text(selected.document, selected.text)
-    except ValueError:
+    if not document_text_matches(selected.document, selected.text):
         return None, f"source text revision changed: {selected.document.document_id}"
     explanation = selected.record.get("reviewed_explanation")
     try:

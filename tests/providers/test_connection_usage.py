@@ -86,9 +86,10 @@ async def test_policy_reservations_are_atomic_owner_scoped_and_replay_safe(dispo
     receipt = await usage.receipts.find_one({"_id": winner})
     assert (receipt["owner_id"], receipt["connection_id"], receipt["state"]) == ("alice", connection_id, "pending")
     assert next(result.code for result in results if isinstance(result, UsageLimitExceeded)) == "usage.limit.calls"
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as failure:
         await usage.summary("bob", connection_id)
-    with pytest.raises(ConnectionUnavailable):
+    assert failure.value.code == "connection.unavailable"
+    with pytest.raises(ConnectionUnavailable) as failure:
         await usage.reserve(
             "bob",
             connection_id,
@@ -97,6 +98,7 @@ async def test_policy_reservations_are_atomic_owner_scoped_and_replay_safe(dispo
                 reservation_id="bob-attempt", estimated_tokens=1, max_output_tokens=1
             ),
         )
+    assert failure.value.code == "connection.unavailable"
     summary = await usage.summary("alice", connection_id)
     assert (summary.reserved_calls, summary.pending_calls, summary.guard_tokens) == (1, 1, 70)
     assert summary.reported_input_tokens is None
@@ -111,7 +113,7 @@ async def test_policy_reservations_are_atomic_owner_scoped_and_replay_safe(dispo
             summary.reported_cached_input_tokens) == (12, 8, 2)
     assert await service.revoke("alice", connection_id)
     assert (await usage.summary("alice", connection_id)).policy_version == 1
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as failure:
         await usage.reserve(
             "alice",
             connection_id,
@@ -120,6 +122,7 @@ async def test_policy_reservations_are_atomic_owner_scoped_and_replay_safe(dispo
                 reservation_id="after-revoke", estimated_tokens=1, max_output_tokens=1
             ),
         )
+    assert failure.value.code == "connection.unavailable"
 
 
 @pytest.mark.asyncio
@@ -160,7 +163,7 @@ async def test_unknown_usage_keeps_guard_and_policy_update_preserves_counters(di
             expected_version=0,
         ))
     assert stale.value.code == "usage.policy.stale"
-    with pytest.raises(UsageLimitExceeded):
+    with pytest.raises(UsageLimitExceeded) as failure:
         await usage.reserve(
             "alice",
             connection_id,
@@ -169,6 +172,7 @@ async def test_unknown_usage_keeps_guard_and_policy_update_preserves_counters(di
                 reservation_id="too-large", estimated_tokens=1, max_output_tokens=20
             ),
         )
+    assert failure.value.code == "usage.limit.tokens"
 
 
 @pytest.mark.asyncio
@@ -204,8 +208,9 @@ async def test_metered_adapter_reserves_before_transport_and_keeps_failed_attemp
     assert adapter.calls == 1
     summary = await usage.summary("alice", connection_id)
     assert (summary.completed_calls, summary.unknown_calls, summary.pending_calls) == (1, 1, 0)
-    with pytest.raises(UsageLimitExceeded):
+    with pytest.raises(UsageLimitExceeded) as failure:
         await metered.complete(request, None)
+    assert failure.value.code == "usage.limit.calls"
     assert adapter.calls == 1
 
 

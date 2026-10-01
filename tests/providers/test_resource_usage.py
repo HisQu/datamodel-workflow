@@ -72,7 +72,7 @@ async def test_batch_allowance_covers_children_and_finalize_is_idempotent(dispos
         context=contexts[0],
         connection_mode="local",
     )
-    with pytest.raises(UsageLimitExceeded):
+    with pytest.raises(UsageLimitExceeded) as failure:
         await meter.reserve(
             "alice",
             "installation",
@@ -82,6 +82,7 @@ async def test_batch_allowance_covers_children_and_finalize_is_idempotent(dispos
             ),
             context=contexts[1],
         )
+    assert failure.value.code == "usage.limit.calls"
     assert await meter.finalize("alice", "device", "first", None)
     assert not await meter.finalize("alice", "device", "first", Usage(input_tokens=1, output_tokens=1))
     scopes = meter.resource_scopes("alice", contexts[0])
@@ -113,8 +114,9 @@ async def test_cancelled_transport_remains_charged_across_resource_scopes(dispos
     pending.cancel()
     with pytest.raises(asyncio.CancelledError):
         await pending
-    with pytest.raises(UsageLimitExceeded):
+    with pytest.raises(UsageLimitExceeded) as failure:
         await metered.complete(request("local"), None)
+    assert failure.value.code == "usage.limit.calls"
     assert adapter.calls == 1
     for scope in meter.resource_scopes("alice", context):
         summary = await meter.resource_summary(scope)
@@ -127,7 +129,7 @@ async def test_cancelled_transport_remains_charged_across_resource_scopes(dispos
 async def test_unmigrated_batch_cannot_bypass_configured_batch_allowance(disposable_mongo):
     meter = ConnectionUsageService(disposable_mongo, resource_policy=ResourceUsagePolicy(batch=allowance(1)))
     context = UsageContext(project_id="project", thread_id="old-child", batch_work=True)
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         await meter.reserve(
             "alice",
             "device",
@@ -138,6 +140,7 @@ async def test_unmigrated_batch_cannot_bypass_configured_batch_allowance(disposa
             context=context,
             connection_mode="local",
         )
+    assert failure.value.code == "integrity_violation"
     assert await disposable_mongo.dmw_api_connection_usage.count_documents({}) == 0
 
 
@@ -146,7 +149,7 @@ async def test_unmigrated_batch_cannot_bypass_configured_batch_allowance(disposa
 async def test_missing_context_cannot_bypass_limits_and_summary_uses_current_policy(disposable_mongo):
     connection = await personal(disposable_mongo, "alice")
     meter = ConnectionUsageService(disposable_mongo, resource_policy=ResourceUsagePolicy(project=allowance(2)))
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         await meter.reserve(
             "alice",
             connection,
@@ -155,6 +158,7 @@ async def test_missing_context_cannot_bypass_limits_and_summary_uses_current_pol
                 reservation_id="missing", estimated_tokens=10, max_output_tokens=20
             ),
         )
+    assert failure.value.code == "integrity_violation"
     context = UsageContext(project_id="project", thread_id="thread")
     await meter.reserve(
         "alice",
@@ -168,7 +172,7 @@ async def test_missing_context_cannot_bypass_limits_and_summary_uses_current_pol
     scope = stricter.resource_scopes("alice", context)[0]
     summary = await stricter.resource_summary(scope)
     assert summary.policy.max_calls == 1 and summary.reserved_calls == 1
-    with pytest.raises(UsageLimitExceeded):
+    with pytest.raises(UsageLimitExceeded) as failure:
         await stricter.reserve(
             "alice",
             connection,
@@ -178,6 +182,7 @@ async def test_missing_context_cannot_bypass_limits_and_summary_uses_current_pol
             ),
             context=context,
         )
+    assert failure.value.code == "usage.limit.calls"
     assert (await meter.summary("alice", connection)).reserved_calls == 1
 
 
@@ -196,8 +201,9 @@ async def test_vanished_charged_bucket_is_integrity_failure_and_rolls_back_final
         await meter.connections.delete_one({"_id": connection})
     else:
         await meter.resources.delete_one(scopes[1])
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         await meter.finalize("alice", connection, "charged", Usage(input_tokens=1, output_tokens=1))
+    assert failure.value.code == "integrity_violation"
     receipt = await meter.receipts.find_one({"_id": "charged"})
     assert receipt["state"] == "pending"
     project = await meter.resource_summary(scopes[0])
@@ -213,10 +219,11 @@ async def test_missing_authoritative_bucket_after_bootstrap_fails_closed(disposa
         return None
 
     monkeypatch.setattr(meter.resources, "find_one", missing)
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         await meter.reserve("alice", "device", "openai", UsageReservation(
             reservation_id="missing-bucket", estimated_tokens=0, max_output_tokens=1,
         ), context=UsageContext(project_id="project", thread_id="thread"), connection_mode="local")
+    assert failure.value.code == "integrity_violation"
     assert await meter.receipts.count_documents({}) == 0
 
 
@@ -228,9 +235,10 @@ async def test_bootstrap_preserves_corrupt_scope_and_cannot_grant_reservation(di
     scope = meter.resource_scopes("alice", context)[0]
     corrupt = {**scope, "project_id": "different-project", "usage": initial_usage()}
     await meter.resources.insert_one(corrupt)
-    with pytest.raises(IntegrityViolation):
+    with pytest.raises(IntegrityViolation) as failure:
         await meter.reserve("alice", "device", "openai", UsageReservation(
             reservation_id="corrupt-scope", estimated_tokens=0, max_output_tokens=1,
         ), context=context, connection_mode="local")
+    assert failure.value.code == "integrity_violation"
     assert await meter.resources.find_one({"_id": scope["_id"]}) == corrupt
     assert await meter.receipts.count_documents({}) == 0

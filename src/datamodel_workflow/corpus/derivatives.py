@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from ..errors import InvalidRequest
+from ..errors import IntegrityViolation, InvalidRequest
 
 import re
 from dataclasses import dataclass
 from datetime import datetime
 
 from ..content_hash import json_sha256, utf8_sha256
-from ..text_references import DocumentRef, SegmentRef, require_document_text, validate_text_span
+from ..text_references import DocumentRef, SegmentRef, document_text_matches, validate_text_span
 from .models import SourceRevision, valid_request_id
 
 
@@ -74,7 +74,8 @@ def segment_lines(source: SourceRevision, name: str, *, max_segments: int) -> Se
     if max_segments < 1:
         raise InvalidRequest("segment limit must be positive", code="corpus.segmentation.segment_budget")
     text = source.text
-    require_document_text(source.document, text)
+    if not document_text_matches(source.document, text):
+        raise IntegrityViolation("Document text does not match the reference text_sha256.")
     segments: list[DerivedSegment] = []
 
     def add(start: int, end: int) -> None:

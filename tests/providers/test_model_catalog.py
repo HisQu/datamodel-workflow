@@ -153,11 +153,12 @@ async def test_personal_catalogue_discovers_only_selected_connection(
     assert result["provider_status"]["openai"] == {"status": "available"}
     assert result["default_model"] is None and result["default_provider"] is None
     assert catalogue == [("openai", "personal-secret", False, True)]
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as failure:
         await model_catalog.build_model_catalog(
             use_case="ner", connection_id="revoked", owner_id="alice",
             personal_connections=OwnerConnections(),
         )
+    assert failure.value.code == "connection.unavailable"
     assert len(catalogue) == 1
 
 
@@ -176,11 +177,12 @@ async def test_personal_catalogue_drops_connection_revoked_during_discovery(
 
         calls = 0
 
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as failure:
         await model_catalog.build_model_catalog(
             use_case="ontology", connection_id="formerly-active", owner_id="alice",
             personal_connections=RevokedDuringDiscovery(),
         )
+    assert failure.value.code == "connection.unavailable"
 
 
 @pytest.mark.parametrize("query", [
@@ -279,13 +281,15 @@ async def test_explicit_installation_policy_discovers_only_injected_credentials(
 async def test_route_policy_rejects_discovery_before_secret_or_local_access(catalogue):
     from datamodel_workflow.connections.usage_models import ConnectionRoutingPolicy
     policy = ConnectionRoutingPolicy(allowed_routes=())
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as failure:
         await model_catalog.build_model_catalog(connection_id="personal", owner_id="alice",
                                                  personal_connections=AsyncMock(), routing_policy=policy)
+    assert failure.value.code == "connection.route.not_permitted"
     runners = AsyncMock()
-    with pytest.raises(ConnectionUnavailable):
+    with pytest.raises(ConnectionUnavailable) as failure:
         await model_catalog.build_local_model_catalog(use_case="ontology", owner_id="alice",
                                                       device_id="device", runners=runners, routing_policy=policy)
+    assert failure.value.code == "connection.route.not_permitted"
     assert catalogue == []
     runners.catalogue.assert_not_called()
 
