@@ -80,9 +80,9 @@ def _shared_identity(run: PreparedWork) -> tuple[object, ...]:
     if isinstance(run, PreparedModellingRun):
         inputs = run.inputs
         return ("datamodel", run.prompt_source, run.prompt_sha256,
-                inputs.snapshot, inputs.configuration_sha256, inputs.selection,
-                inputs.context_choice, inputs.target_module_id, inputs.target_module_path,
-                inputs.max_output_tokens, inputs.estimated_output_tokens)
+                inputs.scope.snapshot, inputs.scope.configuration_sha256, inputs.execution.selection,
+                inputs.context.context_choice, inputs.target.target_module_id, inputs.target.edit.target_module_path,
+                inputs.execution.limits.max_output_tokens, inputs.execution.limits.estimated_output_tokens)
     return ("annotation", run.snapshot, run.configuration_sha256,
             run.prompt_sha256, run.selection, run.max_output_tokens, run.estimated_output_tokens)
 
@@ -156,9 +156,9 @@ class BatchService:
         first = prepared[0]
         if any(
             prepared_documents(run)[0].project_id != scope.project_id
-            or (run.inputs.intent if isinstance(run, PreparedModellingRun) else run.intent) != intent
-            or (isinstance(run, PreparedModellingRun) and run.inputs.branch != branch)
-            or (run.inputs.selection if isinstance(run, PreparedModellingRun) else run.selection) != selection
+            or (run.inputs.instruction.intent if isinstance(run, PreparedModellingRun) else run.intent) != intent
+            or (isinstance(run, PreparedModellingRun) and run.inputs.scope.branch != branch)
+            or (run.inputs.execution.selection if isinstance(run, PreparedModellingRun) else run.selection) != selection
             or _shared_identity(run) != _shared_identity(first)
             for run in prepared
         ):

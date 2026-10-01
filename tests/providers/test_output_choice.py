@@ -15,10 +15,10 @@ from datamodel_workflow.extraction.config import ExtractionConfig
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.limits import OutputChoice, resolve_output_choice
 from datamodel_workflow.runtime import extraction, generation, modelling
-from datamodel_workflow.runtime.modelling_requests import ModellingRequest
 from datamodel_workflow.threads.config import WorkflowConfig
 from datamodel_workflow.threads.models import ThreadScope
 from datamodel_workflow.threads.prepared import prepared_payload, prepared_run
+from datamodel_workflow.runtime.modelling_requests import ModellingRequest
 from datamodel_workflow.threads.run_preview import prepared_input_sha256
 from tests.support.annotation_runtime import configure_annotation_runtime
 from tests.support.extraction import PROMPT, SOURCE, extraction_contract, extraction_source
@@ -76,20 +76,20 @@ async def test_annotation_same_installation_freezes_capped_and_managed_choices(t
 @pytest.mark.asyncio
 async def test_modelling_same_installation_freezes_choices_in_preview_and_history(monkeypatch):
     settings, _ = modelling_runtime_fixture(monkeypatch)
-    request = ModellingRequest(document_ids=("first", "second"), intent="Model these people.", branch="main",
-                               selection=CompletionSelection(provider="test", model="test"))
-    options = dict(scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings)
-    capped = await modelling.prepare_modelling_request(request, **options)
-    explicit = await modelling.prepare_modelling_request(request.model_copy(update={
-        "output_choice": OutputChoice(max_output_tokens=4096),
-    }), **options)
-    managed = await modelling.prepare_modelling_request(request.model_copy(update={"output_choice": MANAGED}), **options)
-    changed = await modelling.prepare_modelling_request(request.model_copy(update={
-        "output_choice": OutputChoice(max_output_tokens=None, estimated_output_tokens=3000),
-    }), **options)
+    options = dict(document_ids=("first", "second"), intent="Model these people.", branch="main",
+                   selection=CompletionSelection(provider="test", model="test"))
+    scope = ThreadScope(project_id="rg", owner_id="bob")
+    capped = await modelling.prepare_modelling_request(ModellingRequest(**options), scope=scope, settings=settings)
+    explicit = await modelling.prepare_modelling_request(
+        ModellingRequest(**options, output_choice=OutputChoice(max_output_tokens=4096)), scope=scope, settings=settings)
+    managed = await modelling.prepare_modelling_request(
+        ModellingRequest(**options, output_choice=MANAGED), scope=scope, settings=settings)
+    changed = await modelling.prepare_modelling_request(
+        ModellingRequest(**options, output_choice=OutputChoice(max_output_tokens=None, estimated_output_tokens=3000)),
+        scope=scope, settings=settings)
     assert prepared_payload(capped) == prepared_payload(explicit)
-    assert "estimated_output_tokens" not in prepared_payload(capped)["inputs"]
-    assert (managed.inputs.max_output_tokens, managed.inputs.estimated_output_tokens) == (None, 2000)
+    assert "estimated_output_tokens" not in prepared_payload(capped)["inputs"]["execution"]["limits"]
+    assert (managed.inputs.execution.limits.max_output_tokens, managed.inputs.execution.limits.estimated_output_tokens) == (None, 2000)
     assert prepared_input_sha256(managed) != prepared_input_sha256(changed)
     assert prepared_run(prepared_payload(managed)) == managed
     assert settings.workflow.max_output_tokens == 4096
@@ -194,7 +194,7 @@ async def test_batch_output_choice_is_frozen_and_replay_cannot_change_or_remove_
         child = await env.repository.get(f"{body['batch_id']}_{position:03d}",
                                          ThreadScope(project_id="rg", owner_id="alice"))
         run = await env.repository.prepared_for(child)
-        limits = run.inputs if task == "datamodel" else run
+        limits = run.inputs.execution.limits if task == "datamodel" else run
         assert (limits.max_output_tokens, limits.estimated_output_tokens) == (None, 2000)
     assert (await env.client.post("/api/thread-batches", json=body)).status_code == 202
     changed = {**body, "output_choice": {"max_output_tokens": None, "estimated_output_tokens": 3000}}

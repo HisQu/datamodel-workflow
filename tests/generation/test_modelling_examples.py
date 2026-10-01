@@ -30,7 +30,7 @@ def test_archived_flat_example_fields_are_not_accepted_for_new_inputs() -> None:
 
 def test_annotation_and_model_markers_freeze_one_group_contract_freeze_one_group_contract() -> None:
     base = modelling_inputs()
-    primary = base.sources[0]
+    primary = base.evidence.sources[0]
     example = Example(
         document=primary.document, source_text=primary.text,
         accepted_output={
@@ -38,7 +38,7 @@ def test_annotation_and_model_markers_freeze_one_group_contract_freeze_one_group
             "tbox": "<urn:Petition> a <urn:Class> .",
             "abox": "<urn:alice> a <urn:Petition> .",
         },
-        snapshot_sha256=base.snapshot.closure_sha256, score=0.9,
+        snapshot_sha256=base.scope.snapshot.closure_sha256, score=0.9,
         accepted=AcceptedExampleRevision(
             revision=1, thread_id="producer", attempt_id="attempt",
             draft_item_id="draft", draft_revision=1, operation_id="share",
@@ -66,7 +66,7 @@ def test_annotation_and_model_markers_freeze_one_group_contract_freeze_one_group
         ),
     )
     prepared = prepare_modelling(
-        base.model_copy(update={"example_groups": groups}),
+        base.model_copy(update={'reuse': base.reuse.model_copy(update={'example_groups': groups})}),
         prompt_yaml=prompt_yaml, source=SOURCE,
     )
     message_text = "\n".join(
@@ -84,14 +84,14 @@ def test_annotation_and_model_markers_freeze_one_group_contract_freeze_one_group
     assert "evidence_documents" not in prepared_example_sources((example,))[0].model_dump(
         mode="json",
     )
-    related = replace(example, evidence_documents=(base.sources[1].document,))
+    related = replace(example, evidence_documents=(base.evidence.sources[1].document,))
     assert prepared_example_sources((related,))[0].evidence_documents == (
-        base.sources[1].document,
+        base.evidence.sources[1].document,
     )
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
-            base.model_copy(update={"example_groups": (
+            base.model_copy(update={'reuse': base.reuse.model_copy(update={'example_groups': (
                 groups[0], groups[1].model_copy(update={"requested_count": 0}),
-            )}), prompt_yaml=prompt_yaml, source=SOURCE,
+            )})}), prompt_yaml=prompt_yaml, source=SOURCE,
         )
     assert failure.value.code == ('modelling.example_count_mismatch')

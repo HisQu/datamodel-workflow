@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from tests.support.modelling import modelling_context, modelling_evidence, modelling_execution
+from datamodel_workflow.generation.limits import RunLimits
+
 import json
 
 import pytest
@@ -41,17 +44,14 @@ def test_tool_enabled_preview_uses_execution_budget_estimate() -> None:
     })
     text = yaml.safe_dump(recipe, sort_keys=False)
     prepared = prepare_modelling(
-        modelling_inputs(knowledge_config=knowledge, max_output_tokens=1),
+        modelling_inputs(context=modelling_context(knowledge_config=knowledge), execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'max_output_tokens': 1}))),
         prompt_yaml=text, source=SOURCE,
     )
     root = prepared_preview(prepared).stages[0]
     assert root.estimated_request_tokens > root.estimated_prompt_tokens
     assert root.tools == ["term_search"]
     constrained = prepare_modelling(
-        modelling_inputs(
-            knowledge_config=knowledge, max_output_tokens=1,
-            request_token_budget=root.estimated_prompt_tokens + 1,
-        ), prompt_yaml=text, source=SOURCE,
+        modelling_inputs(context=modelling_context(knowledge_config=knowledge), execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'max_output_tokens': 1, 'request_token_budget': root.estimated_prompt_tokens + 1}))), prompt_yaml=text, source=SOURCE,
     )
     with pytest.raises(InvalidRequest) as failure:
         prepared_preview(constrained)
@@ -59,8 +59,7 @@ def test_tool_enabled_preview_uses_execution_budget_estimate() -> None:
 
     recipe["stages"][0]["tools"] = ["corpus_search"]
     searched = prepare_modelling(
-        modelling_inputs(knowledge_config=knowledge,
-                         corpus_search_policy=CorpusSearchPolicy()),
+        modelling_inputs(evidence=modelling_evidence(corpus_search_policy=CorpusSearchPolicy()), context=modelling_context(knowledge_config=knowledge)),
         prompt_yaml=yaml.safe_dump(recipe, sort_keys=False), source=SOURCE,
     )
     search_view = prepared_preview(searched)
@@ -117,9 +116,9 @@ async def test_model_preview_matches_the_guarded_frozen_run_and_first_provider_c
         "preview-model", ThreadScope(project_id="rg", owner_id="alice")
     ))
     assert prepared_input_sha256(frozen) == view["prepared_input_sha256"]
-    assert frozen.inputs.context_choice.knowledge_mode == "full"
-    assert frozen.inputs.context_choice.schema_term_mode == "existing_only"
-    assert all(not group.examples for group in frozen.inputs.example_groups)
+    assert frozen.inputs.context.context_choice.knowledge_mode == "full"
+    assert frozen.inputs.context.context_choice.schema_term_mode == "existing_only"
+    assert all(not group.examples for group in frozen.inputs.reuse.example_groups)
 
     state["fixtures"].append([completion_response("not a JSON plan")])
     await run_model_worker(service, state)
@@ -195,7 +194,7 @@ async def test_model_preview_guards_drift_scope_and_correction(model_http):
     saved = (await service.repository.prepared_for(await service.repository.get(
         "preview-guard", ThreadScope(project_id="rg", owner_id="alice")
     ))).model_dump(mode="json")
-    assert saved["inputs"]["correction"] == "Include dates in the model."
+    assert saved["inputs"]["instruction"]["correction"] == "Include dates in the model."
 
 
 @pytest.mark.integration

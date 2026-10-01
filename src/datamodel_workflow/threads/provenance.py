@@ -206,24 +206,24 @@ def _attempt_inputs(graph: Graph, project_id: str, saved: SavedModellingDraft) -
                                                    saved.prepared.prompt_sha256),
                      f"{source.repository}/{source.path}@{source.commit_sha}#"
                      f"{saved.prepared.prompt_sha256}")
-    snapshot = _entity(graph, project_id, "snapshot", inputs.snapshot.model_dump(mode="json"),
-                       inputs.snapshot.closure_sha256)
+    snapshot = _entity(graph, project_id, "snapshot", inputs.scope.snapshot.model_dump(mode="json"),
+                       inputs.scope.snapshot.closure_sha256)
     graph.add((attempt, PROV.used, prompt))
     graph.add((attempt, PROV.used, snapshot))
     for reference in draft_evidence_documents(saved.prepared, saved.output):
         graph.add((attempt, PROV.used, _document(graph, project_id, reference)))
-    if inputs.selected_cqs is not None:
+    if inputs.reuse.selected_cqs is not None:
         chosen = _entity(graph, project_id, "selected-cqs",
-                         inputs.selected_cqs.model_dump(mode="json"),
-                         inputs.selected_cqs.result_sha256)
+                         inputs.reuse.selected_cqs.model_dump(mode="json"),
+                         inputs.reuse.selected_cqs.result_sha256)
         graph.add((attempt, PROV.used, chosen))
-    for annotation in inputs.selected_annotations:
+    for annotation in inputs.reuse.selected_annotations:
         chosen_annotation = _entity(graph, project_id, "accepted-annotation",
                          annotation.model_dump(mode="json"), annotation.content_sha256)
         graph.add((attempt, PROV.used, chosen_annotation))
         graph.add((chosen_annotation, PROV.wasDerivedFrom,
                    _document(graph, project_id, annotation.document)))
-    for selected in inputs.selected_artifacts:
+    for selected in inputs.reuse.selected_artifacts:
         graph.add((attempt, PROV.used, saved_artifact_entity(
             graph, project_id, selected.origin, selected.evidence_documents,
         )))
@@ -294,12 +294,12 @@ def _stage_inputs(
 ) -> None:
     for producer in producers:
         if producer.startswith("external."):
-            saved_input = selected_saved_artifact(saved.prepared.inputs.selected_artifacts, producer)
+            saved_input = selected_saved_artifact(saved.prepared.inputs.reuse.selected_artifacts, producer)
             graph.add((stage, PROV.used, saved_artifact_entity(
                 graph, project_id, saved_input.origin, saved_input.evidence_documents,
             )))
         elif producer == PREPARED_CQS:
-            selected = saved.prepared.inputs.selected_cqs
+            selected = saved.prepared.inputs.reuse.selected_cqs
             if selected is None:
                 raise IntegrityViolation("saved stage lacks its selected CQ input")
             graph.add((stage, PROV.used, _entity(
@@ -307,9 +307,9 @@ def _stage_inputs(
                 selected.result_sha256,
             )))
         elif producer == PREPARED_ANNOTATIONS:
-            if not saved.prepared.inputs.selected_annotations:
+            if not saved.prepared.inputs.reuse.selected_annotations:
                 raise IntegrityViolation("saved stage lacks its selected annotation inputs")
-            for annotation in saved.prepared.inputs.selected_annotations:
+            for annotation in saved.prepared.inputs.reuse.selected_annotations:
                 graph.add((stage, PROV.used, _entity(
                     graph, project_id, "accepted-annotation",
                     annotation.model_dump(mode="json"), annotation.content_sha256,
@@ -381,7 +381,7 @@ def _stages(
                             (outcome.stage_id, outcome.source_id)), None)
             if summary is not None and (
                 summary.provider, summary.model
-            ) == (saved.prepared.inputs.selection.provider, saved.prepared.inputs.selection.model):
+            ) == (saved.prepared.inputs.execution.selection.provider, saved.prepared.inputs.execution.selection.model):
                 requested = requested_model(graph, project_id, summary.provider, summary.model)
                 plan = _recipe_plan(graph, project_id, saved)
                 for action in (activity, attempt):
@@ -427,7 +427,7 @@ def draft_provenance_graph(history: DraftProvenance) -> Graph:
     """Map verified audit facts to PROV-O without model-authored RDF or private text."""
     with stored_data_errors():
         graph = Graph()
-        project_id = history.drafts[0].prepared.inputs.project_id
+        project_id = history.drafts[0].prepared.inputs.scope.project_id
         draft_entities: dict[str, URIRef] = {}
         attempts: dict[str, URIRef] = {}
         checkpoints: CheckpointIndex = {}

@@ -119,8 +119,8 @@ async def test_non_rg_revision_flows_through_modelling_review_and_explicit_refre
         thread = await service.repository.get("reports-model", ThreadScope(project_id="reports", owner_id="reader"))
         frozen = await service.repository.prepared_for(thread)
         assert isinstance(frozen, PreparedModellingRun)
-        assert frozen.inputs.sources[0].document == first.document
-        assert frozen.inputs.project_id == "reports"
+        assert frozen.inputs.evidence.sources[0].document == first.document
+        assert frozen.inputs.scope.project_id == "reports"
         assert frozen.prompt_source.commit_sha == COMMIT
 
         corrected = await source.repository.save(
@@ -128,7 +128,7 @@ async def test_non_rg_revision_flows_through_modelling_review_and_explicit_refre
             expected_revision=first.document.revision, operation_id="fix-alpha",
             author_id="reader", reason="transcription correction",
         )
-        assert frozen.inputs.sources[0].text == "Alice petitioned."
+        assert frozen.inputs.evidence.sources[0].text == "Alice petitioned."
         assert corrected.document != first.document
 
         model = {
@@ -145,7 +145,7 @@ async def test_non_rg_revision_flows_through_modelling_review_and_explicit_refre
             "evidence": [{
                 "subject_iri": IRI + "alice", "predicate_iri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
                 "object": {"kind": "uri", "value": IRI + "Person"},
-                "source_id": frozen.inputs.sources[0].source_id,
+                "source_id": frozen.inputs.evidence.sources[0].source_id,
                 "segment_id": "header", "start": 0, "end": 5,
                 "quote": "Alice", "basis": "explicit",
             }],
@@ -207,8 +207,8 @@ async def test_non_rg_revision_flows_through_modelling_review_and_explicit_refre
         next_thread = await service.repository.get("reports-model", thread)
         next_frozen = await service.repository.prepared_for(next_thread)
         assert isinstance(next_frozen, PreparedModellingRun)
-        assert next_frozen.inputs.sources[0].document == corrected.document
-        assert next_frozen.inputs.sources[0].text == "Alicia petitioned."
+        assert next_frozen.inputs.evidence.sources[0].document == corrected.document
+        assert next_frozen.inputs.evidence.sources[0].text == "Alicia petitioned."
         items = (await client.get("/api/threads/reports-model/items")).json()
         old_attempt = next(item for item in items if item["type"] == "attempt")
         assert old_attempt["body"]["documents"][0]["revision"] == first.document.revision

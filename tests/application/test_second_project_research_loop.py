@@ -60,6 +60,7 @@ from datamodel_workflow.threads.config import ModellingConfig, WorkerPolicy, Wor
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.service import ThreadService
 from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.extraction.prepared import PreparedExtractionRun
 from datamodel_workflow.threads.worker import ThreadWorker
 from datamodel_workflow.validation.cq import evaluate_cq
 from datamodel_workflow.validation import identity as validation_identity
@@ -185,7 +186,7 @@ class _OfflineGit:
 
 
 async def _model_worker(service, prepared):
-    source = prepared.inputs.sources[0]
+    source = prepared.inputs.evidence.sources[0]
     evidence = [{
         "subject_iri": NAMESPACE + "pump-P-17", "predicate_iri": str(RDF.type),
         "object": {"kind": "uri", "value": NAMESPACE + "Equipment"},
@@ -197,7 +198,7 @@ async def _model_worker(service, prepared):
             "id": "equipment", "question": "Is equipment recorded?", "rationale": "The synthetic request asks for equipment."},
             {"id": "equipment_any", "question": "Does the fictional corpus contain equipment?",
              "rationale": "Exercise the checked prospective dataset.", "scope": "corpus"}]},
-        {"summary": "Equipment vocabulary.", "tbox": prepared.inputs.base.modules[0].content.decode()},
+        {"summary": "Equipment vocabulary.", "tbox": prepared.inputs.target.base.modules[0].content.decode()},
         {"summary": "Exact fictional equipment type.", "abox": f"<{NAMESPACE}pump-P-17> a <{NAMESPACE}Equipment> .", "evidence": evidence},
         {"summary": "Proposed fictional equipment requirement.", "shapes": (
             f"@prefix eq: <{NAMESPACE}> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
@@ -207,8 +208,9 @@ async def _model_worker(service, prepared):
     ]
     calls = []
 
-    async def execute(frozen, context):
-        assert isinstance(frozen, PreparedModellingRun)
+    async def execute(payload, context):
+        assert isinstance(payload, PreparedModellingRun)
+        frozen = payload
         adapter = MockAdapter([CompletionResponse(message=Message(role="assistant", content=json.dumps(item)))
                                for item in proposals])
         async with CompletionService(adapter) as completion:
@@ -230,7 +232,9 @@ async def _model_worker(service, prepared):
 
 async def _extraction_worker(service, *, present: bool):
     """Only the external completion is fictional; frozen checking/worker stay real."""
-    async def execute(prepared, _context):
+    async def execute(payload, _context):
+        assert isinstance(payload, PreparedExtractionRun)
+        prepared = payload
         evidence = [{"subject_iri": NAMESPACE + "pump-P-17", "predicate_iri": str(RDF.type),
             "object": {"kind": "uri", "value": NAMESPACE + "Equipment"},
             "source_id": prepared.source.source_id, "segment_id": "header", "start": 0, "end": 9,
@@ -393,11 +397,13 @@ async def test_second_project_composes_releases_extracts_and_exports_exact_offli
             **body, "expected_prepared_sha256": preview.json()["prepared_input_sha256"],
         })
         assert queued.status_code == 202, queued.text
-        stored = await disposable_mongo.threads.find_one({"_id": "equipment-model"})
-        prepared = await service.repository.prepared_for(await service.repository.decode_thread(stored))
+        queued_thread = await service.repository.get(
+            "equipment-model", ThreadScope(project_id=PROJECT, owner_id=OWNER),
+        )
+        prepared = await service.repository.prepared_for(queued_thread)
         assert isinstance(prepared, PreparedModellingRun)
-        assert prepared.inputs.project_id == PROJECT
-        assert prepared.inputs.sources[0].document == revision.document
+        assert prepared.inputs.scope.project_id == PROJECT
+        assert prepared.inputs.evidence.sources[0].document == revision.document
         assert [stage.parser for stage in prepared.resolved_workflow.stages] == ["plan", "tbox", "abox", "shacl", "model"]
         await _model_worker(service, prepared)
         current = (await client.get("/api/threads/equipment-model")).json()

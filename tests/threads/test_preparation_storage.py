@@ -86,22 +86,22 @@ async def test_compact_modelling_root_contains_references_not_closure_or_rendere
     codec = PreparationStorage(blobs)
     prepared = prepared_modelling()
     # Preexisting Git rows are reused by SHA, not copied to a parallel preparation store.
-    for file in prepared.inputs.base.modules:
+    for file in prepared.inputs.target.base.modules:
         blobs.cache.put_source(PinnedSource(repository="HisQu/test", commit_sha="a" * 40,
                                            path=file.path, content=file.content))
     stored = await codec.store(prepared)
     root_bytes = await blobs.get_blob(stored.payload.sha256)
     root = json.loads(root_bytes)
-    for source, reference in zip(prepared.inputs.base.modules, root["inputs"]["base"]["modules"], strict=True):
+    for source, reference in zip(prepared.inputs.target.base.modules, root["inputs"]["target"]["base"]["modules"], strict=True):
         assert reference["content"] == {"path": source.path, "sha256": source.sha256}
         assert source.content not in root_bytes
         assert f"frozen:{source.sha256}" not in blobs.cache.blobs.data
-    base = root["inputs"]["base"]
+    base = root["inputs"]["target"]["base"]
     assert set(base["manifest_json"]) == {"path", "sha256"}
     assert set(base["cqs"]) == {"path", "sha256"}
-    assert root["inputs"]["context_text"]["sha256"] == utf8_sha256(prepared.inputs.context_text)
-    assert root["inputs"]["context_text"]["sha256"] == root["resolved_workflow"]["rendered_inputs"]["common_values"]["datamodel.relevant"]["sha256"]
-    assert prepared.inputs.context_text.encode() not in root_bytes
+    assert root["inputs"]["context"]["context_text"]["sha256"] == utf8_sha256(prepared.inputs.context.context_text)
+    assert root["inputs"]["context"]["context_text"]["sha256"] == root["resolved_workflow"]["rendered_inputs"]["common_values"]["datamodel.relevant"]["sha256"]
+    assert prepared.inputs.context.context_text.encode() not in root_bytes
 
 
 @pytest.mark.parametrize("corruption", ["missing", "bytes", "metadata", "path"])
@@ -111,7 +111,7 @@ async def test_preparation_fails_closed_on_missing_corrupt_or_readdressed_facts(
     codec = PreparationStorage(blobs)
     stored = await codec.store(prepared_modelling())
     root = json.loads(await blobs.get_blob(stored.payload.sha256))
-    address = root["inputs"]["base"]["modules"][0]["content"]["sha256"]
+    address = root["inputs"]["target"]["base"]["modules"][0]["content"]["sha256"]
     if corruption == "missing":
         del blobs.cache.blobs.data[f"frozen:{address}"]
     elif corruption == "bytes":
@@ -119,7 +119,7 @@ async def test_preparation_fails_closed_on_missing_corrupt_or_readdressed_facts(
     elif corruption == "metadata":
         stored = stored.model_copy(update={"input_sha256": "0" * 64})
     else:
-        root["inputs"]["base"]["modules"][0]["content"]["path"] = "other.ttl"
+        root["inputs"]["target"]["base"]["modules"][0]["content"]["path"] = "other.ttl"
         altered = await codec.freeze_text(json.dumps(root), "@frozen/preparation.json")
         from datamodel_workflow.threads.preparation_storage import FrozenBlobRef
         stored = stored.model_copy(update={"payload": FrozenBlobRef.model_validate(altered)})
@@ -135,7 +135,7 @@ async def test_pending_attempt_hydrates_in_scope_without_second_thread_payload()
     prepared = prepared_modelling()
     saved = await codec.store(prepared)
     at = datetime(2026, 9, 30, tzinfo=UTC)
-    documents = tuple(source.document for source in prepared.inputs.sources)
+    documents = tuple(source.document for source in prepared.inputs.evidence.sources)
     raw, first = ThreadRepository.initial_documents(ThreadCreate(
         thread_id="pending", project_id="rg", owner_id="alice", task="datamodel",
         branch="proposal", documents=documents, initial_message="Model the source.",

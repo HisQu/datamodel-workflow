@@ -8,8 +8,8 @@ import yaml
 
 import pytest
 
-from datamodel_workflow.threads.models import ThreadScope
 from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.threads.models import ThreadScope
 from tests.support.modelling import cq_only_recipe, cq_response
 from tests.support.modelling_actions import (
     completion_response, run_model_worker, start_model_thread,
@@ -62,8 +62,9 @@ async def test_authored_intent_to_cq_draft_review_and_revision(model_http) -> No
     original_attempt = await database.thread_items.find_one({
         "thread_id": thread_id, "item_id": current["current_attempt_id"],
     })
-    draft_item = await service.repository.decode_item(draft)
-    content = draft_item.body.content.model_dump(mode="json")
+    hydrated_draft = await service.repository.decode_item(draft)
+    assert hydrated_draft.type == "draft"
+    content = hydrated_draft.body.content.model_dump(mode="json")
     assert content["kind"] == "cqs" and content["report"]["valid"]
     assert content["selected_cq_stage_id"] == "questions"
     assert content.get("selected_model_stage_id") is None
@@ -102,12 +103,11 @@ async def test_authored_intent_to_cq_draft_review_and_revision(model_http) -> No
         "expected_prepared_sha256": next_turn.json()["prepared_input_sha256"],
     })
     assert queued_again.status_code == 202, queued_again.text
-    frozen = (await service.repository.prepared_for(
-        await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice")),
-    )).model_dump(mode="json")
-    assert frozen["inputs"]["prior_proposal"]["artifact_ref"] == f"{thread_id}/{draft_id}/1"
-    assert frozen["inputs"]["prior_proposal"]["cqs"]["questions"][0]["question"] == "Who petitioned?"
-    assert frozen["inputs"]["prior_proposal"].get("model") is None
+    queued_thread = await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice"))
+    frozen = (await service.repository.prepared_for(queued_thread)).model_dump(mode="json")
+    assert frozen["inputs"]["instruction"]["prior_proposal"]["artifact_ref"] == f"{thread_id}/{draft_id}/1"
+    assert frozen["inputs"]["instruction"]["prior_proposal"]["cqs"]["questions"][0]["question"] == "Who petitioned?"
+    assert frozen["inputs"]["instruction"]["prior_proposal"].get("model") is None
     revised = json.loads(cq_response())
     revised["questions"][0]["question"] = "Which named people petitioned?"
     state["fixtures"].append([completion_response(json.dumps(revised))])
@@ -117,8 +117,9 @@ async def test_authored_intent_to_cq_draft_review_and_revision(model_http) -> No
     revised_draft = await database.thread_items.find_one({
         "thread_id": thread_id, "item_id": revised_id,
     })
-    revised_item = await service.repository.decode_item(revised_draft)
-    revised_content = revised_item.body.content.model_dump(mode="json")
+    hydrated_revision = await service.repository.decode_item(revised_draft)
+    assert hydrated_revision.type == "draft"
+    revised_content = hydrated_revision.body.content.model_dump(mode="json")
     assert revised_content["kind"] == "cqs"
     assert revised_content["stages"][0]["proposal"]["questions"][0]["question"] == (
         "Which named people petitioned?"

@@ -67,14 +67,14 @@ async def model_record(
         draft_revision=command.draft_revision,
         check_frozen_sources=check_sources,
     )
-    sources = reviewed.prepared.inputs.sources
+    sources = reviewed.prepared.inputs.evidence.sources
     if len(sources) != 1 or sources[0].document != command.document:
         raise ThreadConflict("model example requires one exact primary source")
     selected = reviewed.selected
     assert selected.plan is not None and selected.model is not None
     accepted_scope = AcceptedScope(
         project_id=command.project_id, branch=reviewed.thread.branch,
-        task="datamodel", snapshot_sha256=reviewed.prepared.inputs.snapshot.closure_sha256,
+        task="datamodel", snapshot_sha256=reviewed.prepared.inputs.scope.snapshot.closure_sha256,
         document=command.document,
     ).model_dump(mode="json")
     record: dict[str, Any] = {
@@ -91,7 +91,7 @@ async def model_record(
             "operation_id": command.operation_id,
             "review_item_id": reviewed.review.item_id,
             "output_sha256": reviewed.output_sha256,
-            "snapshot": reviewed.prepared.inputs.snapshot.model_dump(mode="json"),
+            "snapshot": reviewed.prepared.inputs.scope.snapshot.model_dump(mode="json"),
             "evidence_documents": [ref.model_dump(mode="json")
                                    for ref in reviewed.evidence_documents],
         },
@@ -109,12 +109,12 @@ async def cq_record(
     reviewed = await reviewed_cq_output(repository, command.thread_id, command,
         draft_item_id=command.draft_item_id, draft_revision=command.draft_revision,
         check_frozen_sources=check_sources)
-    sources = reviewed.prepared.inputs.sources
+    sources = reviewed.prepared.inputs.evidence.sources
     if len(sources) != 1 or sources[0].document != command.document:
         raise ThreadConflict("CQ example requires one exact primary source")
     proposal = reviewed.proposal
     scope = AcceptedScope(project_id=command.project_id, branch=reviewed.thread.branch, task="cq",
-        snapshot_sha256=reviewed.prepared.inputs.snapshot.closure_sha256, document=command.document)
+        snapshot_sha256=reviewed.prepared.inputs.scope.snapshot.closure_sha256, document=command.document)
     return scope.model_dump(mode="json"), {
         "content": proposal.model_dump(mode="json"),
         "provenance": {
@@ -122,7 +122,7 @@ async def cq_record(
             "draft_item_id": command.draft_item_id, "draft_revision": command.draft_revision,
             "operation_id": command.operation_id, "review_item_id": reviewed.review.item_id,
             "output_sha256": reviewed.output_sha256,
-            "snapshot": reviewed.prepared.inputs.snapshot.model_dump(mode="json"),
+            "snapshot": reviewed.prepared.inputs.scope.snapshot.model_dump(mode="json"),
             "evidence_documents": [reference.model_dump(mode="json") for reference in reviewed.evidence_documents],
         },
     }

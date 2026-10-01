@@ -120,11 +120,11 @@ def discovered_sources(
     prepared: ModellingEvidenceRun, stages: Iterable[DurableStage],
 ) -> tuple[SourceDocument, ...]:
     """Recover exact extra evidence from the saved transcript, not another receipt."""
-    policy = prepared.inputs.corpus_search_policy
+    policy = prepared.inputs.evidence.corpus_search_policy
     inputs = prepared.inputs
     session = (SearchSession(
-        policy=policy, project_id=inputs.project_id,
-        corpus_id=inputs.sources[0].document.corpus_id,
+        policy=policy, project_id=inputs.scope.project_id,
+        corpus_id=inputs.evidence.sources[0].document.corpus_id,
         prepared_sources=evidence_sources(inputs),
     ) if policy is not None else None)
     workflow = prepared.resolved_workflow
@@ -180,7 +180,7 @@ def bound_model_plan(
 ) -> PlanProposal | None:
     """Resolve the terminal model's exact local or frozen external plan binding."""
     plan_id, _ = terminal_model_stage_ids(prepared_workflow(prepared))
-    plan = bound_proposal(prepared.inputs.selected_artifacts, plan_id, {
+    plan = bound_proposal(prepared.inputs.reuse.selected_artifacts, plan_id, {
         stage.stage_id: stage.proposal for stage in output.stages if stage.report.valid
     })
     return plan if isinstance(plan, PlanProposal) else None
@@ -421,8 +421,8 @@ def _assistant(stage: ModellingStageResult, prepared: PreparedModellingRun) -> A
         origin = "raw_response"
     return AssistantSummary(
         stage_id=stage.stage_id, source_id=stage.source_id,
-        provider=prepared.inputs.selection.provider,
-        model=prepared.inputs.selection.model,
+        provider=prepared.inputs.execution.selection.provider,
+        model=prepared.inputs.execution.selection.model,
         text=text[:MAX_ASSISTANT_SUMMARY_CHARACTERS], text_origin=origin,
         truncated=len(text) > MAX_ASSISTANT_SUMMARY_CHARACTERS,
     )
@@ -459,7 +459,7 @@ def _bound_question_stage(
 
 
 def _cq_changes(prepared: PreparedModellingRun, result: ModellingResult) -> tuple[CQChange, ...]:
-    prior = prepared.inputs.prior_proposal
+    prior = prepared.inputs.instruction.prior_proposal
     prior_questions = prior.question_proposal if prior else None
     if prior_questions is None:
         return ()
@@ -470,7 +470,7 @@ def _cq_changes(prepared: PreparedModellingRun, result: ModellingResult) -> tupl
     current = next((stage.proposal for stage in result.stages
                     if stage.stage_id == selected_stage_id and isinstance(stage.proposal, proposal_type)), None)
     if current is None:
-        saved = bound_proposal(prepared.inputs.selected_artifacts, selected_stage_id, {})
+        saved = bound_proposal(prepared.inputs.reuse.selected_artifacts, selected_stage_id, {})
         if isinstance(saved, proposal_type):
             current = saved
     if current is None:

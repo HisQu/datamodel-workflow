@@ -154,6 +154,8 @@ def _messages(messages: tuple[Message, ...]) -> list[PreviewMessage]:
 
 def _stage_previews(prepared: PreparedModellingRun) -> list[PreviewStage]:
     prompt_set = prepared_prompt_set(prepared)
+    request_budget = prepared.inputs.execution.limits.request_token_budget
+    assert request_budget is not None  # ModellingExecution validates the narrower policy.
     stages = prompt_set.stages
     by_id = {stage.id: stage for stage in stages}
     calls: dict[str, list[dict[str, Any]]] = {}
@@ -161,11 +163,11 @@ def _stage_previews(prepared: PreparedModellingRun) -> list[PreviewStage]:
         stage = by_id[stage_id]
         request_tokens = estimated_request_tokens(
             messages, tool_definitions(
-                tuple(stage.tools), search_policy=prepared.inputs.corpus_search_policy,
+                tuple(stage.tools), search_policy=prepared.inputs.evidence.corpus_search_policy,
             ),
         )
-        if request_tokens + output_reservation_tokens(prepared.inputs.max_output_tokens,
-                                                      prepared.inputs.estimated_output_tokens) > prepared.inputs.request_token_budget:
+        if request_tokens + output_reservation_tokens(prepared.inputs.execution.limits.max_output_tokens,
+                                                      prepared.inputs.execution.limits.estimated_output_tokens) > request_budget:
             raise InvalidRequest("prepared request exceeds estimated token budget before its first call", code="thread.preparation.token_budget")
         calls.setdefault(stage_id, []).append({
             "source_id": source_id, "messages": _messages(messages),
@@ -222,7 +224,7 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> WorkflowPr
         })))
     prompt_set = prepared_prompt_set(prepared)
     inputs = prepared.inputs
-    groups = inputs.example_groups
+    groups = inputs.reuse.example_groups
     selected_examples = tuple(example for group in groups for example in group.examples)
     view = {
         "task": "datamodel", "prepared_input_sha256": prepared_input_sha256(prepared),
@@ -230,15 +232,15 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> WorkflowPr
            if prompt_set.applicability is not None else {}),
         "prompt": {"source": prepared.prompt_source.model_dump(mode="json"),
                    "sha256": prepared.prompt_sha256, "set_id": prompt_set.id},
-        "selection": inputs.selection.model_dump(mode="json"),
-        "sources": [source.document.model_dump(mode="json") for source in inputs.sources],
+        "selection": inputs.execution.selection.model_dump(mode="json"),
+        "sources": [source.document.model_dump(mode="json") for source in inputs.evidence.sources],
         "reference_materials": [source.document.model_dump(mode="json")
-                                for source in inputs.reference_materials],
+                                for source in inputs.evidence.reference_materials],
         "materials": [{"alias": alias, "document": reference.model_dump(mode="json"),
                        "source_id": next(item.source_id for item in evidence_sources(inputs)
                                          if item.document == reference),
                        "role": "primary" if any(item.document == reference
-                                                for item in inputs.sources) else "reference"}
+                                                for item in inputs.evidence.sources) else "reference"}
                       for alias, reference in prompt_set.materials.items()],
         "examples": [item.document.model_dump(mode="json") for item in selected_examples],
         "example_requested_count": (
@@ -250,14 +252,14 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> WorkflowPr
         "example_selection_reason": "; ".join(f"{group.task}: {group.selection_reason}" for group in groups) or None,
         "example_selection_warnings": [warning for group in groups for warning in group.selection_warnings],
         "context": {
-            "identity_sha256": inputs.index_identity_sha256,
-            "knowledge_mode": (inputs.context_choice.knowledge_mode
-                               if inputs.context_choice else "full"),
-            "interpretation_allowed": inputs.interpretation_allowed,
+            "identity_sha256": inputs.context.index_identity_sha256,
+            "knowledge_mode": (inputs.context.context_choice.knowledge_mode
+                               if inputs.context.context_choice else "full"),
+            "interpretation_allowed": inputs.instruction.evidence.interpretation_allowed,
         },
         "stages": _stage_previews(prepared),
     }
-    if inputs.example_groups:
+    if inputs.reuse.example_groups:
         view["example_groups"] = [{
             "task": group.task,
             "examples": [example.document.model_dump(mode="json")
@@ -269,30 +271,30 @@ def prepared_preview(prepared: PreparedRun | PreparedModellingRun) -> WorkflowPr
             "selection_reason": group.selection_reason,
             "selection_warnings": list(group.selection_warnings),
         } for group in groups]
-    if inputs.selected_cqs is not None:
+    if inputs.reuse.selected_cqs is not None:
         view["selected_cqs"] = {
-            "thread_id": inputs.selected_cqs.thread_id,
-            "decision_item_id": inputs.selected_cqs.decision_item_id,
-            "result_sha256": inputs.selected_cqs.result_sha256,
+            "thread_id": inputs.reuse.selected_cqs.thread_id,
+            "decision_item_id": inputs.reuse.selected_cqs.decision_item_id,
+            "result_sha256": inputs.reuse.selected_cqs.result_sha256,
             "questions": [question.model_dump(mode="json")
-                          for question in inputs.selected_cqs.proposal.questions],
-            "unresolved": list(inputs.selected_cqs.proposal.unresolved),
+                          for question in inputs.reuse.selected_cqs.proposal.questions],
+            "unresolved": list(inputs.reuse.selected_cqs.proposal.unresolved),
         }
-    if inputs.selected_annotations:
+    if inputs.reuse.selected_annotations:
         view["selected_annotations"] = [{
             "source_id": item.source_id,
             "document": item.document.model_dump(mode="json"),
             "snapshot_sha256": item.snapshot_sha256,
             "accepted_revision": item.accepted_revision,
             "content_sha256": item.content_sha256,
-        } for item in inputs.selected_annotations]
-    if inputs.selected_artifacts:
+        } for item in inputs.reuse.selected_annotations]
+    if inputs.reuse.selected_artifacts:
         view["selected_artifacts"] = [item.model_dump(
             mode="json", include={"alias", "kind", "origin"},
-        ) for item in inputs.selected_artifacts]
-    if inputs.corpus_search_policy is not None:
+        ) for item in inputs.reuse.selected_artifacts]
+    if inputs.evidence.corpus_search_policy is not None:
         view["corpus_search"] = {
             "query_mode": "terms_any", "ranking": "text_score_desc",
-            "policy": inputs.corpus_search_policy.model_dump(mode="json"),
+            "policy": inputs.evidence.corpus_search_policy.model_dump(mode="json"),
         }
     return WorkflowPreview.model_validate_json(json.dumps(jsonable_encoder(view, exclude_unset=True)))

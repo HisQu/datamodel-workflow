@@ -1,5 +1,6 @@
 """Explicit CQ sharing uses the accepted slot and freezes only reviewed questions."""
 
+from tests.support.modelling import modelling_evidence, modelling_reuse
 from datamodel_workflow.generation.examples import ExampleSelectionRequest
 
 from dataclasses import replace
@@ -35,7 +36,9 @@ async def _cq_draft(model_http):
             raise CorpusReadAccessDenied("source excluded")
 
     service.acceptance.check_sources = check
-    state["modelling_input_overrides"] = {"reference_materials": (state["sources"]["s2"],)}
+    state["modelling_input_overrides"] = {"evidence": modelling_evidence(
+        sources=(state["sources"]["s1"],), reference_materials=(state["sources"]["s2"],),
+    )}
     created = await client.post("/api/threads/intents", json={
         "thread_id": "cq-example", "task": "datamodel", "branch": "proposal",
         "document_ids": ["s1"], "intent": "Suggest proposed questions for this petition.",
@@ -56,7 +59,7 @@ def _command(thread):
     return AcceptCommand(project_id="rg", owner_id="alice", thread_id="cq-example",
         operation_id="share-questions", draft_item_id=thread["current_draft"]["item_id"],
         draft_revision=thread["current_draft"]["revision"], expected_accepted_revision=0,
-        document=modelling_inputs().sources[0].document)
+        document=modelling_inputs().evidence.sources[0].document)
 
 
 async def _review(client, thread):
@@ -135,9 +138,9 @@ async def test_reviewed_cq_is_private_until_shared_then_ranked_and_frozen(model_
     validate_cq_example(example)
     recipe = yaml.safe_load(cq_only_recipe())
     recipe["stages"][0]["messages"][-1]["template"] += "\n{examples.cq:1}"
-    prepared = prepare_modelling(modelling_inputs(sources=(query,), example_groups=(AcceptedExampleGroup(
+    prepared = prepare_modelling(modelling_inputs(evidence=modelling_evidence(sources=(query,)), reuse=modelling_reuse(example_groups=(AcceptedExampleGroup(
         task="cq", examples=(example,), requested_count=1, selection_reason="selected",
-    ),)), prompt_yaml=yaml.safe_dump(recipe, sort_keys=False), source=SOURCE)
+    ),))), prompt_yaml=yaml.safe_dump(recipe, sort_keys=False), source=SOURCE)
     frozen_messages = first_modelling_stage_messages(prepared)[0][1]
     rendered = "\n".join(message.content for message in frozen_messages)
     assert "[REVIEWED PROPOSED QUESTIONS]" in rendered and "Who petitioned?" in rendered
@@ -147,7 +150,7 @@ async def test_reviewed_cq_is_private_until_shared_then_ranked_and_frozen(model_
         executed = await run_modelling(prepared, execution=ProviderExecution(completion))
     assert executed.status == "proposed" and executed.stages[0].report.valid
     assert tuple(adapter.requests[0].messages) == frozen_messages
-    assert prepared.inputs.example_groups[0].examples[0].accepted == example.accepted
+    assert prepared.inputs.reuse.example_groups[0].examples[0].accepted == example.accepted
     state["excluded_sources"] = {command.document}
     unavailable = await select()
     assert unavailable.examples == () and unavailable.reason == "no_current_accepted_examples"
@@ -181,7 +184,7 @@ async def test_cq_sharing_recovery_rechecks_sources_and_wrong_review_is_not_appr
     with pytest.raises(RuntimeError):
         await service.acceptance.share_cq(command, after_step=crash)
     scope = AcceptedScope(project_id="rg", branch="proposal", task="cq",
-        snapshot_sha256=modelling_inputs().snapshot.closure_sha256, document=command.document)
+        snapshot_sha256=modelling_inputs().scope.snapshot.closure_sha256, document=command.document)
     assert await service.acceptance.accepted_only(scope) is None
     state["excluded_sources"] = {state["sources"]["s2"].document}
     with pytest.raises(AcceptanceConflict):

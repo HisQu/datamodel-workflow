@@ -72,7 +72,7 @@ def _restore_saved_prefix(
         prepared_prompt_set(prepared)
     with stored_data_errors():
         if (not isinstance(prepared, PreparedModellingRun)
-                or (prepared.inputs.project_id, prepared.inputs.branch) != (project_id, branch)):
+                or (prepared.inputs.scope.project_id, prepared.inputs.scope.branch) != (project_id, branch)):
             raise IntegrityViolation("saved checkpoint is not a modelling stage")
         require_prepared_identity(prepared)
         attempt_id = attempt.item_id
@@ -230,9 +230,9 @@ async def resolve_saved_artifact(
         repository, scope, branch=context.branch, selector=selector,
         expected_kinds=frozenset({kind}), check_frozen_sources=check_frozen_sources,
     )
-    if loaded.prepared.inputs.snapshot.closure_sha256 != context.snapshot_sha256:
+    if loaded.prepared.inputs.scope.snapshot.closure_sha256 != context.snapshot_sha256:
         raise InvalidRequest("saved artifact differs from selected snapshot", code="thread.saved_artifact.snapshot_mismatch")
-    if tuple(source.document for source in loaded.prepared.inputs.sources) != context.primary_sources:
+    if tuple(source.document for source in loaded.prepared.inputs.evidence.sources) != context.primary_sources:
         raise InvalidRequest("saved artifact differs from exact primary sources", code="thread.saved_artifact.source_mismatch")
     return ResolvedSavedArtifact(
         selected=SelectedSavedArtifact(alias=alias, kind=kind, origin=loaded.origin,

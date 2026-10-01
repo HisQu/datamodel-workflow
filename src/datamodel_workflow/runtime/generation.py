@@ -336,7 +336,7 @@ async def prepare_request(
 def _mock_completion_adapter(prepared: PreparedWork) -> MockAdapter:
     """Supply deterministic persistence-test replies without a provider call."""
     if isinstance(prepared, PreparedModellingRun):
-        output, responses = "{}", prepared.inputs.feedback_limit + 1
+        output, responses = "{}", prepared.inputs.execution.limits.feedback_limit + 1
     elif isinstance(prepared, PreparedExtractionRun):
         output, responses = "{}", prepared.feedback_limit + 1
     else:
@@ -375,7 +375,7 @@ class WorkflowExecutor:
         self, prepared: PreparedWork, context: ExecutionContext,
     ) -> tuple[CompletionAdapter, Credentials | None, RetryPolicy]:
         """Resolve one explicitly permitted route and meter every actual transport."""
-        selection = (prepared.inputs.selection
+        selection = (prepared.inputs.execution.selection
                      if isinstance(prepared, PreparedModellingRun) else prepared.selection)
         if selection is None:
             raise InvalidRequest("Deterministic mapping does not select a provider.", code="extraction.mapping.provider_forbidden")
@@ -400,7 +400,7 @@ class WorkflowExecutor:
             retry = RetryPolicy()
         return MeteredAdapter(
             adapter, self.connection_usage, context.owner_id, selection.connection_id,
-            estimated_output_tokens=(prepared.inputs.estimated_output_tokens
+            estimated_output_tokens=(prepared.inputs.execution.limits.estimated_output_tokens
                                      if isinstance(prepared, PreparedModellingRun)
                                      else prepared.estimated_output_tokens),
             context=UsageContext(project_id=context.project_id, thread_id=context.thread_id,
@@ -438,7 +438,7 @@ class WorkflowExecutor:
             else not isinstance(prepared, PreparedModellingRun)
             or remaining_modelling_requires_provider(prepared, resume=context.resume)
         )
-        search_policy = (prepared.inputs.corpus_search_policy
+        search_policy = (prepared.inputs.evidence.corpus_search_policy
                          if isinstance(prepared, PreparedModellingRun) else None)
         if search_policy is not None and self.corpus_access is None:
             raise CorpusReadAccessDenied("current corpus search access is unavailable")
@@ -460,8 +460,8 @@ class WorkflowExecutor:
         if isinstance(prepared, PreparedModellingRun) and search_policy is not None and needs_provider:
             assert self.corpus_access is not None
             search_access = self.corpus_access
-            search_scope = prepared.inputs.sources[0].document
-            if (prepared.inputs.project_id != search_access.installed.project_id
+            search_scope = prepared.inputs.evidence.sources[0].document
+            if (prepared.inputs.scope.project_id != search_access.installed.project_id
                     or search_scope.corpus_id != search_access.installed.corpus_id):
                 raise CorpusReadAccessDenied("corpus search scope differs from installed source")
 

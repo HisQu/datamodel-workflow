@@ -19,9 +19,9 @@ from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.corpus.config import CorpusPolicy
 from datamodel_workflow.corpus.models import CorpusScope
 from datamodel_workflow.corpus.repository import CorpusRepository
-from datamodel_workflow.extraction.config import ExtractionLimits
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction, extraction_configuration_sha256
+from datamodel_workflow.extraction.config import ExtractionLimits
 from datamodel_workflow.extraction.release import ExtractionReleaseRef
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.stages.modelling import SourceDocument
@@ -182,6 +182,7 @@ async def test_exact_source_or_configuration_change_selects_conservatively(dispo
             env.body["target_release_sha256"] = "e" * 64
         elif change == "intent":
             payload["intent"] = "Extract names conservatively."
+
         elif change == "selection":
             payload["selection"] = CompletionSelection(provider="openai", model="fixture-model",
                 connection_id="chosen-personal").model_dump(mode="json")
@@ -189,19 +190,20 @@ async def test_exact_source_or_configuration_change_selects_conservatively(dispo
             payload["max_output_tokens"] = 1000
         else:
             payload["request_token_budget"] = 30000
-        value = prepare_extraction(env.prepared("record-0").candidate,
-            source=env.sources["record-0"], intent=payload["intent"],
-            selection=CompletionSelection.model_validate(payload["selection"]),
-            release=ExtractionReleaseRef.model_validate(payload["release"]),
-            limits=ExtractionLimits.model_validate({
-                key: payload[key] for key in ExtractionLimits.model_fields if key in payload
-            }))
         repository = ThreadRepository(disposable_mongo)
         target = await repository.get("target", env.owner)
         item = await repository.item_for(target, target.current_attempt_id)
         assert item.type == "attempt"
-        stored = await repository.store_prepared(value)
-        attempt = make_attempt(value, item.body.intent_item_ids).model_copy(
+        updated_preparation = prepare_extraction(
+            env.prepared("record-0").candidate, source=env.sources["record-0"], intent=payload["intent"],
+            selection=CompletionSelection.model_validate(payload["selection"]),
+            release=ExtractionReleaseRef.model_validate(payload["release"]),
+            limits=ExtractionLimits.model_validate({
+                key: payload[key] for key in ExtractionLimits.model_fields if key in payload
+            }),
+        )
+        stored = await repository.store_prepared(updated_preparation)
+        attempt = make_attempt(updated_preparation, item.body.intent_item_ids).model_copy(
             update={"attempt_id": item.item_id})
         body, _ = repository.attempt_state(attempt, queued_work(stored, WorkerPolicy(), now_utc()), stored)
         await disposable_mongo.thread_items.update_one({"thread_id": "target", "item_id": item.item_id},

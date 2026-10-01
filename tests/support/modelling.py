@@ -12,8 +12,17 @@ from gta.completion import CompletionResponse, CompletionService, Message, MockA
 from datamodel_workflow.corpus.config import CorpusSearchPolicy
 from datamodel_workflow.content_hash import utf8_sha256
 from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
-from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.generation.context import CompletionSelection, WorkflowContextChoice
 from datamodel_workflow.generation.execution import ProviderExecution
+from datamodel_workflow.generation.checking import DraftEditScope, EvidenceRequirements
+from datamodel_workflow.generation.limits import RunLimits
+from datamodel_workflow.generation.examples import AcceptedExampleGroup
+from datamodel_workflow.generation.saved_artifacts import SelectedSavedArtifact
+from datamodel_workflow.generation.modelling_inputs import (
+    AnnotationSourceInput, PriorModellingProposal, SelectedCQs, SelectedSourceAnnotation,
+    ModellingScope, ModellingEvidence, ModellingReuse, ModellingContext,
+    ModellingInstruction, ModellingTarget, ModellingExecution,
+)
 from datamodel_workflow.generation.prompts import (
     PromptSource, bundled_cq_prompt, bundled_modelling_prompt,
 )
@@ -145,27 +154,90 @@ def modelling_base() -> ValidationInput:
     )
 
 
-def modelling_inputs(**updates: object) -> ModellingInput:
-    base = modelling_base()
-    values: dict[str, object] = {
-        "project_id": "rg", "branch": "proposal",
-        "intent": "Model petitioners in both documents.",
-        "sources": (source_document("s1", "Alice petitioned."),
-                    source_document("s2", "Bob petitioned.")),
-        "snapshot": DatamodelSnapshotRef(
-            commit_sha="a" * 40, closure_sha256=base.closure_sha256,
-        ),
-        "selection": CompletionSelection(provider="test", model="test"),
-        "configuration_sha256": "c" * 64, "base": base,
-        "target_module_path": "own.ttl", "target_module_id": "own",
-        "owned_namespaces": (EX,), "target_shapes_path": "own-shapes.ttl",
-        "target_cqs_path": "own-cqs.json",
-        "context_text": "Petition is a class in the pinned module.",
-        "index_identity_sha256": "d" * 64,
-        "feedback_limit": 0, "request_token_budget": 100_000,
-    }
-    values.update(updates)
-    return ModellingInput.model_validate(values)
+def modelling_scope(
+    *, project_id: str = "rg", branch: str = "proposal",
+    snapshot: DatamodelSnapshotRef | None = None, configuration_sha256: str = "c" * 64,
+) -> ModellingScope:
+    return ModellingScope(project_id=project_id, branch=branch,
+        snapshot=snapshot or DatamodelSnapshotRef(commit_sha="a" * 40,
+                                                  closure_sha256=modelling_base().closure_sha256),
+        configuration_sha256=configuration_sha256)
+
+
+def modelling_evidence(
+    *, sources: tuple[SourceDocument, ...] | None = None,
+    reference_materials: tuple[SourceDocument, ...] = (),
+    corpus_search_policy: CorpusSearchPolicy | None = None,
+    annotation_sources: tuple[AnnotationSourceInput, ...] = (),
+) -> ModellingEvidence:
+    return ModellingEvidence(sources=sources if sources is not None else (
+        source_document("s1", "Alice petitioned."), source_document("s2", "Bob petitioned.")),
+        reference_materials=reference_materials, corpus_search_policy=corpus_search_policy,
+        annotation_sources=annotation_sources)
+
+
+def modelling_reuse(
+    *, example_groups: tuple[AcceptedExampleGroup, ...] = (),
+    selected_cqs: SelectedCQs | None = None,
+    selected_annotations: tuple[SelectedSourceAnnotation, ...] = (),
+    selected_artifacts: tuple[SelectedSavedArtifact, ...] = (),
+) -> ModellingReuse:
+    return ModellingReuse(example_groups=example_groups, selected_cqs=selected_cqs,
+                         selected_annotations=selected_annotations, selected_artifacts=selected_artifacts)
+
+
+def modelling_context(
+    *, knowledge_config: KnowledgeConfig | None = None,
+    context_choice: WorkflowContextChoice | None = None, guidelines: str = "",
+    context_text: str = "Petition is a class in the pinned module.",
+    index_identity_sha256: str = "d" * 64,
+) -> ModellingContext:
+    return ModellingContext(knowledge_config=knowledge_config, context_choice=context_choice,
+                            guidelines=guidelines, context_text=context_text,
+                            index_identity_sha256=index_identity_sha256)
+
+
+def modelling_instruction(
+    *, intent: str = "Model petitioners in both documents.", correction: str | None = None,
+    prior_proposal: PriorModellingProposal | None = None,
+    evidence: EvidenceRequirements = EvidenceRequirements(),
+) -> ModellingInstruction:
+    return ModellingInstruction(intent=intent, correction=correction,
+                               prior_proposal=prior_proposal, evidence=evidence)
+
+
+def modelling_target(
+    *, base: ValidationInput | None = None, target_module_id: str = "own",
+    shape_modules: tuple[RdfInput, ...] = (), edit: DraftEditScope | None = None,
+) -> ModellingTarget:
+    return ModellingTarget(base=base or modelling_base(), target_module_id=target_module_id,
+        shape_modules=shape_modules, edit=edit if edit is not None else DraftEditScope(
+            target_module_path="own.ttl", owned_namespaces=(EX,),
+            target_shapes_path="own-shapes.ttl", target_cqs_path="own-cqs.json"))
+
+
+def modelling_execution(
+    *, selection: CompletionSelection | None = None, temperature: float | None = None,
+    tool_mode: Literal["native", "emulated"] = "native", limits: RunLimits | None = None,
+) -> ModellingExecution:
+    return ModellingExecution(selection=selection or CompletionSelection(provider="test", model="test"),
+        temperature=temperature, tool_mode=tool_mode,
+        limits=limits if limits is not None else RunLimits(feedback_limit=0, request_token_budget=100_000))
+
+
+def modelling_inputs(
+    *, scope: ModellingScope | None = None, evidence: ModellingEvidence | None = None,
+    reuse: ModellingReuse | None = None, context: ModellingContext | None = None,
+    instruction: ModellingInstruction | None = None, target: ModellingTarget | None = None,
+    execution: ModellingExecution | None = None,
+) -> ModellingInput:
+    target = target or modelling_target()
+    return ModellingInput(
+        scope=scope or modelling_scope(snapshot=DatamodelSnapshotRef(
+            commit_sha="a" * 40, closure_sha256=target.base.closure_sha256)),
+        evidence=evidence or modelling_evidence(), reuse=reuse or modelling_reuse(),
+        context=context or modelling_context(), instruction=instruction or modelling_instruction(),
+        target=target, execution=execution or modelling_execution())
 
 
 def search_prepared(
@@ -173,7 +245,7 @@ def search_prepared(
 ) -> PreparedModellingRun:
     """A CQ or composed model run with one installed scoped search tool."""
     release = release_inputs() if model else None
-    base = release.base if release is not None else modelling_base()
+    base = release.target.base if release is not None else modelling_base()
     assert base.manifest_json is not None
     owner = ModuleOwnership(
         module_id="own", ontology_iri=EX + "ontology",
@@ -189,12 +261,11 @@ def search_prepared(
         raise ValueError("model-stage search requires a composed model recipe")
     recipe["stages"][1 if search_stage == "model" else 0]["tools"] = ["corpus_search"]
     inputs = modelling_inputs(
-        base=base, knowledge_config=knowledge_config,
-        index_identity_sha256=knowledge.index.identity_sha256,
-        context_text=knowledge.context.text,
-        corpus_search_policy=CorpusSearchPolicy(),
-        **({"shape_modules": release.shape_modules,
-            "snapshot": release.snapshot} if release is not None else {}),
+        target=modelling_target(base=base, shape_modules=release.target.shape_modules if release else ()),
+        scope=release.scope if release is not None else None,
+        context=modelling_context(knowledge_config=knowledge_config,
+            index_identity_sha256=knowledge.index.identity_sha256, context_text=knowledge.context.text),
+        evidence=modelling_evidence(corpus_search_policy=CorpusSearchPolicy()),
     )
     return prepare_modelling(
         inputs, prompt_yaml=yaml.safe_dump(recipe, sort_keys=False), source=SOURCE,
@@ -207,7 +278,7 @@ async def search_output(
     """Execute a scripted search and retain its normal typed stage transcript."""
     prepared = search_prepared(model=model, search_stage=search_stage)
     discovered = source_document("discovered", "Alice appears in another petition.")
-    policy = prepared.inputs.corpus_search_policy
+    policy = prepared.inputs.evidence.corpus_search_policy
     assert policy is not None
 
     async def search(query: str, limit: int) -> SearchReceipt:
@@ -295,9 +366,7 @@ def release_inputs(*, linked: bool = False) -> ModellingInput:
     base = replace(base, closure_sha256=manifest.closure_sha256,
                    manifest_json=manifest.model_dump_json().encode(),
                    shapes=shapes[0], cq_catalogues=catalogues)
-    return modelling_inputs(base=base, shape_modules=shapes,
-                           snapshot=DatamodelSnapshotRef(commit_sha="a" * 40,
-                                                        closure_sha256=base.closure_sha256))
+    return modelling_inputs(target=modelling_target(base=base, shape_modules=shapes))
 
 
 def plan_response() -> str:

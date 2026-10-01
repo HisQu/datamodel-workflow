@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from tests.support.modelling import modelling_execution
+
 from copy import deepcopy
 
 import pytest
@@ -299,7 +301,7 @@ async def test_changes_requested_and_cancellation_never_resume_provider(model_ht
 
 async def test_terminal_resume_finalizes_offline_without_provider_credentials() -> None:
     prepared = prepare_modelling(
-        modelling_inputs(selection=CompletionSelection(provider="openai", model="test-model")),
+        modelling_inputs(execution=modelling_execution(selection=CompletionSelection(provider="openai", model="test-model"))),
         prompt_yaml=gated_recipe(terminal=True), source=SOURCE,
     )
     leaves = []

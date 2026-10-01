@@ -264,7 +264,7 @@ async def test_checked_or_assessed_correction_carries_exact_prior_artifact(
     ))
     assert revised.status_code == 202, revised.text
     frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": thread_id})))).model_dump(mode="json")
-    prior = frozen["inputs"]["prior_proposal"]
+    prior = frozen["inputs"]["instruction"]["prior_proposal"]
     assert prior["artifact_ref"] == f"{thread_id}/{draft_id}/1"
     assert prior["artifact_kind"] == kind
     assert prior["artifact"] == (await service.repository.decode_item(draft)).body.content.model_dump(mode="json")["stages"][-1]["proposal"]
@@ -308,7 +308,7 @@ async def test_revision_carries_exact_partial_across_reload_and_preserves_old_at
     })
     assert revised.status_code == 202, revised.text
     frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": thread_id})))).model_dump(mode="json")
-    prior = frozen["inputs"]["prior_proposal"]
+    prior = frozen["inputs"]["instruction"]["prior_proposal"]
     assert prior["artifact_ref"] == f"{thread_id}/{old_draft_id}/1"
     assert prior["artifact_kind"] == kind
     assert prior["artifact"] == (await service.repository.decode_item(old_draft)).body.content.model_dump(mode="json")["stages"][-1]["proposal"]
@@ -361,12 +361,12 @@ async def test_revision_carries_exact_partial_across_reload_and_preserves_old_at
     ))
     assert continued.status_code == 202, continued.text
     fork_prepared = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": fork_id})))).model_dump(mode="json")
-    fork_prior = fork_prepared["inputs"]["prior_proposal"]
+    fork_prior = fork_prepared["inputs"]["instruction"]["prior_proposal"]
     assert fork_prior["artifact_ref"] == f"{thread_id}/{second_draft_id}/1"
     assert fork_prior["artifact_kind"] == kind
     assert fork_prior["artifact"] == (await service.repository.decode_item(second_draft)).body.content.model_dump(mode="json")["stages"][-1]["proposal"]
     assert fork_prior.get("model") is None
-    assert "Check the property domain again." in fork_prepared["inputs"]["correction"]
+    assert "Check the property domain again." in fork_prepared["inputs"]["instruction"]["correction"]
     note = await client.post(f"/api/threads/{thread_id}/messages", json={
         "expected_revision": compacted.json()["revision"], "message_id": "fix-invalid-partial",
         "text": "Keep the last valid artifact and resolve the missing proposal.",
@@ -378,7 +378,7 @@ async def test_revision_carries_exact_partial_across_reload_and_preserves_old_at
     ))
     assert fourth.status_code == 202, fourth.text
     frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": thread_id})))).model_dump(mode="json")
-    prior = frozen["inputs"]["prior_proposal"]
+    prior = frozen["inputs"]["instruction"]["prior_proposal"]
     assert prior["artifact_ref"] == f"{thread_id}/{second_draft_id}/1"
     assert prior["artifact_kind"] == kind
     assert prior["artifact"] == (await service.repository.decode_item(second_draft)).body.content.model_dump(mode="json")["stages"][-1]["proposal"]

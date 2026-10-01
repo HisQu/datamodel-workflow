@@ -68,14 +68,14 @@ def _verify_run_identity(
     if (output.input_sha256 != prepared.input_sha256
             or output.prompt_sha256 != prepared.prompt_sha256):
         raise ValueError("prepared and output hashes differ")
-    if len(prepared.inputs.sources) != 1:
+    if len(prepared.inputs.evidence.sources) != 1:
         raise ValueError("one-document comparison needs exactly one held-out source")
-    source = prepared.inputs.sources[0]
+    source = prepared.inputs.evidence.sources[0]
     if (source.document.document_id != expected["document_id"]
             or source.document.revision != expected["source"]["revision"]
             or source.document.text_sha256 != expected["source"]["sha256"]):
         raise ValueError("run source identity/revision/hash differs from reviewed fixture")
-    if prepared.inputs.intent != expected["intent"]:
+    if prepared.inputs.instruction.intent != expected["intent"]:
         raise ValueError("run intent differs from reviewed fixture")
     actual_segments = {(segment.segment_id, segment.start, segment.end)
                        for segment in source.segments}
@@ -89,7 +89,7 @@ def _verify_run_identity(
             or prompt_source.path != prompt_pin["path"]
             or prepared.prompt_sha256 != prompt_pin["sha256"]):
         raise ValueError("run prompt differs from approved study pin")
-    if prepared.inputs.snapshot.commit_sha != ontology_commit:
+    if prepared.inputs.scope.snapshot.commit_sha != ontology_commit:
         raise ValueError("run ontology commit differs from reviewed fixture")
     return workflow
 
@@ -151,14 +151,14 @@ def _load_run(spec: object, base: Path, expected: dict[str, Any],
     return {
         "prepared_input_sha256": prepared.input_sha256,
         "output_sha256": digest(output_bytes),
-        "provider": prepared.inputs.selection.provider,
-        "model": prepared.inputs.selection.model,
+        "provider": prepared.inputs.execution.selection.provider,
+        "model": prepared.inputs.execution.selection.model,
         "prompt_source": prepared.prompt_source.model_dump(mode="json"),
         "prompt_sha256": prepared.prompt_sha256,
-        "snapshot_sha256": prepared.inputs.snapshot.closure_sha256,
-        "context_choice": (prepared.inputs.context_choice.model_dump(mode="json")
-                           if prepared.inputs.context_choice else None),
-        "context_identity_sha256": prepared.inputs.index_identity_sha256,
+        "snapshot_sha256": prepared.inputs.scope.snapshot.closure_sha256,
+        "context_choice": (prepared.inputs.context.context_choice.model_dump(mode="json")
+                           if prepared.inputs.context.context_choice else None),
+        "context_identity_sha256": prepared.inputs.context.index_identity_sha256,
         "stage_ids": [stage.stage_id for stage in output.stages],
         "status": output.status,
         "technical_valid": (output.status == "proposed" and output.report.valid

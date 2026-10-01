@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from tests.support.modelling import modelling_evidence, modelling_instruction, modelling_scope
+
 from datamodel_workflow.threads.repository import AuditItem
 from datamodel_workflow.threads.modelling import ModellingTurnSelection
 from datamodel_workflow.threads.queue import QueueSchedule
@@ -211,8 +213,7 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
     })).status_code == 409
 
     prepared = prepare_modelling(
-        modelling_inputs(project_id="test", branch="main", intent=turn.intent,
-                         sources=(extraction_source(),)),
+        modelling_inputs(scope=modelling_scope(project_id="test", branch="main"), evidence=modelling_evidence(sources=(extraction_source(),)), instruction=modelling_instruction(intent=turn.intent)),
         prompt_yaml=bundled_modelling_prompt(), source=MODEL_SOURCE,
     )
     queued = await enqueue_modelling(
@@ -221,7 +222,7 @@ async def test_exception_forks_pinned_source_and_survives_retry_after_edits(hand
         expected_revision=replay.json()["revision"],
         intent_item_id="model-target:initial",
     )
-    assert (await repository.prepared_for(queued)).inputs.correction == turn.correction
+    assert (await repository.prepared_for(queued)).inputs.instruction.correction == turn.correction
     assert queued.status == "queued"
 
 

@@ -113,12 +113,12 @@ async def test_runtime_freezes_saved_selection_and_checks_grant_before_new_use(m
     prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model these people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
             owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
         ), artifact_inputs={"saved_plan": selector}), scope=ThreadScope(project_id="rg", owner_id="alice"), settings=settings)
-    selected, = prepared.inputs.selected_artifacts
+    selected, = prepared.inputs.reuse.selected_artifacts
     assert selected.proposal == proposal
     assert selected.origin.attempt_id == "producer"
     assert selected.origin.draft_revision == 2
     assert grants == [("alice", selected.evidence_documents)]
-    inherited, = prepared.inputs.reference_materials
+    inherited, = prepared.inputs.evidence.reference_materials
     assert inherited == original
     assert inherited.document in selected.evidence_documents
     messages = str(prepared_preview(prepared).stages[0].messages)

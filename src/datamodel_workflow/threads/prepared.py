@@ -48,7 +48,7 @@ def prepared_run(value: dict[str, Any]) -> PreparedWork:
 
 def prepared_documents(prepared: PreparedWork) -> tuple[DocumentRef, ...]:
     if isinstance(prepared, PreparedModellingRun):
-        return tuple(source.document for source in prepared.inputs.sources)
+        return tuple(source.document for source in prepared.inputs.evidence.sources)
     if isinstance(prepared, PreparedExtractionRun):
         return (prepared.source.document,)
     return (prepared.document,)
@@ -57,18 +57,18 @@ def prepared_documents(prepared: PreparedWork) -> tuple[DocumentRef, ...]:
 def prepared_evidence_documents(prepared: PreparedWork) -> tuple[DocumentRef, ...]:
     """Frozen source and example revisions disclosed by this executable work."""
     if isinstance(prepared, PreparedModellingRun):
-        examples = tuple(example for group in prepared.inputs.example_groups
+        examples = tuple(example for group in prepared.inputs.reuse.example_groups
                          for example in group.examples)
         return (*prepared_documents(prepared),
-                *(source.document for source in prepared.inputs.reference_materials),
+                *(source.document for source in prepared.inputs.evidence.reference_materials),
                 *(example.document for example in examples),
                 *(reference for example in examples for reference in example.evidence_documents),
-                *(prepared.inputs.selected_cqs.evidence_documents
-                  if prepared.inputs.selected_cqs is not None else ()),
-                *(reference for artifact in prepared.inputs.selected_artifacts
+                *(prepared.inputs.reuse.selected_cqs.evidence_documents
+                  if prepared.inputs.reuse.selected_cqs is not None else ()),
+                *(reference for artifact in prepared.inputs.reuse.selected_artifacts
                   for reference in artifact.evidence_documents),
-                *(prepared.inputs.prior_proposal.evidence_documents
-                  if prepared.inputs.prior_proposal is not None else ()))
+                *(prepared.inputs.instruction.prior_proposal.evidence_documents
+                  if prepared.inputs.instruction.prior_proposal is not None else ()))
     if isinstance(prepared, PreparedExtractionRun):
         return prepared_documents(prepared)
     return (*prepared_documents(prepared), *prepared.example_documents)
@@ -114,21 +114,21 @@ def make_attempt(prepared: PreparedWork, intent_ids: tuple[str, ...]) -> Attempt
         )
     if isinstance(prepared, PreparedModellingRun):
         inputs = prepared.inputs
-        groups = inputs.example_groups
+        groups = inputs.reuse.example_groups
         example_documents = tuple(dict.fromkeys(
             example.document for group in groups for example in group.examples
         ))
         return Attempt(
             attempt_id=uuid4().hex, intent_item_ids=intent_ids,
-            documents=prepared_documents(prepared), snapshot=inputs.snapshot,
+            documents=prepared_documents(prepared), snapshot=inputs.scope.snapshot,
             prompt=ArtifactRevision(artifact_id=prepared.prompt_source.path,
                                     revision=prepared.prompt_sha256),
             cqs=tuple(ArtifactRevision(artifact_id=value.path, revision=value.sha256)
-                      for value in inputs.base.cq_catalogues.values()),
+                      for value in inputs.target.base.cq_catalogues.values()),
             shapes=tuple(ArtifactRevision(artifact_id=value.path, revision=value.sha256)
-                         for value in inputs.shape_modules),
-            connection_id=inputs.selection.connection_id, model_id=inputs.selection.model,
-            context_identity_sha256=inputs.index_identity_sha256,
+                         for value in inputs.target.shape_modules),
+            connection_id=inputs.execution.selection.connection_id, model_id=inputs.execution.selection.model,
+            context_identity_sha256=inputs.context.index_identity_sha256,
             example_documents=example_documents,
             example_selection_reason=(
                 "; ".join(f"{group.task}: {group.selection_reason}" for group in groups)

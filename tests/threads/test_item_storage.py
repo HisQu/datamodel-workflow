@@ -87,7 +87,7 @@ async def test_output_and_checkpoint_share_original_units_and_hashes(frozen_outp
     assert json_sha256(restored.body.content.model_dump(mode="json", exclude_unset=True)) == saved_draft["body"]["content_sha256"]
     root = json.loads(await blobs.get_blob(saved_draft["body"]["content"]["sha256"]))
     candidate = root["stages"][-1]["candidate"]
-    for source in prepared.inputs.base.modules:
+    for source in prepared.inputs.target.base.modules:
         matching = next(file for file in candidate["modules"] if file["path"] == source.path)
         if matching["sha256"] == source.sha256:
             assert matching["content"] == {"path": source.path, "sha256": source.sha256}

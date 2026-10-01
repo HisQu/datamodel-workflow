@@ -77,7 +77,7 @@ def _checked_model(
             or output.prompt_sha256 != prepared.prompt_sha256
             or not output.report.valid):
         raise IntegrityViolation("reviewed draft does not match frozen inputs or failed checks")
-    if branch != inputs.branch:
+    if branch != inputs.scope.branch:
         raise IntegrityViolation("thread branch differs from prepared modelling branch")
     selected = selected_proposals(prepared, output)
     plan, model = selected.plan, selected.model
@@ -101,7 +101,7 @@ def _reviewed_questions(
     new_cqs = tuple(CompetencyQuestion(
         cq_id=f"proposal:{revision}:{question.id}", question=question.question,
         origin="user-intent-proposal", revision=revision,
-        module_id=inputs.target_module_id, scope=question.scope,
+        module_id=inputs.target.target_module_id, scope=question.scope,
         query=queries[question.id], expected=reviewed_cqs[question.id],
         reviewed_revision=reviewed_cqs[question.id].reviewed_revision,
     ) for question in plan.questions)
@@ -153,23 +153,23 @@ def _owned_manifest(
     """Check all owned source targets against the reviewed repository head."""
     if not modules or not shape_modules:
         raise IntegrityViolation("draft lacks exact TBox or shape candidate files")
-    target_module = str(inputs.target_module_path)
-    target_shape = str(inputs.target_shapes_path) if inputs.target_shapes_path else None
+    target_module = str(inputs.target.edit.target_module_path)
+    target_shape = str(inputs.target.edit.target_shapes_path) if inputs.target.edit.target_shapes_path else None
     if target_module not in {item.path for item in modules}:
         raise IntegrityViolation("owned target module absent from candidate")
     if target_shape is None or target_shape not in {item.path for item in shape_modules}:
         raise IntegrityViolation("owned shape module absent from candidate")
-    if inputs.base.manifest_json is None:
+    if inputs.target.base.manifest_json is None:
         raise InvalidRequest("publication needs a frozen import manifest", code="publication.manifest.required")
-    manifest = SnapshotManifest.model_validate_json(inputs.base.manifest_json)
+    manifest = SnapshotManifest.model_validate_json(inputs.target.base.manifest_json)
     own = next((item for item in manifest.modules
-                if item.module_id == inputs.target_module_id), None)
+                if item.module_id == inputs.target.target_module_id), None)
     if (own is None or own.tbox.path != target_module
             or own.tbox.repository != repository
             or own.tbox.commit_sha != expected_head):
         raise InvalidRequest("target module is not owned by expected repository/head", code="publication.target.module_ownership_mismatch")
     target_catalogue = candidate_cq_catalogue(
-        inputs.base, inputs.target_module_id, inputs.target_cqs_path, new_cqs,
+        inputs.target.base, inputs.target.target_module_id, inputs.target.edit.target_cqs_path, new_cqs,
     )
     owned_artifacts = {artifact.role: artifact.source for artifact in own.artifacts}
     required_artifacts: tuple[tuple[ArtifactRole, str | None], ...] = (
@@ -193,13 +193,13 @@ def _publication_sources(
     linked_hashes = manifest.linked_source_hashes
     sources = {path: content for path, content in all_modules.items()
                if path not in linked_hashes}
-    imported = {item.path: item.sha256 for item in (*inputs.base.modules, *inputs.shape_modules)
+    imported = {item.path: item.sha256 for item in (*inputs.target.base.modules, *inputs.target.shape_modules)
                 if item.path not in set(owned[:2]) | set(linked_hashes)}
     for path, expected in imported.items():
         if path not in sources or digest(sources[path]) != expected:
             raise IntegrityViolation(f"imported source differs from frozen snapshot: {path}")
-    catalogues = dict(inputs.base.cq_catalogues)
-    catalogues[inputs.target_module_id] = target_catalogue
+    catalogues = dict(inputs.target.base.cq_catalogues)
+    catalogues[inputs.target.target_module_id] = target_catalogue
     for cq_source in catalogues.values():
         if cq_source.path in sources:
             raise IntegrityViolation("CQ source path collides with another source")
@@ -222,7 +222,7 @@ def build_publication_candidate(
     plan, model = _checked_model(prepared, output, durable, branch)
     new_cqs, revision = _reviewed_questions(inputs, plan, model, reviews.reviewed_cqs)
     current_sample_expectations, fixtures = _reviewed_expectations(
-        inputs.base, plan, new_cqs, revision, reviews.reviewed_cqs,
+        inputs.target.base, plan, new_cqs, revision, reviews.reviewed_cqs,
         reviews.reviewed_current_cqs, reviews.reviewed_fixtures,
     )
     modules = tuple(_rdf(item) for item in durable.modules)
@@ -233,7 +233,7 @@ def build_publication_candidate(
     sources, imported, catalogues, source_hashes = _publication_sources(
         inputs, modules, shape_modules, manifest, target_catalogue, owned,
     )
-    base = inputs.base
+    base = inputs.target.base
     source_hash = candidate_tree_identity(source_hashes)
     shape_check = combined_rdf_input(
         "@publication/combined_shapes.nt", shape_modules,
@@ -257,7 +257,7 @@ def build_publication_candidate(
     for module_source in modules:
         combined.parse(data=module_source.content, format=module_source.format)
     owned_terms = tuple(sorted(term for term in declared_terms(combined)
-                               if term.startswith(inputs.owned_namespaces)))
+                               if term.startswith(inputs.target.edit.owned_namespaces)))
     check_input = replace(check_input, owned_terms=owned_terms)
     output_bytes = canonical_rdf_input("generated/combined.nt", combined,
                                       format="nt").content
@@ -287,7 +287,7 @@ async def reviewed_thread_candidate(
         raise InvalidRequest("select a reviewed draft with a checked candidate", code="publication.draft.checked_candidate_required")
     return await asyncio.to_thread(
         run_bounded, build_publication_candidate, (),
-        seconds=prepared.inputs.base.policy.max_seconds,
+        seconds=prepared.inputs.target.base.policy.max_seconds,
         label="publication candidate build", kwargs={
             "prepared": prepared, "output": output, "durable": durable,
             "target": target, "branch": reviewed.thread.branch,

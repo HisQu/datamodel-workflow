@@ -108,10 +108,10 @@ async def test_plan_review_correction_and_exact_reuse_into_model(model_http) -> 
     })
     assert revised_run.status_code == 202, revised_run.text
     frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": thread_id})))).model_dump(mode="json")
-    assert frozen["inputs"]["prior_proposal"]["artifact"] == content["stages"][0]["proposal"]
-    assert frozen["inputs"]["prior_proposal"]["plan"] is None
-    assert frozen["inputs"]["prior_proposal"]["artifact_kind"] == "plan"
-    assert frozen["inputs"]["prior_proposal"]["model"] is None
+    assert frozen["inputs"]["instruction"]["prior_proposal"]["artifact"] == content["stages"][0]["proposal"]
+    assert frozen["inputs"]["instruction"]["prior_proposal"]["plan"] is None
+    assert frozen["inputs"]["instruction"]["prior_proposal"]["artifact_kind"] == "plan"
+    assert frozen["inputs"]["instruction"]["prior_proposal"]["model"] is None
     revised = json.loads(plan_response())
     revised["questions"][0]["question"] = "Which named people petitioned?"
     state["fixtures"].append([completion_response(json.dumps(revised))])
@@ -148,7 +148,7 @@ async def test_plan_review_correction_and_exact_reuse_into_model(model_http) -> 
     assert selected.plan.model_dump(mode="json") == content["stages"][0]["proposal"]
     assert selected.model is not None and recipient["status"] == "needs_review"
     assert [len(calls) for calls in state["calls"]] == [1, 1, 1]
-    assert frozen.inputs.selected_artifacts[0].origin.item_id == draft_id
+    assert frozen.inputs.reuse.selected_artifacts[0].origin.item_id == draft_id
     model_review = await client.post(f"/api/threads/{recipient_id}/review", json=review_body(recipient))
     assert model_review.status_code == 200, model_review.text
 
@@ -276,7 +276,7 @@ async def test_independent_plan_replaces_prior_model_question_view_and_review(mo
     ))
     assert correction.status_code == 202, correction.text
     frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": thread_id})))).model_dump(mode="json")
-    prior = frozen["inputs"]["prior_proposal"]
+    prior = frozen["inputs"]["instruction"]["prior_proposal"]
     assert prior["model"] is None and prior["plan"] is None
     assert prior["artifact_kind"] == "plan" and prior["artifact"]["questions"][0]["id"] == "q2"
     state["fixtures"].append([completion_response(json.dumps(revised))])

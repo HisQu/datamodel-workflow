@@ -88,14 +88,14 @@ async def test_saved_stage_menu_and_exact_private_resolution(model_http) -> None
     prepared = await service.repository.prepared_for(
         await service.repository.get("saved-source", scope), attempt["item_id"],
     )
-    primary = tuple(source.document for source in prepared.inputs.sources)
+    primary = tuple(source.document for source in prepared.inputs.evidence.sources)
 
     async def check_sources(_repository, _scope, references):
         if any(reference in state.get("excluded_sources", set()) for reference in references):
             raise CorpusReadAccessDenied("source excluded")
 
     async def resolve(chosen=selector, *, owner=scope, branch="proposal",
-                      snapshot=prepared.inputs.snapshot.closure_sha256,
+                      snapshot=prepared.inputs.scope.snapshot.closure_sha256,
                       documents=primary):
         resolved = await resolve_saved_artifact(
                              service.repository,
@@ -177,7 +177,7 @@ async def _resolve(service, prepared, selector, kind, check):
     resolved = await resolve_saved_artifact(
                          service.repository,
                          ThreadScope(project_id="rg", owner_id="alice"),
-                         SavedArtifactContext(branch=prepared.inputs.branch, snapshot_sha256=prepared.inputs.snapshot.closure_sha256, primary_sources=tuple(source.document for source in prepared.inputs.sources)),
+                         SavedArtifactContext(branch=prepared.inputs.scope.branch, snapshot_sha256=prepared.inputs.scope.snapshot.closure_sha256, primary_sources=tuple(source.document for source in prepared.inputs.evidence.sources)),
                          alias="seed",
                          kind=kind,
                          selector=selector,
@@ -223,7 +223,7 @@ async def test_cq_parser_maps_to_typed_saved_cqs_without_fabricated_time(model_h
     selected = await _resolve(service, prepared, selector, "cqs", check)
     assert selected.origin.created_at is None
     assert selected.proposal.questions[0].question == "Who petitioned?"
-    assert checked == [tuple(source.document for source in prepared.inputs.sources)]
+    assert checked == [tuple(source.document for source in prepared.inputs.evidence.sources)]
     with pytest.raises(InvalidRequest) as rejection:
         await _resolve(service, prepared, selector, "plan", check)
     assert rejection.value.code == "thread.saved_artifact.kind_invalid"

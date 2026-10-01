@@ -143,12 +143,12 @@ class PreparationStorage:
 
     async def modelling_units(self, value: dict[str, Any], *, freeze: bool) -> None:
         inputs = value["inputs"]
-        await self.validation_units(inputs["base"], freeze=freeze)
-        for file in inputs.get("shape_modules", ()):
+        await self.validation_units(inputs["target"]["base"], freeze=freeze)
+        for file in inputs["target"].get("shape_modules", ()):
             await (self.freeze_file(file) if freeze else self.thaw_file(file))
         for key in ("context_text", "guidelines"):
-            inputs[key] = (await self.freeze_text(inputs[key], f"@frozen/{key}.txt")
-                           if freeze else await self.thaw_text(inputs[key]))
+            inputs["context"][key] = (await self.freeze_text(inputs["context"][key], f"@frozen/{key}.txt")
+                                      if freeze else await self.thaw_text(inputs["context"][key]))
         value["prompt_yaml"] = (await self.freeze_text(value["prompt_yaml"], "@frozen/prompt.yaml")
                                 if freeze else await self.thaw_text(value["prompt_yaml"]))
         rendered = value["resolved_workflow"]["rendered_inputs"]

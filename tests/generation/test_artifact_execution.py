@@ -1,5 +1,8 @@
 """Independent artifacts and exact composition through the shared run loop."""
 
+from tests.support.modelling import modelling_execution, modelling_instruction, modelling_reuse
+from datamodel_workflow.generation.limits import RunLimits
+
 from datamodel_workflow.generation.execution import ProviderExecution
 
 import json
@@ -106,7 +109,7 @@ async def test_partial_provider_failure_malformed_response_and_budget() -> None:
     two_stages["stages"].append(abox_stage)
     budget_adapter = MockAdapter([_response(artifact_response("tbox"))])
     budgeted = await run_modelling(
-        prepare_modelling(modelling_inputs(max_total_provider_calls=1),
+        prepare_modelling(modelling_inputs(execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'max_total_provider_calls': 1}))),
                           prompt_yaml=yaml.safe_dump(two_stages), source=SOURCE),
         execution=ProviderExecution(CompletionService(budget_adapter)),
     )
@@ -152,7 +155,7 @@ def test_prior_partial_artifact_is_typed_and_in_correction_context() -> None:
         artifact_ref="draft:1:sha256", artifact_kind="tbox", artifact=proposal,
     )
     assert PriorModellingProposal.model_validate_json(prior.model_dump_json()).artifact == proposal
-    inputs = modelling_inputs(correction="Keep the petitioner term.", prior_proposal=prior)
+    inputs = modelling_inputs(instruction=modelling_instruction(correction="Keep the petitioner term.", prior_proposal=prior))
     prepared = prepare_modelling(inputs, prompt_yaml=artifact_recipe("tbox"), source=SOURCE)
     from datamodel_workflow.generation.modelling import first_modelling_stage_messages
 
@@ -171,7 +174,7 @@ async def test_revising_prior_model_into_standalone_artifact_has_no_unbound_cq_c
         plan=PlanProposal.model_validate_json(plan_response()),
     )
     prepared = prepare_modelling(
-        modelling_inputs(correction="Revise only vocabulary.", prior_proposal=prior),
+        modelling_inputs(instruction=modelling_instruction(correction="Revise only vocabulary.", prior_proposal=prior)),
         prompt_yaml=artifact_recipe("tbox"), source=SOURCE,
     )
     result = await run_modelling(
@@ -203,7 +206,7 @@ async def test_partial_bound_plan_records_only_its_question_changes() -> None:
     component["messages"][-1]["template"] += "\nBound plan: {input.plan}"
     recipe["stages"] = [plan, component]
     prepared = prepare_modelling(
-        modelling_inputs(correction="Revise the question and vocabulary.", prior_proposal=prior),
+        modelling_inputs(instruction=modelling_instruction(correction="Revise the question and vocabulary.", prior_proposal=prior)),
         prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
     )
     result = await run_modelling(
@@ -234,12 +237,12 @@ def test_selected_cq_must_reach_partial_terminal_through_ancestry() -> None:
     component["messages"][-1]["template"] += "\nBound plan: {input.plan}"
     recipe["stages"] = [plan, component]
     prompt_yaml = yaml.safe_dump(recipe)
-    prepare_modelling(modelling_inputs(selected_cqs=selected), prompt_yaml=prompt_yaml, source=SOURCE)
+    prepare_modelling(modelling_inputs(reuse=modelling_reuse(selected_cqs=selected)), prompt_yaml=prompt_yaml, source=SOURCE)
     plan["inputs"].pop("cqs")
     plan["messages"][-1]["template"] = plan["messages"][-1]["template"].replace(
         "\nPreserve these questions: {input.cqs}", "",
     )
     with pytest.raises(InvalidRequest) as failure:
-        prepare_modelling(modelling_inputs(selected_cqs=selected),
+        prepare_modelling(modelling_inputs(reuse=modelling_reuse(selected_cqs=selected)),
                           prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
     assert failure.value.code == ('modelling.terminal_selection_unconsumed')

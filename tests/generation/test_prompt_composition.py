@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from tests.support.modelling import modelling_evidence
+
 import json
 
 import pytest
@@ -56,11 +58,11 @@ def _archive() -> SourceDocument:
 
 def test_historical_material_renders_exact_revision_without_becoming_primary():
     archive = _archive()
-    inputs = modelling_inputs(reference_materials=(archive,))
+    inputs = modelling_inputs(evidence=modelling_evidence(reference_materials=(archive,)))
     recipe = _recipe(archive.document)
     prepared = prepare_modelling(inputs, prompt_yaml=recipe.model_dump_json(), source=_source())
-    assert prepared.inputs.sources == inputs.sources
-    assert evidence_sources(prepared.inputs) == (*inputs.sources, archive)
+    assert prepared.inputs.evidence.sources == inputs.evidence.sources
+    assert evidence_sources(prepared.inputs) == (*inputs.evidence.sources, archive)
     assert material_source(prepared.inputs, recipe, "archive") == archive
 
     message = render_modelling_stage_messages(

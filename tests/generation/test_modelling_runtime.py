@@ -190,7 +190,7 @@ async def test_prepared_model_consumes_current_accepted_annotations_without_rege
     first = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model these people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
             owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
         )), scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings)
-    assert [item.accepted_revision for item in first.inputs.selected_annotations] == [1, 1]
+    assert [item.accepted_revision for item in first.inputs.reuse.selected_annotations] == [1, 1]
     assert [stage.stage_id for stage in prepared_preview(first).stages] == [
         "plan", "model_a", "replan", "model_b",
     ]
@@ -202,7 +202,7 @@ async def test_prepared_model_consumes_current_accepted_annotations_without_rege
             owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
         )), scope=ThreadScope(project_id="rg", owner_id="bob"), settings=settings)
     assert second.input_sha256 != first.input_sha256
-    assert [item.accepted_revision for item in second.inputs.selected_annotations] == [2, 2]
+    assert [item.accepted_revision for item in second.inputs.reuse.selected_annotations] == [2, 2]
 
 
 @pytest.mark.asyncio
@@ -254,9 +254,9 @@ async def test_recipe_example_pool_respects_counts_and_variable_annotation_choic
         ), context_choice=WorkflowContextChoice(example_count=chosen_count)
                         if chosen_count is not None else None), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert selected_counts == ([requested] if requested is not None else [])
-    assert prepared.inputs.example_groups[0].requested_count == (requested or 0)
+    assert prepared.inputs.reuse.example_groups[0].requested_count == (requested or 0)
     if chosen_count == 0 and requested is None:
-        assert prepared.inputs.example_groups[0].selection_reason == "disabled_by_context_choice"
+        assert prepared.inputs.reuse.example_groups[0].selection_reason == "disabled_by_context_choice"
 
 
 @pytest.mark.asyncio
@@ -292,12 +292,12 @@ async def test_mixed_legacy_and_model_markers_freeze_both_groups(
         ), context_choice=WorkflowContextChoice(example_count=chosen_count)
                         if chosen_count is not None else None), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert calls == [expected_requests]
-    assert [group.task for group in prepared.inputs.example_groups] == [
+    assert [group.task for group in prepared.inputs.reuse.example_groups] == [
         "annotation", "datamodel",
     ]
     if chosen_count == 0:
-        assert prepared.inputs.example_groups[0].requested_count == 0
-        assert prepared.inputs.example_groups[0].selection_reason == "disabled_by_context_choice"
+        assert prepared.inputs.reuse.example_groups[0].requested_count == 0
+        assert prepared.inputs.reuse.example_groups[0].selection_reason == "disabled_by_context_choice"
 
 
 @pytest.mark.asyncio
@@ -325,7 +325,7 @@ async def test_typed_annotation_marker_selects_without_legacy_fallback_config(
             owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
         )), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert calls == [(('annotation', 1),)]
-    assert prepared.inputs.example_groups[0].requested_count == 1
+    assert prepared.inputs.reuse.example_groups[0].requested_count == 1
 
 
 @pytest.mark.asyncio
@@ -343,7 +343,7 @@ async def test_unconfigured_bare_marker_freezes_reason_without_index(
     prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
             owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
         )), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
-    assert prepared.inputs.example_groups[0].selection_reason == (
+    assert prepared.inputs.reuse.example_groups[0].selection_reason == (
         "accepted_example_task_unconfigured"
     )
 
@@ -373,20 +373,20 @@ async def test_context_choice_is_frozen_without_changing_legacy_input_hash(
     settings, _ = _fixture(monkeypatch)
 
     legacy = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model Person evidence.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
-    assert "context_choice" not in legacy.inputs.model_dump(mode="json")
+    assert "context_choice" not in legacy.inputs.context.model_dump(mode="json")
     assert '"context_choice"' not in legacy.inputs.model_dump_json()
-    assert "corpus_search_policy" not in legacy.inputs.model_dump(mode="json")
+    assert "corpus_search_policy" not in legacy.inputs.evidence.model_dump(mode="json")
     assert '"corpus_search_policy"' not in legacy.inputs.model_dump_json()
     assert legacy.input_sha256 == utf8_sha256(legacy.inputs.model_dump_json())
     choice = WorkflowContextChoice(
         knowledge_mode="ranked", example_count=0, interpretation_allowed=False,
     )
     selected = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model Person evidence.", branch="main", selection=CompletionSelection(provider="test", model="test"), context_choice=choice), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
-    assert selected.inputs.context_choice == choice
-    assert selected.inputs.example_groups == ()
-    assert selected.inputs.interpretation_allowed is False
-    assert "Person" in selected.inputs.context_text
-    assert selected.inputs.model_dump(mode="json")["context_choice"] == choice.model_dump()
+    assert selected.inputs.context.context_choice == choice
+    assert selected.inputs.reuse.example_groups == ()
+    assert selected.inputs.instruction.evidence.interpretation_allowed is False
+    assert "Person" in selected.inputs.context.context_text
+    assert selected.inputs.model_dump(mode="json")["context"]["context_choice"] == choice.model_dump()
     assert selected.input_sha256 != legacy.input_sha256
 
 
@@ -413,9 +413,9 @@ async def test_search_recipe_requires_installed_policy_and_freezes_it(
     prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test"), personal_prompt=PersonalPromptChoice(
             owner_id="colleague", set_id=recipe["id"], commit_sha=COMMIT,
         )), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=configured)
-    assert prepared.inputs.corpus_search_policy == CorpusSearchPolicy()
-    assert prepared.inputs.tool_mode == "emulated"
-    assert "corpus_search_policy" in prepared.inputs.model_dump(mode="json")
+    assert prepared.inputs.evidence.corpus_search_policy == CorpusSearchPolicy()
+    assert prepared.inputs.execution.tool_mode == "emulated"
+    assert "corpus_search_policy" in prepared.inputs.evidence.model_dump(mode="json")
 
 
 @pytest.mark.asyncio
@@ -445,19 +445,19 @@ async def test_two_sources_empty_cq_catalogue_and_frozen_tools(monkeypatch: pyte
     monkeypatch.setattr(runtime, "load_workflow_examples", unexpected_selection)
     prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     inputs = prepared.inputs
-    assert inputs.tool_mode == "emulated"
-    assert len(inputs.sources) == 2
-    assert inputs.sources[1].segments[1].segment_id == "subentry-1"
-    assert inputs.sources[1].text[inputs.sources[1].segments[1].start:] == "Entry second"
-    assert inputs.base.cqs == ()
-    assert inputs.example_groups == ()
-    assert inputs.base.closure_sha256 == build.closure_sha256
-    assert {item.path for item in inputs.shape_modules} == {"shapes.ttl"}
-    assert inputs.target_module_path == "core.ttl"
+    assert inputs.execution.tool_mode == "emulated"
+    assert len(inputs.evidence.sources) == 2
+    assert inputs.evidence.sources[1].segments[1].segment_id == "subentry-1"
+    assert inputs.evidence.sources[1].text[inputs.evidence.sources[1].segments[1].start:] == "Entry second"
+    assert inputs.target.base.cqs == ()
+    assert inputs.reuse.example_groups == ()
+    assert inputs.target.base.closure_sha256 == build.closure_sha256
+    assert {item.path for item in inputs.target.shape_modules} == {"shapes.ttl"}
+    assert inputs.target.edit.target_module_path == "core.ttl"
     tools = runtime.rebuild_modelling_tool_context(prepared)
     assert tools is not None
-    assert tools.index.identity_sha256 == inputs.index_identity_sha256
-    assert tools.sources == inputs.sources
+    assert tools.index.identity_sha256 == inputs.context.index_identity_sha256
+    assert tools.sources == inputs.evidence.sources
 
 
 @pytest.mark.asyncio
@@ -469,11 +469,11 @@ async def test_core_without_artifacts_uses_explicit_new_shape_and_cq_paths(
         target_cqs_path="new-cqs.json",
     )
     prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
-    assert prepared.inputs.base.cqs == ()
-    assert prepared.inputs.base.cq_catalogues == {}
-    assert prepared.inputs.shape_modules == ()
-    assert prepared.inputs.target_shapes_path == "new-shapes.ttl"
-    assert prepared.inputs.target_cqs_path == "new-cqs.json"
+    assert prepared.inputs.target.base.cqs == ()
+    assert prepared.inputs.target.base.cq_catalogues == {}
+    assert prepared.inputs.target.shape_modules == ()
+    assert prepared.inputs.target.edit.target_shapes_path == "new-shapes.ttl"
+    assert prepared.inputs.target.edit.target_cqs_path == "new-cqs.json"
 
 
 @pytest.mark.asyncio
@@ -592,10 +592,10 @@ async def test_composed_starter_freezes_and_renders_both_example_tasks(
             owner_id="colleague", set_id="rg_modelling_v1", commit_sha=COMMIT,
         )), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     assert calls == [(("annotation", 1), ("datamodel", 1))]
-    assert [group.task for group in prepared.inputs.example_groups] == [
+    assert [group.task for group in prepared.inputs.reuse.example_groups] == [
         "annotation", "datamodel",
     ]
-    assert "example_groups" in prepared.inputs.model_dump(mode="json")
+    assert "example_groups" in prepared.inputs.reuse.model_dump(mode="json")
     assert "examples" not in prepared.inputs.model_dump(mode="json")
     assert auxiliary_document in prepared_evidence_documents(prepared)
     preview = prepared_preview(prepared)
@@ -606,7 +606,7 @@ async def test_composed_starter_freezes_and_renders_both_example_tasks(
     annotation_stage, _plan, model_stage = recipe.stages
     annotation_messages = render_modelling_stage_messages(
         recipe, annotation_stage, prepared.inputs, _values(prepared.inputs),
-        source_id=prepared.inputs.sources[0].source_id,
+        source_id=prepared.inputs.evidence.sources[0].source_id,
     )
     plan = PlanProposal(summary="Person plan", questions=(ProposedQuestion(
         id="person", question="Who appears?", rationale="Trace evidence.",
@@ -627,11 +627,11 @@ async def test_annotation_first_prepares_each_exact_source(
 ) -> None:
     settings, _ = _fixture(monkeypatch, annotate=True)
     prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
-    assert [item.source_id for item in prepared.inputs.annotation_sources] == [
-        item.source_id for item in prepared.inputs.sources
+    assert [item.source_id for item in prepared.inputs.evidence.annotation_sources] == [
+        item.source_id for item in prepared.inputs.evidence.sources
     ]
-    assert all(item.allowed_labels == ("Person",) for item in prepared.inputs.annotation_sources)
-    assert prepared.inputs.annotation_sources[1].subentries[0].start == len("Header second") + 1
+    assert all(item.allowed_labels == ("Person",) for item in prepared.inputs.evidence.annotation_sources)
+    assert prepared.inputs.evidence.annotation_sources[1].subentries[0].start == len("Header second") + 1
 
 
 @pytest.mark.asyncio
@@ -655,8 +655,8 @@ async def test_explicit_new_shape_path_can_create_first_owned_rules(
 ) -> None:
     settings, _ = _fixture(monkeypatch, target_shapes_path="new-shapes.ttl")
     prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first",), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
-    assert prepared.inputs.target_shapes_path == "new-shapes.ttl"
-    assert {item.path for item in prepared.inputs.shape_modules} == {"shapes.ttl"}
+    assert prepared.inputs.target.edit.target_shapes_path == "new-shapes.ttl"
+    assert {item.path for item in prepared.inputs.target.shape_modules} == {"shapes.ttl"}
 
 
 @pytest.mark.asyncio
@@ -680,10 +680,10 @@ async def test_source_aliases_do_not_change_when_selection_is_reordered(
     first = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     reversed_run = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("second", "first"), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     aliases = {
-        item.document.document_id: item.source_id for item in first.inputs.sources
+        item.document.document_id: item.source_id for item in first.inputs.evidence.sources
     }
     assert aliases == {
-        item.document.document_id: item.source_id for item in reversed_run.inputs.sources
+        item.document.document_id: item.source_id for item in reversed_run.inputs.evidence.sources
     }
     assert len(set(aliases.values())) == 2
 
@@ -727,13 +727,13 @@ async def test_similar_examples_are_selected_once_then_replayed_from_frozen_inpu
     prepared = await runtime.prepare_modelling_request(ModellingRequest(document_ids=("first", "second"), intent="Model the people.", branch="main", selection=CompletionSelection(provider="test", model="test")), scope=ThreadScope(project_id="rg", owner_id="operator"), settings=settings)
     accepted_output["draft"]["header"][0]["value"] = "Changed later"
     assert len(calls) == 1
-    assert prepared.inputs.example_groups[0].examples[0].accepted_output["draft"]["header"][0]["value"] == "Alice"
+    assert prepared.inputs.reuse.example_groups[0].examples[0].accepted_output["draft"]["header"][0]["value"] == "Alice"
     context = runtime.rebuild_modelling_tool_context(prepared)
     assert context is not None
-    assert context.example_groups == prepared.inputs.example_groups
+    assert context.example_groups == prepared.inputs.reuse.example_groups
     assert context.example_groups[0].task == "annotation"
     assert context.resolved_references == {
-        item.document.document_id: item.source_id for item in prepared.inputs.sources
+        item.document.document_id: item.source_id for item in prepared.inputs.evidence.sources
     }
     visible = execute_request_tool(
         "similar_examples", {}, replace(context, enabled_tools=("similar_examples",)),

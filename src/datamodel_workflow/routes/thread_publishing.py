@@ -136,16 +136,16 @@ def create_publishing_router(
                     )
                     blockers.extend(draft_blockers)
             if isinstance(work, PreparedModellingRun):
-                base = work.inputs.base
+                base = work.inputs.target.base
                 existing_questions = [_question_view(cq.cq_id, cq.question, cq.scope, cq.query or "")
                                       for cq in applicable_cqs(base)]
                 if any(question.query_kind == "unsupported"
                        for question in existing_questions):
                     blockers.append("some existing questions lack supported ASK/SELECT queries")
-                fixtures = [item.fixture_id for item in work.inputs.base.accepted_examples]
+                fixtures = [item.fixture_id for item in work.inputs.target.base.accepted_examples]
                 required_fixture_question_ids = [question.question_id
                     for question in questions
-                    if question.scope == work.inputs.base.policy.scope]
+                    if question.scope == work.inputs.target.base.policy.scope]
             return PublicationReadiness.from_wire({"expected_head_sha": head,
                     "draft_item_id": current.item_id if current else None,
                     "draft_revision": current.revision if current else None,

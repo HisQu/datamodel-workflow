@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from tests.support.modelling import modelling_target
+
 from copy import deepcopy
 
 from dataclasses import replace
@@ -72,7 +74,7 @@ async def saved_repository(prepared, output, *, recorded=None):
             if thread_id != "model-1" or scope.owner_id != "owner-1" or scope.project_id != "rg":
                 raise ResourceNotFound("saved modelling thread not found")
             return thread_record(thread_id=thread_id, owner_id=scope.owner_id,
-                                 branch=prepared.inputs.branch)
+                                 branch=prepared.inputs.scope.branch)
 
         async def recover_item(self, _thread_id, _scope):
             return None
@@ -118,23 +120,23 @@ async def test_saved_draft_rejects_changed_prepared_identity(changed: str) -> No
     scope = ThreadScope(project_id="rg", owner_id="owner-1")
     reference = ModellingDraftRef(model_thread_id="model-1", draft_item_id="draft-1",
                                   draft_revision=1)
-    await load_saved_modelling_draft(service.repository, scope, reference, prepared.inputs.branch)
+    await load_saved_modelling_draft(service.repository, scope, reference, prepared.inputs.scope.branch)
     if changed == "input":
-        stored_prepared["inputs"]["intent"] = "Changed but schema-valid intent"
+        stored_prepared["inputs"]["instruction"]["intent"] = "Changed but schema-valid intent"
     else:
         stored_prepared["prompt_yaml"] += "\n"
     with pytest.raises(IntegrityViolation) as rejected:
         await load_saved_modelling_draft(service.repository, scope, reference,
-                                        prepared.inputs.branch)
+                                        prepared.inputs.scope.branch)
     assert rejected.value.code == "integrity_violation"
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("empty_core", [False, True])
 async def test_saved_unreviewed_proposal_forms_draft_candidate(monkeypatch, empty_core: bool) -> None:
-    inputs = (modelling_inputs(base=replace(
+    inputs = (modelling_inputs(target=modelling_target(base=replace(
         modelling_base(), cqs=(), accepted_examples=(),
-    )) if empty_core else release_inputs())
+    ))) if empty_core else release_inputs())
     prepared = prepare_modelling(
         inputs, prompt_yaml=bundled_modelling_prompt(),
         source=PromptSource(repository="HisQu/test", commit_sha="a" * 40,

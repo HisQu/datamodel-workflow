@@ -125,7 +125,7 @@ async def test_saved_collection_preview_and_execution_keep_bytes_and_origin(mode
     frozen = await service.repository.prepared_for(
         await service.repository.get(current["_id"], ThreadScope(project_id="rg", owner_id="alice")),
     )
-    selected, = frozen.inputs.selected_artifacts
+    selected, = frozen.inputs.reuse.selected_artifacts
     assert selected.proposal.model_dump(mode="json") == payload
     assert selected.origin.thread_id == "annotations-origin"
     assert selected.origin.attempt_id == origin["current_attempt_id"]
@@ -216,7 +216,7 @@ async def test_private_collection_checks_hash_exact_sources_and_current_grant(mo
     state["sources"]["s1"] = original
     foreign = await client.get("/api/threads/annotations-origin/saved-artifacts", headers={"x-test-owner": "bob"})
     assert foreign.status_code == 404
-    state["excluded_sources"] = {prepared.inputs.sources[0].document}
+    state["excluded_sources"] = {prepared.inputs.evidence.sources[0].document}
     revoked = await client.post("/api/threads/annotations-recipient/model", json=body)
     assert revoked.status_code == 403, revoked.text
     assert await database.thread_items.count_documents({"thread_id": "annotations-recipient", "type": "attempt"}) == attempts_before

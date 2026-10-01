@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from tests.support.modelling import modelling_evidence, modelling_execution, modelling_reuse, modelling_target
+from datamodel_workflow.generation.limits import RunLimits
+
 from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import CheckpointPersistence
 
@@ -55,7 +58,7 @@ def _gated_recipe() -> str:
 @pytest.mark.parametrize("cap, estimate", [(4096, None), (None, 2000)])
 async def test_plan_and_terminal_model_gates_resume_without_replay(monkeypatch, cap, estimate) -> None:
     prepared = prepare_modelling(
-        modelling_inputs(max_output_tokens=cap, estimated_output_tokens=estimate),
+        modelling_inputs(execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'max_output_tokens': cap, 'estimated_output_tokens': estimate}))),
         prompt_yaml=_gated_recipe(), source=SOURCE,
     )
     leaves: list[ModellingCheckpoint] = []
@@ -111,7 +114,7 @@ async def test_plan_and_terminal_model_gates_resume_without_replay(monkeypatch, 
     assert leaves[-1].previous_checkpoint_sha256 == leaves[0].checkpoint_sha256
     assert second.stages[0] == first.stages[0]
     assert durable_stage(restore_durable_stage(
-        leaves[-1].stage, max_triples=prepared.inputs.base.policy.max_triples,
+        leaves[-1].stage, max_triples=prepared.inputs.target.base.policy.max_triples,
     )).model_dump(mode="json") == (
         leaves[-1].stage.model_dump(mode="json")
     )
@@ -178,9 +181,9 @@ async def test_interrupted_annotation_source_resumes_aggregate_before_plan() -> 
         source_id=source.source_id,
         header=SourceSection(text=source.text, start=0, end=len(source.text)),
         allowed_labels=("Person",),
-    ) for source in inputs.sources)
+    ) for source in inputs.evidence.sources)
     prepared = prepare_modelling(
-        modelling_inputs(annotation_sources=sections),
+        modelling_inputs(evidence=modelling_evidence(annotation_sources=sections)),
         prompt_yaml=_annotation_gated_recipe(), source=SOURCE,
     )
     leaves: list[ModellingCheckpoint] = []
@@ -262,7 +265,7 @@ async def test_failed_suffix_does_not_checkpoint_or_replay_completed_plan() -> N
 @pytest.mark.asyncio
 async def test_feedback_rounds_and_reserved_budget_survive_reload() -> None:
     prepared = prepare_modelling(
-        modelling_inputs(feedback_limit=1), prompt_yaml=_gated_recipe(), source=SOURCE,
+        modelling_inputs(execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'feedback_limit': 1}))), prompt_yaml=_gated_recipe(), source=SOURCE,
     )
     leaves: list[ModellingCheckpoint] = []
 
@@ -280,7 +283,7 @@ async def test_feedback_rounds_and_reserved_budget_survive_reload() -> None:
     assert leaves[0].calls_used == 2
     assert leaves[0].estimated_tokens_used > 0
     restored = restore_durable_stage(
-        leaves[0].stage, max_triples=prepared.inputs.base.policy.max_triples,
+        leaves[0].stage, max_triples=prepared.inputs.target.base.policy.max_triples,
     )
     assert [turn.raw_response for turn in restored.turns] == ["{}", plan_response()]
     assert "Correct the issues" in (
@@ -301,7 +304,7 @@ async def test_saved_cq_decision_remains_bound_after_plan_gate() -> None:
         result_sha256=json_sha256(proposal.model_dump(mode="json")), proposal=proposal,
     )
     prepared = prepare_modelling(
-        modelling_inputs(selected_cqs=selected),
+        modelling_inputs(reuse=modelling_reuse(selected_cqs=selected)),
         prompt_yaml=yaml.safe_dump(recipe, sort_keys=False), source=SOURCE,
     )
     leaves: list[ModellingCheckpoint] = []
@@ -388,7 +391,7 @@ async def test_candidate_decoder_uses_frozen_nondefault_triple_limit(monkeypatch
 
     base = replace(modelling_base(), policy=ValidationPolicy(max_seconds=20, max_triples=2_000))
     prepared = prepare_modelling(
-        modelling_inputs(base=base), prompt_yaml=_gated_recipe(), source=SOURCE,
+        modelling_inputs(target=modelling_target(base=base)), prompt_yaml=_gated_recipe(), source=SOURCE,
     )
     leaves: list[ModellingCheckpoint] = []
 

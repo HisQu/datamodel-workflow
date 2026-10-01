@@ -92,7 +92,7 @@ def _validate_prepared_examples(prompt_set: PromptDefinition, inputs: ModellingI
     """Match frozen example counts to markers, then validate each task's rendered examples."""
     markers = example_markers(prompt_set)
     tool_examples = any("similar_examples" in stage.tools for stage in prompt_set.stages)
-    groups = {group.task: group for group in inputs.example_groups}
+    groups = {group.task: group for group in inputs.reuse.example_groups}
     expected_tasks = set(markers)
     if tool_examples and groups and not expected_tasks:
         expected_tasks.add("annotation")
@@ -108,9 +108,9 @@ def _validate_prepared_examples(prompt_set: PromptDefinition, inputs: ModellingI
                 or requested is not None and requested < explicit
                 or None not in counts and requested != explicit):
             raise InvalidRequest("prepared example count differs from recipe markers", code='modelling.example_count_mismatch')
-    if markers or (tool_examples and inputs.example_groups):
-        validation_groups = inputs.example_groups
-        allowed_labels = (parse_annotation_guidelines(inputs.guidelines)[0]
+    if markers or (tool_examples and inputs.reuse.example_groups):
+        validation_groups = inputs.reuse.example_groups
+        allowed_labels = (parse_annotation_guidelines(inputs.context.guidelines)[0]
                           if any(group.task == "annotation" and group.examples
                                  for group in validation_groups) else ())
         for group in validation_groups:
@@ -127,36 +127,42 @@ def prepare_modelling(
 ) -> PreparedModellingRun:
     """Freeze exact source/prompt/base bytes before a caller persists and runs them."""
     prompt_set = prepare_prompt(prompt_yaml, source)
-    require_applicable_sources(prompt_set.applicability, (item.document for item in inputs.sources))
+    require_applicable_sources(prompt_set.applicability, (item.document for item in inputs.evidence.sources))
     for stage in prompt_set.stages:
         markers = {name for name, _ in stage_placeholders(prompt_set, stage.id)}
         if "interpretation_policy" in markers:
             raise InvalidRequest("This recipe uses legacy interpretation instructions. Edit its versioned rules to use workflow_context and save a new revision before running.", code='recipe.legacy_interpretation_policy')
         needs_context = stage.parser not in {"verify_abox", "annotation"} or (
-            stage.parser == "annotation" and (inputs.correction is not None or inputs.prior_proposal is not None)
+            stage.parser == "annotation" and (inputs.instruction.correction is not None or inputs.instruction.prior_proposal is not None)
         )
         if needs_context and "workflow_context" not in markers:
             raise InvalidRequest("This recipe needs workflow_context to include the selected policy and corrections. Edit the recipe and save a new revision before running.", code='recipe.workflow_context_required')
-    validate_followup_messages(prompt_set, feedback_limit=inputs.feedback_limit)
+    validate_followup_messages(prompt_set, feedback_limit=inputs.execution.limits.feedback_limit)
     stages = resolve_installed_pipeline(prompt_set, "datamodel")
     uses_search = any("corpus_search" in stage.tools for stage in stages)
-    if uses_search != (inputs.corpus_search_policy is not None):
+    if uses_search != (inputs.evidence.corpus_search_policy is not None):
         raise InvalidRequest("corpus search policy must match the frozen recipe", code='modelling.search_policy_mismatch')
-    _validate_selected_cqs(stages, inputs.selected_cqs)
+    _validate_selected_cqs(stages, inputs.reuse.selected_cqs)
     _validate_selected_annotations(stages, inputs)
     _validate_selected_artifacts(prompt_set, inputs)
-    if any(stage.tools for stage in prompt_set.stages) and inputs.knowledge_config is None:
+    if any(stage.tools for stage in prompt_set.stages) and inputs.context.knowledge_config is None:
         raise InvalidRequest("configured request tools require frozen knowledge configuration", code='modelling.knowledge_config_required')
     for alias in prompt_set.materials:
         if not any(item.document == prompt_set.materials[alias] for item in evidence_sources(inputs)):
             raise InvalidRequest(f"prompt material {alias} lacks its exact prepared revision", code='modelling.material_revision_required')
-    if any(stage.parser == "annotation" for stage in prompt_set.stages) != bool(inputs.annotation_sources):
+    if any(stage.parser == "annotation" for stage in prompt_set.stages) != bool(inputs.evidence.annotation_sources):
         raise InvalidRequest("configured annotation requires exact per-source sections and labels", code='modelling.annotation_sections_required')
     _validate_prepared_examples(prompt_set, inputs)
-    output_reservation_tokens(inputs.max_output_tokens, inputs.estimated_output_tokens)
+    output_reservation_tokens(inputs.execution.limits.max_output_tokens, inputs.execution.limits.estimated_output_tokens)
     # Detach mutable mappings inside third-party dataclasses from the caller.
-    frozen_inputs = ModellingInput.model_validate_json(inputs.model_dump_json()).model_copy(update={
-        "estimated_output_tokens": (inputs.estimated_output_tokens if inputs.max_output_tokens is None else None),
+    frozen_inputs = ModellingInput.model_validate_json(inputs.model_dump_json())
+    frozen_inputs = frozen_inputs.model_copy(update={
+        "execution": frozen_inputs.execution.model_copy(update={
+            "limits": frozen_inputs.execution.limits.model_copy(update={
+                "estimated_output_tokens": (inputs.execution.limits.estimated_output_tokens
+                                             if inputs.execution.limits.max_output_tokens is None else None),
+            }),
+        }),
     })
     workflow = ResolvedModellingWorkflow(
         prompt_sha256=utf8_sha256(prompt_yaml),
@@ -171,7 +177,7 @@ def prepare_modelling(
         }).model_dump_json()),
         execution_units=tuple(
             (stage.id, source_id) for stage in stages
-            for source_id in (tuple(item.source_id for item in frozen_inputs.sources)
+            for source_id in (tuple(item.source_id for item in frozen_inputs.evidence.sources)
                               if stage.parser == "annotation" else (None,))
         ),
         proposal_kinds={stage.id: expected_proposal_kind(stage) for stage in stages},
@@ -219,11 +225,11 @@ def _validate_selected_annotations(
 ) -> None:
     bound = any(stage.inputs.get("annotations") == PREPARED_ANNOTATIONS
                 for stage in stages)
-    if bound != bool(inputs.selected_annotations):
+    if bound != bool(inputs.reuse.selected_annotations):
         raise InvalidRequest("selected source annotations must match the frozen recipe", code='modelling.selected_annotations_mismatch')
     if bound:
-        labels, _ = parse_annotation_guidelines(inputs.guidelines)
-        for source, item in zip(inputs.sources, inputs.selected_annotations, strict=True):
+        labels, _ = parse_annotation_guidelines(inputs.context.guidelines)
+        for source, item in zip(inputs.evidence.sources, inputs.reuse.selected_annotations, strict=True):
             validate_reviewed_annotation_content(source.text, {
                 "draft": item.draft.model_dump(mode="json"),
                 "report": item.report.model_dump(mode="json"),
@@ -232,7 +238,7 @@ def _validate_selected_annotations(
 
 
 def _validate_selected_artifacts(prompt_set: PromptDefinition, inputs: ModellingInput) -> None:
-    selected = {item.alias: item.kind for item in inputs.selected_artifacts}
+    selected = {item.alias: item.kind for item in inputs.reuse.selected_artifacts}
     if selected != prompt_set.external_inputs:
         raise InvalidRequest("selected saved artifacts must match the frozen recipe aliases and kinds", code='recipe.saved_artifact_bindings_mismatch')
     artifacts = initial_modelling_artifacts(inputs)
@@ -240,7 +246,7 @@ def _validate_selected_artifacts(prompt_set: PromptDefinition, inputs: Modelling
         if stage.parser == "ai_review" and all(
             producer in artifacts for producer in stage.inputs.values()
         ):
-            assessment_inputs(stage, artifacts, inputs.selected_artifacts)
+            assessment_inputs(stage, artifacts, inputs.reuse.selected_artifacts)
 
 
 @dataclass(frozen=True)
@@ -263,7 +269,7 @@ def _followup_messages(
 
 def _stage_call(inputs: ModellingInput, messages: tuple[Message, ...], limits: RunLimits) -> _StageCall:
     return _StageCall(
-        inputs.selection, messages, limits, inputs.temperature,
+        inputs.execution.selection, messages, limits, inputs.execution.temperature,
     )
 
 
@@ -275,18 +281,18 @@ def _resolved_recipe(
     with stored_data_errors():
         ModellingInput.model_validate_json(inputs.model_dump_json())
     prompt_set = prepared_prompt_set(prepared)
-    validate_followup_messages(prompt_set, feedback_limit=inputs.feedback_limit)
+    validate_followup_messages(prompt_set, feedback_limit=inputs.execution.limits.feedback_limit)
     stages = prompt_set.stages
     uses_search = any("corpus_search" in stage.tools for stage in stages)
-    if uses_search != (inputs.corpus_search_policy is not None):
+    if uses_search != (inputs.evidence.corpus_search_policy is not None):
         raise IntegrityViolation("corpus search policy differs from the frozen recipe")
     with stored_data_errors():
         for alias in prompt_set.materials:
             material_source(inputs, prompt_set, alias)
-        _validate_selected_cqs(stages, inputs.selected_cqs)
+        _validate_selected_cqs(stages, inputs.reuse.selected_cqs)
         _validate_selected_annotations(stages, inputs)
         _validate_selected_artifacts(prompt_set, inputs)
-    if any(stage.parser == "annotation" for stage in stages) != bool(inputs.annotation_sources):
+    if any(stage.parser == "annotation" for stage in stages) != bool(inputs.evidence.annotation_sources):
         raise IntegrityViolation("configured annotation differs from prepared source sections")
     return prompt_set, stages
 
@@ -297,12 +303,12 @@ def _check_execution_scope(
     prompt_set, stages = _resolved_recipe(prepared)
     inputs = prepared.inputs
     if tool_context is not None and (
-        tool_context.project_id != inputs.project_id
-        or tool_context.branch != inputs.branch
-        or tool_context.snapshot_sha256 != inputs.snapshot.closure_sha256
-        or tool_context.index.identity_sha256 != inputs.index_identity_sha256
+        tool_context.project_id != inputs.scope.project_id
+        or tool_context.branch != inputs.scope.branch
+        or tool_context.snapshot_sha256 != inputs.scope.snapshot.closure_sha256
+        or tool_context.index.identity_sha256 != inputs.context.index_identity_sha256
         or tool_context.sources != evidence_sources(inputs)
-        or tool_context.example_groups != inputs.example_groups
+        or tool_context.example_groups != inputs.reuse.example_groups
     ):
         raise IntegrityViolation("request tools differ from the prepared modelling scope")
     if any(stage.tools for stage in stages) and tool_context is None:
@@ -339,7 +345,7 @@ async def _run_annotation_source(
     if source_id is None:
         raise IntegrityViolation("annotation execution unit lacks a source")
     inputs = prepared.inputs
-    sections = next(item for item in inputs.annotation_sources
+    sections = next(item for item in inputs.evidence.annotation_sources
                     if item.source_id == source_id)
     call = _stage_call(inputs, render_prepared_modelling_stage_messages(
         prepared, stage, source_id=source_id,
@@ -372,7 +378,7 @@ async def _run_provider_stage(
 ) -> tuple[ModellingStageResult, tuple[Message, ...]]:
     inputs = prepared.inputs
     if stage.parser == "ai_review":
-        assessment_inputs(stage, artifacts, inputs.selected_artifacts)
+        assessment_inputs(stage, artifacts, inputs.reuse.selected_artifacts)
     call = _stage_call(inputs, render_prepared_modelling_stage_messages(
         prepared, stage, artifacts=artifacts,
     ), run_budget.limits)
@@ -430,12 +436,12 @@ async def run_modelling(
         raise IntegrityViolation("remaining modelling stages require a provider service")
     inputs = prepared.inputs
     search_session = (SearchSession(
-        policy=inputs.corpus_search_policy,
-        project_id=inputs.project_id,
-        corpus_id=inputs.sources[0].document.corpus_id,
+        policy=inputs.evidence.corpus_search_policy,
+        project_id=inputs.scope.project_id,
+        corpus_id=inputs.evidence.sources[0].document.corpus_id,
         prepared_sources=evidence_sources(inputs),
         on_discovered=on_discovered,
-    ) if inputs.corpus_search_policy is not None else None)
+    ) if inputs.evidence.corpus_search_policy is not None else None)
     if resume:
         assert run_id is not None
         restored = restore_checkpoint_prefix(
@@ -448,13 +454,13 @@ async def run_modelling(
         artifacts = restored.artifacts
         results = list(restored.results)
     else:
-        run_budget = RunBudget(inputs.run_limits)
+        run_budget = RunBudget(inputs.execution.limits)
         artifacts = initial_modelling_artifacts(inputs)
         results = []
     completed = {(result.stage_id, result.source_id) for result in results}
     previous = resume[-1] if resume else None
 
-    last_source_id = inputs.sources[-1].source_id
+    last_source_id = inputs.evidence.sources[-1].source_id
     for stage, source_id in modelling_execution_units(prepared, stages):
         if (stage.id, source_id) in completed:
             continue
@@ -471,7 +477,7 @@ async def run_modelling(
             tools = (ToolRuntime(
                 replace(tool_context, enabled_tools=tuple(stage.tools)),
                 search_session=search_session, corpus_search=corpus_search,
-                limits=run_budget.limits, tool_mode=inputs.tool_mode,
+                limits=run_budget.limits, tool_mode=inputs.execution.tool_mode,
             ) if tool_context is not None and stage.tools else None)
             result, messages = await _run_provider_stage(
                 stage, prompt_set, prepared, artifacts,

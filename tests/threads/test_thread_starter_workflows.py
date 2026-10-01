@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import yaml
-
 import pytest
 from fastapi import FastAPI, Header
 from httpx import ASGITransport, AsyncClient
@@ -123,9 +122,8 @@ async def test_saved_starter_preview_run_and_frozen_retry(
         **body, "expected_prepared_sha256": view["prepared_input_sha256"],
     })
     assert queued.status_code == 202, queued.text
-    frozen = (await service.repository.prepared_for(
-        await service.repository.get(f"run-{starter_id}", ThreadScope(project_id="rg", owner_id="alice")),
-    )).model_dump(mode="json")
+    queued_thread = await service.repository.get(f"run-{starter_id}", ThreadScope(project_id="rg", owner_id="alice"))
+    frozen = (await service.repository.prepared_for(queued_thread)).model_dump(mode="json")
     assert frozen["prompt_yaml"] == content
     assert frozen["prompt_source"] == personal
     if starter_id == "rg_ner_opa_v2":
@@ -166,8 +164,9 @@ async def test_saved_starter_preview_run_and_frozen_retry(
         "thread_id": f"run-{starter_id}", "type": "draft",
     })
     assert draft is not None
-    draft_item = await service.repository.decode_item(draft)
-    content_result = draft_item.body.content.model_dump(mode="json")
+    hydrated_draft = await service.repository.decode_item(draft)
+    assert hydrated_draft.type == "draft"
+    content_result = hydrated_draft.body.content.model_dump(mode="json")
     assert content_result["stages"][-1]["candidate"]["contract_report"]["report_sha256"]
     assert content_result["stages"][-1]["candidate"]["tbox_patch"] is not None
 
@@ -178,6 +177,7 @@ async def test_saved_starter_preview_run_and_frozen_retry(
         "expected_revision": latest["revision"],
     })
     assert retry.status_code == 202, retry.text
-    assert (await service.repository.prepared_for(
-        await service.repository.get(f"run-{starter_id}", ThreadScope(project_id="rg", owner_id="alice")),
-    )).model_dump(mode="json") == frozen
+    retried_thread = await service.repository.get(
+        f"run-{starter_id}", ThreadScope(project_id="rg", owner_id="alice"),
+    )
+    assert (await service.repository.prepared_for(retried_thread)).model_dump(mode="json") == frozen

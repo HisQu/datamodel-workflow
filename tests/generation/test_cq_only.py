@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from tests.support.modelling import modelling_instruction, modelling_reuse
+
 from datamodel_workflow.generation.execution import ProviderExecution
 
 import json
@@ -83,7 +85,7 @@ async def test_selected_decision_can_feed_cq_revision_without_inheriting_approva
     assert failure.value.code == ('modelling.selected_cqs_required')
     prior = _decision()
     prepared = prepare_modelling(
-        modelling_inputs(selected_cqs=prior), prompt_yaml=prompt_yaml, source=SOURCE,
+        modelling_inputs(reuse=modelling_reuse(selected_cqs=prior)), prompt_yaml=prompt_yaml, source=SOURCE,
     )
     corrected = json.loads(cq_response())
     corrected["questions"][0]["question"] = "Which person petitioned?"
@@ -105,7 +107,7 @@ async def test_prior_cq_draft_and_correction_are_frozen_without_inventing_model(
         artifact_ref="thread-1/draft-1/1", cqs=CQProposal.model_validate_json(cq_response()),
     )
     prepared = prepare_modelling(
-        modelling_inputs(prior_proposal=prior, correction="Ask who submitted the petition."),
+        modelling_inputs(instruction=modelling_instruction(prior_proposal=prior, correction="Ask who submitted the petition.")),
         prompt_yaml=cq_only_recipe(), source=SOURCE,
     )
     assert "Who petitioned?" in str(renderable_modelling_stage_messages(prepared))
@@ -172,7 +174,7 @@ def test_selected_decision_must_feed_terminal_cq_ancestry() -> None:
     frozen_state = yaml.safe_dump(unbound, sort_keys=True)
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
-            modelling_inputs(selected_cqs=_decision()),
+            modelling_inputs(reuse=modelling_reuse(selected_cqs=_decision())),
             prompt_yaml=yaml.safe_dump(unbound), source=SOURCE,
         )
     assert failure.value.code == "modelling.terminal_cq_selection_unconsumed"
@@ -180,7 +182,7 @@ def test_selected_decision_must_feed_terminal_cq_ancestry() -> None:
     last["inputs"] = {"cqs": "questions"}
     last["messages"][0]["template"] += "\nPrior proposal: {input.cqs}"
     prepare_modelling(
-        modelling_inputs(selected_cqs=_decision()),
+        modelling_inputs(reuse=modelling_reuse(selected_cqs=_decision())),
         prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
     )
 

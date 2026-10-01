@@ -50,8 +50,8 @@ def candidate_from_modelling(
         raise InvalidRequest("Select a model proposal with candidate ontology and shape source files.", code="extraction.draft.ontology_shapes_required")
     modules = tuple(_rdf(item) for item in durable.modules)
     shape_modules = tuple(_rdf(item) for item in durable.shape_modules)
-    base = prepared.inputs.base
-    target_id = prepared.inputs.target_module_id
+    base = prepared.inputs.target.base
+    target_id = prepared.inputs.target.target_module_id
     if base.manifest_json is None:
         raise IntegrityViolation("modelling base needs a pinned manifest")
     queries = {item.question_id: item.query for item in model.queries}
@@ -65,7 +65,7 @@ def candidate_from_modelling(
     ) for question in plan.questions)
     cqs = (*base.cqs, *proposed)
     target_catalogue = candidate_cq_catalogue(
-        base, target_id, prepared.inputs.target_cqs_path, proposed,
+        base, target_id, prepared.inputs.target.edit.target_cqs_path, proposed,
     )
     catalogues: dict[str, ContentInput] = dict(base.cq_catalogues)
     catalogues[target_id] = target_catalogue
@@ -73,8 +73,8 @@ def candidate_from_modelling(
     source_hashes.update({item.path: item.sha256 for item in catalogues.values()})
     if len(source_hashes) != len(modules) + len(shape_modules) + len(catalogues):
         raise IntegrityViolation("draft model, shape and CQ source paths overlap")
-    target_shape = prepared.inputs.target_shapes_path
-    owned = (str(prepared.inputs.target_module_path), target_catalogue.path,
+    target_shape = prepared.inputs.target.edit.target_shapes_path
+    owned = (str(prepared.inputs.target.edit.target_module_path), target_catalogue.path,
              *((str(target_shape),) if target_shape is not None else ()))
     shapes = combined_rdf_input(
         "@extraction/combined-shapes.nt", shape_modules,
@@ -86,7 +86,7 @@ def candidate_from_modelling(
         if len(ontology) > policy.max_triples:
             raise InvalidRequest("Selected draft ontology exceeds the configured triple limit.", code="extraction.draft.ontology_triple_limit")
     owned_terms = tuple(sorted(term for term in declared_terms(ontology)
-                               if term.startswith(prepared.inputs.owned_namespaces)))
+                               if term.startswith(prepared.inputs.target.edit.owned_namespaces)))
     contract = replace(
         base, modules=modules, shapes=shapes, cqs=cqs, cq_catalogues=catalogues,
         owned_terms=owned_terms,

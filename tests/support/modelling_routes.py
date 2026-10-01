@@ -44,6 +44,11 @@ from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.service import ThreadService
 from datamodel_workflow.threads.saved_artifacts import resolve_saved_artifact
 from tests.support.modelling import SOURCE, modelling_inputs, source_document
+from tests.support.modelling import (
+    modelling_scope, modelling_evidence, modelling_reuse, modelling_context,
+    modelling_instruction, modelling_target, modelling_execution,
+)
+from datamodel_workflow.generation.checking import DraftEditScope
 from tests.support.modelling_actions import POLICY
 from tests.support.extraction import PROMPT as EXTRACTION_PROMPT, SOURCE as EXTRACTION_SOURCE
 from datamodel_workflow.validation.models import ValidationPolicy
@@ -108,18 +113,27 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
             if labels else ()
         )
         inputs: ModellingInput = modelling_inputs(
-            intent=intent, branch=branch, selection=selection,
-            sources=selected_sources, annotation_sources=annotation_sources,
-            context_choice=context_choice, selected_cqs=selected_cqs,
-            selected_annotations=selected_annotations,
-            guidelines=("### Kategorie: Names\n#### Label: Person"
+            instruction=modelling_instruction(intent=intent),
+            scope=modelling_scope(branch=branch),
+            execution=modelling_execution(selection=selection),
+            evidence=modelling_evidence(sources=selected_sources, annotation_sources=annotation_sources),
+            context=modelling_context(context_choice=context_choice, guidelines="### Kategorie: Names\n#### Label: Person"
                         if selected_annotations else ""),
-            **state.get("modelling_input_overrides", {}),
+            reuse=modelling_reuse(selected_cqs=selected_cqs, selected_annotations=selected_annotations),
+            target=modelling_target(edit=DraftEditScope(**{**modelling_target().edit.model_dump(), 'schema_term_mode': context_choice.schema_term_mode if context_choice else None}))
         )
+        inputs = ModellingInput.model_validate({
+            **{name: getattr(inputs, name) for name in ModellingInput.model_fields},
+            **state.get("modelling_input_overrides", {}),
+        })
         if output_choice is not None:
-            output = resolve_output_choice(output_choice, max_output_tokens=inputs.max_output_tokens,
-                                           estimated_output_tokens=inputs.estimated_output_tokens)
-            inputs = inputs.model_copy(update=output.model_dump())
+            output = resolve_output_choice(output_choice, max_output_tokens=inputs.execution.limits.max_output_tokens,
+                                           estimated_output_tokens=inputs.execution.limits.estimated_output_tokens)
+            inputs = inputs.model_copy(update={
+                "execution": inputs.execution.model_copy(update={
+                    "limits": inputs.execution.limits.model_copy(update=output.model_dump()),
+                }),
+            })
         source = SOURCE
         prompt_yaml = state.get("prompt_yaml") or bundled_modelling_prompt()
         if personal_prompt is not None:
@@ -142,7 +156,7 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
             resolved_artifacts = [await resolve_saved_artifact(
                                             repository,
                                             scope,
-                                            SavedArtifactContext(branch=branch, snapshot_sha256=inputs.snapshot.closure_sha256, primary_sources=tuple(item.document for item in selected_sources)),
+                                            SavedArtifactContext(branch=branch, snapshot_sha256=inputs.scope.snapshot.closure_sha256, primary_sources=tuple(item.document for item in selected_sources)),
                                             alias=alias,
                                             kind=kind,
                                             selector=selections[alias],
@@ -151,22 +165,26 @@ async def model_http(disposable_mongo) -> AsyncIterator[tuple[AsyncClient, Threa
             inherited_sources = tuple(source for item in resolved_artifacts
                                       for source in item.evidence_sources)
             merged_sources = merge_evidence_sources(
-                (*selected_sources, *inputs.reference_materials), inherited_sources,
+                (*selected_sources, *inputs.evidence.reference_materials), inherited_sources,
             )
             primary_documents = {source.document for source in selected_sources}
             inputs = inputs.model_copy(update={
-                "selected_artifacts": tuple(item.selected for item in resolved_artifacts),
-                "reference_materials": tuple(source for source in merged_sources
-                                             if source.document not in primary_documents),
+                "reuse": inputs.reuse.model_copy(update={
+                    "selected_artifacts": tuple(item.selected for item in resolved_artifacts),
+                }),
+                "evidence": inputs.evidence.model_copy(update={
+                    "reference_materials": tuple(source for source in merged_sources
+                                                 if source.document not in primary_documents),
+                }),
             })
         if marker_groups:
-            inputs = inputs.model_copy(update={"example_groups": tuple(
+            inputs = inputs.model_copy(update={"reuse": inputs.reuse.model_copy(update={"example_groups": tuple(
                 AcceptedExampleGroup(
                     task=task, examples=(),
                     requested_count=max(count for count in counts if count is not None),
                     selection_reason="no_accepted_examples",
                 ) for task, counts in marker_groups.items()
-            )})
+            )})})
         return prepare_modelling(inputs, prompt_yaml=prompt_yaml, source=source)
 
     async def factory() -> ThreadService:

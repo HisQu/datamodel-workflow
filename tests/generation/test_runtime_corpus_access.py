@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from tests.support.modelling import modelling_instruction
+
 from datamodel_workflow.corpus.imports.commands import AbsenceDecisionCommand
 
 from datamodel_workflow.generation.execution import ProviderExecution
@@ -168,7 +170,7 @@ async def test_worker_next_provider_dispatch_rechecks_newly_discovered_ref(
 
     prepared = search_prepared()
     discovered = source_document("found", "Alice petitioned.")
-    policy = prepared.inputs.corpus_search_policy
+    policy = prepared.inputs.evidence.corpus_search_policy
     assert policy is not None
     page = CurrentSearchPage(
         hits=(CurrentSearchHit(SourceRevision(
@@ -214,7 +216,7 @@ async def test_worker_next_provider_dispatch_rechecks_newly_discovered_ref(
         await WorkflowExecutor(1, corpus_access=Access())(
             prepared, ExecutionContext("owner", "thread", "attempt", "claim", project_id="rg"),
         )
-    assert checked[0] == tuple(source.document for source in prepared.inputs.sources)
+    assert checked[0] == tuple(source.document for source in prepared.inputs.evidence.sources)
     assert discovered.document in checked[-1]
     assert adapters[0].requests == []
 
@@ -225,12 +227,12 @@ async def test_worker_restored_search_checks_discovered_ref_before_deterministic
     prompt = parse_prompt_set(prepared.prompt_yaml)
     stage = resolve_installed_pipeline(prompt, "datamodel")[0]
     saved = output.stages[0]
-    result = restore_durable_stage(saved, max_triples=prepared.inputs.base.policy.max_triples)
+    result = restore_durable_stage(saved, max_triples=prepared.inputs.target.base.policy.max_triples)
     calls, tokens = _stage_reservations(
-        saved, stage, prepared.inputs.max_output_tokens,
-        search_policy=prepared.inputs.corpus_search_policy,
+        saved, stage, prepared.inputs.execution.limits.max_output_tokens,
+        search_policy=prepared.inputs.evidence.corpus_search_policy,
     )
-    budget = RunBudget(prepared.inputs.run_limits)
+    budget = RunBudget(prepared.inputs.execution.limits)
     budget.restore_usage(calls, tokens)
     leaf = make_checkpoint(
         prepared, run_id="attempt", previous=None, stage=stage, result=result,
@@ -257,19 +259,16 @@ async def test_worker_restored_search_checks_discovered_ref_before_deterministic
             ExecutionContext("owner", "thread", "attempt", "claim", resume=(leaf,),
                              on_checkpoint=unexpected_checkpoint, project_id="rg"),
         )
-    assert checked[0] == tuple(source.document for source in prepared.inputs.sources)
+    assert checked[0] == tuple(source.document for source in prepared.inputs.evidence.sources)
     assert discovered.document in checked[-1]
 
 
 @pytest.mark.asyncio
 async def test_worker_restored_nonsearch_prior_checks_access_before_deterministic_finish() -> None:
     inherited = source_document("inherited", "Alice appears in an older proposal.")
-    inputs = modelling_inputs(
-        correction="Continue the older proposal.",
-        prior_proposal=PriorModellingProposal(
+    inputs = modelling_inputs(instruction=modelling_instruction(correction="Continue the older proposal.", prior_proposal=PriorModellingProposal(
             artifact_ref="earlier/draft/1", evidence_documents=(inherited.document,),
-        ),
-    )
+        )))
     prepared = prepare_modelling(inputs, prompt_yaml=bundled_cq_prompt(), source=SOURCE)
     async with CompletionService(MockAdapter([
         CompletionResponse(message=Message(role="assistant", content=cq_response())),
@@ -283,14 +282,14 @@ async def test_worker_restored_nonsearch_prior_checks_access_before_deterministi
     prompt = parse_prompt_set(prepared.prompt_yaml)
     stage = resolve_installed_pipeline(prompt, "datamodel")[0]
     calls, tokens = _stage_reservations(
-        saved, stage, prepared.inputs.max_output_tokens,
+        saved, stage, prepared.inputs.execution.limits.max_output_tokens,
     )
-    budget = RunBudget(prepared.inputs.run_limits)
+    budget = RunBudget(prepared.inputs.execution.limits)
     budget.restore_usage(calls, tokens)
     leaf = make_checkpoint(
         prepared, run_id="attempt", previous=None, stage=stage,
         result=restore_durable_stage(saved,
-                                     max_triples=prepared.inputs.base.policy.max_triples),
+                                     max_triples=prepared.inputs.target.base.policy.max_triples),
         artifacts_before=initial_modelling_artifacts(prepared.inputs),
         rendered_messages=render_modelling_stage_messages(
             prompt, stage, prepared.inputs, _values(prepared.inputs),

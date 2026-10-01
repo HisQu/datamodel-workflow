@@ -47,9 +47,7 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
     }))
     prior = PriorModellingProposal(artifact_ref="prior/draft/1", plan=prior_plan)
     prepared = prepare_modelling(
-        release_inputs().model_copy(update={
-            "prior_proposal": prior, "correction": "Revisit the saved question.",
-        }),
+        release_inputs().model_copy(update={'instruction': release_inputs().instruction.model_copy(update={'prior_proposal': prior, 'correction': "Revisit the saved question."})}),
         prompt_yaml=typed_modelling_recipe(terminal_plan="plan"), source=SOURCE,
     )
     later_plan = json.loads(plan_response())
@@ -177,7 +175,7 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
 
     thread = thread_record(
         thread_id="selected-plan", project_id="rg", owner_id="alice", branch="proposal",
-        documents=tuple(source.document for source in prepared.inputs.sources),
+        documents=tuple(source.document for source in prepared.inputs.evidence.sources),
         current_attempt_id="attempt-1", current_draft={"item_id": "draft-1", "revision": 1},
     )
     assert prepared.resolved_workflow is not None
@@ -192,7 +190,7 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
          "frozen_attempt": frozen_attempt.model_dump(mode="json"),
          "preparation": {
              "model_stages": terminal_model_stage_ids(prepared.resolved_workflow),
-             "prior_proposal": prepared.inputs.prior_proposal.model_dump(mode="json"),
+             "prior_proposal": prepared.inputs.instruction.prior_proposal.model_dump(mode="json"),
          }},
         {"item_id": "draft-1", "type": "draft", "sequence": 3,
          "body": {"attempt_id": "attempt-1", "revision": 1,

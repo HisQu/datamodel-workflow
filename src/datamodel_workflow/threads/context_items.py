@@ -199,13 +199,13 @@ def context_preparation(prepared: PreparedWork) -> ContextPreparation | None:
         )
         bound_plan = None
         if model_stages is not None and model_stages[0].startswith("external."):
-            selected_plan = selected_saved_artifact(prepared.inputs.selected_artifacts, model_stages[0]).proposal
+            selected_plan = selected_saved_artifact(prepared.inputs.reuse.selected_artifacts, model_stages[0]).proposal
             if not isinstance(selected_plan, PlanProposal):
                 raise IntegrityViolation("frozen model plan binding has another proposal type")
             bound_plan = selected_plan
         preparation = ContextPreparation(
             model_stages=model_stages, bound_plan=bound_plan, terminal_artifacts=terminals,
-            prior_proposal=prepared.inputs.prior_proposal,
+            prior_proposal=prepared.inputs.instruction.prior_proposal,
         )
     return preparation
 

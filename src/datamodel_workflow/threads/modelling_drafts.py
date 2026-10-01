@@ -74,11 +74,11 @@ def reusable_stage_proposal(
         raise IntegrityViolation("saved stage differs from its frozen declared kind")
     if declared == "annotation":
         if tuple(stage.source_id for _, stage in matching) != tuple(
-            source.source_id for source in prepared.inputs.sources
+            source.source_id for source in prepared.inputs.evidence.sources
         ):
             raise InvalidRequest("select a complete annotation stage in its exact source order", code="thread.saved_artifact.annotation_incomplete")
         rows = []
-        for source, (_, stage) in zip(prepared.inputs.sources, matching, strict=True):
+        for source, (_, stage) in zip(prepared.inputs.evidence.sources, matching, strict=True):
             if not isinstance(stage.proposal, AnnotationDraft):
                 raise IntegrityViolation("saved annotation payload differs from its frozen declared kind")
             rows.append((source.source_id, source.document, stage.proposal))
@@ -105,8 +105,8 @@ def verified_reusable_stage(
         sources = evidence_sources(prepared.inputs, discovered_sources(prepared, output.stages[:index + 1]))
         references = tuple(dict.fromkeys((*prepared_evidence_documents(prepared),
                                          *(source.document for source in sources))))
-        require_evidence_scope(references, project_id=prepared.inputs.project_id,
-                               corpus_id=prepared.inputs.sources[0].document.corpus_id,
+        require_evidence_scope(references, project_id=prepared.inputs.scope.project_id,
+                               corpus_id=prepared.inputs.evidence.sources[0].document.corpus_id,
                                label="saved stage")
     return VerifiedReusableStage(stage, index, proposal, references, sources)
 
@@ -120,7 +120,7 @@ def verified_saved_output(
             raise IntegrityViolation("selected modelling draft differs from its frozen attempt")
         if not isinstance(prepared, PreparedModellingRun) or attempt.body.kind != "datamodel":
             raise IntegrityViolation("selected modelling attempt belongs to another task")
-        if prepared.inputs.project_id != project_id or prepared.inputs.branch != branch:
+        if prepared.inputs.scope.project_id != project_id or prepared.inputs.scope.branch != branch:
             raise IntegrityViolation("selected modelling attempt belongs to another project or branch")
         output = draft.body.content
         if not isinstance(output, ModellingOutput):
@@ -183,8 +183,8 @@ async def require_draft_sources(
     """Recheck all exact evidence before promoting a saved modelling proposal."""
     references = draft_evidence_documents(prepared, output)
     if check_frozen_sources is None:
-        if (prepared.inputs.corpus_search_policy is not None
-                or prepared.inputs.selected_artifacts):
+        if (prepared.inputs.evidence.corpus_search_policy is not None
+                or prepared.inputs.reuse.selected_artifacts):
             raise CorpusReadAccessDenied("current corpus check is unavailable")
         return
     await check_frozen_sources(repository, scope, references)
@@ -199,8 +199,8 @@ def draft_evidence_documents(
         references = tuple(dict.fromkeys((
             *recorded, *discovered_documents(prepared, output.stages),
         )))
-        corpus_id = prepared.inputs.sources[0].document.corpus_id
-        require_evidence_scope(references, project_id=prepared.inputs.project_id,
+        corpus_id = prepared.inputs.evidence.sources[0].document.corpus_id
+        require_evidence_scope(references, project_id=prepared.inputs.scope.project_id,
                                corpus_id=corpus_id, label="saved modelling")
         return references
 

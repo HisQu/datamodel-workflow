@@ -156,12 +156,12 @@ def test_composed_starter_preserves_same_named_blocks_at_their_original_pins(mon
     assert "{block.ner_policy}" in str(composed.prompt_set.stages[0].messages)
     assert "{block.mod_policy}" in str(composed.prompt_set.stages[1].messages)
     inputs = modelling_inputs()
-    inputs = inputs.model_copy(update={"annotation_sources": tuple(AnnotationSourceInput(
+    inputs = inputs.model_copy(update={'evidence': inputs.evidence.model_copy(update={'annotation_sources': tuple(AnnotationSourceInput(
         source_id=source.source_id, header=SourceSection(text=source.text, start=0, end=len(source.text)),
         allowed_labels=("Person",),
-    ) for source in inputs.sources), "example_groups": tuple(AcceptedExampleGroup(
+    ) for source in inputs.evidence.sources)}), 'reuse': inputs.reuse.model_copy(update={'example_groups': tuple(AcceptedExampleGroup(
         task=task, examples=(), requested_count=1, selection_reason="selected_examples_unavailable",
-    ) for task in ("annotation", "datamodel"))})
+    ) for task in ("annotation", "datamodel"))})})
     prepared = prepare_modelling(inputs, prompt_yaml=composed.prompt_set.model_dump_json(), source=SOURCE)
     graph = prepared.resolved_workflow.prompt_set
     assert graph.resolved_block_sources["mod_policy"].source == model_pin

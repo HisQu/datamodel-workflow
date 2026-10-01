@@ -1,5 +1,7 @@
 """Saved stage inputs keep their origin while a new recipe consumes their value."""
 
+from tests.support.modelling import modelling_reuse
+
 from datamodel_workflow.generation.checking import DraftEditScope
 from datamodel_workflow.generation.verification import VerificationBindings
 
@@ -87,7 +89,7 @@ def test_saved_alias_is_typed_but_original_producer_is_not_rewritten() -> None:
 async def test_external_plan_is_the_frozen_plan_for_model_selection() -> None:
     selected = _plan_selection()
     prepared = prepare_modelling(
-        modelling_inputs(selected_artifacts=(selected,)),
+        modelling_inputs(reuse=modelling_reuse(selected_artifacts=(selected,))),
         prompt_yaml=_model_from_saved_plan(), source=SOURCE,
     )
     adapter = MockAdapter([CompletionResponse(
@@ -163,7 +165,7 @@ def test_every_saved_kind_roundtrips_as_a_typed_exact_value(kind, saved_parts):
     proposals = {
         "annotations": annotation_collection(
             (source.source_id, source.document, AnnotationDraft(header=(), subentries=()))
-            for source in modelling_inputs().sources
+            for source in modelling_inputs().evidence.sources
         ),
         **saved_parts, "plan": _plan_selection().proposal,
         "cqs": CQProposal(questions=_plan_selection().proposal.questions),
@@ -183,7 +185,7 @@ def test_every_saved_kind_roundtrips_as_a_typed_exact_value(kind, saved_parts):
     if kind == "annotations":
         expected = [{"source_id": source.source_id, "document": source.document.model_dump(mode="json"),
                      "annotation": {"header": [], "subentries": []}}
-                    for source in modelling_inputs().sources]
+                    for source in modelling_inputs().evidence.sources]
         assert json.loads(selected.proposal.model_dump_json()) == expected
         assert selected.origin.sha256 == json_sha256(expected)
 
@@ -210,7 +212,7 @@ def test_saved_verifier_matches_only_its_original_attempt_or_exact_external_refs
     assert (target.model_dump_json(), other.model_dump_json(), verifier.model_dump_json()) == frozen_state
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
-            modelling_inputs(selected_artifacts=(other, verifier)),
+            modelling_inputs(reuse=modelling_reuse(selected_artifacts=(other, verifier))),
             prompt_yaml=yaml.safe_dump(parsed.model_dump(mode="json")), source=SOURCE,
         )
     assert failure.value.code == ('modelling.assessment_verification_target_mismatch')
@@ -238,7 +240,7 @@ def test_external_aliases_reject_missing_mistyped_unused_and_unknown_inputs(faul
     else:
         recipe["stages"][0]["inputs"]["plan"] = "external.unknown"
     with pytest.raises(ValidationError if fault in {"unused_alias", "unknown_alias"} else InvalidRequest) as failure:
-        prepare_modelling(modelling_inputs(selected_artifacts=selected),
+        prepare_modelling(modelling_inputs(reuse=modelling_reuse(selected_artifacts=selected)),
                           prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
     if fault in {"unused_alias", "unknown_alias"}:
         assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {("value_error", ())}
@@ -269,9 +271,9 @@ def test_saved_verifier_cannot_check_a_plan(saved_parts):
     frozen_state = json.dumps(stage, sort_keys=True)
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
-            modelling_inputs(selected_artifacts=(
+            modelling_inputs(reuse=modelling_reuse(selected_artifacts=(
                 _plan_selection(), _selection("verification", saved_parts["verification"]),
-            )), prompt_yaml=yaml.safe_dump({
+            ))), prompt_yaml=yaml.safe_dump({
                 "schema_version": 2, "id": "invalid_review", "stages": [stage],
                 "external_inputs": {"saved_plan": "plan", "saved_verification": "verification"},
             }), source=SOURCE,
@@ -291,10 +293,10 @@ def test_origin_rejects_invalid_or_unzoned_timestamp(timestamp):
 @pytest.mark.asyncio
 async def test_execution_rejects_self_consistent_missing_selection_before_provider():
     prepared = prepare_modelling(
-        modelling_inputs(selected_artifacts=(_plan_selection(),)),
+        modelling_inputs(reuse=modelling_reuse(selected_artifacts=(_plan_selection(),))),
         prompt_yaml=_model_from_saved_plan(), source=SOURCE,
     )
-    inputs = prepared.inputs.model_copy(update={"selected_artifacts": ()})
+    inputs = prepared.inputs.model_copy(update={'reuse': prepared.inputs.reuse.model_copy(update={'selected_artifacts': ()})})
     input_sha256 = utf8_sha256(inputs.model_dump_json())
     workflow = prepared.resolved_workflow.model_copy(update={"input_sha256": input_sha256})
     malformed = prepared.model_copy(update={

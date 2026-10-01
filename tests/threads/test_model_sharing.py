@@ -184,7 +184,7 @@ async def test_model_share_recovers_after_each_journal_boundary(model_http, cras
         f"crash-{crash_step}", ThreadScope(project_id="rg", owner_id="alice")))
     request = AcceptCommand(
         project_id="rg", owner_id="alice", thread_id=f"crash-{crash_step}",
-        document=prepared.inputs.sources[0].document,
+        document=prepared.inputs.evidence.sources[0].document,
         **share_body(thread, operation_id=f"share-{crash_step}"),
     )
 
@@ -220,7 +220,7 @@ async def test_model_share_never_finalizes_an_unpublished_mismatched_slot(model_
         "lost-pending", ThreadScope(project_id="rg", owner_id="alice")))
     request = AcceptCommand(
         project_id="rg", owner_id="alice", thread_id="lost-pending",
-        document=prepared.inputs.sources[0].document,
+        document=prepared.inputs.evidence.sources[0].document,
         **share_body(thread, operation_id="share-lost-pending"),
     )
 
@@ -252,7 +252,7 @@ async def test_revoked_source_keeps_pending_share_hidden_and_worker_recovery_con
     thread = await reviewed_model(model_http, "pending-share")
     prepared = await service.repository.prepared_for(await service.repository.get(
         "pending-share", ThreadScope(project_id="rg", owner_id="alice")))
-    document = prepared.inputs.sources[0].document
+    document = prepared.inputs.evidence.sources[0].document
     request = AcceptCommand(
         project_id="rg", owner_id="alice", thread_id="pending-share",
         document=document, **share_body(thread, operation_id="a-model-share"),

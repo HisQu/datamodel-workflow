@@ -412,7 +412,7 @@ async def test_new_thread_first_attempt_keeps_selected_correction(model_http):
         },
     )
     assert queued.status_code == 202, queued.text
-    assert (await service.repository.prepared_for(await service.repository.get("failed-target", ThreadScope(project_id="rg", owner_id="alice")))).inputs.correction == (
+    assert (await service.repository.prepared_for(await service.repository.get("failed-target", ThreadScope(project_id="rg", owner_id="alice")))).inputs.instruction.correction == (
         "Include dates in the proposed model."
     )
 
@@ -469,8 +469,8 @@ async def test_new_thread_first_attempt_keeps_current_draft_reference(model_http
     )
     assert continued.status_code == 202, continued.text
     inputs = (await service.repository.prepared_for(await service.repository.get("draft-target", ThreadScope(project_id="rg", owner_id="alice")))).inputs.model_dump(mode="json")
-    assert inputs["prior_proposal"]["artifact_ref"].startswith(
+    assert inputs["instruction"]["prior_proposal"]["artifact_ref"].startswith(
         f"draft-source/{draft_id}/"
     )
-    assert inputs["prior_proposal"]["plan"] == PlanProposal.model_validate_json(plan_response()).model_dump(mode="json")
-    assert inputs["correction"] is None
+    assert inputs["instruction"]["prior_proposal"]["plan"] == PlanProposal.model_validate_json(plan_response()).model_dump(mode="json")
+    assert inputs["instruction"]["correction"] is None

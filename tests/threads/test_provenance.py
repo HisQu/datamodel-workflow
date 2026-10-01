@@ -76,10 +76,10 @@ def _item_document(values):
         inputs = prepared["inputs"]
         control = Attempt(
             attempt_id=values["item_id"], intent_item_ids=("fixture-intent",),
-            documents=tuple(DocumentRef.model_validate(source["document"]) for source in inputs["sources"]),
-            snapshot=DatamodelSnapshotRef.model_validate(inputs["snapshot"]),
+            documents=tuple(DocumentRef.model_validate(source["document"]) for source in inputs["evidence"]["sources"]),
+            snapshot=DatamodelSnapshotRef.model_validate(inputs["scope"]["snapshot"]),
             prompt=ArtifactRevision(artifact_id=prepared["prompt_source"]["path"], revision=prepared["prompt_sha256"]),
-            connection_id=inputs["selection"]["connection_id"], model_id=inputs["selection"]["model"],
+            connection_id=inputs["execution"]["selection"]["connection_id"], model_id=inputs["execution"]["selection"]["model"],
         )
         body = {**control.model_dump(mode="json"), **body, "kind": "datamodel",
                 "input_sha256": prepared["input_sha256"], "prompt_sha256": prepared["prompt_sha256"],
@@ -176,7 +176,7 @@ async def test_current_frozen_provenance_ignores_current_parser_and_resolver(mon
     async def get(thread_id, scope):
         assert thread_id == payload["thread"]["_id"] and scope.owner_id == "alice"
         documents = tuple(DocumentRef.model_validate(source["document"])
-                          for source in payload["attempt"]["body"]["prepared"]["inputs"]["sources"])
+                          for source in payload["attempt"]["body"]["prepared"]["inputs"]["evidence"]["sources"])
         return _thread_record(payload["thread"], documents, payload["attempt"]["created_at"])
 
     async def recover_item(thread_id, scope):
@@ -210,7 +210,7 @@ async def test_current_frozen_provenance_ignores_current_parser_and_resolver(mon
     )
     actual = draft_provenance_input(history)
     assert actual == draft_provenance_input(history)
-    assert actual.sha256 == "6413fecd5826e05b687b6180b075015224b8f9f5bf56772280f319a3cd2342a8"
+    assert actual.sha256 == "8ad844893e2ae88d4447af201909ab88fe92798c46ab5f596a14dcc86436f676"
     assert payload == original
     graph = Graph().parse(data=actual.content, format="nt")
     assert graph.query(f"""ASK {{
@@ -502,7 +502,7 @@ def test_reused_artifact_keeps_origin_and_transitive_source_evidence() -> None:
     recipe["stages"][0]["inputs"] = {"cqs": f"external.{selected.alias}"}
     recipe["stages"][0]["messages"][-1]["template"] += "\n{input.cqs}"
     prepared = prepare_modelling(
-        saved.prepared.inputs.model_copy(update={"selected_artifacts": (selected,)}),
+        saved.prepared.inputs.model_copy(update={'reuse': saved.prepared.inputs.reuse.model_copy(update={'selected_artifacts': (selected,)})}),
         prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
     )
     output = saved.output.model_copy(update={"input_sha256": prepared.input_sha256,

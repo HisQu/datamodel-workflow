@@ -13,9 +13,7 @@ from typing import Literal
 from pydantic import ValidationError
 
 from ..content_hash import json_sha256
-from ..generation.checking import DraftEditScope, EvidenceRequirements
 from ..generation.modelling_checks import check_candidate
-from ..generation.modelling_evaluation import schema_term_mode
 from ..generation.modelling_inputs import evidence_sources
 from ..generation.modelling_output import (
     MAX_DURABLE_OUTPUT_BYTES, bound_model_plan, discovered_sources, durable_stage,
@@ -93,22 +91,13 @@ async def revise_terminal_model(
     discovered = discovered_sources(prepared, output.stages)
     checked = await asyncio.to_thread(
         check_candidate, plan, model,
-        base=inputs.base, sources=evidence_sources(inputs, discovered),
-        target_module_id=inputs.target_module_id,
-        edit=DraftEditScope(
-            target_module_path=inputs.target_module_path,
-            owned_namespaces=inputs.owned_namespaces,
-            target_shapes_path=inputs.target_shapes_path,
-            target_cqs_path=inputs.target_cqs_path,
-            schema_term_mode=schema_term_mode(inputs),
-        ),
-        shape_modules=inputs.shape_modules,
-        evidence_requirements=EvidenceRequirements(
-            interpretation_allowed=inputs.interpretation_allowed,
-            required_assertions=inputs.required_assertions,
-        ),
+        base=inputs.target.base, sources=evidence_sources(inputs, discovered),
+        target_module_id=inputs.target.target_module_id,
+        edit=inputs.target.edit,
+        shape_modules=inputs.target.shape_modules,
+        evidence_requirements=inputs.instruction.evidence,
     )
-    prior_result = restore_durable_stage(model_stage, max_triples=inputs.base.policy.max_triples)
+    prior_result = restore_durable_stage(model_stage, max_triples=inputs.target.base.policy.max_triples)
     revised_stage = durable_stage(replace(
         prior_result, proposal=model, report=checked.report, candidate=checked,
     ))

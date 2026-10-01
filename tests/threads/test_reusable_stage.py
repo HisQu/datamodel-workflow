@@ -41,7 +41,7 @@ async def test_cq_and_artifact_adapters_use_shared_stage_leaf_and_keep_owner_and
     import datamodel_workflow.threads.cq.sources as cq_sources
     import datamodel_workflow.threads.saved_artifacts as artifact_sources
     prepared, output = frozen_output()
-    references = tuple(source.document for source in prepared.inputs.sources)
+    references = tuple(source.document for source in prepared.inputs.evidence.sources)
     at = datetime(2026, 9, 29, tzinfo=UTC)
     attempt = make_attempt(prepared, ("producer:initial",)).model_copy(update={"attempt_id": "attempt"})
     records = {
@@ -94,7 +94,7 @@ async def test_cq_and_artifact_adapters_use_shared_stage_leaf_and_keep_owner_and
         return await resolve_saved_artifact(
                          repository,
                          selected_scope,
-                         SavedArtifactContext(branch="proposal", snapshot_sha256=prepared.inputs.snapshot.closure_sha256, primary_sources=primary),
+                         SavedArtifactContext(branch="proposal", snapshot_sha256=prepared.inputs.scope.snapshot.closure_sha256, primary_sources=primary),
                          alias="saved",
                          kind="cqs",
                          selector=selector,

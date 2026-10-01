@@ -438,7 +438,7 @@ def create_thread_router(
             return thread, None
         work = thread.work
         prepared = await service.repository.prepared_for(thread) if work is not None else None
-        if not isinstance(prepared, PreparedModellingRun) or len(prepared.inputs.sources) != 1:
+        if not isinstance(prepared, PreparedModellingRun) or len(prepared.inputs.evidence.sources) != 1:
             return thread, None
         current = thread.current_draft
         draft = await service.repository.item_for(thread, current.item_id) if current else None
@@ -448,8 +448,8 @@ def create_thread_router(
             return thread, None
         return thread, AcceptedScope(
             project_id=owner.project_id, branch=thread.branch, task=task,
-            snapshot_sha256=prepared.inputs.snapshot.closure_sha256,
-            document=prepared.inputs.sources[0].document,
+            snapshot_sha256=prepared.inputs.scope.snapshot.closure_sha256,
+            document=prepared.inputs.evidence.sources[0].document,
         )
 
     @router.get("/{thread_id}/share-example", response_model=ShareExampleView)

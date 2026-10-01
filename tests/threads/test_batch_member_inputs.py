@@ -70,8 +70,8 @@ async def test_cohort_freezes_each_members_exact_producer_and_replays_original_i
         await service.repository.get(f"cohort_{position:03d}", owner)) for position in range(2)]
     for position, document_id in enumerate(("s1", "s2")):
         frozen = original[position].inputs
-        assert frozen.selected_artifacts[0].origin.thread_id == f"questions-{document_id}"
-        assert [source.document.document_id for source in frozen.sources] == [document_id]
+        assert frozen.reuse.selected_artifacts[0].origin.thread_id == f"questions-{document_id}"
+        assert [source.document.document_id for source in frozen.evidence.sources] == [document_id]
     state["fixtures"].extend([[completion_response(plan_response())], [completion_response(plan_response())]])
     await run_model_worker(service, state)
     assert (await client.get("/api/thread-batches/cohort")).json()["finished"] == 2

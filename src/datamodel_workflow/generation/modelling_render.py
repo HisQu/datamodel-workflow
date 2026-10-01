@@ -29,18 +29,18 @@ from .stages.modelling import CQProposal, ModelProposal, PlanProposal, SourceDoc
 
 def _values(inputs: ModellingInput) -> dict[str, str]:
     return {
-        "intent": inputs.intent,
-        "sources": json.dumps([item.model_dump(mode="json") for item in inputs.sources], ensure_ascii=False),
-        "guidelines": inputs.guidelines,
-        "datamodel.relevant": inputs.context_text,
+        "intent": inputs.instruction.intent,
+        "sources": json.dumps([item.model_dump(mode="json") for item in inputs.evidence.sources], ensure_ascii=False),
+        "guidelines": inputs.context.guidelines,
+        "datamodel.relevant": inputs.context.context_text,
         "workflow_context": json.dumps({
-            "correction": inputs.correction,
-            "prior_proposal": inputs.prior_proposal.model_dump(mode="json") if inputs.prior_proposal else None,
-            "interpretation_allowed": inputs.interpretation_allowed,
-            "schema_term_mode": inputs.context_choice.schema_term_mode if inputs.context_choice else None,
-            "writable_module": inputs.target_module_path,
-            "writable_shapes": inputs.target_shapes_path,
-            "owned_namespaces": inputs.owned_namespaces,
+            "correction": inputs.instruction.correction,
+            "prior_proposal": inputs.instruction.prior_proposal.model_dump(mode="json") if inputs.instruction.prior_proposal else None,
+            "interpretation_allowed": inputs.instruction.evidence.interpretation_allowed,
+            "schema_term_mode": inputs.target.edit.schema_term_mode,
+            "writable_module": inputs.target.edit.target_module_path,
+            "writable_shapes": inputs.target.edit.target_shapes_path,
+            "owned_namespaces": inputs.target.edit.owned_namespaces,
         }, ensure_ascii=False),
     }
 
@@ -81,7 +81,7 @@ def _stage_values(stage: PromptStage, inputs: ModellingInput, source_id: str | N
     if stage.parser == "verify_abox":
         return {}
     if stage.parser == "annotation":
-        sections = next((item for item in inputs.annotation_sources if item.source_id == source_id), None)
+        sections = next((item for item in inputs.evidence.annotation_sources if item.source_id == source_id), None)
         if sections is None:
             raise IntegrityViolation("annotation sections are missing for the selected source")
         return {
@@ -104,7 +104,7 @@ def _example_values(prompt_set: PromptDefinition, inputs: ModellingInput) -> dic
     markers = {name for stage in prompt_set.stages for name, _ in stage_placeholders(prompt_set, stage.id)}
     tasks = {task for task in EXAMPLE_TASKS if f"examples.{task}" in markers
              or task == "annotation" and "examples" in markers}
-    groups = {group.task: group.examples for group in inputs.example_groups}
+    groups = {group.task: group.examples for group in inputs.reuse.example_groups}
     return {task: tuple(
         format_example(task, index, example)
         for index, example in enumerate(groups.get(task, ()), 1)
@@ -126,7 +126,7 @@ def freeze_modelling_prompt_inputs(
                           if name == "examples" or name.startswith("examples.")},
         units=tuple(_freeze_stage_inputs(stage, inputs, source_id)
             for stage in prompt_set.stages
-            for source_id in (tuple(item.source_id for item in inputs.sources)
+            for source_id in (tuple(item.source_id for item in inputs.evidence.sources)
                               if stage.parser == "annotation" else (None,))),
     )
 
@@ -137,7 +137,7 @@ def _freeze_stage_inputs(stage: PromptStage, inputs: ModellingInput, source_id: 
         return ResolvedStageInputs(stage_id=stage.id, source_id=source_id, values=values)
     values.pop("document.header")
     values.pop("document.subentries")
-    sections = next(item for item in inputs.annotation_sources if item.source_id == source_id)
+    sections = next(item for item in inputs.evidence.annotation_sources if item.source_id == source_id)
     return ResolvedStageInputs(stage_id=stage.id, source_id=source_id, values=values,
                               annotation_format=_annotation_format(sections))
 
@@ -146,7 +146,7 @@ def _recorded_annotation_values(unit: ResolvedStageInputs, inputs: ModellingInpu
     layout = unit.annotation_format
     if layout is None:
         return {}
-    sections = next((item for item in inputs.annotation_sources if item.source_id == unit.source_id), None)
+    sections = next((item for item in inputs.evidence.annotation_sources if item.source_id == unit.source_id), None)
     if sections is None:
         raise IntegrityViolation("The frozen annotation prompt differs from its source sections")
     return _annotation_text_values(sections, layout)
@@ -214,13 +214,13 @@ def initial_modelling_artifacts(
 ) -> dict[str, StageProposal | list[dict[str, object]]]:
     """Seed exact selected outputs for preview and execution alike."""
     artifacts: dict[str, StageProposal | list[dict[str, object]]] = {}
-    if inputs.selected_cqs is not None:
-        artifacts[PREPARED_CQS] = inputs.selected_cqs.proposal
-    if inputs.selected_annotations:
+    if inputs.reuse.selected_cqs is not None:
+        artifacts[PREPARED_CQS] = inputs.reuse.selected_cqs.proposal
+    if inputs.reuse.selected_annotations:
         artifacts[PREPARED_ANNOTATIONS] = annotation_collection(
-            (item.source_id, item.document, item.draft) for item in inputs.selected_annotations
+            (item.source_id, item.document, item.draft) for item in inputs.reuse.selected_annotations
         ).model_dump(mode="json")
-    for item in inputs.selected_artifacts:
+    for item in inputs.reuse.selected_artifacts:
         artifacts[external_producer(item.alias)] = (
             item.proposal.model_dump(mode="json") if isinstance(item.proposal, AnnotationCollection)
             else item.proposal
@@ -249,10 +249,10 @@ def remember_modelling_result(
     output: StageProposal | list[dict[str, object]]
     if stage.parser == "annotation":
         source_results = [item for item in results if item.stage_id == stage.id]
-        if len(source_results) < len(prepared.inputs.sources):
+        if len(source_results) < len(prepared.inputs.evidence.sources):
             return None
         annotation_rows = []
-        for source, item in zip(prepared.inputs.sources, source_results, strict=True):
+        for source, item in zip(prepared.inputs.evidence.sources, source_results, strict=True):
             if item.source_id != source.source_id or not isinstance(item.proposal, AnnotationDraft):
                 raise IntegrityViolation("completed annotation source differs from frozen order")
             annotation_rows.append((source.source_id, source.document, item.proposal))
@@ -272,7 +272,7 @@ def first_modelling_stage_messages(
     prompt_set = prepared_prompt_set(prepared)
     first = prompt_set.stages[0]
     artifacts = initial_modelling_artifacts(prepared.inputs)
-    source_ids = (tuple(source.source_id for source in prepared.inputs.sources)
+    source_ids = (tuple(source.source_id for source in prepared.inputs.evidence.sources)
                   if first.parser == "annotation" else (None,))
     return tuple((source_id, render_prepared_modelling_stage_messages(
         prepared, first, source_id=source_id,
@@ -291,7 +291,7 @@ def renderable_modelling_stage_messages(
     for stage in stages:
         if any(producer not in artifacts for producer in stage.inputs.values()):
             continue
-        source_ids = (tuple(source.source_id for source in prepared.inputs.sources)
+        source_ids = (tuple(source.source_id for source in prepared.inputs.evidence.sources)
                       if stage.parser == "annotation" else (None,))
         for source_id in source_ids:
             result.append((stage.id, source_id, render_prepared_modelling_stage_messages(

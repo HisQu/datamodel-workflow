@@ -197,7 +197,7 @@ async def modelling_context(
         await _require_new_failed_attempt_instruction(
             repository, thread, instruction_sequence, prior_draft_item_id,
         )
-        frozen_prior = previous.inputs.prior_proposal
+        frozen_prior = previous.inputs.instruction.prior_proposal
         if frozen_prior is not None and frozen_prior.evidence_documents:
             if check_frozen_sources is None:
                 raise CorpusReadAccessDenied("current corpus check is unavailable")
@@ -206,7 +206,7 @@ async def modelling_context(
             )
         return ModellingTurn(
             thread,
-            previous.inputs.intent,
+            previous.inputs.instruction.intent,
             corrections or None,
             frozen_prior,
             selected_cqs,
@@ -229,7 +229,7 @@ async def modelling_context(
     prior = await _loaded_prior_proposal(
         service, scope, thread.branch, draft, check_frozen_sources,
     )
-    return ModellingTurn(thread, previous.inputs.intent, corrections, prior, selected_cqs)
+    return ModellingTurn(thread, previous.inputs.instruction.intent, corrections, prior, selected_cqs)
 
 
 def bind_modelling_turn(
@@ -238,7 +238,11 @@ def bind_modelling_turn(
 ) -> PreparedModellingRun:
     """Freeze the exact review context consumed by preview and queued execution."""
     return prepare_modelling(
-        prepared.inputs.model_copy(update={"correction": correction, "prior_proposal": prior}),
+        prepared.inputs.model_copy(update={
+            "instruction": prepared.inputs.instruction.model_copy(update={
+                "correction": correction, "prior_proposal": prior,
+            }),
+        }),
         prompt_yaml=prepared.prompt_yaml, source=prepared.prompt_source,
     )
 
@@ -248,8 +252,8 @@ async def enqueue_modelling(
     prepared: PreparedModellingRun, expected_revision: int, intent_item_id: str,
 ) -> ThreadRecord:
     thread = await service.repository.get(thread_id, scope)
-    if (prepared.inputs.project_id != scope.project_id
-            or prepared.inputs.branch != thread.branch):
+    if (prepared.inputs.scope.project_id != scope.project_id
+            or prepared.inputs.scope.branch != thread.branch):
         raise IntegrityViolation("prepared model belongs to another project or branch")
     if any(doc not in thread.documents
            for doc in prepared_documents(prepared)):

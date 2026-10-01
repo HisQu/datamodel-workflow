@@ -98,7 +98,7 @@ async def test_search_backed_cq_draft_requires_current_discovered_source() -> No
 
     async def check(_service, _scope, references):
         assert references == (*(
-            source.document for source in prepared.inputs.sources
+            source.document for source in prepared.inputs.evidence.sources
         ), discovered.document)
         if not allowed:
             raise CorpusReadAccessDenied("discovered source excluded")
@@ -192,7 +192,7 @@ async def test_search_decision_lineage_rechecks_source_before_reuse(model_http) 
     })
     assert queued.status_code == 202, queued.text
     frozen = (await service.repository.prepared_for(await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice")))).model_dump(mode="json")
-    assert discovered.document.model_dump(mode="json") in frozen["inputs"]["selected_cqs"][
+    assert discovered.document.model_dump(mode="json") in frozen["inputs"]["reuse"]["selected_cqs"][
         "evidence_documents"
     ]
     assert len(state["calls"]) == 1

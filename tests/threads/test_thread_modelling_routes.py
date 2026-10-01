@@ -64,7 +64,7 @@ async def test_selected_accepted_annotation_is_public_but_run_rechecks_slot_and_
         segments=(segment_reference(document=document, segment_id="all",
                                     text="Alice petitioned.", start=0, end=17),),
     )}
-    snapshot = modelling_inputs().snapshot
+    snapshot = modelling_inputs().scope.snapshot
     policy_file = tmp_path / "current-project.yml"
 
     def permit(*owners: str) -> None:
@@ -191,7 +191,7 @@ async def test_selected_accepted_annotation_is_public_but_run_rechecks_slot_and_
     })
     assert queued.status_code == 202, queued.text
     frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": "bob-model"})))).model_dump(mode="json")
-    assert [item["accepted_revision"] for item in frozen["inputs"]["selected_annotations"]] == [2]
+    assert [item["accepted_revision"] for item in frozen["inputs"]["reuse"]["selected_annotations"]] == [2]
     state["fixtures"].append([completion_response("invalid plan")])
     await run_model_worker(service, state)
     failed = (await client.get(route, headers={"x-test-owner": "bob"})).json()
@@ -243,7 +243,7 @@ async def test_search_draft_revision_freezes_prior_evidence_and_rechecks_after_p
     })
     assert queued.status_code == 202, queued.text
     frozen = (await service.repository.prepared_for(await service.repository.decode_thread(await database.threads.find_one({"_id": thread_id})))).model_dump(mode="json")
-    assert discovered.document.model_dump(mode="json") in frozen["inputs"]["prior_proposal"][
+    assert discovered.document.model_dump(mode="json") in frozen["inputs"]["instruction"]["prior_proposal"][
         "evidence_documents"
     ]
     assert len(state["calls"]) == 1
@@ -579,9 +579,9 @@ async def test_failed_attempt_without_draft_can_take_explicit_correction(model_h
     assert second.status_code == 202, second.text
     stored = await database.threads.find_one({"_id": "interrupted"})
     inputs = (await service.repository.prepared_for(await service.repository.get(stored["_id"], ThreadScope(project_id=stored["project_id"], owner_id=stored["owner_id"])))) .model_dump(mode="json")["inputs"]
-    assert inputs["intent"] == "Model petitioners in both documents."
-    assert inputs["correction"] == "Use the same evidence and add dates."
-    assert inputs["prior_proposal"] is None
+    assert inputs["instruction"]["intent"] == "Model petitioners in both documents."
+    assert inputs["instruction"]["correction"] == "Use the same evidence and add dates."
+    assert inputs["instruction"]["prior_proposal"] is None
 
 
 @pytest.mark.integration
@@ -614,8 +614,8 @@ async def test_invalid_plan_draft_can_take_new_correction_without_replaying_it(m
     assert next_run.status_code == 202, next_run.text
     stored = await database.threads.find_one({"_id": "invalid-plan"})
     inputs = (await service.repository.prepared_for(await service.repository.get(stored["_id"], ThreadScope(project_id=stored["project_id"], owner_id=stored["owner_id"])))) .model_dump(mode="json")["inputs"]
-    assert inputs["intent"] == "Model petitioners in both documents."
-    assert inputs["correction"] == "Ask which person petitioned, then propose the relation."
-    assert inputs["prior_proposal"]["artifact_ref"].startswith(f"invalid-plan/{prior_id}/")
-    assert inputs["prior_proposal"]["plan"] is None
+    assert inputs["instruction"]["intent"] == "Model petitioners in both documents."
+    assert inputs["instruction"]["correction"] == "Ask which person petitioned, then propose the relation."
+    assert inputs["instruction"]["prior_proposal"]["artifact_ref"].startswith(f"invalid-plan/{prior_id}/")
+    assert inputs["instruction"]["prior_proposal"]["plan"] is None
     assert len(state["calls"]) == 1  # enqueue does not replay the failed provider response

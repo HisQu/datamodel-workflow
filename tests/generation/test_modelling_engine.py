@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from tests.support.modelling import modelling_context, modelling_evidence, modelling_execution, modelling_instruction, modelling_reuse, modelling_target
+from datamodel_workflow.generation.checking import DraftEditScope
+from datamodel_workflow.generation.limits import RunLimits
+
 from datamodel_workflow.generation.execution import ProviderExecution
 
 import json
@@ -108,10 +112,10 @@ def test_existing_plan_json_field_order_stays_frozen() -> None:
 
 def test_saved_decision_needs_explicit_terminal_plan_binding_and_frozen_result() -> None:
     base = _base()
-    legacy = _inputs(base=replace(base, policy=replace(base.policy, max_seconds=5)))
+    legacy = _inputs(target=modelling_target(base=replace(base, policy=replace(base.policy, max_seconds=5))))
     assert "selected_cqs" not in legacy.model_dump_json()
     assert utf8_sha256(legacy.model_dump_json()) == (
-        "6c2cdb986018e832e2f971a0e9da4551d39bd70f44532a25de90d973e3b8591d"
+        "b5cb5003f9a5689d07daafb661f256f259dea00911e19c69d31bac57db02fded"
     )
     assert prepare_modelling(
         legacy, prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
@@ -121,7 +125,7 @@ def test_saved_decision_needs_explicit_terminal_plan_binding_and_frozen_result()
     assert failure.value.code == ('modelling.selected_cqs_required')
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
-            _inputs(selected_cqs=_saved_decision()),
+            _inputs(reuse=modelling_reuse(selected_cqs=_saved_decision())),
             prompt_yaml=yaml.safe_dump(cq_first_recipe()), source=SOURCE,
         )
     assert failure.value.code == ('modelling.terminal_model_cqs_unconsumed')
@@ -138,7 +142,7 @@ def test_saved_decision_needs_explicit_terminal_plan_binding_and_frozen_result()
 async def test_selected_saved_decision_is_visible_and_plan_must_preserve_questions() -> None:
     decision = _saved_decision(unresolved=("Possession remains uncertain.",))
     prepared = prepare_modelling(
-        _inputs(selected_cqs=decision), prompt_yaml=_decision_recipe(), source=SOURCE,
+        _inputs(reuse=modelling_reuse(selected_cqs=decision)), prompt_yaml=_decision_recipe(), source=SOURCE,
     )
     preview = prepared_preview(prepared)
     assert preview.selected_cqs is not None
@@ -149,7 +153,7 @@ async def test_selected_saved_decision_is_visible_and_plan_must_preserve_questio
     assert "Who petitioned?" in str(preview.stages[0].messages)
     second = decision.model_copy(update={"decision_item_id": "decision-2"})
     assert prepare_modelling(
-        _inputs(selected_cqs=second), prompt_yaml=_decision_recipe(), source=SOURCE,
+        _inputs(reuse=modelling_reuse(selected_cqs=second)), prompt_yaml=_decision_recipe(), source=SOURCE,
     ).input_sha256 != prepared.input_sha256
     changed = json.loads(_plan())
     changed["questions"][0]["question"] = "Which person asked for support?"
@@ -169,7 +173,7 @@ def test_unbound_exploratory_cq_requires_its_own_terminal_run() -> None:
     frozen_state = recipe
     with pytest.raises(InvalidRequest) as failure:
         prepare_modelling(
-            _inputs(selected_cqs=_saved_decision()), prompt_yaml=recipe, source=SOURCE,
+            _inputs(reuse=modelling_reuse(selected_cqs=_saved_decision())), prompt_yaml=recipe, source=SOURCE,
         )
     assert failure.value.code == ('recipe.stage_not_consumed')
     assert recipe == frozen_state
@@ -206,7 +210,7 @@ async def test_bound_cqs_cannot_be_silently_changed_by_plan() -> None:
     changed = json.loads(_plan())
     changed["questions"][0]["question"] = "Which person asked for support?"
     adapter = MockAdapter([_response(cqs), _response(json.dumps(changed))])
-    inputs = _inputs(feedback_limit=0)
+    inputs = _inputs(execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'feedback_limit': 0})))
     result = await run_modelling(
         prepare_modelling(inputs, prompt_yaml=recipe, source=SOURCE),
         execution=ProviderExecution(CompletionService(adapter)),
@@ -228,7 +232,7 @@ async def test_malformed_cqs_use_existing_feedback_and_shared_run_budget() -> No
         _response(valid_cqs),
     ])
     result = await run_modelling(
-        prepare_modelling(_inputs(feedback_limit=1, max_total_provider_calls=2),
+        prepare_modelling(_inputs(execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'feedback_limit': 1, 'max_total_provider_calls': 2}))),
                           prompt_yaml=recipe, source=SOURCE),
         execution=ProviderExecution(CompletionService(adapter)),
     )
@@ -241,22 +245,22 @@ async def test_malformed_cqs_use_existing_feedback_and_shared_run_budget() -> No
 
 def test_preparation_rejects_unpinned_module_or_shape_inputs() -> None:
     with pytest.raises(ValidationError) as failure:
-        _inputs(target_module_id="imported")
+        _inputs(target=modelling_target(target_module_id="imported"))
     assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     with pytest.raises(ValidationError) as failure:
-        _inputs(shape_modules=(_rdf("forged-shapes.ttl", ""),))
+        _inputs(target=modelling_target(shape_modules=(_rdf("forged-shapes.ttl", ""),)))
     assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     with pytest.raises(ValidationError) as failure:
-        _inputs(target_shapes_path="imported.ttl")
+        _inputs(target=modelling_target(edit=DraftEditScope(**{**modelling_target().edit.model_dump(), 'target_shapes_path': "imported.ttl"})))
     assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     with pytest.raises(ValidationError) as failure:
-        _inputs(target_cqs_path=None)
+        _inputs(target=modelling_target(edit=DraftEditScope(**{**modelling_target().edit.model_dump(), 'target_cqs_path': None})))
     assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     with pytest.raises(ValidationError) as failure:
-        _inputs(target_cqs_path="imported.ttl")
+        _inputs(target=modelling_target(edit=DraftEditScope(**{**modelling_target().edit.model_dump(), 'target_cqs_path': "imported.ttl"})))
     assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     with pytest.raises(ValidationError) as failure:
-        _inputs(target_cqs_path="@proposal/cqs.json")
+        _inputs(target=modelling_target(edit=DraftEditScope(**{**modelling_target().edit.model_dump(), 'target_cqs_path': "@proposal/cqs.json"})))
     assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
@@ -282,23 +286,23 @@ def test_accepted_examples_are_exact_frozen_prepared_inputs() -> None:
     recipe = yaml.safe_load(bundled_modelling_prompt())
     recipe["stages"][0]["messages"][-1]["template"] += "\n{examples.datamodel:1}"
     prepared = prepare_modelling(
-        _inputs(example_groups=(group,)),
+        _inputs(reuse=modelling_reuse(example_groups=(group,))),
         prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
     )
-    frozen_group = prepared.inputs.model_dump(mode="json")["example_groups"][0]
+    frozen_group = prepared.inputs.model_dump(mode="json")["reuse"]["example_groups"][0]
     assert frozen_group["requested_count"] == 1
     assert frozen_group["selection_reason"] == "accepted_similarity"
     assert frozen_group["examples"][0]["accepted"]["operation_id"] == "share"
     assert utf8_sha256(prepared.inputs.model_dump_json()) == (
-        "527d11fa1431fc9a5b23d67a9f7bcd587f398668bff973cdaae6616b7f72e7ec"
+        "60ea8dcf2c78af318610564b417ff9615fc1b43554faae64d21396e32181cec0"
     )
     restored = type(prepared).model_validate_json(prepared.model_dump_json())
-    assert restored.inputs.example_groups == (group,)
+    assert restored.inputs.reuse.example_groups == (group,)
     with pytest.raises(ValidationError) as failure:
-        _inputs(example_groups=(AcceptedExampleGroup(
+        _inputs(reuse=modelling_reuse(example_groups=(AcceptedExampleGroup(
             task="datamodel", examples=(replace(example, snapshot_sha256="0" * 64),),
             requested_count=1, selection_reason="accepted_similarity",
-        ),))
+        ),)))
     assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
 
 
@@ -358,7 +362,7 @@ async def test_plain_intent_needs_no_preexisting_cq_catalogue() -> None:
     base = replace(_base(), cqs=(), accepted_examples=())
     adapter = MockAdapter([_response(_plan()), _response(_model())])
     result = await run_modelling(
-        prepare_modelling(_inputs(base=base), prompt_yaml=bundled_modelling_prompt(), source=SOURCE),
+        prepare_modelling(_inputs(target=modelling_target(base=base)), prompt_yaml=bundled_modelling_prompt(), source=SOURCE),
         execution=ProviderExecution(CompletionService(adapter)),
     )
     assert result.status == "proposed"
@@ -483,9 +487,9 @@ async def test_composed_annotation_after_plan_feeds_only_its_selected_consumer()
         source_id=source.source_id,
         header=SourceSection(text=source.text, start=0, end=len(source.text)),
         allowed_labels=("Person",),
-    ) for source in _inputs().sources)
+    ) for source in _inputs().evidence.sources)
     prepared = prepare_modelling(
-        _inputs(annotation_sources=sections),
+        _inputs(evidence=modelling_evidence(annotation_sources=sections)),
         prompt_yaml=yaml.safe_dump(prompt), source=SOURCE,
     )
     assert [stage_id for stage_id, _, _ in renderable_modelling_stage_messages(prepared)] == [
@@ -527,7 +531,7 @@ async def test_composed_stages_stop_on_invalid_plan_or_shared_call_budget() -> N
     budget_adapter = MockAdapter([_response(_plan())])
     budgeted = await run_modelling(
         prepare_modelling(
-            _inputs(max_total_provider_calls=1), prompt_yaml=content, source=SOURCE,
+            _inputs(execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'max_total_provider_calls': 1}))), prompt_yaml=content, source=SOURCE,
         ),
         execution=ProviderExecution(CompletionService(budget_adapter)),
     )
@@ -553,7 +557,7 @@ async def test_annotate_two_exact_sources_before_plan_and_model() -> None:
         source_id=source.source_id,
         header=SourceSection(text=source.text, start=0, end=len(source.text)),
         allowed_labels=("Person",),
-    ) for source in _inputs().sources)
+    ) for source in _inputs().evidence.sources)
     annotation = 'Header:\nEntities: [Person: "Alice"]\nSubentries:\n'
     annotation_two = 'Header:\nEntities: [Person: "Bob"]\nSubentries:\n'
     adapter = MockAdapter([
@@ -561,7 +565,7 @@ async def test_annotate_two_exact_sources_before_plan_and_model() -> None:
         _response(_plan()), _response(_model()),
     ])
     prepared = prepare_modelling(
-        _inputs(annotation_sources=sections), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE,
+        _inputs(evidence=modelling_evidence(annotation_sources=sections)), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE,
     )
     result = await run_modelling(
         prepared,
@@ -592,7 +596,7 @@ def test_annotation_configuration_requires_exact_server_sections_and_plan_depend
         allowed_labels=("Person",),
     ),)
     with pytest.raises(ValidationError) as failure:
-        _inputs(annotation_sources=sections)
+        _inputs(evidence=modelling_evidence(annotation_sources=sections))
     assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     prompt["stages"][1]["messages"][-1]["template"] = prompt["stages"][1]["messages"][-1]["template"].replace(
         "\n{input.annotations}", "",
@@ -611,7 +615,7 @@ def test_composed_annotation_renders_frozen_accepted_examples() -> None:
     prompt["stages"].insert(0, annotation)
     prompt["stages"][1]["inputs"] = {"annotations": "annotate"}
     prompt["stages"][1]["messages"][-1]["template"] += "\n{input.annotations}"
-    sources = _inputs().sources
+    sources = _inputs().evidence.sources
     sections = tuple(AnnotationSourceInput(
         source_id=source.source_id,
         header=SourceSection(text=source.text, start=0, end=len(source.text)),
@@ -629,10 +633,10 @@ def test_composed_annotation_renders_frozen_accepted_examples() -> None:
         snapshot_sha256=_base().closure_sha256, score=0.9,
     )
     prepared = prepare_modelling(
-        _inputs(annotation_sources=sections, example_groups=(AcceptedExampleGroup(
+        _inputs(evidence=modelling_evidence(annotation_sources=sections), reuse=modelling_reuse(example_groups=(AcceptedExampleGroup(
             task="annotation", examples=(example,), requested_count=1,
             selection_reason="accepted_similarity",
-        ),), guidelines="#### Label: Person"),
+        ),)), context=modelling_context(guidelines="#### Label: Person")),
         prompt_yaml=yaml.safe_dump(prompt), source=SOURCE,
     )
     messages = renderable_modelling_stage_messages(prepared)[0][2]
@@ -664,7 +668,7 @@ def test_frozen_prior_is_rendered_with_original_intent_without_correction() -> N
     prior = PriorModellingProposal(
         artifact_ref="draft:1", plan=PlanProposal.model_validate_json(_plan()),
     )
-    inputs = _inputs(prior_proposal=prior, correction=None)
+    inputs = _inputs(instruction=modelling_instruction(prior_proposal=prior, correction=None))
     frozen_inputs = inputs.model_dump_json()
     prepared = prepare_modelling(
         inputs, prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
@@ -673,10 +677,10 @@ def test_frozen_prior_is_rendered_with_original_intent_without_correction() -> N
         message.content or "" for _, _, messages in renderable_modelling_stage_messages(prepared)
         for message in messages
     )
-    assert inputs.intent in rendered
+    assert inputs.instruction.intent in rendered
     assert json.dumps(prior.model_dump(mode="json"), ensure_ascii=False) in rendered
-    assert prepared.inputs.prior_proposal == prior
-    assert prepared.inputs.correction is None
+    assert prepared.inputs.instruction.prior_proposal == prior
+    assert prepared.inputs.instruction.correction is None
     assert prepared.inputs.model_dump_json() == frozen_inputs
     assert type(inputs).model_validate_json(frozen_inputs) == inputs
 
@@ -688,7 +692,7 @@ def test_supplied_blank_correction_rejected_with_valid_frozen_prior(correction) 
     )
     frozen_prior = prior.model_dump_json()
     with pytest.raises(ValidationError) as failure:
-        _inputs(prior_proposal=prior, correction=correction)
+        _inputs(instruction=modelling_instruction(prior_proposal=prior, correction=correction))
     assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {
         ("value_error", ()),
     }
@@ -717,7 +721,7 @@ async def test_durable_output_carries_actual_summaries_patches_and_cq_delta() ->
     })
     adapter = MockAdapter([_response(json.dumps(changed)), _response(json.dumps(model))])
     prepared = prepare_modelling(
-        _inputs(correction="Include dates and identify the people.", prior_proposal=prior),
+        _inputs(instruction=modelling_instruction(correction="Include dates and identify the people.", prior_proposal=prior)),
         prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
     )
     result = await run_modelling(
@@ -752,7 +756,7 @@ async def test_owned_patch_rejection_code_survives_feedback_and_correction() -> 
         "<http://www.w3.org/2000/01/rdf-schema#label> 'changed' .\n"
     )
     prepared = prepare_modelling(
-        _inputs(feedback_limit=1), prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
+        _inputs(execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'feedback_limit': 1}))), prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
     )
     adapter = MockAdapter([_response(_plan()), _response(json.dumps(invalid)), _response(_model())])
     result = await run_modelling(

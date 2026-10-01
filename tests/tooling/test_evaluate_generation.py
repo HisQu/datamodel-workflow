@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from tests.support.modelling import modelling_evidence
+
 from copy import deepcopy
 
 import json
@@ -70,7 +72,7 @@ def _manifest(tmp_path: Path) -> dict[str, Any]:
 @pytest.mark.asyncio
 async def test_compares_exact_pinned_run_and_explicit_review(tmp_path: Path, monkeypatch, capsys) -> None:
     manifest = _manifest(tmp_path)
-    inputs = modelling_inputs(sources=(source_document("s1", "Alice petitioned."),))
+    inputs = modelling_inputs(evidence=modelling_evidence(sources=(source_document("s1", "Alice petitioned."),)))
     prepared = prepare_modelling(
         ModellingInput.model_validate_json(inputs.model_dump_json()),
         prompt_yaml=bundled_modelling_prompt(), source=SOURCE,

@@ -369,12 +369,12 @@ def preparation_display(prepared: PreparedWork) -> PreparationDisplay:
             allowed_labels=prepared.allowed_labels)
     if isinstance(prepared, PreparedModellingRun):
         inputs = prepared.inputs
-        return PreparationDisplay(snapshot=inputs.snapshot, inputs=ModellingInputsDisplay(
-            intent=inputs.intent,
-            sources=tuple(PreparationSource.model_validate(source) for source in inputs.sources),
-            selected_cqs=inputs.selected_cqs,
-            selected_annotations=tuple(SelectedAnnotationPreview.model_validate(row) for row in inputs.selected_annotations),
-            selected_artifacts=tuple(SelectedArtifactPreview.model_validate(row) for row in inputs.selected_artifacts),
+        return PreparationDisplay(snapshot=inputs.scope.snapshot, inputs=ModellingInputsDisplay(
+            intent=inputs.instruction.intent,
+            sources=tuple(PreparationSource.model_validate(source) for source in inputs.evidence.sources),
+            selected_cqs=inputs.reuse.selected_cqs,
+            selected_annotations=tuple(SelectedAnnotationPreview.model_validate(row) for row in inputs.reuse.selected_annotations),
+            selected_artifacts=tuple(SelectedArtifactPreview.model_validate(row) for row in inputs.reuse.selected_artifacts),
         ))
     if isinstance(prepared, PreparedExtractionRun):
         return PreparationDisplay(source=PreparationSource.model_validate(prepared.source))

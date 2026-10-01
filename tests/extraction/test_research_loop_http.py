@@ -79,10 +79,10 @@ async def test_saved_cq_model_to_extraction_review_and_modelling_handoff(model_h
     model_thread = await service.repository.get(model_id, ThreadScope(project_id="rg", owner_id="alice"))
     prepared_model = await service.repository.prepared_for(model_thread)
     frozen = prepared_model.model_dump(mode="json")
-    assert frozen["inputs"]["selected_cqs"]["decision_item_id"] == "choose-named-people"
+    assert frozen["inputs"]["reuse"]["selected_cqs"]["decision_item_id"] == "choose-named-people"
     if output_choice is not None:
-        assert frozen["inputs"]["max_output_tokens"] is None
-        assert frozen["inputs"]["estimated_output_tokens"] == output_choice["estimated_output_tokens"]
+        assert frozen["inputs"]["execution"]["limits"]["max_output_tokens"] is None
+        assert frozen["inputs"]["execution"]["limits"]["estimated_output_tokens"] == output_choice["estimated_output_tokens"]
     assert prepared_input_sha256(prepared_model) == preview.json()["prepared_input_sha256"]
     plan = json.loads(plan_response())
     plan["questions"] = [question]

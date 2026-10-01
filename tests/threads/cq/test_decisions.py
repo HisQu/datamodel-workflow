@@ -369,8 +369,8 @@ async def test_multi_source_merge_is_atomic_and_explicitly_bound_to_next_attempt
     frozen = (await service.repository.prepared_for(
         await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice")),
     )).model_dump(mode="json")
-    assert frozen["inputs"]["selected_cqs"]["result_sha256"] == item["body"]["result_sha256"]
-    assert frozen["inputs"]["selected_cqs"]["proposal"] == item["body"]["result"]
+    assert frozen["inputs"]["reuse"]["selected_cqs"]["result_sha256"] == item["body"]["result_sha256"]
+    assert frozen["inputs"]["reuse"]["selected_cqs"]["proposal"] == item["body"]["result"]
     assert await database.thread_items.find_one({"_id": old_attempt["_id"]}) == old_attempt
 
 

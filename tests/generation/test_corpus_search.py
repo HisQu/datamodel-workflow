@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from tests.support.modelling import modelling_evidence
+
 from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import CheckpointPersistence
 
@@ -173,21 +175,21 @@ def test_repeat_discovery_does_not_double_charge_and_overflow_is_explicit() -> N
 
 def test_prepared_targets_reject_duplicates_but_search_rediscovery_is_evidence_only() -> None:
     inputs = modelling_inputs()
-    primary = inputs.sources[0]
+    primary = inputs.evidence.sources[0]
     with pytest.raises(ValidationError) as failure:
-        modelling_inputs(sources=(primary, primary))
+        modelling_inputs(evidence=modelling_evidence(sources=(primary, primary)))
     assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     with pytest.raises(ValidationError) as failure:
-        modelling_inputs(reference_materials=(primary,))
+        modelling_inputs(evidence=modelling_evidence(reference_materials=(primary,)))
     assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
     policy = CorpusSearchPolicy()
     session = SearchSession(
-        policy=policy, project_id=inputs.project_id,
+        policy=policy, project_id=inputs.scope.project_id,
         corpus_id=primary.document.corpus_id,
         prepared_sources=evidence_sources(inputs),
     )
     receipt = SearchReceipt(
-        project_id=inputs.project_id, corpus_id=primary.document.corpus_id,
+        project_id=inputs.scope.project_id, corpus_id=primary.document.corpus_id,
         query="Alice", normalized_query="Alice", limit=policy.default_results,
         visibility_version=1, candidate_count=1,
         candidate_cap=policy.candidate_cap, incomplete=False,
@@ -195,7 +197,7 @@ def test_prepared_targets_reject_duplicates_but_search_rediscovery_is_evidence_o
     )
     session.accept(receipt, query="Alice", limit=policy.default_results)
     assert session.sources == evidence_sources(inputs)
-    assert inputs.sources[0] == primary and len(inputs.sources) == 2
+    assert inputs.evidence.sources[0] == primary and len(inputs.evidence.sources) == 2
 
 
 def test_multibyte_reply_omits_whole_ranked_source() -> None:
@@ -248,13 +250,13 @@ async def test_completed_search_checkpoint_restores_without_searching_again() ->
     )
     saved = output.stages[0]
     result = restore_durable_stage(
-        saved, max_triples=prepared.inputs.base.policy.max_triples,
+        saved, max_triples=prepared.inputs.target.base.policy.max_triples,
     )
     calls, tokens = _stage_reservations(
-        saved, stage, prepared.inputs.max_output_tokens,
-        search_policy=prepared.inputs.corpus_search_policy,
+        saved, stage, prepared.inputs.execution.limits.max_output_tokens,
+        search_policy=prepared.inputs.evidence.corpus_search_policy,
     )
-    budget = RunBudget(prepared.inputs.run_limits)
+    budget = RunBudget(prepared.inputs.execution.limits)
     budget.restore_usage(calls, tokens)
     leaf = make_checkpoint(
         prepared, run_id="attempt-search", previous=None, stage=stage,

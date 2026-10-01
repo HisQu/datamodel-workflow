@@ -184,7 +184,7 @@ def test_selected_source_annotation_is_frozen_and_rendered_without_annotation_st
         "\nSelected source annotations: {input.annotations}"
     )
     selected = []
-    for source in inputs.sources:
+    for source in inputs.evidence.sources:
         content = {
             "draft": {"header": [], "subentries": []},
             "report": {"valid": True, "issues": []},
@@ -193,15 +193,12 @@ def test_selected_source_annotation_is_frozen_and_rendered_without_annotation_st
         selected.append(SelectedSourceAnnotation.model_validate_json(json.dumps({
             "source_id": source.source_id,
             "document": source.document.model_dump(mode="json"),
-            "snapshot_sha256": inputs.snapshot.closure_sha256,
+            "snapshot_sha256": inputs.scope.snapshot.closure_sha256,
             "accepted_revision": 2,
             "content_sha256": json_sha256(content),
             **content,
         })))
-    frozen = inputs.model_copy(update={
-        "selected_annotations": tuple(selected),
-        "guidelines": "### Kategorie: Names\n#### Label: Person",
-    })
+    frozen = inputs.model_copy(update={'reuse': inputs.reuse.model_copy(update={'selected_annotations': tuple(selected)}), 'context': inputs.context.model_copy(update={'guidelines': "### Kategorie: Names\n#### Label: Person"})})
     prepared = prepare_modelling(
         frozen, prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
     )
@@ -216,7 +213,7 @@ def test_selected_source_annotation_is_frozen_and_rendered_without_annotation_st
     assert json.dumps(expected, ensure_ascii=False) in first[2][-1].content
     preview = prepared_preview(prepared)
     assert [item.accepted_revision for item in preview.selected_annotations] == [2, 2]
-    assert "selected_annotations" not in modelling_inputs().model_dump(mode="json")
+    assert "selected_annotations" not in modelling_inputs().reuse.model_dump(mode="json")
 
 
 def test_typed_replanning_uses_exact_producers_and_derived_dependencies() -> None:

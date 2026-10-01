@@ -127,8 +127,8 @@ def make_checkpoint(
         or previous.resolved_workflow_sha256 != prepared.resolved_workflow_sha256
     ):
         raise IntegrityViolation("previous checkpoint belongs to another frozen attempt")
-    if (run_budget.max_calls != prepared.inputs.max_total_provider_calls
-            or run_budget.max_estimated_tokens != prepared.inputs.max_total_estimated_tokens):
+    if (run_budget.max_calls != prepared.inputs.execution.limits.max_total_provider_calls
+            or run_budget.max_estimated_tokens != prepared.inputs.execution.limits.max_total_estimated_tokens):
         raise IntegrityViolation("checkpoint budget limits differ from frozen configuration")
     if result.transcript[:len(rendered_messages)] != rendered_messages:
         raise IntegrityViolation("checkpoint transcript differs from rendered request")
@@ -175,11 +175,11 @@ def restore_checkpoint_prefix(
     calls_used = estimated_tokens_used = 0
     previous_hash: str | None = None
     prompt_source_sha256 = _prompt_source_hash(prepared)
-    if search_session is None and prepared.inputs.corpus_search_policy is not None:
+    if search_session is None and prepared.inputs.evidence.corpus_search_policy is not None:
         search_session = SearchSession(
-            policy=prepared.inputs.corpus_search_policy,
-            project_id=prepared.inputs.project_id,
-            corpus_id=prepared.inputs.sources[0].document.corpus_id,
+            policy=prepared.inputs.evidence.corpus_search_policy,
+            project_id=prepared.inputs.scope.project_id,
+            corpus_id=prepared.inputs.evidence.sources[0].document.corpus_id,
             prepared_sources=evidence_sources(prepared.inputs),
         )
     for ordinal, leaf in enumerate(leaves):
@@ -207,7 +207,7 @@ def restore_checkpoint_prefix(
                 or leaf.stage.transcript[:len(rendered)] != rendered):
             raise IntegrityViolation("checkpoint request differs from frozen rendered messages")
         result = restore_durable_stage(
-            leaf.stage, max_triples=prepared.inputs.base.policy.max_triples,
+            leaf.stage, max_triples=prepared.inputs.target.base.policy.max_triples,
         )
         with stored_data_errors():
             parse_corpus_search_transcript(
@@ -215,9 +215,9 @@ def restore_checkpoint_prefix(
                 allow_search="corpus_search" in stage.tools,
             )
         added_calls, added_tokens = _stage_reservations(
-            leaf.stage, stage, prepared.inputs.max_output_tokens,
-            estimated_output_tokens=prepared.inputs.estimated_output_tokens,
-            search_policy=prepared.inputs.corpus_search_policy,
+            leaf.stage, stage, prepared.inputs.execution.limits.max_output_tokens,
+            estimated_output_tokens=prepared.inputs.execution.limits.estimated_output_tokens,
+            search_policy=prepared.inputs.evidence.corpus_search_policy,
         )
         calls_used += added_calls
         estimated_tokens_used += added_tokens
@@ -226,6 +226,6 @@ def restore_checkpoint_prefix(
             raise IntegrityViolation("checkpoint budget counters differ from provider transcript")
         remember_modelling_result(prepared, stage, result, results, artifacts)
         previous_hash = leaf.checkpoint_sha256
-    budget = RunBudget(prepared.inputs.run_limits)
+    budget = RunBudget(prepared.inputs.execution.limits)
     budget.restore_usage(calls_used, estimated_tokens_used)
     return CheckpointResume(tuple(results), artifacts, budget)

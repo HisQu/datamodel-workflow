@@ -13,7 +13,8 @@ from datamodel_workflow.generation.engine import prepare_annotation, run_annotat
 from datamodel_workflow.threads.prepared import prepared_payload, prepared_run
 from datamodel_workflow.generation.modelling import prepare_modelling
 from datamodel_workflow.generation.modelling_inputs import PreparedModellingRun
-from tests.support.modelling import modelling_inputs, SOURCE as MODEL_SOURCE
+from tests.support.modelling import modelling_execution, modelling_inputs, SOURCE as MODEL_SOURCE
+from datamodel_workflow.generation.limits import RunLimits
 from datamodel_workflow.generation.prompts import bundled_annotation_prompt, bundled_cq_prompt
 from datamodel_workflow.generation.token_accounting import output_reservation_tokens
 from datamodel_workflow.connections.usage import ConnectionUsageService, UsageLimitExceeded
@@ -24,9 +25,9 @@ pytest_plugins = ("tests.support.mongo",)
 
 
 def test_current_capped_identity_and_managed_estimate_are_exact():
-    # These exact capped hashes were produced from committed parent 2346a7b.
+    # The exact current producer JSON remains the frozen modelling identity.
     capped = modelling_inputs()
-    assert utf8_sha256(capped.model_dump_json()) == "d00aa9b912e073b267051df2f544c713a89d6931c44d57975c4b1d69767df573"
+    assert utf8_sha256(capped.model_dump_json()) == "04e1ff9f87aadcc7e4cdb23b3f68c75c2c69e93ec7fd6cf48a6dbb135499b182"
     current = prepare_modelling(capped, prompt_yaml=bundled_cq_prompt(), source=MODEL_SOURCE)
     assert current.input_sha256 == utf8_sha256(capped.model_dump_json())
     assert prepared_run(prepared_payload(current)) == current
@@ -34,22 +35,30 @@ def test_current_capped_identity_and_managed_estimate_are_exact():
     annotation = prepare_annotation(annotation_inputs().model_copy(update={"max_output_tokens": 4096}),
                                     prompt_yaml=bundled_annotation_prompt(), source=SOURCE)
     assert utf8_sha256(annotation.model_dump_json()) == "b7384454e8950b4e984d82f6b41e8ec7afa55ff82b0643198edec1f3a01f8164"
-    assert "estimated_output_tokens" not in capped.model_dump(mode="json")
-    assert output_reservation_tokens(capped.max_output_tokens, capped.estimated_output_tokens) == 4096
-    first = capped.model_copy(update={"max_output_tokens": None, "estimated_output_tokens": 2000})
-    second = first.model_copy(update={"estimated_output_tokens": 3000})
-    assert first.model_dump(mode="json")["estimated_output_tokens"] == 2000
+    assert "estimated_output_tokens" not in capped.execution.limits.model_dump(mode="json")
+    assert output_reservation_tokens(capped.execution.limits.max_output_tokens, capped.execution.limits.estimated_output_tokens) == 4096
+    first = modelling_inputs(execution=modelling_execution(limits=RunLimits(**{
+        **capped.execution.limits.model_dump(), "max_output_tokens": None,
+        "estimated_output_tokens": 2000,
+    })))
+    second = modelling_inputs(execution=modelling_execution(limits=RunLimits(**{
+        **first.execution.limits.model_dump(), "estimated_output_tokens": 3000,
+    })))
+    assert first.model_dump(mode="json")["execution"]["limits"]["estimated_output_tokens"] == 2000
     assert utf8_sha256(first.model_dump_json()) != utf8_sha256(second.model_dump_json())
 
 
 def test_recorded_managed_modelling_requires_its_output_estimate():
     current = prepare_modelling(
-        modelling_inputs().model_copy(update={"max_output_tokens": None, "estimated_output_tokens": 20}),
+        modelling_inputs(execution=modelling_execution(limits=RunLimits(**{
+            **modelling_execution().limits.model_dump(), "max_output_tokens": None,
+            "estimated_output_tokens": 20,
+        }))),
         prompt_yaml=bundled_cq_prompt(), source=MODEL_SOURCE,
     )
     recorded = prepared_payload(current)
     assert prepared_run(recorded) == current
-    recorded["inputs"].pop("estimated_output_tokens")
+    recorded["inputs"]["execution"]["limits"].pop("estimated_output_tokens")
     with pytest.raises(ValidationError) as failure:
         PreparedModellingRun.model_validate_json(json.dumps(recorded))
     assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [("value_error", ())]

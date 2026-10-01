@@ -156,7 +156,7 @@ async def test_search_evidence_is_rechecked_at_readiness_prepare_and_publish() -
         checked.append(references)
         assert scope.owner_id == "alice"
         assert references == (*(
-            source.document for source in prepared.inputs.sources
+            source.document for source in prepared.inputs.evidence.sources
         ), discovered.document)
         if not allowed:
             raise CorpusReadAccessDenied("discovered source excluded")
@@ -276,7 +276,7 @@ async def test_http_prepare_and_publish_rechecks_real_candidate(linked: bool) ->
             linked_url = "https://linked.test/ontology"
             assert linked_url not in git.last_files
             assert receipt["linked_dependency_hashes"][linked_url] == digest(
-                inputs.base.modules[-1].content)
+                inputs.target.base.modules[-1].content)
             assert linked_url not in receipt["file_hashes"]
 
 

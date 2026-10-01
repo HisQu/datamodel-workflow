@@ -64,9 +64,9 @@ def _single_cq() -> tuple:
         ),),
         transcript=(*messages, response), usage_by_call=(usage,),
     )
-    budget = RunBudget(prepared.inputs.run_limits)
+    budget = RunBudget(prepared.inputs.execution.limits)
     assert budget.reserve(reserved_request_tokens(
-        messages, (), prepared.inputs.max_output_tokens,
+        messages, (), prepared.inputs.execution.limits.max_output_tokens,
     ))
     leaf = make_checkpoint(
         prepared, run_id="attempt-1", previous=None, stage=stages[0],

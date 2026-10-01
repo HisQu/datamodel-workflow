@@ -133,7 +133,7 @@ async def test_paused_question_stage_consolidates_then_seeds_next_attempt(model_
     attempt = await database.thread_items.find_one({
         "thread_id": thread_id, "item_id": finished["current_attempt_id"],
     })
-    assert (await service.repository.prepared_for(await service.repository.get(attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), attempt["item_id"])).inputs.selected_cqs.proposal.model_dump(mode="json") == recorded["body"]["result"]
+    assert (await service.repository.prepared_for(await service.repository.get(attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), attempt["item_id"])).inputs.reuse.selected_cqs.proposal.model_dump(mode="json") == recorded["body"]["result"]
     assert await database.thread_items.find_one({"_id": checkpoint["_id"]}) == checkpoint
 
 
@@ -166,7 +166,7 @@ async def test_saved_draft_cq_source_checks_private_identity_hash_and_live_linea
     attempt = await database.thread_items.find_one({
         "thread_id": "cq-producer", "item_id": draft["body"]["attempt_id"],
     })
-    document = (await service.repository.prepared_for(await service.repository.get(attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), attempt["item_id"])).inputs.sources[0].document
+    document = (await service.repository.prepared_for(await service.repository.get(attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), attempt["item_id"])).inputs.evidence.sources[0].document
     state["excluded_sources"] = {document}
     revoked = await client.post("/api/threads/cq-consumer/cq-decisions", json=body)
     assert revoked.status_code == 403
@@ -205,7 +205,7 @@ async def test_saved_draft_cq_source_checks_private_identity_hash_and_live_linea
         await resolve_saved_artifact(
                   service.repository,
                   scope,
-                  SavedArtifactContext(branch="proposal", snapshot_sha256=prepared.inputs.snapshot.closure_sha256, primary_sources=(prepared.inputs.sources[0].document,)),
+                  SavedArtifactContext(branch="proposal", snapshot_sha256=prepared.inputs.scope.snapshot.closure_sha256, primary_sources=(prepared.inputs.evidence.sources[0].document,)),
                   selector=SavedArtifactSelector.model_validate(selector),
                   kind="plan",
                   alias="seed",

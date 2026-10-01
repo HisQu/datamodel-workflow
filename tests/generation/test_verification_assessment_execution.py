@@ -1,5 +1,8 @@
 """Offline verification and cited assessment use one frozen modelling run."""
 
+from tests.support.modelling import modelling_execution, modelling_reuse
+from datamodel_workflow.generation.limits import RunLimits
+
 from datamodel_workflow.generation.execution import ProviderExecution
 
 from datamodel_workflow.errors import InvalidRequest
@@ -128,7 +131,7 @@ async def test_failed_conformance_is_data_for_cited_ai_review(monkeypatch) -> No
 @pytest.mark.asyncio
 async def test_bogus_ai_quote_uses_existing_feedback_and_budget() -> None:
     prepared = prepare_modelling(
-        modelling_inputs(feedback_limit=1), prompt_yaml=assessment_recipe(), source=SOURCE,
+        modelling_inputs(execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'feedback_limit': 1}))), prompt_yaml=assessment_recipe(), source=SOURCE,
     )
     adapter = MockAdapter([_response(value) for value in (
         *_parts(), assessment_response(quote="Invented quotation"), assessment_response(),
@@ -143,7 +146,7 @@ async def test_bogus_ai_quote_uses_existing_feedback_and_budget() -> None:
     assert result.stages[-1].turns[0].report.issues[0].code == "invalid_assessment_citation"
 
     budgeted = prepare_modelling(
-        modelling_inputs(max_total_provider_calls=4),
+        modelling_inputs(execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'max_total_provider_calls': 4}))),
         prompt_yaml=assessment_recipe(), source=SOURCE,
     )
     budget_adapter = MockAdapter([_response(value) for value in _parts()])
@@ -171,7 +174,7 @@ async def test_selected_cq_can_be_assessed_as_frozen_data_without_approval() -> 
     ai["messages"][-1]["template"] += "\nBound questions: {input.cqs}"
     recipe["stages"] = [ai]
     prepared = prepare_modelling(
-        modelling_inputs(selected_cqs=selected), prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
+        modelling_inputs(reuse=modelling_reuse(selected_cqs=selected)), prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
     )
     cited = assessment_response(pointer="/questions/0/question", quote="Who petitioned?")
     result = await run_modelling(

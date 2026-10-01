@@ -70,9 +70,9 @@ async def stage_review_context(
                 if isinstance(value, list) else
                 producer_leaf.stage.proposal_kind if producer_leaf else None)
         if producer_id.startswith("external."):
-            selected = selected_saved_artifact(prepared.inputs.selected_artifacts, producer_id)
+            selected = selected_saved_artifact(prepared.inputs.reuse.selected_artifacts, producer_id)
             reference = bound_artifact_ref(
-                prepared.inputs.selected_artifacts, producer_id, selected.kind, value,
+                prepared.inputs.reuse.selected_artifacts, producer_id, selected.kind, value,
             )
             bound_inputs.append({"port": port, "binding_id": producer_id,
                                  **reference.model_dump(mode="json"), "proposal": proposal})
@@ -84,9 +84,9 @@ async def stage_review_context(
         "bound_inputs": bound_inputs,
         "source_refs": [{"source_id": source.source_id,
                          "document": source.document.model_dump(mode="json")}
-                        for source in prepared.inputs.sources],
+                        for source in prepared.inputs.evidence.sources],
         "annotation_sources": [item.model_dump(mode="json")
-                               for item in prepared.inputs.annotation_sources]
+                               for item in prepared.inputs.evidence.annotation_sources]
         if stage.parser == "annotation" else [],
         "stage_leaves": [leaf.model_dump(mode="json") for leaf in leaves
                          if leaf.stage.stage_id == stage.id],

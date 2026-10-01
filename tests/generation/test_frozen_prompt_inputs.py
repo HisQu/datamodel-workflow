@@ -1,5 +1,8 @@
 """Recorded prompt inserts survive code changes and stay bound to one attempt."""
 
+from tests.support.modelling import modelling_context, modelling_evidence, modelling_instruction, modelling_reuse, modelling_target
+from datamodel_workflow.generation.checking import DraftEditScope, EvidenceRequirements
+
 from datamodel_workflow.generation.execution import ProviderExecution
 
 import json
@@ -33,11 +36,7 @@ def _fail_builder(*args, **kwargs):
 @pytest.mark.asyncio
 async def test_saved_context_and_literal_markers_survive_current_builder_changes(monkeypatch) -> None:
     from datamodel_workflow.generation import modelling, modelling_render
-    inputs = modelling_inputs(
-        intent="Compare the literal {workflow_context} and {{input.plan}}.",
-        correction="Keep literal {proposal_schema} in the question.",
-        guidelines="Guideline literal {sources}.",
-    )
+    inputs = modelling_inputs(context=modelling_context(guidelines="Guideline literal {sources}."), instruction=modelling_instruction(intent="Compare the literal {workflow_context} and {{input.plan}}.", correction="Keep literal {proposal_schema} in the question."))
     prepared = prepare_modelling(inputs, prompt_yaml=bundled_cq_prompt(), source=SOURCE)
     expected = first_modelling_stage_messages(prepared)[0][1]
     for name in ("_values", "_stage_values", "_example_values"):
@@ -54,7 +53,7 @@ async def test_saved_context_and_literal_markers_survive_current_builder_changes
     assert result.status == "proposed"
     assert adapter.requests[0].messages == expected
     text = "\n".join(message.content or "" for message in expected)
-    assert inputs.intent in text and inputs.correction in text and inputs.guidelines in text
+    assert inputs.instruction.intent in text and inputs.instruction.correction in text and inputs.context.guidelines in text
 
 
 @pytest.mark.parametrize("marker, task", [
@@ -65,9 +64,9 @@ def test_empty_example_text_uses_recorded_bytes_after_formatter_change(monkeypat
     from datamodel_workflow.generation import modelling_render, prompts
     recipe = yaml.safe_load(bundled_cq_prompt())
     recipe["stages"][0]["messages"][-1]["template"] += "\n" + marker
-    prepared = prepare_modelling(modelling_inputs(example_groups=(AcceptedExampleGroup(
+    prepared = prepare_modelling(modelling_inputs(reuse=modelling_reuse(example_groups=(AcceptedExampleGroup(
         task=task, examples=(), requested_count=1, selection_reason="no_eligible_examples",
-    ),)), prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
+    ),))), prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
     expected = first_modelling_stage_messages(prepared)[0][1]
     assert marker[1:marker.index(":")] in prepared.resolved_workflow.rendered_inputs.example_fallbacks
     monkeypatch.setattr(prompts, "empty_example_text", _fail_builder)
@@ -78,7 +77,7 @@ def test_empty_example_text_uses_recorded_bytes_after_formatter_change(monkeypat
 
 def test_frozen_graph_cannot_be_borrowed_from_another_attempt() -> None:
     first = prepare_modelling(modelling_inputs(), prompt_yaml=bundled_cq_prompt(), source=SOURCE)
-    second = prepare_modelling(modelling_inputs(correction="Restrict the question."),
+    second = prepare_modelling(modelling_inputs(instruction=modelling_instruction(correction="Restrict the question.")),
                                prompt_yaml=bundled_cq_prompt(), source=SOURCE)
     borrowed = second.model_copy(update={"resolved_workflow": first.resolved_workflow,
                                         "resolved_workflow_sha256": first.resolved_workflow_sha256})
@@ -95,11 +94,11 @@ def test_twenty_unicode_annotation_sources_share_large_context_and_source_values
     recipe["stages"][0]["messages"][-1]["template"] += "\n{input.annotations}"
     recipe["stages"].insert(0, annotation)
     context = "Distinct context marker. " * 2000
-    inputs = modelling_inputs(sources=sources, context_text=context, annotation_sources=tuple(
+    inputs = modelling_inputs(evidence=modelling_evidence(sources=sources, annotation_sources=tuple(
         AnnotationSourceInput(source_id=source.source_id, allowed_labels=("Person",),
                               header=SourceSection(text=source.text, start=0, end=len(source.text)))
         for source in sources
-    ))
+    )), context=modelling_context(context_text=context))
     prepared = prepare_modelling(inputs, prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
     frozen = prepared.resolved_workflow.rendered_inputs
     assert frozen.common_values["datamodel.relevant"] == context
@@ -124,7 +123,7 @@ def test_annotation_formatting_reuses_exact_raw_sections_with_literal_braces(mon
     recipe["stages"][0]["inputs"] = {"annotations": annotation["id"]}
     recipe["stages"][0]["messages"][-1]["template"] += "\n{input.annotations}"
     recipe["stages"].insert(0, annotation)
-    inputs = modelling_inputs(sources=(source,), annotation_sources=(sections,))
+    inputs = modelling_inputs(evidence=modelling_evidence(sources=(source,), annotation_sources=(sections,)))
     authored = parse_prompt_set(yaml.safe_dump(recipe))
     expected = render_modelling_stage_messages(authored, authored.stages[0], inputs, _values(inputs), source_id="s1")
     prepared = prepare_modelling(inputs, prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
@@ -149,8 +148,7 @@ def test_annotation_formatting_reuses_exact_raw_sections_with_literal_braces(mon
 def test_policy_prose_is_editable_while_context_records_selected_facts(interpretation) -> None:
     recipe = yaml.safe_load(bundled_cq_prompt())
     recipe["blocks"]["workflow_policy"] = "My reviewed policy text. Facts: {workflow_context}"
-    inputs = modelling_inputs(interpretation_allowed=interpretation,
-                              context_choice=WorkflowContextChoice(schema_term_mode="existing_only"))
+    inputs = modelling_inputs(context=modelling_context(context_choice=WorkflowContextChoice(schema_term_mode="existing_only")), instruction=modelling_instruction(evidence=EvidenceRequirements(interpretation_allowed=interpretation)), target=modelling_target(edit=DraftEditScope(**{**modelling_target().edit.model_dump(), "schema_term_mode": "existing_only"})))
     prepared = prepare_modelling(inputs, prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
     frozen = prepared.resolved_workflow.rendered_inputs
     facts = json.loads(frozen.common_values["workflow_context"])
@@ -171,7 +169,7 @@ def test_old_or_missing_policy_marker_requires_explicit_recipe_upgrade(marker) -
     content = yaml.safe_dump(recipe)
     parse_prompt_set(content)  # Historical authored text remains readable.
     with pytest.raises(InvalidRequest) as failure:
-        prepare_modelling(modelling_inputs(correction="Apply this correction."), prompt_yaml=content, source=SOURCE)
+        prepare_modelling(modelling_inputs(instruction=modelling_instruction(correction="Apply this correction.")), prompt_yaml=content, source=SOURCE)
     assert failure.value.code == ('recipe.legacy_interpretation_policy' if marker == '{interpretation_policy}' else 'recipe.workflow_context_required')
 
 

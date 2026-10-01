@@ -1,5 +1,8 @@
 """Plan completion retains its exact questions without granting model authority."""
 
+from tests.support.modelling import modelling_execution, modelling_instruction, modelling_reuse
+from datamodel_workflow.generation.limits import RunLimits
+
 from datamodel_workflow.generation.execution import ProviderExecution
 
 import json
@@ -89,7 +92,7 @@ async def test_plan_correction_records_question_diff_and_exact_prior() -> None:
         artifact_ref="thread/draft/1", artifact_kind="plan", artifact=plan,
     )
     prepared = prepare_modelling(
-        modelling_inputs(prior_proposal=prior, correction="Ask which named people petitioned."),
+        modelling_inputs(instruction=modelling_instruction(prior_proposal=prior, correction="Ask which named people petitioned.")),
         prompt_yaml=plan_only_recipe(), source=SOURCE,
     )
     rendered = str(renderable_modelling_stage_messages(prepared))
@@ -118,7 +121,7 @@ async def test_terminal_plan_preserves_explicitly_selected_cq_questions() -> Non
         result_sha256=json_sha256(cqs.model_dump(mode="json")), proposal=cqs,
     )
     prepared = prepare_modelling(
-        modelling_inputs(selected_cqs=selected, feedback_limit=1), prompt_yaml=plan_only_recipe(selected_cqs=True), source=SOURCE,
+        modelling_inputs(reuse=modelling_reuse(selected_cqs=selected), execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'feedback_limit': 1}))), prompt_yaml=plan_only_recipe(selected_cqs=True), source=SOURCE,
     )
     changed = json.loads(plan_response())
     changed["questions"][0]["question"] = "An unauthorized new question?"

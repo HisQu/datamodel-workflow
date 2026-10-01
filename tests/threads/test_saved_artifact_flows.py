@@ -84,7 +84,7 @@ async def test_saved_plan_model_can_be_edited_reviewed_and_used_for_draft_extrac
     thread = await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice"))
     prepared = await service.repository.prepared_for(thread)
     assert prepared_input_sha256(prepared) == view["prepared_input_sha256"]
-    selected = prepared.inputs.selected_artifacts[0]
+    selected = prepared.inputs.reuse.selected_artifacts[0]
     assert (selected.alias, selected.kind, selected.origin.thread_id) == (
         "saved_plan", "plan", "plan-source",
     )
@@ -189,9 +189,8 @@ async def test_discovered_evidence_survives_two_saved_artifact_reuses_and_curren
     assert discovered_sources(original_prepared, original_output.stages[:1]) == ()
     assert discovered_sources(original_prepared, original_output.stages) == (discovered,)
     state["modelling_input_overrides"] = {
-        "base": original_prepared.inputs.base,
-        "snapshot": original_prepared.inputs.snapshot,
-        "shape_modules": original_prepared.inputs.shape_modules,
+        "target": original_prepared.inputs.target,
+        "scope": original_prepared.inputs.scope,
     }
     origin_model = await _candidate(client, "search-origin", "model")
     recipe = yaml.safe_load(artifact_recipe("tbox"))
@@ -219,8 +218,8 @@ async def test_discovered_evidence_survives_two_saved_artifact_reuses_and_curren
         await service.repository.get(inherited_attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), inherited_attempt["item_id"],
     )
     assert discovered.document in prepared_evidence_documents(inherited_prepared)
-    assert inherited_prepared.inputs.selected_artifacts[0].origin.thread_id == "search-origin"
-    assert inherited_prepared.inputs.corpus_search_policy is None
+    assert inherited_prepared.inputs.reuse.selected_artifacts[0].origin.thread_id == "search-origin"
+    assert inherited_prepared.inputs.evidence.corpus_search_policy is None
     inherited_current = (await client.get("/api/threads/inherited-tbox")).json()
     with pytest.raises(CorpusReadAccessDenied):
         await load_saved_modelling_draft(
@@ -286,9 +285,9 @@ async def test_discovered_evidence_survives_two_saved_artifact_reuses_and_curren
     plan_prepared = await service.repository.prepared_for(
         await service.repository.get(plan_attempt["thread_id"], ThreadScope(project_id="rg", owner_id="alice")), plan_attempt["item_id"],
     )
-    assert plan_prepared.inputs.reference_materials == ()
-    assert plan_prepared.inputs.selected_artifacts[0].evidence_documents == tuple(
-        source.document for source in original_prepared.inputs.sources
+    assert plan_prepared.inputs.evidence.reference_materials == ()
+    assert plan_prepared.inputs.reuse.selected_artifacts[0].evidence_documents == tuple(
+        source.document for source in original_prepared.inputs.evidence.sources
     )
     assert discovered.document not in prepared_evidence_documents(plan_prepared)
     state["fixtures"].append([completion_response(model_response())])
@@ -326,9 +325,8 @@ async def test_saved_model_keeps_discovered_citation_and_original_source_text(mo
     assert saved_model is not None
     assert any(citation.source_id == discovered.source_id for citation in saved_model.evidence)
     state["modelling_input_overrides"] = {
-        "base": origin_prepared.inputs.base,
-        "snapshot": origin_prepared.inputs.snapshot,
-        "shape_modules": origin_prepared.inputs.shape_modules,
+        "target": origin_prepared.inputs.target,
+        "scope": origin_prepared.inputs.scope,
     }
     live_edited = source_document(discovered.source_id, "Mallory replaced the live document text.")
     state["sources"][discovered.source_id] = live_edited
@@ -363,7 +361,7 @@ async def test_saved_model_keeps_discovered_citation_and_original_source_text(mo
     thread = await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice"))
     prepared = await service.repository.prepared_for(thread)
     assert prepared_input_sha256(prepared) == view["prepared_input_sha256"]
-    assert prepared.inputs.reference_materials == (discovered,)
+    assert prepared.inputs.evidence.reference_materials == (discovered,)
     assert next(item for item in evidence_sources(prepared.inputs)
                 if item.source_id == discovered.source_id) == discovered
     assert live_edited not in evidence_sources(prepared.inputs)

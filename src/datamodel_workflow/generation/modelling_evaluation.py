@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.generation.checking import DraftEditScope, EvidenceRequirements
 from datamodel_workflow.generation.verification import VerificationBindings
 
 from ..errors import IntegrityViolation, InvalidRequest
 
 import asyncio
-from typing import Literal, cast
+from typing import cast
 
 from .artifact_checks import check_artifact
 from .context import AnnotationDraft, AnnotationIssue, ValidationReport
@@ -37,12 +36,6 @@ from .verification import VerificationArtifact, verify_abox
 StageArtifacts = dict[str, StageProposal | list[dict[str, object]]]
 
 
-def schema_term_mode(inputs: ModellingInput) -> Literal["extend_owned", "existing_only"]:
-    if inputs.context_choice is None:
-        return "extend_owned"
-    return inputs.context_choice.schema_term_mode or "extend_owned"
-
-
 async def evaluate_annotation(
     raw: str, sections: AnnotationSourceInput,
 ) -> tuple[AnnotationDraft, ValidationReport]:
@@ -68,10 +61,10 @@ async def run_verification(
             tbox,
             abox,
             shacl,
-            base=inputs.base,
-            shape_modules=inputs.shape_modules,
-            edit=DraftEditScope(target_module_path=inputs.target_module_path, owned_namespaces=inputs.owned_namespaces, target_shapes_path=inputs.target_shapes_path, schema_term_mode=schema_term_mode(inputs)),
-            bindings=VerificationBindings(tbox_stage_id=stage.inputs["tbox"], abox_stage_id=stage.inputs["abox"], shacl_stage_id=stage.inputs["shacl"], tbox_ref=bound_artifact_ref(inputs.selected_artifacts, stage.inputs["tbox"], "tbox", tbox), abox_ref=bound_artifact_ref(inputs.selected_artifacts, stage.inputs["abox"], "abox", abox), shacl_ref=bound_artifact_ref(inputs.selected_artifacts, stage.inputs["shacl"], "shacl", shacl)),
+            base=inputs.target.base,
+            shape_modules=inputs.target.shape_modules,
+            edit=inputs.target.edit,
+            bindings=VerificationBindings(tbox_stage_id=stage.inputs["tbox"], abox_stage_id=stage.inputs["abox"], shacl_stage_id=stage.inputs["shacl"], tbox_ref=bound_artifact_ref(inputs.reuse.selected_artifacts, stage.inputs["tbox"], "tbox", tbox), abox_ref=bound_artifact_ref(inputs.reuse.selected_artifacts, stage.inputs["abox"], "abox", abox), shacl_ref=bound_artifact_ref(inputs.reuse.selected_artifacts, stage.inputs["shacl"], "shacl", shacl)),
         )
     except (ValueError, InvalidRequest, TimeoutError) as error:
         return None, ValidationReport(valid=False, issues=(AnnotationIssue(
@@ -148,11 +141,11 @@ async def _evaluate_partial(
     report = await asyncio.to_thread(
         check_artifact,
         proposal,
-        base=inputs.base,
+        base=inputs.target.base,
         sources=evidence_sources(inputs, discovered),
-        shape_modules=inputs.shape_modules,
-        edit=DraftEditScope(target_module_path=inputs.target_module_path, owned_namespaces=inputs.owned_namespaces, target_shapes_path=inputs.target_shapes_path, schema_term_mode=schema_term_mode(inputs)),
-        evidence_requirements=EvidenceRequirements(interpretation_allowed=inputs.interpretation_allowed, required_assertions=inputs.required_assertions),
+        shape_modules=inputs.target.shape_modules,
+        edit=inputs.target.edit,
+        evidence_requirements=inputs.instruction.evidence,
     )
     return proposal, report
 
@@ -176,19 +169,19 @@ async def _evaluate_model(
         if parsed_model is None or issues:
             return parsed_model, ValidationReport(valid=False, issues=issues), None
         model = parsed_model
-    bound_plan = bound_proposal(inputs.selected_artifacts, stage.inputs["plan"], artifacts)
+    bound_plan = bound_proposal(inputs.reuse.selected_artifacts, stage.inputs["plan"], artifacts)
     if not isinstance(bound_plan, PlanProposal):
         raise IntegrityViolation("model stage cannot run without a parsed plan")
     candidate = await asyncio.to_thread(
         check_candidate,
         bound_plan,
         model,
-        base=inputs.base,
+        base=inputs.target.base,
         sources=evidence_sources(inputs, discovered),
-        target_module_id=inputs.target_module_id,
-        shape_modules=inputs.shape_modules,
-        edit=DraftEditScope(target_module_path=inputs.target_module_path, owned_namespaces=inputs.owned_namespaces, target_shapes_path=inputs.target_shapes_path, target_cqs_path=inputs.target_cqs_path, schema_term_mode=schema_term_mode(inputs)),
-        evidence_requirements=EvidenceRequirements(interpretation_allowed=inputs.interpretation_allowed, required_assertions=inputs.required_assertions),
+        target_module_id=inputs.target.target_module_id,
+        shape_modules=inputs.target.shape_modules,
+        edit=inputs.target.edit,
+        evidence_requirements=inputs.instruction.evidence,
     )
     return model, candidate.report, candidate
 
@@ -216,7 +209,7 @@ async def evaluate_provider(
         return partial, report, None
     if stage.parser == "ai_review":
         assessment, report = _evaluate_assessment(raw, stage, artifacts,
-                                                  inputs.selected_artifacts)
+                                                  inputs.reuse.selected_artifacts)
         return assessment, report, None
     if stage.parser == "model":
         return await _evaluate_model(raw, stage, inputs, artifacts, discovered)

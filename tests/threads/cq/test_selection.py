@@ -74,10 +74,10 @@ async def test_selected_decision_is_explicit_frozen_and_reusable_after_compactio
     frozen = (await service.repository.prepared_for(
         await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice")),
     )).model_dump(mode="json")
-    selected = frozen["inputs"]["selected_cqs"]
+    selected = frozen["inputs"]["reuse"]["selected_cqs"]
     assert selected["decision_item_id"] == "cq-names"
     assert selected["proposal"]["questions"] == [question]
-    assert frozen["inputs"]["correction"] == "Restrict this question to named people."
+    assert frozen["inputs"]["instruction"]["correction"] == "Restrict this question to named people."
     plan = json.loads(plan_response())
     plan["questions"] = [question]
     state["fixtures"].append([

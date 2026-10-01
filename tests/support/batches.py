@@ -42,7 +42,11 @@ from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.service import ThreadService
 from datamodel_workflow.threads.config import WorkflowConfig
 from tests.support.extraction import PROMPT, SOURCE, extraction_contract
-from tests.support.modelling import (SOURCE as MODEL_SOURCE, cq_only_recipe,
+from datamodel_workflow.generation.checking import DraftEditScope
+from datamodel_workflow.generation.limits import RunLimits
+from tests.support.modelling import (
+    modelling_scope, modelling_evidence, modelling_reuse, modelling_context,
+    modelling_instruction, modelling_target, modelling_execution,SOURCE as MODEL_SOURCE, cq_only_recipe,
                                      modelling_inputs, source_document as model_source_document)
 
 def scope() -> ThreadScope:
@@ -149,20 +153,21 @@ async def batch_env(disposable_mongo, request):
         output = resolve_output_choice(output_choice, max_output_tokens=4096, estimated_output_tokens=4096)
         markers = example_markers(prompt_set)
         inputs = modelling_inputs(
-            sources=(primary,),
-            reference_materials=(pinned_bob,) if model_material[0] and document_id != "source2" else (),
-            annotation_sources=(AnnotationSourceInput(
+            evidence=modelling_evidence(sources=(primary,), reference_materials=(pinned_bob,) if model_material[0] and document_id != "source2" else (), annotation_sources=(AnnotationSourceInput(
                 source_id=primary.source_id,
                 header=SourceSection(text=primary.text, start=0, end=len(primary.text)),
                 allowed_labels=("Person",),
-            ),) if any(stage.parser == "annotation" for stage in prompt_set.stages) else (),
-            example_groups=tuple(AcceptedExampleGroup(
+            ),) if any(stage.parser == "annotation" for stage in prompt_set.stages) else ()),
+            reuse=modelling_reuse(example_groups=tuple(AcceptedExampleGroup(
                 task=task, examples=(),
                 requested_count=max(count for count in counts if count is not None),
                 selection_reason="no_accepted_examples",
-            ) for task, counts in markers.items()),
-            branch=branch, intent=intent, selection=selection, context_choice=context_choice,
-            max_output_tokens=output.max_output_tokens, estimated_output_tokens=output.estimated_output_tokens,
+            ) for task, counts in markers.items())),
+            scope=modelling_scope(branch=branch),
+            instruction=modelling_instruction(intent=intent),
+            execution=modelling_execution(selection=selection, limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'max_output_tokens': output.max_output_tokens, 'estimated_output_tokens': output.estimated_output_tokens})),
+            context=modelling_context(context_choice=context_choice),
+            target=modelling_target(edit=DraftEditScope(**{**modelling_target().edit.model_dump(), 'schema_term_mode': context_choice.schema_term_mode if context_choice else None}))
         )
         prompt_source = MODEL_SOURCE
         if personal_prompt is not None:

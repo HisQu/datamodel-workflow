@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from tests.support.modelling import modelling_context, modelling_target
+from datamodel_workflow.generation.checking import DraftEditScope
+
 from dataclasses import replace
 
 from datamodel_workflow.generation.context import WorkflowContextChoice
@@ -17,7 +20,7 @@ from tests.support.modelling import EX, SOURCE, modelling_base, modelling_inputs
 def test_old_prepared_input_hash_and_context_serialization_are_unchanged() -> None:
     inputs = modelling_inputs()
     prepared = prepare_modelling(inputs, prompt_yaml=bundled_modelling_prompt(), source=SOURCE)
-    assert "context_choice" not in inputs.model_dump(mode="json")
+    assert "context_choice" not in inputs.context.model_dump(mode="json")
     assert prepared.input_sha256 == utf8_sha256(inputs.model_dump_json())
     prior_choice = WorkflowContextChoice(
         knowledge_mode="ranked", example_count=0, interpretation_allowed=False,
@@ -30,7 +33,12 @@ def test_old_prepared_input_hash_and_context_serialization_are_unchanged() -> No
 
 
 def test_existing_only_instruction_is_in_the_frozen_rendered_preview() -> None:
-    inputs = modelling_inputs(context_choice=WorkflowContextChoice(schema_term_mode="existing_only"))
+    inputs = modelling_inputs(
+        context=modelling_context(context_choice=WorkflowContextChoice(schema_term_mode="existing_only")),
+        target=modelling_target(edit=DraftEditScope(**{
+            **modelling_target().edit.model_dump(), "schema_term_mode": "existing_only",
+        })),
+    )
     prepared = prepare_modelling(inputs, prompt_yaml=bundled_modelling_prompt(), source=SOURCE)
     stages = renderable_modelling_stage_messages(prepared)
     assert "Do not propose new schema terms" in "\n".join(

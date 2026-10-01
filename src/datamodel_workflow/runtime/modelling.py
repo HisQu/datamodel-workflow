@@ -17,7 +17,7 @@ from ..datamodel_snapshots.config import SnapshotCatalog
 from ..datamodel_snapshots.models import ManifestModule, SnapshotManifest
 from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 from ..generation.context import SourceSection, WorkflowContextChoice
-from ..generation.limits import resolve_output_choice
+from ..generation.limits import RunLimits, resolve_output_choice
 from ..generation.engine import parse_annotation_guidelines, validate_annotation_example
 from ..generation.examples import AcceptedExampleGroup, ExampleTask, ExampleValidator, validate_cq_example, validate_model_example
 from ..generation.modelling import (
@@ -26,7 +26,10 @@ from ..generation.modelling import (
     PreparedModellingRun,
     prepare_modelling,
 )
+from ..generation.checking import DraftEditScope, EvidenceRequirements
 from ..generation.modelling_inputs import (
+    ModellingScope, ModellingEvidence, ModellingReuse, ModellingContext,
+    ModellingInstruction, ModellingTarget, ModellingExecution,
     SelectedSourceAnnotation, evidence_sources,
     prepared_prompt_set,
 )
@@ -369,46 +372,56 @@ async def prepare_modelling_request(
         snapshot_sha256=build.closure_sha256, scope=scope, settings=settings,
     )
     inputs = ModellingInput(
-        project_id=scope.project_id, branch=request.branch, intent=request.intent,
-        sources=sources,
-        reference_materials=reference_materials,
-        corpus_search_policy=config.corpus_search if uses_corpus_search else None,
-        # GTA's text tool protocol works across configurable API and local models.
-        tool_mode="emulated" if any(stage.tools for stage in prompt_set.stages) else "native",
-        annotation_sources=annotation_sources,
-        selected_annotations=selected_annotations,
-        selected_artifacts=selected_artifacts,
-        snapshot=DatamodelSnapshotRef(
-            commit_sha=target.tbox.commit_sha,
-            closure_sha256=build.closure_sha256,
+        scope=ModellingScope(
+            project_id=scope.project_id, branch=request.branch,
+            snapshot=DatamodelSnapshotRef(
+                commit_sha=target.tbox.commit_sha, closure_sha256=build.closure_sha256,
+            ),
+            configuration_sha256=utf8_sha256(settings.model_dump_json()),
         ),
-        selection=request.selection,
-        configuration_sha256=utf8_sha256(settings.model_dump_json()),
-        base=artifacts.base,
-        target_module_path=target.tbox.path,
-        target_module_id=target.module_id,
-        owned_namespaces=owner.owned_namespaces,
-        shape_modules=artifacts.shapes,
-        target_shapes_path=config.target_shapes_path,
-        target_cqs_path=config.target_cqs_path,
-        guidelines=artifacts.guidelines,
-        context_text=knowledge.context.text,
-        index_identity_sha256=knowledge.index.identity_sha256,
-        knowledge_config=knowledge_config,
-        example_groups=example_groups,
-        context_choice=request.context_choice,
-        selected_cqs=request.selected_cqs,
-        interpretation_allowed=(
-            config.interpretation_allowed if request.context_choice is None
-            or request.context_choice.interpretation_allowed is None
-            else request.context_choice.interpretation_allowed
+        evidence=ModellingEvidence(
+            sources=sources, reference_materials=reference_materials,
+            corpus_search_policy=config.corpus_search if uses_corpus_search else None,
+            annotation_sources=annotation_sources,
         ),
-        feedback_limit=settings.workflow.feedback_limit,
-        max_output_tokens=output.max_output_tokens,
-        estimated_output_tokens=output.estimated_output_tokens,
-        request_token_budget=settings.workflow.request_token_budget,
-        max_total_provider_calls=config.max_total_provider_calls,
-        max_total_estimated_tokens=config.max_total_estimated_tokens,
+        reuse=ModellingReuse(
+            example_groups=example_groups, selected_cqs=request.selected_cqs,
+            selected_annotations=selected_annotations, selected_artifacts=selected_artifacts,
+        ),
+        context=ModellingContext(
+            knowledge_config=knowledge_config, context_choice=request.context_choice,
+            guidelines=artifacts.guidelines, context_text=knowledge.context.text,
+            index_identity_sha256=knowledge.index.identity_sha256,
+        ),
+        instruction=ModellingInstruction(
+            intent=request.intent,
+            evidence=EvidenceRequirements(interpretation_allowed=(
+                config.interpretation_allowed if request.context_choice is None
+                or request.context_choice.interpretation_allowed is None
+                else request.context_choice.interpretation_allowed
+            )),
+        ),
+        target=ModellingTarget(
+            base=artifacts.base, target_module_id=target.module_id, shape_modules=artifacts.shapes,
+            edit=DraftEditScope(
+                target_module_path=target.tbox.path, owned_namespaces=owner.owned_namespaces,
+                target_shapes_path=config.target_shapes_path, target_cqs_path=config.target_cqs_path,
+                schema_term_mode=request.context_choice.schema_term_mode if request.context_choice else None,
+            ),
+        ),
+        execution=ModellingExecution(
+            selection=request.selection,
+            # GTA's text tool protocol supports configurable API and local models.
+            tool_mode="emulated" if any(stage.tools for stage in prompt_set.stages) else "native",
+            limits=RunLimits(
+                feedback_limit=settings.workflow.feedback_limit,
+                max_output_tokens=output.max_output_tokens,
+                estimated_output_tokens=output.estimated_output_tokens,
+                request_token_budget=settings.workflow.request_token_budget,
+                max_total_provider_calls=config.max_total_provider_calls,
+                max_total_estimated_tokens=config.max_total_estimated_tokens,
+            ),
+        ),
     )
     prepared = prepare_modelling(inputs, prompt_yaml=prompt_yaml, source=source)
     prepared_payload(prepared)
@@ -425,16 +438,16 @@ def rebuild_modelling_tool_context(
     inputs = prepared.inputs
     with stored_data_errors():
         ModellingInput.model_validate_json(inputs.model_dump_json())
-    config = inputs.knowledge_config
-    if config is None or inputs.base.manifest_json is None:
+    config = inputs.context.knowledge_config
+    if config is None or inputs.target.base.manifest_json is None:
         raise IntegrityViolation("request tools need frozen knowledge configuration and manifest")
     with stored_data_errors():
-        manifest = SnapshotManifest.model_validate_json(inputs.base.manifest_json)
+        manifest = SnapshotManifest.model_validate_json(inputs.target.base.manifest_json)
     knowledge = knowledge_from_frozen_inputs(
-        manifest, inputs.base.modules, config,
+        manifest, inputs.target.base.modules, config,
         token_budget=2_000_000,
     )
-    if knowledge.index.identity_sha256 != inputs.index_identity_sha256:
+    if knowledge.index.identity_sha256 != inputs.context.index_identity_sha256:
         raise IntegrityViolation("frozen request tool index differs from prepared identity")
     cited_sources = evidence_sources(inputs)
     source_ids_by_document: dict[str, list[str]] = {}
@@ -446,11 +459,11 @@ def rebuild_modelling_tool_context(
     aliases.update({f"material.{alias}": source_ids_by_ref[reference]
                     for alias, reference in prompt.materials.items()})
     cqs_by_term = {
-        iri: tuple(cq for cq in inputs.base.cqs if cq.query and f"<{iri}>" in cq.query)
+        iri: tuple(cq for cq in inputs.target.base.cqs if cq.query and f"<{iri}>" in cq.query)
         for iri in knowledge.index.terms
     }
     shape_graph = Graph()
-    for shape in inputs.shape_modules:
+    for shape in inputs.target.shape_modules:
         shape_graph.parse(data=shape.content.decode("utf-8"), format="turtle")
     shape_lines: dict[str, list[str]] = {iri: [] for iri in knowledge.index.terms}
     for subject, predicate, obj in shape_graph:
@@ -459,11 +472,11 @@ def rebuild_modelling_tool_context(
             if isinstance(term, URIRef) and str(term) in shape_lines:
                 shape_lines[str(term)].append(line)
     return RequestToolContext(
-        project_id=inputs.project_id, branch=inputs.branch,
-        snapshot_sha256=inputs.snapshot.closure_sha256,
+        project_id=inputs.scope.project_id, branch=inputs.scope.branch,
+        snapshot_sha256=inputs.scope.snapshot.closure_sha256,
         index=knowledge.index,
         enabled_tools=(), sources=cited_sources,
-        example_groups=inputs.example_groups,
+        example_groups=inputs.reuse.example_groups,
         resolved_references=aliases,
         cqs_by_term={iri: values for iri, values in cqs_by_term.items() if values},
         shapes_by_term={iri: tuple(sorted(set(lines))) for iri, lines in shape_lines.items() if lines},
