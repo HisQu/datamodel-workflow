@@ -22,6 +22,9 @@ from datamodel_workflow.datamodel_snapshots import (
 )
 
 
+from datamodel_workflow.datamodel_snapshots.errors import SnapshotIntegrityError
+
+
 OWL_PREFIX = b"@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
 COMMIT = "a" * 40
 
@@ -54,6 +57,53 @@ def module(
 
 def build(*modules: ModuleSource, roots: tuple[str, ...] = ("a",), **kwargs):
     return build_snapshot(root_module_ids=roots, modules=modules, **kwargs)
+
+
+@pytest.mark.parametrize("roots,code", [
+    (("missing",), "snapshot.root.unknown"),
+    (("a", "a"), "snapshot.root.duplicate"),
+])
+def test_root_rejections_distinguish_unknown_and_duplicate(roots, code):
+    own = module("a", "https://example.org/a")
+    with pytest.raises(SnapshotBuildError) as failure:
+        build(own, roots=roots)
+    assert failure.value.code == code
+    assert build(own).manifest.root_module_ids == ("a",)
+
+
+def test_duplicate_module_id_is_distinct_from_duplicate_ontology_identity():
+    own = module("a", "https://example.org/a")
+    other = module("a", "https://example.org/b")
+    with pytest.raises(SnapshotBuildError) as failure:
+        build(own, other)
+    assert failure.value.code == "snapshot.module.id_duplicate"
+    assert len(build(own, module("b", "https://example.org/b"), roots=("a", "b")).manifest.modules) == 2
+
+
+def test_duplicate_artifact_has_its_own_rule_and_does_not_change_sources():
+    artifact = ArtifactSource(role="shapes", source=source("src/shapes.ttl", b""))
+    own = module("a", "https://example.org/a", artifacts=(artifact, artifact))
+    before = own.model_dump_json()
+    with pytest.raises(SnapshotBuildError) as failure:
+        build(own)
+    assert failure.value.code == "snapshot.module.artifact_duplicate"
+    assert own.model_dump_json() == before
+    repaired = module("a", "https://example.org/a", artifacts=(artifact,))
+    assert len(build(repaired).manifest.modules[0].artifacts) == 1
+
+
+@pytest.mark.parametrize("content,code", [
+    (b"\xff", "snapshot.module.utf8_invalid"),
+    (b"<broken", "snapshot.module.turtle_invalid"),
+])
+def test_supplied_module_parsing_has_a_specific_boundary_code(content, code):
+    own = module("a", "https://example.org/a")
+    invalid = own.model_copy(update={"tbox": source(own.tbox.path, content)})
+    with pytest.raises(SnapshotBuildError) as failure:
+        build(invalid)
+    assert failure.value.code == code
+    assert invalid.tbox.content == content
+    assert build(own).manifest.modules[0].ontology_iri == own.ontology_iri
 
 
 def test_permutations_of_roots_catalogue_artifacts_and_imports_have_one_identity():
@@ -123,7 +173,7 @@ def test_same_pinned_location_cannot_have_different_bytes():
     b = module("b", "https://example.org/b")
     conflicting = b.model_copy(update={"tbox": source(a.tbox.path, b.tbox.content)})
     before = (a.model_dump_json(), conflicting.model_dump_json())
-    with pytest.raises(SnapshotBuildError):
+    with pytest.raises(SnapshotIntegrityError):
         build(a, conflicting, roots=("a", "b"))
     assert (a.model_dump_json(), conflicting.model_dump_json()) == before
     assert len(build(a, b, roots=("a", "b")).manifest.modules) == 2
@@ -135,7 +185,7 @@ def test_expected_git_blob_must_match_exact_content():
         "expected_blob_sha": "0" * 40,
     })})
     before = wrong.model_dump_json()
-    with pytest.raises(SnapshotBuildError):
+    with pytest.raises(SnapshotIntegrityError):
         build(wrong)
     assert wrong.model_dump_json() == before
     assert build(a).manifest.modules[0].tbox.sha256 == hashlib.sha256(a.tbox.content).hexdigest()
@@ -161,6 +211,7 @@ def test_unresolved_import_names_importing_module_and_requested_iri(mapping):
     before = a.model_dump_json()
     with pytest.raises(SnapshotBuildError) as failure:
         build(a, roots=(module_id,), import_map=mapping)
+    assert failure.value.code == 'snapshot.import.unresolved'
     assert module_id in failure.value.args[0]
     assert requested_iri in failure.value.args[0]
     assert a.model_dump_json() == before
@@ -175,8 +226,9 @@ def test_conflicting_ontology_iri_fails_even_if_module_ids_differ():
     a = module("a", "https://example.org/shared")
     b = module("b", "https://example.org/shared")
     before = (a.model_dump_json(), b.model_dump_json())
-    with pytest.raises(SnapshotBuildError):
+    with pytest.raises(SnapshotBuildError) as failure:
         build(a, b, roots=("a", "b"))
+    assert failure.value.code == 'snapshot.module.ontology_iri_duplicate'
     assert (a.model_dump_json(), b.model_dump_json()) == before
     assert len(build(a, module("b", "https://example.org/b"), roots=("a", "b")).manifest.modules) == 2
 
@@ -186,8 +238,9 @@ def test_alias_cannot_override_a_configured_canonical_iri():
     a = module("a", a_iri, f"<{a_iri}> owl:imports <{b_iri}> .\n".encode())
     b = module("b", b_iri)
     mapping = {b_iri: a_iri}
-    with pytest.raises(SnapshotBuildError):
+    with pytest.raises(SnapshotBuildError) as failure:
         build(a, b, import_map=mapping)
+    assert failure.value.code == 'snapshot.import.mapping_ambiguous'
     assert mapping == {b_iri: a_iri}
     assert build(a, b).manifest.import_edges[0].target_ontology_iri == b_iri
 
@@ -195,8 +248,9 @@ def test_alias_cannot_override_a_configured_canonical_iri():
 def test_invalid_literal_import_is_an_error_not_a_silent_omission():
     a = module("a", "https://example.org/a", b'<https://example.org/a> owl:imports "not an IRI" .\n')
     before = a.tbox.content
-    with pytest.raises(SnapshotBuildError):
+    with pytest.raises(SnapshotBuildError) as failure:
         build(a)
+    assert failure.value.code == 'snapshot.import.iri_required'
     assert a.tbox.content == before
     assert build(module("a", "https://example.org/a")).manifest.import_edges == ()
 
@@ -208,8 +262,9 @@ def test_owl_imports_must_belong_to_the_configured_ontology():
     )
     b = module("b", "https://example.org/b")
     before = a.tbox.content
-    with pytest.raises(SnapshotBuildError):
+    with pytest.raises(SnapshotBuildError) as failure:
         build(a, b)
+    assert failure.value.code == 'snapshot.import.owner_mismatch'
     assert a.tbox.content == before
     repaired = module("a", "https://example.org/a",
                       b"<https://example.org/a> owl:imports <https://example.org/b> .\n")
@@ -276,8 +331,9 @@ def test_explicit_declarations_preserve_headers_and_follow_all_their_imports():
         f"<{second}> a owl:Ontology; owl:imports <{imported}> .\n"
     ).encode())
     before = original.tbox.content
-    with pytest.raises(SnapshotBuildError):
+    with pytest.raises(SnapshotBuildError) as failure:
         build(original, module("b", imported))
+    assert failure.value.code == 'snapshot.module.declarations_mismatch'
     assert original.tbox.content == before
     configured = ModuleSource.model_validate({
         **original.model_dump(), "ontology_declarations": (second, iri),
@@ -288,14 +344,16 @@ def test_explicit_declarations_preserve_headers_and_follow_all_their_imports():
     assert result.manifest.import_edges[0].target_module_id == "b"
     assert configured.tbox.content == original.tbox.content
     configured_before = configured.model_dump_json()
-    with pytest.raises(SnapshotBuildError):
+    with pytest.raises(SnapshotBuildError) as failure:
         build(configured)
+    assert failure.value.code == 'snapshot.import.unresolved'
     assert configured.model_dump_json() == configured_before
     unexpected = configured.model_copy(update={"tbox": source("src/ontology/a.ttl",
         configured.tbox.content + b"<https://example.org/third> a owl:Ontology .")})
     unexpected_before = unexpected.model_dump_json()
-    with pytest.raises(SnapshotBuildError):
+    with pytest.raises(SnapshotBuildError) as failure:
         build(unexpected, module("b", imported))
+    assert failure.value.code == 'snapshot.module.declarations_mismatch'
     assert unexpected.model_dump_json() == unexpected_before
     assert build(configured, module("b", imported)).closure_sha256 == result.closure_sha256
 
@@ -346,16 +404,16 @@ def test_derived_result_key_changes_for_each_declared_input_and_is_order_indepen
 
 
 def test_derived_result_key_keeps_canonical_unicode_and_nested_facts():
-    hashes = {"étiquette": "c" * 64, "query": "d" * 64}
+    hashes = {"ÃƒÂ©tiquette": "c" * 64, "query": "d" * 64}
     facts = {
-        "builder_version": "viewer-é",
+        "builder_version": "viewer-ÃƒÂ©",
         "input_hashes": {"closure": "a" * 64, "config": "b" * 64, **hashes},
     }
     old_bytes = json.dumps(
         facts, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
     ).encode("utf-8")
     assert derived_result_sha256(
-        "a" * 64, builder_version="viewer-é", config_sha256="b" * 64,
+        "a" * 64, builder_version="viewer-ÃƒÂ©", config_sha256="b" * 64,
         input_hashes=hashes,
     ) == hashlib.sha256(old_bytes).hexdigest()
 

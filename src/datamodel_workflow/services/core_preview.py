@@ -5,6 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from rdflib import Graph
+from rdflib.exceptions import ParserError
+from rdflib.plugins.parsers.notation3 import BadSyntax
+
+from ..errors import IntegrityViolation, ResourceNotFound
 
 from ..datamodel_snapshots.config import SnapshotCatalog
 from ..datamodel_snapshots.models import ManifestModule, SnapshotManifest
@@ -13,11 +17,11 @@ from ..knowledge.config import KnowledgeConfig
 from .ontology_viewer import build_ontology_viewer_model_from_graph
 
 
-class CorePreviewError(ValueError):
-    """The selected module cannot be presented from this closure."""
+class CorePreviewError(IntegrityViolation):
+    """Frozen module data cannot satisfy the requested read-only projection."""
 
 
-class CorePreviewNotFound(CorePreviewError):
+class CorePreviewNotFound(ResourceNotFound):
     """The requested closure or module is outside the configured catalog."""
 
 
@@ -123,7 +127,7 @@ def read_core_preview(
             raw_ttl = content.decode("utf-8")
             graph = Graph().parse(data=raw_ttl, format="turtle",
                                   publicID=module.ontology_iri)
-        except (UnicodeError, ValueError) as exc:
+        except (UnicodeError, BadSyntax, ParserError, ValueError) as exc:
             raise CorePreviewError(f"Invalid pinned Turtle for {module_id}.") from exc
         version = module.tbox.commit_sha
     return {

@@ -14,13 +14,10 @@ from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
 from .models import PinnedSource, SnapshotManifest, git_blob_sha
-from ..errors import InvalidRequest
+from ..errors import InvalidRequest, IntegrityViolation
+from .errors import SnapshotIntegrityError as SnapshotIntegrityError
 
 MONGO_DOCUMENT_BUDGET = 15 * 1024 * 1024
-
-
-class SnapshotIntegrityError(ValueError):
-    """Stored content or identity disagrees with its address."""
 
 
 def frozen_blob_document(content: bytes) -> dict[str, Any]:
@@ -166,7 +163,7 @@ class MongoSnapshotCache:
     ) -> None:
         """Webhook/local-write invalidation. Repeated deliveries are harmless."""
         if (ref_type is None) != (ref_name is None):
-            raise ValueError("ref_type and ref_name must be supplied together")
+            raise IntegrityViolation("Ref invalidation requires both selector fields.")
         if ref_type is not None and ref_name is not None:
             selector: dict[str, Any] = {"_id": _ref_key(repository, ref_type, ref_name)}
         else:

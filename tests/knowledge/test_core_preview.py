@@ -139,12 +139,21 @@ def test_unconfigured_ownership_is_unclassified_and_read_only() -> None:
 
 def test_known_owner_source_mismatch_is_rejected() -> None:
     config = settings(catalog())
+    assert client(config, source()).get("/api/datamodel/core-preview").status_code == 200
     changed = config.model_dump(mode="json")
     changed["workflow"]["knowledge"]["modules"][0]["path"] = "ontology/other.ttl"
     response = client(ApplicationSettings.model_validate(changed), source()).get(
         "/api/datamodel/core-preview"
     )
-    assert response.status_code == 409
+    assert response.status_code == 500
+    detail = response.json()["detail"]
+    assert detail["code"] == "integrity_violation"
+    assert detail["message"] == "The request could not be completed."
+    assert detail["error_id"]
+    assert "ontology/other.ttl" not in response.text
+    assert REPO not in response.text
+    assert PATHS["a"] not in response.text
+    assert client(config, source()).get("/api/datamodel/core-preview").status_code == 200
 
 
 def test_selected_module_uses_independent_commits_and_no_eager_graphs() -> None:

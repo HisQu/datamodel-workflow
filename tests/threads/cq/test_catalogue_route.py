@@ -78,7 +78,7 @@ async def test_catalogue_menu_checks_owner_branch_and_task_before_source_io(monk
 
         for error, status, detail in (
             (requests.ConnectionError("private upstream URL"), 502,
-             "CQ catalogue source could not be verified"),
+             {"code": "snapshot.source.unavailable", "message": "CQ catalogue source could not be verified"}),
             (ServerSelectionTimeoutError("private database detail"), 503,
              "CQ catalogue source is unavailable"),
         ):
@@ -109,7 +109,7 @@ async def test_catalogue_menu_checks_owner_branch_and_task_before_source_io(monk
             "action": "keep", "reason": "Keep the source question.",
         })
         assert decision.status_code == 502
-        assert decision.json() == {"detail": "CQ catalogue source could not be verified"}
+        assert decision.json() == {"detail": {"code": "snapshot.source.unavailable", "message": "CQ catalogue source could not be verified"}}
         assert reads[-1] == ("a" * 64, ("module",))
 
 

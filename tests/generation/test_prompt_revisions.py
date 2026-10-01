@@ -59,7 +59,7 @@ async def test_revision_parameter_requires_an_exact_commit(commit):
 async def test_unavailable_revision_never_falls_back_to_current_prompt(monkeypatch, failure, expected_status):
     def unavailable(source):
         if failure == "integrity":
-            raise SnapshotSourceError("private upstream diagnostic")
+            raise SnapshotSourceError("private upstream diagnostic", code="snapshot.source.file_response_invalid")
         response = requests.Response()
         response.status_code = failure
         raise requests.HTTPError("private upstream diagnostic", response=response)

@@ -9,6 +9,10 @@ from dataclasses import dataclass
 import rdflib
 from rdflib import Graph, URIRef
 from rdflib.namespace import OWL, RDF
+from rdflib.exceptions import ParserError
+from rdflib.plugins.parsers.notation3 import BadSyntax
+
+from .errors import SnapshotBuildError as SnapshotBuildError, SnapshotIntegrityError
 
 from ..rdf import declared_terms
 from .linked_data import LinkedDataDiscovery, LinkedDataPolicy
@@ -30,10 +34,6 @@ from .models import (
 )
 
 
-class SnapshotBuildError(ValueError):
-    """A supplied pin, ontology identity, or import resolution is invalid."""
-
-
 DISCOVERY_VERSION = "linked-data-snapshot-2"
 
 
@@ -45,8 +45,10 @@ def reachable_git_modules(
     """Parse each reachable Git module once; leave external imports to the caller."""
     by_id = {module.module_id: module for module in modules}
     by_iri = {module.ontology_iri: module for module in modules}
-    if len(by_id) != len(modules) or len(by_iri) != len(modules):
-        raise SnapshotBuildError("Duplicate module ID or ontology IRI")
+    if len(by_id) != len(modules):
+        raise SnapshotBuildError("Duplicate module ID", code="snapshot.module.id_duplicate")
+    if len(by_iri) != len(modules):
+        raise SnapshotBuildError("Duplicate ontology IRI", code="snapshot.module.ontology_iri_duplicate")
     selected = []
     seen: set[str] = set()
     pending = list(reversed(root_module_ids))
@@ -59,7 +61,7 @@ def reachable_git_modules(
         if module_id in seen:
             continue
         if module_id not in by_id:
-            raise SnapshotBuildError(f"Unknown root module '{module_id}'")
+            raise SnapshotBuildError(f"Unknown root module '{module_id}'", code="snapshot.root.unknown")
         seen.add(module_id)
         module = by_id[module_id]
         graph, declared, imports = _parse_module(module)
@@ -84,9 +86,8 @@ class SnapshotBuild:
 def _source_manifest(source: PinnedSource) -> ManifestSource:
     blob = git_blob_sha(source.content)
     if source.expected_blob_sha is not None and blob != source.expected_blob_sha:
-        raise SnapshotBuildError(
-            f"Git blob hash mismatch for {source.repository}@{source.commit_sha}:{source.path}"
-        )
+        raise SnapshotIntegrityError(
+            f"Git blob hash mismatch for {source.repository}@{source.commit_sha}:{source.path}")
     return ManifestSource(
         repository=source.repository,
         commit_sha=source.commit_sha,
@@ -107,17 +108,15 @@ def _check_sources(modules: tuple[ModuleSource, ...]) -> None:
             if key in seen_artifacts:
                 raise SnapshotBuildError(
                     f"Module '{module.module_id}' has duplicate artifact {artifact.role} "
-                    f"at {source.repository}@{source.commit_sha}:{source.path}"
-                )
+                    f"at {source.repository}@{source.commit_sha}:{source.path}", code="snapshot.module.artifact_duplicate")
             seen_artifacts.add(key)
         for source in sources:
             pin = (source.repository, source.commit_sha, source.path)
             prior = content_by_pin.setdefault(pin, source.content)
             if prior != source.content:
-                raise SnapshotBuildError(
+                raise SnapshotIntegrityError(
                     f"Module '{module.module_id}' supplies inconsistent bytes for "
-                    f"{source.repository}@{source.commit_sha}:{source.path}"
-                )
+                    f"{source.repository}@{source.commit_sha}:{source.path}")
             _source_manifest(source)
 
 
@@ -126,16 +125,14 @@ def _parse_module(module: ModuleSource) -> tuple[Graph, bool, tuple[str, ...]]:
         text = module.tbox.content.decode("utf-8")
     except UnicodeError as error:
         raise SnapshotBuildError(
-            f"Module '{module.module_id}' TBox is not UTF-8: {module.tbox.path}"
-        ) from error
+            f"Module '{module.module_id}' TBox is not UTF-8: {module.tbox.path}", code="snapshot.module.utf8_invalid") from error
     try:
         # The configured ontology IRI is the stable base when Turtle omits @base.
         # Separate Graph parses keep Turtle blank-node labels document-local.
         graph = Graph().parse(data=text, format="turtle", publicID=module.ontology_iri)
-    except Exception as error:
+    except (BadSyntax, ParserError, ValueError) as error:
         raise SnapshotBuildError(
-            f"Module '{module.module_id}' TBox is not valid Turtle: {module.tbox.path}"
-        ) from error
+            f"Module '{module.module_id}' TBox is not valid Turtle: {module.tbox.path}", code="snapshot.module.turtle_invalid") from error
 
     declared = set(graph.subjects(RDF.type, OWL.Ontology))
     configured = validate_ontology_declarations(module.ontology_iri, module.ontology_declarations)
@@ -143,19 +140,16 @@ def _parse_module(module: ModuleSource) -> tuple[Graph, bool, tuple[str, ...]]:
     if (declared or configured is not None) and declared != expected:
         raise SnapshotBuildError(
             f"Module '{module.module_id}' declares ontology {sorted(map(str, declared))}; "
-            f"expected {sorted(map(str, expected))}"
-        )
+            f"expected {sorted(map(str, expected))}", code="snapshot.module.declarations_mismatch")
     imports: set[str] = set()
     for subject, imported in graph.subject_objects(OWL.imports):
         if subject not in expected:
             raise SnapshotBuildError(
                 f"Module '{module.module_id}' has owl:imports on {subject!s}; "
-                f"expected ontology declarations {sorted(map(str, expected))}"
-            )
+                f"expected ontology declarations {sorted(map(str, expected))}", code="snapshot.import.owner_mismatch")
         if not isinstance(imported, URIRef):
             raise SnapshotBuildError(
-                f"Module '{module.module_id}' has a non-IRI owl:imports value {imported!s}"
-            )
+                f"Module '{module.module_id}' has a non-IRI owl:imports value {imported!s}", code="snapshot.import.iri_required")
         imports.add(str(imported))
     return graph, bool(declared), tuple(sorted(imports))
 
@@ -196,14 +190,14 @@ def _linked_documents(linked_data: LinkedDataDiscovery) -> tuple[
     by_canonical: dict[str, list[tuple[ManifestLinkedDocument, Graph]]] = {}
     for document in linked_data.documents:
         if hashlib.sha256(document.raw).hexdigest() != document.raw_sha256:
-            raise SnapshotBuildError(f"Linked-data raw hash mismatch: {document.final_url}")
+            raise SnapshotIntegrityError(f"Linked-data raw hash mismatch: {document.final_url}")
         if hashlib.sha256(document.canonical_turtle).hexdigest() != document.canonical_sha256:
-            raise SnapshotBuildError(f"Linked-data canonical hash mismatch: {document.final_url}")
+            raise SnapshotIntegrityError(f"Linked-data canonical hash mismatch: {document.final_url}")
         try:
             graph = Graph().parse(data=document.canonical_turtle, format="nt",
                                   publicID=document.final_url)
-        except Exception as error:
-            raise SnapshotBuildError(f"Invalid linked-data RDF: {document.final_url}") from error
+        except (BadSyntax, ParserError, ValueError) as error:
+            raise SnapshotIntegrityError(f"Invalid linked-data RDF: {document.final_url}") from error
         item = ManifestLinkedDocument(
             requested_url=document.requested_url, final_url=document.final_url,
             media_type=document.media_type, rdf_format=document.rdf_format,
@@ -214,7 +208,7 @@ def _linked_documents(linked_data: LinkedDataDiscovery) -> tuple[
         declared_ontologies = tuple(sorted(str(s) for s in graph.subjects(RDF.type, OWL.Ontology)
                                            if isinstance(s, URIRef)))
         if declared_ontologies != item.ontology_iris:
-            raise SnapshotBuildError(f"Linked-data ontology identity mismatch: {item.final_url}")
+            raise SnapshotIntegrityError(f"Linked-data ontology identity mismatch: {item.final_url}")
         by_canonical.setdefault(item.canonical_sha256, []).append((item, graph))
         linked_graphs.append((item, graph))
         documents.append(item)
@@ -239,17 +233,17 @@ def _linked_resolutions(
         if resolution.status == "resolved":
             candidates = by_canonical.get(resolution.document_sha256 or "", ())
             if not candidates:
-                raise SnapshotBuildError(f"Linked-data resolution lacks document: {resolution.iri}")
+                raise SnapshotIntegrityError(f"Linked-data resolution lacks document: {resolution.iri}")
             declared_iri = (resolution.target_ontology_iri
                             if resolution.kind == "import" else resolution.iri)
             if not any(declared_iri in (document.ontology_iris if resolution.kind == "import"
                                         else declared_terms(graph))
                        for document, graph in candidates):
-                raise SnapshotBuildError(f"Linked-data resolution lacks exact declaration: {resolution.iri}")
+                raise SnapshotIntegrityError(f"Linked-data resolution lacks exact declaration: {resolution.iri}")
         if resolution.kind == "import" and resolution.status == "resolved":
             prior = linked_imports.setdefault(resolution.iri, resolution.document_sha256 or "")
             if prior != resolution.document_sha256:
-                raise SnapshotBuildError(f"Conflicting linked-data import: {resolution.iri}")
+                raise SnapshotIntegrityError(f"Conflicting linked-data import: {resolution.iri}")
     return resolutions, linked_imports
 
 
@@ -261,9 +255,9 @@ def _module_index(modules: tuple[ModuleSource, ...]) -> tuple[
     declaration_owners: dict[str, str] = {}
     for module in modules:
         if module.module_id in by_id:
-            raise SnapshotBuildError(f"Duplicate module ID '{module.module_id}'")
+            raise SnapshotBuildError(f"Duplicate module ID '{module.module_id}'", code="snapshot.module.id_duplicate")
         if module.ontology_iri in by_iri:
-            raise SnapshotBuildError(f"Duplicate ontology IRI '{module.ontology_iri}'")
+            raise SnapshotBuildError(f"Duplicate ontology IRI '{module.ontology_iri}'", code="snapshot.module.ontology_iri_duplicate")
         declarations = validate_ontology_declarations(
             module.ontology_iri, module.ontology_declarations,
         ) or (module.ontology_iri,)
@@ -272,8 +266,7 @@ def _module_index(modules: tuple[ModuleSource, ...]) -> tuple[
             if prior != module.module_id:
                 raise SnapshotBuildError(
                     f"Ontology declaration '{declaration}' belongs to both '{prior}' "
-                    f"and '{module.module_id}'"
-                )
+                    f"and '{module.module_id}'", code="snapshot.module.declaration_owner_conflict")
         by_id[module.module_id] = module
         by_iri[module.ontology_iri] = module
     _check_sources(modules)
@@ -285,19 +278,18 @@ def _import_aliases(import_map: Mapping[str, str] | None, by_iri: Mapping[str, M
     aliases: dict[str, str] = {}
     if import_map is not None:
         if not isinstance(import_map, Mapping):
-            raise SnapshotBuildError("import_map must map exact IRI strings to canonical IRIs")
+            raise ValueError("import_map must map exact IRI strings to canonical IRIs")
         for requested, target_iri in import_map.items():
             if not isinstance(requested, str) or not isinstance(target_iri, str):
-                raise SnapshotBuildError("import_map keys and values must be IRI strings")
+                raise ValueError("import_map keys and values must be IRI strings")
             try:
                 validated_ontology_iri(requested)
                 validated_ontology_iri(target_iri)
             except ValueError as error:
-                raise SnapshotBuildError(f"Invalid import_map IRI: {error}") from error
+                raise ValueError(f"Invalid import_map IRI: {error}") from error
             if requested in by_iri and requested != target_iri:
                 raise SnapshotBuildError(
-                    f"Ambiguous import mapping for canonical IRI '{requested}'"
-                )
+                    f"Ambiguous import mapping for canonical IRI '{requested}'", code="snapshot.import.mapping_ambiguous")
             aliases[requested] = target_iri
 
     return aliases
@@ -312,7 +304,7 @@ def _linked_git_edges(
     for linked_document, graph in linked_graphs:
         for imported_node in graph.objects(None, OWL.imports):
             if not isinstance(imported_node, URIRef):
-                raise SnapshotBuildError("Linked-data document has non-IRI owl:imports")
+                raise SnapshotBuildError("Linked-data document has non-IRI owl:imports", code="snapshot.import.iri_required")
             imported_iri = str(imported_node)
             target = by_iri.get(aliases.get(imported_iri, imported_iri))
             if target is not None:
@@ -323,7 +315,7 @@ def _linked_git_edges(
                     target_ontology_iri=target.ontology_iri,
                 ))
             elif imported_iri not in linked_imports:
-                raise SnapshotBuildError(f"Linked-data import unresolved: {imported_iri}")
+                raise SnapshotBuildError(f"Linked-data import unresolved: {imported_iri}", code="snapshot.import.unresolved")
         combined += graph
 
     return git_import_edges
@@ -344,15 +336,15 @@ def build_snapshot(
     No source is fetched and RDFLib's Turtle parser does not dereference owl:imports.
     """
     if not isinstance(root_module_ids, tuple) or not root_module_ids:
-        raise SnapshotBuildError("root_module_ids must be a nonempty tuple")
+        raise ValueError("root_module_ids must be a nonempty tuple")
     if not isinstance(modules, tuple) or any(
         not isinstance(module, ModuleSource) for module in modules
     ):
-        raise SnapshotBuildError("modules must be a tuple of ModuleSource")
+        raise ValueError("modules must be a tuple of ModuleSource")
     if any(not isinstance(root, str) for root in root_module_ids):
-        raise SnapshotBuildError("root_module_ids must contain strings")
+        raise ValueError("root_module_ids must contain strings")
     if len(root_module_ids) != len(set(root_module_ids)):
-        raise SnapshotBuildError("root_module_ids contains duplicates")
+        raise SnapshotBuildError("root_module_ids contains duplicates", code="snapshot.root.duplicate")
 
     linked_manifest: ManifestLinkedData | None = None
     linked_graphs: list[tuple[ManifestLinkedDocument, Graph]] = []
@@ -374,7 +366,7 @@ def build_snapshot(
 
     for root_id in root_module_ids:
         if root_id not in by_id:
-            raise SnapshotBuildError(f"Unknown root module '{root_id}'")
+            raise SnapshotBuildError(f"Unknown root module '{root_id}'", code="snapshot.root.unknown")
 
     combined = Graph()
     manifest_modules: list[ManifestModule] = []
@@ -397,8 +389,7 @@ def build_snapshot(
             if target is None:
                 raise SnapshotBuildError(
                     f"Module '{module_id}' import '{imported}' has no configured "
-                    f"canonical module for '{canonical}'"
-                )
+                    f"canonical module for '{canonical}'", code="snapshot.import.unresolved")
             edges.append(
                 ImportEdge(
                     module_id=module_id,

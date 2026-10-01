@@ -8,7 +8,7 @@ import pytest
 from rdflib import OWL, RDF, URIRef
 
 from datamodel_workflow.datamodel_snapshots import (
-    ModuleSource, PinnedSource, SnapshotBuildError, build_snapshot,
+    ModuleSource, PinnedSource, build_snapshot,
 )
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
 from datamodel_workflow.datamodel_snapshots.content_cache import (
@@ -197,7 +197,7 @@ def test_forged_resolution_cannot_claim_an_undeclared_exact_term():
         resolutions=(LinkedDataResolution(TERM, "term", "resolved", sha,
                                           "forged exact declaration"),),
     )
-    with pytest.raises(SnapshotBuildError):
+    with pytest.raises(SnapshotIntegrityError):
         build_snapshot(root_module_ids=("own",), modules=(_source(own),),
                        linked_data=discovery)
     assert discovery.documents[0].canonical_turtle == raw

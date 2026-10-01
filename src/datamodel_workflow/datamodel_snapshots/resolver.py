@@ -24,6 +24,7 @@ from .models import (
     SnapshotManifest,
 )
 from ..projects.context import RefType
+from ..errors import stored_data_errors
 from .source import Freshness, ResolvedRef, SnapshotSource
 
 
@@ -206,64 +207,65 @@ class SnapshotResolver:
                 content=content, expected_blob_sha=item.blob_sha,
             )
 
-        inputs = tuple(
-            ModuleSource(
-                module_id=module.module_id,
-                ontology_iri=module.ontology_iri,
-                ontology_declarations=module.ontology_declarations,
-                tbox=source(module.tbox),
-                artifacts=tuple(
-                    ArtifactSource(
-                        role=artifact.role,
-                        source=source(artifact.source),
-                    ) for artifact in module.artifacts
-                ),
-            ) for module in manifest.modules
-        )
-        import_map: dict[str, str] = {}
-        for edge in manifest.import_edges:
-            prior = import_map.setdefault(edge.imported_iri, edge.target_ontology_iri)
-            if prior != edge.target_ontology_iri:
-                raise SnapshotIntegrityError("Historical manifest has conflicting import mapping")
-        if manifest.linked_data is not None:
-            for resolution in manifest.linked_data.resolutions:
-                if resolution.kind != "import" or resolution.target_ontology_iri is None:
-                    continue
-                prior = import_map.setdefault(resolution.iri, resolution.target_ontology_iri)
-                if prior != resolution.target_ontology_iri:
-                    raise SnapshotIntegrityError("Historical linked import mapping conflicts")
-        linked_data: LinkedDataDiscovery | None = None
-        if manifest.linked_data is not None:
-            documents = []
-            for item in manifest.linked_data.documents:
-                raw = self.cache.get_linked_blob(item.raw_sha256)
-                canonical = self.cache.get_linked_blob(item.canonical_sha256)
-                if raw is None or canonical is None:
-                    raise SnapshotIntegrityError(f"Historical linked-data missing: {item.final_url}")
-                documents.append(LinkedDataDocument(
-                    requested_url=item.requested_url, final_url=item.final_url,
-                    media_type=item.media_type, rdf_format=item.rdf_format,
-                    raw=raw, raw_sha256=item.raw_sha256,
-                    canonical_turtle=canonical, canonical_sha256=item.canonical_sha256,
-                    ontology_iris=item.ontology_iris,
-                ))
-            linked_data = LinkedDataDiscovery(
-                documents=tuple(documents),
-                resolutions=tuple(LinkedDataResolution(
-                    iri=item.iri, kind=item.kind, status=item.status,
-                    document_sha256=item.document_sha256, detail=item.detail,
-                ) for item in manifest.linked_data.resolutions),
+        with stored_data_errors():
+            inputs = tuple(
+                ModuleSource(
+                    module_id=module.module_id,
+                    ontology_iri=module.ontology_iri,
+                    ontology_declarations=module.ontology_declarations,
+                    tbox=source(module.tbox),
+                    artifacts=tuple(
+                        ArtifactSource(
+                            role=artifact.role,
+                            source=source(artifact.source),
+                        ) for artifact in module.artifacts
+                    ),
+                ) for module in manifest.modules
             )
-        rebuilt = build_snapshot(
-            root_module_ids=manifest.root_module_ids, modules=inputs,
-            import_map=import_map, linked_data=linked_data,
-            linked_data_policy=LinkedDataPolicy(**cast(dict[str, Any], manifest.linked_data.policy))
-            if manifest.linked_data is not None else None,
-            linked_data_canonicalizer=manifest.linked_data.canonicalizer
-            if manifest.linked_data is not None else None,
-            linked_data_discovery_version=manifest.linked_data.discovery_version
-            if manifest.linked_data is not None else None,
-        )
+            import_map: dict[str, str] = {}
+            for edge in manifest.import_edges:
+                prior = import_map.setdefault(edge.imported_iri, edge.target_ontology_iri)
+                if prior != edge.target_ontology_iri:
+                    raise SnapshotIntegrityError("Historical manifest has conflicting import mapping")
+            if manifest.linked_data is not None:
+                for resolution in manifest.linked_data.resolutions:
+                    if resolution.kind != "import" or resolution.target_ontology_iri is None:
+                        continue
+                    prior = import_map.setdefault(resolution.iri, resolution.target_ontology_iri)
+                    if prior != resolution.target_ontology_iri:
+                        raise SnapshotIntegrityError("Historical linked import mapping conflicts")
+            linked_data: LinkedDataDiscovery | None = None
+            if manifest.linked_data is not None:
+                documents = []
+                for item in manifest.linked_data.documents:
+                    raw = self.cache.get_linked_blob(item.raw_sha256)
+                    canonical = self.cache.get_linked_blob(item.canonical_sha256)
+                    if raw is None or canonical is None:
+                        raise SnapshotIntegrityError(f"Historical linked-data missing: {item.final_url}")
+                    documents.append(LinkedDataDocument(
+                        requested_url=item.requested_url, final_url=item.final_url,
+                        media_type=item.media_type, rdf_format=item.rdf_format,
+                        raw=raw, raw_sha256=item.raw_sha256,
+                        canonical_turtle=canonical, canonical_sha256=item.canonical_sha256,
+                        ontology_iris=item.ontology_iris,
+                    ))
+                linked_data = LinkedDataDiscovery(
+                    documents=tuple(documents),
+                    resolutions=tuple(LinkedDataResolution(
+                        iri=item.iri, kind=item.kind, status=item.status,
+                        document_sha256=item.document_sha256, detail=item.detail,
+                    ) for item in manifest.linked_data.resolutions),
+                )
+            rebuilt = build_snapshot(
+                root_module_ids=manifest.root_module_ids, modules=inputs,
+                import_map=import_map, linked_data=linked_data,
+                linked_data_policy=LinkedDataPolicy(**cast(dict[str, Any], manifest.linked_data.policy))
+                if manifest.linked_data is not None else None,
+                linked_data_canonicalizer=manifest.linked_data.canonicalizer
+                if manifest.linked_data is not None else None,
+                linked_data_discovery_version=manifest.linked_data.discovery_version
+                if manifest.linked_data is not None else None,
+            )
         if rebuilt.manifest != manifest or rebuilt.closure_sha256 != closure_sha256:
             raise SnapshotIntegrityError("Historical closure does not match manifest")
         return rebuilt

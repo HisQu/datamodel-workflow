@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from ..content_hash import json_sha256
+from ..errors import IntegrityViolation
 from ..projects.context import RefType, SourcePath, StableId
 from ..text_references import TextSha256
 
@@ -230,7 +231,7 @@ class SnapshotManifest(SnapshotModel):
             for item in self.linked_data.documents:
                 prior = sources.setdefault(item.final_url, item.canonical_sha256)
                 if prior != item.canonical_sha256:
-                    raise ValueError(f"Conflicting linked source identity: {item.final_url}")
+                    raise IntegrityViolation(f"Conflicting linked source identity: {item.final_url}")
         return sources
 
     @property
@@ -240,7 +241,7 @@ class SnapshotManifest(SnapshotModel):
         def add(path: str, sha256: str) -> None:
             prior = sources.setdefault(path, sha256)
             if prior != sha256:
-                raise ValueError(f"Conflicting ontology source identity: {path}")
+                raise IntegrityViolation(f"Conflicting ontology source identity: {path}")
         for module in self.modules:
             add(module.tbox.path, module.tbox.sha256)
         for path, sha256 in self.linked_source_hashes.items():

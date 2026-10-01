@@ -98,7 +98,7 @@ async def test_starter_date_failure_is_explicit_and_personal_date_is_selected_on
 async def test_missing_annotation_starter_preserves_modern_choice(monkeypatch):
     def read_pinned(source):
         if source.path == "prompts/default.yaml":
-            raise SnapshotSourceError("annotation prompt unavailable")
+            raise SnapshotSourceError("annotation prompt unavailable", code="snapshot.source.file_response_invalid")
         return bundled_modelling_prompt()
 
     monkeypatch.setattr("datamodel_workflow.routes.prompts.read_pinned_prompt", read_pinned)
@@ -117,7 +117,7 @@ async def test_missing_annotation_starter_preserves_modern_choice(monkeypatch):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("failure", [requests.ConnectionError("offline"), SnapshotSourceError("unavailable")])
+@pytest.mark.parametrize("failure", [requests.ConnectionError("offline"), SnapshotSourceError("unavailable", code="snapshot.source.file_response_invalid")])
 async def test_required_modelling_starter_source_failure_is_explicit(monkeypatch, failure):
     def read_pinned(_source):
         raise failure

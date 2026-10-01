@@ -72,7 +72,7 @@ def list_personal_branch(
         if set_id <= after:
             continue
         if entry.path != path:
-            raise SnapshotSourceError("personal prompt listing has an unexpected path")
+            raise SnapshotSourceError("personal prompt listing has an unexpected path", code="snapshot.source.directory_path_mismatch")
         candidates.append((set_id, path, entry.blob_sha))
     candidates.sort(key=lambda item: item[0])
     listed: list[tuple[str, BranchPrompt]] = []
@@ -80,7 +80,7 @@ def list_personal_branch(
     for set_id, path, blob_sha in page:
         pinned = source.read_pinned_file(repository, commit_sha, path)
         if pinned.expected_blob_sha != blob_sha:
-            raise SnapshotSourceError("personal prompt listing differs from pinned bytes")
+            raise SnapshotSourceError("personal prompt listing differs from pinned bytes", code="snapshot.source.pinned_bytes_mismatch")
         try:
             content = pinned.content.decode("utf-8")
         except UnicodeDecodeError:

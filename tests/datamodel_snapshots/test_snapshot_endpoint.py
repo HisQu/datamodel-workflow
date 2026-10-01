@@ -98,3 +98,41 @@ def test_historical_hash_cannot_cross_a_different_configured_project():
     other["modules"][0]["tbox"]["path"] = "other/a.ttl"
     cross = client(SnapshotCatalog.model_validate(other), source)
     assert cross.get(f"/api/datamodel/snapshots/{closure}").status_code == 404
+
+
+@pytest.mark.parametrize("content,code", [
+    (b"\xff", "snapshot.module.utf8_invalid"),
+    (b"<broken", "snapshot.module.turtle_invalid"),
+    (b"<https://example.org/other> a <http://www.w3.org/2002/07/owl#Ontology> .",
+     "snapshot.module.declarations_mismatch"),
+])
+def test_current_snapshot_rejections_keep_status_code_and_safe_detail(content, code):
+    get = FakeGet()
+    get.answers = [ref(A), file(content), ref(B), file(TTL)]
+    source = SnapshotSource(MongoSnapshotCache(
+        refs=Collection(), blobs=Collection(), manifests=Collection(),
+    ), get)
+    web = client(catalog(), source)
+    response = web.get("/api/datamodel/snapshots/current")
+    assert response.status_code == 409
+    assert response.json()["detail"] == {
+        "code": code, "message": "The configured ontology modules cannot form a valid snapshot.",
+    }
+    assert "core/a.ttl" not in response.text
+    assert web.get("/api/datamodel/snapshots/current").status_code == 200
+
+
+def test_upstream_protocol_error_is_coded_and_keeps_source_status():
+    get = FakeGet()
+    get.answers = [ref("invalid"), ref(A), file(TTL)]
+    source = SnapshotSource(MongoSnapshotCache(
+        refs=Collection(), blobs=Collection(), manifests=Collection(),
+    ), get)
+    web = client(catalog(), source)
+    response = web.get("/api/datamodel/snapshots/current")
+    assert response.status_code == 502
+    assert response.json()["detail"] == {
+        "code": "snapshot.source.sha_invalid", "message": "The ontology source could not be read.",
+    }
+    assert REPO not in response.text
+    assert web.get("/api/datamodel/snapshots/current").status_code == 200

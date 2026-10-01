@@ -36,7 +36,36 @@ from .ontology_publication import (
 )
 from .ontology_responses import (OntologyBranchesResponse, OntologyLabelOptionsResponse,
     OntologyBranchCreatedResponse, OntologyBranchImportResponse)
-from .error_contracts import domain_errors
+from .error_contracts import domain_errors, invalid_request
+
+
+async def import_ontology_branch_examples(
+    payload: OntologyBranchImportRequest,
+    http_request: Request,
+    current_user: dict[str, Any] = Depends(get_authorized_user),
+) -> OntologyBranchImportResponse:
+    """
+    Import entries from one branch to another. This can be done by either specifying a list of regest_ids to import or by copying all entries. The import starts from the latest annotations and copies their linked ontologies (if present) as well.
+    """
+    try:
+        result = await branch_storage.import_latest_branch_examples(
+            source_branch=payload.source_branch,
+            target_branch=payload.target_branch,
+            regest_ids=None if payload.import_all else payload.regest_ids,
+            creator_id=str(current_user["_id"]),
+            annotator_id=str(current_user["_id"]),
+        )
+        return OntologyBranchImportResponse.model_validate({"success": True, **result.model_dump()})
+    except InvalidRequest as exc:
+        raise HTTPException(status_code=400, detail=invalid_request(exc).detail) from None
+    except branch_storage.BranchValidationError:
+        raise HTTPException(status_code=400, detail={"code": "ontology.branch.invalid",
+            "message": "Select a valid ontology branch."}) from None
+    except branch_storage.BranchNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from None
+    except Exception:
+        with domain_errors():
+            raise
 
 
 def create_ontology_branches_router(source_settings: ApplicationSettings) -> APIRouter:
@@ -130,36 +159,12 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                 )
                 return OntologyBranchCreatedResponse.model_validate({**response, "branch": record.model_dump()})
             except branch_storage.BranchAlreadyExistsError as exc:
-                raise HTTPException(409, detail=str(exc)) from None
+                raise HTTPException(409, detail=invalid_request(exc).detail) from None
             except GitHubPublicationConflictError:
                 raise HTTPException(409, detail="The ontology branch changed; retry branch creation.") from None
             except requests.RequestException:
                 raise HTTPException(502, detail=_tr(http_request, "common.internal_server_error")) from None
 
-    @router.post("/api/github_ontology/branches/import", response_model=OntologyBranchImportResponse, response_model_exclude_unset=True)
-    async def import_ontology_branch_examples(
-        payload: OntologyBranchImportRequest,
-        http_request: Request,
-        current_user: dict[str, Any] = Depends(get_authorized_user),
-    ) -> OntologyBranchImportResponse:
-        """
-        Import entries from one branch to another. This can be done by either specifying a list of regest_ids to import or by copying all entries. The import starts from the latest annotations and copies their linked ontologies (if present) as well.
-        """
-        try:
-            result = await branch_storage.import_latest_branch_examples(
-                source_branch=payload.source_branch,
-                target_branch=payload.target_branch,
-                regest_ids=None if payload.import_all else payload.regest_ids,
-                creator_id=str(current_user["_id"]),
-                annotator_id=str(current_user["_id"]),
-            )
-            return OntologyBranchImportResponse.model_validate({"success": True, **result.model_dump()})
-        except branch_storage.BranchValidationError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from None
-        except branch_storage.BranchNotFoundError as exc:
-            raise HTTPException(status_code=404, detail=str(exc)) from None
-        except Exception:
-            with domain_errors():
-                raise
+    router.post("/api/github_ontology/branches/import", response_model=OntologyBranchImportResponse, response_model_exclude_unset=True)(import_ontology_branch_examples)
 
     return router

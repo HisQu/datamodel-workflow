@@ -106,12 +106,14 @@ async def read_pinned_catalogue(
         raise HTTPException(503, "CQ catalogue is not configured")
     try:
         return await reader(closure_sha256, module_ids)
-    except SnapshotBuildError:
-        raise HTTPException(409, "CQ catalogue snapshot cannot be resolved") from None
+    except SnapshotBuildError as error:
+        raise HTTPException(409, {"code": error.code, "message": "CQ catalogue snapshot cannot be resolved"}) from None
     except SnapshotIntegrityError:
         raise IntegrityViolation("CQ catalogue integrity check failed.") from None
-    except (SnapshotSourceError, requests.RequestException):
-        raise HTTPException(502, "CQ catalogue source could not be verified") from None
+    except SnapshotSourceError as error:
+        raise HTTPException(502, {"code": error.code, "message": "CQ catalogue source could not be verified"}) from None
+    except requests.RequestException:
+        raise HTTPException(502, {"code": "snapshot.source.unavailable", "message": "CQ catalogue source could not be verified"}) from None
     except (PyMongoError, TimeoutError):
         raise HTTPException(503, "CQ catalogue source is unavailable") from None
 

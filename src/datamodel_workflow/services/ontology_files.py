@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from requests import RequestException, HTTPError
 
-from ..errors import IntegrityViolation, ResourceNotFound
+from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 from ..ontology_file_manifest import OntologyFileManifestEntry, ontology_file_manifest
 from ..github_errors import MovedReleaseTagError, GitHubFileNotFoundError
 from ..ontology_refs import build_ontology_ref, ttl_sha256
@@ -41,7 +41,8 @@ def read_ontology_files(
     """Read RG sources after checking scope, independently of the HTTP adapter."""
     require_ontology_read_access(settings=settings, context=context)
     if not isinstance(context.datamodel, DatamodelSelector):
-        raise ValueError("A source read requires a selector, not a resolved snapshot.")
+        raise InvalidRequest("A source read requires a datamodel selector.",
+                             code="ontology.source.selector_required")
     return build_ontology_files_response(
         source=settings.project.datamodel_source,
         selector=context.datamodel,
@@ -103,7 +104,7 @@ def build_ontology_files_response(
             files[file_key] = None
             continue
         if pinned_commit is not None and commit_sha != pinned_commit:
-            raise ValueError("Ontology source files resolved to different commits.")
+            raise IntegrityViolation("Ontology source files resolved to different commits.")
         pinned_commit = commit_sha
         files[file_key] = {
             "content": content,

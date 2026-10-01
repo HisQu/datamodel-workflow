@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import logging
+from .errors import InvalidRequest
+
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -37,7 +39,7 @@ class BranchNotFoundError(LookupError):
     pass
 
 
-class BranchAlreadyExistsError(ValueError):
+class BranchAlreadyExistsError(InvalidRequest):
     pass
 
 
@@ -246,7 +248,8 @@ async def create_branch_record(
 ) -> OntologyBranchInDB:
     branch_slug = normalize_branch_slug(branch_slug)
     if branch_slug == MAIN_BRANCH:
-        raise BranchAlreadyExistsError("'main' already exists and cannot be recreated.")
+        raise BranchAlreadyExistsError("'main' already exists and cannot be recreated.",
+                                       code="ontology.branch.already_exists")
 
     await ensure_branch_registry_indexes()
     context = await ensure_branch_collections(branch_slug)
@@ -268,7 +271,8 @@ async def create_branch_record(
         await collection.insert_one(payload)
     except DuplicateKeyError as exc:
         raise BranchAlreadyExistsError(
-            f"Ontology branch '{branch_slug}' already exists."
+            f"Ontology branch '{branch_slug}' already exists.",
+            code="ontology.branch.already_exists",
         ) from exc
     return OntologyBranchInDB.model_validate(payload)
 
@@ -448,7 +452,8 @@ async def import_latest_branch_examples(
     source_slug = normalize_branch_slug(source_branch)
     target_slug = normalize_branch_slug(target_branch)
     if source_slug == target_slug:
-        raise BranchValidationError("Source and target branch must be different.")
+        raise InvalidRequest("Source and target branch must be different.",
+                             code="ontology.branch.import_same_branch")
 
     # Get correct collectionnames for specified branches and get the latest version
     source_context = await resolve_branch_context(source_slug)

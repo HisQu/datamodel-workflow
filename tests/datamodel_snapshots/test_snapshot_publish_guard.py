@@ -34,8 +34,8 @@ def uploads():
 async def test_publish_requires_verified_head_before_branch_advance(monkeypatch, failure):
     base = ResolvedRef("HisQu/Ontology-Development", "branch", "main", HEAD, "verified")
     resolve = Mock(side_effect=[
-        StaleSnapshotError("fixture") if failure == "resolve" else base,
-        StaleSnapshotError("fixture") if failure == "recheck" else base,
+        StaleSnapshotError("fixture", code="snapshot.source.freshness_unverified") if failure == "resolve" else base,
+        StaleSnapshotError("fixture", code="snapshot.source.freshness_unverified") if failure == "recheck" else base,
     ])
     monkeypatch.setattr(github_io, "get_snapshot_source", lambda: SimpleNamespace(resolve_ref=resolve))
     reads = []

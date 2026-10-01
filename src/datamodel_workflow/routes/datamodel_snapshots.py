@@ -40,20 +40,25 @@ def current_snapshot_response(result: SnapshotResolution) -> dict[str, Any]:
     }
 
 
+def _checked_catalog(
+    catalog: SnapshotCatalog | None, configured_project: str,
+    requested_project: str | None, user: dict[str, Any],
+) -> SnapshotCatalog:
+    if not user.get("_id"):
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    if requested_project is not None and requested_project != configured_project:
+        raise HTTPException(status_code=403, detail="Project access denied.")
+    if catalog is None:
+        raise HTTPException(status_code=409, detail="Snapshot catalog is not configured.")
+    return catalog
+
+
 def create_snapshot_router(
     *, catalog: SnapshotCatalog | None, project_id: str,
     source_factory: Callable[[], SnapshotSource],
 ) -> APIRouter:
     router = APIRouter()
-
-    def checked_catalog(requested_project: str | None, user: dict[str, Any]) -> SnapshotCatalog:
-        if not user.get("_id"):
-            raise HTTPException(status_code=401, detail="Authentication required.")
-        if requested_project is not None and requested_project != project_id:
-            raise HTTPException(status_code=403, detail="Project access denied.")
-        if catalog is None:
-            raise HTTPException(status_code=409, detail="Snapshot catalog is not configured.")
-        return catalog
+    project_id_configured = project_id
 
     @router.get("/api/datamodel/snapshots/current", response_model=SnapshotView, response_model_exclude_unset=True)
     async def current_snapshot(
@@ -61,7 +66,7 @@ def create_snapshot_router(
         allow_stale: bool = False,
         current_user: dict[str, Any] = Depends(get_current_user),
     ) -> SnapshotView:
-        selected = checked_catalog(project_id, current_user)
+        selected = _checked_catalog(catalog, project_id_configured, project_id, current_user)
         try:
             result = await asyncio.to_thread(
                 SnapshotResolver(source_factory()).resolve,
@@ -72,11 +77,16 @@ def create_snapshot_router(
                 allow_stale=allow_stale,
             )
         except SnapshotBuildError as error:
-            raise HTTPException(status_code=409, detail="The configured ontology modules cannot form a valid snapshot.") from error
+            raise HTTPException(status_code=409, detail={"code": error.code,
+                "message": "The configured ontology modules cannot form a valid snapshot."}) from error
         except SnapshotIntegrityError as error:
             raise server_failure(IntegrityViolation("Snapshot cache integrity check failed."), cause=error) from error
-        except (SnapshotSourceError, requests.RequestException) as error:
-            raise HTTPException(status_code=502, detail="The ontology source could not be read.") from error
+        except SnapshotSourceError as error:
+            raise HTTPException(status_code=502, detail={"code": error.code,
+                "message": "The ontology source could not be read."}) from error
+        except requests.RequestException as error:
+            raise HTTPException(status_code=502, detail={"code": "snapshot.source.unavailable",
+                "message": "The ontology source could not be read."}) from error
         except (PyMongoError, TimeoutError) as error:
             raise HTTPException(status_code=503, detail="Snapshot source unavailable.") from error
         except Exception:
@@ -90,7 +100,7 @@ def create_snapshot_router(
         project_id: str | None = None,
         current_user: dict[str, Any] = Depends(get_current_user),
     ) -> SnapshotView:
-        selected = checked_catalog(project_id, current_user)
+        selected = _checked_catalog(catalog, project_id_configured, project_id, current_user)
         try:
             resolver = SnapshotResolver(source_factory())
             manifest = await asyncio.to_thread(resolver.cache.get_manifest, closure_sha256)

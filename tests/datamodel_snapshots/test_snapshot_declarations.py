@@ -43,8 +43,9 @@ def test_ontology_header_is_owned_by_only_one_module(duplicate_is_primary: bool)
         _module("b", primary_b, None if duplicate_is_primary else shared),
     )
     before = tuple(module.model_dump_json() for module in modules)
-    with pytest.raises(SnapshotBuildError):
+    with pytest.raises(SnapshotBuildError) as failure:
         build_snapshot(root_module_ids=("a", "b"), modules=modules)
+    assert failure.value.code == 'snapshot.module.declaration_owner_conflict'
     assert tuple(module.model_dump_json() for module in modules) == before
     repaired = (modules[0], _module("b", "https://example.org/unique-b"))
     assert len(build_snapshot(root_module_ids=("a", "b"), modules=repaired).manifest.modules) == 2
@@ -58,8 +59,9 @@ def test_secondary_declaration_is_not_an_implicit_import_alias():
         _module("a", primary, secondary),
         _module("b", importer, imports=(secondary,)),
     )
-    with pytest.raises(SnapshotBuildError):
+    with pytest.raises(SnapshotBuildError) as failure:
         build_snapshot(root_module_ids=("b",), modules=modules)
+    assert failure.value.code == 'snapshot.import.unresolved'
     assert modules[0].ontology_declarations == (primary, secondary)
     assert modules[1].tbox.content.endswith(f"<{importer}> owl:imports <{secondary}> .\n".encode())
 

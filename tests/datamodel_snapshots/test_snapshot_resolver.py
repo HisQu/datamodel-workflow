@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 from collections.abc import Mapping
 
 import pytest
@@ -12,7 +13,9 @@ from datamodel_workflow.datamodel_snapshots.content_cache import (
     SnapshotIntegrityError,
 )
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
+from datamodel_workflow.datamodel_snapshots.models import ModuleSource, PinnedSource, git_blob_sha
+from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
+from datamodel_workflow.errors import IntegrityViolation
 from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
 from datamodel_workflow.datamodel_snapshots.models import ArtifactRequest, ModuleRequest, SourceRequest
 from datamodel_workflow.datamodel_snapshots.source import SnapshotSource
@@ -66,6 +69,41 @@ def test_pinned_closure_and_artifact_survive_branch_movement_offline():
     assert resolver.load(second.closure_sha256).manifest == second.build.manifest
     store.blobs.data[f"{REPO}@{A}:a.ttl"] = missing
     assert resolver.load(first.closure_sha256).manifest == first.build.manifest
+
+
+@pytest.mark.parametrize("invalid", [
+    b"<broken",
+    b"<https://example.org/other> a <http://www.w3.org/2002/07/owl#Ontology> .",
+])
+def test_frozen_replay_reclassifies_invalid_rdf_as_integrity(invalid):
+    store = MongoSnapshotCache(refs=Collection(), blobs=Collection(), manifests=Collection())
+    own = PinnedSource(repository=REPO, commit_sha=A, path="a.ttl", content=TTL)
+    baseline = build_snapshot(root_module_ids=("a",), modules=(
+        ModuleSource(module_id="a", ontology_iri=IRI, tbox=own),
+    ))
+    store.put_source(own)
+    store.put_manifest(baseline.manifest)
+
+    def offline(*args, **kwargs):
+        pytest.fail("frozen replay must not read the network")
+
+    resolver = SnapshotResolver(SnapshotSource(store, offline))
+    assert resolver.load(baseline.closure_sha256).manifest == baseline.manifest
+    damaged = own.model_copy(update={"commit_sha": B, "content": invalid})
+    store.put_source(damaged)
+    metadata = baseline.manifest.modules[0]
+    damaged_source = metadata.tbox.model_copy(update={
+        "commit_sha": B, "sha256": hashlib.sha256(invalid).hexdigest(),
+        "blob_sha": git_blob_sha(invalid),
+    })
+    manifest = baseline.manifest.model_copy(update={
+        "modules": (metadata.model_copy(update={"tbox": damaged_source}),),
+    })
+    store.put_manifest(manifest)
+    with pytest.raises(IntegrityViolation) as failure:
+        resolver.load(manifest.closure_sha256)
+    assert failure.value.code == "integrity_violation"
+    assert resolver.load(baseline.closure_sha256).manifest == baseline.manifest
 
 
 def test_explicit_declaration_policy_survives_offline_replay_and_remains_scoped():

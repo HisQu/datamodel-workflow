@@ -13,6 +13,7 @@ import requests
 from pydantic import ValidationError
 
 from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.errors import InvalidRequest
 from datamodel_workflow.projects.config import DatamodelSourceConfig, ProjectConfig
 from datamodel_workflow.projects.context import (
     ActorRef,
@@ -124,12 +125,13 @@ def test_selector_is_never_a_resolved_snapshot() -> None:
     fetch = Mock()
     snapshot = DatamodelSnapshotRef(commit_sha="a" * 40, closure_sha256="b" * 64)
     assert snapshot.kind == "snapshot"
-    with pytest.raises(ValueError):
+    with pytest.raises(InvalidRequest) as failure:
         read_ontology_files(
             settings=settings,
             context=_context(settings, datamodel=snapshot),
             fetch_file=fetch,
         )
+    assert failure.value.code == "ontology.source.selector_required"
     fetch.assert_not_called()
 
 
