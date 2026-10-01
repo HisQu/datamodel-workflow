@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import asyncio
 from collections.abc import Callable
 from typing import Annotated, Any
@@ -86,7 +88,9 @@ def create_snapshot_router(
         )
         try:
             result = await asyncio.to_thread(
-                SnapshotResolver(source_factory()).resolve,
+                SnapshotResolver(
+                    source_factory(), bounded_executor=run_bounded
+                ).resolve,
                 root_module_ids=selected.root_module_ids,
                 modules=selected.modules,
                 import_map=selected.import_map,
@@ -145,7 +149,7 @@ def create_snapshot_router(
             catalog, project_id_configured, project_id, current_user
         )
         try:
-            resolver = SnapshotResolver(source_factory())
+            resolver = SnapshotResolver(source_factory(), bounded_executor=run_bounded)
             manifest = await asyncio.to_thread(
                 resolver.cache.get_manifest, closure_sha256
             )

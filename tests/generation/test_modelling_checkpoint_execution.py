@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import (
     modelling_evidence,
     modelling_execution,
@@ -107,6 +109,7 @@ async def test_plan_and_terminal_model_gates_resume_without_replay(
         prepared,
         execution=ProviderExecution(CompletionService(first_adapter)),
         checkpoint=CheckpointPersistence(run_id="attempt-1", on_checkpoint=save),
+        bounded_executor=run_bounded,
     )
     assert first.status == "paused"
     assert len(first_adapter.requests) == 1
@@ -136,6 +139,7 @@ async def test_plan_and_terminal_model_gates_resume_without_replay(
             checkpoint=CheckpointPersistence(
                 run_id="attempt-1", resume=tuple(leaves), on_checkpoint=save
             ),
+            bounded_executor=run_bounded,
         )
     assert failure.value.code == ("integrity_violation")
     assert (first, tuple(leaves)) == frozen_state
@@ -147,6 +151,7 @@ async def test_plan_and_terminal_model_gates_resume_without_replay(
         checkpoint=CheckpointPersistence(
             run_id="attempt-1", resume=tuple(leaves), on_checkpoint=save
         ),
+        bounded_executor=run_bounded,
     )
     assert second.status == "paused"
     assert len(second_adapter.requests) == 1
@@ -168,6 +173,7 @@ async def test_plan_and_terminal_model_gates_resume_without_replay(
             checkpoint=CheckpointPersistence(
                 run_id="attempt-1", resume=tuple(reversed(leaves)), on_checkpoint=save
             ),
+            bounded_executor=run_bounded,
         )
     assert failure.value.code == ("integrity_violation")
     assert not reversed_adapter.requests
@@ -179,6 +185,7 @@ async def test_plan_and_terminal_model_gates_resume_without_replay(
         checkpoint=CheckpointPersistence(
             run_id="attempt-1", resume=tuple(leaves), on_checkpoint=save
         ),
+        bounded_executor=run_bounded,
     )
     assert final.status == "proposed"
     assert pauses == [True, True]
@@ -205,6 +212,7 @@ async def test_review_gate_without_persistence_fails_before_provider_call() -> N
         await run_modelling(
             prepared,
             execution=ProviderExecution(CompletionService(adapter)),
+            bounded_executor=run_bounded,
         )
     assert failure.value.code == ("integrity_violation")
     assert not adapter.requests
@@ -258,6 +266,7 @@ async def test_interrupted_annotation_source_resumes_aggregate_before_plan() -> 
             checkpoint=CheckpointPersistence(
                 run_id="attempt-annotations", on_checkpoint=interrupted_save
             ),
+            bounded_executor=run_bounded,
         )
     assert failure.value is interruption
     assert len(first_adapter.requests) == 1
@@ -277,6 +286,7 @@ async def test_interrupted_annotation_source_resumes_aggregate_before_plan() -> 
         checkpoint=CheckpointPersistence(
             run_id="attempt-annotations", resume=tuple(leaves), on_checkpoint=save
         ),
+        bounded_executor=run_bounded,
     )
     assert second.status == "paused"
     assert len(second_adapter.requests) == 1
@@ -292,6 +302,7 @@ async def test_interrupted_annotation_source_resumes_aggregate_before_plan() -> 
         checkpoint=CheckpointPersistence(
             run_id="attempt-annotations", resume=tuple(leaves), on_checkpoint=save
         ),
+        bounded_executor=run_bounded,
     )
     assert final.status == "proposed"
     assert len(final_adapter.requests) == 2
@@ -318,6 +329,7 @@ async def test_failed_suffix_does_not_checkpoint_or_replay_completed_plan() -> N
             CompletionService(MockAdapter([_response(plan_response())]))
         ),
         checkpoint=CheckpointPersistence(run_id="attempt-failed", on_checkpoint=save),
+        bounded_executor=run_bounded,
     )
     adapter = MockAdapter([_response("{}")])
     result = await run_modelling(
@@ -326,6 +338,7 @@ async def test_failed_suffix_does_not_checkpoint_or_replay_completed_plan() -> N
         checkpoint=CheckpointPersistence(
             run_id="attempt-failed", resume=tuple(leaves), on_checkpoint=save
         ),
+        bounded_executor=run_bounded,
     )
     assert result.status == "needs_review"
     assert len(adapter.requests) == 1
@@ -356,6 +369,7 @@ async def test_feedback_rounds_and_reserved_budget_survive_reload() -> None:
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
         checkpoint=CheckpointPersistence(run_id="attempt-feedback", on_checkpoint=save),
+        bounded_executor=run_bounded,
     )
     assert paused.status == "paused"
     assert len(adapter.requests) == 2
@@ -402,6 +416,7 @@ async def test_saved_cq_decision_remains_bound_after_plan_gate() -> None:
         checkpoint=CheckpointPersistence(
             run_id="attempt-selected-cqs", on_checkpoint=save
         ),
+        bounded_executor=run_bounded,
     )
     assert paused.status == "paused"
     assert "Saved CQ decision" in (first_adapter.requests[0].messages[-1].content or "")
@@ -412,6 +427,7 @@ async def test_saved_cq_decision_remains_bound_after_plan_gate() -> None:
         checkpoint=CheckpointPersistence(
             run_id="attempt-selected-cqs", resume=tuple(leaves), on_checkpoint=save
         ),
+        bounded_executor=run_bounded,
     )
     assert final_pause.status == "paused"
     assert len(second_adapter.requests) == 1
@@ -449,6 +465,7 @@ async def test_deterministic_verification_suffix_needs_no_provider_service(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
         checkpoint=CheckpointPersistence(run_id="attempt-offline", on_checkpoint=save),
+        bounded_executor=run_bounded,
     )
     assert paused.status == "paused"
     assert len(adapter.requests) == 4
@@ -465,6 +482,7 @@ async def test_deterministic_verification_suffix_needs_no_provider_service(
         checkpoint=CheckpointPersistence(
             run_id="attempt-offline", resume=tuple(leaves), on_checkpoint=save
         ),
+        bounded_executor=run_bounded,
     )
     assert completed.status == "proposed"
     assert len(completed.stages) == 5
@@ -522,6 +540,7 @@ async def test_candidate_decoder_uses_frozen_nondefault_triple_limit(
             CompletionService(MockAdapter([_response(plan_response())]))
         ),
         checkpoint=CheckpointPersistence(run_id="attempt-policy", on_checkpoint=save),
+        bounded_executor=run_bounded,
     )
     await run_modelling(
         prepared,
@@ -531,6 +550,7 @@ async def test_candidate_decoder_uses_frozen_nondefault_triple_limit(
         checkpoint=CheckpointPersistence(
             run_id="attempt-policy", resume=tuple(leaves), on_checkpoint=save
         ),
+        bounded_executor=run_bounded,
     )
     observed_limits: list[int] = []
     original_parse = output_codec.parse_rdf
@@ -546,6 +566,7 @@ async def test_candidate_decoder_uses_frozen_nondefault_triple_limit(
         checkpoint=CheckpointPersistence(
             run_id="attempt-policy", resume=tuple(leaves), on_checkpoint=save
         ),
+        bounded_executor=run_bounded,
     )
     assert completed.status == "proposed"
     assert observed_limits and set(observed_limits) == {2_000}

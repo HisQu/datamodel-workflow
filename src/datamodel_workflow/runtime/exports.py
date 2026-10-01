@@ -1,5 +1,7 @@
 """Server composition of accepted authority, current grants and export sinks."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -32,7 +34,9 @@ def export_service(
         from ..threads.acceptance.extraction import load_accepted_extraction
 
         return await load_accepted_extraction(
-            AcceptanceService(database, check_sources=check_sources),
+            AcceptanceService(
+                database, check_sources=check_sources, bounded_executor=run_bounded
+            ),
             scope,
             reference,
         )
@@ -56,8 +60,13 @@ def export_service(
             if token is None:
                 raise ExportWriteDenied("export destination credentials unavailable")
             headers["Authorization"] = "Bearer " + token.get_secret_value()
-        return GraphStoreDestination(target.transport, headers=headers)
+        return GraphStoreDestination(
+            target.transport, headers=headers, bounded_executor=run_bounded
+        )
 
     return ExportService(
-        ExportRepository(database), load_accepted=load_accepted, destination=destination
+        ExportRepository(database),
+        load_accepted=load_accepted,
+        destination=destination,
+        bounded_executor=run_bounded,
     )

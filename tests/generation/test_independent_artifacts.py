@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.generation.checking import DraftEditScope
 
 from datamodel_workflow.core.errors import InvalidRequest
@@ -157,6 +159,7 @@ def test_partial_check_reuses_owned_patch_and_rejects_wrong_namespace() -> None:
         base=base,
         sources=(),
         edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,)),
+        bounded_executor=run_bounded,
     )
     assert report.valid
     built = candidate_tbox(
@@ -176,6 +179,7 @@ def test_partial_check_reuses_owned_patch_and_rejects_wrong_namespace() -> None:
         base=base,
         sources=(),
         edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,)),
+        bounded_executor=run_bounded,
     )
     assert not rejected.valid and rejected.issues[0].code == "candidate.term_not_owned"
 
@@ -189,6 +193,7 @@ def test_partial_abox_checks_source_evidence_and_frozen_triple_limit() -> None:
         base=base,
         sources=(source,),
         edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,)),
+        bounded_executor=run_bounded,
     ).valid
     limited = replace(base, policy=replace(base.policy, max_triples=1))
     too_many = ABoxProposal(
@@ -200,6 +205,7 @@ def test_partial_abox_checks_source_evidence_and_frozen_triple_limit() -> None:
         base=limited,
         sources=(source,),
         edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,)),
+        bounded_executor=run_bounded,
     )
     assert not report.valid and report.issues[0].code == "invalid_abox"
     from_model = json.loads(model_response())
@@ -218,6 +224,7 @@ def test_partial_abox_checks_source_evidence_and_frozen_triple_limit() -> None:
         base=base,
         sources=(source,),
         edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,)),
+        bounded_executor=run_bounded,
     )
     assert not report.valid and report.issues[0].code == "unknown_source"
 
@@ -241,6 +248,7 @@ def test_partial_shacl_checks_owned_patch_and_meta_syntax() -> None:
             owned_namespaces=(EX,),
             target_shapes_path="shapes.ttl",
         ),
+        bounded_executor=run_bounded,
     )
     assert report.valid, report.issues
     built = candidate_shapes(
@@ -268,6 +276,7 @@ def test_partial_shacl_checks_owned_patch_and_meta_syntax() -> None:
             owned_namespaces=(EX,),
             target_shapes_path="shapes.ttl",
         ),
+        bounded_executor=run_bounded,
     )
     assert not rejected.valid and rejected.issues[0].code == "invalid_shacl"
 
@@ -285,6 +294,7 @@ def test_partial_shacl_requires_a_shape_graph_with_nonempty_neighbor() -> None:
         sources=(),
         shape_modules=(),
         edit=edit,
+        bounded_executor=run_bounded,
     )
     assert not empty.valid
     assert [issue.code for issue in empty.issues] == ["candidate.shape_graph_required"]
@@ -297,5 +307,6 @@ def test_partial_shacl_requires_a_shape_graph_with_nonempty_neighbor() -> None:
         sources=(),
         shape_modules=(),
         edit=edit,
+        bounded_executor=run_bounded,
     )
     assert nonempty.valid, nonempty.issues

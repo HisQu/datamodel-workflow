@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, create_autospec
@@ -63,7 +65,7 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
     disposable_mongo,
 ) -> None:
     repository = ThreadRepository(disposable_mongo)
-    acceptance = AcceptanceService(disposable_mongo)
+    acceptance = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     service = ThreadService(repository, acceptance, policy=POLICY)
     prepared = _prepared()
     thread = await repository.create(

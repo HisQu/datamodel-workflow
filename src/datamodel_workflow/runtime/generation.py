@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import CheckpointPersistence
 
@@ -116,7 +118,9 @@ async def thread_service(
 
     return ThreadService(
         ThreadRepository(database),
-        AcceptanceService(database, check_sources=check_sources),
+        AcceptanceService(
+            database, check_sources=check_sources, bounded_executor=run_bounded
+        ),
         policy=settings.workflow.worker,
     )
 
@@ -338,7 +342,7 @@ async def prepare_request(
     for part in texts:
         sections.append(SourceSection(text=part, start=offset, end=offset + len(part)))
         offset += len(part) + 1
-    resolver = SnapshotResolver(get_snapshot_source())
+    resolver = SnapshotResolver(get_snapshot_source(), bounded_executor=run_bounded)
     resolution = await asyncio.to_thread(
         resolver.resolve,
         root_module_ids=catalog.root_module_ids,
@@ -678,6 +682,7 @@ class WorkflowExecutor:
                     extraction_result = await check_extraction_proposal(
                         prepared,
                         map_source(prepared.mapping_recipe, prepared.source),
+                        bounded_executor=run_bounded,
                     )
                 else:
                     assert service is not None
@@ -685,6 +690,7 @@ class WorkflowExecutor:
                         prepared,
                         service=service,
                         credentials=credentials,
+                        bounded_executor=run_bounded,
                     )
                 extraction_output = encode_extraction_result(
                     prepared, extraction_result
@@ -713,6 +719,7 @@ class WorkflowExecutor:
                         if has_gate or context.resume
                         else None,
                     ),
+                    bounded_executor=run_bounded,
                 )
                 if result.status == "paused":
                     return PausedRun()

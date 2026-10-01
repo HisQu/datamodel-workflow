@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 import json
 import asyncio
 from dataclasses import dataclass
@@ -142,6 +144,7 @@ class ExtractionReleases:
         selection: ReleaseSelection,
         review: ScientificReview,
         check_sources: CheckFrozenSources,
+        bounded_executor: BoundedExecutor,
     ) -> ExtractionRelease:
         """Approve only loaded current evidence; duplicate decisions replay one envelope."""
         pilot_thread_id, pilot_id = selection.pilot_thread_id, selection.pilot_id
@@ -186,7 +189,13 @@ class ExtractionReleases:
         await self._publication(scope, branch, preparation.publication)
         self._recipe(preparation)
         members = await self._pilot_members(
-            scope, branch, pilot_thread_id, pilot_id, candidate_sha256, check_sources
+            scope,
+            branch,
+            pilot_thread_id,
+            pilot_id,
+            candidate_sha256,
+            check_sources,
+            bounded_executor=bounded_executor,
         )
         release = ExtractionRelease(
             project_id=scope.project_id,
@@ -259,6 +268,8 @@ class ExtractionReleases:
         pilot_id: str,
         candidate_sha256: str,
         check_sources: CheckFrozenSources,
+        *,
+        bounded_executor: BoundedExecutor,
     ) -> tuple[PilotMemberEvidence, ...]:
         repository = ThreadRepository(self.database)
         pilot = await ExtractionPilots(self.database).get(
@@ -286,6 +297,7 @@ class ExtractionReleases:
                 draft_item_id=member["draft_item_id"],
                 draft_revision=member["draft_revision"],
                 check_sources=check_sources,
+                bounded_executor=bounded_executor,
             )
             if (
                 loaded.thread.branch != branch

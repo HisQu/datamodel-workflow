@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.runtime.modelling_requests import ModellingRequest
 
 from datamodel_workflow.routes.thread_dependencies import (
@@ -76,7 +78,7 @@ async def model_http(
     disposable_mongo,
 ) -> AsyncIterator[tuple[AsyncClient, ThreadService, object, dict[str, object]]]:
     repository = ThreadRepository(disposable_mongo)
-    acceptance = AcceptanceService(disposable_mongo)
+    acceptance = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     service = ThreadService(repository, acceptance, policy=POLICY)
     await acceptance.ensure_indexes()
     state: dict[str, object] = {

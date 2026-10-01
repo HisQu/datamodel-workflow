@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ..runtime.prompt_repository import read_pinned_prompt
+from datamodel_workflow.runtime.bounded_execution import run_bounded
 
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
@@ -436,6 +437,7 @@ def create_modelling_router(
                     expected_revision=body.expected_revision,
                     edit=ModelRdfEdit(body.tbox, body.abox, body.shapes),
                     check_frozen_sources=check_frozen_sources,
+                    bounded_executor=run_bounded,
                 )
             )
 

@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 from collections.abc import Iterable
 
 from rdflib import Graph
 from rdflib.compare import isomorphic
 
-from ..bounded_execution import run_bounded
+
 from ..rdf import (
     RdfInput,
     declared_terms,
@@ -44,14 +46,18 @@ def _shape_union_matches(
     return isomorphic(combined, parse_rdf(shapes, max_triples))
 
 
-def check_shape_union(value: ValidationInput) -> SectionResult | None:
+def check_shape_union(
+    value: ValidationInput,
+    *,
+    bounded_executor: BoundedExecutor,
+) -> SectionResult | None:
     """Prove candidate shapes in an isolated process within the configured limit."""
     if not value.candidate_shape_modules:
         return None
     if value.shapes is None:
         return SectionResult("failed", "combined SHACL is absent")
     try:
-        proof = run_bounded(
+        proof = bounded_executor(
             _shape_union_matches,
             (value.candidate_shape_modules, value.shapes, value.policy.max_triples),
             seconds=value.policy.max_seconds,

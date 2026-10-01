@@ -1,4 +1,6 @@
 from __future__ import annotations
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.threads.discovery import HistoryPage, HistoryFilters
 
 import pytest
@@ -76,7 +78,9 @@ async def test_many_to_many_owner_scope_and_explicit_document_selection(
     await create_reviewable(repository, thread_id="t1", docs=(first, second))
     await create_reviewable(repository, thread_id="t2", docs=(first,))
     assert (
-        await AcceptanceService(disposable_mongo).accepted_only(
+        await AcceptanceService(
+            disposable_mongo, bounded_executor=run_bounded
+        ).accepted_only(
             AcceptedScope(
                 project_id="rg",
                 branch="main",

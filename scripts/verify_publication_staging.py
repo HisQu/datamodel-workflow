@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
 from datamodel_workflow.runtime import github as github_io  # noqa: E402
+from datamodel_workflow.runtime.bounded_execution import run_bounded  # noqa: E402
 from datamodel_workflow.branch_storage import BRANCH_REGISTRY_COLLECTION  # noqa: E402
 from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha  # noqa: E402
 from datamodel_workflow.ontology_versions import (  # noqa: E402
@@ -111,7 +112,7 @@ def preflight(
     git: GitHubPublisher,
     recovery_commit: str | None = None,
 ) -> dict[str, object]:
-    evidence = check_candidate(candidate)
+    evidence = check_candidate(candidate, bounded_executor=run_bounded)
     head = git.head(candidate.repository, candidate.branch)
     if head not in {candidate.expected_head, recovery_commit}:
         raise ValueError(f"staging branch head changed: observed {head}")
@@ -190,6 +191,7 @@ async def execute(
             version=version,
             git=git,
             operations=operations,
+            bounded_executor=run_bounded,
         )
         second = await publish(
             candidate,
@@ -199,6 +201,7 @@ async def execute(
             version=version,
             git=git,
             operations=operations,
+            bounded_executor=run_bounded,
         )
         row = await operations.collection.find_one({"_id": operation_id})
         latest = await registry.find_one({"branch_slug": slug})

@@ -6,11 +6,13 @@ No endpoint offered here promotes a mutable live dataset: Graph Store PUT does
 not implement compare-and-swap and cannot enforce a checked target revision.
 """
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 import asyncio
 from collections.abc import Callable
 from typing import Protocol
 
-from ..bounded_execution import run_bounded
+
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..extraction.release import AcceptedExtraction, AcceptedExtractionRef
 from datamodel_workflow.core.scopes import ThreadScope
@@ -55,7 +57,9 @@ class ExportService:
         *,
         load_accepted: AcceptedLoader,
         destination: DestinationResolver,
+        bounded_executor: BoundedExecutor,
     ) -> None:
+        self.bounded_executor = bounded_executor
         self.repository = repository
         self.load_accepted = load_accepted
         self.destination = destination
@@ -91,7 +95,7 @@ class ExportService:
 
     async def _package(self, accepted: AcceptedExtraction) -> ExportPackage:
         return await asyncio.to_thread(
-            run_bounded,
+            self.bounded_executor,
             accepted_export_package,
             (accepted,),
             seconds=accepted.validation_contract.policy.max_seconds,

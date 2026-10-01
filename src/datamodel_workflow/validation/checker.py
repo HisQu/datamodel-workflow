@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 from dataclasses import asdict, replace
 
 from rdflib import Graph
@@ -191,6 +193,8 @@ def _check_regression_fixtures(
     tbox: Graph,
     shapes: Graph | None,
     schema_links: Graph,
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> tuple[list[RegressionResult], set[str]]:
     """Check reviewed examples and retain their asserted schema references."""
     regressions: list[RegressionResult] = []
@@ -207,13 +211,16 @@ def _check_regression_fixtures(
             )
             continue
         references.update(data_schema_references(fixture_graph))
-        _, fixture_shacl = check_shacl(fixture_graph, tbox, shapes, policy)
+        _, fixture_shacl = check_shacl(
+            fixture_graph, tbox, shapes, policy, bounded_executor=bounded_executor
+        )
         fixture_data = (fixture_graph + schema_links).serialize(format="nt")
         fixture_results = tuple(
             evaluate_cq(
                 replace(cq, expected=fixture.expected_by_cq.get(cq.cq_id)),
                 fixture_data,
                 policy,
+                bounded_executor=bounded_executor,
             )[0]
             for cq in value.cqs
             if cq.cq_id in fixture.expected_by_cq
@@ -224,7 +231,11 @@ def _check_regression_fixtures(
     return regressions, references
 
 
-def _run_check(value: ValidationInput) -> tuple[DatasetCheckReport, bool]:
+def _run_check(
+    value: ValidationInput,
+    *,
+    bounded_executor: BoundedExecutor,
+) -> tuple[DatasetCheckReport, bool]:
     """Verify exact bytes; then run bounded asserted-data SHACL and CQ checks.
 
     No graph imports, app startup, database, provider, network, or auto-approval.
@@ -257,7 +268,7 @@ def _run_check(value: ValidationInput) -> tuple[DatasetCheckReport, bool]:
         if policy.require_robot
         else "optional ROBOT adapter not configured",
     )
-    shape_union = check_shape_union(value)
+    shape_union = check_shape_union(value, bounded_executor=bounded_executor)
     if shape_union is not None and shape_union.status != "passed":
         skipped = SectionResult("skipped", "candidate SHACL source union failed")
         return DatasetCheckReport(
@@ -290,7 +301,9 @@ def _run_check(value: ValidationInput) -> tuple[DatasetCheckReport, bool]:
             tool_versions=versions,
         ), False
 
-    shape_syntax, shacl, applicable = check_shacl_evaluation(abox, tbox, shapes, policy)
+    shape_syntax, shacl, applicable = check_shacl_evaluation(
+        abox, tbox, shapes, policy, bounded_executor=bounded_executor
+    )
     suggestions, unsupported = derive_shape_suggestions(tbox)
     # CQs may use the explicit named-class hierarchy, but ontology examples
     # must never supply instance assertions or candidate evidence.
@@ -305,11 +318,13 @@ def _run_check(value: ValidationInput) -> tuple[DatasetCheckReport, bool]:
             if current_expected is not None
             else cq
         )
-        result, cq_refs = evaluate_cq(checked_cq, data, policy)
+        result, cq_refs = evaluate_cq(
+            checked_cq, data, policy, bounded_executor=bounded_executor
+        )
         cq_results.append(result)
         references.update(cq_refs)
     regressions, regression_references = _check_regression_fixtures(
-        value, tbox, shapes, schema_links
+        value, tbox, shapes, schema_links, bounded_executor=bounded_executor
     )
     references.update(regression_references)
     coverage = coverage_result(value, tbox, shapes)
@@ -365,13 +380,19 @@ def _run_check(value: ValidationInput) -> tuple[DatasetCheckReport, bool]:
     ), applicable
 
 
-def run_check(value: ValidationInput) -> DatasetCheckReport:
+def run_check(
+    value: ValidationInput,
+    *,
+    bounded_executor: BoundedExecutor,
+) -> DatasetCheckReport:
     """Return the stable shared contract report without draft-only metadata."""
-    return _run_check(value)[0]
+    return _run_check(value, bounded_executor=bounded_executor)[0]
 
 
 def run_check_with_applicability(
     value: ValidationInput,
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> tuple[DatasetCheckReport, bool]:
     """Return the same report and current-ABox applicability from one checker run."""
-    return _run_check(value)
+    return _run_check(value, bounded_executor=bounded_executor)

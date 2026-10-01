@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import hashlib
 from pathlib import Path
 
@@ -52,6 +54,7 @@ def test_exact_import_and_term_definition_are_separate_read_only_documents() -> 
         import_map={},
         policy=LinkedDataPolicy(enabled=True),
         reader=_reader(documents, calls),
+        bounded_executor=run_bounded,
     )
     assert calls == ["https://example.org/external", "https://example.org/vocab.ttl"]
     assert [(item.kind, item.iri, item.status) for item in result.resolutions] == [
@@ -77,6 +80,7 @@ def test_retrieved_rdf_without_exact_declaration_does_not_resolve_term() -> None
         import_map={},
         policy=LinkedDataPolicy(enabled=True),
         reader=_reader(docs, []),
+        bounded_executor=run_bounded,
     )
     term = next(item for item in result.resolutions if item.kind == "term")
     assert term.status == "retrieval_failed"  # The fallback document is unavailable.
@@ -111,6 +115,7 @@ def test_configured_document_source_retains_requested_term_and_requires_its_decl
             },
             calls,
         ),
+        bounded_executor=run_bounded,
     )
     assert calls == [source]
     assert resolved.documents[0].requested_url == source
@@ -129,6 +134,7 @@ def test_configured_document_source_retains_requested_term_and_requires_its_decl
             },
             [],
         ),
+        bounded_executor=run_bounded,
     )
     assert missing.resolutions[0].status != "resolved"
 
@@ -192,6 +198,7 @@ def test_import_map_to_owned_module_requires_no_http_fetch() -> None:
         import_map={"https://example.org/external": "https://example.org/canonical"},
         policy=LinkedDataPolicy(enabled=True),
         reader=_reader({}, calls),
+        bounded_executor=run_bounded,
     )
     assert "https://example.org/external" not in calls
     assert not any(item.kind == "import" for item in result.resolutions)
@@ -205,6 +212,7 @@ def test_byte_limit_fails_as_retrieval_diagnostic() -> None:
         import_map={},
         policy=LinkedDataPolicy(enabled=True, max_document_bytes=10),
         reader=_reader({"https://example.org/external": b"x" * 11}, []),
+        bounded_executor=run_bounded,
     )
     assert (
         next(item for item in result.resolutions if item.kind == "import").status
@@ -230,6 +238,7 @@ def test_same_raw_relative_rdf_at_two_base_urls_has_distinct_canonical_identity(
         reader=_reader(
             {"https://example.org/one": raw, "https://example.org/two": raw}, []
         ),
+        bounded_executor=run_bounded,
     )
     assert len(result.documents) == 2
     assert len({doc.raw_sha256 for doc in result.documents}) == 1
@@ -249,9 +258,6 @@ def test_jsonld_remote_context_rejected_before_parse(monkeypatch) -> None:
     # before RDFLib can read the referenced file. Process isolation is tested separately.
     import datamodel_workflow.datamodel_snapshots.linked_data as linked_data
 
-    monkeypatch.setattr(
-        linked_data, "run_bounded", lambda function, args, **_kwargs: function(*args)
-    )
     graph_parser = linked_data.Graph.parse
     monkeypatch.setattr(
         linked_data.Graph,
@@ -260,7 +266,11 @@ def test_jsonld_remote_context_rejected_before_parse(monkeypatch) -> None:
     )
     before = response.raw
     with pytest.raises(LinkedDataRetrievalError) as rejected:
-        canonicalize_linked_document(response, LinkedDataPolicy(enabled=True))
+        canonicalize_linked_document(
+            response,
+            LinkedDataPolicy(enabled=True),
+            bounded_executor=lambda function, args, **_kwargs: function(*args),
+        )
     assert isinstance(rejected.value.__cause__, ValueError)
     assert response.raw == before
     monkeypatch.setattr(linked_data.Graph, "parse", graph_parser)
@@ -272,7 +282,9 @@ def test_jsonld_remote_context_rejected_before_parse(monkeypatch) -> None:
         b'{"@context":{},"@id":"https://example.org/x","@type":"http://www.w3.org/2002/07/owl#Ontology"}',
     )
     accepted = canonicalize_linked_document(
-        local_context, LinkedDataPolicy(enabled=True)
+        local_context,
+        LinkedDataPolicy(enabled=True),
+        bounded_executor=lambda function, args, **_kwargs: function(*args),
     )
     assert accepted.ontology_iris == ("https://example.org/x",)
     assert accepted.raw == local_context.raw
@@ -297,7 +309,7 @@ def test_rdfxml_external_file_entity_cannot_supply_triples(tmp_path: Path) -> No
     )
     try:
         document = canonicalize_linked_document(
-            response, LinkedDataPolicy(enabled=True)
+            response, LinkedDataPolicy(enabled=True), bounded_executor=run_bounded
         )
     except LinkedDataRetrievalError:
         return  # Rejecting the entity is also safe.

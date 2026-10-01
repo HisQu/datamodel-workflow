@@ -1,5 +1,7 @@
 """Saved stage inputs keep their origin while a new recipe consumes their value."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import modelling_reuse
 
 from datamodel_workflow.generation.checking import DraftEditScope
@@ -158,6 +160,7 @@ async def test_external_plan_is_the_frozen_plan_for_model_selection() -> None:
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
         checkpoint=CheckpointPersistence(run_id="new-attempt", on_checkpoint=save),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed", result.stages[-1].report
     output = encode_modelling_result(prepared, result)
@@ -171,6 +174,7 @@ async def test_external_plan_is_the_frozen_plan_for_model_selection() -> None:
         checkpoint=CheckpointPersistence(
             run_id="new-attempt", resume=tuple(leaves), on_checkpoint=save
         ),
+        bounded_executor=run_bounded,
     )
     assert encode_modelling_result(prepared, resumed) == output
 
@@ -221,6 +225,7 @@ def saved_parts():
         bindings=VerificationBindings(
             tbox_stage_id="tbox", abox_stage_id="abox", shacl_stage_id="shacl"
         ),
+        bounded_executor=run_bounded,
     )
     return proposals
 
@@ -438,6 +443,7 @@ def test_verification_api_rejects_ref_of_unrelated_proposal(saved_parts):
                 shacl_stage_id="shacl",
                 tbox_ref=artifact_ref("tbox", "tbox", {"unrelated": "value"}),
             ),
+            bounded_executor=run_bounded,
         )
     assert failure.value.code == ("integrity_violation")
     assert (
@@ -523,6 +529,7 @@ async def test_execution_rejects_self_consistent_missing_selection_before_provid
         await run_modelling(
             malformed,
             execution=ProviderExecution(CompletionService(adapter)),
+            bounded_executor=run_bounded,
         )
     assert failure.value.code == ("integrity_violation")
     assert not adapter.requests

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..connections.usage import ConnectionUsageService
 from ..connections.usage_models import UsageContext, UsageSummary
-from ..bounded_execution import run_bounded
+from ..runtime.bounded_execution import run_bounded
 from datamodel_workflow.core.errors import InvalidRequest
 
 from collections.abc import Awaitable, Callable

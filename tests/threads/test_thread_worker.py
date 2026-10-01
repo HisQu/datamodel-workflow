@@ -1,5 +1,7 @@
 """Real Mongo checks at the scheduling, cancellation and recovery boundaries."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.threads.queue import QueueSchedule
 import asyncio
 from datetime import timedelta
@@ -444,7 +446,7 @@ async def test_recovery_finishes_accepted_write_without_generation(disposable_mo
     from tests.support.threads import create_reviewable
 
     scope, document, draft = await create_reviewable(ThreadRepository(disposable_mongo))
-    acceptance = AcceptanceService(disposable_mongo)
+    acceptance = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     command = AcceptCommand(
         **scope.model_dump(),
         operation_id="op",

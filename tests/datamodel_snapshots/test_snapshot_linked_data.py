@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import hashlib
 
 import pytest
@@ -104,7 +106,7 @@ def test_disabled_policy_uses_current_manifest_and_dynamic_term_uses_no_catalog_
         f"<https://project.test/Local> a owl:Class; rdfs:subClassOf <{TERM}> .\n"
     ).encode()
     store = _store()
-    resolver = SnapshotResolver(GitSource(store, own))
+    resolver = SnapshotResolver(GitSource(store, own), bounded_executor=run_bounded)
     request = _request()
     baseline = resolver.resolve(root_module_ids=("own",), modules=(request,))
     assert baseline.build.manifest.schema_version == 2
@@ -168,7 +170,7 @@ def test_configured_document_source_changes_identity_and_replays_offline():
     ).encode()
     external = f"<{TERM}> a <http://www.w3.org/2002/07/owl#Class> .".encode()
     store = _store()
-    resolver = SnapshotResolver(GitSource(store, own))
+    resolver = SnapshotResolver(GitSource(store, own), bounded_executor=run_bounded)
     document_iri = "https://vocabulary.test/terms"
     source_url = "https://raw.example.org/exact/schema.rdf"
     policy = LinkedDataPolicy(
@@ -217,7 +219,7 @@ def test_transitive_imports_replay_offline_and_detect_blob_tampering():
         ).encode(),
     }
     store = _store()
-    resolver = SnapshotResolver(GitSource(store, own))
+    resolver = SnapshotResolver(GitSource(store, own), bounded_executor=run_bounded)
     resolved = resolver.resolve(
         root_module_ids=("own",),
         modules=(_request(),),
@@ -305,7 +307,7 @@ def test_explicit_external_import_alias_is_frozen_for_offline_replay():
         f"<{IMPORT}> a owl:Ontology .\n"
     ).encode()
     store = _store()
-    resolver = SnapshotResolver(GitSource(store, own))
+    resolver = SnapshotResolver(GitSource(store, own), bounded_executor=run_bounded)
     policy = LinkedDataPolicy(enabled=True)
     catalog = SnapshotCatalog(
         root_module_ids=("own",),
@@ -352,7 +354,9 @@ def test_http_import_activates_only_reached_git_module_and_its_external_imports(
         f"@prefix owl: <http://www.w3.org/2002/07/owl#> .\n<{CHILD}> a owl:Ontology .\n"
     ).encode()
     store = _store()
-    resolver = SnapshotResolver(GitSource(store, own, {"b.ttl": b, "c.ttl": c}))
+    resolver = SnapshotResolver(
+        GitSource(store, own, {"b.ttl": b, "c.ttl": c}), bounded_executor=run_bounded
+    )
     requests = (
         _request(),
         ModuleRequest("b", git_b, SourceRequest(REPO, "commit", COMMIT, "b.ttl")),

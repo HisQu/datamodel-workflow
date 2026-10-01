@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .prompt_repository import read_pinned_prompt
+from datamodel_workflow.runtime.bounded_execution import run_bounded
 
 from ..generation.connection_policy import require_selection_route
 
@@ -135,7 +136,9 @@ async def _selected_source_annotations(
         )
         for item in sources
     )
-    records = await AcceptanceService(database).accepted_many(scopes)
+    records = await AcceptanceService(
+        database, bounded_executor=run_bounded
+    ).accepted_many(scopes)
     selected: list[SelectedSourceAnnotation] = []
     for source, record in zip(sources, records, strict=True):
         if record is None:
@@ -468,7 +471,7 @@ async def prepare_modelling_request(
     prompt = config.prompt_source
     loaded = await load_thread_documents(request.document_ids, scope, settings)
     sources = tuple(source_document(document, texts) for document, texts in loaded)
-    resolver = SnapshotResolver(get_snapshot_source())
+    resolver = SnapshotResolver(get_snapshot_source(), bounded_executor=run_bounded)
     resolution = await asyncio.to_thread(
         resolver.resolve,
         root_module_ids=catalog.root_module_ids,

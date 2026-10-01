@@ -1,5 +1,7 @@
 """A mapped extraction records its real recipe and source, without a provider."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from copy import deepcopy
 from datetime import UTC, datetime
 
@@ -81,7 +83,9 @@ async def test_mapped_event_projects_frozen_recipe_and_rejects_relabelled_identi
         selection=None,
         mapping_recipe=recipe,
     )
-    result = await check_extraction_proposal(prepared, map_source(recipe, source))
+    result = await check_extraction_proposal(
+        prepared, map_source(recipe, source), bounded_executor=run_bounded
+    )
     assert result.report.valid, result.report.issues
     content = encode_extraction_result(prepared, result).model_dump(mode="json")
     attempt = make_attempt(prepared, ("initial",)).model_copy(

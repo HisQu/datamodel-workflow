@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import asyncio
 from typing import Literal
 
@@ -54,6 +56,7 @@ async def run_model_worker(service: ThreadService, state: dict[str, object]) -> 
                         context.on_checkpoint if has_gate or context.resume else None
                     ),
                 ),
+                bounded_executor=run_bounded,
             )
         calls = state["calls"]
         assert isinstance(calls, list)

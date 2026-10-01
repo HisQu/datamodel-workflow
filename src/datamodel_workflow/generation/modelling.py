@@ -6,6 +6,8 @@ permissions, snapshot loading, thread persistence and human acceptance remain ou
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 from dataclasses import dataclass, replace
 from typing import Literal
 from collections.abc import Awaitable, Callable
@@ -594,6 +596,8 @@ async def _run_provider_stage(
     tools: ToolRuntime | None,
     run_budget: RunBudget,
     search_session: SearchSession | None,
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> tuple[ModellingStageResult, tuple[Message, ...]]:
     inputs = prepared.inputs
     if stage.parser == "ai_review":
@@ -617,6 +621,7 @@ async def _run_provider_stage(
             inputs,
             artifacts,
             search_session.discovered_sources if search_session else (),
+            bounded_executor=bounded_executor,
         )
         return proposal, report
 
@@ -675,6 +680,7 @@ async def run_modelling(
     checkpoint: CheckpointPersistence = CheckpointPersistence(),
     corpus_search: Callable[[str, int], Awaitable[SearchReceipt]] | None = None,
     on_discovered: Callable[[tuple[DocumentRef, ...]], None] | None = None,
+    bounded_executor: BoundedExecutor,
 ) -> ModellingResult:
     """Compute ordered typed stages with one provider loop and one run budget."""
     run_id, resume, on_checkpoint = (
@@ -739,7 +745,9 @@ async def run_modelling(
                 run_budget,
             )
         elif stage.parser == "verify_abox":
-            proposal, report = await run_verification(stage, inputs, artifacts)
+            proposal, report = await run_verification(
+                stage, inputs, artifacts, bounded_executor=bounded_executor
+            )
             result = ModellingStageResult(stage.id, proposal, report, (), (), ())
             messages = ()
         else:
@@ -763,6 +771,7 @@ async def run_modelling(
                 tools,
                 run_budget,
                 search_session,
+                bounded_executor=bounded_executor,
             )
 
         if result.proposal is None or not result.report.valid:

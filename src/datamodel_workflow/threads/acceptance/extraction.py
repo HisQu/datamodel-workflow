@@ -279,6 +279,7 @@ async def prospective_extraction(
         draft_item_id=command.draft_item_id,
         draft_revision=command.draft_revision,
         check_sources=service.check_sources,
+        bounded_executor=service.bounded_executor,
     )
     from ..extraction_releases import ExtractionReleases
 
@@ -361,6 +362,7 @@ async def prospective_extraction(
         project_id=command.project_id,
         corpus_id=command.document.corpus_id,
         limits=service.dataset_limits,
+        bounded_executor=service.bounded_executor,
     )
     return ProspectiveExtraction(
         reviewed, accepted_scope, entries, member, prospective, contract, checked, key

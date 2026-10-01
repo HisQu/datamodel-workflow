@@ -1,5 +1,7 @@
 """Recorded prompt inserts survive code changes and stay bound to one attempt."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import (
     modelling_context,
     modelling_evidence,
@@ -96,6 +98,7 @@ async def test_saved_context_and_literal_markers_survive_current_builder_changes
     result = await run_modelling(
         restored,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed"
     assert adapter.requests[0].messages == expected
@@ -467,7 +470,9 @@ async def test_extraction_uses_saved_bytes_without_reauthoring_or_current_schema
     adapter = MockAdapter(
         [CompletionResponse(message=Message(role="assistant", content="invalid"))] * 2
     )
-    result = await run_extraction(restored, service=CompletionService(adapter))
+    result = await run_extraction(
+        restored, service=CompletionService(adapter), bounded_executor=run_bounded
+    )
     assert not result.report.valid
     assert adapter.requests[0].messages == prepared.messages
     assert "{sources}" in "\n".join(
@@ -500,7 +505,9 @@ async def test_extraction_messages_are_bound_to_content_and_input() -> None:
         adapter = MockAdapter([])
         with pytest.raises(IntegrityViolation) as rejection:
             await run_extraction(
-                prepared.model_copy(update=changes), service=CompletionService(adapter)
+                prepared.model_copy(update=changes),
+                service=CompletionService(adapter),
+                bounded_executor=run_bounded,
             )
         assert rejection.value.code == "integrity_violation"
         assert not adapter.requests

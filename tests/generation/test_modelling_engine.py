@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import (
     modelling_context,
     modelling_evidence,
@@ -200,6 +202,7 @@ async def test_selected_saved_decision_is_visible_and_plan_must_preserve_questio
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "needs_review"
     assert [stage.stage_id for stage in result.stages] == ["plan"]
@@ -234,6 +237,7 @@ async def test_cq_first_stage_is_frozen_and_preserved_through_plan() -> None:
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed", result.stages
     assert [stage.stage_id for stage in result.stages] == [
@@ -270,6 +274,7 @@ async def test_bound_cqs_cannot_be_silently_changed_by_plan() -> None:
     result = await run_modelling(
         prepare_modelling(inputs, prompt_yaml=recipe, source=SOURCE),
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "needs_review"
     assert [stage.stage_id for stage in result.stages] == ["questions", "plan"]
@@ -310,6 +315,7 @@ async def test_malformed_cqs_use_existing_feedback_and_shared_run_budget() -> No
             source=SOURCE,
         ),
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "needs_review"
     assert [stage.stage_id for stage in result.stages] == ["questions", "plan"]
@@ -455,6 +461,7 @@ async def test_two_sources_plan_and_candidate_use_shared_checker_without_promoti
             _inputs(), prompt_yaml=bundled_modelling_prompt(), source=SOURCE
         ),
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed", result.stages
     assert [stage.stage_id for stage in result.stages] == ["plan", "turtle"]
@@ -501,6 +508,7 @@ async def test_invalid_plan_stops_before_model_stage_and_keeps_feedback() -> Non
             _inputs(), prompt_yaml=bundled_modelling_prompt(), source=SOURCE
         ),
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "needs_review"
     assert len(adapter.requests) == len(result.stages) == 1
@@ -521,6 +529,7 @@ async def test_plain_intent_needs_no_preexisting_cq_catalogue() -> None:
             source=SOURCE,
         ),
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed"
     checked = result.stages[-1].candidate
@@ -547,6 +556,7 @@ async def test_imported_edit_stays_reviewable_and_prepared_mutation_is_rejected(
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "needs_review"
     assert {issue.code for issue in result.stages[-1].report.issues} == {
@@ -562,6 +572,7 @@ async def test_imported_edit_stays_reviewable_and_prepared_mutation_is_rejected(
                 update={"prompt_yaml": prepared.prompt_yaml + "\n# modified"}
             ),
             execution=ProviderExecution(CompletionService(MockAdapter([]))),
+            bounded_executor=run_bounded,
         )
     assert corrupted.value.code == "integrity_violation"
 
@@ -584,6 +595,7 @@ async def test_configured_refine_stage_receives_plan_and_previous_model() -> Non
     result = await run_modelling(
         prepare_modelling(_inputs(), prompt_yaml=yaml.safe_dump(prompt), source=SOURCE),
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed", result.stages
     assert [stage.stage_id for stage in result.stages] == ["plan", "turtle", "refine"]
@@ -634,6 +646,7 @@ async def test_composed_replan_uses_the_exact_bound_plan_for_each_model() -> Non
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed", result.stages
     assert [stage.stage_id for stage in result.stages] == [
@@ -706,6 +719,7 @@ async def test_composed_annotation_after_plan_feeds_only_its_selected_consumer()
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed", result.stages
     assert [stage.stage_id for stage in result.stages] == [
@@ -732,6 +746,7 @@ async def test_composed_stages_stop_on_invalid_plan_or_shared_call_budget() -> N
     invalid = await run_modelling(
         prepare_modelling(_inputs(), prompt_yaml=content, source=SOURCE),
         execution=ProviderExecution(CompletionService(invalid_adapter)),
+        bounded_executor=run_bounded,
     )
     assert invalid.status == "needs_review"
     assert [stage.stage_id for stage in invalid.stages] == ["plan"]
@@ -754,6 +769,7 @@ async def test_composed_stages_stop_on_invalid_plan_or_shared_call_budget() -> N
             source=SOURCE,
         ),
         execution=ProviderExecution(CompletionService(budget_adapter)),
+        bounded_executor=run_bounded,
     )
     assert budgeted.status == "needs_review"
     assert [stage.stage_id for stage in budgeted.stages] == ["plan", "turtle"]
@@ -801,6 +817,7 @@ async def test_annotate_two_exact_sources_before_plan_and_model() -> None:
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed", result.stages
     assert [stage.stage_id for stage in result.stages] == [
@@ -926,6 +943,7 @@ async def test_rate_limit_after_plan_keeps_replayable_partial_draft() -> None:
         execution=ProviderExecution(
             CompletionService(adapter, policy=RetryPolicy(max_attempts=1))
         ),
+        bounded_executor=run_bounded,
     )
     assert result.status == "needs_review"
     assert [stage.stage_id for stage in result.stages] == ["plan", "turtle"]
@@ -1028,6 +1046,7 @@ async def test_durable_output_carries_actual_summaries_patches_and_cq_delta() ->
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed"
     output = encode_modelling_result(prepared, result)
@@ -1079,6 +1098,7 @@ async def test_owned_patch_rejection_code_survives_feedback_and_correction() -> 
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed"
     assert len(adapter.requests) == 3

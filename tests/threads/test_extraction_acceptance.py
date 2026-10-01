@@ -4,6 +4,8 @@ Domain release/evidence/check authority is tested by the released research loop;
 these tests inject that producer boundary to force exact storage interleavings.
 """
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from copy import deepcopy
 from types import SimpleNamespace
 
@@ -99,7 +101,9 @@ async def test_extraction_recovery_keeps_dataset_hidden_until_all_audits_finish(
     async def authorize(_repository, scope, refs):
         checks.append((scope.owner_id, refs))
 
-    service = AcceptanceService(disposable_mongo, check_sources=authorize)
+    service = AcceptanceService(
+        disposable_mongo, check_sources=authorize, bounded_executor=run_bounded
+    )
     owner, command, operation = await _prepared(service, monkeypatch)
     error = RuntimeError("Injected storage crash")
 
@@ -137,7 +141,9 @@ async def test_different_records_cannot_both_publish_against_one_dataset_revisio
     async def authorize(*_args):
         pass
 
-    service = AcceptanceService(disposable_mongo, check_sources=authorize)
+    service = AcceptanceService(
+        disposable_mongo, check_sources=authorize, bounded_executor=run_bounded
+    )
     _owner, first, first_op = await _prepared(service, monkeypatch, thread="one")
     _owner, second, second_op = await _prepared(service, monkeypatch, thread="two")
     # Both operations finished the producer check before either head reservation.
@@ -164,7 +170,9 @@ async def test_revocation_on_recovery_cannot_publish_reserved_dataset(
         if denied:
             raise CorpusReadAccessDenied("Current source access revoked")
 
-    service = AcceptanceService(disposable_mongo, check_sources=authorize)
+    service = AcceptanceService(
+        disposable_mongo, check_sources=authorize, bounded_executor=run_bounded
+    )
     owner, command, operation = await _prepared(service, monkeypatch)
     await reserve_dataset(service, operation)
     denied = True
@@ -187,7 +195,9 @@ async def test_next_head_preserves_prior_visibility_after_publish_marker_crash(
     async def authorize(*_args):
         pass
 
-    service = AcceptanceService(disposable_mongo, check_sources=authorize)
+    service = AcceptanceService(
+        disposable_mongo, check_sources=authorize, bounded_executor=run_bounded
+    )
     _owner, first, first_op = await _prepared(service, monkeypatch, thread="one")
     await service._finish(first_op, first)
     # Force the actual crash interval: published head exists but permanent marker did not persist.
@@ -213,7 +223,9 @@ async def test_published_head_cannot_reset_to_empty_when_prior_facts_are_damaged
     async def authorize(*_args):
         pass
 
-    service = AcceptanceService(disposable_mongo, check_sources=authorize)
+    service = AcceptanceService(
+        disposable_mongo, check_sources=authorize, bounded_executor=run_bounded
+    )
     _owner, command, operation = await _prepared(service, monkeypatch)
     await service._finish(operation, command)
     if damage == "missing":
@@ -260,7 +272,7 @@ async def test_composition_reads_exact_member_rdf_without_historical_dataset_pay
         "source": source.model_dump(mode="json"),
         "rdf_sha256": utf8_sha256(abox),
     }
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     collection = service.operations
     await collection.insert_one(
         {

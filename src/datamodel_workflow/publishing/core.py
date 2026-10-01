@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 import asyncio
 import json
 from collections.abc import Mapping
@@ -226,7 +228,11 @@ def _require_publishable_report(
         )
 
 
-def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
+def check_candidate(
+    candidate: PublicationCandidate,
+    *,
+    bounded_executor: BoundedExecutor,
+) -> PublicationEvidence:
     """Run the shared checker on the final bytes, then bind its report and outputs."""
     files = dict(candidate.source_files)
     _validate_publication_files(candidate, files)
@@ -239,7 +245,7 @@ def check_candidate(candidate: PublicationCandidate) -> PublicationEvidence:
             "publication requires reviewed CQ and shape checks",
             code="publication.review.policy_required",
         )
-    report = run_check(candidate.validation)
+    report = run_check(candidate.validation, bounded_executor=bounded_executor)
     if candidate.validation.candidate_tree_sha256 != source_hash:
         raise IntegrityViolation(
             "checked source-tree identity differs from publication"
@@ -357,9 +363,12 @@ async def publish(
     version: str,
     git: GitPublisher,
     operations: PublicationOperations,
+    bounded_executor: BoundedExecutor,
 ) -> str:
     """Persist each externally visible step; retry the same operation after failure."""
-    fresh = await asyncio.to_thread(check_candidate, candidate)
+    fresh = await asyncio.to_thread(
+        check_candidate, candidate, bounded_executor=bounded_executor
+    )
     if fresh.acknowledgement_sha256 != acknowledgement_sha256:
         raise InvalidRequest(
             "publication acknowledgement is stale",

@@ -127,7 +127,8 @@ async def test_api_startup_rejects_topology_before_indexes_or_branch_write(
 
 def worker_dependencies(monkeypatch, hello):
     from MongoDBAPI import database_connector
-    from datamodel_workflow import env, bounded_execution
+    from datamodel_workflow import env
+    from datamodel_workflow.runtime import bounded_execution
     from datamodel_workflow.runtime import generation, snapshots
     from datamodel_workflow.threads import worker
 
@@ -172,7 +173,7 @@ async def test_worker_startup_rejects_before_storage_setup_recovery_or_claim(
     monkeypatch, tmp_path, hello
 ):
     from datamodel_workflow.worker import run_worker
-    from datamodel_workflow import bounded_execution
+    from datamodel_workflow.runtime import bounded_execution
 
     configured, service, close = worker_dependencies(monkeypatch, hello)
     with pytest.raises(MongoDeploymentError) as failure:
@@ -190,7 +191,7 @@ async def test_worker_checks_configured_database_then_initializes_and_runs(
 ):
     from MongoDBAPI import database_connector
     from datamodel_workflow.worker import run_worker
-    from datamodel_workflow import bounded_execution
+    from datamodel_workflow.runtime import bounded_execution
     from datamodel_workflow.runtime import generation, runners
     from datamodel_workflow.threads import work_scheduler
     from datamodel_workflow.threads import batches, worker

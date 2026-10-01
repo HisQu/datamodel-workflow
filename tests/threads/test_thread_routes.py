@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import asyncio
 from datamodel_workflow.routes.thread_dependencies import ThreadPreparations
 from datamodel_workflow.routes.thread_dependencies import ThreadServices
@@ -168,7 +170,7 @@ async def test_revoked_connection_allows_new_annotation_selection_with_attempt_h
 async def test_source_free_intent_uses_real_runtime_loader(disposable_mongo):
     service = ThreadService(
         ThreadRepository(disposable_mongo),
-        AcceptanceService(disposable_mongo),
+        AcceptanceService(disposable_mongo, bounded_executor=run_bounded),
         policy=POLICY,
     )
     settings = ApplicationSettings()

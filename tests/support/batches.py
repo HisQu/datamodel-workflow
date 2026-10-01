@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.runtime.modelling_requests import ModellingRequest
 
 from datamodel_workflow.routes.thread_dependencies import (
@@ -104,7 +106,9 @@ async def batch_env(disposable_mongo, request):
     workflow = WorkflowConfig(**getattr(request, "param", {}))
     repository = ThreadRepository(disposable_mongo)
     service = ThreadService(
-        repository, AcceptanceService(disposable_mongo), policy=WorkerPolicy()
+        repository,
+        AcceptanceService(disposable_mongo, bounded_executor=run_bounded),
+        policy=WorkerPolicy(),
     )
     await repository.ensure_indexes()
     await BatchService(

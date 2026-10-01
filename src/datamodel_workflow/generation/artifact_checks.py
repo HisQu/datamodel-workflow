@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from typing import Literal
 
 from rdflib import Graph
 
-from ..bounded_execution import run_bounded
+
 from ..rdf import combined_rdf_input, parse_rdf
 from datamodel_workflow.validation.models import RdfInput, ValidationInput
 from ..validation.shacl import check_shacl
@@ -51,10 +53,11 @@ def check_tbox(
     target_module_path: str,
     owned_namespaces: tuple[str, ...],
     schema_term_mode: Literal["extend_owned", "existing_only"] = "extend_owned",
+    bounded_executor: BoundedExecutor,
 ) -> StageReport:
     """Check RDF syntax, ownership, removals and selected schema-term policy."""
     try:
-        run_bounded(
+        bounded_executor(
             candidate_tbox,
             (proposal,),
             seconds=base.policy.max_seconds,
@@ -79,10 +82,11 @@ def check_abox(
     sources: tuple[SourceDocument, ...],
     interpretation_allowed: bool = False,
     required_assertions: tuple[AssertionRef, ...] | None = None,
+    bounded_executor: BoundedExecutor,
 ) -> StageReport:
     """Check exact source evidence and RDF syntax; later TBox binding is separate."""
     try:
-        evidence = run_bounded(
+        evidence = bounded_executor(
             validate_assertion_evidence,
             (proposal.abox, proposal.evidence, sources),
             seconds=base.policy.max_seconds,
@@ -124,10 +128,11 @@ def check_shacl_proposal(
     shape_modules: tuple[RdfInput, ...],
     target_shapes_path: str | None,
     owned_namespaces: tuple[str, ...],
+    bounded_executor: BoundedExecutor,
 ) -> StageReport:
     """Check owned patch and SHACL syntax; instance conformance waits for a model."""
     try:
-        candidate = run_bounded(
+        candidate = bounded_executor(
             candidate_shapes,
             (proposal,),
             seconds=base.policy.max_seconds,
@@ -146,7 +151,9 @@ def check_shacl_proposal(
             )
         shapes = parse_rdf(candidate.shapes, base.policy.max_triples)
         tbox = _base_tbox(base)
-        syntax, _ = check_shacl(Graph(), tbox, shapes, base.policy)
+        syntax, _ = check_shacl(
+            Graph(), tbox, shapes, base.policy, bounded_executor=bounded_executor
+        )
     except (ValueError, InvalidRequest, TimeoutError) as error:
         return _patch_error("shacl", error)
     if syntax.status != "passed":
@@ -171,6 +178,7 @@ def check_artifact(
     edit: DraftEditScope,
     shape_modules: tuple[RdfInput, ...] = (),
     evidence_requirements: EvidenceRequirements = EvidenceRequirements(),
+    bounded_executor: BoundedExecutor,
 ) -> StageReport:
     """Dispatch the exact partial contract selected by its proposal type."""
     if isinstance(proposal, TBoxProposal):
@@ -180,6 +188,7 @@ def check_artifact(
             target_module_path=edit.target_module_path,
             owned_namespaces=edit.owned_namespaces,
             schema_term_mode=edit.schema_term_mode or "extend_owned",
+            bounded_executor=bounded_executor,
         )
     if isinstance(proposal, ABoxProposal):
         return check_abox(
@@ -188,6 +197,7 @@ def check_artifact(
             sources=sources,
             interpretation_allowed=evidence_requirements.interpretation_allowed,
             required_assertions=evidence_requirements.required_assertions,
+            bounded_executor=bounded_executor,
         )
     if isinstance(proposal, SHACLProposal):
         return check_shacl_proposal(
@@ -196,5 +206,6 @@ def check_artifact(
             shape_modules=shape_modules,
             target_shapes_path=edit.target_shapes_path,
             owned_namespaces=edit.owned_namespaces,
+            bounded_executor=bounded_executor,
         )
     raise IntegrityViolation("unsupported independent artifact proposal")

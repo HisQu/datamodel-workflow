@@ -5,6 +5,8 @@ endpoint and optional authorization headers are server-owned, never request data
 PUT retries replace the same exact graph, retaining graph-scoped blank nodes.
 """
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 import asyncio
 import time
 from collections.abc import Mapping
@@ -14,7 +16,7 @@ import requests
 from pydantic import BaseModel, ConfigDict, Field
 
 from datamodel_workflow.core.errors import InvalidRequest
-from ..bounded_execution import run_bounded
+
 from datamodel_workflow.core.content_hash import json_sha256
 from ..http_response import read_http_response
 from ..validation.cq import compare_answer, readonly_query_details
@@ -65,7 +67,9 @@ class GraphStoreDestination:
         *,
         headers: Mapping[str, str] | None = None,
         session: requests.Session | None = None,
+        bounded_executor: BoundedExecutor,
     ) -> None:
+        self.bounded_executor = bounded_executor
         self.config = config
         self.headers = dict(headers or {})
         self.session = session or requests.Session()
@@ -142,7 +146,7 @@ class GraphStoreDestination:
                 "store CQ requires a released read-only query",
                 code="export.cq.query_required",
             )
-        operation, _variables = run_bounded(
+        operation, _variables = self.bounded_executor(
             readonly_query_details,
             (cq.query,),
             seconds=policy.max_seconds,

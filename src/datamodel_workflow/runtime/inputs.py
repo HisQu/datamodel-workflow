@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.generation.examples import ExampleSelectionRequest
 
 import asyncio
@@ -422,7 +424,7 @@ async def load_workflow_examples(
     from MongoDBAPI.database_connector import get_db
 
     database = await get_db(load_database_settings().name)
-    accepted = AcceptanceService(database)
+    accepted = AcceptanceService(database, bounded_executor=run_bounded)
     access = replace(access, database=database)
 
     class CachedAccepted:

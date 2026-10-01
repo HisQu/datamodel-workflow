@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from collections.abc import Iterator, Mapping
 from uuid import uuid4
 
@@ -81,7 +83,7 @@ def test_shared_mongo_atomic_invalidation_integrity_and_historical_load(
     def no_network(url: str, headers: Mapping[str, str]) -> None:
         raise AssertionError("Historical load must not access GitHub")
 
-    restored = SnapshotResolver(SnapshotSource(worker, no_network)).load(
-        manifest.closure_sha256
-    )
+    restored = SnapshotResolver(
+        SnapshotSource(worker, no_network), bounded_executor=run_bounded
+    ).load(manifest.closure_sha256)
     assert restored is not None and restored.manifest == manifest

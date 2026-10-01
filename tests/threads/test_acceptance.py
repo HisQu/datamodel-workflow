@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.core.errors import ResourceNotFound
 
 import asyncio
@@ -42,7 +44,7 @@ pytest_plugins = ("tests.support.mongo",)
     ],
 )
 async def test_recovery_after_each_write(crash_step, disposable_mongo):
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     await service.ensure_indexes()
     scope, document, _ = await create_reviewable(service.repository)
     request = command("t1", document, operation_id="accept-once")
@@ -107,7 +109,7 @@ async def test_recovery_after_each_write(crash_step, disposable_mongo):
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_accepted_result_retains_example_and_context_provenance(disposable_mongo):
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     first, example, _, _ = sample_refs()
     await create_reviewable(
         service.repository,
@@ -135,7 +137,7 @@ async def test_accepted_result_retains_example_and_context_provenance(disposable
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_competing_accepts_revision_conflict_and_diff(disposable_mongo):
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     await service.ensure_indexes()
     scope, document, _ = await create_reviewable(service.repository, thread_id="t1")
     await create_reviewable(service.repository, thread_id="t2")
@@ -168,7 +170,7 @@ async def test_competing_accepts_revision_conflict_and_diff(disposable_mongo):
 async def test_prepared_intent_cannot_accept_edited_or_cancelled_draft(
     disposable_mongo,
 ):
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     scope, document, _ = await create_reviewable(service.repository)
     request = command("t1", document, operation_id="cancel-op")
 
@@ -227,7 +229,7 @@ async def test_prepared_intent_cannot_accept_edited_or_cancelled_draft(
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_owner_project_and_operation_identity_are_enforced(disposable_mongo):
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     scope, document, _ = await create_reviewable(service.repository)
     request = command("t1", document, operation_id="secure-op")
     with pytest.raises(RuntimeError):
@@ -258,7 +260,7 @@ async def test_owner_project_and_operation_identity_are_enforced(disposable_mong
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_replacement_keeps_old_revision_visible_until_audit(disposable_mongo):
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     scope, document, _ = await create_reviewable(service.repository, thread_id="t1")
     first = await service.accept(command("t1", document, operation_id="first"))
     assert first["accepted_revision"] == 1
@@ -328,7 +330,7 @@ async def test_replacement_keeps_old_revision_visible_until_audit(disposable_mon
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_concurrent_retry_of_same_operation_is_idempotent(disposable_mongo):
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     scope, document, _ = await create_reviewable(service.repository)
     request = command("t1", document, operation_id="one-command")
     results = await asyncio.gather(
@@ -354,7 +356,7 @@ async def test_concurrent_finalization_after_audit_is_idempotent(
     disposable_mongo,
     monkeypatch,
 ):
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     scope, document, _ = await create_reviewable(service.repository)
     request = command("t1", document, operation_id="same-finalization")
 
@@ -404,7 +406,7 @@ async def test_identical_retry_survives_stale_first_operation_read(
     disposable_mongo,
     monkeypatch,
 ):
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     _, document, _ = await create_reviewable(service.repository)
     request = command("t1", document, operation_id="stale-first-read")
     expected = await service.accept(request)
@@ -426,7 +428,7 @@ async def test_identical_retry_survives_stale_first_operation_read(
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_candidate_cap_is_explicit_and_scope_is_exact(disposable_mongo):
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     first, second, _, _ = sample_refs()
     await create_reviewable(service.repository, thread_id="t1", docs=(first,))
     await create_reviewable(service.repository, thread_id="t2", docs=(second,))
@@ -472,7 +474,7 @@ async def test_recovery_detects_missing_or_corrupt_slot_after_status(
     disposable_mongo,
     damage,
 ):
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     scope, document, _ = await create_reviewable(service.repository)
     request = command("t1", document, operation_id="verify-slot")
 
@@ -504,7 +506,7 @@ async def test_recovery_detects_missing_or_corrupt_slot_after_status(
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_recovery_and_item_reads_are_bounded(disposable_mongo):
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     scope, first, _ = await create_reviewable(service.repository, thread_id="t1")
     _, second, _, _ = sample_refs()
     await create_reviewable(service.repository, thread_id="t2", docs=(second,))

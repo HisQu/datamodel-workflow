@@ -1,5 +1,7 @@
 """Accepted export mechanics, not scientific approval of the synthetic fixture."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import hashlib
 import json
 from dataclasses import replace
@@ -271,7 +273,10 @@ async def test_live_promotion_denied_before_loader_or_remote_io():
     sink = Sink()
     loader = AsyncMock(return_value=record)
     service = ExportService(
-        None, load_accepted=loader, destination=lambda _id, _scope: sink
+        None,
+        load_accepted=loader,
+        destination=lambda _id, _scope: sink,
+        bounded_executor=run_bounded,
     )
     with pytest.raises(InvalidRequest) as failure:
         await service.export(
@@ -286,7 +291,10 @@ async def test_live_promotion_denied_before_loader_or_remote_io():
 async def test_foreign_and_unaccepted_selection_downloads_are_rejected():
     record = accepted()
     service = ExportService(
-        None, load_accepted=Loader(record), destination=lambda _id, _scope: Sink()
+        None,
+        load_accepted=Loader(record),
+        destination=lambda _id, _scope: Sink(),
+        bounded_executor=run_bounded,
     )
     with pytest.raises(ResourceNotFound):
         await service.download(
@@ -315,7 +323,10 @@ async def test_lost_write_response_retry_and_published_acceptance_are_independen
     repository = ExportRepository(disposable_mongo)
     await repository.ensure_indexes()
     service = ExportService(
-        repository, load_accepted=loader, destination=lambda _id, _scope: sink
+        repository,
+        load_accepted=loader,
+        destination=lambda _id, _scope: sink,
+        bounded_executor=run_bounded,
     )
     cmd = command(record)
     sink.fail_after_write = 2
@@ -354,7 +365,10 @@ async def test_changed_destination_blocks_checkpoint_reuse_and_failed_cq_is_dura
     record, sink = accepted(), Sink()
     repository = ExportRepository(disposable_mongo)
     service = ExportService(
-        repository, load_accepted=Loader(record), destination=lambda _id, _scope: sink
+        repository,
+        load_accepted=Loader(record),
+        destination=lambda _id, _scope: sink,
+        bounded_executor=run_bounded,
     )
     cmd = command(record)
     sink.fail_after_write = 2
@@ -454,6 +468,7 @@ async def test_actual_adapter_replacement_and_exact_cq_dataset(
     sink = GraphStoreDestination(
         GraphStoreConfig(store_kind + "-disposable-pinned", data_url, query_url),
         headers=headers,
+        bounded_executor=run_bounded,
     )
     # Restore requests only on this explicitly loopback, disposable adapter.
     monkeypatch.setattr(
@@ -533,7 +548,10 @@ async def test_export_loader_cannot_substitute_another_frozen_acceptance():
     record = accepted()
     loader = AsyncMock(return_value=record)
     service = ExportService(
-        None, load_accepted=loader, destination=lambda _id, _scope: Sink()
+        None,
+        load_accepted=loader,
+        destination=lambda _id, _scope: Sink(),
+        bounded_executor=run_bounded,
     )
     scope = ThreadScope(project_id="engineering", owner_id="alice")
     assert await service._accepted(scope, reference(record)) is record

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import json
 from copy import deepcopy
 from datetime import UTC, datetime
@@ -46,6 +48,7 @@ async def frozen_outputs():
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
         checkpoint=CheckpointPersistence(run_id="attempt", on_checkpoint=save),
+        bounded_executor=run_bounded,
     )
     output = encode_modelling_result(prepared, result)
     assert len(checkpoints) == 2

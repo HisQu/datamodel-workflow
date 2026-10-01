@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import modelling_context, modelling_target
 from datamodel_workflow.generation.checking import DraftEditScope
 
@@ -74,7 +76,8 @@ def test_shared_checker_rejects_undeclared_abox_schema_but_accepts_new_individua
         "source.ttl", f"<https://example.org/new-individual> a <{EX}Petition> ."
     )
     clean = run_check(
-        replace(base, abox=source, accepted_examples=(), cqs=(), manifest_json=None)
+        replace(base, abox=source, accepted_examples=(), cqs=(), manifest_json=None),
+        bounded_executor=run_bounded,
     )
     assert clean.vocabulary.status == "passed"
     for triple in (
@@ -88,6 +91,7 @@ def test_shared_checker_rejects_undeclared_abox_schema_but_accepts_new_individua
                 accepted_examples=(),
                 cqs=(),
                 manifest_json=None,
-            )
+            ),
+            bounded_executor=run_bounded,
         )
         assert report.vocabulary.status == "failed"

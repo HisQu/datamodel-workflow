@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import modelling_execution
 
 from datamodel_workflow.generation.execution import ProviderExecution
@@ -132,6 +134,7 @@ async def test_modelling_dispatch_passes_one_chosen_model_to_stage_tools_and_bud
         execution=ProviderExecution(CompletionService(MockAdapter([]))),
         tool_context=rebuild_modelling_tool_context(prepared),
         corpus_search=no_search,
+        bounded_executor=run_bounded,
     )
     assert len(captured) == 1
     assert captured[0].max_tool_calls == 3

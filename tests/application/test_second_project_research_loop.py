@@ -12,7 +12,7 @@ import json
 
 import pytest
 import yaml
-from datamodel_workflow.bounded_execution import run_bounded
+from datamodel_workflow.runtime.bounded_execution import run_bounded
 from datamodel_workflow.routes.thread_dependencies import ExtractionPreparations
 from datamodel_workflow.routes.thread_dependencies import ThreadPreparations
 from datamodel_workflow.routes.thread_dependencies import ThreadServices
@@ -363,6 +363,7 @@ async def _model_worker(service, prepared):
                 checkpoint=CheckpointPersistence(
                     run_id=context.attempt_id, on_checkpoint=context.on_checkpoint
                 ),
+                bounded_executor=run_bounded,
             )
         calls.extend(adapter.requests)
         output = encode_modelling_result(frozen, result)
@@ -415,7 +416,9 @@ async def _extraction_worker(service, *, present: bool):
             ]
         )
         async with CompletionService(adapter) as completion:
-            result = await run_extraction(prepared, service=completion)
+            result = await run_extraction(
+                prepared, service=completion, bounded_executor=run_bounded
+            )
         assert len(adapter.requests) == 1
         output = encode_extraction_result(prepared, result)
         return output.model_dump(mode="json"), output.report.valid
@@ -442,7 +445,9 @@ class _OfflineGraphStore:
         self.writes += 1
 
     async def check_cq(self, cq, graph_iri, policy):
-        return evaluate_cq(cq, self.graphs[graph_iri].decode(), policy)[0]
+        return evaluate_cq(
+            cq, self.graphs[graph_iri].decode(), policy, bounded_executor=run_bounded
+        )[0]
 
 
 def _assert_provenance_vocabulary(graph):
@@ -502,7 +507,7 @@ async def test_second_project_composes_releases_extracts_and_exports_exact_offli
     policy = WorkerPolicy(poll_seconds=0.01)
     service = ThreadService(
         ThreadRepository(disposable_mongo),
-        AcceptanceService(disposable_mongo),
+        AcceptanceService(disposable_mongo, bounded_executor=run_bounded),
         policy=policy,
     )
     await service.acceptance.ensure_indexes()
@@ -608,6 +613,7 @@ async def test_second_project_composes_releases_extracts_and_exports_exact_offli
         destination=lambda identifier, _scope: (
             sink if identifier == "offline-fixture" else None
         ),
+        bounded_executor=run_bounded,
     )
 
     async def export_factory():

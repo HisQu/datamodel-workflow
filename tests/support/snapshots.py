@@ -61,6 +61,7 @@ def cache() -> MongoSnapshotCache:
 
 def cached_resolver(sources):
     """Production offline reader with the shared in-memory Mongo contract fake."""
+    from datamodel_workflow.runtime.bounded_execution import run_bounded
     from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
     from datamodel_workflow.datamodel_snapshots.source import SnapshotSource
 
@@ -71,7 +72,9 @@ def cached_resolver(sources):
     def no_network(*args, **kwargs):
         raise AssertionError("frozen source reads must not fetch")
 
-    return SnapshotResolver(SnapshotSource(store, no_network))
+    return SnapshotResolver(
+        SnapshotSource(store, no_network), bounded_executor=run_bounded
+    )
 
 
 def pinned(content: bytes = b"hello") -> PinnedSource:

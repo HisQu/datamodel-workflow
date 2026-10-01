@@ -13,8 +13,8 @@ from pathlib import Path
 
 import pytest
 
-from datamodel_workflow import bounded_execution
-from datamodel_workflow.bounded_execution import (
+from datamodel_workflow.runtime import bounded_execution
+from datamodel_workflow.runtime.bounded_execution import (
     SandboxFailure,
     SandboxIntegrityViolation,
     run_bounded,

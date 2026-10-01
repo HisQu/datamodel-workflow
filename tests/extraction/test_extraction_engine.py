@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from copy import deepcopy
 
 import json
@@ -91,7 +93,9 @@ async def _run(output: str):
         intent="Extract named people.",
         selection=SELECTION,
     )
-    result = await run_extraction(prepared, service=service)
+    result = await run_extraction(
+        prepared, service=service, bounded_executor=run_bounded
+    )
     return candidate, result, adapter
 
 
@@ -145,7 +149,9 @@ async def test_invalid_generated_rdf_can_be_corrected_in_next_turn() -> None:
             for raw in (invalid, corrected)
         ]
     )
-    result = await run_extraction(prepared, service=CompletionService(adapter))
+    result = await run_extraction(
+        prepared, service=CompletionService(adapter), bounded_executor=run_bounded
+    )
     assert result.report.valid, result.report.issues
     assert len(adapter.requests) == 2
     assert [turn.raw_response for turn in result.turns] == [invalid, corrected]
@@ -245,7 +251,9 @@ async def test_new_record_does_not_inherit_catalogue_expected_absence() -> None:
         intent="Extract named people.",
         selection=SELECTION,
     )
-    result = await run_extraction(prepared, service=service)
+    result = await run_extraction(
+        prepared, service=service, bounded_executor=run_bounded
+    )
     assert result.report.valid, result.report.issues
     assert result.checker_report is not None
     assert result.checker_report.cqs[0].observed_ask is True
@@ -260,6 +268,7 @@ async def test_new_record_does_not_inherit_catalogue_expected_absence() -> None:
         current_sample_expectations={
             "people": ExpectedAnswer("current-record:1", ask=True)
         },
+        bounded_executor=run_bounded,
     )
     assert assessed.checker_report is not None
     assert assessed.checker_report.cqs[0].comparison.status == "passed"
@@ -270,6 +279,7 @@ async def test_new_record_does_not_inherit_catalogue_expected_absence() -> None:
         current_sample_expectations={
             "people": ExpectedAnswer("current-record:1", ask=False)
         },
+        bounded_executor=run_bounded,
     )
     assert wrong.checker_report is not None
     assert wrong.checker_report.cqs[0].comparison.status == "failed"
@@ -318,7 +328,9 @@ async def test_meta_class_declaration_cannot_be_disguised_as_instance_data() -> 
         intent="Extract named people.",
         selection=SELECTION,
     )
-    result = await run_extraction(prepared, service=service)
+    result = await run_extraction(
+        prepared, service=service, bounded_executor=run_bounded
+    )
     assert not result.report.valid
     assert "unknown_class" in {issue.code for issue in result.report.issues}
 
@@ -348,7 +360,9 @@ async def test_aggregate_budget_stops_before_provider_call(
         selection=SELECTION,
         limits=ExtractionLimits.model_validate(limits),
     )
-    result = await run_extraction(prepared, service=service)
+    result = await run_extraction(
+        prepared, service=service, bounded_executor=run_bounded
+    )
     assert not result.report.valid
     assert not adapter.requests
 
@@ -392,7 +406,7 @@ async def test_mutated_candidate_is_rejected_before_provider_call() -> None:
     prepared.candidate.contract.unconstrained_terms[EX + "Person"] = "changed"  # type: ignore[index]
     service, adapter = _service(_output())
     with pytest.raises(IntegrityViolation) as rejected:
-        await run_extraction(prepared, service=service)
+        await run_extraction(prepared, service=service, bounded_executor=run_bounded)
     assert rejected.value.code == "integrity_violation"
     assert not adapter.requests
     invalid_candidate = replace(candidate, prompt_text=PROMPT + "\n# changed")
@@ -456,7 +470,9 @@ async def test_document_assessment_requires_only_applicable_document_questions()
         selection=SELECTION,
     )
     service, _adapter = _service(_output())
-    result = await run_extraction(prepared, service=service)
+    result = await run_extraction(
+        prepared, service=service, bounded_executor=run_bounded
+    )
     assert result.report.valid, result.report.issues
     assert result.unassessed_cqs == ("people",)
     assert result.proposal is not None
@@ -465,13 +481,17 @@ async def test_document_assessment_requires_only_applicable_document_questions()
         prepared,
         result.proposal,
         current_sample_expectations={"people": ExpectedAnswer("current:1", ask=True)},
+        bounded_executor=run_bounded,
     )
     assert assessed.report.valid, assessed.report.issues
     assert assessed.unassessed_cqs == ()
     assert assessed.checker_report.cqs[0].comparison.status == "passed"
     assert assessed.checker_report.cqs[1].comparison.status == "skipped"
     missing = await check_extraction_proposal(
-        prepared, result.proposal, current_sample_expectations={}
+        prepared,
+        result.proposal,
+        current_sample_expectations={},
+        bounded_executor=run_bounded,
     )
     assert not missing.report.valid
     assert (

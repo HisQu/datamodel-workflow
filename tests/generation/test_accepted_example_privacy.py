@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.generation.examples import ExampleSelectionRequest
 
 import json
@@ -68,7 +70,7 @@ async def test_other_owner_receives_only_reviewed_annotation_projection(
     disposable_mongo,
 ):
     secret = "PRIVATE_PRODUCER_INTENT_AND_TURN_SENTINEL"
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     alice, document, _ = await create_reviewable(service.repository)
     _first, query, _scope, _snapshot = sample_refs()
     report = StageReport(valid=True)

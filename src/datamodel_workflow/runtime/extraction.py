@@ -12,7 +12,7 @@ from dataclasses import replace
 from fastapi import HTTPException
 
 from ..application_settings import ApplicationSettings
-from ..bounded_execution import run_bounded
+from .bounded_execution import run_bounded
 from ..datamodel_snapshots.resolver import SnapshotResolver
 from ..extraction.candidate import (
     ExtractionCandidate,
@@ -92,7 +92,7 @@ async def prepare_extraction_candidate(
             409, "Configure the extraction prompt at an exact Git commit."
         )
 
-    resolver = SnapshotResolver(get_snapshot_source())
+    resolver = SnapshotResolver(get_snapshot_source(), bounded_executor=run_bounded)
     resolution = await asyncio.to_thread(
         resolver.resolve,
         root_module_ids=catalog.root_module_ids,

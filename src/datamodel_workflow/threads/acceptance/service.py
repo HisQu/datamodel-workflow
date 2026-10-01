@@ -7,6 +7,8 @@ is durable. A replacement keeps the previous visible version inside the slot.
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 from ..repository import AuditItem
 
 from datamodel_workflow.core.errors import (
@@ -85,7 +87,9 @@ class AcceptanceService:
         *,
         check_sources: CheckFrozenSources | None = None,
         dataset_limits: DatasetLimits = DEFAULT_DATASET_LIMITS,
+        bounded_executor: BoundedExecutor,
     ) -> None:
+        self.bounded_executor = bounded_executor
         self.database = database
         self.dataset_limits = dataset_limits
         self.repository = ThreadRepository(database)

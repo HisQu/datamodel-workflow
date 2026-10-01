@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import modelling_instruction, modelling_reuse
 
 from datamodel_workflow.generation.execution import ProviderExecution
@@ -65,6 +67,7 @@ async def test_cq_only_run_saves_exact_selected_questions_and_no_model_authority
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed"
     assert [stage.stage_id for stage in result.stages] == ["questions"]
@@ -125,6 +128,7 @@ async def test_selected_decision_can_feed_cq_revision_without_inheriting_approva
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert prior.proposal.questions[0].question in str(adapter.requests[0].messages)
     assert result.status == "proposed"
@@ -163,6 +167,7 @@ async def test_prior_cq_draft_and_correction_are_frozen_without_inventing_model(
         await run_modelling(
             prepared,
             execution=ProviderExecution(CompletionService(adapter)),
+            bounded_executor=run_bounded,
         ),
     )
     assert output.kind == "cqs"
@@ -198,6 +203,7 @@ async def test_invalid_model_prefix_cannot_be_hidden_by_cq_terminal() -> None:
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     output = encode_modelling_result(prepared, result)
     assert output.kind == "cqs" and output.status == "needs_review"

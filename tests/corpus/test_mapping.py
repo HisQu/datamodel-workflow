@@ -1,5 +1,7 @@
 """Non-RG deterministic mapping preserves exact fields and has draft authority only."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from dataclasses import replace
 
 import pytest
@@ -293,7 +295,9 @@ async def test_mapping_uses_existing_extraction_checker_without_provider_executi
         intent="Review this mapped record.",
         selection=CompletionSelection(provider="test", model="test"),
     )
-    result = await check_extraction_proposal(prepared, map_source(_recipe(), source))
+    result = await check_extraction_proposal(
+        prepared, map_source(_recipe(), source), bounded_executor=run_bounded
+    )
     assert result.report.valid, result.report.issues
     assert result.checker_report is not None and not result.checker_report.blocking
     assert result.interpretation_present
@@ -304,7 +308,7 @@ async def test_mapping_uses_existing_extraction_checker_without_provider_executi
         update={"class_iri": "https://example.test/Unknown"}
     )
     rejected = await check_extraction_proposal(
-        prepared, map_source(invalid_recipe, source)
+        prepared, map_source(invalid_recipe, source), bounded_executor=run_bounded
     )
     assert not rejected.report.valid
     assert "unknown_class" in {issue.code for issue in rejected.report.issues}
@@ -327,7 +331,9 @@ async def test_mapped_instance_shapes_fail_for_missing_or_incompatible_values_wi
             intent="Review the mapped source.",
             selection=CompletionSelection(provider="test", model="test"),
         )
-        result = await check_extraction_proposal(prepared, map_source(recipe, source))
+        result = await check_extraction_proposal(
+            prepared, map_source(recipe, source), bounded_executor=run_bounded
+        )
         expected_valid = (
             recipe.fields[0].datatype == "string"
             and recipe.fields[0].missing == "reject"

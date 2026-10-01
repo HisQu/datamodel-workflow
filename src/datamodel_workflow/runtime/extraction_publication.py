@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .prompt_repository import read_pinned_prompt
+from datamodel_workflow.runtime.bounded_execution import run_bounded
 
 import asyncio
 import json
@@ -227,7 +228,9 @@ async def _read_publication(
     operation: dict[str, Any],
     publication_candidate: PublicationCandidate,
 ) -> PublicationRelease:
-    evidence = await asyncio.to_thread(check_candidate, publication_candidate)
+    evidence = await asyncio.to_thread(
+        check_candidate, publication_candidate, bounded_executor=run_bounded
+    )
     source = get_snapshot_source()
     ref = await asyncio.to_thread(
         source.resolve_ref, operation["repository"], "tag", operation["tag"]

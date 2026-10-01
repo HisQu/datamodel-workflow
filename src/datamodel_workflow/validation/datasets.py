@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -10,7 +12,7 @@ from typing import Literal
 from rdflib import BNode, Graph
 from rdflib.term import Node
 
-from ..bounded_execution import run_bounded
+
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import InvalidRequest
 from ..rdf import RdfInput, canonical_rdf_input, parse_rdf, verify_file
@@ -223,6 +225,7 @@ def compose_dataset(
     project_id: str,
     corpus_id: str,
     limits: DatasetLimits = DEFAULT_DATASET_LIMITS,
+    bounded_executor: BoundedExecutor,
 ) -> DatasetComposition:
     """Apply exact member operations to one supplied, immutable reference snapshot."""
     _valid_label(project_id, "project ID")
@@ -272,7 +275,7 @@ def compose_dataset(
             code="validation.dataset.member_limit",
         )
     ordered = tuple(members[key] for key in sorted(members))
-    abox = run_bounded(
+    abox = bounded_executor(
         _compose_members,
         (ordered, limits.max_triples, limits.max_input_bytes),
         seconds=limits.max_seconds,
@@ -316,6 +319,7 @@ def check_dataset(
     project_id: str,
     corpus_id: str,
     limits: DatasetLimits = DEFAULT_DATASET_LIMITS,
+    bounded_executor: BoundedExecutor,
 ) -> DatasetCheck:
     """Compose inside the check boundary, then invoke the shared checker once."""
     if base.policy.scope != "corpus":
@@ -333,8 +337,11 @@ def check_dataset(
         project_id=project_id,
         corpus_id=corpus_id,
         limits=effective_limits,
+        bounded_executor=bounded_executor,
     )
-    report = run_check(replace(base, abox=composition.abox))
+    report = run_check(
+        replace(base, abox=composition.abox), bounded_executor=bounded_executor
+    )
     return DatasetCheck(
         composition,
         report,

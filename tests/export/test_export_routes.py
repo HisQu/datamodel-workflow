@@ -1,5 +1,7 @@
 """Protected downloads and explicit destination write authorization."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from unittest.mock import AsyncMock, MagicMock, Mock
 
 from fastapi import FastAPI
@@ -144,7 +146,12 @@ async def test_owned_download_needs_no_store_and_foreign_owner_cannot_read():
     destination = Mock(
         side_effect=AssertionError("file download contacted destination")
     )
-    service = ExportService(None, load_accepted=Loader(record), destination=destination)
+    service = ExportService(
+        None,
+        load_accepted=Loader(record),
+        destination=destination,
+        bounded_executor=run_bounded,
+    )
     app, state = mount(service)
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
@@ -229,5 +236,7 @@ async def test_application_export_resolves_explicit_runtime_token_outside_settin
     )
     assert sink is transport.return_value
     transport.assert_called_once_with(
-        policy.destinations[0].transport, headers={"Authorization": "Bearer " + token}
+        policy.destinations[0].transport,
+        headers={"Authorization": "Bearer " + token},
+        bounded_executor=run_bounded,
     )

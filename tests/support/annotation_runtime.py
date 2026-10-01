@@ -221,7 +221,9 @@ def configure_annotation_runtime(
     monkeypatch.setattr(
         resolver, "resolve", lambda **kwargs: SimpleNamespace(build=build)
     )
-    monkeypatch.setattr(runtime, "SnapshotResolver", lambda source: resolver)
+    monkeypatch.setattr(
+        runtime, "SnapshotResolver", lambda source, *, bounded_executor: resolver
+    )
     monkeypatch.setattr(runtime, "get_snapshot_source", lambda: None)
     monkeypatch.setattr(
         runtime, "read_pinned_prompt", lambda source: bundled_annotation_prompt()
@@ -248,7 +250,9 @@ def configure_annotation_runtime(
         ]
     )
     accepted = Accepted(candidate, build.closure_sha256)
-    monkeypatch.setattr(workflow_inputs, "AcceptanceService", lambda db: accepted)
+    monkeypatch.setattr(
+        workflow_inputs, "AcceptanceService", lambda db, *, bounded_executor: accepted
+    )
     body = StartAnnotation(
         thread_id="t1",
         document_id="target",

@@ -6,6 +6,8 @@ shares one bounded Mongo pool per process; API and workers use the same database
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import asyncio
 import hashlib
 from dataclasses import dataclass
@@ -179,7 +181,7 @@ async def load_cq_catalogue(
         )
 
     def read() -> PinnedCQCatalogue:
-        resolver = SnapshotResolver(source_factory())
+        resolver = SnapshotResolver(source_factory(), bounded_executor=run_bounded)
         if closure_sha256 is None:
             manifest = resolver.resolve(
                 root_module_ids=catalog.root_module_ids,

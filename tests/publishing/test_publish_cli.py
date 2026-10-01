@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import json
 import subprocess
 import sys
@@ -91,7 +93,7 @@ def test_cli_candidate_and_final_release_match_real_checker(tmp_path: Path) -> N
         process = _run(directory)
         assert process.returncode == 0, process.stderr
         actual = json.loads(process.stdout)
-        expected = run_check(value)
+        expected = run_check(value, bounded_executor=run_bounded)
         assert actual["report_sha256"] == expected.report_sha256
         assert actual["catalogue"]["status"] == expected.catalogue.status == "passed"
         assert (
@@ -124,7 +126,8 @@ def test_cli_uses_reviewed_current_sample_instead_of_catalogue_answer(
     checked = _run(tmp_path)
     assert checked.returncode == 0, (checked.stdout, checked.stderr)
     assert (
-        json.loads(checked.stdout)["report_sha256"] == run_check(current).report_sha256
+        json.loads(checked.stdout)["report_sha256"]
+        == run_check(current, bounded_executor=run_bounded).report_sha256
     )
     assert job["current_sample_expectations"]["known"]["ask"] is False
 

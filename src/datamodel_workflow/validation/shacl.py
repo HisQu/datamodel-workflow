@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 from rdflib import Graph, Literal
 from rdflib.namespace import SH
 from rdflib.term import Node
 
-from ..bounded_execution import run_bounded
+
 from .graph_policy import named_subclass_links
 from .models import SectionResult, ValidationPolicy
 
@@ -62,6 +64,8 @@ def check_shacl_evaluation(
     tbox: Graph,
     shapes: Graph | None,
     policy: ValidationPolicy,
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> tuple[SectionResult, SectionResult, bool]:
     if shapes is None:
         missing = SectionResult(
@@ -75,7 +79,7 @@ def check_shacl_evaluation(
     # subclass matching without importing ontology-side instance assertions.
     subclasses = named_subclass_links(tbox)
     try:
-        outcome, detail, applicable = run_bounded(
+        outcome, detail, applicable = bounded_executor(
             _validate_shacl_graphs,
             (
                 abox.serialize(format="nt"),
@@ -114,8 +118,12 @@ def check_shacl(
     tbox: Graph,
     shapes: Graph | None,
     policy: ValidationPolicy,
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> tuple[SectionResult, SectionResult]:
-    syntax, conformance, _ = check_shacl_evaluation(abox, tbox, shapes, policy)
+    syntax, conformance, _ = check_shacl_evaluation(
+        abox, tbox, shapes, policy, bounded_executor=bounded_executor
+    )
     return syntax, conformance
 
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import modelling_target
 
 from copy import deepcopy
@@ -226,7 +228,11 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(
         for text in (plan_response(), model_response())
     ]
     async with CompletionService(MockAdapter(responses)) as completion:
-        result = await run_modelling(prepared, execution=ProviderExecution(completion))
+        result = await run_modelling(
+            prepared,
+            execution=ProviderExecution(completion),
+            bounded_executor=run_bounded,
+        )
     assert result.status == "proposed"
     output = encode_modelling_result(prepared, result)
     reference = ModellingDraftRef(
@@ -423,7 +429,9 @@ async def test_saved_unreviewed_proposal_forms_draft_candidate(
             ]
         )
     ) as completion:
-        extraction = await run_extraction(frozen, service=completion)
+        extraction = await run_extraction(
+            frozen, service=completion, bounded_executor=run_bounded
+        )
     assert extraction.candidate_sha256 == candidate.candidate_sha256
     assert extraction.proposal is not None and extraction.proposal.abox == ""
     assert any(cq.startswith("proposal:") for cq in extraction.unassessed_cqs)

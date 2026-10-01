@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import asyncio
 from dataclasses import asdict
 from collections.abc import Callable
@@ -209,7 +211,9 @@ def create_validation_router() -> APIRouter:
         with domain_errors():
             candidate = payload.as_input(payload.abox.as_input())
             report_identity(candidate)
-        report = await _checked_job(lambda: run_check(candidate))
+        report = await _checked_job(
+            lambda: run_check(candidate, bounded_executor=run_bounded)
+        )
         return DraftValidationResponse.model_validate(
             {
                 "kind": "draft_validation",
@@ -247,6 +251,7 @@ def create_validation_router() -> APIRouter:
                 tuple(change.as_change() for change in payload.changes),
                 project_id=payload.project_id,
                 corpus_id=payload.corpus_id,
+                bounded_executor=run_bounded,
             )
         )
         composition = checked.composition

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from dataclasses import replace
 
 import pytest
@@ -81,12 +83,27 @@ def snapshot(
 def test_cross_record_shape_failure_binds_exact_members_and_report() -> None:
     first, second = member("first", "one"), member("second", "two")
     checked = base()
-    assert run_check(replace(checked, abox=first.rdf)).shacl.status == "passed"
-    assert run_check(replace(checked, abox=second.rdf)).shacl.status == "passed"
+    assert (
+        run_check(
+            replace(checked, abox=first.rdf), bounded_executor=run_bounded
+        ).shacl.status
+        == "passed"
+    )
+    assert (
+        run_check(
+            replace(checked, abox=second.rdf), bounded_executor=run_bounded
+        ).shacl.status
+        == "passed"
+    )
     reference = snapshot(first)
     changes = (DatasetChange("add", "second", member=second),)
     result = check_dataset(
-        checked, reference, changes, project_id="project", corpus_id="corpus"
+        checked,
+        reference,
+        changes,
+        project_id="project",
+        corpus_id="corpus",
+        bounded_executor=run_bounded,
     )
     assert result.report.shacl.status == "failed"
     assert result.report.blocking
@@ -102,6 +119,7 @@ def test_cross_record_shape_failure_binds_exact_members_and_report() -> None:
             changes,
             project_id="project",
             corpus_id="corpus",
+            bounded_executor=run_bounded,
         ).check_sha256
     )
 
@@ -117,6 +135,7 @@ def test_replace_remove_require_full_old_member_fingerprint() -> None:
         (DatasetChange("replace", "second", old, replacement),),
         project_id="project",
         corpus_id="corpus",
+        bounded_executor=run_bounded,
     )
     assert changed.report.shacl.status == "passed"
     assert changed.composition.manifest_sha256 != reference.manifest_sha256
@@ -126,6 +145,7 @@ def test_replace_remove_require_full_old_member_fingerprint() -> None:
         (DatasetChange("remove", "second", old),),
         project_id="project",
         corpus_id="corpus",
+        bounded_executor=run_bounded,
     )
     assert removed.report.shacl.status == "passed"
     with pytest.raises(InvalidRequest) as rejected:
@@ -134,6 +154,7 @@ def test_replace_remove_require_full_old_member_fingerprint() -> None:
             (DatasetChange("remove", "second", "0" * 64),),
             project_id="project",
             corpus_id="corpus",
+            bounded_executor=run_bounded,
         )
     assert rejected.value.code == "validation.dataset.member_snapshot_mismatch"
     with pytest.raises(InvalidRequest) as rejected:
@@ -142,6 +163,7 @@ def test_replace_remove_require_full_old_member_fingerprint() -> None:
             (),
             project_id="project",
             corpus_id="corpus",
+            bounded_executor=run_bounded,
         )
     assert rejected.value.code == "validation.dataset.manifest_mismatch"
     assert member_fingerprint(replace(second, revision="different")) != old
@@ -151,7 +173,13 @@ def test_member_scope_bytes_and_operation_shape_fail_before_check() -> None:
     first = member("first", "one")
     reference = snapshot(first)
     with pytest.raises(InvalidRequest) as rejected:
-        compose_dataset(reference, (), project_id="other", corpus_id="corpus")
+        compose_dataset(
+            reference,
+            (),
+            project_id="other",
+            corpus_id="corpus",
+            bounded_executor=run_bounded,
+        )
     assert rejected.value.code == "validation.dataset.member_scope_mismatch"
     corrupted = replace(first, rdf=replace(first.rdf, content=b"altered"))
     with pytest.raises(InvalidRequest) as rejected:
@@ -160,6 +188,7 @@ def test_member_scope_bytes_and_operation_shape_fail_before_check() -> None:
             (DatasetChange("remove", "first", member_fingerprint(first)),),
             project_id="project",
             corpus_id="corpus",
+            bounded_executor=run_bounded,
         )
     assert rejected.value.code == "rdf.input.content_hash_mismatch"
     foreign = replace(
@@ -171,6 +200,7 @@ def test_member_scope_bytes_and_operation_shape_fail_before_check() -> None:
             (DatasetChange("remove", "first", member_fingerprint(foreign)),),
             project_id="project",
             corpus_id="corpus",
+            bounded_executor=run_bounded,
         )
     assert rejected.value.code == "validation.dataset.member_scope_mismatch"
     with pytest.raises(InvalidRequest) as rejected:
@@ -180,6 +210,7 @@ def test_member_scope_bytes_and_operation_shape_fail_before_check() -> None:
             (),
             project_id="project",
             corpus_id="corpus",
+            bounded_executor=run_bounded,
         )
     assert rejected.value.code == "validation.dataset.corpus_scope_required"
     with pytest.raises(InvalidRequest) as rejected:
@@ -191,6 +222,7 @@ def test_member_scope_bytes_and_operation_shape_fail_before_check() -> None:
             ),
             project_id="project",
             corpus_id="corpus",
+            bounded_executor=run_bounded,
         )
     assert rejected.value.code == "validation.dataset.change_duplicate"
     with pytest.raises(InvalidRequest) as rejected:
@@ -199,6 +231,7 @@ def test_member_scope_bytes_and_operation_shape_fail_before_check() -> None:
             (DatasetChange("add", "first", member=first),),
             project_id="project",
             corpus_id="corpus",
+            bounded_executor=run_bounded,
         )
     assert rejected.value.code == "validation.dataset.addition_invalid"
 
@@ -221,10 +254,18 @@ def test_blank_nodes_are_isolated_per_member_and_union_is_deterministic() -> Non
         rdf("two.nt", f'_:same <{EX}value> "two" .\n', format="nt"),
     )
     a = compose_dataset(
-        snapshot(first, second), (), project_id="project", corpus_id="corpus"
+        snapshot(first, second),
+        (),
+        project_id="project",
+        corpus_id="corpus",
+        bounded_executor=run_bounded,
     )
     b = compose_dataset(
-        snapshot(second, first), (), project_id="project", corpus_id="corpus"
+        snapshot(second, first),
+        (),
+        project_id="project",
+        corpus_id="corpus",
+        bounded_executor=run_bounded,
     )
     graph = Graph().parse(data=a.abox.content.decode(), format="nt")
     assert (
@@ -242,9 +283,19 @@ def test_independent_change_order_does_not_change_dataset_identity() -> None:
         DatasetChange("add", "second", member=second),
         DatasetChange("add", "first", member=first),
     )
-    a = compose_dataset(empty, changes, project_id="project", corpus_id="corpus")
+    a = compose_dataset(
+        empty,
+        changes,
+        project_id="project",
+        corpus_id="corpus",
+        bounded_executor=run_bounded,
+    )
     b = compose_dataset(
-        empty, tuple(reversed(changes)), project_id="project", corpus_id="corpus"
+        empty,
+        tuple(reversed(changes)),
+        project_id="project",
+        corpus_id="corpus",
+        bounded_executor=run_bounded,
     )
     assert a.dataset_sha256 == b.dataset_sha256
     assert a.changes == b.changes
@@ -269,6 +320,7 @@ def test_source_revision_change_invalidates_old_member_fingerprint() -> None:
             (DatasetChange("remove", "first", member_fingerprint(original)),),
             project_id="project",
             corpus_id="corpus",
+            bounded_executor=run_bounded,
         )
     assert rejected.value.code == "validation.dataset.member_snapshot_mismatch"
 
@@ -280,10 +332,20 @@ def test_snapshot_revision_changes_dataset_and_check_identity() -> None:
     assert revised.members == original.members
     assert revised.manifest_sha256 == original.manifest_sha256
     first_check = check_dataset(
-        base(), original, (), project_id="project", corpus_id="corpus"
+        base(),
+        original,
+        (),
+        project_id="project",
+        corpus_id="corpus",
+        bounded_executor=run_bounded,
     )
     second_check = check_dataset(
-        base(), revised, (), project_id="project", corpus_id="corpus"
+        base(),
+        revised,
+        (),
+        project_id="project",
+        corpus_id="corpus",
+        bounded_executor=run_bounded,
     )
     assert first_check.composition.abox.sha256 == second_check.composition.abox.sha256
     assert first_check.report.report_sha256 == second_check.report.report_sha256

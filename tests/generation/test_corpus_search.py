@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import modelling_evidence
 
 from datamodel_workflow.generation.execution import ProviderExecution
@@ -389,6 +391,7 @@ async def test_completed_search_checkpoint_restores_without_searching_again() ->
         checkpoint=CheckpointPersistence(
             run_id="attempt-search", resume=(leaf,), on_checkpoint=unexpected_checkpoint
         ),
+        bounded_executor=run_bounded,
     )
     assert resumed.status == "proposed"
     assert access_checks == 1

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import modelling_instruction
 
 from datamodel_workflow.corpus.imports.commands import AbsenceDecisionCommand
@@ -404,6 +406,7 @@ async def test_worker_restored_nonsearch_prior_checks_access_before_deterministi
         result = await run_modelling(
             prepared,
             execution=ProviderExecution(completion),
+            bounded_executor=run_bounded,
         )
     assert result.status == "proposed"
     saved = encode_modelling_result(prepared, result).stages[0]

@@ -1,5 +1,7 @@
 """History discovers only exact recorded mapping pins, never current config."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import pytest
 
 from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe
@@ -25,7 +27,9 @@ async def test_mapping_history_matches_frozen_source_and_excludes_source_less_or
 ):
     repository = ThreadRepository(disposable_mongo)
     service = ThreadService(
-        repository, AcceptanceService(disposable_mongo), policy=WorkerPolicy()
+        repository,
+        AcceptanceService(disposable_mongo, bounded_executor=run_bounded),
+        policy=WorkerPolicy(),
     )
     batches = BatchService(service, max_batch_documents=1)
     await repository.ensure_indexes()

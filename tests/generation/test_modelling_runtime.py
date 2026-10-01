@@ -91,7 +91,7 @@ async def test_selected_annotation_reads_public_scope_after_fresh_source_grant(
         calls.append(f"grant:{owner_id}")
 
     class Accepted:
-        def __init__(self, provided: object) -> None:
+        def __init__(self, provided: object, *, bounded_executor) -> None:
             assert provided is database
 
         async def accepted_many(self, scopes):
@@ -192,7 +192,7 @@ async def test_prepared_model_consumes_current_accepted_annotations_without_rege
         assert owner_id == "bob" and len(refs) == 2
 
     class Accepted:
-        def __init__(self, _database: object) -> None:
+        def __init__(self, _database: object, *, bounded_executor) -> None:
             pass
 
         async def accepted_many(self, scopes):

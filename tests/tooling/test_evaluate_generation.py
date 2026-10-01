@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import modelling_evidence
 
 from copy import deepcopy
@@ -135,7 +137,9 @@ async def test_compares_exact_pinned_run_and_explicit_review(
     output = encode_modelling_result(
         prepared,
         await run_modelling(
-            prepared, execution=ProviderExecution(CompletionService(adapter))
+            prepared,
+            execution=ProviderExecution(CompletionService(adapter)),
+            bounded_executor=run_bounded,
         ),
     )
     assert output.status == "proposed" and output.report.valid

@@ -1,5 +1,7 @@
 """Plan completion retains its exact questions without granting model authority."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import (
     modelling_execution,
     modelling_instruction,
@@ -55,6 +57,7 @@ async def test_plan_only_output_roundtrip_and_model_authority_denial() -> None:
         await run_modelling(
             prepared,
             execution=ProviderExecution(CompletionService(adapter)),
+            bounded_executor=run_bounded,
         ),
     )
     saved = ModellingOutput.model_validate_json(output.model_dump_json())
@@ -118,6 +121,7 @@ async def test_independent_plan_selection_rejects_changed_identity(change) -> No
         await run_modelling(
             prepared,
             execution=ProviderExecution(CompletionService(adapter)),
+            bounded_executor=run_bounded,
         ),
     )
     expected = selected_artifact_proposal(prepared, output)
@@ -164,6 +168,7 @@ async def test_plan_correction_records_question_diff_and_exact_prior() -> None:
         await run_modelling(
             prepared,
             execution=ProviderExecution(CompletionService(adapter)),
+            bounded_executor=run_bounded,
         ),
     )
     assert [(change.kind, change.question_id) for change in output.cq_changes] == [
@@ -215,6 +220,7 @@ async def test_terminal_plan_preserves_explicitly_selected_cq_questions() -> Non
         await run_modelling(
             prepared,
             execution=ProviderExecution(CompletionService(adapter)),
+            bounded_executor=run_bounded,
         ),
     )
     assert len(adapter.requests) == 2

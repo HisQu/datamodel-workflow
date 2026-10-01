@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import json
 
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
@@ -108,6 +110,7 @@ async def test_nonlast_plan_named_by_terminal_model_controls_saved_draft_and_ext
         result = await run_modelling(
             prepared,
             execution=ProviderExecution(completion),
+            bounded_executor=run_bounded,
         )
     assert result.status == "proposed"
     assert [stage.stage_id for stage in result.stages] == [

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from collections.abc import Awaitable, Callable
 from typing import Protocol
 from typing import Literal
@@ -180,6 +182,7 @@ def create_extraction_release_router(
                 selection=selection,
                 review=body.review,
                 check_sources=check_sources,
+                bounded_executor=run_bounded,
             )
             return ExtractionReleaseView(
                 authority="released",

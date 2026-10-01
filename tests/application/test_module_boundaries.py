@@ -17,6 +17,12 @@ ROOT = Path(__file__).resolve().parents[2]
         ("rdf", ("validation", "datamodel_snapshots", "projects.config")),
         ("datamodel_snapshots", ("validation", "projects.config")),
         ("validation", ("projects.config",)),
+        ("validation.checker", ("runtime", "projects.config")),
+        ("generation.artifact_checks", ("runtime", "projects.config")),
+        ("generation.modelling_checks", ("runtime", "projects.config")),
+        ("generation.verification", ("runtime", "projects.config")),
+        ("extraction.precheck", ("runtime", "projects.config")),
+        ("export.projection", ("runtime", "projects.config")),
         ("knowledge", ("validation", "projects.config")),
         ("corpus.imports.inputs", ("projects.config",)),
         (
@@ -69,7 +75,7 @@ import importlib
 import sys
 
 sys.path.insert(0, 'src')
-if MODULE in {'generation.context', 'generation.engine', 'generation.modelling', 'generation.saved_artifacts', 'assertion_provenance', 'corpus.mapping', 'threads.commands'}:
+if MODULE in {'generation.context', 'generation.engine', 'generation.modelling', 'generation.saved_artifacts', 'assertion_provenance', 'corpus.mapping', 'threads.commands', 'extraction.precheck', 'export.projection'}:
     # GTA eagerly imports dotenv; load that dependency before guarding domain imports.
     import gta
 class RejectAdapters(importlib.abc.MetaPathFinder):

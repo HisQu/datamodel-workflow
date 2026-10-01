@@ -1,5 +1,7 @@
 """Prospective composition uses an explicit resource policy."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from dataclasses import replace
 import math
 
@@ -79,7 +81,11 @@ def test_custom_member_change_byte_and_triple_limits() -> None:
     scope = {"project_id": "project", "corpus_id": "corpus"}
     with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(
-            reference, (change,), limits=DatasetLimits(max_members=1), **scope
+            reference,
+            (change,),
+            limits=DatasetLimits(max_members=1),
+            **scope,
+            bounded_executor=run_bounded,
         )
     assert rejected.value.code == "validation.dataset.member_limit"
     with pytest.raises(InvalidRequest) as rejected:
@@ -88,14 +94,25 @@ def test_custom_member_change_byte_and_triple_limits() -> None:
             (DatasetChange("add", "first", member=first), change),
             limits=DatasetLimits(max_changes=1),
             **scope,
+            bounded_executor=run_bounded,
         )
     assert rejected.value.code == "validation.dataset.input_count_limit"
     with pytest.raises(InvalidRequest) as rejected:
-        compose_dataset(reference, (), limits=DatasetLimits(max_input_bytes=1), **scope)
+        compose_dataset(
+            reference,
+            (),
+            limits=DatasetLimits(max_input_bytes=1),
+            **scope,
+            bounded_executor=run_bounded,
+        )
     assert rejected.value.code == "validation.dataset.byte_limit"
     with pytest.raises(InvalidRequest) as rejected:
         compose_dataset(
-            reference, (change,), limits=DatasetLimits(max_triples=1), **scope
+            reference,
+            (change,),
+            limits=DatasetLimits(max_triples=1),
+            **scope,
+            bounded_executor=run_bounded,
         )
     assert rejected.value.code == "validation.dataset.triple_limit"
 
@@ -117,5 +134,6 @@ def test_checker_triple_policy_bounds_composition_even_with_looser_limits() -> N
             project_id="project",
             corpus_id="corpus",
             limits=replace(DatasetLimits(), max_triples=100),
+            bounded_executor=run_bounded,
         )
     assert rejected.value.code == "validation.dataset.triple_limit"

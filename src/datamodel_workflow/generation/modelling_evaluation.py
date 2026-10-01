@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 from datamodel_workflow.generation.verification import VerificationBindings
 
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
@@ -75,6 +77,8 @@ async def run_verification(
     stage: PromptStage,
     inputs: ModellingInput,
     artifacts: StageArtifacts,
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> tuple[VerificationArtifact | None, StageReport]:
     """A computed conformance failure is a valid report; execution errors are not."""
     tbox, abox, shacl = (
@@ -112,6 +116,7 @@ async def run_verification(
                     shacl,
                 ),
             ),
+            bounded_executor=bounded_executor,
         )
     except (ValueError, InvalidRequest, TimeoutError) as error:
         return None, StageReport(
@@ -233,6 +238,8 @@ async def _evaluate_partial(
     stage: PromptStage,
     inputs: ModellingInput,
     discovered: tuple[SourceDocument, ...] = (),
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> tuple[TBoxProposal | ABoxProposal | SHACLProposal | None, StageReport]:
     parsers = {"tbox": parse_tbox, "abox": parse_abox, "shacl": parse_shacl}
     proposal, issues = parsers[stage.parser](raw)
@@ -246,6 +253,7 @@ async def _evaluate_partial(
         shape_modules=inputs.target.shape_modules,
         edit=inputs.target.edit,
         evidence_requirements=inputs.instruction.evidence,
+        bounded_executor=bounded_executor,
     )
     return proposal, report
 
@@ -256,6 +264,8 @@ async def _evaluate_model(
     inputs: ModellingInput,
     artifacts: StageArtifacts,
     discovered: tuple[SourceDocument, ...] = (),
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> tuple[ModelProposal | None, StageReport, CandidateCheck | None]:
     if {"tbox", "abox", "shacl"} <= stage.inputs.keys():
         completion, issues = parse_model_completion(raw)
@@ -293,6 +303,7 @@ async def _evaluate_model(
         shape_modules=inputs.target.shape_modules,
         edit=inputs.target.edit,
         evidence_requirements=inputs.instruction.evidence,
+        bounded_executor=bounded_executor,
     )
     return model, candidate.report, candidate
 
@@ -303,6 +314,8 @@ async def evaluate_provider(
     inputs: ModellingInput,
     artifacts: StageArtifacts,
     discovered: tuple[SourceDocument, ...] = (),
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> tuple[StageProposal | None, StageReport, CandidateCheck | None]:
     """Parse one provider response and check only the contract for that stage."""
     if stage.parser == "cq":
@@ -326,7 +339,9 @@ async def evaluate_provider(
             )
         return plan_proposal, StageReport(valid=not issues, issues=issues), None
     if stage.parser in {"tbox", "abox", "shacl"}:
-        partial, report = await _evaluate_partial(raw, stage, inputs, discovered)
+        partial, report = await _evaluate_partial(
+            raw, stage, inputs, discovered, bounded_executor=bounded_executor
+        )
         return partial, report, None
     if stage.parser == "ai_review":
         assessment, report = _evaluate_assessment(
@@ -334,5 +349,7 @@ async def evaluate_provider(
         )
         return assessment, report, None
     if stage.parser == "model":
-        return await _evaluate_model(raw, stage, inputs, artifacts, discovered)
+        return await _evaluate_model(
+            raw, stage, inputs, artifacts, discovered, bounded_executor=bounded_executor
+        )
     raise IntegrityViolation(f"unsupported provider stage: {stage.parser}")

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.generation.checking import DraftEditScope
 from datamodel_workflow.generation.verification import VerificationBindings
 
@@ -258,6 +260,7 @@ def _verify(shacl: SHACLProposal) -> VerificationArtifact:
         bindings=VerificationBindings(
             tbox_stage_id="tbox", abox_stage_id="abox", shacl_stage_id="shacl"
         ),
+        bounded_executor=run_bounded,
     )
 
 
@@ -354,6 +357,7 @@ def test_full_candidate_does_not_apply_base_example_oracle_to_new_abox() -> None
             target_shapes_path="shapes.ttl",
             target_cqs_path="own-cqs.json",
         ),
+        bounded_executor=run_bounded,
     )
     assert candidate.report.valid, candidate.report.issues
     assert candidate.contracts is not None

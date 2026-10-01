@@ -24,6 +24,8 @@ from pydantic import TypeAdapter
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.extraction.engine import run_extraction
@@ -69,7 +71,9 @@ def main(argv: list[str] | None = None) -> int:
             intent=job["intent"],
             selection=CompletionSelection(provider="test", model="test"),
         )
-        result = asyncio.run(run_extraction(prepared, service=service))
+        result = asyncio.run(
+            run_extraction(prepared, service=service, bounded_executor=run_bounded)
+        )
     except InvalidRequest as error:
         print(
             json.dumps(

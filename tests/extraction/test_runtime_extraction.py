@@ -81,7 +81,7 @@ async def test_runtime_uses_configured_checker_and_run_limits(monkeypatch):
     calls: dict[str, object] = {}
 
     class Resolver:
-        def __init__(self, _source):
+        def __init__(self, _source, *, bounded_executor):
             self.source = SimpleNamespace(
                 read_pinned_file=lambda *_args: SimpleNamespace(
                     content=PROMPT.encode("utf-8"),

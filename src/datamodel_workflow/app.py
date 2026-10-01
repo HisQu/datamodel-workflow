@@ -83,7 +83,7 @@ from .application_settings import (
     load_http_settings,
     load_github_settings,
 )
-from .bounded_execution import configure_sandbox, close_sandbox
+from .runtime.bounded_execution import configure_sandbox, close_sandbox
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.core.scopes import ThreadScope
 from .threads.repository import ThreadRepository

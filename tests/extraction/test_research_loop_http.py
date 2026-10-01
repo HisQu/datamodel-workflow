@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import asyncio
 import json
 
@@ -32,7 +34,9 @@ async def _extract_once(service, response: str) -> None:
     async def execute(prepared, _owner):
         adapter = MockAdapter([completion_response(response)])
         async with CompletionService(adapter) as completion:
-            result = await run_extraction(prepared, service=completion)
+            result = await run_extraction(
+                prepared, service=completion, bounded_executor=run_bounded
+            )
         assert len(adapter.requests) == 1
         durable = encode_extraction_result(prepared, result)
         return durable.model_dump(mode="json"), durable.report.valid

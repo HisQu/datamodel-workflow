@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import pytest_asyncio
 from datamodel_workflow.routes.thread_dependencies import (
     ThreadPreparations,
@@ -45,7 +47,7 @@ PROMPT = PromptSource(
 @pytest_asyncio.fixture
 async def http_workflow(disposable_mongo):
     repository = ThreadRepository(disposable_mongo)
-    acceptance = AcceptanceService(disposable_mongo)
+    acceptance = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     service = ThreadService(repository, acceptance, policy=POLICY)
     service.source_versions = {}
     await acceptance.ensure_indexes()

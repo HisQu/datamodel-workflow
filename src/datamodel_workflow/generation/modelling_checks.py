@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 from datamodel_workflow.core.errors import InvalidRequest
 
 from dataclasses import dataclass, replace
 from collections.abc import Mapping
 
-from ..bounded_execution import run_bounded
+
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.validation.models import (
     CompetencyQuestion,
@@ -114,6 +116,7 @@ def check_candidate(
     edit: DraftEditScope,
     shape_modules: tuple[RdfInput, ...] = (),
     evidence_requirements: EvidenceRequirements = EvidenceRequirements(),
+    bounded_executor: BoundedExecutor,
 ) -> CandidateCheck:
     """Current ABox CQs lack an oracle; reviewed regression expectations stay intact.
 
@@ -146,7 +149,7 @@ def check_candidate(
             )
         )
     try:
-        artifacts = run_bounded(
+        artifacts = bounded_executor(
             candidate_artifacts,
             (model,),
             seconds=base.policy.max_seconds,
@@ -222,7 +225,8 @@ def check_candidate(
             shapes=artifacts.shapes,
             cqs=(*current_cqs_for_proposed_abox(base), *proposals),
             shapes_origin=f"proposal:{revision}",
-        )
+        ),
+        bounded_executor=bounded_executor,
     )
     issues.extend(contract_issues(contracts))
     return CandidateCheck(

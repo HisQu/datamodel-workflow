@@ -1,5 +1,7 @@
 """Offline publication recovery and exact-candidate guards."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from copy import deepcopy
 
 import asyncio
@@ -143,23 +145,25 @@ def test_publication_gate_requires_only_applicable_current_sample_checks(
             CQResult("corpus", skipped, skipped),
         ),
     )
-    monkeypatch.setattr(publishing, "run_check", lambda _: report)
-    assert check_candidate(value).report.cqs == report.cqs
+    monkeypatch.setattr(publishing, "run_check", lambda _, *, bounded_executor: report)
+    assert check_candidate(value, bounded_executor=run_bounded).report.cqs == report.cqs
     monkeypatch.setattr(
         publishing,
         "run_check",
-        lambda _: replace(
+        lambda _, *, bounded_executor: replace(
             report, cqs=(CQResult("current", passed, skipped), *report.cqs[1:])
         ),
     )
     with pytest.raises(InvalidRequest) as failure:
-        check_candidate(value)
+        check_candidate(value, bounded_executor=run_bounded)
     assert failure.value.code == "publication.cq.review_required"
 
 
 @pytest.fixture(autouse=True)
 def checker(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(publishing, "run_check", lambda _: good_report())
+    monkeypatch.setattr(
+        publishing, "run_check", lambda _, *, bounded_executor: good_report()
+    )
 
 
 @pytest.mark.asyncio
@@ -168,7 +172,7 @@ def checker(monkeypatch: pytest.MonkeyPatch) -> None:
 )
 async def test_partial_release_retries_same_commit_and_tag(failure: str) -> None:
     value = candidate()
-    evidence = check_candidate(value)
+    evidence = check_candidate(value, bounded_executor=run_bounded)
     git = FakeGit()
     operations = FakeOperations()
     if failure in {"advance", "tag"}:
@@ -184,6 +188,7 @@ async def test_partial_release_retries_same_commit_and_tag(failure: str) -> None
             version="1.0.0",
             git=git,
             operations=operations,
+            bounded_executor=run_bounded,
         )
     commit = await publish(
         value,
@@ -193,6 +198,7 @@ async def test_partial_release_retries_same_commit_and_tag(failure: str) -> None
         version="1.0.0",
         git=git,
         operations=operations,
+        bounded_executor=run_bounded,
     )
     assert commit == "c" * 40
     assert git.tags == {"main_v1.0.0": commit}
@@ -202,7 +208,7 @@ async def test_partial_release_retries_same_commit_and_tag(failure: str) -> None
 @pytest.mark.asyncio
 async def test_moved_branch_and_existing_tag_reject_before_mutation() -> None:
     value = candidate()
-    evidence = check_candidate(value)
+    evidence = check_candidate(value, bounded_executor=run_bounded)
     git = FakeGit()
     operations = FakeOperations()
     git.current = "d" * 40
@@ -215,6 +221,7 @@ async def test_moved_branch_and_existing_tag_reject_before_mutation() -> None:
             version="1.0.0",
             git=git,
             operations=operations,
+            bounded_executor=run_bounded,
         )
     assert failure.value.code == "publication.branch.head_changed"
     assert git.commits == git.advances == 0
@@ -229,6 +236,7 @@ async def test_moved_branch_and_existing_tag_reject_before_mutation() -> None:
             version="1.0.0",
             git=git,
             operations=operations,
+            bounded_executor=run_bounded,
         )
     assert failure.value.code == "publication.tag.commit_conflict"
     assert git.commits == git.advances == 0
@@ -237,7 +245,7 @@ async def test_moved_branch_and_existing_tag_reject_before_mutation() -> None:
 @pytest.mark.asyncio
 async def test_tagged_operation_can_finish_after_later_branch_release() -> None:
     value = candidate()
-    evidence = check_candidate(value)
+    evidence = check_candidate(value, bounded_executor=run_bounded)
     git = FakeGit()
     operations = FakeOperations()
     operations.fail_at = "latest"
@@ -250,6 +258,7 @@ async def test_tagged_operation_can_finish_after_later_branch_release() -> None:
             version="1.0.0",
             git=git,
             operations=operations,
+            bounded_executor=run_bounded,
         )
     git.current = "d" * 40  # a later release already advanced the branch
     assert (
@@ -261,6 +270,7 @@ async def test_tagged_operation_can_finish_after_later_branch_release() -> None:
             version="1.0.0",
             git=git,
             operations=operations,
+            bounded_executor=run_bounded,
         )
         == "c" * 40
     )
@@ -270,7 +280,7 @@ async def test_tagged_operation_can_finish_after_later_branch_release() -> None:
 @pytest.mark.asyncio
 async def test_lost_commit_response_recreates_identical_object() -> None:
     value = candidate()
-    evidence = check_candidate(value)
+    evidence = check_candidate(value, bounded_executor=run_bounded)
     git = FakeGit()
     git.fail_at = "commit_response"
     operations = FakeOperations()
@@ -283,6 +293,7 @@ async def test_lost_commit_response_recreates_identical_object() -> None:
             version="1.0.0",
             git=git,
             operations=operations,
+            bounded_executor=run_bounded,
         )
     assert git.fail_at is None and git.commits == 1
     assert git.current == value.expected_head and not git.tags
@@ -296,6 +307,7 @@ async def test_lost_commit_response_recreates_identical_object() -> None:
             version="1.0.0",
             git=git,
             operations=operations,
+            bounded_executor=run_bounded,
         )
         == "c" * 40
     )
@@ -305,7 +317,7 @@ async def test_lost_commit_response_recreates_identical_object() -> None:
 @pytest.mark.asyncio
 async def test_concurrent_same_operation_converges_on_one_release() -> None:
     value = candidate()
-    evidence = check_candidate(value)
+    evidence = check_candidate(value, bounded_executor=run_bounded)
     git = FakeGit()
     operations = FakeOperations()
     results = await asyncio.gather(
@@ -318,6 +330,7 @@ async def test_concurrent_same_operation_converges_on_one_release() -> None:
                 version="1.0.0",
                 git=git,
                 operations=operations,
+                bounded_executor=run_bounded,
             )
             for _ in range(2)
         )
@@ -328,18 +341,24 @@ async def test_concurrent_same_operation_converges_on_one_release() -> None:
 
 def test_review_and_import_hashes_bind_exact_candidate() -> None:
     value = candidate()
-    evidence = check_candidate(value)
+    evidence = check_candidate(value, bounded_executor=run_bounded)
     assert (
-        check_candidate(replace(value, expected_head="d" * 40)).acknowledgement_sha256
+        check_candidate(
+            replace(value, expected_head="d" * 40), bounded_executor=run_bounded
+        ).acknowledgement_sha256
         != evidence.acknowledgement_sha256
     )
     tampered = {**value.source_files, "shapes.ttl": b"different"}
     with pytest.raises(IntegrityViolation) as failure:
-        check_candidate(replace(value, source_files=tampered))
+        check_candidate(
+            replace(value, source_files=tampered), bounded_executor=run_bounded
+        )
     assert failure.value.code == "integrity_violation"
     changed = {**value.source_files, "module.ttl": b"different"}
     with pytest.raises(IntegrityViolation) as failure:
-        check_candidate(replace(value, source_files=changed))
+        check_candidate(
+            replace(value, source_files=changed), bounded_executor=run_bounded
+        )
     assert failure.value.code == "integrity_violation"
 
 
@@ -440,7 +459,7 @@ def test_linked_ontology_is_frozen_dependency_not_git_source(
         candidate_tree_sha256=identity(hashes),
     )
     linked = replace(proposed, validation=validation)
-    evidence = check_candidate(linked)
+    evidence = check_candidate(linked, bounded_executor=run_bounded)
     assert url not in linked.source_files
     assert url not in linked.imported_hashes
     assert url not in evidence.file_hashes
@@ -459,7 +478,7 @@ def test_linked_ontology_is_frozen_dependency_not_git_source(
     input_before_rejection = replace(linked, validation=changed_validation)
     before = deepcopy(input_before_rejection)
     with pytest.raises(IntegrityViolation) as failure:
-        check_candidate(input_before_rejection)
+        check_candidate(input_before_rejection, bounded_executor=run_bounded)
     assert failure.value.code == "integrity_violation"
     assert input_before_rejection == before
     input_before_rejection = replace(
@@ -467,12 +486,13 @@ def test_linked_ontology_is_frozen_dependency_not_git_source(
     )
     before = deepcopy(input_before_rejection)
     with pytest.raises(IntegrityViolation) as failure:
-        check_candidate(input_before_rejection)
+        check_candidate(input_before_rejection, bounded_executor=run_bounded)
     assert failure.value.code == "integrity_violation"
     assert input_before_rejection == before
     with pytest.raises(InvalidRequest) as failure:
         check_candidate(
-            replace(linked, source_files={**linked.source_files, url: content})
+            replace(linked, source_files={**linked.source_files, url: content}),
+            bounded_executor=run_bounded,
         )
     assert failure.value.code == "publication.source.invalid_path"
 
@@ -482,10 +502,10 @@ def test_real_checker_accepts_exact_owned_candidate_and_preserved_imports(
 ) -> None:
     monkeypatch.undo()  # this test exercises WP10, not the recovery fake
     proposed, final_check = real_release_bundle()
-    evidence = check_candidate(proposed)
+    evidence = check_candidate(proposed, bounded_executor=run_bounded)
     assert evidence.report.catalogue.status == "passed"
     assert evidence.report.cqs[0].comparison.status == "passed"
-    assert not run_check(final_check).blocking
+    assert not run_check(final_check, bounded_executor=run_bounded).blocking
     empty = b""
     with pytest.raises(InvalidRequest) as failure:
         check_candidate(
@@ -497,12 +517,14 @@ def test_real_checker_accepts_exact_owned_candidate_and_preserved_imports(
                         "@publication/combined_shapes.ttl", empty, digest(empty)
                     ),
                 ),
-            )
+            ),
+            bounded_executor=run_bounded,
         )
     assert failure.value.code == "publication.checks.failed"
     with pytest.raises(InvalidRequest) as failure:
         check_candidate(
-            replace(proposed, validation=replace(proposed.validation, shapes=None))
+            replace(proposed, validation=replace(proposed.validation, shapes=None)),
+            bounded_executor=run_bounded,
         )
     assert failure.value.code == "publication.checks.failed"
     with pytest.raises(InvalidRequest) as failure:
@@ -513,7 +535,8 @@ def test_real_checker_accepts_exact_owned_candidate_and_preserved_imports(
                     proposed.validation,
                     policy=replace(proposed.validation.policy, max_seconds=0.001),
                 ),
-            )
+            ),
+            bounded_executor=run_bounded,
         )
     assert failure.value.code == "publication.checks.failed"
 
@@ -523,7 +546,10 @@ def test_publication_rejects_invalid_policy_before_applicability(
 ) -> None:
     monkeypatch.undo()
     proposed, _ = real_release_bundle()
-    assert check_candidate(proposed).report.catalogue.status == "passed"
+    assert (
+        check_candidate(proposed, bounded_executor=run_bounded).report.catalogue.status
+        == "passed"
+    )
     invalid = replace(
         proposed,
         validation=replace(
@@ -534,7 +560,7 @@ def test_publication_rejects_invalid_policy_before_applicability(
     input_before_rejection = invalid
     before = deepcopy(input_before_rejection)
     with pytest.raises(ValueError):
-        check_candidate(input_before_rejection)
+        check_candidate(input_before_rejection, bounded_executor=run_bounded)
     assert input_before_rejection == before
 
 
@@ -561,7 +587,9 @@ def test_current_sample_false_answer_can_release_without_changing_base_catalogue
         current_sample_expectations=reviews,
         accepted_examples=(fixture,),
     )
-    evidence = check_candidate(replace(proposed, validation=revised))
+    evidence = check_candidate(
+        replace(proposed, validation=revised), bounded_executor=run_bounded
+    )
     assert evidence.report.catalogue.status == "passed"
     assert all(cq.comparison.status == "passed" for cq in evidence.report.cqs)
     assert all(
@@ -585,7 +613,8 @@ def test_current_sample_false_answer_can_release_without_changing_base_catalogue
                         "known": ExpectedAnswer("current:2", ask=True),
                     },
                 ),
-            )
+            ),
+            bounded_executor=run_bounded,
         )
     assert failure.value.code == "publication.checks.failed"
 
@@ -596,7 +625,9 @@ async def test_user_release_guards_reject_before_any_journal_or_git_write(
     guard: str,
 ) -> None:
     value = candidate()
-    acknowledgement = check_candidate(value).acknowledgement_sha256
+    acknowledgement = check_candidate(
+        value, bounded_executor=run_bounded
+    ).acknowledgement_sha256
     if guard == "stale_acknowledgement":
         acknowledgement = "0" * 64
     else:
@@ -618,6 +649,7 @@ async def test_user_release_guards_reject_before_any_journal_or_git_write(
             version="1.0.0",
             git=git,
             operations=operations,
+            bounded_executor=run_bounded,
         )
     assert failure.value.code == (
         "publication.acknowledgement.stale"
@@ -655,13 +687,17 @@ def test_publication_layout_guards_identify_rule_before_checker(
     monkeypatch, changes, code
 ):
     baseline = candidate()
-    assert check_candidate(baseline).report == good_report()
+    assert (
+        check_candidate(baseline, bounded_executor=run_bounded).report == good_report()
+    )
     monkeypatch.setattr(
-        publishing, "run_check", lambda _: pytest.fail("Invalid layout reached checker")
+        publishing,
+        "run_check",
+        lambda _, *, bounded_executor: pytest.fail("Invalid layout reached checker"),
     )
     invalid = replace(baseline, **changes)
     before = deepcopy(invalid)
     with pytest.raises(InvalidRequest) as failure:
-        check_candidate(invalid)
+        check_candidate(invalid, bounded_executor=run_bounded)
     assert failure.value.code == code
     assert invalid == before

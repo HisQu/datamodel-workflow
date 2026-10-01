@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 import hashlib
 import json
 import time
@@ -14,7 +16,7 @@ from urllib.parse import urldefrag, urlsplit
 from rdflib import Graph, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SH, XSD
 
-from ..bounded_execution import run_bounded
+
 from ..rdf import canonical_rdf_input, declared_terms, schema_references
 from .http_rdf import HttpRdfResponse, LinkedDataRetrievalError
 
@@ -184,12 +186,14 @@ def _parse_linked_rdf(
 def canonicalize_linked_document(
     response: HttpRdfResponse,
     policy: LinkedDataPolicy,
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> LinkedDataDocument:
     """Re-derive canonical RDF from exact cached bytes without network access."""
     if len(response.raw) > policy.max_document_bytes:
         raise LinkedDataRetrievalError("RDF document exceeds byte limit")
     try:
-        canonical, ontology_iris = run_bounded(
+        canonical, ontology_iris = bounded_executor(
             _parse_linked_rdf,
             (response.raw, response.rdf_format, response.final_url, policy.max_triples),
             seconds=policy.timeout_seconds,
@@ -242,6 +246,8 @@ def _linked_fetcher(
     graphs: dict[tuple[str, str], Graph],
     attempted: dict[str, tuple[str, str] | None],
     deadline: float,
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> Callable[[str], tuple[LinkedDataDocument | None, str]]:
     """One retrieval session owns the cumulative byte/triple counters."""
     total_bytes = 0
@@ -273,7 +279,9 @@ def _linked_fetcher(
                 max_total_seconds=remaining,
             )
             response = reader(retrieval_url, bounded_policy)
-            doc = canonicalize_linked_document(response, bounded_policy)
+            doc = canonicalize_linked_document(
+                response, bounded_policy, bounded_executor=bounded_executor
+            )
             if (
                 total_bytes + len(doc.raw) + len(doc.canonical_turtle)
                 > policy.max_total_bytes
@@ -408,6 +416,7 @@ def discover_linked_data(
     import_map: Mapping[str, str],
     policy: LinkedDataPolicy,
     reader: Callable[[str, LinkedDataPolicy], HttpRdfResponse],
+    bounded_executor: BoundedExecutor,
 ) -> LinkedDataDiscovery:
     """Discover external definitions; never mutate owned graphs or infer imports from prefixes.
 
@@ -433,7 +442,15 @@ def discover_linked_data(
     attempted: dict[str, tuple[str, str] | None] = {}
     resolutions: dict[tuple[Literal["term", "import"], str], LinkedDataResolution] = {}
     deadline = time.monotonic() + policy.max_total_seconds
-    fetch = _linked_fetcher(policy, reader, documents, graphs, attempted, deadline)
+    fetch = _linked_fetcher(
+        policy,
+        reader,
+        documents,
+        graphs,
+        attempted,
+        deadline,
+        bounded_executor=bounded_executor,
+    )
 
     while pending:
         if time.monotonic() >= deadline:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import asyncio
 from collections.abc import Callable
 from typing import Annotated, Any
@@ -59,7 +61,9 @@ def create_core_preview_router(
                     read_core_preview,
                     catalog=catalog,
                     knowledge=settings.workflow.knowledge,
-                    resolver=SnapshotResolver(source_factory()),
+                    resolver=SnapshotResolver(
+                        source_factory(), bounded_executor=run_bounded
+                    ),
                     module_id=module_id,
                     closure_sha256=closure_sha256,
                 )

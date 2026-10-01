@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import modelling_execution
 
 from copy import deepcopy
@@ -475,6 +477,7 @@ async def test_terminal_resume_finalizes_offline_without_provider_credentials() 
             checkpoint=CheckpointPersistence(
                 run_id="offline-attempt", on_checkpoint=checkpoint
             ),
+            bounded_executor=run_bounded,
         )
     assert first.status == "paused" and len(leaves) == 1
     executor = WorkflowExecutor(1, connections=None)

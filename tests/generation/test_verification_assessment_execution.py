@@ -1,5 +1,7 @@
 """Offline verification and cited assessment use one frozen modelling run."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import modelling_execution, modelling_reuse
 from datamodel_workflow.generation.limits import RunLimits
 
@@ -78,6 +80,7 @@ async def test_verification_is_offline_reviewable_and_bound_to_exact_parts() -> 
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed", result.stages[-1].report
     assert [stage.stage_id for stage in result.stages] == [
@@ -146,6 +149,7 @@ async def test_failed_conformance_is_data_for_cited_ai_review(monkeypatch) -> No
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed", result.stages[-1].report
     assert len(adapter.requests) == 5
@@ -207,6 +211,7 @@ async def test_bogus_ai_quote_uses_existing_feedback_and_budget() -> None:
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed"
     assert len(adapter.requests) == 6
@@ -234,6 +239,7 @@ async def test_bogus_ai_quote_uses_existing_feedback_and_budget() -> None:
     budget_result = await run_modelling(
         budgeted,
         execution=ProviderExecution(CompletionService(budget_adapter)),
+        bounded_executor=run_bounded,
     )
     assert budget_result.status == "needs_review"
     assert [stage.stage_id for stage in budget_result.stages][-2:] == [
@@ -270,6 +276,7 @@ async def test_selected_cq_can_be_assessed_as_frozen_data_without_approval() -> 
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(MockAdapter([_response(cited)]))),
+        bounded_executor=run_bounded,
     )
     output = encode_modelling_result(prepared, result)
     assert output.kind == "assessment"
@@ -317,6 +324,7 @@ async def test_ai_provider_failure_keeps_completed_offline_report() -> None:
         execution=ProviderExecution(
             CompletionService(adapter, policy=RetryPolicy(max_attempts=1))
         ),
+        bounded_executor=run_bounded,
     )
     assert result.status == "needs_review"
     assert isinstance(result.stages[-2].proposal, VerificationArtifact)

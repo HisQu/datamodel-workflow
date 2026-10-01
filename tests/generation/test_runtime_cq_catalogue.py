@@ -106,7 +106,9 @@ def _fixture(monkeypatch):
         return SimpleNamespace(build=build)
 
     monkeypatch.setattr(resolver, "resolve", resolve)
-    monkeypatch.setattr(runtime, "SnapshotResolver", lambda source: resolver)
+    monkeypatch.setattr(
+        runtime, "SnapshotResolver", lambda source, *, bounded_executor: resolver
+    )
     catalog = SnapshotCatalog(
         root_module_ids=("left", "right"), modules=tuple(configured)
     )

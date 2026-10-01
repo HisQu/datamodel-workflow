@@ -64,7 +64,7 @@ async def test_workflow_query_binding_rejects_before_database_access(monkeypatch
     monkeypatch.setattr(
         runtime_inputs,
         "AcceptanceService",
-        lambda _database: AcceptedExamplesStore([], {}),
+        lambda _database, *, bounded_executor: AcceptedExamplesStore([], {}),
     )
     monkeypatch.setattr(
         runtime_inputs, "_runtime_corpus_source", lambda *_args: object()

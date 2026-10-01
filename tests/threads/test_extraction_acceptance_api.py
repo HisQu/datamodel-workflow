@@ -1,5 +1,7 @@
 """Public revisions, reviewed CQ JSON and read-only prospective dataset checks."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from types import SimpleNamespace
 
 import httpx
@@ -69,7 +71,9 @@ async def _api(database, monkeypatch):
         if flags["denied"]:
             raise CorpusReadAccessDenied("Revoked source grant")
 
-    acceptance = AcceptanceService(database, check_sources=check_sources)
+    acceptance = AcceptanceService(
+        database, check_sources=check_sources, bounded_executor=run_bounded
+    )
 
     async def thread_get(thread_id, scope):
         if thread_id != "mine" or scope != owner:

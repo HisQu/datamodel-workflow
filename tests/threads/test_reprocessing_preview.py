@@ -4,6 +4,8 @@ Release verification is injected; shared release engineering proofs cover approv
 The accepted metadata fixtures deliberately contain no historical RDF payload.
 """
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.routes.thread_dependencies import ExtractionPreparations
 from datamodel_workflow.routes.thread_dependencies import ThreadPreparations
@@ -82,7 +84,7 @@ async def _environment(database, monkeypatch, *, count=2, maximum=200):
         lambda _self: CorpusPolicy(read_user_ids=()) if flags["denied"] else policy,
     )
     repository = ThreadRepository(database)
-    acceptance = AcceptanceService(database)
+    acceptance = AcceptanceService(database, bounded_executor=run_bounded)
     service = ThreadService(repository, acceptance, policy=WorkerPolicy())
     batch = BatchService(service, max_batch_documents=maximum)
     candidate = prepare_candidate(

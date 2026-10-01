@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import pytest
 from fastapi import FastAPI, Header
 from gta.completion import Usage
@@ -53,7 +55,9 @@ def _graph(response):
 async def _draft_http(database, kind, *, proposal=None):
     repository = ThreadRepository(database)
     service = ThreadService(
-        repository, AcceptanceService(database), policy=WorkerPolicy()
+        repository,
+        AcceptanceService(database, bounded_executor=run_bounded),
+        policy=WorkerPolicy(),
     )
     if kind == "annotation":
         prepared = prepared_annotation()

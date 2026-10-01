@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import json
 from dataclasses import asdict, replace
 from typing import Literal
@@ -484,6 +486,7 @@ async def search_output(
             execution=ProviderExecution(completion),
             tool_context=rebuild_modelling_tool_context(prepared),
             corpus_search=search,
+            bounded_executor=run_bounded,
         )
     assert result.status == "proposed"
     return prepared, encode_modelling_result(prepared, result), discovered

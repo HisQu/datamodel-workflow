@@ -53,7 +53,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     from .runtime.corpus.sources import installed_corpus_source
     from .runtime.inputs import CurrentCorpusAccess
 
-    from .bounded_execution import configure_sandbox, close_sandbox
+    from .runtime.bounded_execution import configure_sandbox, close_sandbox
 
     stop = _shutdown_event()
     with singleton_lock(lock_file):

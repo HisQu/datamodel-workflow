@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import hashlib
 import json
 from dataclasses import replace
@@ -182,7 +184,9 @@ def test_linked_term_is_retrievable_and_unowned_and_valid_candidate_reference():
     assert term.owned is False
     assert term.source_path is None
 
-    checked = run_check(_check_input(manifest, own, linked))
+    checked = run_check(
+        _check_input(manifest, own, linked), bounded_executor=run_bounded
+    )
     assert checked.vocabulary.status == "passed"
     unrelated_failure = SnapshotManifest.model_validate(
         {
@@ -204,7 +208,9 @@ def test_linked_term_is_retrievable_and_unowned_and_valid_candidate_reference():
         }
     )
     assert (
-        run_check(_check_input(unrelated_failure, own, linked)).vocabulary.status
+        run_check(
+            _check_input(unrelated_failure, own, linked), bounded_executor=run_bounded
+        ).vocabulary.status
         == "passed"
     )
 
@@ -276,12 +282,15 @@ def test_linked_term_is_retrievable_and_unowned_and_valid_candidate_reference():
 def test_dependency_metadata_is_lookup_context_but_active_references_fail():
     manifest, own, linked, _ = _inputs()
     base = _check_input(manifest, own, linked)
-    assert run_check(base).vocabulary.status == "passed"
+    assert run_check(base, bounded_executor=run_bounded).vocabulary.status == "passed"
 
     root_manifest, changed_root, same_linked, _ = _inputs(
         OWN_TURTLE + f' <{OWN}Person> <{UNDECLARED}> "own use" .'
     )
-    root_report = run_check(_check_input(root_manifest, changed_root, same_linked))
+    root_report = run_check(
+        _check_input(root_manifest, changed_root, same_linked),
+        bounded_executor=run_bounded,
+    )
     assert root_report.vocabulary.status == "failed"
     assert UNDECLARED in root_report.vocabulary.issues
 
@@ -322,7 +331,7 @@ def test_dependency_metadata_is_lookup_context_but_active_references_fail():
         replace(base, cqs=(cq,)),
         replace(base, accepted_examples=(fixture,)),
     ):
-        result = run_check(changed)
+        result = run_check(changed, bounded_executor=run_bounded)
         assert result.vocabulary.status == "failed"
         assert UNDECLARED in result.vocabulary.issues
 
@@ -368,7 +377,7 @@ def test_nonroot_git_dependency_becomes_reference_scope_when_edited():
         _rdf("source.ttl", ""),
         manifest_json=manifest.model_dump_json().encode("utf-8"),
     )
-    assert run_check(base).vocabulary.status == "passed"
+    assert run_check(base, bounded_executor=run_bounded).vocabulary.status == "passed"
     hashes = {root.path: root.sha256, dependent.path: dependent.sha256}
     edited = replace(
         base,
@@ -376,7 +385,7 @@ def test_nonroot_git_dependency_becomes_reference_scope_when_edited():
         candidate_source_hashes=hashes,
         candidate_tree_sha256=_tree_hash(hashes),
     )
-    report = run_check(edited)
+    report = run_check(edited, bounded_executor=run_bounded)
     assert report.vocabulary.status == "failed"
     assert UNDECLARED in report.vocabulary.issues
 
@@ -462,7 +471,7 @@ def test_strict_root_catalogue_does_not_require_readonly_git_dependency_artifact
         manifest_json=manifest.model_dump_json().encode("utf-8"),
         cq_catalogues={"root": catalogue},
     )
-    report = run_check(checked)
+    report = run_check(checked, bounded_executor=run_bounded)
     assert report.vocabulary.status == "passed"
     assert report.catalogue.status == "passed"
     assert not report.blocking
@@ -471,7 +480,9 @@ def test_strict_root_catalogue_does_not_require_readonly_git_dependency_artifact
         checked,
         cq_catalogues={"root": catalogue, "dependency": bad_catalogue},
     )
-    supplied_report = run_check(with_supplied_dependency_catalogue)
+    supplied_report = run_check(
+        with_supplied_dependency_catalogue, bounded_executor=run_bounded
+    )
     assert supplied_report.catalogue.status == "failed"
     assert any(
         "dependency: submitted CQs differ" in issue
@@ -526,6 +537,7 @@ def test_live_draft_keeps_v2_manifest_identity_and_can_add_new_shape_file():
             owned_namespaces=(OWN,),
             target_shapes_path="owned-shapes.ttl",
         ),
+        bounded_executor=run_bounded,
     )
     assert result.artifacts is not None
     assert result.contracts is not None
@@ -662,7 +674,7 @@ def test_missing_public_definition_reports_exact_iri_and_discovery_reason(
             ),
         }
     )
-    report = run_check(_check_input(missing, own))
+    report = run_check(_check_input(missing, own), bounded_executor=run_bounded)
     assert report.vocabulary.status == "failed"
     assert "frozen closure" in report.vocabulary.detail
     assert EXT + "External" in report.vocabulary.issues

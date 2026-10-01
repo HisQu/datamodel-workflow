@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.connections.usage import UsageReservation
 
 from datamodel_workflow.generation.prompts import (
@@ -187,6 +189,7 @@ async def _current_saved_payload():
             checkpoint=CheckpointPersistence(
                 run_id="attempt-1", on_checkpoint=checkpoint
             ),
+            bounded_executor=run_bounded,
         )
     output = encode_modelling_result(prepared, result)
     assert output.status == "proposed"

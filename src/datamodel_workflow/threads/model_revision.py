@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 from ..generation.modelling_inputs import prepared_workflow
 from datamodel_workflow.core.errors import InvalidRequest
 
@@ -50,6 +52,7 @@ async def revise_terminal_model(
     expected_revision: int,
     edit: ModelRdfEdit,
     check_frozen_sources: CheckFrozenSources | None,
+    bounded_executor: BoundedExecutor,
 ) -> ThreadRecord:
     """Recheck edited RDF against the exact saved attempt and append a new draft."""
     thread_id, draft_item_id, draft_revision = (
@@ -134,6 +137,7 @@ async def revise_terminal_model(
         edit=inputs.target.edit,
         shape_modules=inputs.target.shape_modules,
         evidence_requirements=inputs.instruction.evidence,
+        bounded_executor=bounded_executor,
     )
     prior_result = restore_durable_stage(
         model_stage, max_triples=inputs.target.base.policy.max_triples

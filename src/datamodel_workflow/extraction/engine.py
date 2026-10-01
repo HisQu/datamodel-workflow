@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 from datamodel_workflow.generation.execution import ProviderExecution
 
 import asyncio
@@ -11,7 +13,7 @@ from dataclasses import dataclass, replace
 
 from gta.completion import CompletionService, Credentials, Message
 
-from ..bounded_execution import run_bounded
+
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.errors import InvalidRequest
 from ..generation.checks import contract_issues
@@ -101,6 +103,7 @@ async def run_extraction(
     *,
     service: CompletionService,
     credentials: Credentials | None = None,
+    bounded_executor: BoundedExecutor,
 ) -> ExtractionResult:
     """Spend one bounded stage on one source; return a draft and offline checks."""
     candidate = prepared.candidate
@@ -136,7 +139,9 @@ async def run_extraction(
         proposal, issues = parse_proposal(raw, "extract", ExtractionProposal)
         if proposal is None:
             return None, StageReport(valid=False, issues=issues)
-        checked = await check_extraction_proposal(prepared, proposal)
+        checked = await check_extraction_proposal(
+            prepared, proposal, bounded_executor=bounded_executor
+        )
         checker_report = checked.checker_report
         return proposal, checked.report
 
@@ -221,6 +226,7 @@ async def check_extraction_proposal(
     proposal: ExtractionProposal,
     *,
     current_sample_expectations: Mapping[str, ExpectedAnswer] | None = None,
+    bounded_executor: BoundedExecutor,
 ) -> ExtractionResult:
     """Check any sourced draft through the same schema, evidence, CQ and SHACL gate."""
     candidate = prepared.candidate
@@ -228,7 +234,7 @@ async def check_extraction_proposal(
     checker_report: ContractReport | None = None
     try:
         issues = await asyncio.to_thread(
-            run_bounded,
+            bounded_executor,
             precheck_proposal,
             (
                 proposal,
@@ -249,7 +255,9 @@ async def check_extraction_proposal(
         contract = extraction_validation_input(
             prepared, proposal, current_sample_expectations=current_sample_expectations
         )
-        checker_report = await asyncio.to_thread(run_check, contract)
+        checker_report = await asyncio.to_thread(
+            run_check, contract, bounded_executor=bounded_executor
+        )
         issues = contract_issues(checker_report)
     return ExtractionResult(
         candidate.candidate_sha256,

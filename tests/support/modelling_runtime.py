@@ -138,7 +138,9 @@ def modelling_runtime_fixture(
     monkeypatch.setattr(
         resolver, "resolve", lambda **kwargs: SimpleNamespace(build=build)
     )
-    monkeypatch.setattr(runtime, "SnapshotResolver", lambda source: resolver)
+    monkeypatch.setattr(
+        runtime, "SnapshotResolver", lambda source, *, bounded_executor: resolver
+    )
     monkeypatch.setattr(runtime, "get_snapshot_source", lambda: None)
 
     async def load(identifiers, scope: ThreadScope, settings: ApplicationSettings):

@@ -18,10 +18,10 @@ from multiprocessing.process import BaseProcess
 from pathlib import Path
 from typing import BinaryIO, NoReturn, cast
 
-from .sandbox_config import SandboxPolicy
+from ..sandbox_config import SandboxPolicy
 from .sandbox_imports import forbid_lazy_imports, preload_offline_tools
 
-from .diagnostics import (
+from ..diagnostics import (
     CapturedDiagnostic,
     DiagnosticCarrier,
     capture_exception_diagnostic,

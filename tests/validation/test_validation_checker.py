@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import json
 import subprocess
 import sys
@@ -29,7 +31,6 @@ from datamodel_workflow.validation.derive import derive_shape_suggestions
 from datamodel_workflow.validation.checker import run_check
 import datamodel_workflow.validation.checker as checker
 import datamodel_workflow.validation.identity as identity
-import datamodel_workflow.validation.rdf as rdf
 import datamodel_workflow.validation.shacl as shacl
 from datamodel_workflow.validation.cq import compare_answer
 from datamodel_workflow.validation.identity import digest
@@ -96,7 +97,7 @@ def test_direct_checker_rejects_malformed_cq_before_evaluation() -> None:
         "known", f"ASK {{ ?s a <{EX}Person> }}", ExpectedAnswer("review:1", ask=True)
     )
     with pytest.raises(ValidationError) as rejected:
-        run_check(_input(replace(cq, ordered="false")))
+        run_check(_input(replace(cq, ordered="false")), bounded_executor=run_bounded)
     assert [(error["type"], error["loc"]) for error in rejected.value.errors()] == [
         ("bool_type", (0, "ordered"))
     ]
@@ -107,7 +108,9 @@ def test_candidate_shape_union_is_checked_once_before_other_graphs() -> None:
     value = replace(
         _input(), candidate_shape_modules=(_rdf("source-shapes.ttl", SHAPES),)
     )
-    assert run_check(value).shape_syntax.status == "passed"
+    assert (
+        run_check(value, bounded_executor=run_bounded).shape_syntax.status == "passed"
+    )
     different = replace(
         value,
         shapes=_rdf(
@@ -115,11 +118,11 @@ def test_candidate_shape_union_is_checked_once_before_other_graphs() -> None:
             SHAPES + "\n<https://example.test/extra> a <https://example.test/Extra> .",
         ),
     )
-    report = run_check(different)
+    report = run_check(different, bounded_executor=run_bounded)
     assert report.shape_syntax.status == "failed"
     assert "combined SHACL differs" in report.shape_syntax.detail
     assert report.blocking
-    absent = run_check(replace(value, shapes=None))
+    absent = run_check(replace(value, shapes=None), bounded_executor=run_bounded)
     assert absent.shape_syntax.status == "failed"
     assert "absent" in absent.shape_syntax.detail
     assert absent.blocking
@@ -133,7 +136,8 @@ def test_candidate_shape_union_obeys_triple_limit_and_actual_timeout() -> None:
         replace(
             value,
             policy=ValidationPolicy(max_triples=1),
-        )
+        ),
+        bounded_executor=run_bounded,
     )
     assert limited.shape_syntax.status == "failed"
     assert "exceeds 1 triples" in limited.shape_syntax.detail
@@ -141,7 +145,8 @@ def test_candidate_shape_union_obeys_triple_limit_and_actual_timeout() -> None:
         replace(
             value,
             policy=ValidationPolicy(max_seconds=0.001),
-        )
+        ),
+        bounded_executor=run_bounded,
     )
     assert timed_out.shape_syntax.status == "failed"
     assert "exceeded 0.001 seconds" in timed_out.shape_syntax.detail
@@ -157,13 +162,12 @@ def test_candidate_shape_union_timeout_fails_closed_before_graph_loading(
     def timeout(*_args: object, **_kwargs: object) -> object:
         raise TimeoutError("candidate SHACL source union exceeded 30 seconds")
 
-    monkeypatch.setattr(rdf, "run_bounded", timeout)
     monkeypatch.setattr(
         checker,
         "load_graphs",
         lambda _value: pytest.fail("loaded graphs before bounded proof"),
     )
-    report = run_check(value)
+    report = run_check(value, bounded_executor=timeout)
     assert report.shape_syntax.status == "failed"
     assert "exceeded 30 seconds" in report.shape_syntax.detail
     assert report.blocking
@@ -180,7 +184,7 @@ def test_ask_false_and_explicit_empty_select_pass_without_invented_domain_requir
         f"SELECT ?o WHERE {{ ?s <{EX}friend> ?o }}",
         ExpectedAnswer("review:1", rows=()),
     )
-    report = run_check(_input(ask, select))
+    report = run_check(_input(ask, select), bounded_executor=run_bounded)
     assert not report.blocking
     assert report.shacl.status == "passed"
     assert [result.comparison.status for result in report.cqs] == ["passed", "passed"]
@@ -192,13 +196,14 @@ def test_wrong_nonempty_answer_fails_and_unreviewed_is_unassessed():
     query = f"SELECT ?name WHERE {{ ?s <{EX}name> ?name }}"
     wrong = _cq("wrong", query, ExpectedAnswer("review:1", rows=()))
     proposal = _cq("proposal", query, None)
-    report = run_check(_input(wrong, proposal))
+    report = run_check(_input(wrong, proposal), bounded_executor=run_bounded)
     assert report.cqs[0].comparison.status == "failed"
     assert report.cqs[1].execution.status == "passed"
     assert report.cqs[1].comparison.status == "skipped"
     assert report.cqs[1].observed_rows == ({"name": RdfTerm("literal", "Alice")},)
     assert run_check(
-        _input(proposal, policy=ValidationPolicy(require_reviewed=True))
+        _input(proposal, policy=ValidationPolicy(require_reviewed=True)),
+        bounded_executor=run_bounded,
     ).blocking
 
 
@@ -237,7 +242,7 @@ def test_current_sample_reviews_replace_base_answers_but_not_regression_answers(
         "names": ExpectedAnswer("current:1", rows=()),
     }
     correct = replace(value, current_sample_expectations=reviews)
-    report = run_check(correct)
+    report = run_check(correct, bounded_executor=run_bounded)
     assert report.catalogue.status == "passed"
     assert [cq.comparison.status for cq in report.cqs] == [
         "passed",
@@ -253,7 +258,10 @@ def test_current_sample_reviews_replace_base_answers_but_not_regression_answers(
     assert "current_sample_expectations" not in TypeAdapter(
         ValidationInput
     ).dump_python(value)
-    assert report.report_sha256 != run_check(value).report_sha256
+    assert (
+        report.report_sha256
+        != run_check(value, bounded_executor=run_bounded).report_sha256
+    )
     assert (
         identity.report_identity(correct)[0]
         != identity.report_identity(
@@ -276,7 +284,8 @@ def test_current_sample_reviews_replace_base_answers_but_not_regression_answers(
                     "current:1", rows=({"name": RdfTerm("literal", "Alice")},)
                 ),
             },
-        )
+        ),
+        bounded_executor=run_bounded,
     )
     assert [cq.comparison.status for cq in wrong.cqs[:2]] == ["failed", "failed"]
     missing = run_check(
@@ -285,7 +294,8 @@ def test_current_sample_reviews_replace_base_answers_but_not_regression_answers(
             current_sample_expectations={
                 "has-person": ExpectedAnswer("current:1", ask=False),
             },
-        )
+        ),
+        bounded_executor=run_bounded,
     )
     assert missing.catalogue.status == "passed"
     assert missing.cqs[1].comparison.status == "skipped"
@@ -297,7 +307,8 @@ def test_current_sample_reviews_replace_base_answers_but_not_regression_answers(
                 **reviews,
                 "retired": ExpectedAnswer("current:1", ask=False),
             },
-        )
+        ),
+        bounded_executor=run_bounded,
     )
     assert extra.catalogue.status == "failed"
 
@@ -308,7 +319,7 @@ def test_reviewed_string_answer_accepts_explicit_xsd_string_only():
         "literal", "Alice", datatype="http://www.w3.org/2001/XMLSchema#string"
     )
     expected = _cq("name", query, ExpectedAnswer("review:1", rows=({"name": typed},)))
-    report = run_check(_input(expected))
+    report = run_check(_input(expected), bounded_executor=run_bounded)
     assert report.cqs[0].comparison.status == "passed"
     assert report.cqs[0].observed_rows == ({"name": RdfTerm("literal", "Alice")},)
     assert expected.expected.rows == ({"name": typed},)
@@ -333,12 +344,17 @@ def test_reviewed_string_answer_accepts_explicit_xsd_string_only():
                 rows=({"name": distinct},),
             ),
         )
-        assert run_check(_input(changed)).cqs[0].comparison.status == "failed"
+        assert (
+            run_check(_input(changed), bounded_executor=run_bounded)
+            .cqs[0]
+            .comparison.status
+            == "failed"
+        )
 
 
 def test_document_does_not_execute_corpus_cq_or_claim_a_negative():
     corpus = replace(_cq("corpus", "ASK { ?s ?p ?o }", None), scope="corpus")
-    report = run_check(_input(corpus))
+    report = run_check(_input(corpus), bounded_executor=run_bounded)
     assert report.cqs[0].execution.status == "skipped"
     assert report.cqs[0].observed_ask is None
 
@@ -346,27 +362,34 @@ def test_document_does_not_execute_corpus_cq_or_claim_a_negative():
 def test_forbidden_query_and_dangling_schema_reference_fail():
     remote = _cq("remote", f"ASK {{ SERVICE <{EX}endpoint> {{ ?s ?p ?o }} }}", None)
     missing = _cq("missing", f"ASK {{ ?s <{EX}renamed> ?o }}", None)
-    report = run_check(_input(remote, missing))
+    report = run_check(_input(remote, missing), bounded_executor=run_bounded)
     assert report.cqs[0].execution.status == "failed"
     assert "forbidden" in report.cqs[0].execution.detail
     assert report.vocabulary.status == "failed"
     assert EX + "renamed" in report.vocabulary.issues
     path_query = _cq("path", f"ASK {{ ?s <{EX}friend>/<{EX}renamed> ?o }}", None)
-    path_report = run_check(_input(path_query))
+    path_report = run_check(_input(path_query), bounded_executor=run_bounded)
     assert path_report.vocabulary.status == "failed"
     assert EX + "renamed" in path_report.vocabulary.issues
     update = _cq("update", f"DELETE WHERE {{ ?s <{EX}friend> ?o }}", None)
-    assert run_check(_input(update)).cqs[0].execution.status == "failed"
+    assert (
+        run_check(_input(update), bounded_executor=run_bounded).cqs[0].execution.status
+        == "failed"
+    )
 
 
 @pytest.mark.parametrize("query", ["NOT SPARQL", "SELECT ?s WHERE { ?s ?p }"])
 def test_malformed_query_returns_feedback_through_sandbox(query: str) -> None:
-    report = run_check(_input(_cq("malformed", query, None)))
+    report = run_check(
+        _input(_cq("malformed", query, None)), bounded_executor=run_bounded
+    )
     assert report.cqs[0].execution.status == "failed"
     assert report.cqs[0].execution.detail == "ValueError: invalid SPARQL query syntax"
     assert report.cqs[0].comparison.status == "skipped"
     assert report.blocking
-    valid = run_check(_input(_cq("valid", "ASK { ?s ?p ?o }", None)))
+    valid = run_check(
+        _input(_cq("valid", "ASK { ?s ?p ?o }", None)), bounded_executor=run_bounded
+    )
     assert valid.cqs[0].execution.status == "passed"
 
 
@@ -388,7 +411,9 @@ def test_undeclared_query_prefix_returns_feedback_without_hiding_translation_fau
     None
 ):
     query = "ASK { ?s missing:friend ?o }"
-    report = run_check(_input(_cq("missing-prefix", query, None)))
+    report = run_check(
+        _input(_cq("missing-prefix", query, None)), bounded_executor=run_bounded
+    )
     assert report.cqs[0].execution.status == "failed"
     assert (
         report.cqs[0].execution.detail
@@ -396,17 +421,27 @@ def test_undeclared_query_prefix_returns_feedback_without_hiding_translation_fau
     )
     corrected = f"PREFIX missing: <{EX}> {query}"
     assert (
-        run_check(_input(_cq("declared", corrected, None))).cqs[0].execution.status
+        run_check(
+            _input(_cq("declared", corrected, None)), bounded_executor=run_bounded
+        )
+        .cqs[0]
+        .execution.status
         == "passed"
     )
     builtin = "ASK { ?s rdf:type ?o }"
     assert (
-        run_check(_input(_cq("builtin", builtin, None))).cqs[0].execution.status
+        run_check(_input(_cq("builtin", builtin, None)), bounded_executor=run_bounded)
+        .cqs[0]
+        .execution.status
         == "passed"
     )
     default_prefix = f"PREFIX : <{EX}> ASK {{ ?s :friend ?o }}"
     assert (
-        run_check(_input(_cq("default", default_prefix, None))).cqs[0].execution.status
+        run_check(
+            _input(_cq("default", default_prefix, None)), bounded_executor=run_bounded
+        )
+        .cqs[0]
+        .execution.status
         == "passed"
     )
 
@@ -440,17 +475,22 @@ def test_abox_schema_positions_are_checked_but_new_individuals_are_allowed():
         _input(
             abox=ABOX
             + f"\n<https://people.test/new> <{EX}friend> <https://people.test/other> ."
-        )
+        ),
+        bounded_executor=run_bounded,
     )
     assert valid.vocabulary.status == "passed"
     assert valid.tool_versions["checker"] == "wp10-checker-8"
 
     unknown_predicate = run_check(
-        _input(abox=ABOX + "\nex:alice ex:invented <https://people.test/new> .")
+        _input(abox=ABOX + "\nex:alice ex:invented <https://people.test/new> ."),
+        bounded_executor=run_bounded,
     )
     assert unknown_predicate.vocabulary.status == "failed"
     assert EX + "invented" in unknown_predicate.vocabulary.issues
-    unknown_class = run_check(_input(abox=ABOX + "\nex:alice a ex:InventedClass ."))
+    unknown_class = run_check(
+        _input(abox=ABOX + "\nex:alice a ex:InventedClass ."),
+        bounded_executor=run_bounded,
+    )
     assert unknown_class.vocabulary.status == "failed"
     assert EX + "InventedClass" in unknown_class.vocabulary.issues
 
@@ -474,7 +514,8 @@ def test_named_tbox_links_and_schema_lists_require_declarations():
             replace(
                 _input(),
                 modules=(_rdf("core.ttl", TBOX + "\n" + statement),),
-            )
+            ),
+            bounded_executor=run_bounded,
         )
         assert report.vocabulary.status == "failed", statement
         assert EX + "Missing" in report.vocabulary.issues, statement
@@ -492,7 +533,8 @@ def test_owl_individual_enumerations_and_annotation_values_are_not_schema_refs()
         replace(
             _input(),
             modules=(_rdf("core.ttl", TBOX + "\n" + annotations),),
-        )
+        ),
+        bounded_executor=run_bounded,
     )
     assert report.vocabulary.status == "passed"
 
@@ -503,7 +545,9 @@ def test_accepted_regression_abox_cannot_hide_undeclared_schema_terms():
         _rdf("accepted-unknown.ttl", ABOX + "\nex:alice ex:invented ex:bob ."),
         "review:1",
     )
-    report = run_check(replace(_input(), accepted_examples=(fixture,)))
+    report = run_check(
+        replace(_input(), accepted_examples=(fixture,)), bounded_executor=run_bounded
+    )
     assert report.vocabulary.status == "failed"
     assert EX + "invented" in report.vocabulary.issues
     assert report.blocking
@@ -511,20 +555,25 @@ def test_accepted_regression_abox_cannot_hide_undeclared_schema_terms():
 
 def test_query_execution_is_killed_at_the_policy_deadline():
     cq = _cq("bounded", f"ASK {{ ?s <{EX}friend> ?o }}", None)
-    report = run_check(_input(cq, policy=ValidationPolicy(max_seconds=0.001)))
+    report = run_check(
+        _input(cq, policy=ValidationPolicy(max_seconds=0.001)),
+        bounded_executor=run_bounded,
+    )
     assert report.cqs[0].execution.status == "failed"
     assert "exceeded" in report.cqs[0].execution.detail
 
 
 def test_malformed_shapes_and_missing_required_shapes_are_not_success():
-    malformed = run_check(_input(shapes="not Turtle!!!"))
+    malformed = run_check(_input(shapes="not Turtle!!!"), bounded_executor=run_bounded)
     assert malformed.syntax.status == "failed"
     missing = run_check(
-        _input(shapes=None, policy=ValidationPolicy(require_shapes=True))
+        _input(shapes=None, policy=ValidationPolicy(require_shapes=True)),
+        bounded_executor=run_bounded,
     )
     assert missing.shacl.status == "failed"
     ill_typed = run_check(
-        _input(shapes=SHAPES.replace("sh:minCount 1", 'sh:minCount "oops"'))
+        _input(shapes=SHAPES.replace("sh:minCount 1", 'sh:minCount "oops"')),
+        bounded_executor=run_bounded,
     )
     assert ill_typed.shape_syntax.status == "failed"
 
@@ -544,12 +593,15 @@ def test_invalid_property_shape_returns_feedback_through_sandbox(
         "@prefix sh: <http://www.w3.org/ns/shacl#> . "
         f"<urn:S> a sh:PropertyShape; sh:targetNode <urn:x>; {constraint} ."
     )
-    report = run_check(_input(shapes=shapes))
+    report = run_check(_input(shapes=shapes), bounded_executor=run_bounded)
     assert report.shape_syntax.status == "failed"
     assert report.shape_syntax.detail.startswith("ValueError: invalid SHACL graph:")
     assert report.shacl.status == "skipped"
     assert report.blocking
-    assert run_check(_input()).shape_syntax.status == "passed"
+    assert (
+        run_check(_input(), bounded_executor=run_bounded).shape_syntax.status
+        == "passed"
+    )
 
 
 def test_shacl_runtime_fault_is_not_correction_feedback(monkeypatch) -> None:
@@ -569,13 +621,15 @@ def test_shacl_cannot_use_ontology_only_instance_values_or_targets():
         _input(abox="@prefix ex: <https://example.test/> . ex:bob a ex:Person ."),
         modules=(_rdf("core.ttl", ontology),),
     )
-    report = run_check(candidate)
+    report = run_check(candidate, bounded_executor=run_bounded)
     assert report.shape_syntax.status == "passed"
     assert report.shacl.status == "failed"
     assert "MinCountConstraintComponent" in report.shacl.detail
 
     ontology_only = replace(candidate, abox=_rdf("example.ttl", ""))
-    assert run_check(ontology_only).shacl.status == "passed"
+    assert (
+        run_check(ontology_only, bounded_executor=run_bounded).shacl.status == "passed"
+    )
 
 
 def test_cqs_exclude_ontology_examples_from_candidate_and_regression_data():
@@ -608,7 +662,7 @@ def test_cqs_exclude_ontology_examples_from_candidate_and_regression_data():
         modules=(_rdf("core.ttl", ontology),),
         accepted_examples=(fixture,),
     )
-    report = run_check(value)
+    report = run_check(value, bounded_executor=run_bounded)
     assert [item.observed_ask for item in report.cqs] == [False, False]
     assert [item.comparison.status for item in report.cqs] == ["passed", "passed"]
     assert [item.observed_ask for item in report.regressions[0].cqs] == [False, False]
@@ -624,7 +678,7 @@ def test_cqs_exclude_ontology_examples_from_candidate_and_regression_data():
             ),
         ),
     )
-    source_report = run_check(source)
+    source_report = run_check(source, bounded_executor=run_bounded)
     assert [item.observed_ask for item in source_report.cqs] == [True, True]
 
 
@@ -641,7 +695,7 @@ def test_cq_retains_explicit_named_subclass_link_without_importing_examples():
         ),
         modules=(_rdf("core.ttl", ontology),),
     )
-    report = run_check(candidate)
+    report = run_check(candidate, bounded_executor=run_bounded)
     assert report.cqs[0].observed_ask is True
     assert report.cqs[0].comparison.status == "passed"
 
@@ -652,7 +706,9 @@ def test_shacl_uses_only_explicit_named_subclasses_for_class_matching():
         _input(abox="@prefix ex: <https://example.test/> . ex:bob a ex:Child ."),
         modules=(_rdf("core.ttl", ontology),),
     )
-    assert run_check(missing_name).shacl.status == "failed"
+    assert (
+        run_check(missing_name, bounded_executor=run_bounded).shacl.status == "failed"
+    )
 
     class_shape = SHAPES + (
         "ex:ChildShape a sh:NodeShape ; sh:targetNode ex:alice ; "
@@ -666,14 +722,17 @@ def test_shacl_uses_only_explicit_named_subclasses_for_class_matching():
         ),
         modules=(_rdf("core.ttl", ontology),),
     )
-    assert run_check(with_child_value).shacl.status == "passed"
+    assert (
+        run_check(with_child_value, bounded_executor=run_bounded).shacl.status
+        == "passed"
+    )
 
 
 def test_declared_entailment_cannot_be_silently_ignored():
     shapes = SHAPES + (
         "<urn:shape-graph> sh:entailment <http://www.w3.org/ns/entailment/RDFS> ."
     )
-    report = run_check(_input(shapes=shapes))
+    report = run_check(_input(shapes=shapes), bounded_executor=run_bounded)
     assert report.shape_syntax.status == "failed"
     assert "sh:entailment" in report.shape_syntax.detail
     assert report.shacl.status == "skipped"
@@ -687,7 +746,7 @@ def test_custom_target_cannot_vacuously_pass_without_advanced_execution():
         "ex:S a sh:NodeShape ; sh:target [ a ex:CustomTarget ] ; "
         "sh:property [ sh:path ex:name ; sh:minCount 1 ] ."
     )
-    report = run_check(_input(shapes=shapes, abox=""))
+    report = run_check(_input(shapes=shapes, abox=""), bounded_executor=run_bounded)
     assert report.shape_syntax.status == "failed"
     assert "SHACL-AF" in report.shape_syntax.detail
     assert report.shacl.status == "skipped"
@@ -714,9 +773,13 @@ def test_pyshacl_validation_failure_is_not_a_data_violation(monkeypatch):
 
 
 def test_report_identity_changes_with_fixture_or_policy():
-    first = run_check(_input())
-    changed_fixture = run_check(_input(abox=ABOX + "\n# revised fixture\n"))
-    changed_policy = run_check(_input(policy=ValidationPolicy(max_results=7)))
+    first = run_check(_input(), bounded_executor=run_bounded)
+    changed_fixture = run_check(
+        _input(abox=ABOX + "\n# revised fixture\n"), bounded_executor=run_bounded
+    )
+    changed_policy = run_check(
+        _input(policy=ValidationPolicy(max_results=7)), bounded_executor=run_bounded
+    )
     assert (
         len(
             {
@@ -730,7 +793,7 @@ def test_report_identity_changes_with_fixture_or_policy():
 
 
 def test_actual_engine_versions_change_report_identity(monkeypatch):
-    first = run_check(_input())
+    first = run_check(_input(), bounded_executor=run_bounded)
     assert first.tool_versions["rdflib"]
     assert first.tool_versions["pyshacl"]
     original = identity.tool_versions
@@ -743,7 +806,7 @@ def test_actual_engine_versions_change_report_identity(monkeypatch):
         },
     )
     monkeypatch.setattr(checker, "tool_versions", identity.tool_versions)
-    changed = run_check(_input())
+    changed = run_check(_input(), bounded_executor=run_bounded)
     assert changed.report_sha256 != first.report_sha256
     assert changed.tool_versions["pyshacl"] == "next-engine-version"
 
@@ -751,9 +814,9 @@ def test_actual_engine_versions_change_report_identity(monkeypatch):
 def test_unsupported_inference_is_rejected_at_runtime():
     policy = replace(ValidationPolicy(), inference="rdfs")
     with pytest.raises(InvalidRequest) as rejected:
-        run_check(_input(policy=policy))
+        run_check(_input(policy=policy), bounded_executor=run_bounded)
     assert rejected.value.code == "validation.policy.inference_unsupported"
-    assert run_check(_input()).syntax.status == "passed"
+    assert run_check(_input(), bounded_executor=run_bounded).syntax.status == "passed"
 
 
 def test_custom_declared_datatype_is_not_a_dangling_shape_reference():
@@ -763,7 +826,7 @@ def test_custom_declared_datatype_is_not_a_dangling_shape_reference():
         + "ex:CodeShape a sh:PropertyShape ; sh:path ex:name ; sh:datatype ex:ReferenceCode .\n"
     )
     value = replace(_input(shapes=shapes), modules=(_rdf("core.ttl", tbox),))
-    assert run_check(value).vocabulary.status == "passed"
+    assert run_check(value, bounded_executor=run_bounded).vocabulary.status == "passed"
 
 
 def test_shape_derivation_is_unreviewed_and_never_infers_presence():
@@ -789,11 +852,14 @@ def test_shape_derivation_is_unreviewed_and_never_infers_presence():
 
 
 def test_unreviewed_empty_catalogue_and_optional_robot_are_explicit():
-    report = run_check(_input())
+    report = run_check(_input(), bounded_executor=run_bounded)
     assert report.cqs == ()
     assert report.robot.status == "skipped"
     assert not report.blocking
-    required = run_check(_input(policy=ValidationPolicy(require_robot=True)))
+    required = run_check(
+        _input(policy=ValidationPolicy(require_robot=True)),
+        bounded_executor=run_bounded,
+    )
     assert required.robot.status == "unavailable"
     assert required.blocking
 
@@ -810,7 +876,9 @@ def test_accepted_example_runs_same_checks_and_changes_receipt():
         "fixture-review:1",
         {"ask-false": ExpectedAnswer("review:1", ask=False)},
     )
-    first = run_check(replace(_input(cq), accepted_examples=(fixture,)))
+    first = run_check(
+        replace(_input(cq), accepted_examples=(fixture,)), bounded_executor=run_bounded
+    )
     assert first.regressions[0].shacl.status == "passed"
     assert first.regressions[0].cqs[0].comparison.status == "passed"
     changed = run_check(
@@ -822,7 +890,8 @@ def test_accepted_example_runs_same_checks_and_changes_receipt():
                     abox=_rdf("accepted.ttl", ABOX + "\n# new revision"),
                 ),
             ),
-        )
+        ),
+        bounded_executor=run_bounded,
     )
     assert first.report_sha256 != changed.report_sha256
 
@@ -868,12 +937,12 @@ def test_manifest_pin_must_match_supplied_modules_and_commit_metadata():
         closure_sha256=manifest.closure_sha256,
         manifest_json=manifest.model_dump_json().encode("utf-8"),
     )
-    assert run_check(pinned).syntax.status == "passed"
+    assert run_check(pinned, bounded_executor=run_bounded).syntax.status == "passed"
     bad = replace(pinned, modules=(_rdf("core.ttl", TBOX + "\n# different"),))
     with pytest.raises(InvalidRequest) as rejected:
-        run_check(bad)
+        run_check(bad, bounded_executor=run_bounded)
     assert rejected.value.code == "validation.manifest.ontology_mismatch"
-    assert run_check(pinned).syntax.status == "passed"
+    assert run_check(pinned, bounded_executor=run_bounded).syntax.status == "passed"
 
 
 def test_release_catalogue_requires_review_and_pinned_side_by_side_artifacts():
@@ -914,7 +983,7 @@ def test_release_catalogue_requires_review_and_pinned_side_by_side_artifacts():
         manifest_json=manifest.model_dump_json().encode(),
         policy=ValidationPolicy(require_reviewed=True),
     )
-    report = run_check(strict)
+    report = run_check(strict, bounded_executor=run_bounded)
     assert report.catalogue.status == "failed"
     assert any("lacks shapes artifact" in issue for issue in report.catalogue.issues)
     assert any("lacks cqs artifact" in issue for issue in report.catalogue.issues)
@@ -931,7 +1000,8 @@ def test_release_fixture_cannot_silently_omit_applicable_cq_expectation():
         replace(
             _input(cq, policy=ValidationPolicy(require_reviewed=True)),
             accepted_examples=(fixture,),
-        )
+        ),
+        bounded_executor=run_bounded,
     )
     assert any(
         "missing applicable reviewed outcome" in issue
@@ -1000,19 +1070,22 @@ def test_strict_cq_records_must_equal_exact_pinned_catalogue_bytes():
         shapes_review_revision="review:1",
         cq_catalogues={"core": catalogue},
     )
-    assert run_check(strict).catalogue.status == "passed"
+    assert run_check(strict, bounded_executor=run_bounded).catalogue.status == "passed"
     assessed = replace(
         strict,
         current_sample_expectations={"known": ExpectedAnswer("current:1", ask=False)},
     )
-    assert not run_check(assessed).blocking
-    missing = run_check(replace(assessed, current_sample_expectations={}))
+    assert not run_check(assessed, bounded_executor=run_bounded).blocking
+    missing = run_check(
+        replace(assessed, current_sample_expectations={}), bounded_executor=run_bounded
+    )
     assert missing.catalogue.status == "failed"
     assert "known: missing reviewed current-sample outcome" in missing.catalogue.issues
     assert missing.cqs[0].comparison.status == "failed"
     assert missing.blocking
     exploratory = run_check(
-        replace(strict, policy=ValidationPolicy(), current_sample_expectations={})
+        replace(strict, policy=ValidationPolicy(), current_sample_expectations={}),
+        bounded_executor=run_bounded,
     )
     assert exploratory.catalogue.status == "passed"
     assert exploratory.cqs[0].execution.status == "passed"
@@ -1024,7 +1097,9 @@ def test_strict_cq_records_must_equal_exact_pinned_catalogue_bytes():
         query=f"ASK {{ ?s <{EX}name> ?o }}",
         expected=ExpectedAnswer("review:1", ask=True),
     )
-    report = run_check(replace(strict, cqs=(substituted,)))
+    report = run_check(
+        replace(strict, cqs=(substituted,)), bounded_executor=run_bounded
+    )
     assert report.cqs[0].comparison.status == "passed"
     assert report.catalogue.status == "failed"
     assert any(
@@ -1056,7 +1131,10 @@ def test_cli_and_callable_return_same_receipt(tmp_path: Path):
         check=False,
     )
     assert process.returncode == 0, (process.stderr, process.stdout)
-    assert json.loads(process.stdout)["report_sha256"] == run_check(value).report_sha256
+    assert (
+        json.loads(process.stdout)["report_sha256"]
+        == run_check(value, bounded_executor=run_bounded).report_sha256
+    )
 
 
 def test_report_identity_golden_survives_validation_phase_refactors():

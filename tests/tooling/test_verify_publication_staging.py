@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import json
 from copy import deepcopy
 from unittest.mock import Mock
@@ -36,7 +38,7 @@ def test_synthetic_candidate_passes_authoritative_checker_and_preflight_is_read_
     monkeypatch,
 ):
     candidate = harness.staging_candidate(REPOSITORY, BRANCH, HEAD)
-    assert not check_candidate(candidate).report.blocking
+    assert not check_candidate(candidate, bounded_executor=run_bounded).report.blocking
     read = []
 
     def source(repo, path, *, ref_type, ref_name):

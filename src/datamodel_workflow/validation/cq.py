@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 from collections import Counter
 from collections.abc import Iterable, Mapping
 from typing import Literal as TypingLiteral, cast
@@ -16,7 +18,7 @@ from rdflib.plugins.sparql.parserutils import CompValue
 from rdflib.query import ResultRow
 from rdflib.term import Node
 
-from ..bounded_execution import run_bounded
+
 from .models import (
     CQResult,
     CompetencyQuestion,
@@ -137,9 +139,11 @@ def execute_query(
     nt_data: str,
     query: str,
     policy: ValidationPolicy,
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> tuple[bool | None, tuple[Mapping[str, RdfTerm], ...] | None, tuple[str, ...]]:
     """Run both parsing and evaluation in a killable, socket-disabled child."""
-    ask, rows, references = run_bounded(
+    ask, rows, references = bounded_executor(
         _evaluate_query,
         (nt_data, query, policy.max_results),
         seconds=policy.max_seconds,
@@ -205,6 +209,8 @@ def evaluate_cq(
     cq: CompetencyQuestion,
     nt_data: str,
     policy: ValidationPolicy,
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> tuple[CQResult, tuple[str, ...]]:
     if cq.scope != policy.scope:
         skipped = SectionResult(
@@ -229,7 +235,9 @@ def evaluate_cq(
         )
         return CQResult(cq.cq_id, skipped, comparison), ()
     try:
-        ask, rows, references = execute_query(nt_data, cq.query, policy)
+        ask, rows, references = execute_query(
+            nt_data, cq.query, policy, bounded_executor=bounded_executor
+        )
         comparison = compare_answer(cq, ask, rows)
         if cq.expected is None and policy.require_reviewed:
             comparison = SectionResult(

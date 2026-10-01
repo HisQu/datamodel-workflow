@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 import hashlib
 import json
 import time
@@ -54,7 +56,13 @@ class SnapshotResolution:
 
 
 class SnapshotResolver:
-    def __init__(self, source: SnapshotSource) -> None:
+    def __init__(
+        self,
+        source: SnapshotSource,
+        *,
+        bounded_executor: BoundedExecutor,
+    ) -> None:
+        self.bounded_executor = bounded_executor
         self.source = source
         self.cache: MongoSnapshotCache = source.cache
 
@@ -239,6 +247,7 @@ class SnapshotResolver:
                 import_map=import_map or {},
                 policy=linked_data_policy,
                 reader=bounded_reader,
+                bounded_executor=self.bounded_executor,
             )
             for document in linked_data.documents:
                 graph = Graph().parse(data=document.canonical_turtle, format="nt")

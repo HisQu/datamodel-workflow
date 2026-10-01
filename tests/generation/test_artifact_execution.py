@@ -1,5 +1,7 @@
 """Independent artifacts and exact composition through the shared run loop."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import (
     modelling_execution,
     modelling_instruction,
@@ -99,6 +101,7 @@ async def test_independent_artifact_is_checked_saved_and_selected(
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed", result.stages[-1].report
     assert len(adapter.requests) == 1
@@ -139,6 +142,7 @@ async def test_partial_provider_failure_malformed_response_and_budget() -> None:
                 policy=RetryPolicy(max_attempts=1),
             )
         ),
+        bounded_executor=run_bounded,
     )
     assert failed.status == "needs_review"
     assert failed.stages[-1].report.issues[0].code == "rate_limited"
@@ -147,6 +151,7 @@ async def test_partial_provider_failure_malformed_response_and_budget() -> None:
         execution=ProviderExecution(
             CompletionService(MockAdapter([_response('{"summary":"bad"}')]))
         ),
+        bounded_executor=run_bounded,
     )
     assert malformed.status == "needs_review"
     assert (
@@ -177,6 +182,7 @@ async def test_partial_provider_failure_malformed_response_and_budget() -> None:
             source=SOURCE,
         ),
         execution=ProviderExecution(CompletionService(budget_adapter)),
+        bounded_executor=run_bounded,
     )
     assert budgeted.status == "needs_review"
     assert budgeted.stages[-1].report.issues[0].code == "run_budget_exceeded"
@@ -203,6 +209,7 @@ async def test_composed_model_preserves_exact_parts_and_checks_full_candidate() 
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
+        bounded_executor=run_bounded,
     )
     assert result.status == "proposed", result.stages[-1].report
     assert [stage.stage_id for stage in result.stages] == [
@@ -281,6 +288,7 @@ async def test_revising_prior_model_into_standalone_artifact_has_no_unbound_cq_c
         execution=ProviderExecution(
             CompletionService(MockAdapter([_response(artifact_response("tbox"))]))
         ),
+        bounded_executor=run_bounded,
     )
     output = encode_modelling_result(prepared, result)
     assert output.kind == "tbox"
@@ -328,6 +336,7 @@ async def test_partial_bound_plan_records_only_its_question_changes() -> None:
                 )
             )
         ),
+        bounded_executor=run_bounded,
     )
     output = encode_modelling_result(prepared, result)
     assert output.kind == "tbox"

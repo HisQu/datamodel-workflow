@@ -14,6 +14,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.validation.checker import run_check
 from datamodel_workflow.validation.local_inputs import load_validation_job
 from datamodel_workflow.core.errors import InvalidRequest
@@ -27,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         value = load_validation_job(args.job)
-        report = run_check(value)
+        report = run_check(value, bounded_executor=run_bounded)
     except InvalidRequest as exc:
         print(
             json.dumps(

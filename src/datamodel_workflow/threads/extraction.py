@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 from .queue import QueueSchedule
 
 from .repository import AuditItem
@@ -170,6 +172,7 @@ async def review_extraction(
             prepared,
             output.proposal,
             current_sample_expectations=reviewed_answers(current_sample_cqs),
+            bounded_executor=service.acceptance.bounded_executor,
         )
         if (
             not assessment.report.valid
@@ -239,6 +242,7 @@ async def load_reviewed_extraction(
     draft_item_id: str,
     draft_revision: int,
     check_sources: CheckFrozenSources,
+    bounded_executor: BoundedExecutor,
 ) -> ReviewedExtraction:
     """Verify the latest reviewed result and its exact frozen source and checks."""
     await repository.recover_item(thread_id, scope)
@@ -325,6 +329,7 @@ async def load_reviewed_extraction(
         prepared,
         output.proposal,
         current_sample_expectations=answers,
+        bounded_executor=bounded_executor,
     )
     if (
         not assessment.report.valid

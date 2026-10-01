@@ -264,7 +264,9 @@ def create_publishing_router(
                 != proposed.expected_head
             ):
                 raise HTTPException(409, "branch moved since draft review")
-            evidence = await asyncio.to_thread(check_candidate, proposed)
+            evidence = await asyncio.to_thread(
+                check_candidate, proposed, bounded_executor=bounded_executor
+            )
             collection = service.repository.threads.database["publication_preparations"]
             await collection.update_one(
                 {"_id": evidence.acknowledgement_sha256},
@@ -335,6 +337,7 @@ def create_publishing_router(
                 version=body.version,
                 git=git,
                 operations=operations_factory(service),
+                bounded_executor=bounded_executor,
             )
             return PublicationReceipt.from_wire(
                 {

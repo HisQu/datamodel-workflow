@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.execution import BoundedExecutor
+
 from datamodel_workflow.core.errors import IntegrityViolation
 
 from typing import Literal, Self
 
 from pydantic import model_validator
-from ..bounded_execution import run_bounded
+
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.text_references import TextSha256
 from datamodel_workflow.validation.models import RdfInput, ValidationInput
@@ -91,6 +93,7 @@ def verify_abox(
     base: ValidationInput,
     edit: DraftEditScope,
     shape_modules: tuple[RdfInput, ...],
+    bounded_executor: BoundedExecutor,
 ) -> VerificationArtifact:
     """A computed failing report is evidence, while malformed bindings are errors."""
     if base.manifest_json is None or base.policy.require_reviewed:
@@ -126,7 +129,7 @@ def verify_abox(
                 "verification reference differs from its supplied proposal"
             )
         references.append(reference)
-    ontology = run_bounded(
+    ontology = bounded_executor(
         candidate_tbox,
         (tbox,),
         seconds=base.policy.max_seconds,
@@ -139,7 +142,7 @@ def verify_abox(
             "max_triples": base.policy.max_triples,
         },
     )
-    shapes = run_bounded(
+    shapes = bounded_executor(
         candidate_shapes,
         (shacl,),
         seconds=base.policy.max_seconds,
@@ -174,7 +177,9 @@ def verify_abox(
         cqs=current_cqs_for_proposed_abox(base),
         shapes_origin="draft-verification",
     )
-    report, applicable = run_check_with_applicability(check_input)
+    report, applicable = run_check_with_applicability(
+        check_input, bounded_executor=bounded_executor
+    )
     candidate_tree = check_input.candidate_tree_sha256
     assert candidate_tree is not None
     return VerificationArtifact(

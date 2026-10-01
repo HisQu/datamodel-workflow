@@ -1,5 +1,7 @@
 """Explicit CQ sharing uses the accepted slot and freezes only reviewed questions."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from tests.support.modelling import modelling_evidence, modelling_reuse
 from datamodel_workflow.generation.examples import ExampleSelectionRequest
 
@@ -241,7 +243,9 @@ async def test_reviewed_cq_is_private_until_shared_then_ranked_and_frozen(model_
     adapter = MockAdapter([completion_response(cq_response())])
     async with CompletionService(adapter) as completion:
         executed = await run_modelling(
-            prepared, execution=ProviderExecution(completion)
+            prepared,
+            execution=ProviderExecution(completion),
+            bounded_executor=run_bounded,
         )
     assert executed.status == "proposed" and executed.stages[0].report.valid
     assert tuple(adapter.requests[0].messages) == frozen_messages

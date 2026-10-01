@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.routes.thread_dependencies import ThreadPreparations
 from datamodel_workflow.routes.thread_dependencies import ThreadServices
 from datamodel_workflow.routes.thread_dependencies import ThreadSources
@@ -95,7 +97,7 @@ async def test_non_rg_revision_flows_through_modelling_review_and_explicit_refre
     policy = WorkerPolicy(poll_seconds=0.01)
     service = ThreadService(
         ThreadRepository(disposable_mongo),
-        AcceptanceService(disposable_mongo),
+        AcceptanceService(disposable_mongo, bounded_executor=run_bounded),
         policy=policy,
     )
     await service.acceptance.ensure_indexes()
@@ -239,6 +241,7 @@ async def test_non_rg_revision_flows_through_modelling_review_and_explicit_refre
                 result = await run_modelling(
                     prepared,
                     execution=ProviderExecution(completion),
+                    bounded_executor=run_bounded,
                 )
             output = encode_modelling_result(prepared, result)
             return output.model_dump(mode="json"), output.report.valid

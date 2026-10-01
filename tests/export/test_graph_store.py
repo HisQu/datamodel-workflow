@@ -1,5 +1,7 @@
 """HTTP credentials/redirect bounds are independent of store compatibility."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from io import BytesIO
 from unittest.mock import Mock
 
@@ -34,6 +36,7 @@ async def test_write_headers_are_explicit_no_redirects_and_injected_session_is_n
         ),
         session=session,
         headers={"Authorization": "Bearer synthetic-secret"},
+        bounded_executor=run_bounded,
     )
     graph = immutable_graph(
         "data",
@@ -61,6 +64,7 @@ async def test_redirect_is_rejected_without_following_credentials():
         ),
         session=session,
         headers={"Authorization": "Bearer synthetic-secret"},
+        bounded_executor=run_bounded,
     )
     graph = immutable_graph(
         "data",
@@ -88,6 +92,7 @@ async def test_bounded_release_query_rejects_service_before_http():
             "instance-1", "https://store.test/data", "https://store.test/query"
         ),
         session=session,
+        bounded_executor=run_bounded,
     )
     cq = CompetencyQuestion(
         "unsafe",
@@ -109,12 +114,19 @@ def test_destination_identity_pins_endpoint_but_not_rotated_credentials():
     config = GraphStoreConfig(
         "instance-1", "https://store.test/data", "https://store.test/query"
     )
-    first = GraphStoreDestination(config, headers={"Authorization": "Bearer first"})
-    rotated = GraphStoreDestination(config, headers={"Authorization": "Bearer rotated"})
+    first = GraphStoreDestination(
+        config, headers={"Authorization": "Bearer first"}, bounded_executor=run_bounded
+    )
+    rotated = GraphStoreDestination(
+        config,
+        headers={"Authorization": "Bearer rotated"},
+        bounded_executor=run_bounded,
+    )
     moved = GraphStoreDestination(
         GraphStoreConfig(
             "instance-2", "https://new.test/data", "https://new.test/query"
-        )
+        ),
+        bounded_executor=run_bounded,
     )
     try:
         assert first.configuration_sha256 == rotated.configuration_sha256

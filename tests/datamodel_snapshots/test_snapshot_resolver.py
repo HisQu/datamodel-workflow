@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import base64
 import hashlib
 from collections.abc import Mapping
@@ -69,7 +71,9 @@ def test_pinned_closure_and_artifact_survive_branch_movement_offline():
             }
         )
 
-    resolver = SnapshotResolver(SnapshotSource(store, request))
+    resolver = SnapshotResolver(
+        SnapshotSource(store, request), bounded_executor=run_bounded
+    )
     ref = SourceRequest(REPO, "branch", "main", "a.ttl")
     shape = SourceRequest(REPO, "branch", "main", "a.shape.ttl")
     module = ModuleRequest("a", IRI, ref, (ArtifactRequest("shapes", shape),))
@@ -112,7 +116,9 @@ def test_frozen_replay_reclassifies_invalid_rdf_as_integrity(invalid):
     def offline(*args, **kwargs):
         pytest.fail("frozen replay must not read the network")
 
-    resolver = SnapshotResolver(SnapshotSource(store, offline))
+    resolver = SnapshotResolver(
+        SnapshotSource(store, offline), bounded_executor=run_bounded
+    )
     assert resolver.load(baseline.closure_sha256).manifest == baseline.manifest
     damaged = own.model_copy(update={"commit_sha": B, "content": invalid})
     store.put_source(damaged)
@@ -155,7 +161,9 @@ def test_explicit_declaration_policy_survives_offline_replay_and_remains_scoped(
             }
         )
 
-    resolver = SnapshotResolver(SnapshotSource(store, request))
+    resolver = SnapshotResolver(
+        SnapshotSource(store, request), bounded_executor=run_bounded
+    )
     ref = SourceRequest(REPO, "branch", "main", "a.ttl")
     module = ModuleRequest("a", IRI, ref, ontology_declarations=(secondary, IRI))
     catalog = SnapshotCatalog(root_module_ids=("a",), modules=(module,))
@@ -171,8 +179,8 @@ def test_explicit_declaration_policy_survives_offline_replay_and_remains_scoped(
     def offline(url: str, headers: Mapping[str, str]) -> Response:
         pytest.fail("historical snapshot must not read the network")
 
-    historical = SnapshotResolver(SnapshotSource(store, offline)).load(
-        result.closure_sha256
-    )
+    historical = SnapshotResolver(
+        SnapshotSource(store, offline), bounded_executor=run_bounded
+    ).load(result.closure_sha256)
     assert historical is not None
     assert historical.manifest == result.build.manifest

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from datamodel_workflow.generation.examples import ExampleSelectionRequest
 
 from dataclasses import dataclass
@@ -448,7 +450,7 @@ async def test_selected_acceptance_revision_and_incompatible_output_are_frozen()
 async def test_accepted_many_preserves_order_missing_and_acceptance_visibility(
     disposable_mongo,
 ):
-    service = AcceptanceService(disposable_mongo)
+    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
     _scope, first, _ = await create_reviewable(service.repository)
     await service.accept(command("t1", first, operation_id="accept-1"))
     missing = doc("missing", "none")
