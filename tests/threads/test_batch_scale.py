@@ -45,7 +45,7 @@ async def test_large_batch_finishes_without_replaying_failures_or_completed_sour
 
     async def execute(prepared, context):
         nonlocal active, peak
-        identifier = prepared["document"]["document_id"]
+        identifier = prepared.document.document_id
         calls[identifier] += 1
         active += 1
         peak = max(peak, active)

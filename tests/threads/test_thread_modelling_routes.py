@@ -8,7 +8,7 @@ import pytest
 import yaml
 
 from MongoDBAPI import database_connector
-from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.application_settings import load_application_settings
 from datamodel_workflow.corpus.models import CorpusScope
 from datamodel_workflow.corpus.repository import CorpusRepository
 from datamodel_workflow.generation.context import AnnotationDraft, AnnotationEntity, AnnotationInput, CompletionSelection, SourceSection, ValidationReport
@@ -76,7 +76,7 @@ async def test_selected_accepted_annotation_is_public_but_run_rechecks_slot_and_
         return database
 
     monkeypatch.setattr(database_connector, "get_db", get_db)
-    settings = ApplicationSettings()
+    settings = load_application_settings(environ={"DMW_PROJECT_CONFIG": str(policy_file)})
 
     async def select_annotations(sources, branch: str, owner: ThreadScope):
         return await modelling_runtime._selected_source_annotations(

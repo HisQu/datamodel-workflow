@@ -146,7 +146,7 @@ def create_corpus_router(
         return SourceView(revision=selected, current=current.document,
                           original=original, can_edit=editable, activated=activated)
 
-    @router.get("/source", response_model=SourceView, response_model_exclude_unset=True)
+    @router.get("/source", response_model=SourceView)
     async def read_source(
         document_id: DocumentId, user: Reader,
         revision: str | None = Query(default=None, max_length=200),
@@ -181,7 +181,7 @@ def create_corpus_router(
             current, diff = await service.preview(document_id, body.expected_revision, body.sections)
             return SourcePreview.model_validate({"diff": diff, "current": current.document.model_dump() if current else None})
 
-    @router.post("/revisions", status_code=201, response_model=SourceView, response_model_exclude_unset=True)
+    @router.post("/revisions", status_code=201, response_model=SourceView)
     async def save(body: SourceSave, user: Editor) -> SourceView:
         with source_errors():
             service = await service_factory()

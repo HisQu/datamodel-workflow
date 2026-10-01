@@ -189,7 +189,7 @@ async def test_batch_output_choice_is_frozen_and_replay_cannot_change_or_remove_
     for position in range(2):
         child = await env.repository.get(f"{body['batch_id']}_{position:03d}",
                                          ThreadScope(project_id="rg", owner_id="alice"))
-        run = prepared_run(child.work.prepared)
+        run = await env.repository.prepared_for(child)
         limits = run.inputs if task == "datamodel" else run
         assert (limits.max_output_tokens, limits.estimated_output_tokens) == (None, 2000)
     assert (await env.client.post("/api/thread-batches", json=body)).status_code == 202

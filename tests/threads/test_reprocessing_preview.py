@@ -15,6 +15,7 @@ from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.corpus.config import CorpusPolicy
 from datamodel_workflow.corpus.models import CorpusScope
 from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.extraction.config import ExtractionLimits
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction, extraction_configuration_sha256
 from datamodel_workflow.extraction.release import ExtractionReleaseRef
@@ -31,9 +32,8 @@ from datamodel_workflow.threads.batches import BatchService
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.models import AcceptedScope, ThreadScope
 from datamodel_workflow.threads.repository import ThreadRepository
-from datamodel_workflow.threads.models import Attempt
 from datamodel_workflow.threads.queue import queued_work, now_utc
-from datamodel_workflow.threads.prepared import prepared_run
+from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.threads.service import ThreadService
 from tests.support.extraction import PROMPT, SOURCE, extraction_contract
 
@@ -175,11 +175,6 @@ async def test_exact_source_or_configuration_change_selects_conservatively(dispo
             env.body["target_release_sha256"] = "e" * 64
         elif change == "intent":
             payload["intent"] = "Extract names conservatively."
-            # Rendering identity must be prepared anew when intent changes.
-            value = prepare_extraction(env.prepared("record-0").candidate,
-                source=env.sources["record-0"], intent=payload["intent"],
-                selection=env.prepared("record-0").selection, release=env.reference)
-            payload = value.model_dump(mode="json")
         elif change == "selection":
             payload["selection"] = CompletionSelection(provider="openai", model="fixture-model",
                 connection_id="chosen-personal").model_dump(mode="json")
@@ -187,12 +182,20 @@ async def test_exact_source_or_configuration_change_selects_conservatively(dispo
             payload["max_output_tokens"] = 1000
         else:
             payload["request_token_budget"] = 30000
+        value = prepare_extraction(env.prepared("record-0").candidate,
+            source=env.sources["record-0"], intent=payload["intent"],
+            selection=CompletionSelection.model_validate(payload["selection"]),
+            release=ExtractionReleaseRef.model_validate(payload["release"]),
+            limits=ExtractionLimits.model_validate({
+                key: payload[key] for key in ExtractionLimits.model_fields if key in payload
+            }))
         repository = ThreadRepository(disposable_mongo)
         target = await repository.get("target", env.owner)
         item = await repository.item_for(target, target.current_attempt_id)
         assert item.type == "attempt"
-        stored = await repository.store_prepared(prepared_run(payload))
-        attempt = Attempt.model_validate(item.body.model_dump(include=set(Attempt.model_fields)))
+        stored = await repository.store_prepared(value)
+        attempt = make_attempt(value, item.body.intent_item_ids).model_copy(
+            update={"attempt_id": item.item_id})
         body, _ = repository.attempt_state(attempt, queued_work(stored, WorkerPolicy(), now_utc()), stored)
         await disposable_mongo.thread_items.update_one({"thread_id": "target", "item_id": item.item_id},
                                                        {"$set": {"body": body}})

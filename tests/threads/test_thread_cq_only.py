@@ -8,6 +8,7 @@ import yaml
 
 import pytest
 
+from datamodel_workflow.threads.models import ThreadScope
 from datamodel_workflow.content_hash import json_sha256
 from tests.support.modelling import cq_only_recipe, cq_response
 from tests.support.modelling_actions import (
@@ -61,7 +62,8 @@ async def test_authored_intent_to_cq_draft_review_and_revision(model_http) -> No
     original_attempt = await database.thread_items.find_one({
         "thread_id": thread_id, "item_id": current["current_attempt_id"],
     })
-    content = draft["body"]["content"]
+    draft_item = await service.repository.decode_item(draft)
+    content = draft_item.body.content.model_dump(mode="json")
     assert content["kind"] == "cqs" and content["report"]["valid"]
     assert content["selected_cq_stage_id"] == "questions"
     assert content.get("selected_model_stage_id") is None
@@ -100,7 +102,9 @@ async def test_authored_intent_to_cq_draft_review_and_revision(model_http) -> No
         "expected_prepared_sha256": next_turn.json()["prepared_input_sha256"],
     })
     assert queued_again.status_code == 202, queued_again.text
-    frozen = (await database.threads.find_one({"_id": thread_id}))["work"]["prepared"]
+    frozen = (await service.repository.prepared_for(
+        await service.repository.get(thread_id, ThreadScope(project_id="rg", owner_id="alice")),
+    )).model_dump(mode="json")
     assert frozen["inputs"]["prior_proposal"]["artifact_ref"] == f"{thread_id}/{draft_id}/1"
     assert frozen["inputs"]["prior_proposal"]["cqs"]["questions"][0]["question"] == "Who petitioned?"
     assert frozen["inputs"]["prior_proposal"].get("model") is None
@@ -113,8 +117,10 @@ async def test_authored_intent_to_cq_draft_review_and_revision(model_http) -> No
     revised_draft = await database.thread_items.find_one({
         "thread_id": thread_id, "item_id": revised_id,
     })
-    assert revised_draft["body"]["content"]["kind"] == "cqs"
-    assert revised_draft["body"]["content"]["stages"][0]["proposal"]["questions"][0]["question"] == (
+    revised_item = await service.repository.decode_item(revised_draft)
+    revised_content = revised_item.body.content.model_dump(mode="json")
+    assert revised_content["kind"] == "cqs"
+    assert revised_content["stages"][0]["proposal"]["questions"][0]["question"] == (
         "Which named people petitioned?"
     )
     decision = await client.post(f"/api/threads/{thread_id}/cq-decisions", json={
