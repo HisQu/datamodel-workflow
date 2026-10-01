@@ -409,7 +409,7 @@ def build_snapshot(
         })
 
     manifest = SnapshotManifest(
-        schema_version=2 if linked_manifest is not None else 1,
+        schema_version=2,
         root_module_ids=tuple(sorted(root_module_ids)),
         modules=tuple(sorted(manifest_modules, key=lambda item: item.module_id)),
         import_edges=tuple(

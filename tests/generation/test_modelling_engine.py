@@ -115,7 +115,7 @@ def test_saved_decision_needs_explicit_terminal_plan_binding_and_frozen_result()
     legacy = _inputs(target=modelling_target(base=replace(base, policy=replace(base.policy, max_seconds=5))))
     assert "selected_cqs" not in legacy.model_dump_json()
     assert utf8_sha256(legacy.model_dump_json()) == (
-        "b5cb5003f9a5689d07daafb661f256f259dea00911e19c69d31bac57db02fded"
+        "401e124f803146e6b38a0c5276ddc22eea63bc391710031f57a7835f8cb4154c"
     )
     assert prepare_modelling(
         legacy, prompt_yaml=bundled_modelling_prompt(), source=SOURCE,
@@ -294,7 +294,7 @@ def test_accepted_examples_are_exact_frozen_prepared_inputs() -> None:
     assert frozen_group["selection_reason"] == "accepted_similarity"
     assert frozen_group["examples"][0]["accepted"]["operation_id"] == "share"
     assert utf8_sha256(prepared.inputs.model_dump_json()) == (
-        "60ea8dcf2c78af318610564b417ff9615fc1b43554faae64d21396e32181cec0"
+        "89963c67c8b8178adb728066996e93d64130c2ee901a47ee6f8d330f8d4f2028"
     )
     restored = type(prepared).model_validate_json(prepared.model_dump_json())
     assert restored.inputs.reuse.example_groups == (group,)

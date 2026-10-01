@@ -70,7 +70,7 @@ def _reader(documents: dict[str, bytes]):
     return read
 
 
-def test_disabled_policy_preserves_v1_identity_and_dynamic_term_uses_no_catalog_entry():
+def test_disabled_policy_uses_current_manifest_and_dynamic_term_uses_no_catalog_entry():
     own = (f"@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
            f"@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .\n"
            f"<{OWN}> a owl:Ontology .\n"
@@ -79,7 +79,8 @@ def test_disabled_policy_preserves_v1_identity_and_dynamic_term_uses_no_catalog_
     resolver = SnapshotResolver(GitSource(store, own))
     request = _request()
     baseline = resolver.resolve(root_module_ids=("own",), modules=(request,))
-    assert baseline.build.manifest.schema_version == 1
+    assert baseline.build.manifest.schema_version == 2
+    assert baseline.build.manifest.linked_data is None
     assert baseline.closure_sha256 == build_snapshot(
         root_module_ids=("own",), modules=(_source(own),)).closure_sha256
     assert SnapshotCatalog(root_module_ids=("own",), modules=(request,)).allows_manifest(

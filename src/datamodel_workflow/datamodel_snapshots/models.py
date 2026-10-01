@@ -204,7 +204,7 @@ class ManifestLinkedData(SnapshotModel):
 
 
 class SnapshotManifest(SnapshotModel):
-    schema_version: Literal[1, 2] = 1
+    schema_version: Literal[2] = 2
     root_module_ids: tuple[str, ...]
     modules: tuple[ManifestModule, ...]
     import_edges: tuple[ImportEdge, ...]
@@ -216,12 +216,6 @@ class SnapshotManifest(SnapshotModel):
         if type(value) is not int:
             raise ValueError("schema_version must be an integer")
         return value
-
-    @model_validator(mode="after")
-    def linked_data_version(self) -> Self:
-        if (self.linked_data is None) != (self.schema_version == 1):
-            raise ValueError("schema_version 2 requires linked_data; version 1 excludes it")
-        return self
 
     @property
     def linked_source_hashes(self) -> dict[str, str]:
@@ -250,5 +244,4 @@ class SnapshotManifest(SnapshotModel):
 
     @property
     def closure_sha256(self) -> str:
-        # Omitted declaration policy preserves existing schema-1 identities.
         return json_sha256(self.model_dump(mode="json", exclude_none=True))

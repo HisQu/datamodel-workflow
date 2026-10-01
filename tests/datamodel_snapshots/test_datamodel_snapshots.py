@@ -314,6 +314,8 @@ def test_manifest_roundtrip_is_strict_and_graph_is_caller_owned():
     encoded = snapshot.manifest.model_dump_json()
     restored = SnapshotManifest.model_validate_json(encoded)
     assert restored == snapshot.manifest
+    assert restored.schema_version == 2
+    assert restored.linked_data is None
     before = snapshot.closure_sha256
     snapshot.graph.add((URIRef("urn:caller"), RDF.type, OWL.Class))
     assert snapshot.closure_sha256 == before
@@ -322,7 +324,7 @@ def test_manifest_roundtrip_is_strict_and_graph_is_caller_owned():
     with pytest.raises(ValidationError):
         SnapshotManifest.model_validate({**json.loads(encoded), "schema_version": True})
     with pytest.raises(ValidationError):
-        SnapshotManifest.model_validate({**json.loads(encoded), "schema_version": 2})
+        SnapshotManifest.model_validate_json(json.dumps({**json.loads(encoded), "schema_version": 1}))
 
 
 def test_explicit_declarations_preserve_headers_and_follow_all_their_imports():
@@ -368,16 +370,16 @@ def test_explicit_declarations_reject_empty_duplicate_or_wrong_identity(declarat
         })
 
 
-def test_omitted_declaration_policy_preserves_existing_manifest_identity():
+def test_omitted_optional_fields_use_canonical_manifest_identity():
     snapshot = build(module("a", "https://example.org/a"))
-    old_payload = snapshot.manifest.model_dump(mode="json")
-    old_payload.pop("linked_data")
-    for item in old_payload["modules"]:
-        item.pop("ontology_declarations")
-    old_hash = hashlib.sha256(json.dumps(old_payload, ensure_ascii=False,
+    payload = snapshot.manifest.model_dump(mode="json", exclude_none=True)
+    assert payload["schema_version"] == 2
+    assert "linked_data" not in payload
+    assert all("ontology_declarations" not in item for item in payload["modules"])
+    canonical_hash = hashlib.sha256(json.dumps(payload, ensure_ascii=False,
         sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-    restored = SnapshotManifest.model_validate_json(json.dumps(old_payload))
-    assert restored.closure_sha256 == snapshot.closure_sha256 == old_hash
+    restored = SnapshotManifest.model_validate_json(json.dumps(payload))
+    assert restored.closure_sha256 == snapshot.closure_sha256 == canonical_hash
 
 
 def test_derived_result_key_changes_for_each_declared_input_and_is_order_independent():
@@ -450,4 +452,4 @@ def test_manifest_identity_golden_survives_builder_phase_refactors():
                b"<https://example.org/a> owl:imports <https://example.org/b> .\n",
                artifacts=(ArtifactSource(role="cqs", source=source("a.cqs.json", b"[]")),))
     b = module("b", "https://example.org/b")
-    assert build(a, b).closure_sha256 == "d54d5062e09115df1e3f1966a2cd22bec36e9a0a17c10e65632e2799d4a7ecc0"
+    assert build(a, b).closure_sha256 == "7d29eb6910f1602a959eff6cdfcb314ffa92025d7854de308717fbe62e25308b"

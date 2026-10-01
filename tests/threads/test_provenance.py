@@ -210,7 +210,7 @@ async def test_current_frozen_provenance_ignores_current_parser_and_resolver(mon
     )
     actual = draft_provenance_input(history)
     assert actual == draft_provenance_input(history)
-    assert actual.sha256 == "8ad844893e2ae88d4447af201909ab88fe92798c46ab5f596a14dcc86436f676"
+    assert actual.sha256 == "473fbd2c4800d760e03d8c015edd28c05d7af7fcc4c3b75457c3bbbde811b1c6"
     assert payload == original
     graph = Graph().parse(data=actual.content, format="nt")
     assert graph.query(f"""ASK {{

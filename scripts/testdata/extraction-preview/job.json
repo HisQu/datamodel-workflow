@@ -35,7 +35,7 @@
     }
   },
   "contract": {
-    "closure_sha256": "7401538800257b1bdd63ccd2af9fab54997adfd398946508d142958e34dc1c15",
+    "closure_sha256": "468e17731c3b06619afe787242399e1c740021d9bbfa94c9ffd32582ec668837",
     "modules": [
       {
         "path": "model.ttl",

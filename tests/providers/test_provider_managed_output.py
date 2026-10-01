@@ -27,7 +27,7 @@ pytest_plugins = ("tests.support.mongo",)
 def test_current_capped_identity_and_managed_estimate_are_exact():
     # The exact current producer JSON remains the frozen modelling identity.
     capped = modelling_inputs()
-    assert utf8_sha256(capped.model_dump_json()) == "04e1ff9f87aadcc7e4cdb23b3f68c75c2c69e93ec7fd6cf48a6dbb135499b182"
+    assert utf8_sha256(capped.model_dump_json()) == "b8bc9a0c8fe7cf4689fdcbe4c833bd6ea555cd4dbaa5a36f0b9a3bff60cff1f9"
     current = prepare_modelling(capped, prompt_yaml=bundled_cq_prompt(), source=MODEL_SOURCE)
     assert current.input_sha256 == utf8_sha256(capped.model_dump_json())
     assert prepared_run(prepared_payload(current)) == current
