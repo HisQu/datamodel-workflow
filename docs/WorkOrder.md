@@ -370,7 +370,11 @@ this heading, in at most ten lines: what, why, and what it deletes. Johannes dec
 
 ### Proposals
 
-*(none yet)*
+Cleanup blocker: Git removed 96 local worktrees and pruned four stale registrations.
+Deletion of the remaining ignored candidate/receipt folders, including `.local/quality`,
+was rejected twice by automatic approval review with the reason "blocked by policy".
+No further deletion attempt will be made; Johannes can remove those folders manually.
+Core work continues in the main checkout without reading or reusing the discarded artifacts.
 
 ---
 
@@ -387,5 +391,7 @@ These stay in the specification as ideas. They are **not** built before the end 
 - the lemma scope (WP26)
 - the full original-corpus scan (WP27)
 - extra hardening and edge cases found while building the core
+- a paired prompt comparison over exported `PreparedRun` + checkpoints (replaces the
+  deleted `scripts/evaluate_generation.py`, which read the old modelling run format)
 
 Add new ideas here in one line each instead of implementing them.
