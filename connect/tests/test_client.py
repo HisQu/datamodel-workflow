@@ -362,7 +362,10 @@ async def test_websocket_redirect_does_not_receive_device_credential() -> None:
 
     @app.websocket("/api/runners/connect")
     async def redirect(ws: WebSocket) -> None:
-        await ws.send_denial_response(RedirectResponse("/redirected", status_code=307))
+        response = RedirectResponse("/redirected", status_code=307)
+        # Uvicorn supplies the denial body length; avoid a duplicate wire header.
+        del response.headers["content-length"]
+        await ws.send_denial_response(response)
 
     @app.websocket("/redirected")
     async def destination(ws: WebSocket) -> None:
@@ -370,11 +373,12 @@ async def test_websocket_redirect_does_not_receive_device_credential() -> None:
         redirected.set()
 
     async with gateway(app) as origin:
-        with pytest.raises(InvalidStatus):
+        with pytest.raises(InvalidStatus) as rejected:
             await asyncio.wait_for(
                 connect_once(origin, DeviceIdentity("device-one", "d" * 40)),
                 5,
             )
+    assert rejected.value.response.status_code == 307
     assert not redirected.is_set()
 
 
