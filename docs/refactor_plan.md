@@ -1,9 +1,9 @@
 # DMW Refactor Plan
 
 This document defines product intent, architecture and acceptance contracts.
-The [completion plan](RefactorCompletionPlan.md) is the only current status and
-remaining-work page. Workpackage documents specify the individual contracts;
-dated implementation records are evidence, not competing delivery orders.
+The [status page](Status.md) records current implementation and remaining acceptance.
+[Contracts](Contracts.md) and [WorkOrder](WorkOrder.md) define the binding target
+and execution order. Workpackages retain their purpose, dependencies and criteria.
 
 Develop in the separate refactor checkout. Patrick owns the continuing frontend
 direction; the authorized inbox prototype supplies a baseline. Existing dialogs
@@ -134,7 +134,7 @@ helps research. WP1–10 and WP9a alone do not complete this scenario.
 ## 1. Current state
 
 This section records the starting architecture before the refactor. Delivery
-status belongs only in the [completion plan](RefactorCompletionPlan.md).
+status belongs only in the [status page](Status.md).
 
 | Area | Size | Notes |
 |---|---|---|
@@ -191,7 +191,8 @@ status belongs only in the [completion plan](RefactorCompletionPlan.md).
 
 ---
 
-See [ArchitectureAlignment](ArchitectureAlignment.md) for the backward code audit, assigned refactorings and proof required before deleting old paths.
+The [binding contracts](Contracts.md) and [work order](WorkOrder.md) define the
+required ownership boundaries, sequencing and proof before deleting old paths.
 
 ## 2. Target architecture
 
@@ -301,7 +302,7 @@ resolution provenance in the snapshot. These dependencies are read-only; DMW may
 reference them and extend explicitly owned modules, never rewrite the resolved
 external definitions. Prefixes are not imports, retrieval redirects are not term
 aliases, and missing dependency coverage is not an upstream ontology defect.
-[Workpackage4](Workpackage4.md#linked-data-resolution-and-ownership-amendment-2026-09-24)
+[Workpackage4](Workpackage4.md#acceptance-criteria)
 owns the shared source/cache contract; no per-vocabulary code or second resolver.
 
 ### 3.4 Datamodel contracts: competency questions and shapes
@@ -409,7 +410,7 @@ same application-independent validation core and versioned profile (execution Wo
 pySHACL and CQ expected-answer comparison remain shared. Optional ROBOT profile, logic and
 project-quality checks are separate report sections; unavailable required checks block the
 selected release policy. Neither ROBOT defaults nor technical success replace domain review.
-See [ODKIntegration](ODKIntegration.md#one-checking-contract).
+See [optional tooling criteria](Workpackage25.md#acceptance-criteria).
 
 ### 3.5 Boundaries with parallel work
 
@@ -693,7 +694,7 @@ async def complete(
   Preserve identity-bound provider-native message fragments when correct tool replay
   needs them (for example reasoning items or thought signatures). These are part of
   the stored transcript, distinct from an optional session-resume optimization.
-  The [provider ownership contract](workpackage3/ProviderOwnership.md) defines the
+  The [provider ownership contract](Workpackage3.md#acceptance-criteria) defines the
   GTA/DMW/local-runner split and the dated provider-login constraints.
 - **What GTA does with a session.** GTA checks whether the provider still holds that conversation
   (session id, hash of what was already sent, expiry):
@@ -1281,7 +1282,7 @@ request; nothing is polled or stored in the background (C13).
 
 ## 11. What gets deleted
 
-The table below is the original planning estimate, not a current file inventory; some listed transports and browser callers have since been retired. Use the [completion ledger](RefactorCompletionPlan.md) and [caller inventory](workpackage15/Implementation.md) for current disposition.
+The table below is the original planning estimate, not a current file inventory; some listed transports and browser callers have since been retired. Use the [status page](Status.md) and [cutover criteria](Workpackage15.md#acceptance-criteria) for current disposition.
 
 Removed at cut-over (WP10), once the frontend no longer needs the adapters:
 
@@ -1355,19 +1356,19 @@ Each row states what would be lost without the part. Decided rows stay as a reco
 | C16 | Hosted runners | runs for users without their own PC setup | **Decided: remove** (non-goal) |
 | C17 | Duplicate-generation lock (placeholder documents, unique open thread per document) | a hard block against accidental duplicate runs; a warning replaces it, since several threads per document are wanted | Remove |
 | C18 | Legacy data migration and a "legacy" review state | nothing; there's a clean start on the core ontology | **Decided: remove** (D3) |
-| C19 | Ongoing sync with the question database / CQ-Manager (roles, groups, terminology) | its collaboration UI for CQ review rounds; DMW's catalogue with review, versioning and executable queries covers the use in modelling | [Source review completed](workpackage29/BeneficePetitionPipelineExample.md#cq-manager-reuse-inspected-source-and-integration-boundary): reuse its consolidation workspace through an explicit captured-result adapter. Markdown/CSV export omits revision/discussion/consolidation context; API snapshots need immutable capture and project-access checks. Preserve external UUIDs and content hashes as origins; ratings do not establish team approval. Confirm Daniel's intended version before live integration. The reviewed Git catalogue remains the executable release source; no duplicate board or assumed bidirectional sync. |
+| C19 | Ongoing sync with the question database / CQ-Manager (roles, groups, terminology) | its collaboration UI for CQ review rounds; DMW's catalogue with review, versioning and executable queries covers the use in modelling | [Consolidation and capture criteria](Workpackage31.md#acceptance-criteria): reuse its consolidation workspace through an explicit captured-result adapter. Markdown/CSV export omits revision/discussion/consolidation context; API snapshots need immutable capture and project-access checks. Preserve external UUIDs and content hashes as origins; ratings do not establish team approval. Confirm Daniel's intended version before live integration. The reviewed Git catalogue remains the executable release source; no duplicate board or assumed bidirectional sync. |
 
 ---
 
 ## 13. Work packages
 
-The WP numbers below are the original design decomposition. Execute the separately
-numbered [Workpackage1–25 map](ImplementationReview.md#implementation-order) and its
-[current delivery order](ParallelImplementation.md#next-methodological-slices).
-Their explicit slice gates govern sequencing; numerical order is not product priority.
-The methodological acceptance scenario in section 0 applies to both lists.
-[WP26-30 continuation](Workpackage26-29-Continuation.md) tracks the later source,
-pipeline and CQ interface additions without renumbering the original WP0-17 map.
+The WP numbers below are the original design decomposition, not the current
+execution order. The separately numbered Workpackage1–31 and Workpackage9a
+documents retain their acceptance criteria; [WorkOrder](WorkOrder.md) orders the
+phases and [Status](Status.md) records current implementation and pending review.
+The methodological acceptance scenario in section 0 applies throughout. Source,
+pipeline and CQ interface requirements remain in WP26–31 without renumbering
+the original WP0–17 map.
 
 **Quality gate for every package:**
 - **Delete what it replaces.** The PR reports net lines.

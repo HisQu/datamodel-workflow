@@ -1,7 +1,0 @@
-# Candidate Core annotation classes for a proof of concept; not approved labels.
-# Ontology-Development commit: 0147610afa1aa88aba2f2d1293f38295a796650a
-https://hisqu.de/fco#Person
-https://hisqu.de/fco#Place
-https://hisqu.de/rgo#EcclesiasticalInstitution
-https://hisqu.de/ontology#Benefice
-https://hisqu.de/ontology#Marriage

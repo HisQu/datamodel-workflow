@@ -207,7 +207,11 @@ def prepare_runtime() -> str:
                     overrides={
                         "snapshot_catalog": json.loads(
                             (
-                                ROOT / "docs" / "workpackage4" / "core-catalog.json"
+                                ROOT
+                                / "tests"
+                                / "fixtures"
+                                / "knowledge"
+                                / "core-catalog.json"
                             ).read_text(encoding="utf-8")
                         )
                     },

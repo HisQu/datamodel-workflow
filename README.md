@@ -1,6 +1,6 @@
 # Datamodel Workflow
 
-Datamodel Workflow develops and reviews a datamodel alongside source material, with RG as its first corpus. The React workspace uses the FastAPI backend for source revisions, research threads, configurable generation and checked review. Individual and cohort runs use the durable thread worker; see [module ownership and current limits](docs/ArchitectureAlignment.md).
+Datamodel Workflow develops and reviews a datamodel alongside source material, with RG as its first corpus. The React workspace uses the FastAPI backend for source revisions, research threads, configurable generation and checked review. Individual and cohort runs use the durable thread worker; see the [binding contracts](docs/Contracts.md) and [current implementation and limits](docs/Status.md).
 
 ## What This Repository Contains
 - A React + TypeScript frontend (`frontend/`) for reviewer workflows.
@@ -113,10 +113,10 @@ just run          # update + test + build, then start backend and frontend
 
 ### Authenticated CLI
 
-The [DMW CLI guide](docs/dmw_backend_api_cli_plan.md) shows exact JSON request
-files for a source-linked thread, frozen recipe preview/run and datamodel cohort.
-It uses an owned provider connection and the same review-needed outcomes as the
-app. Keep credentials out of request JSON and chat; `dmw` prompts for a password
+The authenticated CLI follows the same [backend contracts](docs/Contracts.md)
+for source-linked threads, frozen recipe preview/run and cohorts. It uses an
+owned provider connection and the same review-needed outcomes as the app.
+Keep credentials out of request JSON and chat; `dmw` prompts for a password
 or reads it from the process environment.
 
 ## Important Configuration Knobs (Source of Truth)

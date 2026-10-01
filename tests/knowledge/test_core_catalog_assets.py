@@ -14,7 +14,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_hico_conversion_matches_pinned_catalog_and_provenance():
     catalog = SnapshotCatalog.model_validate_json(
-        (ROOT / "docs/workpackage4/core-catalog.json").read_text(encoding="utf-8")
+        (ROOT / "tests/fixtures/knowledge/core-catalog.json").read_text(
+            encoding="utf-8"
+        )
     )
     assert set(catalog.root_module_ids) == {
         "fco",
