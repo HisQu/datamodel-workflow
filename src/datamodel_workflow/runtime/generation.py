@@ -87,7 +87,7 @@ async def thread_service(
 
     if database is None:
         database = await get_db(load_database_settings().name)
-    corpus_access = CurrentCorpusAccess(settings.project, settings.configuration_environment, database)
+    corpus_access = CurrentCorpusAccess(settings, database)
 
     async def check_sources(
         _repository: ThreadRepository, scope: ThreadScope,

@@ -73,9 +73,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
                 service.queue,
                 WorkflowExecutor(
                     settings.workflow.worker.concurrency,
-                    corpus_access=CurrentCorpusAccess(settings.project,
-                                                       application_environment,
-                                                       service.repository.threads.database),
+                    corpus_access=CurrentCorpusAccess(settings, service.repository.threads.database),
                     connections=ConnectionService(
                         service.repository.threads.database[CONNECTIONS_COLLECTION],
                         provider_base_urls=configured_provider_base_urls(),

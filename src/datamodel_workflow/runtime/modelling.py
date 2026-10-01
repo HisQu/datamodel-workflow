@@ -84,7 +84,7 @@ async def _selected_source_annotations(
     from MongoDBAPI.database_connector import get_db
 
     database = await get_db(load_database_settings().name)
-    access = CurrentCorpusAccess(settings.project, settings.configuration_environment, database)
+    access = CurrentCorpusAccess(settings, database)
     await access.require_frozen_sources(scope.owner_id, tuple(item.document for item in sources))
     scopes = tuple(AcceptedScope(
         project_id=scope.project_id, branch=branch, task="annotation",
@@ -253,7 +253,7 @@ async def _saved_artifact_inputs(
 
         database = await get_db(load_database_settings().name)
         repository = ThreadRepository(database)
-        access = CurrentCorpusAccess(settings.project, settings.configuration_environment, database)
+        access = CurrentCorpusAccess(settings, database)
 
         async def check_sources(
             _repository: ThreadRepository, selected_scope: ThreadScope,

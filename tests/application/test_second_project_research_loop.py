@@ -18,7 +18,7 @@ from httpx import ASGITransport, AsyncClient, Request, Response
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import OWL, PROV, RDF
 
-from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.application_settings import ApplicationSettings, load_application_settings
 from datamodel_workflow.assertion_provenance import OA
 from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.corpus.config import CorpusPolicy
@@ -270,8 +270,13 @@ def _assert_provenance_vocabulary(graph):
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_second_project_composes_releases_extracts_and_exports_exact_offline_bytes(disposable_mongo, monkeypatch):
+async def test_second_project_composes_releases_extracts_and_exports_exact_offline_bytes(disposable_mongo, monkeypatch, tmp_path):
     settings, resolver, contents = _configured_domain()
+    policy_file = tmp_path / "equipment-project.yml"
+    policy_file.write_text(yaml.safe_dump({"project": settings.project.model_dump(mode="json")}), encoding="utf-8")
+    settings = load_application_settings(
+        overrides=settings.model_dump(exclude={"project"}), environ={}, config_files=[policy_file],
+    )
     from MongoDBAPI import database_connector
 
     async def database(_name):
@@ -312,10 +317,8 @@ async def test_second_project_composes_releases_extracts_and_exports_exact_offli
     async def annotation(*_args):
         raise AssertionError("No annotation variant is needed for the equipment domain.")
 
-    current_configuration = {"DMW_PROJECT": settings.project.model_dump_json()}
-
     async def frozen_sources(_service, scope, refs):
-        access = runtime_inputs.CurrentCorpusAccess(settings.project, current_configuration, disposable_mongo)
+        access = runtime_inputs.CurrentCorpusAccess(settings, disposable_mongo)
         await access.require_frozen_sources(scope.owner_id, refs)
 
     service.acceptance.check_sources = frozen_sources
@@ -513,12 +516,12 @@ async def test_second_project_composes_releases_extracts_and_exports_exact_offli
         assert unassessed.status_code == 422, unassessed.text
         assert await disposable_mongo.extraction_releases.count_documents({}) == 0
         await extract_and_review("equipment-pilot", DOCUMENT_ID, present=True)
-        current_configuration["DMW_PROJECT"] = settings.project.model_copy(update={"corpus_policy":
-            settings.project.corpus_policy.model_copy(update={"read_user_ids": ("other-reviewer",), "edit_user_ids": ()})}).model_dump_json()
+        policy_file.write_text(yaml.safe_dump({"project": settings.project.model_copy(update={"corpus_policy":
+            settings.project.corpus_policy.model_copy(update={"read_user_ids": ("other-reviewer",), "edit_user_ids": ()})}).model_dump(mode="json")}), encoding="utf-8")
         denied = await client.post("/api/threads/extraction-releases/approve", json=approval_request)
         assert denied.status_code == 403, denied.text
         assert await disposable_mongo.extraction_releases.count_documents({}) == 0
-        current_configuration["DMW_PROJECT"] = settings.project.model_dump_json()
+        policy_file.write_text(yaml.safe_dump({"project": settings.project.model_dump(mode="json")}), encoding="utf-8")
         approval = await client.post("/api/threads/extraction-releases/approve", json=approval_request)
         assert approval.status_code == 201, approval.text
         released_sha256 = approval.json()["release"]["release_sha256"]
@@ -598,8 +601,8 @@ async def test_second_project_composes_releases_extracts_and_exports_exact_offli
         archive = await client.post("/api/threads/extraction-exports/download", json=references[1].model_dump(mode="json"))
         assert archive.status_code == 200 and archive.headers["content-type"] == "application/zip"
         assert archive.headers["etag"] == '"' + package.manifest_sha256 + '"'
-        current_configuration["DMW_PROJECT"] = settings.project.model_copy(update={"corpus_policy":
-            settings.project.corpus_policy.model_copy(update={"read_user_ids": ("other-reviewer",), "edit_user_ids": ()})}).model_dump_json()
+        policy_file.write_text(yaml.safe_dump({"project": settings.project.model_copy(update={"corpus_policy":
+            settings.project.corpus_policy.model_copy(update={"read_user_ids": ("other-reviewer",), "edit_user_ids": ()})}).model_dump(mode="json")}), encoding="utf-8")
         denied = await client.post("/api/threads/extraction-exports/synthetic-equipment-export/retry")
         assert denied.status_code == 403, denied.text
         assert sink.writes == writes

@@ -13,7 +13,7 @@ from gta.completion import (
 )
 from gta.completion.errors import UnavailableError
 
-from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.application_settings import ApplicationSettings, load_application_settings
 from datamodel_workflow.connections.usage import MeteredAdapter
 from datamodel_workflow.corpus.config import CorpusPolicy, CorpusSearchPolicy
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied, SourceRevision
@@ -49,11 +49,12 @@ pytest_plugins = ("tests.support.mongo",)
 @pytest.mark.parametrize("damage", ["missing", "utf8", "yaml", "mapping", "schema"])
 @pytest.mark.asyncio
 async def test_invalid_current_policy_denies_before_source_read(tmp_path, monkeypatch, damage) -> None:
-    config = ProjectConfig(project_id="rg", corpus_id="corpus", corpus_adapter="versioned")
     profile = tmp_path / "project.yml"
     profile.write_text("project:\n  corpus_id: corpus\n  corpus_adapter: versioned\n"
                        "  corpus_policy:\n    read_user_ids: [owner]\n", encoding="utf-8")
-    access = CurrentCorpusAccess(config, {"DMW_PROJECT_CONFIG": str(profile)}, object())
+    access = CurrentCorpusAccess(
+        load_application_settings(environ={"DMW_PROJECT_CONFIG": str(profile)}), object(),
+    )
     access.require_read("owner", "rg", "corpus")
     assert access.allows_read("owner")
     if damage == "missing":
@@ -84,22 +85,21 @@ async def test_invalid_current_policy_denies_before_source_read(tmp_path, monkey
 @pytest.mark.parametrize("bug", [RuntimeError("config loader bug"), TypeError("config loader bug")])
 @pytest.mark.asyncio
 async def test_unexpected_policy_loader_fault_propagates_before_source_read(monkeypatch, bug) -> None:
-    config = ProjectConfig(corpus_policy=CorpusPolicy(read_user_ids=("owner",)))
     access = CurrentCorpusAccess(
-        config, {"DMW_PROJECT__CORPUS_POLICY__READ_USER_IDS": '["owner"]'}, object(),
+        load_application_settings(environ={"DMW_PROJECT__CORPUS_POLICY__READ_USER_IDS": '["owner"]'}), object(),
     )
     access.require_read("owner", "rg", "rg")
     assert access.allows_read("owner")
     reads = []
 
-    def broken_loader(**kwargs):
+    def broken_loader(*args, **kwargs):
         raise bug
 
     def source(*args):
         reads.append(args)
         pytest.fail("configuration faults must not read corpus data")
 
-    monkeypatch.setattr("datamodel_workflow.runtime.inputs.load_application_settings", broken_loader)
+    monkeypatch.setattr(ApplicationSettings, "current", broken_loader)
     monkeypatch.setattr("datamodel_workflow.runtime.inputs.installed_corpus_source", source)
     with pytest.raises(type(bug)) as failure:
         await access.search_current("owner", "Alice", limit=5, policy=CorpusSearchPolicy())
@@ -114,7 +114,6 @@ async def test_unexpected_policy_loader_fault_propagates_before_source_read(monk
 async def test_scoped_search_rechecks_grant_and_exact_hits_before_reply(
     monkeypatch: pytest.MonkeyPatch, tmp_path,
 ) -> None:
-    config = ProjectConfig(project_id="rg", corpus_id="corpus", corpus_adapter="versioned")
     profile = tmp_path / "project.yml"
     profile.write_text("project:\n  corpus_id: corpus\n  corpus_adapter: versioned\n"
                        "  corpus_policy:\n    read_user_ids: [owner]\n", encoding="utf-8")
@@ -136,7 +135,9 @@ async def test_scoped_search_rechecks_grant_and_exact_hits_before_reply(
 
     monkeypatch.setattr("datamodel_workflow.runtime.inputs.installed_corpus_source",
                         lambda _config, _database: Search())
-    access = CurrentCorpusAccess(config, {"DMW_PROJECT_CONFIG": str(profile)}, object())
+    access = CurrentCorpusAccess(
+        load_application_settings(environ={"DMW_PROJECT_CONFIG": str(profile)}), object(),
+    )
 
     async def check(owner_id, references):
         access.require_read(owner_id, "rg", "corpus")
@@ -331,7 +332,7 @@ async def test_visible_historical_material_survives_correction_but_live_grant_re
         "project:\n  corpus_policy:\n    read_user_ids: [operator]\n", encoding="utf-8",
     )
     access = CurrentCorpusAccess(
-        config, {"DMW_PROJECT_CONFIG": str(policy_file)}, disposable_mongo,
+        load_application_settings(environ={"DMW_PROJECT_CONFIG": str(policy_file)}), disposable_mongo,
     )
     await access.require_frozen_sources("operator", (first.document,))
 
@@ -377,7 +378,7 @@ async def test_reviewed_source_exclusion_denies_frozen_revision(
         "    read_user_ids: [operator]\n", encoding="utf-8",
     )
     access = CurrentCorpusAccess(
-        config, {"DMW_PROJECT_CONFIG": str(policy_file)}, disposable_mongo,
+        load_application_settings(environ={"DMW_PROJECT_CONFIG": str(policy_file)}), disposable_mongo,
     )
     await access.require_frozen_sources("operator", (reference,))
     missing = await seal("missing", [{"id": "a", "text": "Alice"}])

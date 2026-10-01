@@ -12,13 +12,14 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, Literal, TypeVar
 from types import MappingProxyType
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SecretStr, ValidationError, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, SecretStr, TypeAdapter, ValidationError, field_validator, model_validator
 from pydantic_settings import (
     BaseSettings,
     EnvSettingsSource,
@@ -49,6 +50,7 @@ from .runtime_settings import (
 
 _JWT_SECRET_ERROR = "JWT_SECRET must be configured with a non-default secret of at least 32 UTF-8 bytes"
 _PRIVATE_DMW_VARIABLES = frozenset({"dmw_connection_keyring", "dmw_password"})
+_OVERRIDE_FIELDS = TypeAdapter(dict[str, Any])
 
 _INSTALLATION_KEY_VARIABLES: Mapping[Literal["kisski", "google", "openai", "anthropic"], tuple[str, ...]] = MappingProxyType({
     "kisski": ("KISSKI_API_KEY", "OPENAI_API_KEY_KISSKI"),
@@ -93,6 +95,21 @@ def get_jwt_settings() -> JwtSettings:
     return load_jwt_settings()
 
 
+@dataclass(frozen=True, repr=False)
+class _ApplicationConfigurationSource:
+    """Private selected inputs; only approved YAML contents remain reloadable."""
+
+    overrides_json: bytes
+    environment: Mapping[str, str]
+    config_files: tuple[Path, ...]
+
+    def resolve(self) -> ApplicationSettings:
+        return load_application_settings(
+            overrides=_OVERRIDE_FIELDS.validate_json(self.overrides_json), environ=self.environment,
+            config_files=self.config_files,
+        )
+
+
 class ApplicationSettings(BaseSettings):
     """Resolved settings injected into runtime services without implicit file sources."""
 
@@ -111,12 +128,11 @@ class ApplicationSettings(BaseSettings):
     portrait: PortraitPolicy = Field(default_factory=PortraitPolicy)
     exports: ExportConfig = Field(default_factory=ExportConfig)
     sandbox: SandboxPolicy = Field(default_factory=SandboxPolicy)
-    _configuration_environment: Mapping[str, str] = PrivateAttr(default_factory=lambda: MappingProxyType({}))
+    _configuration_source: _ApplicationConfigurationSource | None = PrivateAttr(default=None)
 
-    @property
-    def configuration_environment(self) -> Mapping[str, str]:
-        """Only the captured nonsecret DMW source used for current policy rechecks."""
-        return self._configuration_environment
+    def current(self) -> ApplicationSettings:
+        """Re-read selected YAML with captured precedence, or retain direct injection."""
+        return self._configuration_source.resolve() if self._configuration_source is not None else self
 
     @model_validator(mode="after")
     def runner_deadline_fits_workflow(self) -> ApplicationSettings:
@@ -172,6 +188,7 @@ def load_application_settings(
     captured = {
         name.lower(): value
         for name, value in (os.environ if environ is None else environ).items()
+        if name.lower().startswith("dmw_")
     }
     # scripts/dev_server.py owns this existing launcher option, not the backend.
     captured.pop("dmw_dev_log_dir", None)
@@ -185,6 +202,8 @@ def load_application_settings(
         if config_files is not None
         else ((Path(configured_path),) if configured_path else ())
     )
+    paths = tuple(path.resolve() for path in paths)
+    explicit = dict(overrides or {})
     for name in captured:
         if (
             name.startswith("dmw_")
@@ -213,16 +232,17 @@ def load_application_settings(
             # controls such as _env_file or _secrets_dir. Those could read files
             # while constructing sources, before this hook selects them.
             return (
-                InitSettingsSource(settings_cls, dict(overrides or {})),
+                InitSettingsSource(settings_cls, explicit),
                 environment,
                 *(InitSettingsSource(settings_cls, values) for values in files),
             )
 
     settings = _ResolvedSettings()
-    source = {name: value for name, value in captured.items() if name.startswith("dmw_")}
-    if configured_path:
-        source["DMW_PROJECT_CONFIG"] = str(Path(configured_path).resolve())
-    settings._configuration_environment = MappingProxyType(source)
+    # Capture supplied fields, so defaults from this resolution cannot override
+    # later YAML changes. Standard serialization also supports frozen model inputs.
+    settings._configuration_source = _ApplicationConfigurationSource(
+        _OVERRIDE_FIELDS.dump_json(explicit), MappingProxyType(captured), paths,
+    )
     return settings
 
 

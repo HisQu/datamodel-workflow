@@ -4,6 +4,7 @@ Release verification is injected; shared release engineering proofs cover approv
 The accepted metadata fixtures deliberately contain no historical RDF payload.
 """
 
+from datamodel_workflow.application_settings import ApplicationSettings
 from copy import deepcopy
 from types import SimpleNamespace
 
@@ -53,8 +54,9 @@ async def _environment(database, monkeypatch, *, count=2, maximum=200):
     owner = ThreadScope(project_id="test", owner_id="human")
     corpus = CorpusScope("test", "records")
     policy = CorpusPolicy(read_user_ids=("human",))
-    access = CurrentCorpusAccess(ProjectConfig(project_id="test", corpus_id="records",
-        corpus_adapter="versioned", corpus_policy=policy), {}, database)
+    access = CurrentCorpusAccess(ApplicationSettings(project=ProjectConfig(
+        project_id="test", corpus_id="records", corpus_adapter="versioned", corpus_policy=policy,
+    )), database)
     flags = {"denied": False, "owner": "human", "checks": 0, "factory": 0}
     monkeypatch.setattr(CurrentCorpusAccess, "current_policy", lambda _self:
         CorpusPolicy(read_user_ids=()) if flags["denied"] else policy)

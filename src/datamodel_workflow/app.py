@@ -61,7 +61,7 @@ from .runtime.exports import export_service
 from .export.service import ExportService
 from .export.config import ExportConfig
 from .application_settings import (
-    get_jwt_settings, load_application_settings, load_database_settings,
+    get_jwt_settings, load_database_settings,
     load_http_settings, load_github_settings,
 )
 from .bounded_execution import configure_sandbox, close_sandbox
@@ -69,8 +69,7 @@ from .text_references import DocumentRef
 from .threads.models import ThreadScope
 from .threads.repository import ThreadRepository
 
-current_corpus_access = CurrentCorpusAccess(application_settings.project,
-                                            application_environment)
+current_corpus_access = CurrentCorpusAccess(application_settings)
 from .routes.issues import create_issue_router
 from .routes.regests import create_regests_router
 from .routes.corpus import create_corpus_router
@@ -200,7 +199,7 @@ async def _check_reprocessing_sources(
 
 
 def _current_export_config() -> ExportConfig:
-    return load_application_settings(environ=application_environment).exports
+    return application_settings.current().exports
 
 
 async def _export_service() -> ExportService:

@@ -14,7 +14,7 @@ from pydantic_settings import SettingsError
 from ..content_hash import utf8_sha256
 from ..errors import InvalidRequest, ResourceNotFound
 from ..generation.stages.modelling import SourceDocument
-from ..application_settings import ApplicationSettings, load_application_settings, load_database_settings
+from ..application_settings import ApplicationSettings, load_database_settings
 from ..corpus.models import CorpusReadAccessDenied, CorpusScope
 from ..corpus.config import CorpusPolicy
 from ..corpus.config import CorpusSearchPolicy
@@ -37,13 +37,16 @@ from ..threads.models import AcceptedScope, ThreadScope
 class CurrentCorpusAccess:
     """Re-read only the current grant from the approved pre-bootstrap settings source."""
 
-    installed: ProjectConfig
-    environ: Mapping[str, str]
+    settings: ApplicationSettings
     database: Any | None = None
+
+    @property
+    def installed(self) -> ProjectConfig:
+        return self.settings.project
 
     def current_policy(self) -> CorpusPolicy:
         try:
-            current = load_application_settings(environ=self.environ).project
+            current = self.settings.current().project
         except (SettingsError, ValidationError) as error:
             raise CorpusReadAccessDenied("current corpus read policy is unavailable") from error
         if ((current.project_id, current.corpus_id, current.corpus_adapter)
@@ -304,7 +307,7 @@ async def load_workflow_examples(
     """Select requested task groups with one index, store, and current-source cache."""
     _require_example_queries(queries, requests, scope, settings)
     # Re-read the live grant before any accepted record or index is exposed.
-    access = CurrentCorpusAccess(settings.project, settings.configuration_environment)
+    access = CurrentCorpusAccess(settings)
     access.require_read(scope.owner_id, scope.project_id, settings.project.corpus_id)
     index_path, index_revision = settings.workflow.index_path, settings.workflow.index_revision
     if (index_path is None) != (index_revision is None):

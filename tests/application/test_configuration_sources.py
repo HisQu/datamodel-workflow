@@ -1,0 +1,158 @@
+"""Current policy replays selected configuration sources without ambient fallback."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from datamodel_workflow.application_settings import ApplicationSettings, load_application_settings
+from datamodel_workflow.corpus.config import CorpusPolicy
+from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
+from datamodel_workflow.datamodel_snapshots.models import ModuleRequest, SourceRequest
+from datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.runtime.inputs import CurrentCorpusAccess
+
+
+def test_current_preserves_explicit_grant_instead_of_broader_defaults(monkeypatch):
+    settings = load_application_settings(environ={}, overrides={
+        "project": {"corpus_policy": {"read_user_ids": ["alice"]}},
+    })
+    access = CurrentCorpusAccess(settings)
+    assert access.allows_read("alice")
+    assert not settings.project.corpus_policy.allows_read("bob")
+    monkeypatch.setenv("DMW_PROJECT__CORPUS_POLICY__READ_USER_IDS", '["bob"]')
+    assert not access.allows_read("bob")
+    with pytest.raises(CorpusReadAccessDenied):
+        access.require_read("bob", "rg", "rg")
+
+
+def test_current_preserves_copied_override_and_process_inputs():
+    overrides = {"project": {
+        "project_id": "equipment", "corpus_id": "archive", "corpus_adapter": "versioned",
+        "corpus_policy": {"read_user_ids": ["alice"]},
+    }}
+    environment = {"DMW_PROJECT__DATAMODEL_SOURCE__REPOSITORY": "Approved"}
+    settings = load_application_settings(overrides=overrides, environ=environment)
+    original = settings.model_dump()
+    overrides["project"]["project_id"] = "changed"
+    overrides["project"]["corpus_policy"]["read_user_ids"].append("bob")
+    environment["DMW_PROJECT__DATAMODEL_SOURCE__REPOSITORY"] = "Changed"
+    assert settings.current().model_dump() == original
+    access = CurrentCorpusAccess(settings)
+    access.require_read("alice", "equipment", "archive")
+    assert not access.allows_read("bob")
+    assert "_configuration_source" not in settings.model_dump()
+
+
+def test_direct_settings_retain_injected_project_without_loading_ambient_sources(monkeypatch):
+    settings = ApplicationSettings(project=ProjectConfig(
+        project_id="equipment", corpus_id="archive", corpus_adapter="versioned",
+        corpus_policy=CorpusPolicy(read_user_ids=("alice",)),
+    ))
+    monkeypatch.setenv("DMW_PROJECT_CONFIG", "unapproved-missing-file.yml")
+
+    def forbidden_read(_path):
+        pytest.fail("Direct settings must not acquire a configuration file source")
+
+    monkeypatch.setattr("datamodel_workflow.application_settings._read_config", forbidden_read)
+    assert settings.current() is settings
+    access = CurrentCorpusAccess(settings)
+    access.require_read("alice", "equipment", "archive")
+    assert not access.allows_read("bob")
+
+
+def test_current_preserves_typed_model_overrides_with_immutable_catalogue_mappings():
+    project = ProjectConfig(
+        project_id="equipment", corpus_id="archive", corpus_adapter="versioned",
+        corpus_policy=CorpusPolicy(read_user_ids=("alice",)),
+    )
+    catalogue = SnapshotCatalog(
+        root_module_ids=("core",), modules=(ModuleRequest(
+            "core", "https://example.test/core",
+            SourceRequest("HisQu/Fixture", "commit", "a" * 40, "core.ttl"),
+        ),), import_map={"https://example.test/alias": "https://example.test/core"},
+    )
+    settings = load_application_settings(environ={
+        "DMW_PROJECT__CORPUS_POLICY__READ_USER_IDS": '["bob"]',
+    }, overrides={
+        "project": project, "snapshot_catalog": catalogue,
+    })
+    assert settings.current().model_dump(mode="json") == settings.model_dump(mode="json")
+    assert CurrentCorpusAccess(settings).allows_read("alice")
+    assert not CurrentCorpusAccess(settings).allows_read("bob")
+
+
+def test_explicit_empty_files_keep_environment_file_selection_disabled(tmp_path):
+    ignored = tmp_path / "ignored.yml"
+    ignored.write_text("project:\n  corpus_policy:\n    read_user_ids: [bob]\n", encoding="utf-8")
+    settings = load_application_settings(
+        environ={"DMW_PROJECT_CONFIG": str(ignored)}, config_files=[],
+    )
+    ignored.write_text("project: [", encoding="utf-8")
+    assert settings.current().model_dump() == settings.model_dump()
+    assert CurrentCorpusAccess(settings).allows_read("alice")
+
+
+def test_current_keeps_file_order_and_partial_override_precedence_when_grants_change(tmp_path):
+    base = tmp_path / "base.yml"
+    selected = tmp_path / "deployment.yml"
+    base.write_text(
+        "project:\n  project_id: equipment\n  corpus_id: archive\n"
+        "  corpus_adapter: versioned\n  datamodel_source:\n"
+        "    repository: Base\n    raw_path: approved/raw.ttl\n",
+        encoding="utf-8",
+    )
+    selected.write_text(
+        "project:\n  corpus_policy:\n    read_user_ids: [alice]\n"
+        "  datamodel_source:\n    repository: Deployment\n", encoding="utf-8",
+    )
+    settings = load_application_settings(
+        environ={"DMW_PROJECT__DATAMODEL_SOURCE__REPOSITORY": "Process"},
+        config_files=[base, selected],
+        overrides={"project": {"datamodel_source": {"repository": "Explicit"}}},
+    )
+    process_settings = load_application_settings(
+        environ={"DMW_PROJECT__DATAMODEL_SOURCE__REPOSITORY": "Process"},
+        config_files=[base, selected],
+    )
+    file_settings = load_application_settings(environ={}, config_files=[base, selected])
+    access = CurrentCorpusAccess(settings)
+    access.require_read("alice", "equipment", "archive")
+    selected.write_text(
+        "project:\n  corpus_policy:\n    read_user_ids: []\n"
+        "  datamodel_source:\n    repository: RevisedDeployment\n", encoding="utf-8",
+    )
+    current = settings.current()
+    assert current.project.datamodel_source.repository == "Explicit"
+    assert process_settings.current().project.datamodel_source.repository == "Process"
+    assert file_settings.current().project.datamodel_source.repository == "RevisedDeployment"
+    assert current.project.datamodel_source.raw_path == "approved/raw.ttl"
+    assert not access.allows_read("alice")
+
+
+@pytest.mark.parametrize("selection", ["environment", "file_list"])
+def test_current_reloads_only_absolute_selected_paths_after_cwd_and_environment_change(
+    tmp_path, monkeypatch, selection,
+):
+    approved = tmp_path / "approved"
+    ambient = tmp_path / "ambient"
+    approved.mkdir()
+    ambient.mkdir()
+    selected = approved / "project.yml"
+    selected.write_text("project:\n  corpus_policy:\n    read_user_ids: [alice]\n", encoding="utf-8")
+    replacement = ambient / "project.yml"
+    replacement.write_text("project:\n  corpus_policy:\n    read_user_ids: [bob]\n", encoding="utf-8")
+    monkeypatch.chdir(approved)
+    paths = [Path("project.yml")]
+    settings = (load_application_settings(environ={"DMW_PROJECT_CONFIG": "project.yml"})
+                if selection == "environment" else load_application_settings(environ={}, config_files=paths))
+    paths[0] = replacement
+    monkeypatch.chdir(ambient)
+    monkeypatch.setenv("DMW_PROJECT_CONFIG", str(replacement))
+    access = CurrentCorpusAccess(settings)
+    assert access.allows_read("alice")
+    assert not access.allows_read("bob")
+    selected.write_text("project:\n  corpus_policy:\n    read_user_ids: []\n", encoding="utf-8")
+    assert not access.allows_read("alice")

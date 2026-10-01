@@ -55,12 +55,12 @@ def test_foundation_source_stays_private_and_stable_across_runtime_bootstrap(mon
     monkeypatch.setattr(env, "load_dotenv", dotenv)
     application = env.load_application_runtime(environ=captured)
     assert application.project.corpus_id == "approved-process"
-    assert load_application_settings(environ=application.configuration_environment).project.corpus_id == "approved-process"
+    assert application.current().project.corpus_id == "approved-process"
     assert load_database_settings().name == "actual-deployment"
-    assert "configuration_environment" not in application.model_dump()
+    assert "configuration_source" not in application.model_dump()
     assert "private-cli-fixture" not in repr(application) + application.model_dump_json()
-    with pytest.raises(TypeError):
-        application.configuration_environment["DMW_PROJECT__CORPUS_ID"] = "mutated"
+    captured["DMW_PROJECT__CORPUS_ID"] = "mutated"
+    assert application.current().project.corpus_id == "approved-process"
 
 
 def test_configured_path_remains_absolute_for_current_policy_rechecks(monkeypatch, tmp_path):
@@ -68,9 +68,8 @@ def test_configured_path_remains_absolute_for_current_policy_rechecks(monkeypatc
     selected.write_text("project:\n  corpus_id: approved\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     application = load_application_settings(environ={"DMW_PROJECT_CONFIG": "project.yml"})
-    assert application.configuration_environment["DMW_PROJECT_CONFIG"] == str(selected.resolve())
     monkeypatch.chdir(tmp_path.parent)
-    assert load_application_settings(environ=application.configuration_environment).project.corpus_id == "approved"
+    assert application.current().project.corpus_id == "approved"
 
 
 def test_runtime_secret_fields_are_excluded_from_dumps_and_repr():
@@ -89,7 +88,7 @@ def test_runtime_secret_fields_are_excluded_from_dumps_and_repr():
     assert secret not in groups[-1].openai.model_dump_json()
     foundation = load_application_settings(environ={"DMW_PASSWORD": secret, "DMW_CONNECTION_KEYRING": secret})
     assert foundation.model_dump() == load_application_settings(environ={}).model_dump()
-    assert foundation.configuration_environment == {}
+    assert foundation.current().model_dump() == foundation.model_dump()
 
 
 @pytest.mark.parametrize("loader,environment,field", [
