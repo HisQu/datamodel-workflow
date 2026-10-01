@@ -45,6 +45,7 @@ class ModuleRequest:
 
 
 def validated_ontology_iri(value: str) -> str:
+    """Validate an absolute HTTP(S) identity without changing its authored value."""
     parts = urlsplit(value)
     if (
         not value

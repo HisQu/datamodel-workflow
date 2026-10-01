@@ -170,6 +170,7 @@ class ImportReviewer:
 
     @staticmethod
     def generation_preview_sha256(manifest: Row, active: str | None, version: int) -> str:
+        """Bind a reviewed generation to its current publication and decision facts."""
         facts = (manifest["fingerprint"], manifest["page_digest"], active, version)
         decision_digest = manifest.get("decision_digest")
         return corpus_identity_sha256((*facts, decision_digest) if decision_digest else facts)

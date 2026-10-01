@@ -120,6 +120,7 @@ class CorpusRepository:
                                              session=session)
 
     async def insert_candidate(self, row: Row) -> Row:
+        """Insert an inert revision or verify its exact idempotent replay receipt."""
         try:
             await self.revisions.insert_one(row)
         except DuplicateKeyError:
@@ -158,6 +159,7 @@ class CorpusRepository:
         self._step("cleared")
 
     async def recover_head(self, scope: CorpusScope, document_id: str) -> Row | None:
+        """Complete a pending manual publication before returning the current head."""
         head = await self.heads.find_one({"_id": head_storage_key(scope, document_id)})
         await self._flush_pending(head)
         return cast(Row | None, await self.heads.find_one(
@@ -363,6 +365,7 @@ class CorpusRepository:
 
     @staticmethod
     def effective_revision(head: Row | None, member: Row | None) -> str | None:
+        """Select the source revision visible through a manual head and generation."""
         if member is None:
             return head["current_revision"] if head else None
         if member["disposition"] == "removed":

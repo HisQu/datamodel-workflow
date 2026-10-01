@@ -20,19 +20,23 @@ MAX_LISTING_CURSOR = 2048
 
 
 def corpus_timestamp() -> datetime:
+    """Capture UTC at Mongo's millisecond precision for stable revision receipts."""
     now = datetime.now(UTC)
     return now.replace(microsecond=now.microsecond // 1000 * 1000)
 
 
 def corpus_identity_sha256(parts: Sequence[Any]) -> str:
+    """Hash ordered corpus identity facts with their established UTF-8 JSON bytes."""
     return utf8_sha256(json.dumps(parts, ensure_ascii=False, separators=(",", ":")))
 
 
 def head_storage_key(scope: CorpusScope, document_id: str) -> str:
+    """Bind a current-head storage key to one corpus document."""
     return corpus_identity_sha256((scope.project_id, scope.corpus_id, document_id))
 
 
 def revision_storage_key(scope: CorpusScope, document_id: str, revision: str) -> str:
+    """Bind an immutable revision storage key to one corpus document."""
     return corpus_identity_sha256((scope.project_id, scope.corpus_id, document_id, revision))
 
 
@@ -56,6 +60,7 @@ def validate_source_sections(sections: Sequence[str], maximum_sections: int,
 
 
 def source_revision_from_row(row: Row) -> SourceRevision:
+    """Decode recorded provenance and verify the exact stored source text."""
     with stored_data_errors():
         created = utc_timestamp(row["created_at"])
         document = DocumentRef.model_validate(row["document"])
@@ -70,6 +75,7 @@ def source_revision_from_row(row: Row) -> SourceRevision:
 
 
 def source_summary_from_row(row: Row) -> SourceRevisionSummary:
+    """Decode the history projection without fetching its source text."""
     with stored_data_errors():
         created = utc_timestamp(row["created_at"])
         return SourceRevisionSummary(

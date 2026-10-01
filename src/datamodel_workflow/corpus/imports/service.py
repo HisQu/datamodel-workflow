@@ -38,11 +38,13 @@ def _hash_bytes(raw: bytes) -> str:
 
 
 def import_source_key(scope: CorpusScope, source: Row) -> str:
+    """Identify one external source within the installed corpus."""
     return corpus_identity_sha256((scope.project_id, scope.corpus_id,
                     source["kind"], source["connection_id"], source["locator"]))
 
 
 def import_operation_key(scope: CorpusScope, owner_id: str, operation_id: str) -> str:
+    """Identify one owner's idempotent capture or scan operation."""
     return corpus_identity_sha256((scope.project_id, scope.corpus_id, owner_id, operation_id))
 
 
