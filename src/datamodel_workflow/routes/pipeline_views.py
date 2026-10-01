@@ -9,6 +9,7 @@ from datamodel_workflow.pipeline.catalogue import LEGACY_TASKS
 from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun
 from datamodel_workflow.runtime.pipeline import PipelineRuntime
 from datamodel_workflow.threads.pipeline import (
+    StatusBody,
     RecipeThread,
     CheckpointBody,
     MessageBody,
@@ -203,6 +204,20 @@ _STATUS = {
 }
 
 
+def _last_reason(thread: RecipeThread) -> str | None:
+    """Why a run returned to the owner, from its latest recorded status."""
+    if thread.status not in {"draft", "failed"}:
+        return None
+    return next(
+        (
+            item.body.reason
+            for item in reversed(thread.items)
+            if isinstance(item.body, StatusBody)
+        ),
+        None,
+    )
+
+
 def public_thread(thread: RecipeThread) -> PublicThreadView:
     stamp = datetime.fromisoformat(thread.created_at)
     return PublicThreadView.model_validate(
@@ -218,6 +233,7 @@ def public_thread(thread: RecipeThread) -> PublicThreadView:
             "revision": thread.revision,
             "current_draft": None,
             "current_attempt_id": thread.prepared.run_id if thread.prepared else None,
+            "last_error": _last_reason(thread),
             "created_at": stamp,
             "updated_at": datetime.fromisoformat(thread.updated_at),
             "intent_preview": thread.intent,

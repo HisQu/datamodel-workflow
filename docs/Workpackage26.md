@@ -14,13 +14,13 @@ Code owners and verification: [corpus/service.py](../src/datamodel_workflow/corp
 
 ## Acceptance criteria
 
-- Correct `Petcr` to `Peter`; the new version is visible while the old draft still displays its original exact quote.
-- Two editors start at the same revision: one succeeds, the other sees a conflict with both edits preserved for review.
-- A repeated save after a lost response creates one revision. A failed save never updates the current pointer alone.
-- Appending records does not change existing IDs; identical local IDs in two corpora/projects cannot collide or leak.
-- Unicode/CRLF changes, changed segment boundaries and stale quote offsets are covered. Lemma/index derivatives are tied to the selected source hash.
-- A browser correction, next-attempt refresh and reload prove the user flow. No source purge or remote write-back is involved.
-- Manual edit, file import and connector refresh resolve through the same corpus read API. Their old revision references and quote spans remain pinned while the current pointer advances.
+- **W26-AC1:** Correct `Petcr` to `Peter`; the new version is visible while the old draft still displays its original exact quote.
+- **W26-AC2:** Two editors start at the same revision: one succeeds, the other sees a conflict with both edits preserved for review.
+- **W26-AC3:** A repeated save after a lost response creates one revision. A failed save never updates the current pointer alone.
+- **W26-AC4:** Appending records does not change existing IDs; identical local IDs in two corpora/projects cannot collide or leak.
+- **W26-AC5:** Unicode/CRLF changes, changed segment boundaries and stale quote offsets are covered. Lemma/index derivatives are tied to the selected source hash.
+- **W26-AC6:** A browser correction, next-attempt refresh and reload prove the user flow. No source purge or remote write-back is involved.
+- **W26-AC7:** Manual edit, file import and connector refresh resolve through the same corpus read API. Their old revision references and quote spans remain pinned while the current pointer advances.
 
 Represent original, corrected and derived text as immutable revisions with parent/recipe/version/source hashes. Exact old quotes and attempts remain readable; new work explicitly selects refreshed inputs. Reindex only affected derivatives. No source purge or remote write-back; lemma scope is proposed to Johannes before implementation, using the existing corpus boundary.
 

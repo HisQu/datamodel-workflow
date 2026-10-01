@@ -257,8 +257,8 @@ class PipelineStore:
         if child is None:
             return await self.append(thread, body, actor_id=thread.owner_id)
         async with (
-            await self.database.client.start_session() as session,
-            session.start_transaction(),
+            self.database.client.start_session() as session,
+            await session.start_transaction(),
         ):
             await self.append(thread, body, actor_id=thread.owner_id, session=session)
             return await self.create(child, session=session)

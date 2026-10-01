@@ -14,16 +14,16 @@ Code owners and verification: [corpus/mapping.py](../src/datamodel_workflow/corp
 
 ## Acceptance criteria
 
-- A non-RG tabular sample maps deterministic columns with zero provider calls and produces valid statements tied to exact source fields.
-- An ambiguous row starts a modelling discussion, leads to a reviewed CQ/mapping revision, then joins the same extraction path.
-- Incorrect units/types, missing values, identity collisions and a plausible-but-wrong mapping are caught by reviewed fixtures, including negative answers.
-- Changed source or recipe invalidates the prior check acknowledgement; interrupted batch retries do not duplicate accepted assertions or exports.
-- Missing required properties, incompatible datatypes and cross-record violations
+- **W28-AC1:** A non-RG tabular sample maps deterministic columns with zero provider calls and produces valid statements tied to exact source fields.
+- **W28-AC2:** An ambiguous row starts a modelling discussion, leads to a reviewed CQ/mapping revision, then joins the same extraction path.
+- **W28-AC3:** Incorrect units/types, missing values, identity collisions and a plausible-but-wrong mapping are caught by reviewed fixtures, including negative answers.
+- **W28-AC4:** Changed source or recipe invalidates the prior check acknowledgement; interrupted batch retries do not duplicate accepted assertions or exports.
+- **W28-AC5:** Missing required properties, incompatible datatypes and cross-record violations
   fail the SHACL integration gate even when RDF syntax and individual sample checks
   pass. Raw imported source stays available for correction; neither a model nor an
   importer may weaken reviewed shapes to clear the failure. Required reference data
   is explicit and pinned, and destination changes force revalidation.
-- Permissions, budgets, rate limits and per-record failures use shared policies. User reviews a small original/cleaned/mapped comparison in the actual UI.
+- **W28-AC6:** Permissions, budgets, rate limits and per-record failures use shared policies. User reviews a small original/cleaned/mapped comparison in the actual UI.
 
 Declare field mapping, type/unit/null/identity transformations and source-field/span provenance; deterministic cleaning uses no provider call. Interpretation ambiguity returns to the ordinary modelling/review path rather than an automatic entity resolver or ontology merger. Mapping outputs follow one recipe, checker, acceptance and export contract; source/recipe changes create new candidates and leave old accepted assertions unchanged. No executable user code or separate retry/result store.
 

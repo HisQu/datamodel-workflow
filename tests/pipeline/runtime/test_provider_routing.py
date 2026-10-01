@@ -5,15 +5,14 @@ from types import SimpleNamespace
 import pytest
 from gta.completion import Credentials
 
-from datamodel_workflow.connections.models import ConnectionUnavailable
 from datamodel_workflow.connections.usage import MeteredAdapter
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.pipeline.kinds.installed import REGISTRY
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.runners.dispatch import RemoteCompletionAdapter, RunnerNotReady
+from datamodel_workflow.runners.dispatch import RemoteCompletionAdapter
 from datamodel_workflow.runtime.pipeline import AccessCheckedAdapter, PipelineExecutor
-from datamodel_workflow.threads.pipeline import RecipeThread
+from datamodel_workflow.threads.pipeline import RecipeThread, RunNeedsInput
 from tests.pipeline.fixtures import SCOPE, Database, prepared
 
 METER = object()
@@ -26,6 +25,8 @@ class Connections:
     async def credentials(self, owner_id, connection_id, provider):
         self.calls.append((owner_id, connection_id, provider))
         if owner_id != "owner":
+            from datamodel_workflow.connections.models import ConnectionUnavailable
+
             raise ConnectionUnavailable(
                 "connection_unavailable", code="connection.unavailable"
             )
@@ -93,12 +94,13 @@ def chain(ports):
 @pytest.mark.asyncio
 async def test_installation_route_is_rejected_unless_policy_allows_it():
     selection = CompletionSelection(provider="openai", model="gpt-x")
-    with pytest.raises(ConnectionUnavailable) as failure:
+    with pytest.raises(RunNeedsInput) as failure:
         await executor_ports(selection)
-    assert failure.value.code == "connection.route.not_permitted"
-    with pytest.raises(ConnectionUnavailable) as failure:
+    assert failure.value.reason == "connection_unavailable"
+    assert failure.value.__cause__.code == "connection.route.not_permitted"
+    with pytest.raises(RunNeedsInput) as failure:
         await executor_ports(selection, routes=("installation",))
-    assert failure.value.code == "connection.installation.unavailable"
+    assert failure.value.__cause__.code == "connection.installation.unavailable"
     ports, connections = await executor_ports(
         selection,
         routes=("installation",),
@@ -121,9 +123,9 @@ async def test_personal_route_uses_the_owners_exact_connection_and_meter():
     assert metered.usage is METER
     assert (metered.owner_id, metered.connection_id) == ("owner", "personal-1")
     assert metered.context.thread_id == "thread"
-    with pytest.raises(ConnectionUnavailable) as failure:
+    with pytest.raises(RunNeedsInput) as failure:
         await executor_ports(selection, owner_id="intruder")
-    assert failure.value.code == "connection.unavailable"
+    assert failure.value.__cause__.code == "connection.unavailable"
 
 
 @pytest.mark.asyncio
@@ -134,8 +136,9 @@ async def test_local_route_dispatches_to_the_selected_device_without_keys():
         connection_id="device-1",
         connection_mode="local",
     )
-    with pytest.raises(RunnerNotReady):
+    with pytest.raises(RunNeedsInput) as failure:
         await executor_ports(selection)
+    assert failure.value.reason == "runner_unavailable"
     dispatch = SimpleNamespace(policy=SimpleNamespace(completion_deadline_seconds=30))
     ports, connections = await executor_ports(selection, dispatch=dispatch)
     remote = chain(ports).adapter

@@ -185,6 +185,14 @@ PortsFactory = Callable[
 ]
 
 
+class RunNeedsInput(RuntimeError):
+    """The owner must choose again (for example another connection); nothing ran."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
 class PipelineWorker:
     def __init__(self, store: PipelineStore, ports: PortsFactory) -> None:
         self.store, self.ports = store, ports
@@ -208,7 +216,18 @@ class PipelineWorker:
                 actor_id=value.actor_id,
             )
 
-        ports = await self.ports(prepared, current, checkpoint)
+        try:
+            ports = await self.ports(prepared, current, checkpoint)
+        except RunNeedsInput as error:
+            await self.store.append(
+                current,
+                StatusBody(status="draft", reason=error.reason),
+                actor_id="dmw",
+                changes={"status": "draft", "claim_token": None},
+            )
+            return RunResult(
+                run_id=prepared.run_id, status="invalid", checkpoints=resume
+            )
         human = {}
         for item in current.items:
             if isinstance(item.body, HumanBody) and item.body.run_id == prepared.run_id:

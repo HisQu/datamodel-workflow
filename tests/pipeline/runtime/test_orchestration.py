@@ -200,3 +200,31 @@ async def test_durable_worker_restores_checkpoints_without_repeating_paid_work(
     current = await store.get(thread.thread_id, value.scope)
     assert len(await store.checkpoints(current)) == 3
     assert current.items[: len(thread.items)] == thread.items
+
+
+@pytest.mark.asyncio
+async def test_unavailable_connection_returns_the_run_for_new_input():
+    from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+    from datamodel_workflow.routes.pipeline_views import public_thread
+    from datamodel_workflow.threads.pipeline import PipelineWorker, RunNeedsInput
+    from tests.pipeline.fixtures import prepared
+
+    store = PipelineStore(Database())
+    value = await prepared(REGISTRY, name="annotation")
+    thread = await store.enqueue(value, branch="main")
+    thread = await store.append(
+        thread,
+        StatusBody(status="running"),
+        actor_id="dmw",
+        changes={"status": "running", "claim_token": "claim"},
+    )
+
+    async def revoked(*_):
+        raise RunNeedsInput("connection_unavailable")
+
+    outcome = await PipelineWorker(store, revoked).execute(thread)
+    current = await store.get(thread.thread_id, value.scope)
+    assert outcome.checkpoints == ()
+    assert (current.status, current.claim_token) == ("draft", None)
+    view = public_thread(current)
+    assert (view.status, view.last_error) == ("needs_input", "connection_unavailable")

@@ -74,6 +74,7 @@ from datamodel_workflow.runners.dispatch import (
     RunnerNotReady,
 )
 from datamodel_workflow.threads.pipeline import (
+    RunNeedsInput,
     CreatedBody,
     PipelineItem,
     DocumentsBody,
@@ -500,8 +501,8 @@ class PipelineRuntime(PipelineService):
     ) -> tuple[RecipeThread, ...]:
         identifier = batch_id or uuid4().hex
         async with (
-            await self.store.database.client.start_session() as session,
-            session.start_transaction(),
+            self.store.database.client.start_session() as session,
+            await session.start_transaction(),
         ):
 
             async def start(prepared: PreparedRun) -> RecipeThread:
@@ -605,7 +606,6 @@ class PipelineExecutor:
                 )
 
         await check_access()
-        selection = prepared.selection
         needs_provider = any(
             self.registry.get(step.kind).mode == "ai"
             for step in prepared.steps[len(resume) :]
@@ -613,77 +613,14 @@ class PipelineExecutor:
         service = None
         credentials = None
         if needs_provider:
-            if selection is None:
-                raise InvalidRequest(
-                    "AI recipe needs a connection", code="pipeline.selection_required"
+            try:
+                service, credentials = await self._provider(
+                    prepared, thread, check_access
                 )
-            route = require_selection_route(selection, self.project.connection_policy)
-            context = DispatchContext(
-                thread.owner_id,
-                thread.project_id,
-                thread.thread_id,
-                prepared.run_id,
-                thread.claim_token or "",
-                thread.batch_id,
-                thread.batch_id is not None,
-            )
-            if route == "local":
-                if self.dispatch is None:
-                    raise RunnerNotReady("runner_dispatch_unavailable")
-                adapter: CompletionAdapter = RemoteCompletionAdapter(
-                    self.dispatch, context=context, device_id=selection.connection_id
-                )
-                retry = RetryPolicy(
-                    max_attempts=1,
-                    timeout_seconds=self.dispatch.policy.completion_deadline_seconds,
-                )
-            else:
-                factories: dict[str, Callable[[], CompletionAdapter]] = {
-                    "openai": OpenAIAdapter,
-                    "google": GeminiAdapter,
-                    "kisski": KISSKIAdapter,
-                    "anthropic": AnthropicAdapter,
-                }
-                factory = factories.get(selection.provider)
-                if factory is None:
-                    raise ConnectionUnavailable(
-                        "Provider unavailable", code="connection.provider.unavailable"
-                    )
-                adapter = factory()
-                credentials = (
-                    self.installation.get(cast(Provider, selection.provider))
-                    if selection.connection_id == "installation"
-                    else await self.connections.credentials(
-                        thread.owner_id,
-                        selection.connection_id,
-                        cast(Provider, selection.provider),
-                    )
-                )
-                if credentials is None:
-                    raise ConnectionUnavailable(
-                        "Credentials unavailable",
-                        code="connection.installation.unavailable",
-                    )
-                retry = RetryPolicy()
-            metered = MeteredAdapter(
-                adapter,
-                self.usage,
-                thread.owner_id,
-                selection.connection_id,
-                estimated_output_tokens=prepared.limits.estimated_output_tokens,
-                context=UsageContext(
-                    project_id=thread.project_id,
-                    thread_id=thread.thread_id,
-                    batch_id=thread.batch_id,
-                    attempt_id=prepared.run_id,
-                    batch_work=thread.batch_id is not None,
-                ),
-            )
-            service = CompletionService(
-                AccessCheckedAdapter(metered, check_access),
-                limiter=self.limiter,
-                policy=retry,
-            )
+            except ConnectionUnavailable as error:
+                raise RunNeedsInput("connection_unavailable") from error
+            except RunnerNotReady as error:
+                raise RunNeedsInput("runner_unavailable") from error
         results, _ = build_result_resolver(
             PipelineStore(database), self.registry, self.access
         )
@@ -721,6 +658,90 @@ class PipelineExecutor:
                     if value.id == step.id
                 ),
             ),
+        )
+
+    async def _provider(
+        self,
+        prepared: PreparedRun,
+        thread: RecipeThread,
+        check_access: Callable[[], Awaitable[None]],
+    ) -> tuple[CompletionService, Credentials | None]:
+        """The run's stored selection names its connection; keys stay here."""
+        selection = prepared.selection
+        if selection is None:
+            raise InvalidRequest(
+                "AI recipe needs a connection", code="pipeline.selection_required"
+            )
+        credentials: Credentials | None = None
+        route = require_selection_route(selection, self.project.connection_policy)
+        context = DispatchContext(
+            thread.owner_id,
+            thread.project_id,
+            thread.thread_id,
+            prepared.run_id,
+            thread.claim_token or "",
+            thread.batch_id,
+            thread.batch_id is not None,
+        )
+        if route == "local":
+            if self.dispatch is None:
+                raise RunnerNotReady("runner_dispatch_unavailable")
+            adapter: CompletionAdapter = RemoteCompletionAdapter(
+                self.dispatch, context=context, device_id=selection.connection_id
+            )
+            retry = RetryPolicy(
+                max_attempts=1,
+                timeout_seconds=self.dispatch.policy.completion_deadline_seconds,
+            )
+        else:
+            factories: dict[str, Callable[[], CompletionAdapter]] = {
+                "openai": OpenAIAdapter,
+                "google": GeminiAdapter,
+                "kisski": KISSKIAdapter,
+                "anthropic": AnthropicAdapter,
+            }
+            factory = factories.get(selection.provider)
+            if factory is None:
+                raise ConnectionUnavailable(
+                    "Provider unavailable", code="connection.provider.unavailable"
+                )
+            adapter = factory()
+            credentials = (
+                self.installation.get(cast(Provider, selection.provider))
+                if selection.connection_id == "installation"
+                else await self.connections.credentials(
+                    thread.owner_id,
+                    selection.connection_id,
+                    cast(Provider, selection.provider),
+                )
+            )
+            if credentials is None:
+                raise ConnectionUnavailable(
+                    "Credentials unavailable",
+                    code="connection.installation.unavailable",
+                )
+            retry = RetryPolicy()
+        metered = MeteredAdapter(
+            adapter,
+            self.usage,
+            thread.owner_id,
+            selection.connection_id,
+            estimated_output_tokens=prepared.limits.estimated_output_tokens,
+            context=UsageContext(
+                project_id=thread.project_id,
+                thread_id=thread.thread_id,
+                batch_id=thread.batch_id,
+                attempt_id=prepared.run_id,
+                batch_work=thread.batch_id is not None,
+            ),
+        )
+        return (
+            CompletionService(
+                AccessCheckedAdapter(metered, check_access),
+                limiter=self.limiter,
+                policy=retry,
+            ),
+            credentials,
         )
 
 

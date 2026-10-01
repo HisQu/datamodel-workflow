@@ -1,0 +1,113 @@
+"""The Mongo store: atomic batch enqueue, fair claims, CAS history and crash recovery."""
+
+import pytest
+
+from datamodel_workflow.generation.execution import ProviderExecution
+from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+from datamodel_workflow.pipeline.registry import StepServices
+from datamodel_workflow.pipeline.runner import RunPorts
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+from datamodel_workflow.runtime.pipeline_storage import PipelineStore
+from datamodel_workflow.threads.pipeline import (
+    PipelineConflict,
+    PipelineWorker,
+    StatusBody,
+)
+from tests.pipeline.fixtures import (
+    accept_result,
+    prepared,
+    scripted_service,
+    source_document,
+)
+
+pytest_plugins = ("tests.support.mongo",)
+
+
+async def runs(count):
+    return [
+        await prepared(
+            REGISTRY, name="annotation", documents=(source_document(f"doc{i}"),)
+        )
+        for i in range(count)
+    ]
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_batch_enqueue_is_atomic_and_interactive_work_is_claimed_first(
+    disposable_mongo,
+):
+    store = PipelineStore(disposable_mongo)
+    await store.ensure_indexes()
+    client = disposable_mongo.client
+    batch = await runs(3)
+    with pytest.raises(RuntimeError):
+        async with (
+            client.start_session() as session,
+            await session.start_transaction(),
+        ):
+            await store.enqueue(batch[0], branch="main", batch_id="b", session=session)
+            raise RuntimeError("preparation failed for a later member")
+    assert await disposable_mongo["threads"].count_documents({}) == 0
+    async with (
+        client.start_session() as session,
+        await session.start_transaction(),
+    ):
+        for run in batch:
+            await store.enqueue(run, branch="main", batch_id="b", session=session)
+    (interactive,) = await runs(1)
+    await store.enqueue(interactive, branch="main")
+    claimed = [await store.claim() for _ in range(4)]
+    assert claimed[0].batch_id is None
+    assert sorted(thread.thread_id for thread in claimed[1:]) == sorted(
+        run.run_id for run in batch
+    )
+    assert await store.claim() is None
+    assert all(thread.status == "running" and thread.claim_token for thread in claimed)
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_stale_append_conflicts_and_restart_fails_interrupted_runs(
+    disposable_mongo,
+):
+    store = PipelineStore(disposable_mongo)
+    (run,) = await runs(1)
+    queued = await store.enqueue(run, branch="main")
+    running = await store.claim()
+    with pytest.raises(PipelineConflict):
+        await store.append(queued, StatusBody(status="cancelled"), actor_id="owner")
+    await store.recover_interrupted()
+    failed = await store.get(running.thread_id, run.scope)
+    assert (failed.status, failed.claim_token) == ("failed", None)
+    assert failed.items[-1].body.reason == "worker_interrupted"
+    assert failed.items[: len(running.items)] == running.items
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_worker_checkpoints_survive_reload_from_the_store(disposable_mongo):
+    store = PipelineStore(disposable_mongo)
+    (run,) = await runs(1)
+    await store.enqueue(run, branch="main")
+    claimed = await store.claim()
+
+    async def ports(preparation, current, save):
+        return RunPorts(
+            REGISTRY,
+            ProviderExecution(
+                scripted_service(['Header:\nEntities: [Person: "Alice"]\nSubentries:'])
+            ),
+            StepServices(run_bounded, accept=accept_result),
+            save,
+        )
+
+    outcome = await PipelineWorker(store, ports).execute(claimed)
+    reloaded = await store.get(claimed.thread_id, run.scope)
+    assert (outcome.status, reloaded.status, reloaded.pending_step_id) == (
+        "paused",
+        "paused",
+        "review",
+    )
+    assert await store.checkpoints(reloaded) == outcome.checkpoints
+    assert await store.prepared_for(reloaded) == run

@@ -196,8 +196,8 @@ class PipelineAcceptance:
                 extraction.accepted, mode="json"
             )
         async with (
-            await self.database.client.start_session() as session,
-            session.start_transaction(),
+            self.database.client.start_session() as session,
+            await session.start_transaction(),
         ):
             if extraction is not None:
                 dataset = await self.accepted.update_one(
