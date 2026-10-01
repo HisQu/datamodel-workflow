@@ -116,17 +116,18 @@ def test_branch_creation_prepares_selected_policy_before_creating_pinned_branch(
 
     async def publish(**kwargs):
         effects.append("publish")
-        prepared = kwargs["prepared_release"]
+        publication = kwargs["publication"]
+        prepared = publication.prepared_release
         assert len(prepared.files) == 14
         assert prepared.annotation_labels == ("https://example.org/ontology/Class0", "https://example.org/ontology/Class4")
         assert prepared.files[ANNOTATION_RELEVANT_LABELS_PATH] == "https://example.org/ontology/Class0\nhttps://example.org/ontology/Class4\n"
         assert "#### Label: Class0" in prepared.files[ANNOTATION_GUIDELINES_PATH]
         assert "#### Label: Class1" not in prepared.files[ANNOTATION_GUIDELINES_PATH]
-        assert kwargs["expected_head"] == HEAD
-        assert kwargs["update_latest_version"] is False
-        identity = kwargs["version_identity"]
+        assert publication.expected_head == HEAD
+        assert publication.purpose == "branch_creation"
+        identity = publication.version_identity
         return {"success": True, "annotation_labels": list(prepared.annotation_labels), "commit": "c" * 40,
-                "version": identity.version, "tag": identity.tag_name, "files": {}, "message": "Published"}, kwargs["branch_context"]
+                "version": identity.version, "tag": identity.tag_name, "files": {}, "message": "Published"}, publication.branch_context
 
     async def record(**kwargs):
         effects.append("record")

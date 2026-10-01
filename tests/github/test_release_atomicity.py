@@ -45,7 +45,7 @@ def remote(monkeypatch):
         elif path == "commits":
             state.commits.append(payload)
             result = {"sha": "release"}
-        elif path == "refs/heads/main":
+        elif path in {"refs/heads/main", "refs/heads/proposal"}:
             assert payload == {"sha": "release", "force": False}
             if state.race_on_patch:
                 state.head = "concurrent"
@@ -114,11 +114,13 @@ def release(monkeypatch, remote):
 
 async def publish(release):
     return await ontology.publish_ontology_file_release(
-        version_identity=OntologyVersionIdentity(branch="main", version="2.0.0"),
-        prepared_release=ontology.prepare_ontology_file_release(release.raw, None, "base"),
-        changelog_entry="changes",
-        commit_prefix=None, http_request=None, current_user={"_id": "user"},
-        branch_context=ontology.branch_storage.build_branch_context("main"),
+        publication=ontology.OntologyReleasePublication(
+            version_identity=OntologyVersionIdentity(branch="main", version="2.0.0"),
+            prepared_release=ontology.prepare_ontology_file_release(release.raw, None, "base"),
+            changelog_entry="changes",
+            branch_context=ontology.branch_storage.build_branch_context("main"),
+        ),
+        http_request=None, current_user={"_id": "user"},
     )
 
 
@@ -140,6 +142,28 @@ async def test_release_commits_all_files_and_tags_exact_commit(remote, release):
     assert remote.head == "later"
     assert remote.tags == {"main_v2.0.0": "release"}
     assert response["commit"] == "release"
+
+
+@pytest.mark.asyncio
+async def test_initial_branch_release_uses_branch_changelog_without_updating_registry(remote, release):
+    publication = ontology.OntologyReleasePublication(
+        version_identity=OntologyVersionIdentity(branch="proposal", version="0.1.0"),
+        prepared_release=ontology.prepare_ontology_file_release(release.raw, None, "base"),
+        branch_context=ontology.branch_storage.build_branch_context("proposal"),
+        changelog_entry="Initial branch", commit_prefix="[BRANCH]", expected_head="base",
+        purpose="branch_creation",
+    )
+    response, context = await ontology.publish_ontology_file_release(
+        publication=publication, http_request=None, current_user={"_id": "user"},
+    )
+    assert context.branch_slug == "proposal"
+    assert release.reads == [(ontology.ANNOTATION_RELEVANT_LABELS_PATH, "base")]
+    assert "_Branch created by User user (user@hisqu.de)_" in remote.tree[ontology.CHANGELOG_FILE]
+    assert "previous changelog" not in remote.tree[ontology.CHANGELOG_FILE]
+    assert remote.commits[0]["message"] == "[BRANCH] release ontology 0.1.0"
+    assert remote.tags == {"proposal_v0.1.0": "release"}
+    assert response["tag"] == "proposal_v0.1.0"
+    ontology.branch_storage.update_branch_latest_version.assert_not_awaited()
 
 
 @pytest.mark.asyncio
@@ -187,8 +211,9 @@ async def test_legacy_merge_carries_forward_modules_from_pinned_base(monkeypatch
         payload=payload, http_request=None, current_user={"_id": "user"}, branch_context=context,
     )
     assert reads == [(entry.raw_path, "base") for entry in entries if not entry.generation_context]
-    assert write.await_args.kwargs["expected_head"] == "base"
-    prepared = write.await_args.kwargs["prepared_release"]
+    publication = write.await_args.kwargs["publication"]
+    assert publication.expected_head == "base"
+    prepared = publication.prepared_release
     assert {entry.id: prepared.files[entry.raw_path] for entry in entries} == release.raw
 
 

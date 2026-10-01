@@ -29,6 +29,7 @@ from ..application_settings import ApplicationSettings
 from ..i18n import tr as _tr
 
 from .ontology_publication import (
+    OntologyReleasePublication,
     require_legacy_publication, raw_ontology_contents_from_uploads,
     process_ontology_file_set, prepare_ontology_file_release,
     read_optional_release_file, publish_ontology_file_release,
@@ -116,11 +117,12 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                 context = branch_storage.build_branch_context(branch_slug)
                 create_branch_at_commit(ONTOLOGY_REPO_NAME, branch_slug, expected_head)
                 response, _ = await publish_ontology_file_release(
-                    version_identity=identity, prepared_release=prepared,
-                    changelog_entry=payload.changelog_entry, commit_prefix="[BRANCH]",
-                    http_request=http_request, current_user=current_user, branch_context=context,
-                    update_latest_version=False, include_existing_changelog=False,
-                    actor_action="Branch created by", expected_head=expected_head,
+                    publication=OntologyReleasePublication(
+                        version_identity=identity, prepared_release=prepared,
+                        changelog_entry=payload.changelog_entry, commit_prefix="[BRANCH]",
+                        branch_context=context, expected_head=expected_head, purpose="branch_creation",
+                    ),
+                    http_request=http_request, current_user=current_user,
                 )
                 record = await branch_storage.create_branch_record(
                     branch_slug=branch_slug, branch_name=payload.branch_name,

@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 from types import MappingProxyType
-from typing import Any
+from typing import Any, Literal
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -127,6 +127,19 @@ class PreparedOntologyRelease:
     annotation_labels: tuple[str, ...]
 
 
+@dataclass(frozen=True, slots=True)
+class OntologyReleasePublication:
+    """One prepared upload or initial branch release against its reviewed head."""
+
+    version_identity: OntologyVersionIdentity
+    prepared_release: PreparedOntologyRelease
+    branch_context: branch_storage.BranchContext
+    changelog_entry: str
+    commit_prefix: str | None = None
+    expected_head: str | None = None
+    purpose: Literal["upload", "branch_creation"] = "upload"
+
+
 def prepare_ontology_file_release(
     raw_contents: dict[str, str], annotation_labels: list[str] | None, expected_head: str,
 ) -> PreparedOntologyRelease:
@@ -168,11 +181,13 @@ async def _upload_ontology_files_to_github(
             _validate_turtle_content(content)
             raw_contents[entry.id] = content
     return await publish_ontology_file_release(
-        version_identity=identity,
-        prepared_release=prepare_ontology_file_release(raw_contents, payload.annotation_labels, expected_head),
-        changelog_entry=payload.changelog_entry,
-        commit_prefix=payload.commit_prefix, http_request=http_request,
-        current_user=current_user, branch_context=context, expected_head=expected_head,
+        publication=OntologyReleasePublication(
+            version_identity=identity,
+            prepared_release=prepare_ontology_file_release(raw_contents, payload.annotation_labels, expected_head),
+            changelog_entry=payload.changelog_entry,
+            commit_prefix=payload.commit_prefix, branch_context=context, expected_head=expected_head,
+        ),
+        http_request=http_request, current_user=current_user,
     )
 
 
@@ -189,35 +204,33 @@ def _publish_release_files(files: dict[str, str], message: str, branch: str, exp
 
 
 async def publish_ontology_file_release(
-    *, version_identity: OntologyVersionIdentity, prepared_release: PreparedOntologyRelease,
-    changelog_entry: str, commit_prefix: str | None,
-    http_request: Request, current_user: dict[str, Any], branch_context: branch_storage.BranchContext,
-    update_latest_version: bool = True, include_existing_changelog: bool = True,
-    actor_action: str = "Uploaded by", expected_head: str | None = None,
+    *, publication: OntologyReleasePublication, http_request: Request, current_user: dict[str, Any],
 ) -> tuple[dict[str, Any], branch_storage.BranchContext]:
-    expected_head = expected_head or _publication_base(branch_context.github_branch)
-    tag_name = version_identity.tag_name
+    branch_context = publication.branch_context
+    expected_head = publication.expected_head or _publication_base(branch_context.github_branch)
+    tag_name = publication.version_identity.tag_name
     if get_tag_ref_sha(ONTOLOGY_REPO_NAME, tag_name) is not None:
         raise HTTPException(409, "This ontology release already exists.")
-    files = dict(prepared_release.files)
+    files = dict(publication.prepared_release.files)
     previous = (read_optional_release_file(CHANGELOG_FILE, expected_head) or ""
-                if include_existing_changelog else "")
+                if publication.purpose == "upload" else "")
     actor = current_user.get("username") or f"User {current_user['_id']}"
     email = current_user.get("email") or f"{current_user['_id']}@hisqu.de"
-    version = version_identity.version
-    changelog = (f"## {version} ({date.today():%Y-%m-%d})\n{changelog_entry}\n"
+    version = publication.version_identity.version
+    actor_action = "Uploaded by" if publication.purpose == "upload" else "Branch created by"
+    changelog = (f"## {version} ({date.today():%Y-%m-%d})\n{publication.changelog_entry}\n"
                  f"_{actor_action} {actor} ({email})_\n\n" + previous)
     files.update({VERSION_FILE: version + "\n", CHANGELOG_FILE: changelog})
     try:
-        commit = _publish_release_files(files, f"{commit_prefix or '[RELEASE]'} release ontology {version}",
+        commit = _publish_release_files(files, f"{publication.commit_prefix or '[RELEASE]'} release ontology {version}",
                                         branch_context.github_branch, expected_head)
         create_tag_ref(ONTOLOGY_REPO_NAME, tag_name, commit)
     except GitHubPublicationConflictError:
         raise HTTPException(409, "Publication branch or release tag changed; review again.") from None
-    if update_latest_version:
+    if publication.purpose == "upload":
         await branch_storage.update_branch_latest_version(branch_context.branch_slug, version)
     return ({"success": True, "version": version, "tag": tag_name, "commit": commit,
-             "annotation_labels": list(prepared_release.annotation_labels), "files": {
+             "annotation_labels": list(publication.prepared_release.annotation_labels), "files": {
                  entry.id: {"raw": entry.raw_path, "processed": entry.processed_path}
                  for entry in ontology_file_manifest()
              } | {"guidelines": ANNOTATION_GUIDELINES_PATH, "annotation_labels": ANNOTATION_RELEVANT_LABELS_PATH},
