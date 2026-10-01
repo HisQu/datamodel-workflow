@@ -1055,7 +1055,7 @@ def test_cli_and_callable_return_same_receipt(tmp_path: Path):
         timeout=20,
         check=False,
     )
-    assert process.returncode == 0, process.stderr
+    assert process.returncode == 0, (process.stderr, process.stdout)
     assert json.loads(process.stdout)["report_sha256"] == run_check(value).report_sha256
 
 

@@ -179,7 +179,10 @@ async def test_large_extraction_batch_accounts_for_every_source_under_shared_cal
     assert Counter(item["status"] for item in result["items"]) == {
         "needs_input": 192,
         "needs_review": 8,
-    }
+    }, await env.repository.items.find(
+        {"type": "draft"},
+        {"_id": 0, "body.content.report": 1, "body.content.checker_report": 1},
+    ).to_list()
     assert (
         await env.repository.items.count_documents({"type": "draft"})
         == allowance.max_calls
