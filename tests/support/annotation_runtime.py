@@ -32,7 +32,7 @@ from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.examples import document_vector_id
 from datamodel_workflow.generation.prompts import bundled_annotation_prompt
 from datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
-from datamodel_workflow.routes.threads import StartAnnotation
+from datamodel_workflow.threads.commands import StartAnnotation
 from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.threads.config import WorkflowConfig
 from datamodel_workflow.core.scopes import ThreadScope

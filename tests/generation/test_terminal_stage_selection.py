@@ -23,7 +23,7 @@ from datamodel_workflow.generation.modelling_output import (
     selected_proposals,
 )
 from datamodel_workflow.generation.stages.modelling import PlanProposal
-from datamodel_workflow.publishing.preparation import (
+from datamodel_workflow.threads.publication import (
     PublicationReviews,
     PublicationTarget,
     build_publication_candidate,

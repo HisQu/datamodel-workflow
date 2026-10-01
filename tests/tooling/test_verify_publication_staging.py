@@ -9,7 +9,7 @@ from unittest.mock import Mock
 import pytest
 
 from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
-from datamodel_workflow.publishing import check_candidate
+from datamodel_workflow.publishing.core import check_candidate
 from scripts import verify_publication_staging as harness
 
 

@@ -40,7 +40,8 @@ from datamodel_workflow.generation.prompts import (
 from datamodel_workflow.generation.examples import AcceptedExampleGroup
 from datamodel_workflow.generation.limits import OutputChoice, resolve_output_choice
 from datamodel_workflow.generation.search import merge_evidence_sources
-from datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
+from datamodel_workflow.threads.commands import StartAnnotation
+from datamodel_workflow.routes.threads import create_thread_router
 from datamodel_workflow.routes.thread_batches import create_batch_router
 from datamodel_workflow.threads.config import WorkflowConfig
 from datamodel_workflow.projects.corpus_sources import RgCorpusSource

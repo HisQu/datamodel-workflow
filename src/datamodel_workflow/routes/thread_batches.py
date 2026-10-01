@@ -23,11 +23,11 @@ from ..threads.batch_inputs import BatchPreparationRequest, BatchStartRequest
 from ..threads.cq.decisions import load_cq_decision_item
 from ..threads.cq.catalogue import PinnedCQCatalogue
 from ..threads.batches import BatchService, BatchTask, PrepareBatch
+from ..threads.commands import StartAnnotation
 from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.prepared import CheckFrozenSources
 from .thread_contracts import (
     HistoryListingQuery,
-    StartAnnotation,
     thread_errors,
     thread_scope_dependency,
 )

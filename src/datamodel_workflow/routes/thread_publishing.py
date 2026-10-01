@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ..core.execution import BoundedExecutor
 from datamodel_workflow.core.errors import InvalidRequest
 
 import asyncio
@@ -15,8 +16,13 @@ from pydantic import Field
 from ..generation.modelling_inputs import PreparedModellingRun
 from ..generation.modelling_output import ModellingOutput, selected_proposals
 from ..ontology_versions import build_scoped_tag_name
-from ..publishing import GitPublisher, PublicationOperations, check_candidate, publish
-from ..publishing.preparation import (
+from ..publishing.core import (
+    GitPublisher,
+    PublicationOperations,
+    check_candidate,
+    publish,
+)
+from ..threads.publication import (
     PublicationReviews,
     PublicationTarget,
     reviewed_thread_candidate,
@@ -122,6 +128,7 @@ def create_publishing_router(
     service_factory: Callable[[], Awaitable[ThreadService]],
     check_branch: Callable[[str], Awaitable[None]],
     repository: str,
+    bounded_executor: BoundedExecutor,
     git: GitPublisher,
     operations_factory: Callable[[ThreadService], PublicationOperations],
     check_frozen_sources: CheckFrozenSources | None = None,
@@ -230,6 +237,7 @@ def create_publishing_router(
                 draft_revision=body.draft_revision,
             ),
             expected_revision=body.expected_revision,
+            bounded_executor=bounded_executor,
             target=PublicationTarget(
                 repository=repository, expected_head=body.expected_head_sha
             ),

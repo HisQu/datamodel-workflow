@@ -35,7 +35,7 @@ from datamodel_workflow.generation.modelling_output import (
     encode_modelling_result,
 )
 from datamodel_workflow.generation.prompts import PromptSource, bundled_modelling_prompt
-from datamodel_workflow.publishing.preparation import (
+from datamodel_workflow.threads.publication import (
     PublicationReviews,
     PublicationTarget,
     build_publication_candidate,

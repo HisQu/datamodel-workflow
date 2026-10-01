@@ -108,18 +108,6 @@ class ThreadListingQuery(HistoryListingQuery):
         )
 
 
-class StartAnnotation(RequestModel):
-    thread_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
-    document_id: str = Field(min_length=1, max_length=120)
-    branch: str = Field(default="main", min_length=1, max_length=120)
-    intent: str = Field(min_length=1, max_length=16000)
-    selection: CompletionSelection
-    output_choice: OutputChoice | None = None
-    personal_prompt: PersonalPromptChoice | None = None
-    context_choice: WorkflowContextChoice | None = None
-    lane: Literal["interactive", "batch"] = "interactive"
-
-
 class StartIntent(RequestModel):
     thread_id: str = Field(min_length=1, max_length=120, pattern=r"^[a-zA-Z0-9_-]+$")
     document_ids: list[ReferenceId] = Field(default_factory=list, max_length=20)

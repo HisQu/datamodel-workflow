@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from ..connections.usage import ConnectionUsageService
 from ..connections.usage_models import UsageContext, UsageSummary
+from ..bounded_execution import run_bounded
 from datamodel_workflow.core.errors import InvalidRequest
 
 from collections.abc import Awaitable, Callable
@@ -48,9 +49,7 @@ from .thread_contracts import (
     thread_errors,
     thread_scope_dependency,
 )
-from .thread_contracts import (
-    StartAnnotation as StartAnnotation,
-)
+from ..threads.commands import StartAnnotation
 from .thread_modelling import create_modelling_router
 from .thread_extraction import (
     create_extraction_router,
@@ -196,6 +195,7 @@ def create_thread_router(
 
         router.include_router(
             create_publishing_router(
+                bounded_executor=run_bounded,
                 scope=scope,
                 service_factory=service_factory,
                 check_branch=check_branch,

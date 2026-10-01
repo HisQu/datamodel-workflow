@@ -32,7 +32,11 @@ from datamodel_workflow.ontology_versions import (  # noqa: E402
     build_scoped_tag_name,
     normalize_branch_slug,
 )
-from datamodel_workflow.publishing import PublicationCandidate, check_candidate, publish  # noqa: E402
+from datamodel_workflow.publishing.core import (  # noqa: E402
+    PublicationCandidate,
+    check_candidate,
+    publish,
+)
 from datamodel_workflow.runtime.github_publisher import GitHubPublisher  # noqa: E402
 from datamodel_workflow.publishing.operations import MongoPublicationOperations  # noqa: E402
 from datamodel_workflow.validation.identity import digest  # noqa: E402

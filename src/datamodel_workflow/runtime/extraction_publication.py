@@ -22,7 +22,7 @@ from ..extraction.release import PublicationRelease, verify_publication_sources
 from ..generation.modelling_output import selected_proposals
 from ..generation.prompts import selected_prompt_source
 from ..publishing.core import PublicationCandidate, check_candidate
-from ..publishing.preparation import (
+from ..threads.publication import (
     PublicationReviews,
     PublicationTarget,
     build_publication_candidate,

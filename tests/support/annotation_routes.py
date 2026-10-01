@@ -22,7 +22,8 @@ from datamodel_workflow.generation.prompts import (
     bundled_annotation_prompt,
 )
 from datamodel_workflow.core.context import DatamodelSnapshotRef
-from datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
+from datamodel_workflow.threads.commands import StartAnnotation
+from datamodel_workflow.routes.threads import create_thread_router
 from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.threads.acceptance import AcceptanceService
 from datamodel_workflow.core.scopes import ThreadScope

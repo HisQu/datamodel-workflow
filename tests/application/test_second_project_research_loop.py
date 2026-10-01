@@ -12,6 +12,7 @@ import json
 
 import pytest
 import yaml
+from datamodel_workflow.bounded_execution import run_bounded
 from datamodel_workflow.routes.thread_dependencies import ExtractionPreparations
 from datamodel_workflow.routes.thread_dependencies import ThreadPreparations
 from datamodel_workflow.routes.thread_dependencies import ThreadServices
@@ -616,6 +617,7 @@ async def test_second_project_composes_releases_extracts_and_exports_exact_offli
     app.dependency_overrides[get_authorized_user] = authorized
     app.include_router(
         create_publishing_router(
+            bounded_executor=run_bounded,
             scope=thread_scope_dependency(
                 project_id=PROJECT, corpus_policy=settings.project.corpus_policy
             ),

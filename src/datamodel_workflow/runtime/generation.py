@@ -78,7 +78,7 @@ from ..knowledge.loading import full_context_from_snapshot
 from .modelling import rebuild_modelling_tool_context
 from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.core.text_references import DocumentRef
-from ..routes.thread_contracts import StartAnnotation
+from ..threads.commands import StartAnnotation
 from .snapshots import get_snapshot_source
 from ..threads.acceptance import AcceptanceService
 from datamodel_workflow.core.scopes import ThreadScope

@@ -25,8 +25,14 @@ ROOT = Path(__file__).resolve().parents[2]
         ),
         (
             "publishing",
-            ("runtime", "publishing.operations", "publishing.preparation"),
+            (
+                "publishing.core",
+                "runtime",
+                "publishing.operations",
+                "threads.publication",
+            ),
         ),
+        ("threads.commands", ("routes", "runtime")),
         ("extraction.candidate", ("application_settings", "runtime")),
         (
             "generation.examples",
@@ -63,7 +69,7 @@ import importlib
 import sys
 
 sys.path.insert(0, 'src')
-if MODULE in {'generation.context', 'generation.engine', 'generation.modelling', 'generation.saved_artifacts', 'assertion_provenance', 'corpus.mapping'}:
+if MODULE in {'generation.context', 'generation.engine', 'generation.modelling', 'generation.saved_artifacts', 'assertion_provenance', 'corpus.mapping', 'threads.commands'}:
     # GTA eagerly imports dotenv; load that dependency before guarding domain imports.
     import gta
 class RejectAdapters(importlib.abc.MetaPathFinder):

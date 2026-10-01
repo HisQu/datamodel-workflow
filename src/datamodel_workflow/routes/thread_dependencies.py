@@ -11,7 +11,7 @@ from ..threads.cq.catalogue import CatalogueReader
 from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService
-from .thread_contracts import StartAnnotation
+from ..threads.commands import StartAnnotation
 from .thread_extraction import (
     CandidateFactory,
     PrepareExtraction,

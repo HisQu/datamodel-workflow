@@ -33,7 +33,8 @@ from datamodel_workflow.connections.models import CreateConnection
 from datamodel_workflow.connections.secrets import ConnectionKeyring
 from datamodel_workflow.connections.service import ConnectionService
 from datamodel_workflow.runtime.inputs import load_thread_references
-from datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
+from datamodel_workflow.threads.commands import StartAnnotation
+from datamodel_workflow.routes.threads import create_thread_router
 from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.threads.acceptance import AcceptanceService
 from datamodel_workflow.core.scopes import AcceptedScope, ThreadScope

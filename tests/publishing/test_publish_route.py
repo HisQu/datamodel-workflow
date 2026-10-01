@@ -11,6 +11,7 @@ from fastapi import FastAPI
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 from httpx import ASGITransport, AsyncClient
 
+from datamodel_workflow.bounded_execution import run_bounded
 from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import (
     PreparedModellingRun,
@@ -228,6 +229,7 @@ def publication_app(
     app = FastAPI()
     app.include_router(
         create_publishing_router(
+            bounded_executor=run_bounded,
             scope=scope,
             service_factory=factory,
             check_branch=check_branch,

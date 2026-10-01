@@ -38,6 +38,7 @@ def thread_schema() -> dict[str, object]:
     # must not depend on local application settings or credentials.
     with patch.dict(os.environ, {"PYTHON_DOTENV_DISABLED": "1"}, clear=True):
         sys.path.insert(0, str(ROOT / "src"))
+        from datamodel_workflow.bounded_execution import run_bounded
         from fastapi import FastAPI, Response
         from fastapi.routing import APIRoute
         from datamodel_workflow.routes.thread_batches import create_batch_router
@@ -76,6 +77,7 @@ def thread_schema() -> dict[str, object]:
         )
         app.include_router(
             create_publishing_router(
+                bounded_executor=run_bounded,
                 scope=thread_scope_dependency(project_id="schema"),
                 service_factory=unavailable,
                 check_branch=unavailable,

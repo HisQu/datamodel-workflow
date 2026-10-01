@@ -56,7 +56,7 @@ def preload_offline_tools(extra_module: str | None = None) -> None:
         "datamodel_workflow.datamodel_snapshots.linked_data",
         "datamodel_workflow.extraction.precheck",
         "datamodel_workflow.extraction.draft_bundle",
-        "datamodel_workflow.publishing.preparation",
+        "datamodel_workflow.threads.publication",
         "datamodel_workflow.export.projection",
     ):
         importlib.import_module(module)

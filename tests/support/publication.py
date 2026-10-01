@@ -6,7 +6,7 @@ import json
 from dataclasses import asdict, replace
 
 from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
-from datamodel_workflow.publishing import PublicationCandidate, identity
+from datamodel_workflow.publishing.core import PublicationCandidate, identity
 from datamodel_workflow.validation.identity import digest
 from datamodel_workflow.validation.models import (
     CompetencyQuestion,

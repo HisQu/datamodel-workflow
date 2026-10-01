@@ -9,7 +9,7 @@ from dataclasses import dataclass, replace
 from rdflib import Graph
 
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
-from ..bounded_execution import run_bounded
+from ..core.execution import BoundedExecutor
 from ..datamodel_snapshots.models import ArtifactRole, SnapshotManifest
 from ..generation.modelling import PreparedModellingRun
 from ..generation.modelling_inputs import ModellingInput
@@ -23,9 +23,9 @@ from ..generation.stages.modelling import ModelProposal, PlanProposal, proposal_
 from ..rdf import canonical_rdf_input, combined_rdf_input, declared_terms
 from datamodel_workflow.threads.models import ModellingDraftRef
 from datamodel_workflow.core.scopes import ThreadScope
-from ..threads.modelling_drafts import reviewed_model_output
-from ..threads.prepared import CheckFrozenSources
-from ..threads.service import ThreadService
+from .modelling_drafts import reviewed_model_output
+from .prepared import CheckFrozenSources
+from .service import ThreadService
 from ..validation.catalogue import candidate_cq_catalogue
 from ..validation.identity import candidate_tree_identity, digest
 from ..validation.models import (
@@ -38,7 +38,7 @@ from ..validation.models import (
     applicable_cqs,
     is_applicable_cq,
 )
-from .core import PublicationCandidate
+from ..publishing.core import PublicationCandidate
 
 
 @dataclass(frozen=True)
@@ -426,6 +426,7 @@ async def reviewed_thread_candidate(
     draft: ModellingDraftRef,
     *,
     expected_revision: int,
+    bounded_executor: BoundedExecutor,
     target: PublicationTarget,
     reviews: PublicationReviews,
     check_frozen_sources: CheckFrozenSources | None = None,
@@ -451,7 +452,7 @@ async def reviewed_thread_candidate(
             code="publication.draft.checked_candidate_required",
         )
     return await asyncio.to_thread(
-        run_bounded,
+        bounded_executor,
         build_publication_candidate,
         (),
         seconds=prepared.inputs.target.base.policy.max_seconds,
