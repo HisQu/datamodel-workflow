@@ -4,6 +4,7 @@ import hashlib
 import subprocess
 import sys
 from contextlib import contextmanager
+from types import SimpleNamespace
 
 import pytest
 
@@ -60,7 +61,7 @@ def installer_boundary(monkeypatch, tmp_path):
     digest = hashlib.sha256(content).hexdigest()
     lease = tmp_path / "runner.lock"
     monkeypatch.setattr(updates, "load_release_trust", lambda: TRUST)
-    monkeypatch.setattr(updates.sys, "platform", "win32")
+    monkeypatch.setattr(updates, "sys", SimpleNamespace(platform="win32"))
     monkeypatch.setattr(updates, "RunnerLease", lambda: RunnerLease(lease))
 
     @contextmanager
