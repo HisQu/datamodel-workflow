@@ -10,6 +10,7 @@ from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import OWL, RDF, RDFS
 
 from ..content_hash import json_sha256
+from ..errors import IntegrityViolation
 from .config import KnowledgeConfig, ModuleOwnership
 
 
@@ -89,7 +90,7 @@ def _closure_and_ownership(
             if declaration:
                 prior = declared_by.setdefault(iri, module)
                 if prior.module_id != module_id:
-                    raise ValueError(
+                    raise IntegrityViolation(
                         f"term {iri} is declared by both {prior.module_id} and {module_id}"
                     )
     return graph, declared_by
@@ -105,10 +106,10 @@ def build_index(
     if len(closure_sha256) != 64 or any(
         char not in "0123456789abcdef" for char in closure_sha256
     ):
-        raise ValueError("closure_sha256 must be lowercase SHA-256")
+        raise IntegrityViolation("closure_sha256 must be lowercase SHA-256")
     modules = {module.module_id: module for module in config.modules}
     if not set(modules) <= set(module_graphs):
-        raise ValueError("source graph missing for a configured own module")
+        raise IntegrityViolation("source graph missing for a configured own module")
     label_predicates = set(config.label_predicates)
     definition_predicates = set(config.definition_predicates)
     example_predicates = set(config.example_predicates)

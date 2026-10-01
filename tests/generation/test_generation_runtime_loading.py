@@ -74,8 +74,9 @@ async def test_runtime_branch_isolated_and_source_mismatch_fails(tmp_path, monke
         monkeypatch,
         knowledge_path="other.ttl",
     )
-    with pytest.raises(ValueError):
+    with pytest.raises(IntegrityViolation) as rejected:
         await runtime.prepare_request(body, scope, wrong)
+    assert rejected.value.code == "integrity_violation"
 
 
 @pytest.mark.asyncio

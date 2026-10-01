@@ -102,7 +102,7 @@ def check_shacl_proposal(
             },
         )
         if candidate.shapes is None:
-            raise ValueError("SHACL proposal has no shape graph")
+            raise InvalidRequest("SHACL proposal has no shape graph", code="candidate.shape_graph_required")
         shapes = parse_rdf(candidate.shapes, base.policy.max_triples)
         tbox = _base_tbox(base)
         syntax, _ = check_shacl(Graph(), tbox, shapes, base.policy)

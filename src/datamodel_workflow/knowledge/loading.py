@@ -7,9 +7,11 @@ from typing import TYPE_CHECKING
 
 from gta.completion import Message, estimate_tokens
 from rdflib import Graph
+from rdflib.exceptions import ParserError
 
 from ..datamodel_snapshots.builder import SnapshotBuild
 from ..datamodel_snapshots.models import SnapshotManifest
+from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
 from ..rdf import verify_file
 from ..validation.models import RdfInput
 from .config import KnowledgeConfig
@@ -24,6 +26,18 @@ if TYPE_CHECKING:
 class LoadedKnowledge:
     index: KnowledgeIndex
     context: KnowledgeContext
+
+
+def _frozen_graph(source: RdfInput, *, ontology_iri: str | None = None) -> Graph:
+    """Decode only verified frozen Turtle; request choices stay outside this scope."""
+    with stored_data_errors():
+        verify_file(source)
+        try:
+            return Graph().parse(
+                data=source.content.decode("utf-8"), format="turtle", publicID=ontology_iri,
+            )
+        except (ParserError, SyntaxError):
+            raise IntegrityViolation("Frozen ontology Turtle could not be parsed") from None
 
 
 def knowledge_from_snapshot(
@@ -58,35 +72,30 @@ def knowledge_from_frozen_inputs(
     """Rebuild request tools from persisted exact bytes without network access."""
     by_path = {item.path: item for item in modules}
     if len(by_path) != len(modules):
-        raise ValueError("duplicate frozen ontology path")
+        raise IntegrityViolation("duplicate frozen ontology path")
     owners = {item.module_id: item for item in config.modules}
     if not set(owners) <= {item.module_id for item in manifest.modules}:
-        raise ValueError("knowledge ownership references a missing snapshot module")
+        raise IntegrityViolation("knowledge ownership references a missing snapshot module")
     graphs: dict[str, Graph] = {}
     for module in manifest.modules:
         source = by_path.get(module.tbox.path)
         owner = owners.get(module.module_id)
         if source is None or source.sha256 != module.tbox.sha256:
-            raise ValueError("frozen ontology differs from pinned manifest")
+            raise IntegrityViolation("frozen ontology differs from pinned manifest")
         if owner is not None and (owner.ontology_iri, owner.repository, owner.path) != (
             module.ontology_iri, module.tbox.repository, module.tbox.path
         ):
-            raise ValueError(f"knowledge source differs from pinned module {owner.module_id}")
-        verify_file(source)
-        graphs[module.module_id] = Graph().parse(
-            data=source.content.decode("utf-8"), format="turtle",
-            publicID=module.ontology_iri,
-        )
+            raise IntegrityViolation(f"knowledge source differs from pinned module {owner.module_id}")
+        graphs[module.module_id] = _frozen_graph(source, ontology_iri=module.ontology_iri)
     if manifest.linked_data is not None:
         for document in manifest.linked_data.documents:
             source = by_path.get(document.final_url)
             if source is None or source.sha256 != document.canonical_sha256:
-                raise ValueError("frozen linked ontology differs from pinned manifest")
-            verify_file(source)
+                raise IntegrityViolation("frozen linked ontology differs from pinned manifest")
             # This key cannot collide with a configured, editable module ID.
-            graphs[document.final_url] = Graph().parse(data=source.content, format="turtle")
+            graphs[document.final_url] = _frozen_graph(source)
     if len(graphs) != len(modules):
-        raise ValueError("frozen ontology module set differs from pinned manifest")
+        raise IntegrityViolation("frozen ontology module set differs from pinned manifest")
     return _from_graphs(
         graphs, config, manifest.closure_sha256, token_budget,
         mode=mode, query_text=query_text,
@@ -119,9 +128,16 @@ def _from_graphs(
         ),
     )
     if context.truncated and mode == "full":
-        raise ValueError("full knowledge context exceeds the estimated token budget")
+        raise InvalidRequest(
+            "full knowledge context exceeds the estimated token budget",
+            code="knowledge.context.full_budget_exceeded",
+        )
     if not context.terms:
-        raise ValueError("selected knowledge context yielded no model terms")
+        if context.mode == "full":
+            raise IntegrityViolation("frozen full knowledge context contains no owned model terms")
+        raise InvalidRequest(
+            "selected knowledge context yielded no model terms", code="knowledge.context.empty"
+        )
     return LoadedKnowledge(index=index, context=context)
 
 

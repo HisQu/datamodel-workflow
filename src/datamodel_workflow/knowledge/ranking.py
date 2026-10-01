@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Callable, Literal
 
+from ..errors import IntegrityViolation, InvalidRequest
 from .index import KnowledgeIndex, Term
 
 ContextMode = Literal["auto", "full", "ranked"]
@@ -48,7 +49,7 @@ def _allowed(index: KnowledgeIndex, annotation_only: bool) -> set[str]:
     if annotation_only:
         configured = set(index.config.annotation_class_iris)
         if not configured:
-            raise ValueError("annotation class IRIs must be configured")
+            raise IntegrityViolation("annotation class IRIs must be configured")
         return configured & index.terms.keys()
     return set(index.terms)
 
@@ -141,9 +142,13 @@ def select_context(
     ``token_counter`` must be the caller's model-aware counter to enforce an
     actual provider budget. Both full and brief tiers count against it.
     """
-    if token_budget < 1 or full_detail_limit < 0:
-        raise ValueError(
-            "context budget must be positive and full_detail_limit nonnegative"
+    if token_budget < 1:
+        raise InvalidRequest(
+            "context budget must be positive", code="knowledge.context.budget_not_positive"
+        )
+    if full_detail_limit < 0:
+        raise InvalidRequest(
+            "full detail limit must be nonnegative", code="knowledge.context.detail_limit_negative"
         )
     allowed = _allowed(index, annotation_only)
     full = tuple(

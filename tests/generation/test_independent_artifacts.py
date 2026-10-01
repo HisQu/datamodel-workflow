@@ -195,3 +195,23 @@ def test_partial_shacl_checks_owned_patch_and_meta_syntax() -> None:
         edit=DraftEditScope(target_module_path="own.ttl", owned_namespaces=(EX,), target_shapes_path="shapes.ttl"),
     )
     assert not rejected.valid and rejected.issues[0].code == "invalid_shacl"
+
+
+def test_partial_shacl_requires_a_shape_graph_with_nonempty_neighbor() -> None:
+    base = modelling_base()
+    edit = DraftEditScope(
+        target_module_path="own.ttl", owned_namespaces=(EX,), target_shapes_path="shapes.ttl",
+    )
+    empty = check_artifact(
+        SHACLProposal(summary="Empty shape patch", shapes=""),
+        base=base, sources=(), shape_modules=(), edit=edit,
+    )
+    assert not empty.valid
+    assert [issue.code for issue in empty.issues] == ["candidate.shape_graph_required"]
+    nonempty = check_artifact(
+        SHACLProposal(summary="Untargeted shape", shapes=(
+            f"<{EX}Shape> a <http://www.w3.org/ns/shacl#NodeShape> ."
+        )),
+        base=base, sources=(), shape_modules=(), edit=edit,
+    )
+    assert nonempty.valid, nonempty.issues
