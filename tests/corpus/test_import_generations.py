@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.corpus.imports.commands import ImportCapture, ImportPageIdentity, ImportPayload
+
 import asyncio
 
 import pytest
@@ -365,10 +367,17 @@ async def test_nonterminal_mongo_page_cannot_seal_or_publish(disposable_mongo):
     scope = CorpusScope("project", "corpus")
     raw, recipe, parsed = _input([{"id": "a", "text": "A"}])
     page = await imports.stage(
-        scope=scope, owner_id="owner", operation_id="mongo-page",
-        source={"kind": "installed_mongo", "connection_id": "installed",
-                "locator": "archive.records"},
-        raw=raw, recipe=recipe, parsed=parsed, next_after="a",
+        scope=scope,
+        owner_id="owner",
+        page=ImportPageIdentity(operation_id="mongo-page", next_after="a"),
+        capture=ImportCapture(
+            source={
+                "kind": "installed_mongo",
+                "connection_id": "installed",
+                "locator": "archive.records",
+            }
+        ),
+        payload=ImportPayload(raw=raw, recipe=recipe, parsed=parsed),
     )
     with pytest.raises(InvalidRequest) as failure:
         await imports.assemble_generation(
@@ -393,9 +402,13 @@ async def test_independent_terminal_mongo_pages_cannot_form_one_chain(disposable
     for identifier in ("a", "b"):
         raw, recipe, parsed = _input([{"id": identifier, "text": identifier.upper()}])
         page = await imports.stage(
-            scope=scope, owner_id="owner", operation_id=f"page-{identifier}",
-            source=source, raw=raw, recipe=recipe, parsed=parsed,
-            after_id=None, next_after=None,
+            scope=scope,
+            owner_id="owner",
+            page=ImportPageIdentity(
+                operation_id=f"page-{identifier}", after_id=None, next_after=None
+            ),
+            capture=ImportCapture(source=source),
+            payload=ImportPayload(raw=raw, recipe=recipe, parsed=parsed),
         )
         pages.append(page["import_id"])
     with pytest.raises(InvalidRequest) as failure:
@@ -420,9 +433,11 @@ async def test_ordered_terminal_mongo_chain_seals_one_generation(disposable_mong
                    next_after: str | None) -> dict:
         raw, recipe, parsed = _input([{"id": identifier, "text": identifier.upper()}])
         return await imports.stage(
-            scope=scope, owner_id="owner", operation_id=op,
-            source=source, raw=raw, recipe=recipe, parsed=parsed,
-            after_id=after, next_after=next_after,
+            scope=scope,
+            owner_id="owner",
+            page=ImportPageIdentity(operation_id=op, after_id=after, next_after=next_after),
+            capture=ImportCapture(source=source),
+            payload=ImportPayload(raw=raw, recipe=recipe, parsed=parsed),
         )
 
     first = await page("page-a", "a", None, "a")

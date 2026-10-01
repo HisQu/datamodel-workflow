@@ -9,6 +9,7 @@ from typing import Any, cast
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from .review import ImportReviewer
+from .commands import AbsenceDecisionCommand
 from ..models import CorpusScope, SourceConflict, valid_request_id
 from ..repository import CorpusRepository
 from ..revision_encoding import corpus_identity_sha256, corpus_timestamp
@@ -44,10 +45,12 @@ class AbsenceDecisions:
         }
 
     async def decide(
-        self, scope: CorpusScope, owner_id: str, import_id: str, *,
-        operation_id: str, document_id: str, action: str, reason: str,
-        expected_preview_sha256: str,
+        self, scope: CorpusScope, owner_id: str, import_id: str,
+        decision: AbsenceDecisionCommand,
     ) -> Row:
+        operation_id, document_id = decision.operation_id, decision.document_id
+        action, reason = decision.action, decision.reason
+        expected_preview_sha256 = decision.expected_preview_sha256
         valid_request_id(operation_id, "operation ID", code="corpus.operation_id")
         valid_request_id(document_id, "document ID", code="corpus.source.document_id")
         valid_request_id(reason, "decision reason", code="corpus.absence.reason", maximum=2000)

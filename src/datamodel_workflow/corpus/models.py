@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
@@ -50,6 +51,20 @@ class CorpusScope:
     def __post_init__(self) -> None:
         valid_request_id(self.project_id, "project ID", code="corpus.scope.project_id")
         valid_request_id(self.corpus_id, "corpus ID", code="corpus.scope.corpus_id")
+
+
+@dataclass(frozen=True, kw_only=True)
+class RevisionCandidate:
+    """Exact source content and provenance submitted for an inert revision."""
+
+    document_id: str
+    sections: Sequence[str]
+    revision: str
+    parent: DocumentRef | None
+    author_id: str
+    reason: str
+    origin: str
+    fingerprint: str
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.corpus.imports.commands import AbsenceDecisionCommand
+
 import asyncio
 
 import pytest
@@ -161,9 +163,16 @@ async def test_absence_reversal_fences_activation_and_decision_does_not_scan_mem
     with monkeypatch.context() as patch:
         patch.setattr(imports.journal, "pages", no_pages)
         kept = await imports.decide_absence(
-            scope, "alice", fresh["import_id"], operation_id="keep-last",
-            document_id="d101", action="keep", reason="Retain",
-            expected_preview_sha256=fresh["preview_sha256"],
+            scope,
+            "alice",
+            fresh["import_id"],
+            AbsenceDecisionCommand(
+                operation_id="keep-last",
+                document_id="d101",
+                action="keep",
+                reason="Retain",
+                expected_preview_sha256=fresh["preview_sha256"],
+            ),
         )
     assert kept["counts"]["unresolved_removal"] == 0
     with pytest.raises(SourceConflict) as failure:
@@ -188,9 +197,16 @@ async def test_absence_reversal_fences_activation_and_decision_does_not_scan_mem
         ))
         await asyncio.wait_for(reviewed.wait(), 10)
         excluded = await imports.decide_absence(
-            scope, "alice", fresh["import_id"], operation_id="reverse-last",
-            document_id="d101", action="exclude", reason="Confirmed absent",
-            expected_preview_sha256=kept["preview_sha256"],
+            scope,
+            "alice",
+            fresh["import_id"],
+            AbsenceDecisionCommand(
+                operation_id="reverse-last",
+                document_id="d101",
+                action="exclude",
+                reason="Confirmed absent",
+                expected_preview_sha256=kept["preview_sha256"],
+            ),
         )
         assert excluded["counts"] == {"unresolved_removal": 0,
                                       "kept_absent": 0, "excluded_absent": 1}

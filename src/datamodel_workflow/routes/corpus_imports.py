@@ -12,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
 from ..corpus.imports.config import CorpusImportConfig, MongoConnection
+from ..corpus.imports.commands import AbsenceDecisionCommand, ImportCapture, ImportPageIdentity, ImportPayload
 from ..corpus.imports.capture import capture_installed_mongo_page
 from ..corpus.imports.inputs import ImportRecipe, parse_import_bytes
 from ..corpus.imports.runtime import read_installed_mongo
@@ -161,9 +162,18 @@ def create_import_router(
             # import adds a record. The same facade protects manual corrections.
             await corpus.read_current_many(tuple(row.document_id for row in parsed.records))
             page = await imports.stage(
-                scope=corpus.scope, owner_id=str(user["_id"]), operation_id=operation,
-                source={"kind": "upload", "connection_id": f"upload:{user['_id']}", "locator": filename},
-                raw=raw, recipe=recipe, parsed=parsed, rights=rights,
+                scope=corpus.scope,
+                owner_id=str(user["_id"]),
+                page=ImportPageIdentity(operation_id=operation),
+                capture=ImportCapture(
+                    source={
+                        "kind": "upload",
+                        "connection_id": f"upload:{user['_id']}",
+                        "locator": filename,
+                    },
+                    rights=rights,
+                ),
+                payload=ImportPayload(raw=raw, recipe=recipe, parsed=parsed),
             )
             return ImportPreview.model_validate(await imports.assemble_generation(
                 corpus.scope, str(user["_id"]), operation_id=f"{operation}-generation",
@@ -274,10 +284,16 @@ def create_import_router(
         with import_errors():
             corpus, imports = await services()
             return AbsenceDecisionResult.model_validate(await imports.decide_absence(
-                corpus.scope, str(user["_id"]), import_id,
-                operation_id=body.operation_id, document_id=body.document_id,
-                action=body.action, reason=body.reason,
-                expected_preview_sha256=body.expected_preview_sha256,
+                corpus.scope,
+                str(user["_id"]),
+                import_id,
+                AbsenceDecisionCommand(
+                    operation_id=body.operation_id,
+                    document_id=body.document_id,
+                    action=body.action,
+                    reason=body.reason,
+                    expected_preview_sha256=body.expected_preview_sha256,
+                ),
             ))
 
     @router.post("/imports/{import_id}/activate", response_model=ImportPreview, response_model_exclude_unset=True)

@@ -6,6 +6,7 @@ import json
 from datetime import UTC, datetime
 
 from datamodel_workflow.corpus.imports.config import CorpusImportConfig, MongoConnection
+from datamodel_workflow.corpus.imports.commands import ImportCapture, ImportPageIdentity, ImportPayload
 from datamodel_workflow.corpus.imports.inputs import (
     ImportLimits,
     ImportRecipe,
@@ -69,9 +70,12 @@ async def _stage_page(service: ImportService, scope: CorpusScope, op: str,
                       rows: list[dict[str, str]], request_sha256: str | None = None) -> dict:
     raw, recipe, parsed = _input(rows)
     return await service.stage(
-        scope=scope, owner_id="owner", operation_id=op,
-        source={"kind": "upload", "connection_id": "upload-1", "locator": "records.json"},
-        raw=raw, recipe=recipe, parsed=parsed, request_sha256=request_sha256,
+        scope=scope, owner_id="owner",
+        page=ImportPageIdentity(operation_id=op, request_sha256=request_sha256),
+        capture=ImportCapture(source={
+            "kind": "upload", "connection_id": "upload-1", "locator": "records.json",
+        }),
+        payload=ImportPayload(raw=raw, recipe=recipe, parsed=parsed),
     )
 
 

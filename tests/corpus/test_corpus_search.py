@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.corpus.models import RevisionCandidate
+
 import pytest
 from pymongo.errors import ExecutionTimeout
 
@@ -83,9 +85,17 @@ async def test_search_excludes_old_staged_and_other_corpus_revisions(disposable_
     current = await repository.bootstrap(scope, SourceRecord("current", "v1", ("Patron Bob",)))
     await repository.bootstrap(other, SourceRecord("outside", "v1", ("Patron Carla",)))
     staged = repository.candidate_row(
-        scope, "staged", sections=("Patron not published",), revision="staged-v1",
-        parent=None, author_id="importer", reason="pending", origin="import",
-        fingerprint="staged",
+        scope,
+        RevisionCandidate(
+            document_id="staged",
+            sections=("Patron not published",),
+            revision="staged-v1",
+            parent=None,
+            author_id="importer",
+            reason="pending",
+            origin="import",
+            fingerprint="staged",
+        ),
     )
     await repository.revisions.insert_one(staged)
 

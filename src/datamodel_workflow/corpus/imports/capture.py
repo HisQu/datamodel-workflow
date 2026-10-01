@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from .config import MongoConnection
+from .commands import ImportCapture, ImportPageIdentity, ImportPayload
 from .inputs import ParsedImport
 from .mongo_source import MongoReadError, MongoReadResult
 from .runtime import read_installed_mongo
@@ -37,10 +38,24 @@ async def capture_installed_mongo_page(
         return None
     await corpus.read_current_many(tuple(row.document_id for row in page.parsed))
     return await imports.stage(
-        scope=corpus.scope, owner_id=owner_id, operation_id=operation_id,
-        source={"kind": "installed_mongo", "connection_id": connection.source_id,
-                "locator": f"{connection.database}.{connection.collection}"},
-        raw=page.raw, recipe=connection.recipe,
-        parsed=ParsedImport(hashlib.sha256(page.raw).hexdigest(), page.parsed),
-        request_sha256=request_hash, after_id=after_id, next_after=page.next_after,
+        scope=corpus.scope,
+        owner_id=owner_id,
+        page=ImportPageIdentity(
+            operation_id=operation_id,
+            request_sha256=request_hash,
+            after_id=after_id,
+            next_after=page.next_after,
+        ),
+        capture=ImportCapture(
+            source={
+                "kind": "installed_mongo",
+                "connection_id": connection.source_id,
+                "locator": f"{connection.database}.{connection.collection}",
+            }
+        ),
+        payload=ImportPayload(
+            raw=page.raw,
+            recipe=connection.recipe,
+            parsed=ParsedImport(hashlib.sha256(page.raw).hexdigest(), page.parsed),
+        ),
     )

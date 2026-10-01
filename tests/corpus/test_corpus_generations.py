@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.corpus.models import RevisionCandidate
+
 import pytest
 
 from datamodel_workflow.corpus.models import CorpusScope
@@ -26,9 +28,17 @@ async def test_two_staged_pages_remain_inert_until_one_source_pointer_flip(dispo
     for identifier, text in (("a", "A"), ("b", "B")):
         revision = f"import-{identifier}"
         candidate = repo.candidate_row(
-            scope, identifier, sections=(text,), revision=revision, parent=None,
-            author_id="import", reason="Imported source", origin="import",
-            fingerprint=f"fingerprint-{identifier}",
+            scope,
+            RevisionCandidate(
+                document_id=identifier,
+                sections=(text,),
+                revision=revision,
+                parent=None,
+                author_id="import",
+                reason="Imported source",
+                origin="import",
+                fingerprint=f"fingerprint-{identifier}",
+            ),
         )
         await repo.revisions.insert_one(candidate)
         await disposable_mongo.corpus_generation_members.insert_one({
@@ -96,8 +106,17 @@ async def test_legacy_import_base_generation_correction_and_unchanged_refresh(di
     scope = CorpusScope("project", "corpus")
     source_key = "source-a"
     old = repo.candidate_row(
-        scope, "a", sections=("Old",), revision="import-old", parent=None,
-        author_id="import", reason="Imported source", origin="import", fingerprint="old",
+        scope,
+        RevisionCandidate(
+            document_id="a",
+            sections=("Old",),
+            revision="import-old",
+            parent=None,
+            author_id="import",
+            reason="Imported source",
+            origin="import",
+            fingerprint="old",
+        ),
     )
     await repo.revisions.insert_one({**old, "activated": True, "sequence": 1})
     await repo.heads.insert_one({
@@ -108,9 +127,17 @@ async def test_legacy_import_base_generation_correction_and_unchanged_refresh(di
         "pending_revision": None, "pending_parent": None, "sequence": 1,
     })
     newer = repo.candidate_row(
-        scope, "a", sections=("New",), revision="import-new",
-        parent=DocumentRef.model_validate(old["document"]),
-        author_id="import", reason="Imported source", origin="import", fingerprint="new",
+        scope,
+        RevisionCandidate(
+            document_id="a",
+            sections=("New",),
+            revision="import-new",
+            parent=DocumentRef.model_validate(old["document"]),
+            author_id="import",
+            reason="Imported source",
+            origin="import",
+            fingerprint="new",
+        ),
     )
     await repo.revisions.insert_one(newer)
     await disposable_mongo.corpus_generation_members.insert_one({

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.corpus.imports.commands import ImportCapture, ImportPageIdentity, ImportPayload
+
 import json
 from dataclasses import replace
 
@@ -397,9 +399,13 @@ async def test_identical_other_source_does_not_take_lineage(disposable_mongo):
     before = (await repository.current(scope, "a")).document
     raw, recipe, parsed = _input([{"id": "a", "text": "Same"}])
     page = await service.stage(
-        scope=scope, owner_id="owner", operation_id="other-source",
-        source={"kind": "upload", "connection_id": "upload-2", "locator": "other.json"},
-        raw=raw, recipe=recipe, parsed=parsed,
+        scope=scope,
+        owner_id="owner",
+        page=ImportPageIdentity(operation_id="other-source"),
+        capture=ImportCapture(
+            source={"kind": "upload", "connection_id": "upload-2", "locator": "other.json"}
+        ),
+        payload=ImportPayload(raw=raw, recipe=recipe, parsed=parsed),
     )
     second = await service.assemble_generation(
         scope, "owner", operation_id="other-source-generation",
@@ -480,9 +486,17 @@ async def test_changed_section_boundaries_create_distinct_revision(disposable_mo
         raw = json.dumps([{"id": "a", "first": first, "second": second}]).encode()
         parsed = parse_import_bytes(raw, recipe, ImportLimits(max_bytes=4_000_000))
         page = await service.stage(
-            scope=scope, owner_id="owner", operation_id=op,
-            source={"kind": "upload", "connection_id": "upload-1", "locator": "segments.json"},
-            raw=raw, recipe=recipe, parsed=parsed,
+            scope=scope,
+            owner_id="owner",
+            page=ImportPageIdentity(operation_id=op),
+            capture=ImportCapture(
+                source={
+                    "kind": "upload",
+                    "connection_id": "upload-1",
+                    "locator": "segments.json",
+                }
+            ),
+            payload=ImportPayload(raw=raw, recipe=recipe, parsed=parsed),
         )
         return await service.assemble_generation(
             scope, "owner", operation_id=f"{op}-generation",
@@ -531,9 +545,17 @@ async def test_metadata_recipe_refresh_reuses_exact_text_revision(disposable_mon
                               text_fields=("text",), metadata_fields=(metadata_field,))
         parsed = parse_import_bytes(raw, recipe, ImportLimits(max_bytes=4_000_000))
         page = await service.stage(
-            scope=scope, owner_id="owner", operation_id=op,
-            source={"kind": "upload", "connection_id": "upload-1", "locator": "records.json"},
-            raw=raw, recipe=recipe, parsed=parsed,
+            scope=scope,
+            owner_id="owner",
+            page=ImportPageIdentity(operation_id=op),
+            capture=ImportCapture(
+                source={
+                    "kind": "upload",
+                    "connection_id": "upload-1",
+                    "locator": "records.json",
+                }
+            ),
+            payload=ImportPayload(raw=raw, recipe=recipe, parsed=parsed),
         )
         return await service.assemble_generation(
             scope, "owner", operation_id=f"{op}-generation",
@@ -597,8 +619,11 @@ async def test_stage_rejects_invalid_phases_in_order_before_writing(
         monkeypatch.setattr(imports, name, observed(name, getattr(imports, name)))
     with pytest.raises(error_type) as failure:
         await imports.stage(
-            scope=scope, owner_id="owner", operation_id="invalid",
-            source=source, raw=raw, recipe=recipe, parsed=parsed, rights=rights,
+            scope=scope,
+            owner_id="owner",
+            page=ImportPageIdentity(operation_id="invalid"),
+            capture=ImportCapture(source=source, rights=rights),
+            payload=ImportPayload(raw=raw, recipe=recipe, parsed=parsed),
         )
     assert failure.value.code == code
     assert tuple(phases) == reached

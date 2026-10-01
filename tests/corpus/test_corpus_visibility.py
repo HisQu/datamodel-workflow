@@ -1,5 +1,7 @@
 """Publication version fences for existing bounded corpus writes."""
 
+from datamodel_workflow.corpus.imports.commands import ImportCapture, ImportPageIdentity, ImportPayload
+
 import asyncio
 import json
 
@@ -21,10 +23,21 @@ async def _stage(imports, scope, operation, rows):
     raw = json.dumps(rows).encode()
     recipe = ImportRecipe(version=1, format="json", id_field="id", text_fields=("text",))
     page = await imports.stage(
-        scope=scope, owner_id="owner", operation_id=operation,
-        source={"kind": "upload", "connection_id": "upload-1", "locator": "records.json"},
-        raw=raw, recipe=recipe,
-        parsed=parse_import_bytes(raw, recipe, ImportLimits(max_bytes=4_000_000)),
+        scope=scope,
+        owner_id="owner",
+        page=ImportPageIdentity(operation_id=operation),
+        capture=ImportCapture(
+            source={
+                "kind": "upload",
+                "connection_id": "upload-1",
+                "locator": "records.json",
+            }
+        ),
+        payload=ImportPayload(
+            raw=raw,
+            recipe=recipe,
+            parsed=parse_import_bytes(raw, recipe, ImportLimits(max_bytes=4_000_000)),
+        ),
     )
     return await imports.assemble_generation(
         scope, "owner", operation_id=f"{operation}-generation",

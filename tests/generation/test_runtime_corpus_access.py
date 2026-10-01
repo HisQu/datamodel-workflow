@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.corpus.imports.commands import AbsenceDecisionCommand
+
+
 from datetime import UTC, datetime
 from types import SimpleNamespace
 
@@ -383,9 +386,10 @@ async def test_reviewed_source_exclusion_denies_frozen_revision(
     await access.require_frozen_sources("operator", (reference,))
     missing = await seal("missing", [{"id": "a", "text": "Alice"}])
     excluded = await imports.decide_absence(
-        corpus.scope, "alice", missing["import_id"], operation_id="exclude-b",
-        document_id="b", action="exclude", reason="Confirmed absent",
-        expected_preview_sha256=missing["preview_sha256"],
+        corpus.scope, "alice", missing["import_id"], AbsenceDecisionCommand(
+            operation_id="exclude-b", document_id="b", action="exclude",
+            reason="Confirmed absent", expected_preview_sha256=missing["preview_sha256"],
+        ),
     )
     await imports.activate(corpus.scope, "alice", missing["import_id"],
                            excluded["preview_sha256"])

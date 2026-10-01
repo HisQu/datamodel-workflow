@@ -1,5 +1,7 @@
 """Corpus rule contracts use injected storage and never contact a database."""
 
+from datamodel_workflow.corpus.models import RevisionCandidate
+
 from dataclasses import replace
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, MagicMock
@@ -50,11 +52,11 @@ def test_candidate_identity_rejects_only_the_changed_field(repository, field, co
     fields = dict(document_id="document", revision="revision", author_id="author",
                   reason="reviewed correction", origin="manual", sections=("Exact text",),
                   parent=None, fingerprint="fingerprint")
-    original = repository.candidate_row(scope, **fields)
+    original = repository.candidate_row(scope, RevisionCandidate(**fields))
     with pytest.raises(InvalidRequest) as failure:
-        repository.candidate_row(scope, **{**fields, field: invalid})
+        repository.candidate_row(scope, RevisionCandidate(**{**fields, field: invalid}))
     assert failure.value.code == code
-    assert repository.candidate_row(scope, **fields)["document"] == original["document"]
+    assert repository.candidate_row(scope, RevisionCandidate(**fields))["document"] == original["document"]
 
 
 @pytest.mark.parametrize("project,corpus,code", [
@@ -116,9 +118,19 @@ def test_listing_cursor_binds_identity_and_query_without_leaking_identity_rule()
 
 def test_history_and_derivative_cursor_errors_preserve_their_own_contract(repository):
     scope = CorpusScope("project", "corpus")
-    row = repository.candidate_row(scope, "document", sections=("text",), revision="revision",
-                                   parent=None, author_id="author", reason="review", origin="manual",
-                                   fingerprint="fingerprint")
+    row = repository.candidate_row(
+        scope,
+        RevisionCandidate(
+            document_id="document",
+            sections=("text",),
+            revision="revision",
+            parent=None,
+            author_id="author",
+            reason="review",
+            origin="manual",
+            fingerprint="fingerprint",
+        ),
+    )
     from datamodel_workflow.corpus.models import SourceRevisionSummary
 
     source = source_revision_from_row(row)
@@ -137,9 +149,19 @@ def test_history_and_derivative_cursor_errors_preserve_their_own_contract(reposi
 
 
 def test_segmentation_budget_and_empty_output_are_caller_rules(repository):
-    row = repository.candidate_row(CorpusScope("p", "c"), "d", sections=("line",), revision="r",
-                                   parent=None, author_id="a", reason="review", origin="manual",
-                                   fingerprint="fingerprint")
+    row = repository.candidate_row(
+        CorpusScope("p", "c"),
+        RevisionCandidate(
+            document_id="d",
+            sections=("line",),
+            revision="r",
+            parent=None,
+            author_id="a",
+            reason="review",
+            origin="manual",
+            fingerprint="fingerprint",
+        ),
+    )
     source = source_revision_from_row(row)
     assert len(segment_lines(source, "lines", max_segments=1).segments) == 1
     with pytest.raises(InvalidRequest) as failure:
@@ -199,9 +221,19 @@ def test_import_byte_limits_and_parser_integrity_are_different_failures(reposito
 @pytest.mark.asyncio
 async def test_stored_head_identity_is_integrity_failure(repository):
     scope = CorpusScope("project", "corpus")
-    row = repository.candidate_row(scope, "document", sections=("text",), revision="revision",
-                                   parent=None, author_id="author", reason="review", origin="manual",
-                                   fingerprint="fingerprint")
+    row = repository.candidate_row(
+        scope,
+        RevisionCandidate(
+            document_id="document",
+            sections=("text",),
+            revision="revision",
+            parent=None,
+            author_id="author",
+            reason="review",
+            origin="manual",
+            fingerprint="fingerprint",
+        ),
+    )
     head = {"project_id": "", "corpus_id": "corpus", "document_id": "document",
             "pending_revision": "revision", "current_revision": "revision"}
     with pytest.raises(IntegrityViolation) as failure:

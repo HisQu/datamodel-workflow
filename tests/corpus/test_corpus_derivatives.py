@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.corpus.models import RevisionCandidate
+
 from datetime import UTC, datetime
 from dataclasses import replace
 
@@ -66,6 +68,9 @@ async def test_reviewed_derivative_preview_save_replay_stale_and_access(disposab
         assert created.status_code == 201, created.text
         original = created.json()["current"]
         assert created.json()["derivative_recipes"][0]["kind"] == "lines"
+        source = await client.get("/api/corpus/source", params={"document_id": "d"})
+        assert source.status_code == 200, source.text
+        assert source.json()["derivative_recipes"] == created.json()["derivative_recipes"]
         body["expected_revision"] = original["revision"]
         forbidden = await client.post("/api/corpus/derivatives/preview", json=body)
         assert forbidden.status_code == 403
@@ -215,9 +220,17 @@ async def test_imported_derivative_remains_readable_after_membership_removal(dis
     scope = service.scope
     source_key = "source-a"
     original = repo.candidate_row(
-        scope, "d", sections=("Old\r\ntext",), revision="import-base",
-        parent=None, author_id="import", reason="Imported source", origin="import",
-        fingerprint="base",
+        scope,
+        RevisionCandidate(
+            document_id="d",
+            sections=("Old\r\ntext",),
+            revision="import-base",
+            parent=None,
+            author_id="import",
+            reason="Imported source",
+            origin="import",
+            fingerprint="base",
+        ),
     )
     await repo.revisions.insert_one(original)
     await disposable_mongo.corpus_generation_members.insert_one({

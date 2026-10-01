@@ -21,6 +21,7 @@ from .revision_encoding import (
 )
 from .models import (
     CorpusScope,
+    RevisionCandidate,
     SourceConflict,
     SourceRevision,
     SourceRevisionSummary,
@@ -68,11 +69,11 @@ class CorpusRepository:
         """Validate exactly the text and section limits that save will enforce."""
         return validate_source_sections(sections, self.max_sections, self.max_characters)
 
-    def candidate_row(self, scope: CorpusScope, document_id: str, *,
-                      sections: Sequence[str], revision: str, parent: DocumentRef | None,
-                      author_id: str, reason: str, origin: str,
-                      fingerprint: str) -> Row:
+    def candidate_row(self, scope: CorpusScope, candidate: RevisionCandidate) -> Row:
         """Build the one immutable source revision shape for edits and imports."""
+        document_id, revision = candidate.document_id, candidate.revision
+        author_id, reason, origin = candidate.author_id, candidate.reason, candidate.origin
+        sections, parent, fingerprint = candidate.sections, candidate.parent, candidate.fingerprint
         valid_request_id(document_id, "document ID", code="corpus.source.document_id")
         valid_request_id(revision, "revision", code="corpus.source.revision")
         valid_request_id(author_id, "author ID", code="corpus.source.author_id")
@@ -177,9 +178,19 @@ class CorpusRepository:
                                       document_id=document_id, revision=record.revision,
                                       text="\n".join(sections))
         row = self.candidate_row(
-            scope, document_id, sections=sections, revision=record.revision, parent=None,
-            author_id=origin, reason="Original source", origin=origin,
-            fingerprint=corpus_identity_sha256(("bootstrap", document.model_dump(), sections, origin)),
+            scope,
+            RevisionCandidate(
+                document_id=document_id,
+                sections=sections,
+                revision=record.revision,
+                parent=None,
+                author_id=origin,
+                reason="Original source",
+                origin=origin,
+                fingerprint=corpus_identity_sha256(
+                    ("bootstrap", document.model_dump(), sections, origin)
+                ),
+            ),
         )
         await self.insert_candidate(row)
         head: Row = {
@@ -683,8 +694,17 @@ class CorpusRepository:
                                       document_id=document_id, revision=revision,
                                       text="\n".join(parts))
         row = self.candidate_row(
-            scope, document_id, sections=parts, revision=revision, parent=parent,
-            author_id=author_id, reason=reason, origin="manual", fingerprint=fingerprint,
+            scope,
+            RevisionCandidate(
+                document_id=document_id,
+                sections=parts,
+                revision=revision,
+                parent=parent,
+                author_id=author_id,
+                reason=reason,
+                origin="manual",
+                fingerprint=fingerprint,
+            ),
         )
         if not previous:
             await self.insert_candidate(row)

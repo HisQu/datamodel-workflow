@@ -19,12 +19,13 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from ...text_references import document_reference
-from .inputs import ImportLimits, ImportRecipe, ParsedImport, ParsedRecord
+from .inputs import ImportLimits, ParsedImport, ParsedRecord
+from .commands import AbsenceDecisionCommand, ImportCapture, ImportPageIdentity, ImportPayload
 from .absence import AbsenceDecisions
 from .page_journal import PageJournal
 from .staging import GenerationStager
 from .review import ImportReviewer
-from ..models import CorpusScope, SourceConflict, SourceRevision, valid_request_id
+from ..models import CorpusScope, RevisionCandidate, SourceConflict, SourceRevision, valid_request_id
 from ..repository import CorpusRepository
 from ..revision_encoding import source_revision_from_row, corpus_identity_sha256, corpus_timestamp, revision_storage_key
 
@@ -146,13 +147,14 @@ class ImportService:
                 raise InvalidRequest("import operation ID reused with different input", code="corpus.import.operation_reuse") from None
 
     async def stage(
-        self, *, scope: CorpusScope, owner_id: str, operation_id: str,
-        source: Row, raw: bytes, recipe: ImportRecipe, parsed: ParsedImport,
-        rights: Row | None = None, retrieved_at: datetime | None = None,
-        request_sha256: str | None = None,
-        after_id: str | None = None, next_after: str | None = None,
+        self, *, scope: CorpusScope, owner_id: str, page: ImportPageIdentity,
+        capture: ImportCapture, payload: ImportPayload,
     ) -> Row:
         """Seal original bytes and candidate references after pure parsing succeeds."""
+        operation_id, request_sha256 = page.operation_id, page.request_sha256
+        after_id, next_after = page.after_id, page.next_after
+        source, rights, retrieved_at = capture.source, capture.rights, capture.retrieved_at
+        raw, recipe, parsed = payload.raw, payload.recipe, payload.parsed
         identity = self.reviewer.identity(scope, owner_id)
         self._validate_page_identity(operation_id, request_sha256, after_id, next_after)
         self._validate_import_bytes(raw, parsed)
@@ -215,10 +217,9 @@ class ImportService:
             if (incoming_revision != base_revision
                     and (existing_current is None
                          or incoming_revision != existing_current.document.revision)):
-                candidate = self._import_candidate(
+                candidates.append(self._import_candidate(
                     scope, record, incoming_revision, base_ref, base_revision, source_key, recipe_sha,
-                )
-                candidates.append(candidate)
+                ))
             rows.append({
                 "document_id": record.document_id, "row_locator": record.row_locator,
                 "metadata": record.metadata, "text_sha256": record.text_sha256,
@@ -265,13 +266,15 @@ class ImportService:
             document_id=record.document_id, revision=revision,
             text="\n".join(record.sections),
         )
-        return self.corpus.candidate_row(
-            scope, record.document_id, sections=record.sections,
-            revision=revision, parent=base_ref.document if base_ref else None,
+        return self.corpus.candidate_row(scope, RevisionCandidate(
+            document_id=record.document_id, sections=record.sections, revision=revision,
+            parent=base_ref.document if base_ref else None,
             author_id="import", reason="Imported source", origin="import",
-            fingerprint=corpus_identity_sha256((document.model_dump(), record.sections,
-                                 base_revision, source_key, recipe_sha)),
-        )
+            fingerprint=corpus_identity_sha256((
+                document.model_dump(), record.sections,
+                base_revision, source_key, recipe_sha,
+            )),
+        ))
 
     async def resume(self, scope: CorpusScope, owner_id: str, operation_id: str,
                      request_sha256: str) -> Row | None:
@@ -475,15 +478,10 @@ class ImportService:
         )
 
     async def decide_absence(
-        self, scope: CorpusScope, owner_id: str, import_id: str, *,
-        operation_id: str, document_id: str, action: str, reason: str,
-        expected_preview_sha256: str,
+        self, scope: CorpusScope, owner_id: str, import_id: str,
+        decision: AbsenceDecisionCommand,
     ) -> Row:
-        return await self.absence.decide(
-            scope, owner_id, import_id, operation_id=operation_id,
-            document_id=document_id, action=action, reason=reason,
-            expected_preview_sha256=expected_preview_sha256,
-        )
+        return await self.absence.decide(scope, owner_id, import_id, decision)
 
     async def record(self, scope: CorpusScope, owner_id: str, import_id: str,
                      document_id: str) -> Row:
