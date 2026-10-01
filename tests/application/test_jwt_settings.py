@@ -24,9 +24,7 @@ def isolated_jwt_settings():
     get_jwt_settings.cache_clear()
 
 
-@pytest.mark.parametrize(
-    "secret", [None, "", "please-change-me", "a" * 31, "ü" * 15, "\ud800" * 32]
-)
+@pytest.mark.parametrize("secret", [None, "", "please-change-me", "a" * 31, "ü" * 15])
 @pytest.mark.asyncio
 async def test_actual_api_startup_rejects_invalid_jwt_before_database(
     monkeypatch, caplog, secret
@@ -56,6 +54,18 @@ async def test_actual_api_startup_rejects_invalid_jwt_before_database(
     assert failure.value.__suppress_context__
     if secret:
         assert secret not in str(failure.value) + caplog.text
+
+
+def test_explicit_jwt_environment_rejects_invalid_utf8_secret(caplog):
+    # A lone high surrogate cannot be installed in a POSIX process environment.
+    secret = "\ud800" * 32
+    with pytest.raises(
+        SettingsError, match=r"JWT_SECRET.*at least 32 UTF-8 bytes"
+    ) as failure:
+        load_jwt_settings(environ={"JWT_SECRET": secret})
+
+    assert failure.value.__suppress_context__
+    assert secret not in str(failure.value) + caplog.text
 
 
 @pytest.mark.parametrize("secret", ["a" * 32, "ü" * 16])
