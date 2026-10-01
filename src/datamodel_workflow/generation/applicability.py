@@ -7,8 +7,8 @@ from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..errors import InvalidRequest
-from ..text_references import DocumentRef, ReferenceId
+from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.core.text_references import DocumentRef, ReferenceId
 
 
 class RecipeCorpus(BaseModel):

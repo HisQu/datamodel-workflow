@@ -19,7 +19,7 @@ from ..corpus.models import CorpusReadAccessDenied, SourceConflict, valid_id
 from ..corpus.revision_encoding import history_cursor
 from ..corpus.service import CorpusService
 from ..corpus.visibility import CorpusUnavailable
-from ..errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 from .corpus_responses import (
     DerivativePage,
     DerivativePreview,

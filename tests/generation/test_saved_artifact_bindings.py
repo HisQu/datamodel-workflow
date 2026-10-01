@@ -21,8 +21,8 @@ from gta.completion import (
     Usage,
 )
 
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
-from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
 from datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
 from datamodel_workflow.generation.context import AnnotationDraft
 from datamodel_workflow.generation.modelling_output import (
@@ -37,8 +37,8 @@ from datamodel_workflow.generation.prompts import (
     bundled_modelling_prompt,
     parse_prompt_set,
 )
+from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.generation.saved_artifacts import (
-    SavedArtifactOrigin,
     SelectedSavedArtifact,
     annotation_collection,
     bound_artifact_ref,
@@ -52,8 +52,8 @@ from datamodel_workflow.generation.stages.artifacts import (
 from datamodel_workflow.generation.stages.assessments import (
     AssessedArtifact,
     AssessmentProposal,
-    artifact_ref,
 )
+from datamodel_workflow.core.artifacts import artifact_ref
 from datamodel_workflow.generation.stages.modelling import (
     CQProposal,
     ModelProposal,

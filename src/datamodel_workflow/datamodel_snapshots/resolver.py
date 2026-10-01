@@ -37,8 +37,8 @@ from .models import (
     PinnedSource,
     SnapshotManifest,
 )
-from ..projects.context import RefType
-from ..errors import stored_data_errors
+from datamodel_workflow.core.context import RefType
+from datamodel_workflow.core.errors import stored_data_errors
 from .source import Freshness, ResolvedRef, SnapshotSource
 
 

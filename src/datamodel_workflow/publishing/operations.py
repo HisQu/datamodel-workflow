@@ -9,7 +9,7 @@ from typing import Any, cast
 from pymongo.errors import DuplicateKeyError
 
 from ..ontology_versions import normalize_branch_slug, version_sort_key
-from ..errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,

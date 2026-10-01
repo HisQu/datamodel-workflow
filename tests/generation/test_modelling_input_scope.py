@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.generation.examples import AcceptedExampleGroup, Example
 from datamodel_workflow.generation.modelling_inputs import (
     ModellingInput,
@@ -13,7 +13,7 @@ from datamodel_workflow.generation.modelling_inputs import (
     SelectedCQs,
 )
 from datamodel_workflow.generation.saved_artifacts import SelectedSavedArtifact
-from datamodel_workflow.generation.stages.assessments import SavedArtifactOrigin
+from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.generation.stages.modelling import CQProposal
 from tests.support.modelling import cq_response, modelling_inputs
 

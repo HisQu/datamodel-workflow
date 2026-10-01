@@ -10,9 +10,9 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import ValidationError
 
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -33,7 +33,7 @@ from datamodel_workflow.threads.extraction_releases import (
     ExtractionReleases,
     ReleaseSelection,
 )
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from tests.support.extraction import extraction_source
 
 from tests.support.extraction_release import pinned_release_source, release_fixture

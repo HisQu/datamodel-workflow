@@ -9,7 +9,11 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from ..corpus.models import CorpusScope
 from ..corpus.repository import CorpusRepository
-from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    ResourceNotFound,
+)
 from ..extraction.candidate import ExtractionCandidate
 from ..extraction.prepared import PreparedExtractionRun, extraction_configuration_sha256
 from ..extraction.release import (
@@ -19,10 +23,10 @@ from ..extraction.release import (
 )
 from ..generation.context import CompletionSelection
 from ..generation.limits import OutputChoice
-from ..text_references import DocumentRef, ReferenceId, TextSha256
+from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
 from .batches import BatchService, batch_thread_id
 from .extraction_releases import ExtractionReleases
-from .models import AcceptedScope, ThreadScope
+from datamodel_workflow.core.scopes import AcceptedScope, ThreadScope
 from .prepared import CheckFrozenSources
 from .records import ThreadRecord
 from .repository import ThreadRepository

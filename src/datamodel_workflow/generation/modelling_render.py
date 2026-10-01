@@ -6,7 +6,7 @@ import json
 
 from gta.completion import Message
 from pydantic import BaseModel
-from ..errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 from .examples import EXAMPLE_TASKS, ExampleTask, format_example
 from .context import AnnotationDraft
@@ -23,9 +23,8 @@ from .modelling_inputs import (
     prepared_workflow,
 )
 from .modelling_results import ModellingStageResult
-from .prompts import (
-    PREPARED_ANNOTATIONS,
-    PREPARED_CQS,
+from datamodel_workflow.core.result_kinds import PREPARED_ANNOTATIONS, PREPARED_CQS
+from datamodel_workflow.generation.prompts import (
     PromptDefinition,
     PromptStage,
     empty_example_text,
@@ -44,7 +43,12 @@ from .stages.artifacts import (
     TBoxProposal,
 )
 from .stages.assessments import AssessmentProposal
-from .stages.modelling import CQProposal, ModelProposal, PlanProposal, SourceDocument
+from datamodel_workflow.generation.stages.modelling import (
+    CQProposal,
+    ModelProposal,
+    PlanProposal,
+)
+from datamodel_workflow.core.source import SourceDocument
 
 
 def _values(inputs: ModellingInput) -> dict[str, str]:

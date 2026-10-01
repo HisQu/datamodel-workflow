@@ -17,9 +17,9 @@ from scripts.research_trial import (
     ontology_record_fixture,
 )
 from scripts.research_trial import provider as research_trial_provider
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.runtime.inputs import source_document
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 
 
 def fixture_sources() -> list[dict]:

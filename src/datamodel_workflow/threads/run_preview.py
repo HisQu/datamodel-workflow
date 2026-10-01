@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from fastapi.encoders import jsonable_encoder
 
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from typing import Any, Literal
 
@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from gta.completion import Message, estimate_tokens
 
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ..generation.context import (
     CompletionSelection,
     PreparedExampleSource,
@@ -21,10 +21,11 @@ from ..generation.context import (
     prepared_example_sources,
 )
 from ..generation.applicability import RecipeApplicability
-from ..generation.prompts import PromptSource, SavedArtifactKind
-from ..generation.saved_artifacts import SavedArtifactOrigin
+from datamodel_workflow.generation.prompts import PromptSource
+from datamodel_workflow.core.result_kinds import SavedArtifactKind
+from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from ..generation.stages.modelling import ProposedQuestion
-from ..text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 from ..generation.execution import estimated_request_tokens
 from ..generation.token_accounting import output_reservation_tokens
 from ..generation.modelling_inputs import prepared_prompt_set

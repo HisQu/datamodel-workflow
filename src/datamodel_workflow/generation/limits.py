@@ -6,7 +6,7 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 
 FeedbackLimit = Annotated[int, Field(strict=True, ge=0, le=8)]

@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from ..validation.models import ValidationReport as ContractReport
-from .context import AnnotationIssue
+from datamodel_workflow.validation.models import DatasetCheckReport as ContractReport
+from datamodel_workflow.core.reports import Issue
 
 
-def contract_issues(report: ContractReport) -> tuple[AnnotationIssue, ...]:
+def contract_issues(report: ContractReport) -> tuple[Issue, ...]:
     sections = {
         name: getattr(report, name)
         for name in (
@@ -31,7 +31,7 @@ def contract_issues(report: ContractReport) -> tuple[AnnotationIssue, ...]:
                 cq.comparison
             )
     return tuple(
-        AnnotationIssue(
+        Issue(
             code="contract_check_failed",
             location=name,
             message="; ".join((section.detail, *section.issues)),

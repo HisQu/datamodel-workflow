@@ -8,7 +8,7 @@ import pytest
 from pymongo.errors import ExecutionTimeout
 
 from datamodel_workflow.corpus.config import CorpusSearchPolicy
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from pydantic import ValidationError
 from datamodel_workflow.corpus.models import CorpusScope
 from datamodel_workflow.corpus.repository import CorpusRepository

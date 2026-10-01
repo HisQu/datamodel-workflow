@@ -2,42 +2,42 @@
 
 from __future__ import annotations
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 from dataclasses import dataclass, replace
 from collections.abc import Mapping
 
 from ..bounded_execution import run_bounded
-from ..content_hash import utf8_sha256
-from ..validation import (
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.validation.models import (
     CompetencyQuestion,
     ContentInput,
     RdfInput,
     ValidationInput,
-    run_check,
 )
+from datamodel_workflow.validation.checker import run_check
 from ..validation.catalogue import candidate_cq_catalogue
 from ..validation.identity import candidate_tree_identity
-from ..validation.models import ValidationReport as ContractReport
+from datamodel_workflow.validation.models import DatasetCheckReport as ContractReport
 from .candidate import CandidateArtifacts, candidate_artifacts
 from .checks import contract_issues
-from .context import AnnotationIssue, ValidationReport
+from datamodel_workflow.core.reports import Issue, StageReport
 from .checking import DraftEditScope, EvidenceRequirements
-from .stages.modelling import (
+from datamodel_workflow.generation.stages.modelling import (
     ModelProposal,
     PlanProposal,
-    SourceDocument,
     proposal_revision,
     validate_evidence,
     validate_model_links,
 )
+from datamodel_workflow.core.source import SourceDocument
 
 
 @dataclass(frozen=True)
 class CandidateCheck:
     artifacts: CandidateArtifacts | None
     contracts: ContractReport | None
-    report: ValidationReport
+    report: StageReport
     evidence_coverage_assessed: bool
     warnings: tuple[str, ...]
 
@@ -139,7 +139,7 @@ def check_candidate(
         item.basis == "interpretation" for item in model.evidence
     ):
         issues.append(
-            AnnotationIssue(
+            Issue(
                 code="interpretation_disabled",
                 location="evidence",
                 message="this run permits only explicit source evidence",
@@ -163,7 +163,7 @@ def check_candidate(
         )
     except (ValueError, InvalidRequest, TimeoutError) as error:
         issues.append(
-            AnnotationIssue(
+            Issue(
                 code=(
                     error.code
                     if isinstance(error, InvalidRequest)
@@ -178,7 +178,7 @@ def check_candidate(
         return CandidateCheck(
             None,
             None,
-            ValidationReport(valid=False, issues=tuple(issues)),
+            StageReport(valid=False, issues=tuple(issues)),
             evidence.coverage_assessed,
             warnings,
         )
@@ -228,7 +228,7 @@ def check_candidate(
     return CandidateCheck(
         artifacts,
         contracts,
-        ValidationReport(valid=not issues, issues=tuple(issues)),
+        StageReport(valid=not issues, issues=tuple(issues)),
         evidence.coverage_assessed,
         warnings,
     )

@@ -5,9 +5,10 @@ from __future__ import annotations
 from typing import Any
 
 from ...corpus.models import CorpusReadAccessDenied
-from ...errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from ..modelling_drafts import reviewed_cq_output, reviewed_model_output
-from ..models import AcceptCommand, AcceptedScope
+from datamodel_workflow.threads.models import AcceptCommand
+from datamodel_workflow.core.scopes import AcceptedScope
 from ..prepared import CheckFrozenSources
 from ..repository import MongoDocument, ThreadConflict, ThreadRepository
 

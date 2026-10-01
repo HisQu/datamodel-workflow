@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ...errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 from typing import Any, cast
 

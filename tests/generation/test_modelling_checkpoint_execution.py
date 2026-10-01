@@ -13,7 +13,7 @@ from datamodel_workflow.generation.limits import RunLimits
 from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import CheckpointPersistence
 
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 import json
 from dataclasses import replace
@@ -46,8 +46,8 @@ from datamodel_workflow.generation.prompts import (
     bundled_modelling_prompt,
 )
 from datamodel_workflow.generation.stages.modelling import CQProposal, PlanProposal
-from datamodel_workflow.content_hash import json_sha256
-from datamodel_workflow.validation import ValidationPolicy
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.validation.models import ValidationPolicy
 from tests.support.modelling import (
     SOURCE,
     artifact_response,

@@ -21,7 +21,7 @@ from datamodel_workflow.generation.modelling import (
 )
 from datamodel_workflow.generation.prompts import bundled_artifact_stages_prompt
 from datamodel_workflow.runtime.generation import WorkflowExecutor
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.threads.queue import queued_work, now_utc
 from datamodel_workflow.threads.repository import ThreadConflict

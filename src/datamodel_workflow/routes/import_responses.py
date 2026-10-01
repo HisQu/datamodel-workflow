@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from pydantic import PlainSerializer, BaseModel, JsonValue
 
 from ..corpus.imports.inputs import ImportRecipe, MetadataValue
-from ..text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 
 
 type ResponseTimestamp = Annotated[

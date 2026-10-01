@@ -6,12 +6,8 @@ import re
 from typing import Literal
 
 from ...annotation_spans import has_valid_annotation_span, infer_annotation_spans
-from ..context import (
-    AnnotationDraft,
-    AnnotationEntity,
-    AnnotationIssue,
-    ValidationReport,
-)
+from datamodel_workflow.generation.context import AnnotationDraft, AnnotationEntity
+from datamodel_workflow.core.reports import Issue, StageReport
 
 _ENTITY = re.compile(
     r'\[\s*(?:Type:\s*)?(?P<type>[^:\[\]",]+?)\s*'
@@ -24,15 +20,15 @@ _SUBENTRY = re.compile(r"Subentry\s+(\d+)\s*:\s*$", re.IGNORECASE)
 def _parse_entities_line(
     remainder: str,
     line_number: int,
-) -> tuple[list[AnnotationEntity], list[AnnotationIssue]]:
+) -> tuple[list[AnnotationEntity], list[Issue]]:
     """Report residue before preserving the recognized entities in source order."""
-    issues: list[AnnotationIssue] = []
+    issues: list[Issue] = []
     matches = list(_ENTITY.finditer(remainder))
     entities: list[AnnotationEntity] = []
     residue = _ENTITY.sub("", remainder).strip(" ,\t")
     if residue:
         issues.append(
-            AnnotationIssue(
+            Issue(
                 code="malformed_entity",
                 location=f"line {line_number}",
                 message=residue,
@@ -54,11 +50,11 @@ def _missing_annotation_sections(
     seen: set[int],
     entities_seen: set[int],
     subentries_heading_seen: bool,
-) -> list[AnnotationIssue]:
-    issues: list[AnnotationIssue] = []
+) -> list[Issue]:
+    issues: list[Issue] = []
     if not subentries_heading_seen:
         issues.append(
-            AnnotationIssue(
+            Issue(
                 code="missing_section",
                 location="subentries",
                 message="expected Subentries heading is absent",
@@ -67,7 +63,7 @@ def _missing_annotation_sections(
     for section in range(subentry_count + 1):
         if section not in seen:
             issues.append(
-                AnnotationIssue(
+                Issue(
                     code="missing_section",
                     location="header" if section == 0 else f"subentry_{section}",
                     message="expected output section is absent",
@@ -75,7 +71,7 @@ def _missing_annotation_sections(
             )
         elif section not in entities_seen:
             issues.append(
-                AnnotationIssue(
+                Issue(
                     code="missing_entities",
                     location="header" if section == 0 else f"subentry_{section}",
                     message="expected Entities line is absent",
@@ -96,10 +92,10 @@ def parse_annotation(
     raw: str,
     *,
     subentry_count: int,
-) -> tuple[AnnotationDraft, tuple[AnnotationIssue, ...]]:
+) -> tuple[AnnotationDraft, tuple[Issue, ...]]:
     """Parse full legacy output, reporting every unrecognized nonempty line."""
     buckets: list[list[AnnotationEntity]] = [[] for _ in range(subentry_count + 1)]
-    issues: list[AnnotationIssue] = []
+    issues: list[Issue] = []
     seen: set[int] = set()
     entities_seen: set[int] = set()
     subentries_heading_seen = False
@@ -111,7 +107,7 @@ def parse_annotation(
         if stripped.lower() == "subentries:":
             if subentries_heading_seen:
                 issues.append(
-                    AnnotationIssue(
+                    Issue(
                         code="duplicate_section",
                         location=f"line {line_number}",
                         message=stripped,
@@ -127,7 +123,7 @@ def parse_annotation(
                 kind == "subentry" and not subentries_heading_seen
             ):
                 issues.append(
-                    AnnotationIssue(
+                    Issue(
                         code="unexpected_section",
                         location=f"line {line_number}",
                         message="Header follows Subentries"
@@ -138,7 +134,7 @@ def parse_annotation(
             if kind == "subentry" and not 1 <= number <= subentry_count:
                 current = None
                 issues.append(
-                    AnnotationIssue(
+                    Issue(
                         code="unexpected_section",
                         location=f"line {line_number}",
                         message=stripped,
@@ -148,7 +144,7 @@ def parse_annotation(
             current = number
             if number in seen:
                 issues.append(
-                    AnnotationIssue(
+                    Issue(
                         code="duplicate_section",
                         location=f"line {line_number}",
                         message=stripped,
@@ -159,7 +155,7 @@ def parse_annotation(
         if stripped.lower().startswith("entities:") and current is not None:
             if current in entities_seen:
                 issues.append(
-                    AnnotationIssue(
+                    Issue(
                         code="duplicate_entities",
                         location=f"line {line_number}",
                         message="repeated Entities line",
@@ -172,7 +168,7 @@ def parse_annotation(
             buckets[current].extend(entities)
             continue
         issues.append(
-            AnnotationIssue(
+            Issue(
                 code="unexpected_text", location=f"line {line_number}", message=stripped
             )
         )
@@ -197,8 +193,8 @@ def validate_annotation(
     header_text: str,
     subentry_texts: tuple[str, ...],
     allowed_labels: tuple[str, ...],
-    parse_issues: tuple[AnnotationIssue, ...] = (),
-) -> tuple[AnnotationDraft, ValidationReport]:
+    parse_issues: tuple[Issue, ...] = (),
+) -> tuple[AnnotationDraft, StageReport]:
     """Assign stable code-point spans and report labels, boundaries and overlaps."""
     issues = list(parse_issues)
     sections = (
@@ -224,7 +220,7 @@ def validate_annotation(
             location = f"{name}.entity_{index + 1}"
             if entity.type not in allowed_labels:
                 issues.append(
-                    AnnotationIssue(
+                    Issue(
                         code="invalid_label",
                         location=location,
                         message=f"unknown label: {entity.type}",
@@ -233,7 +229,7 @@ def validate_annotation(
             span = spans.get(index)
             if span is None or not has_valid_annotation_span(text, span):
                 issues.append(
-                    AnnotationIssue(
+                    Issue(
                         code="missing_exact_span",
                         location=location,
                         message="value has no exact source span",
@@ -248,7 +244,7 @@ def validate_annotation(
                 after and (after.isalnum() or after == "_")
             ):
                 issues.append(
-                    AnnotationIssue(
+                    Issue(
                         code="not_standalone",
                         location=location,
                         message="value is inside a larger token",
@@ -258,7 +254,7 @@ def validate_annotation(
             # mark detects every overlap without quadratic pairwise checks.
             if start < farthest_end:
                 issues.append(
-                    AnnotationIssue(
+                    Issue(
                         code="overlapping_span",
                         location=location,
                         message="annotation overlaps a previous span",
@@ -270,4 +266,4 @@ def validate_annotation(
             )
         checked.append(tuple(section_entities))
     annotated = AnnotationDraft(header=checked[0], subentries=tuple(checked[1:]))
-    return annotated, ValidationReport(valid=not issues, issues=tuple(issues))
+    return annotated, StageReport(valid=not issues, issues=tuple(issues))

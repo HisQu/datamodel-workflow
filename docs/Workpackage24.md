@@ -10,7 +10,7 @@ Prove operator setup and ResearchSpace integration for a real second project usi
 
 [Methodological purpose and acceptance](refactor_plan.md#methodological-purpose-and-acceptance); [0. Goals and non-goals](refactor_plan.md#0-goals-and-non-goals); [3.2 Project configuration](refactor_plan.md#32-project-configuration); [4.3 Export to triple stores and ResearchSpace](refactor_plan.md#43-export-to-triple-stores-and-researchspace).
 
-Code owners and verification: [projects/context.py](../src/datamodel_workflow/projects/context.py), [routes/core_preview.py](../src/datamodel_workflow/routes/core_preview.py), [export](../src/datamodel_workflow/export).
+Code owners and verification: [core/context.py](../src/datamodel_workflow/core/context.py), [routes/core_preview.py](../src/datamodel_workflow/routes/core_preview.py), [export](../src/datamodel_workflow/export).
 
 ## Acceptance criteria
 

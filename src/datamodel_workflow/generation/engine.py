@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datamodel_workflow.generation.execution import ProviderExecution
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 import hashlib
 import json
@@ -20,14 +20,14 @@ from gta.completion import (
 
 from .token_accounting import output_reservation_tokens
 from .applicability import require_applicable_sources
-from .context import (
+from datamodel_workflow.generation.context import (
     AnnotationDraft,
     AnnotationInput,
     PreparedRun,
     StageResult,
-    ValidationReport,
     prepared_example_sources,
 )
+from datamodel_workflow.core.reports import StageReport
 from .prompts import PromptSource
 from .examples import Example
 from .execution import run_stage
@@ -164,7 +164,7 @@ def validate_reviewed_annotation_content(
             "accepted annotation is invalid for current guidelines or source",
             code="annotation.reviewed_content_invalid",
         )
-    accepted_report = ValidationReport.model_validate_json(
+    accepted_report = StageReport.model_validate_json(
         json.dumps(accepted_output.get("report"), ensure_ascii=False)
     )
     if not accepted_report.valid or accepted_report.issues:
@@ -358,14 +358,14 @@ async def run_annotation(
 ) -> StageResult:
     """Use GTA for calls/retries/rate limits; retain every invalid response."""
     if prepared.feedback_limit > 0 and not prepared.feedback:
-        from ..errors import InvalidRequest
+        from datamodel_workflow.core.errors import InvalidRequest
 
         raise InvalidRequest(
             "This recipe needs validation feedback messages. Edit the recipe and save an upgraded revision before running.",
             code="recipe.feedback_messages_required",
         )
 
-    async def evaluate(raw: str) -> tuple[AnnotationDraft, ValidationReport]:
+    async def evaluate(raw: str) -> tuple[AnnotationDraft, StageReport]:
         draft, parse_issues = parse_annotation(
             raw, subentry_count=len(prepared.subentries)
         )

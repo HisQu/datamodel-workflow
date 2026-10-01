@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from ..corpus.visibility import CorpusUnavailable
 from ..threads.batches import BatchService
-from ..threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.prepared import CheckFrozenSources
 from ..threads.reprocessing import (
     ReprocessingPreview,

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..generation.modelling_inputs import prepared_prompt_set
-from ..errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import UTC
 from typing import cast
 
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ..corpus.models import CorpusReadAccessDenied
 from ..generation.modelling_checkpoint import (
     CheckpointResume,
@@ -30,26 +30,26 @@ from ..generation.modelling_inputs import (
     require_prepared_identity,
 )
 from ..generation.modelling_output import DurableStage, discovered_sources
-from ..generation.saved_artifacts import (
+from datamodel_workflow.generation.saved_artifacts import (
     AnnotationCollection,
-    SAVED_ARTIFACT_KINDS,
-    SavedArtifactKind,
-    SavedArtifactOrigin,
     SavedProposal,
     SelectedSavedArtifact,
     saved_artifact_kind,
     saved_proposal_kind,
     SavedArtifactSelector as SavedArtifactSelector,
 )
-from ..generation.stages.modelling import SourceDocument
-from ..text_references import DocumentRef
+from datamodel_workflow.core.result_kinds import SAVED_ARTIFACT_KINDS, SavedArtifactKind
+from datamodel_workflow.core.artifacts import SavedArtifactOrigin
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.core.text_references import DocumentRef
 from .modelling_drafts import (
     load_saved_modelling_audit,
     processing_prepared,
     reusable_stage_proposal,
     verified_reusable_stage,
 )
-from .models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from .prepared import CheckFrozenSources, prepared_evidence_documents, PreparedWork
 from .repository import ThreadRepository
 from .records import AttemptItem, StageCheckpointItem, ThreadItemRecord

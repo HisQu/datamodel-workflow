@@ -58,7 +58,7 @@ from datamodel_workflow.runtime.inputs import (
 )
 from datamodel_workflow.runtime.generation import AccessCheckedAdapter, WorkflowExecutor
 from datamodel_workflow.threads.worker import ExecutionContext
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from tests.support.corpus_imports import installed_scan_fixture
 from tests.support.modelling import (
     SOURCE,

@@ -21,17 +21,17 @@ from datamodel_workflow.generation.modelling_output import (
     ModellingOutput,
     encode_modelling_result,
 )
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.validation.identity import digest
 from datamodel_workflow.routes.thread_publishing import create_publishing_router
 from datamodel_workflow.validation.review import query_details as _query_details
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.threads.records import ThreadRecord, stored_item
 from datamodel_workflow.threads.repository import ThreadRepository
-from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 from tests.support.threads import stored_preparation, thread_record
 from tests.support.modelling import (
     SOURCE,

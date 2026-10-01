@@ -2,7 +2,7 @@
 
 import yaml
 
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.generation.pipelines import resolve_installed_pipeline
 from datamodel_workflow.generation.prompts import (
     PromptSource,

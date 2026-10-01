@@ -10,7 +10,7 @@ import yaml
 
 import datamodel_workflow.runtime.modelling as runtime
 from datamodel_workflow.application_settings import ApplicationSettings
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
 from datamodel_workflow.datamodel_snapshots.models import (
@@ -29,9 +29,9 @@ from datamodel_workflow.generation.prompts import (
     bundled_modelling_prompt,
 )
 from datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.threads.config import ModellingConfig, WorkflowConfig
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from tests.support.snapshots import cached_resolver
 
 COMMIT = "a" * 40

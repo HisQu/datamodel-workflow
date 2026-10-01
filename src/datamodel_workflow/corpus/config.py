@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 import re
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..text_references import ReferenceId
+from datamodel_workflow.core.text_references import ReferenceId
 
 
 class CorpusPolicy(BaseModel):

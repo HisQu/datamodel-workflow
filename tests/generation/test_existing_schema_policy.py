@@ -13,8 +13,8 @@ from datamodel_workflow.generation.modelling import (
     renderable_modelling_stage_messages,
 )
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt
-from datamodel_workflow.validation import run_check
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.validation.checker import run_check
+from datamodel_workflow.core.content_hash import utf8_sha256
 from tests.support.modelling import (
     EX,
     SOURCE,

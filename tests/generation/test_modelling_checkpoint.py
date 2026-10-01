@@ -18,14 +18,10 @@ from gta.completion import (
     Usage,
 )
 
-from datamodel_workflow.content_hash import json_sha256
-from datamodel_workflow.errors import IntegrityViolation
-from datamodel_workflow.generation.context import (
-    AnnotationIssue,
-    CompletionSelection,
-    GenerationTurn,
-    ValidationReport,
-)
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import IntegrityViolation
+from datamodel_workflow.core.reports import Issue, StageReport
+from datamodel_workflow.generation.context import CompletionSelection, GenerationTurn
 from datamodel_workflow.generation.limits import RunLimits
 from datamodel_workflow.generation.execution import (
     RunBudget,
@@ -82,7 +78,7 @@ def _single_cq() -> tuple:
     )
     response = Message(role="assistant", content=cq_response())
     usage = Usage(input_tokens=13, output_tokens=17)
-    report = ValidationReport(valid=True)
+    report = StageReport(valid=True)
     result = ModellingStageResult(
         stage_id=stages[0].id,
         proposal=CQProposal.model_validate_json(cq_response()),
@@ -284,13 +280,13 @@ class _Call:
         )
 
 
-async def _evaluate(raw: str) -> tuple[str, ValidationReport]:
-    return raw, ValidationReport(
+async def _evaluate(raw: str) -> tuple[str, StageReport]:
+    return raw, StageReport(
         valid=raw == "final",
         issues=()
         if raw == "final"
         else (
-            AnnotationIssue(
+            Issue(
                 code="invalid",
                 location="draft",
                 message="revise",
@@ -334,7 +330,7 @@ async def test_tool_and_feedback_reservations_match_live_budget(tool_mode: str) 
         tools=context.enabled_tools,
         messages=(PromptMessage(role="user", template="Check the petition"),),
     )
-    report = ValidationReport(valid=True)
+    report = StageReport(valid=True)
     result = ModellingStageResult(
         stage_id="cqs",
         proposal=CQProposal.model_validate_json(cq_response()),

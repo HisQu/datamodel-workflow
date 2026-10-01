@@ -19,7 +19,7 @@ from datamodel_workflow.env import capture_application_environment
 from datamodel_workflow.routes.extraction_exports import create_extraction_export_router
 from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
 from datamodel_workflow.runtime.exports import export_service
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from tests.support.export import Loader, accepted, reference
 
 

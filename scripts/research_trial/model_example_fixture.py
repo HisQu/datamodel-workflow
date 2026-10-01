@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any, cast
 
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 
 from .fixture_source import exact_primary_source
 

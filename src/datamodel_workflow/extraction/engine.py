@@ -12,14 +12,11 @@ from dataclasses import dataclass, replace
 from gta.completion import CompletionService, Credentials, Message
 
 from ..bounded_execution import run_bounded
-from ..content_hash import utf8_sha256
-from ..errors import InvalidRequest
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.errors import InvalidRequest
 from ..generation.checks import contract_issues
-from ..generation.context import (
-    AnnotationIssue,
-    CompletionSelection,
-    ValidationReport,
-)
+from datamodel_workflow.core.reports import Issue, StageReport
+from datamodel_workflow.generation.context import CompletionSelection
 from ..generation.execution import RunBudget, run_stage
 from ..generation.limits import RunLimits
 from ..generation.prompts import (
@@ -28,10 +25,8 @@ from ..generation.prompts import (
     render_followup_messages,
     validate_followup_messages,
 )
-from ..generation.stages.modelling import (
-    SourceDocument,
-    parse_proposal,
-)
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.generation.stages.modelling import parse_proposal
 from ..validation.checker import run_check
 from ..validation.models import (
     ExpectedAnswer,
@@ -39,7 +34,7 @@ from ..validation.models import (
     ValidationInput,
     applicable_cqs,
 )
-from ..validation.models import ValidationReport as ContractReport
+from datamodel_workflow.validation.models import DatasetCheckReport as ContractReport
 from .candidate import ExtractionCandidate, verify_candidate
 from .models import ExtractionProposal, ExtractionResult
 from .precheck import precheck_proposal
@@ -135,12 +130,12 @@ async def run_extraction(
     run_budget = RunBudget(limits)
     checker_report: ContractReport | None = None
 
-    async def evaluate(raw: str) -> tuple[ExtractionProposal | None, ValidationReport]:
+    async def evaluate(raw: str) -> tuple[ExtractionProposal | None, StageReport]:
         nonlocal checker_report
         checker_report = None
         proposal, issues = parse_proposal(raw, "extract", ExtractionProposal)
         if proposal is None:
-            return None, ValidationReport(valid=False, issues=issues)
+            return None, StageReport(valid=False, issues=issues)
         checked = await check_extraction_proposal(prepared, proposal)
         checker_report = checked.checker_report
         return proposal, checked.report
@@ -246,7 +241,7 @@ async def check_extraction_proposal(
         )
     except (ValueError, TimeoutError) as error:
         issues = (
-            AnnotationIssue(
+            Issue(
                 code="extraction_precheck_failed", location="abox", message=str(error)
             ),
         )
@@ -260,7 +255,7 @@ async def check_extraction_proposal(
         candidate.candidate_sha256,
         prepared.input_sha256,
         proposal,
-        ValidationReport(valid=not issues, issues=issues),
+        StageReport(valid=not issues, issues=issues),
         checker_report,
         _unassessed_cqs(candidate.contract, checker_report),
         any(claim.basis == "interpretation" for claim in proposal.evidence),

@@ -10,9 +10,12 @@ from datamodel_workflow.generation.examples import AcceptedExampleGroup, Example
 from datamodel_workflow.generation.request_tools import (
     RequestToolContext,
 )
-from datamodel_workflow.generation.stages.modelling import SourceDocument
+from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.knowledge import KnowledgeConfig, build_index
-from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.core.text_references import (
+    document_reference,
+    segment_reference,
+)
 from datamodel_workflow.validation.models import CompetencyQuestion
 
 EX = Namespace("https://example.test/model#")

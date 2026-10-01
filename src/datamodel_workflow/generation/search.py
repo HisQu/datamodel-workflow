@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 import json
 from collections.abc import Callable, Mapping
@@ -12,10 +12,11 @@ from gta.completion import Message
 from pydantic import Field, FiniteFloat, model_validator
 
 from ..corpus.config import CorpusSearchPolicy
-from ..text_references import DocumentRef
-from .context import FrozenModel
+from datamodel_workflow.core.text_references import DocumentRef
+from datamodel_workflow.core.models import FrozenModel
 from .request_tools import MAX_TOOL_REPLY_BYTES
-from .stages.modelling import SourceDocument, duplicate_free_json_object
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.generation.stages.modelling import duplicate_free_json_object
 
 
 class SearchHit(FrozenModel):

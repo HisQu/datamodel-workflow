@@ -6,14 +6,14 @@ from typing import Any
 
 import pytest
 
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.corpus.config import CorpusPolicy
 from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.projects.corpus_sources import (
     accepted_current_texts,
     installed_corpus_source,
 )
-from datamodel_workflow.text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 from tests.support.corpus import corpus_client
 
 pytest_plugins = ("tests.support.mongo",)

@@ -7,7 +7,8 @@ from typing import Literal
 
 from gta.completion import Message, Usage
 
-from .context import AnnotationDraft, GenerationTurn, ValidationReport
+from datamodel_workflow.generation.context import AnnotationDraft, GenerationTurn
+from datamodel_workflow.core.reports import StageReport
 from .modelling_checks import CandidateCheck
 from .modelling_inputs import StageProposal
 
@@ -16,7 +17,7 @@ from .modelling_inputs import StageProposal
 class ModellingStageResult:
     stage_id: str
     proposal: StageProposal | AnnotationDraft | None
-    report: ValidationReport
+    report: StageReport
     turns: tuple[GenerationTurn, ...]
     transcript: tuple[Message, ...]
     usage_by_call: tuple[Usage, ...]

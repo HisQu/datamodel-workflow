@@ -1102,21 +1102,12 @@ export interface components {
             /** Value */
             value: string;
         };
-        /** AnnotationIssue */
-        AnnotationIssue: {
-            /** Code */
-            code: string;
-            /** Location */
-            location: string;
-            /** Message */
-            message: string;
-        };
         /** AnnotationOutputView */
         AnnotationOutputView: {
             /** Copied From */
             copied_from?: string | null;
             draft: components["schemas"]["AnnotationDraft"] | null;
-            report: components["schemas"]["datamodel_workflow__generation__context__ValidationReport"];
+            report: components["schemas"]["StageReport"];
             /** Section Spans */
             section_spans: [
                 number,
@@ -1938,18 +1929,36 @@ export interface components {
             /** Revision */
             revision: number;
         };
-        /** ValidationReport */
-        datamodel_workflow__generation__context__ValidationReport: {
+        /** DatamodelBatchPreview */
+        DatamodelBatchPreview: {
+            /** Items */
+            items: components["schemas"]["BatchPreviewItem"][];
+            /** Prepared Input Sha256 */
+            prepared_input_sha256: string;
             /**
-             * Issues
-             * @default []
+             * Task
+             * @constant
              */
-            issues?: components["schemas"]["AnnotationIssue"][];
-            /** Valid */
-            valid: boolean;
+            task: "datamodel";
         };
-        /** ValidationReport */
-        datamodel_workflow__validation__models__ValidationReport: {
+        /**
+         * DatamodelSnapshotRef
+         * @description Reference emitted by a resolved closure, rather than an individual file read.
+         */
+        DatamodelSnapshotRef: {
+            /** Closure Sha256 */
+            closure_sha256: string;
+            /** Commit Sha */
+            commit_sha: string;
+            /**
+             * Kind
+             * @default snapshot
+             * @constant
+             */
+            kind?: "snapshot";
+        };
+        /** DatasetCheckReport */
+        DatasetCheckReport: {
             catalogue: components["schemas"]["SectionResult"];
             /** Cqs */
             cqs: components["schemas"]["CQResult"][];
@@ -1983,34 +1992,6 @@ export interface components {
              */
             unsupported_derivations?: string[];
             vocabulary: components["schemas"]["SectionResult"];
-        };
-        /** DatamodelBatchPreview */
-        DatamodelBatchPreview: {
-            /** Items */
-            items: components["schemas"]["BatchPreviewItem"][];
-            /** Prepared Input Sha256 */
-            prepared_input_sha256: string;
-            /**
-             * Task
-             * @constant
-             */
-            task: "datamodel";
-        };
-        /**
-         * DatamodelSnapshotRef
-         * @description Reference emitted by a resolved closure, rather than an individual file read.
-         */
-        DatamodelSnapshotRef: {
-            /** Closure Sha256 */
-            closure_sha256: string;
-            /** Commit Sha */
-            commit_sha: string;
-            /**
-             * Kind
-             * @default snapshot
-             * @constant
-             */
-            kind?: "snapshot";
         };
         /** DecisionCQSource */
         DecisionCQSource: {
@@ -2091,7 +2072,7 @@ export interface components {
         };
         /** DurableCandidate */
         DurableCandidate: {
-            contract_report: components["schemas"]["datamodel_workflow__validation__models__ValidationReport"] | null;
+            contract_report: components["schemas"]["DatasetCheckReport"] | null;
             /** Evidence Coverage Assessed */
             evidence_coverage_assessed: boolean;
             /** Modules */
@@ -2127,7 +2108,7 @@ export interface components {
         };
         /** DurableRound */
         DurableRound: {
-            report: components["schemas"]["datamodel_workflow__generation__context__ValidationReport"];
+            report: components["schemas"]["StageReport"];
             /** Response Index */
             response_index: number;
         };
@@ -2196,7 +2177,7 @@ export interface components {
             pending_operation: boolean;
             /** Release Sha256 */
             release_sha256: string;
-            report: components["schemas"]["datamodel_workflow__validation__models__ValidationReport"];
+            report: components["schemas"]["DatasetCheckReport"];
             source: components["schemas"]["DocumentRef"];
         };
         /** ExtractionAcceptanceState */
@@ -2282,7 +2263,7 @@ export interface components {
         ExtractionOutputView: {
             /** Candidate Sha256 */
             candidate_sha256: string;
-            checker_report: components["schemas"]["datamodel_workflow__validation__models__ValidationReport"] | null;
+            checker_report: components["schemas"]["DatasetCheckReport"] | null;
             /** Interpretation Present */
             interpretation_present: boolean;
             /**
@@ -2291,7 +2272,7 @@ export interface components {
              */
             kind: "extraction";
             proposal: components["schemas"]["ExtractionProposal"] | null;
-            report: components["schemas"]["datamodel_workflow__generation__context__ValidationReport"];
+            report: components["schemas"]["StageReport"];
             /** Run Input Sha256 */
             run_input_sha256: string;
             /**
@@ -2465,7 +2446,7 @@ export interface components {
             messages: components["schemas"]["TranscriptMessageView"][];
             /** Raw Response */
             raw_response: string;
-            report: components["schemas"]["datamodel_workflow__generation__context__ValidationReport"];
+            report: components["schemas"]["StageReport"];
             usage: components["schemas"]["Usage"];
         };
         /** HTTPValidationError */
@@ -2513,6 +2494,15 @@ export interface components {
              * @enum {string}
              */
             kind: "intent";
+        };
+        /** Issue */
+        Issue: {
+            /** Code */
+            code: string;
+            /** Location */
+            location: string;
+            /** Message */
+            message: string;
         };
         JsonValue: unknown;
         /** ManifestSource */
@@ -2591,7 +2581,7 @@ export interface components {
             kind: "datamodel" | "cqs" | "plan" | "tbox" | "abox" | "shacl" | "verification" | "assessment";
             /** Prompt Sha256 */
             prompt_sha256: string;
-            report: components["schemas"]["datamodel_workflow__generation__context__ValidationReport"];
+            report: components["schemas"]["StageReport"];
             /**
              * Schema Version
              * @constant
@@ -4156,6 +4146,16 @@ export interface components {
             /** Sha256 */
             sha256: string;
         };
+        /** StageReport */
+        StageReport: {
+            /**
+             * Issues
+             * @default []
+             */
+            issues?: components["schemas"]["Issue"][];
+            /** Valid */
+            valid: boolean;
+        };
         /** StageReviewDetail */
         StageReviewDetail: {
             /** Annotation Sources */
@@ -4218,7 +4218,7 @@ export interface components {
             proposal: components["schemas"]["AnnotationDraft"] | components["schemas"]["CQProposal"] | components["schemas"]["PlanProposal"] | components["schemas"]["ModelProposal"] | components["schemas"]["TBoxProposal"] | components["schemas"]["ABoxProposal"] | components["schemas"]["SHACLProposal"] | components["schemas"]["VerificationArtifact"] | components["schemas"]["AssessedArtifact"] | null;
             /** Proposal Kind */
             proposal_kind: ("annotation" | "cq" | "plan" | "model" | "tbox" | "abox" | "shacl" | "verification" | "assessment") | null;
-            report: components["schemas"]["datamodel_workflow__generation__context__ValidationReport"];
+            report: components["schemas"]["StageReport"];
             /** Rounds */
             rounds: components["schemas"]["DurableRound"][];
             /** Source Id */
@@ -4587,7 +4587,7 @@ export interface components {
             abox: components["schemas"]["ArtifactRef"];
             /** Candidate Tree Sha256 */
             candidate_tree_sha256: string;
-            contract_report: components["schemas"]["datamodel_workflow__validation__models__ValidationReport"];
+            contract_report: components["schemas"]["DatasetCheckReport"];
             /**
              * Current Cq Comparison Status
              * @default unassessed

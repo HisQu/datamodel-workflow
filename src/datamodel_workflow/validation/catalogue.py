@@ -7,8 +7,8 @@ from dataclasses import asdict
 
 from pydantic import TypeAdapter
 
-from ..errors import InvalidRequest
-from ..content_hash import json_sha256
+from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.core.content_hash import json_sha256
 from .identity import digest
 from .models import CompetencyQuestion, ContentInput, ValidationInput
 

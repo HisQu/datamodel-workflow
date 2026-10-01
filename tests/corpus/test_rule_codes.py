@@ -30,7 +30,7 @@ from datamodel_workflow.corpus.revision_encoding import (
     validate_source_sections,
     history_cursor,
 )
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 
 @pytest.fixture
@@ -207,7 +207,7 @@ def test_segmentation_budget_and_empty_output_are_caller_rules(repository):
     with pytest.raises(InvalidRequest) as failure:
         segment_lines(source, "lines", max_segments=0)
     assert failure.value.code == "corpus.segmentation.segment_budget"
-    from datamodel_workflow.text_references import document_reference
+    from datamodel_workflow.core.text_references import document_reference
 
     empty = SourceRevision(
         document_reference(

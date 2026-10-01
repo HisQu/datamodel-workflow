@@ -10,11 +10,11 @@ from rdflib import Graph, URIRef
 from rdflib.namespace import PROV, RDF
 
 from ..assertion_provenance import RecordedAssertionArtifact, emit_assertion_provenance
-from ..content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
 from ..connections.receipts import SubmissionReceipt
 from ..corpus.mapping import MappingRecipe
 from ..datamodel_snapshots.models import PinnedSource, git_blob_sha
-from ..errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -33,7 +33,7 @@ from ..generation.context import (
     GenerationTurn,
     require_annotation_sections,
 )
-from ..generation.stages.modelling import SourceDocument
+from datamodel_workflow.core.source import SourceDocument
 from ..provenance import (
     RecordedEvent,
     associate_plan,
@@ -46,12 +46,13 @@ from ..provenance import (
     software_agent,
 )
 from ..rdf import RdfInput, canonical_rdf_input
-from ..text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 from .cq.catalogue import CatalogueReader
 from .cq.decisions import LoadedCQDecision, load_cq_decision_item
 from .context_models import ResolvedArtifactCQSource
 from .item_outputs import AnnotationOutput
-from .models import ArtifactRevision, ThreadScope
+from datamodel_workflow.threads.models import ArtifactRevision
+from datamodel_workflow.core.scopes import ThreadScope
 from .prepared import CheckFrozenSources, PreparedWork
 from .provenance import saved_artifact_entity
 from .records import AttemptItem, DraftItem, ExtractionReviewItem, ThreadRecord

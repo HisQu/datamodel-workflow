@@ -16,7 +16,7 @@ from gta.completion import (
 )
 
 from datamodel_workflow.corpus.config import CorpusSearchPolicy
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
 from datamodel_workflow.generation.context import (
     CompletionSelection,
@@ -56,12 +56,15 @@ from datamodel_workflow.generation.modelling_output import (
     encode_modelling_result,
 )
 from datamodel_workflow.generation.search import SearchHit, SearchReceipt
-from datamodel_workflow.generation.stages.modelling import SourceDocument
+from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.knowledge.config import KnowledgeConfig, ModuleOwnership
 from datamodel_workflow.knowledge.loading import knowledge_from_frozen_inputs
-from datamodel_workflow.projects.context import DatamodelSnapshotRef
-from datamodel_workflow.text_references import document_reference, segment_reference
-from datamodel_workflow.validation import (
+from datamodel_workflow.core.context import DatamodelSnapshotRef
+from datamodel_workflow.core.text_references import (
+    document_reference,
+    segment_reference,
+)
+from datamodel_workflow.validation.models import (
     ContentInput,
     CompetencyQuestion,
     ExpectedAnswer,

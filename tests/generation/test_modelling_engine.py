@@ -35,7 +35,7 @@ from rdflib import Graph, URIRef
 from datamodel_workflow.generation.context import (
     SourceSection,
 )
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.generation.examples import (
     AcceptedExampleGroup,
     AcceptedExampleRevision,
@@ -58,7 +58,7 @@ from datamodel_workflow.generation.stages.modelling import (
     CQProposal,
     PlanProposal,
 )
-from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
 from datamodel_workflow.threads.run_preview import prepared_preview
 from tests.support.modelling import (
     EX,
@@ -554,7 +554,7 @@ async def test_imported_edit_stays_reviewable_and_prepared_mutation_is_rejected(
     }
     assert result.stages[-1].candidate is not None
     assert result.stages[-1].candidate.artifacts is None
-    from datamodel_workflow.errors import IntegrityViolation
+    from datamodel_workflow.core.errors import IntegrityViolation
 
     with pytest.raises(IntegrityViolation) as corrupted:
         await run_modelling(

@@ -5,7 +5,7 @@ from dataclasses import replace
 import pytest
 from rdflib import Graph
 
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.rdf import canonical_rdf_input, combined_rdf_input, parse_rdf
 from datamodel_workflow.validation.identity import digest
 from datamodel_workflow.validation.models import RdfInput

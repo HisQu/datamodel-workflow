@@ -7,13 +7,16 @@ import json
 from datamodel_workflow.generation.stages.modelling import (
     AssertionRef,
     ModelProposal,
-    SourceDocument,
     parse_model,
     parse_plan,
     validate_evidence,
     validate_model_links,
 )
-from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.core.text_references import (
+    document_reference,
+    segment_reference,
+)
 from datamodel_workflow.validation.models import RdfTerm
 
 _TBOX = """@prefix own: <https://example.org/own#> .

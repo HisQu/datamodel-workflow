@@ -7,7 +7,7 @@ from copy import deepcopy
 import json
 from dataclasses import asdict, replace
 
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 import pytest
 from gta.completion import (
     CompletionResponse,
@@ -17,7 +17,7 @@ from gta.completion import (
     Usage,
 )
 
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.engine import (

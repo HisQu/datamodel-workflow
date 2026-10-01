@@ -21,8 +21,9 @@ from ..generation.context import (
 )
 from ..generation.prompts import PersonalPromptChoice
 from ..generation.limits import OutputChoice
-from ..text_references import ReferenceId
-from ..threads.models import ModellingDraftRef, ThreadScope, Status
+from datamodel_workflow.core.text_references import ReferenceId
+from datamodel_workflow.threads.models import ModellingDraftRef, Status
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.discovery import (
     HISTORY_PAGE_SIZE,
     HISTORY_PAGE_LIMIT,

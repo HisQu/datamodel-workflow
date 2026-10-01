@@ -2,16 +2,16 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 from copy import deepcopy
 
 import pytest
 
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.threads.cq import load_cq_decision_item
 from datamodel_workflow.threads.cq.contracts import CQDecisionRequest
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from tests.support.modelling import cq_question
 from tests.support.modelling_actions import saved_model_draft, start_model_thread
 

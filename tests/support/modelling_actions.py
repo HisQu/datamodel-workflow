@@ -19,7 +19,7 @@ from datamodel_workflow.generation.prompts import parse_prompt_set
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.service import ThreadService
 from datamodel_workflow.threads.prepared import PreparedWork, make_attempt
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.queue import queued_work, now_utc
 from datamodel_workflow.threads.records import DraftItem
 from datamodel_workflow.threads.worker import PausedRun, ThreadWorker

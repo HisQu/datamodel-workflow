@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Literal, cast
 from collections.abc import Collection
 
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ..corpus.models import CorpusReadAccessDenied
 from ..generation.modelling import PreparedModellingRun
 from ..generation.modelling_inputs import (
@@ -30,17 +30,19 @@ from ..generation.modelling_output import (
     discovered_sources,
     selected_proposals,
 )
-from ..generation.stages.modelling import CQProposal, SourceDocument
+from datamodel_workflow.generation.stages.modelling import CQProposal
+from datamodel_workflow.core.source import SourceDocument
 from ..generation.context import AnnotationDraft
-from ..generation.saved_artifacts import (
+from datamodel_workflow.generation.saved_artifacts import (
     SAVED_PROPOSAL_TYPES,
-    SavedArtifactKind,
     SavedProposal,
     annotation_collection,
     saved_artifact_kind,
 )
-from ..text_references import DocumentRef
-from .models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.core.result_kinds import SavedArtifactKind
+from datamodel_workflow.core.text_references import DocumentRef
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from .prepared import CheckFrozenSources, PreparedWork, prepared_evidence_documents
 from .records import AttemptItem, DraftItem, ModelReviewItem, CQReviewItem, ThreadRecord
 from .repository import ThreadConflict, ThreadRepository

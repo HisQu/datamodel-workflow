@@ -14,8 +14,8 @@ import json
 import pytest
 from gta.completion import CompletionService, MockAdapter
 
-from datamodel_workflow.content_hash import json_sha256
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
 from datamodel_workflow.generation.modelling import (
     PriorModellingProposal,
@@ -33,7 +33,7 @@ from datamodel_workflow.generation.modelling_output import (
 from datamodel_workflow.generation.pipelines import terminal_artifact_stage_id
 from datamodel_workflow.generation.stages.modelling import CQProposal, PlanProposal
 from datamodel_workflow.threads.models import ModellingDraftRef
-from datamodel_workflow.validation import ValidationPolicy
+from datamodel_workflow.validation.models import ValidationPolicy
 from tests.support.extraction import (
     PROMPT as EXTRACTION_PROMPT,
     SOURCE as EXTRACTION_SOURCE,

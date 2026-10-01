@@ -7,7 +7,7 @@ import pytest
 import requests
 from urllib3.response import HTTPResponse
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.export.config import GraphStoreConfig
 from datamodel_workflow.export.graph_store import GraphStoreDestination
 from datamodel_workflow.export.serialization import immutable_graph

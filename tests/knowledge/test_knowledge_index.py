@@ -6,7 +6,7 @@ from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import OWL, RDF, RDFS, SKOS
 import pytest
 from pydantic import ValidationError
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from datamodel_workflow.knowledge import (
     KnowledgeConfig,

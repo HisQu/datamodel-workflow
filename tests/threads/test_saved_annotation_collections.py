@@ -5,9 +5,9 @@ import json
 import pytest
 import yaml
 
-from datamodel_workflow.content_hash import json_sha256
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
-from datamodel_workflow.generation.context import ValidationReport
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.generation.prompts import (
     bundled_annotation_prompt,
     bundled_modelling_prompt,
@@ -27,7 +27,7 @@ from tests.support.modelling_actions import (
     start_model_thread,
 )
 
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from tests.support.threads import hydrated_item_document
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
@@ -256,7 +256,7 @@ async def test_partial_invalid_and_reordered_collections_are_unavailable(model_h
         (tuple(reversed(stages)), "thread.saved_artifact.annotation_incomplete"),
         (
             (
-                stages[0].model_copy(update={"report": ValidationReport(valid=False)}),
+                stages[0].model_copy(update={"report": StageReport(valid=False)}),
                 stages[1],
             ),
             "thread.saved_artifact.stage_invalid",

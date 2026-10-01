@@ -8,10 +8,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from datamodel_workflow.errors import IntegrityViolation
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.errors import IntegrityViolation
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.threads.config import WorkerPolicy
-from datamodel_workflow.threads.models import ThreadCreate, ThreadScope
+from datamodel_workflow.threads.models import ThreadCreate
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.queue import ThreadQueue, queued_work
 from datamodel_workflow.threads.records import stored_item, stored_thread
 from datamodel_workflow.threads.repository import ThreadRepository

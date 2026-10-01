@@ -11,7 +11,7 @@ from embedding.index_builder import validate_build_configuration
 from pydantic import ValidationError
 
 from datamodel_workflow.generation.example_index import build_example_index
-from datamodel_workflow.generation.stages.modelling import SourceDocument
+from datamodel_workflow.core.source import SourceDocument
 
 
 def read_sources(path: Path) -> tuple[SourceDocument, ...]:

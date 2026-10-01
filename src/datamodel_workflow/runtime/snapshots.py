@@ -20,8 +20,12 @@ from ..application_settings import load_database_settings
 from ..datamodel_snapshots.builder import SnapshotBuild
 from ..datamodel_snapshots.config import SnapshotCatalog
 from ..datamodel_snapshots.resolver import SnapshotResolver
-from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound
-from ..validation import (
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    ResourceNotFound,
+)
+from datamodel_workflow.validation.models import (
     CompetencyQuestion,
     ContentInput,
     RdfInput,

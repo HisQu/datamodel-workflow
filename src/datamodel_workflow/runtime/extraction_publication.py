@@ -10,7 +10,7 @@ from typing import Any
 from ..application_settings import ApplicationSettings
 from ..corpus.mapping import MappingRecipe
 from ..datamodel_snapshots.models import PinnedSource, SourceRequest
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..extraction.candidate import (
     ExtractionContract,
     prepare_candidate,
@@ -27,7 +27,8 @@ from ..publishing.preparation import (
 )
 from ..rdf import RdfInput
 from ..threads.extraction_releases import ReleasePreparation
-from ..threads.models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.modelling_drafts import load_saved_modelling_draft, processing_prepared
 from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService

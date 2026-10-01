@@ -18,7 +18,7 @@ from datamodel_workflow.generation.modelling import (
     first_modelling_stage_messages,
     prepare_modelling,
 )
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from tests.support.modelling import SOURCE, modelling_inputs, typed_modelling_recipe
 
 

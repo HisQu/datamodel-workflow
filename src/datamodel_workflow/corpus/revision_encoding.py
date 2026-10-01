@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import InvalidRequest, stored_data_errors
+from datamodel_workflow.core.errors import InvalidRequest, stored_data_errors
 
 import base64
 import json
@@ -10,8 +10,8 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-from ..content_hash import utf8_sha256
-from ..text_references import DocumentRef, require_document_text
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.text_references import DocumentRef, require_document_text
 from .models import (
     CorpusScope,
     SourceRevision,

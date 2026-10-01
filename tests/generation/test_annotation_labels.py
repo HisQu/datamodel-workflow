@@ -13,7 +13,7 @@ from datamodel_workflow.github_errors import (
     MovedReleaseTagError,
 )
 from datamodel_workflow.routes import github_annotation
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 
 def _client() -> TestClient:

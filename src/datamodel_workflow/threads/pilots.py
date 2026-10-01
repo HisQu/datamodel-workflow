@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -17,8 +17,9 @@ from pydantic import BaseModel, ConfigDict
 
 from ..extraction.prepared import PreparedExtractionRun
 from ..extraction.output import ExtractionOutput
-from ..text_references import DocumentRef
-from .models import ModellingDraftRef, Status, ThreadScope
+from datamodel_workflow.core.text_references import DocumentRef
+from datamodel_workflow.threads.models import ModellingDraftRef, Status
+from datamodel_workflow.core.scopes import ThreadScope
 from .records import stored_item
 from .repository import MongoDocument, ThreadConflict, ThreadRepository
 

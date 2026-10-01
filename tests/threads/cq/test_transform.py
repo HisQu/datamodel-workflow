@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 import json
 

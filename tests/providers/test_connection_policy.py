@@ -14,7 +14,7 @@ from datamodel_workflow.runtime.extraction import (
     prepare_extraction_request,
     prepare_released_extraction_request,
 )
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 
 
 @pytest.mark.asyncio

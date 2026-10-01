@@ -20,7 +20,7 @@ from ..ontology_defaults import (
     ONTOLOGY_TTL_PROCESSED,
     ONTOLOGY_TTL_RAW,
 )
-from .context import SourcePath, StableId
+from datamodel_workflow.core.context import SourcePath, StableId
 from ..connections.usage_models import ConnectionRoutingPolicy, ResourceUsagePolicy
 from ..corpus.config import CorpusPolicy
 from ..corpus.imports.config import CorpusImportConfig

@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel, ValidationError
 
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,

@@ -5,14 +5,14 @@ from dataclasses import replace
 import pytest
 
 from datamodel_workflow.application_settings import ApplicationSettings
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.generation.examples import (
     ExampleSelectionRequest,
     select_examples,
 )
 from datamodel_workflow.runtime import inputs as runtime_inputs
-from datamodel_workflow.text_references import document_reference
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.text_references import document_reference
+from datamodel_workflow.core.scopes import ThreadScope
 from tests.support.examples import AcceptedExamplesStore, SNAPSHOT
 
 

@@ -19,7 +19,7 @@ from datamodel_workflow.datamodel_snapshots.models import (
     git_blob_sha,
 )
 from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
 from datamodel_workflow.datamodel_snapshots.models import (
     ArtifactRequest,

@@ -23,12 +23,13 @@ from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.generation.context import CompletionSelection
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.generation.modelling import prepare_modelling
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt
 from datamodel_workflow.routes.thread_continuation import create_continuation_router
 from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
-from datamodel_workflow.threads.models import ThreadCreate, ThreadScope
+from datamodel_workflow.threads.models import ThreadCreate
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.extraction_handoff import extraction_exception_context
 from datamodel_workflow.threads.extraction import review_extraction
 from datamodel_workflow.threads.pilots import ExtractionPilots

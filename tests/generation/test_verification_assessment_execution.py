@@ -5,7 +5,7 @@ from datamodel_workflow.generation.limits import RunLimits
 
 from datamodel_workflow.generation.execution import ProviderExecution
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 import json
 from copy import deepcopy
@@ -22,7 +22,7 @@ from gta.completion import (
 )
 from gta.completion.errors import RateLimitedError
 
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.generation.modelling import (
     SelectedCQs,
     prepare_modelling,

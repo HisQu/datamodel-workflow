@@ -15,7 +15,7 @@ from datamodel_workflow.datamodel_snapshots.content_cache import (
     SnapshotIntegrityError,
     frozen_blob_document,
 )
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from tests.support.snapshots import cache, pinned
 
 

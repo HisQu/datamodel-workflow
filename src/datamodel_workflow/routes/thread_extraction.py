@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 from collections.abc import Awaitable, Callable
 from typing import Literal, Protocol
@@ -19,13 +19,14 @@ from ..corpus.mapping import MappingRecipe
 from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import CompletionSelection
 from ..generation.limits import OutputChoice
-from ..text_references import ReferenceId, TextSha256
+from datamodel_workflow.core.text_references import ReferenceId, TextSha256
 from ..threads.extraction import (
     enqueue_extraction,
     extraction_intent,
     review_extraction,
 )
-from ..threads.models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.pilots import ExtractionPilots
 from ..threads.records import ThreadRecord
 from ..threads.repository import ThreadConflict

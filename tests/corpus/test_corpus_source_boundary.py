@@ -1,7 +1,7 @@
 """Seed adapters must return identities the managed corpus can persist."""
 
 import pytest
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.projects.corpus_sources import (

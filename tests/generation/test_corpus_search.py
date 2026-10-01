@@ -7,7 +7,7 @@ from tests.support.modelling import modelling_evidence
 from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import CheckpointPersistence
 
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 import json
 from dataclasses import dataclass, field, replace
@@ -23,7 +23,8 @@ from gta.completion import (
 )
 
 from datamodel_workflow.corpus.config import CorpusSearchPolicy
-from datamodel_workflow.generation.context import CompletionSelection, ValidationReport
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.generation.limits import RunLimits
 from datamodel_workflow.generation.execution import RunBudget, ToolRuntime, run_stage
 from datamodel_workflow.generation.modelling import run_modelling
@@ -52,10 +53,13 @@ from datamodel_workflow.generation.search import (
 )
 from datamodel_workflow.generation.stages.modelling import (
     AssertionEvidence,
-    SourceDocument,
     validate_assertion_evidence,
 )
-from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.core.text_references import (
+    document_reference,
+    segment_reference,
+)
 from datamodel_workflow.validation.models import RdfTerm
 
 from tests.support.prompts import FINISH_MESSAGES
@@ -163,7 +167,7 @@ async def test_search_then_reference_and_citation_in_one_stage() -> None:
         assert (query, limit) == ("Alice", policy.default_results)
         return _receipt(policy, query, (source,))
 
-    async def evaluate(raw: str) -> tuple[str, ValidationReport]:
+    async def evaluate(raw: str) -> tuple[str, StageReport]:
         claim = AssertionEvidence.model_validate(
             {
                 "subject_iri": "https://example.test/p1",
@@ -183,7 +187,7 @@ async def test_search_then_reference_and_citation_in_one_stage() -> None:
             (claim,),
             session.sources,
         )
-        return raw, ValidationReport(valid=not check.issues, issues=check.issues)
+        return raw, StageReport(valid=not check.issues, issues=check.issues)
 
     result = await run_stage(
         _Call(),
@@ -415,8 +419,8 @@ async def test_invalid_search_query_becomes_tool_feedback_without_adapter_use() 
     async def search(_query: str, _limit: int) -> SearchReceipt:
         raise AssertionError("invalid provider query must not reach the search adapter")
 
-    async def evaluate(raw: str) -> tuple[str, ValidationReport]:
-        return raw, ValidationReport(valid=True)
+    async def evaluate(raw: str) -> tuple[str, StageReport]:
+        return raw, StageReport(valid=True)
 
     adapter = MockAdapter(
         [

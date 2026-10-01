@@ -7,10 +7,10 @@ from typing import Annotated, Literal, Self
 from pydantic import Field, model_validator
 
 from ..datamodel_snapshots.models import ManifestSource
-from ..generation.context import FrozenModel
+from datamodel_workflow.core.models import FrozenModel
 from ..generation.modelling_inputs import ArtifactProposal
 from ..generation.modelling_output import CQChange
-from ..generation.saved_artifacts import SavedArtifactOrigin
+from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from ..generation.stages.modelling import (
     AssertionEvidence,
     CQProposal,
@@ -18,7 +18,7 @@ from ..generation.stages.modelling import (
     PlanProposal,
     ProposedQuestion,
 )
-from ..text_references import DocumentRef, ReferenceId, TextSha256
+from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
 from ..validation.models import CheckStatus, CompetencyQuestion
 from .cq.contracts import (
     CatalogueCQSource,

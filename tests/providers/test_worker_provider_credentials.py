@@ -9,7 +9,7 @@ from gta.completion import Credentials
 
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.connections.models import ConnectionUnavailable
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.connections.usage import MeteredAdapter
 from datamodel_workflow.runtime import generation as generation_runtime

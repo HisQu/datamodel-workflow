@@ -12,8 +12,8 @@ from ..export.errors import ExportWriteDenied
 from ..export.serialization import export_archive
 from ..export.service import ExportService
 from ..extraction.release import AcceptedExtractionRef, ReleaseModel
-from ..text_references import ReferenceId
-from ..threads.models import ThreadScope
+from datamodel_workflow.core.text_references import ReferenceId
+from datamodel_workflow.core.scopes import ThreadScope
 from .error_contracts import domain_errors
 
 

@@ -15,7 +15,7 @@ from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.corpus.config import CorpusPolicy
 from datamodel_workflow.routes.thread_batches import create_batch_router
 from datamodel_workflow.routes.threads import create_thread_router
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.config import WorkflowConfig
 from tests.support.threads import thread_record
 

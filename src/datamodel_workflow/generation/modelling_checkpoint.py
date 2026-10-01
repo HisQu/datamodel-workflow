@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, stored_data_errors
+from datamodel_workflow.core.errors import IntegrityViolation, stored_data_errors
 
 from dataclasses import dataclass
 from typing import Literal, Self
@@ -11,9 +11,9 @@ from gta.completion import Message
 from pydantic import BaseModel, Field, model_validator
 
 from ..corpus.config import CorpusSearchPolicy
-from ..content_hash import json_sha256
-from ..text_references import ReferenceId, TextSha256
-from .context import FrozenModel
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.text_references import ReferenceId, TextSha256
+from datamodel_workflow.core.models import FrozenModel
 from .execution import RunBudget, reserved_request_tokens
 from .modelling_evaluation import StageArtifacts
 from .modelling_inputs import PreparedModellingRun, evidence_sources

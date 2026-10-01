@@ -4,14 +4,14 @@ import hashlib
 from datetime import UTC, datetime
 
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 from datamodel_workflow.extraction.release import (
     AcceptedExtraction,
     AcceptedExtractionRef,
     ExtractionRelease,
 )
 from datamodel_workflow.rdf import RdfInput
-from datamodel_workflow.text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.validation.models import (
     CompetencyQuestion,
     ExpectedAnswer,

@@ -15,7 +15,7 @@ import pytest
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 
 from datamodel_workflow.extraction.candidate import prepare_candidate, verify_candidate
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -26,7 +26,8 @@ from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.datamodel_snapshots.models import SourceRequest
 from datamodel_workflow.extraction.config import ExtractionConfig
-from datamodel_workflow.generation.context import CompletionSelection, ValidationReport
+from datamodel_workflow.generation.context import CompletionSelection
+from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import prepare_modelling, run_modelling
 from datamodel_workflow.generation.modelling_output import (
@@ -42,7 +43,8 @@ from datamodel_workflow.publishing.preparation import (
 from datamodel_workflow.runtime import extraction as runtime_extraction
 from datamodel_workflow.threads.config import WorkflowConfig
 from datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
-from datamodel_workflow.threads.models import Draft, ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import Draft, ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.prepared import (
     make_attempt,
     prepared_payload,
@@ -162,7 +164,7 @@ async def test_saved_draft_rejects_changed_prepared_identity(changed: str) -> No
         status="needs_review",
         input_sha256=prepared.input_sha256,
         prompt_sha256=prepared.prompt_sha256,
-        report=ValidationReport(valid=False),
+        report=StageReport(valid=False),
         stages=(),
         assistant_messages=(),
     )

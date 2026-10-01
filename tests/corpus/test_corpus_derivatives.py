@@ -9,8 +9,8 @@ from dataclasses import replace
 
 import pytest
 
-from datamodel_workflow.content_hash import utf8_sha256
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.corpus.config import CorpusPolicy
 from datamodel_workflow.corpus.derivatives import segment_lines
 from datamodel_workflow.corpus.models import CorpusScope, SourceRevision
@@ -20,7 +20,7 @@ from datamodel_workflow.projects.corpus_sources import (
     SourceRecord,
     installed_corpus_source,
 )
-from datamodel_workflow.text_references import document_reference, segment_text
+from datamodel_workflow.core.text_references import document_reference, segment_text
 from tests.support.corpus import corpus_client
 
 pytest_plugins = ("tests.support.mongo",)

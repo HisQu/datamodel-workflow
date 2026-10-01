@@ -9,7 +9,7 @@ from rdflib.namespace import DCTERMS, PROV, RDF, RDFS
 
 from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe, map_source
 from datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob_sha
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.extraction.candidate import prepare_mapping_candidate
 from datamodel_workflow.extraction.engine import check_extraction_proposal
 from datamodel_workflow.extraction.output import encode_extraction_result

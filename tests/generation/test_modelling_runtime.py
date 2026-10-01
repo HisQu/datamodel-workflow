@@ -8,14 +8,14 @@ from dataclasses import replace
 
 import pytest
 from pydantic import ValidationError
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 import yaml
 from fastapi import HTTPException
 
 import datamodel_workflow.runtime.modelling as runtime
 from datamodel_workflow.runtime import generation as generation_runtime
 from datamodel_workflow.application_settings import ApplicationSettings
-from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.corpus.config import CorpusSearchPolicy
 from datamodel_workflow.generation.context import (
@@ -43,8 +43,8 @@ from datamodel_workflow.generation.stages.modelling import (
 )
 from datamodel_workflow.generation.starters import build_starters
 from datamodel_workflow.generation.request_tools import execute_request_tool
-from datamodel_workflow.text_references import document_reference
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.text_references import document_reference
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.prepared import prepared_evidence_documents
 from datamodel_workflow.threads.run_preview import prepared_preview
 from tests.support.modelling_runtime import (

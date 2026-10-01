@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 import pytest
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -11,11 +11,11 @@ from fastapi import HTTPException
 import datamodel_workflow.runtime.generation as runtime
 import datamodel_workflow.runtime.inputs as workflow_inputs
 from datamodel_workflow.generation.context import WorkflowContextChoice
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from datamodel_workflow.text_references import document_reference
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.text_references import document_reference
+from datamodel_workflow.core.scopes import ThreadScope
 
 from tests.support.annotation_runtime import configure_annotation_runtime
 

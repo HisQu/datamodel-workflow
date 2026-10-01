@@ -8,14 +8,18 @@ from dataclasses import dataclass
 
 from requests import RequestException, HTTPError
 
-from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    ResourceNotFound,
+)
 from ..ontology_file_manifest import OntologyFileManifestEntry, ontology_file_manifest
 from ..github_errors import MovedReleaseTagError, GitHubFileNotFoundError
 from ..ontology_refs import build_ontology_ref, ttl_sha256
-from ..content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from ..application_settings import ApplicationSettings
 from ..projects.config import DatamodelSourceConfig
-from ..projects.context import DatamodelSelector, RefType, RunContext
+from datamodel_workflow.core.context import DatamodelSelector, RefType, RunContext
 
 logger = logging.getLogger(__name__)
 

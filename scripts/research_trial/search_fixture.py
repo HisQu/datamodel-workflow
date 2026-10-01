@@ -7,7 +7,7 @@ import math
 import re
 from typing import Any, cast
 
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 
 JsonObject = dict[str, Any]
 

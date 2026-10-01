@@ -28,7 +28,7 @@ from ..api_models import (
     OntologyMergeTboxUpdateRequest,
 )
 from ..auth import get_authorized_user
-from ..errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from ..ontology_merge_review import (
     build_merge_review,
     evaluate_and_apply_merge,

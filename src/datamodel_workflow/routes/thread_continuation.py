@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..threads.repository import AuditItem
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 from collections.abc import Awaitable, Callable
 from ..threads.context_models import CarryContext
@@ -16,7 +16,8 @@ from ..threads.carry_forward import carry_forward
 from ..threads.context_items import context_items
 from ..threads.extraction_handoff import extraction_exception_context
 from ..threads.fork import fork_thread
-from ..threads.models import ThreadCreate, ThreadScope
+from datamodel_workflow.threads.models import ThreadCreate
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.records import ThreadRecord
 from ..threads.repository import ThreadConflict
 from ..threads.service import ThreadService

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .repository import AuditItem
 
-from ..errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timedelta, UTC
@@ -16,7 +16,8 @@ from ..generation.modelling_checkpoint import ModellingCheckpoint
 from ..extraction.prepared import PreparedExtractionRun
 from ..extraction.release import require_current_provenance_mapping, release_reference
 from .config import WorkerPolicy
-from .models import Attempt, Draft, ThreadScope, transition_status
+from datamodel_workflow.threads.models import Attempt, Draft, transition_status
+from datamodel_workflow.core.scopes import ThreadScope
 from .records import ThreadRecord
 from .prepared import PreparedWork
 from .preparation_storage import StoredPreparedWork

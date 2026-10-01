@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+from ..core.models import FrozenModel
+from ..core.reports import StageReport
+
 from typing import Literal, Self
 
 from gta.completion import Message, Usage, connection_capabilities
 from gta.completion.models import ConnectionMode
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import Field, model_validator
 
-from ..content_hash import json_sha256
-from ..projects.context import DatamodelSnapshotRef
-from ..text_references import (
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.context import DatamodelSnapshotRef
+from datamodel_workflow.core.text_references import (
     DocumentRef,
     TextSha256,
     require_document_text,
@@ -28,10 +31,6 @@ from .limits import (
     WorkflowFeedbackLimit,
 )
 from .prompts import PromptMessage, PromptSource, ResolvedPromptBlock
-
-
-class FrozenModel(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
 
 class WorkflowContextChoice(FrozenModel):
@@ -305,28 +304,17 @@ class AnnotationDraft(FrozenModel):
     subentries: tuple[tuple[AnnotationEntity, ...], ...]
 
 
-class AnnotationIssue(FrozenModel):
-    code: str
-    location: str
-    message: str
-
-
-class ValidationReport(FrozenModel):
-    valid: bool
-    issues: tuple[AnnotationIssue, ...] = ()
-
-
 class GenerationTurn(FrozenModel):
     messages: tuple[Message, ...]
     raw_response: str
     assistant_message: Message | None = None
     usage: Usage
-    report: ValidationReport
+    report: StageReport
 
 
 class StageResult(FrozenModel):
     status: Literal["valid", "needs_review"]
     draft: AnnotationDraft | None
-    report: ValidationReport
+    report: StageReport
     section_spans: tuple[tuple[int, int], ...] = Field(min_length=1)
     turns: tuple[GenerationTurn, ...]

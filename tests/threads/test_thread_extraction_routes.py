@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datamodel_workflow.threads.queue import QueueSchedule
 
-from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 
 from typing import Any
 
@@ -21,12 +21,9 @@ from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
 from datamodel_workflow.routes.thread_extraction import create_extraction_router
 from datamodel_workflow.runtime.inputs import source_document
-from datamodel_workflow.text_references import document_reference
-from datamodel_workflow.threads.models import (
-    ModellingDraftRef,
-    ThreadCreate,
-    ThreadScope,
-)
+from datamodel_workflow.core.text_references import document_reference
+from datamodel_workflow.threads.models import ModellingDraftRef, ThreadCreate
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.pilots import ExtractionPilots
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.prepared import make_attempt

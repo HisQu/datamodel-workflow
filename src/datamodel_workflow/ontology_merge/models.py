@@ -7,7 +7,7 @@ from rdflib import Graph
 from ontology_merging.model import OntologyEntitySet, OntologyDocument, OperationScope
 
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 
 class MergeReviewError(InvalidRequest):

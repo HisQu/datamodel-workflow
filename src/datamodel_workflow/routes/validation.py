@@ -11,14 +11,14 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..auth import get_current_user
-from ..text_references import DocumentRef
-from ..validation import (
+from datamodel_workflow.core.text_references import DocumentRef
+from datamodel_workflow.validation.models import (
     CompetencyQuestion,
     RdfInput,
     ValidationInput,
     ValidationPolicy,
-    run_check,
 )
+from datamodel_workflow.validation.checker import run_check
 from ..validation.datasets import (
     DatasetChange,
     DatasetMember,

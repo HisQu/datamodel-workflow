@@ -2,14 +2,17 @@
 
 from __future__ import annotations
 
+from ..core.models import FrozenModel
+from ..core.scopes import ThreadScope
+
 from collections.abc import Mapping
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, Field, model_validator
 
-from ..errors import InvalidRequest
-from ..projects.context import DatamodelSnapshotRef
-from ..text_references import DocumentRef, ReferenceId, TextSha256
+from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.core.context import DatamodelSnapshotRef
+from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
 
 Status = Literal[
     "queued",
@@ -46,10 +49,6 @@ def transition_status(current: Status, target: Status) -> Status:
     return target
 
 
-class FrozenModel(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
-
-
 class ModellingDraftRef(FrozenModel):
     """An exact saved modelling result, independent of later thread revisions."""
 
@@ -68,11 +67,6 @@ def declared_reference_fields(model: type[BaseModel], value: Any) -> Any:
 class ArtifactRevision(FrozenModel):
     artifact_id: ReferenceId
     revision: ReferenceId
-
-
-class ThreadScope(FrozenModel):
-    project_id: ReferenceId
-    owner_id: ReferenceId
 
 
 class ThreadCreate(ThreadScope):
@@ -158,20 +152,6 @@ class Draft(DraftMetadata):
     """Write command; the repository validates its complete output before persistence."""
 
     content: dict[str, Any]
-
-
-class AcceptedScope(FrozenModel):
-    project_id: ReferenceId
-    branch: ReferenceId
-    task: ReferenceId
-    snapshot_sha256: TextSha256
-    document: DocumentRef
-
-    @model_validator(mode="after")
-    def project_matches_document(self) -> AcceptedScope:
-        if self.document.project_id != self.project_id:
-            raise ValueError("accepted scope document belongs to another project")
-        return self
 
 
 class AcceptCommand(ThreadScope):

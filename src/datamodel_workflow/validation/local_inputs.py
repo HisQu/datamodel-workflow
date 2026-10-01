@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from .catalogue import decode_cq_rows
 from .models import (
     CompetencyQuestion,

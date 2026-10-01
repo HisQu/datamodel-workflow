@@ -7,8 +7,9 @@ from pydantic import ValidationError
 import yaml
 from gta.completion import CompletionService, MockAdapter
 
-from datamodel_workflow.errors import InvalidRequest
-from datamodel_workflow.generation.context import AnnotationIssue, PreparedRun
+from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.core.reports import Issue
+from datamodel_workflow.generation.context import PreparedRun
 from datamodel_workflow.generation.engine import prepare_annotation, run_annotation
 from datamodel_workflow.generation.prompts import (
     bundled_annotation_prompt,
@@ -35,9 +36,7 @@ def test_followup_static_blocks_and_shared_issue_data_are_bounded() -> None:
     stage["finish"] = [{"role": "user", "template": "{block.done}"}]
     parsed = parse_prompt_set(yaml.safe_dump(recipe))
     messages = expanded_stage_messages(parsed, stage["id"], kind="feedback")
-    issues = (
-        AnnotationIssue(location="draft", code="invalid", message="Missing proof"),
-    )
+    issues = (Issue(location="draft", code="invalid", message="Missing proof"),)
     assert render_followup_messages(messages, issues) == (
         ("developer", "Bitte korrigieren: draft: invalid: Missing proof"),
     )

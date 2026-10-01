@@ -1,6 +1,6 @@
 import pytest
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 from datamodel_workflow.annotation_guidelines import generate_annotation_guidelines
 

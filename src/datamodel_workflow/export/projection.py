@@ -3,8 +3,8 @@
 from dataclasses import replace
 from rdflib import Graph
 
-from ..content_hash import json_sha256
-from ..errors import IntegrityViolation, stored_data_errors
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import IntegrityViolation, stored_data_errors
 from ..extraction.release import AcceptedExtraction
 from ..rdf import canonical_rdf_input, parse_rdf
 from ..validation.graph_policy import named_subclass_links

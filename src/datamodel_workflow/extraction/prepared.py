@@ -14,16 +14,16 @@ from pydantic import (
 )
 from gta.completion import Message
 
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ..corpus.mapping import MappingRecipe
-from ..errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from ..generation.context import CompletionSelection
 from ..generation.applicability import require_applicable_sources
 from ..generation.token_accounting import output_reservation_tokens
 from ..generation.limits import OutputChoice
 from ..generation.prompts import validate_followup_messages
-from ..generation.stages.modelling import SourceDocument
-from ..text_references import TextSha256
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.core.text_references import TextSha256
 from .candidate import (
     ExtractionContract,
     MappingCandidate,

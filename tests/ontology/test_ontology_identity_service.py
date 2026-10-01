@@ -6,7 +6,7 @@ import pytest
 from unittest.mock import Mock
 
 from datamodel_workflow.services import ontology_identity
-from datamodel_workflow.errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.ontology_refs import OntologyVersionIdentity
 
 

@@ -5,15 +5,10 @@ from __future__ import annotations
 from datamodel_workflow.threads.queue import QueueSchedule
 from datamodel_workflow.threads.repository import DraftCompletion
 
-from datamodel_workflow.projects.context import DatamodelSnapshotRef
-from datamodel_workflow.text_references import DocumentRef, document_reference
-from datamodel_workflow.threads.models import (
-    AcceptCommand,
-    AcceptedScope,
-    Draft,
-    ThreadCreate,
-    ThreadScope,
-)
+from datamodel_workflow.core.context import DatamodelSnapshotRef
+from datamodel_workflow.core.text_references import DocumentRef, document_reference
+from datamodel_workflow.threads.models import AcceptCommand, Draft, ThreadCreate
+from datamodel_workflow.core.scopes import AcceptedScope, ThreadScope
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.records import ThreadItemRecord, stored_item
 from datamodel_workflow.threads.queue import ThreadQueue
@@ -28,7 +23,7 @@ from datamodel_workflow.threads.preparation_storage import (
     STORED_PREPARATION,
     StoredPreparedWork,
 )
-from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
 from datamodel_workflow.generation.context import (
     AnnotationInput,
     AnnotationDraft,

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 import json
 from collections.abc import Iterable
@@ -10,24 +10,28 @@ from typing import Literal, Protocol, Self
 
 from pydantic import Field, TypeAdapter, model_validator
 
-from ..content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
 from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SnapshotManifest
 from ..knowledge.config import KnowledgeConfig
-from ..projects.context import DatamodelSnapshotRef
+from datamodel_workflow.core.context import DatamodelSnapshotRef
 from ..rdf import verify_file
-from ..text_references import DocumentRef, TextSha256, require_document_text
-from ..validation import RdfInput, ValidationInput
+from datamodel_workflow.core.text_references import (
+    DocumentRef,
+    TextSha256,
+    require_document_text,
+)
+from datamodel_workflow.validation.models import RdfInput, ValidationInput
 from ..validation.identity import report_identity
 from .checking import DraftEditScope, EvidenceRequirements
-from .context import (
+from datamodel_workflow.generation.context import (
     AnnotationDraft,
     CompletionSelection,
-    FrozenModel,
     SourceSection,
-    ValidationReport,
     WorkflowContextChoice,
 )
+from datamodel_workflow.core.models import FrozenModel
+from datamodel_workflow.core.reports import StageReport
 from .examples import EXAMPLE_TASKS, AcceptedExampleGroup, ExampleTask
 from .limits import (
     DEFAULT_RUN_LIMITS,
@@ -42,7 +46,12 @@ from .prompts import PromptSource, PromptStage, ResolvedPromptSet, placeholders
 from .saved_artifacts import SelectedSavedArtifact
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from .stages.assessments import AssessedArtifact
-from .stages.modelling import CQProposal, ModelProposal, PlanProposal, SourceDocument
+from datamodel_workflow.generation.stages.modelling import (
+    CQProposal,
+    ModelProposal,
+    PlanProposal,
+)
+from datamodel_workflow.core.source import SourceDocument
 from .verification import VerificationArtifact
 
 MAX_MODELLING_INSTRUCTION_CHARACTERS = 16_000
@@ -185,7 +194,7 @@ class SelectedSourceAnnotation(FrozenModel):
     accepted_revision: int = Field(strict=True, ge=1)
     content_sha256: TextSha256
     draft: AnnotationDraft
-    report: ValidationReport
+    report: StageReport
     section_spans: tuple[tuple[int, int], ...]
 
     @model_validator(mode="after")

@@ -16,7 +16,8 @@ from datamodel_workflow.generation.modelling_output import (
 from datamodel_workflow.generation.modelling_inputs import evidence_sources
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt
 from datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
-from datamodel_workflow.threads.models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.prepared import prepared_evidence_documents
 from datamodel_workflow.threads.run_preview import prepared_input_sha256
 from tests.support.modelling import (

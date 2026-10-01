@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from MongoDBAPI.annotated import get_collection
 
 from .. import branch_storage
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from MongoDBAPI.ontologies import OntologyCreate
 from ..api_models import (
     OntologyAcceptRequest,

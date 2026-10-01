@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from ..repository import AuditItem
 
-from ...errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -24,11 +24,12 @@ from typing import Any, cast
 from pymongo.errors import DuplicateKeyError
 from pydantic import BaseModel, ConfigDict, Field
 
-from ...content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ...validation.datasets import DatasetLimits, DEFAULT_DATASET_LIMITS
 from ...corpus.models import CorpusReadAccessDenied
-from ...text_references import DocumentRef, TextSha256
-from ..models import AcceptCommand, AcceptedScope, ThreadScope
+from datamodel_workflow.core.text_references import DocumentRef, TextSha256
+from datamodel_workflow.threads.models import AcceptCommand
+from datamodel_workflow.core.scopes import AcceptedScope, ThreadScope
 from ..prepared import CheckFrozenSources
 from ..records import ThreadItemRecord, ThreadRecord
 from ..repository import (

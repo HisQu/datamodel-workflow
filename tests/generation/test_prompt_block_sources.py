@@ -5,8 +5,8 @@ import json
 import pytest
 from pydantic import ValidationError
 
-from datamodel_workflow.content_hash import utf8_sha256
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.generation.modelling import prepare_modelling
 from datamodel_workflow.generation.modelling_render import (
     first_modelling_stage_messages,

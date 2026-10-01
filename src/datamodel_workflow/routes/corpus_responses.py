@@ -10,7 +10,7 @@ from ..corpus.derivatives import (
     SegmentationRecipe,
 )
 from ..corpus.models import SourceRevision, SourceRevisionSummary
-from ..text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 
 
 class SourceView(BaseModel):

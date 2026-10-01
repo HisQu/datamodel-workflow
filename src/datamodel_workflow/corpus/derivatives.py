@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 import re
 from dataclasses import dataclass
 from datetime import datetime
 
-from ..content_hash import json_sha256, utf8_sha256
-from ..text_references import (
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.text_references import (
     DocumentRef,
     SegmentRef,
     document_text_matches,

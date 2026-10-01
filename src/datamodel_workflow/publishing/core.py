@@ -10,13 +10,18 @@ from typing import Protocol
 
 from pydantic import TypeAdapter, ValidationError
 
-from ..content_hash import json_sha256
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
 from ..datamodel_snapshots.models import SnapshotManifest
-from ..projects.context import SourcePath
-from ..validation import ValidationInput, run_check
+from datamodel_workflow.core.context import SourcePath
+from datamodel_workflow.validation.models import ValidationInput
+from datamodel_workflow.validation.checker import run_check
 from ..validation.identity import candidate_tree_identity, digest, report_identity
-from ..validation.models import ValidationReport, applicable_cqs
+from datamodel_workflow.validation.models import DatasetCheckReport, applicable_cqs
 
 identity = json_sha256
 
@@ -64,7 +69,7 @@ class PublicationCandidate:
 class PublicationEvidence:
     candidate_sha256: str
     acknowledgement_sha256: str
-    report: ValidationReport
+    report: DatasetCheckReport
     file_hashes: Mapping[str, str]
     receipt: bytes
 
@@ -163,7 +168,7 @@ def _checked_publication_tree(
 
 
 def _require_publishable_report(
-    candidate: PublicationCandidate, report: ValidationReport
+    candidate: PublicationCandidate, report: DatasetCheckReport
 ) -> None:
     """Require successful reviewed outcomes for current and regression samples."""
     if report.blocking or any(

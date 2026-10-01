@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 
 from rdflib import Graph
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from ..generation.modelling import PreparedModellingRun
 from ..generation.modelling_output import (

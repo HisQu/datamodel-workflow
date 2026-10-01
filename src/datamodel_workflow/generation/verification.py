@@ -2,19 +2,19 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 from typing import Literal, Self
 
 from pydantic import model_validator
 from ..bounded_execution import run_bounded
-from ..content_hash import utf8_sha256
-from ..text_references import TextSha256
-from ..validation import RdfInput, ValidationInput
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.text_references import TextSha256
+from datamodel_workflow.validation.models import RdfInput, ValidationInput
 from ..validation.checker import run_check_with_applicability
-from ..validation.models import ValidationReport as ContractReport
+from datamodel_workflow.validation.models import DatasetCheckReport as ContractReport
 from .candidate import candidate_shapes, candidate_tbox
-from .context import FrozenModel
+from datamodel_workflow.core.models import FrozenModel
 from .checking import DraftEditScope
 from .modelling_checks import (
     CandidateSourceTree,
@@ -22,7 +22,7 @@ from .modelling_checks import (
     current_cqs_for_proposed_abox,
 )
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
-from .stages.assessments import ArtifactKind, ArtifactRef, artifact_ref
+from datamodel_workflow.core.artifacts import ArtifactKind, ArtifactRef, artifact_ref
 
 
 class VerificationArtifact(FrozenModel):

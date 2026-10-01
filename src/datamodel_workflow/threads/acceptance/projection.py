@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from ...errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 from copy import deepcopy
 from typing import Any, cast
 
-from ...content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 
 MongoDocument = dict[str, Any]
 

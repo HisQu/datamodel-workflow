@@ -11,7 +11,7 @@ from .annotation_labels import (
     parse_relevant_annotation_labels,
     resolve_annotation_label_selection,
 )
-from .errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 LABEL_HEADING_RE = re.compile(r"^\s*####\s+Label:\s*\S+", re.IGNORECASE | re.MULTILINE)
 

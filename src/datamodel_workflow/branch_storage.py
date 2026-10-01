@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from .errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 from dataclasses import dataclass, field
 from datetime import datetime, UTC

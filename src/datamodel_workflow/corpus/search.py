@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from ..errors import InvalidRequest, stored_data_errors
+from datamodel_workflow.core.errors import InvalidRequest, stored_data_errors
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Literal
 
 from pymongo.errors import ExecutionTimeout, OperationFailure
 
-from ..text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 from .config import CorpusSearchPolicy
 from .models import CorpusScope, SourceRevision
 from .visibility import CorpusUnavailable

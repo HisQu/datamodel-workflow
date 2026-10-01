@@ -11,7 +11,7 @@ from datamodel_workflow.connections.usage import (
     _reservation_tokens,
 )
 from datamodel_workflow.connections.usage_models import MAX_BSON_INTEGER
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 
 @pytest.mark.parametrize(

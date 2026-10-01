@@ -12,7 +12,7 @@ import json
 from dataclasses import replace
 
 import pytest
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,

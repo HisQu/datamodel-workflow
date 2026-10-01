@@ -55,7 +55,7 @@ export type CQResolvedSource = Wire["ResolvedDraftCQSource"] | Wire["ResolvedArt
 export type CQDecisionLink = Wire["CQDecisionLink"];
 export type CQDecisionBody = Wire["CQDecisionView"];
 
-export type DraftReport = Wire["datamodel_workflow__generation__context__ValidationReport"];
+export type DraftReport = Wire["StageReport"];
 
 export type ArtifactRef = Wire["ArtifactRef"];
 export type VerificationStatus = "passed" | "failed" | "unassessed";

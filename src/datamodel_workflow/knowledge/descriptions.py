@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from .index import KnowledgeIndex
 
 

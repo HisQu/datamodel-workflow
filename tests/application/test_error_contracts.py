@@ -4,7 +4,7 @@ import pytest
 from fastapi import HTTPException
 from pydantic import BaseModel
 
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     stored_data_errors,

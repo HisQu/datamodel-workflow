@@ -8,8 +8,8 @@ import yaml
 
 import pytest
 
-from datamodel_workflow.content_hash import json_sha256
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.scopes import ThreadScope
 from tests.support.modelling import cq_only_recipe, cq_response
 from tests.support.modelling_actions import (
     completion_response,

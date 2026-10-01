@@ -8,7 +8,7 @@ from rdflib import Graph
 from rdflib.exceptions import ParserError
 from rdflib.plugins.parsers.notation3 import BadSyntax
 
-from ..errors import IntegrityViolation, ResourceNotFound
+from datamodel_workflow.core.errors import IntegrityViolation, ResourceNotFound
 
 from ..datamodel_snapshots.config import SnapshotCatalog
 from ..datamodel_snapshots.models import ManifestModule, SnapshotManifest

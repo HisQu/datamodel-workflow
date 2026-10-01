@@ -13,14 +13,14 @@ import json
 
 import pytest
 from pydantic import ValidationError
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 import yaml
 
 from datamodel_workflow.corpus.config import CorpusSearchPolicy
 from datamodel_workflow.generation.modelling import prepare_modelling
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt
 from datamodel_workflow.knowledge.config import KnowledgeConfig
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.run_preview import (
     prepared_input_sha256,
     prepared_preview,

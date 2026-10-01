@@ -12,7 +12,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 from ..datamodel_snapshots.source import SnapshotSource
-from ..projects.context import RefType
+from datamodel_workflow.core.context import RefType
 
 
 class SnapshotWebhookResponse(BaseModel):

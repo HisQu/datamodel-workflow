@@ -27,7 +27,7 @@ from ..corpus.models import valid_id
 from ..corpus.imports.mongo_source import MongoReadError, MongoReadResult
 from ..corpus.revision_encoding import MAX_LISTING_CURSOR
 from ..corpus.service import CorpusService
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from .import_responses import (
     AbsenceDecisionResult,
     CorpusRecordPage,

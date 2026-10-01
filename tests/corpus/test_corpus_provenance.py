@@ -6,7 +6,7 @@ import pytest
 from rdflib import Graph
 from rdflib.namespace import PROV, RDF
 
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.corpus.config import CorpusPolicy
 from datamodel_workflow.corpus.imports.inputs import ImportLimits
 from datamodel_workflow.corpus.imports.service import ImportService

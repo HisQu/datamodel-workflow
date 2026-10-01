@@ -20,15 +20,15 @@ from datamodel_workflow.generation.context import (
     AnnotationInput,
     CompletionSelection,
     SourceSection,
-    ValidationReport,
 )
+from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.generation.engine import prepare_annotation
 from datamodel_workflow.generation.prompts import (
     bundled_annotation_prompt,
     PromptSource,
 )
-from datamodel_workflow.generation.stages.modelling import SourceDocument
-from datamodel_workflow.projects.context import DatamodelSnapshotRef
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.runtime import modelling as modelling_runtime
 from datamodel_workflow.generation.prompts import PersonalPromptChoice
 from datamodel_workflow.connections.models import ConnectionUnavailable
@@ -36,13 +36,12 @@ from datamodel_workflow.threads.worker import ThreadWorker
 from datamodel_workflow.threads.queue import ThreadQueue
 from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.threads.config import WorkerPolicy
-from datamodel_workflow.threads.models import (
-    AcceptCommand,
-    Draft,
-    ThreadCreate,
-    ThreadScope,
+from datamodel_workflow.threads.models import AcceptCommand, Draft, ThreadCreate
+from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.core.text_references import (
+    document_reference,
+    segment_reference,
 )
-from datamodel_workflow.text_references import document_reference, segment_reference
 from tests.support.modelling import (
     model_response,
     modelling_inputs,
@@ -208,7 +207,7 @@ async def test_selected_accepted_annotation_is_public_but_run_rechecks_slot_and_
                 revision=1,
                 content={
                     "draft": draft.model_dump(mode="json"),
-                    "report": ValidationReport(valid=True).model_dump(mode="json"),
+                    "report": StageReport(valid=True).model_dump(mode="json"),
                     "section_spans": [[0, len("Alice petitioned.")]],
                 },
             ),

@@ -10,7 +10,7 @@ import asyncio
 import json
 
 import pytest
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from pymongo.errors import OperationFailure
 
 from datamodel_workflow.corpus.models import CorpusScope, SourceConflict

@@ -13,9 +13,9 @@ from typing import Literal, cast
 import requests
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from ..bounded_execution import run_bounded
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ..http_response import read_http_response
 from ..validation.cq import compare_answer, readonly_query_details
 from ..validation.models import (

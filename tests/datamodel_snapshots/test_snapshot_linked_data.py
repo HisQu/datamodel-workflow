@@ -7,11 +7,8 @@ import hashlib
 import pytest
 from rdflib import OWL, RDF, URIRef
 
-from datamodel_workflow.datamodel_snapshots import (
-    ModuleSource,
-    PinnedSource,
-    build_snapshot,
-)
+from datamodel_workflow.datamodel_snapshots.models import ModuleSource, PinnedSource
+from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
 from datamodel_workflow.datamodel_snapshots.content_cache import (
     MongoSnapshotCache,

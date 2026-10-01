@@ -7,7 +7,7 @@ import json
 import pytest
 import yaml
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.generation.prompts import (
     PromptSource,
     bundled_annotation_prompt,

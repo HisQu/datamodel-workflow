@@ -3,22 +3,22 @@ from datamodel_workflow.threads.discovery import HistoryPage, HistoryFilters
 
 import pytest
 
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
 )
 
-from datamodel_workflow.projects.context import DatamodelSnapshotRef
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.context import DatamodelSnapshotRef
+from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.threads.models import (
     ArtifactRevision,
     Attempt,
     Draft,
     ThreadCreate,
-    ThreadScope,
     transition_status,
 )
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.repository import ThreadConflict
 from tests.support.threads import create_reviewable, sample_refs
 
@@ -61,7 +61,7 @@ async def test_many_to_many_owner_scope_and_explicit_document_selection(
     disposable_mongo,
 ):
     from datamodel_workflow.threads.acceptance import AcceptanceService
-    from datamodel_workflow.threads.models import AcceptedScope
+    from datamodel_workflow.core.scopes import AcceptedScope
     from datamodel_workflow.threads.repository import ThreadRepository
 
     repository = ThreadRepository(disposable_mongo)

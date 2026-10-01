@@ -5,7 +5,7 @@ import yaml
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.generation.applicability import (
@@ -25,7 +25,7 @@ from datamodel_workflow.generation.prompts import (
     bundled_modelling_prompt,
     parse_prompt_set,
 )
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.run_preview import (
     prepared_input_sha256,
     prepared_preview,

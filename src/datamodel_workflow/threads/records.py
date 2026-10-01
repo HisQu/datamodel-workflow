@@ -17,10 +17,15 @@ from pydantic import (
     model_validator,
 )
 
-from ..errors import IntegrityViolation, stored_data_errors
-from ..content_hash import json_sha256
-from ..text_references import DocumentRef, ReferenceId, TextSha256
-from .models import ModellingDraftRef, Status, ThreadScope, declared_reference_fields
+from datamodel_workflow.core.errors import IntegrityViolation, stored_data_errors
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
+from datamodel_workflow.threads.models import (
+    ModellingDraftRef,
+    Status,
+    declared_reference_fields,
+)
+from datamodel_workflow.core.scopes import ThreadScope
 from .context_models import CarryContext
 from .item_bodies import (
     AcceptedBody,

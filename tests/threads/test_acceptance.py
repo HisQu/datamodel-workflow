@@ -1,19 +1,19 @@
 from __future__ import annotations
 
-from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 
 import asyncio
 
 import pytest
 
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.threads.acceptance import (
     AcceptanceConflict,
     AcceptanceService,
     CandidateLimitExceeded,
 )
 from datamodel_workflow.threads.acceptance.service import AcceptedRevisionConflict
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.repository import ThreadConflict
 from tests.support.threads import (
     accepted_scope,

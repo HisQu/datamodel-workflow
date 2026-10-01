@@ -11,7 +11,7 @@ import yaml
 from gta.completion import CompletionService, MockAdapter
 
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -29,7 +29,8 @@ from datamodel_workflow.generation.modelling import (
     run_modelling,
 )
 from datamodel_workflow.threads.acceptance import AcceptanceConflict
-from datamodel_workflow.threads.models import AcceptCommand, AcceptedScope
+from datamodel_workflow.threads.models import AcceptCommand
+from datamodel_workflow.core.scopes import AcceptedScope
 from tests.support.modelling import (
     SOURCE,
     cq_only_recipe,

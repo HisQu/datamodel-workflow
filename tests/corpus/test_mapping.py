@@ -14,7 +14,7 @@ from datamodel_workflow.corpus.imports.inputs import (
     parse_import_bytes,
 )
 from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe, map_source
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.extraction.candidate import (
     prepare_candidate,
     prepare_mapping_candidate,
@@ -23,11 +23,12 @@ from datamodel_workflow.generation.applicability import RecipeApplicability
 from datamodel_workflow.extraction.engine import check_extraction_proposal
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.generation.context import CompletionSelection
-from datamodel_workflow.generation.stages.modelling import (
-    SourceDocument,
-    validate_assertion_evidence,
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.generation.stages.modelling import validate_assertion_evidence
+from datamodel_workflow.core.text_references import (
+    document_reference,
+    segment_reference,
 )
-from datamodel_workflow.text_references import document_reference, segment_reference
 from tests.support.extraction import PROMPT, SOURCE, extraction_contract, rdf_input
 
 

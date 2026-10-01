@@ -6,13 +6,17 @@ from .queue import QueueSchedule
 
 from .repository import AuditItem
 
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
 
 from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import uuid4
 
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ..corpus.models import CorpusReadAccessDenied
 from ..generation.modelling import prepare_modelling
 from ..generation.modelling_inputs import (
@@ -26,14 +30,15 @@ from ..generation.modelling_output import (
     selected_cq_proposal,
     selected_proposals,
 )
-from ..text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 from .carry_forward import carry_forward
 from .context_items import context_items
 from .context_models import CarryContext, CarriedDraft
 from .cq.decisions import load_cq_decision_item
 from .cq.catalogue import CatalogueReader
 from .extraction_handoff import render_exception_diagnostic
-from .models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from .modelling_drafts import draft_evidence_documents, load_saved_modelling_draft
 from .prepared import (
     CheckFrozenSources,

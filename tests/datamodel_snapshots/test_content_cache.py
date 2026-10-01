@@ -3,7 +3,8 @@
 from __future__ import annotations
 from copy import deepcopy
 import pytest
-from datamodel_workflow.datamodel_snapshots import ModuleSource, build_snapshot
+from datamodel_workflow.datamodel_snapshots.models import ModuleSource
+from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
 from datamodel_workflow.datamodel_snapshots.content_cache import (
     SnapshotIntegrityError,
 )

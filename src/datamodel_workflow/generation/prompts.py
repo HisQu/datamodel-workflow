@@ -2,18 +2,29 @@
 
 from __future__ import annotations
 
+from ..core.result_kinds import (
+    PREPARED_CQS,
+    PREPARED_ANNOTATIONS,
+    SavedArtifactKind,
+    PREPARED_INPUT_KINDS,
+)
+
 import re
 from importlib import resources
 from collections.abc import Callable, Mapping
-from typing import Literal, Protocol, Self, cast, get_args
+from typing import Literal, Protocol, Self, cast
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..datamodel_snapshots.models import SourceRequest
-from ..content_hash import utf8_sha256
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
-from ..text_references import DocumentRef
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
+from datamodel_workflow.core.text_references import DocumentRef
 from .examples import EXAMPLE_TASKS, ExampleTask
 from .limits import MAX_ACCEPTED_EXAMPLES
 from .applicability import RecipeApplicability
@@ -39,28 +50,14 @@ _SOURCES = frozenset(
 )
 _OWNER = re.compile(r"[A-Za-z0-9_-]{1,120}\Z")
 _SET_ID = re.compile(r"[a-z][a-z0-9_-]{0,79}\Z")
-PREPARED_CQS = "prepared.cqs"
-PREPARED_ANNOTATIONS = "prepared.annotations"
-SavedArtifactKind = Literal[
-    "annotations",
-    "cqs",
-    "plan",
-    "tbox",
-    "abox",
-    "shacl",
-    "model",
-    "verification",
-    "assessment",
-]
-SAVED_ARTIFACT_KINDS = frozenset(get_args(SavedArtifactKind))
 PREPARED_INPUTS = {
     PREPARED_CQS: (
-        "cqs",
+        PREPARED_INPUT_KINDS[PREPARED_CQS],
         frozenset({"cq", "plan", "ai_review"}),
         "Selected CQ decision",
     ),
     PREPARED_ANNOTATIONS: (
-        "annotations",
+        PREPARED_INPUT_KINDS[PREPARED_ANNOTATIONS],
         frozenset({"plan", "ai_review"}),
         "Selected accepted annotations",
     ),

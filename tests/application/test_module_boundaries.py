@@ -72,8 +72,8 @@ sys.meta_path.insert(0, RejectAdapters())
 importlib.import_module('datamodel_workflow.' + MODULE)
 if MODULE == 'corpus.mapping':
     from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe, map_source
-    from datamodel_workflow.generation.stages.modelling import SourceDocument
-    from datamodel_workflow.text_references import document_reference, segment_reference
+    from datamodel_workflow.core.source import SourceDocument
+    from datamodel_workflow.core.text_references import document_reference, segment_reference
     text = ' Name '
     document = document_reference(project_id='p', corpus_id='c', document_id='1', revision='1', text=text)
     source = SourceDocument(source_id='1', document=document, text=text, segments=(
@@ -92,6 +92,50 @@ for name in FORBIDDEN:
     script = (
         "MODULE = " + repr(module) + "\nFORBIDDEN = " + repr(forbidden) + "\n" + script
     )
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+
+
+def test_core_contracts_work_without_application_or_capability_imports():
+    script = """
+import importlib
+import importlib.abc
+import pkgutil
+import socket
+import sys
+
+sys.path.insert(0, 'src')
+class RejectNonCore(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname.startswith('datamodel_workflow.') and not (
+            fullname == 'datamodel_workflow.core' or fullname.startswith('datamodel_workflow.core.')
+        ):
+            raise AssertionError('Core imported another application package: ' + fullname)
+        if fullname.split('.')[0] in {'gta', 'rdflib', 'pyshacl', 'fastapi', 'pymongo', 'MongoDBAPI', 'dotenv'}:
+            raise AssertionError('Core imported a capability or adapter: ' + fullname)
+sys.meta_path.insert(0, RejectNonCore())
+def reject_network(*args, **kwargs):
+    raise AssertionError('Core attempted network access')
+socket.create_connection = socket.getaddrinfo = reject_network
+import datamodel_workflow.core as core
+for module in pkgutil.iter_modules(core.__path__):
+    importlib.import_module('datamodel_workflow.core.' + module.name)
+from datamodel_workflow.core.artifacts import artifact_ref
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.core.text_references import document_reference, segment_reference
+text = 'A😀B\\r\\n'
+document = document_reference(project_id='p', corpus_id='c', document_id='d', revision='1', text=text)
+segment = segment_reference(document=document, segment_id='s', text=text, start=0, end=len(text))
+source = SourceDocument(source_id='1', document=document, text=text, segments=(segment,))
+reference = artifact_ref('model', 'model', {'text': source.text})
+assert reference.producer_id == 'model' and source.document == document
+"""
     result = subprocess.run(
         [sys.executable, "-c", script],
         cwd=ROOT,

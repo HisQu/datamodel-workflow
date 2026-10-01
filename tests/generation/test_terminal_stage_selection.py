@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.threads.context_items import context_audit_item
 from tests.support.threads import thread_record
 
@@ -30,7 +30,8 @@ from datamodel_workflow.publishing.preparation import (
 )
 from datamodel_workflow.threads.carry_forward import carry_forward
 from datamodel_workflow.generation.pipelines import terminal_model_stage_ids
-from datamodel_workflow.threads.models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.prepared import make_attempt
 from datamodel_workflow.validation.models import ExpectedAnswer, ValidationPolicy
 from tests.support.extraction import PROMPT as EXTRACTION_PROMPT

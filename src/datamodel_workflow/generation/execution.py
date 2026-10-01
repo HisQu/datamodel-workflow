@@ -24,14 +24,10 @@ from gta.completion import (
     SessionState,
 )
 from gta.completion.errors import RateLimitedError
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
-from .context import (
-    AnnotationIssue,
-    CompletionSelection,
-    GenerationTurn,
-    ValidationReport,
-)
+from datamodel_workflow.core.reports import Issue, StageReport
+from datamodel_workflow.generation.context import CompletionSelection, GenerationTurn
 from .limits import RunLimits
 from .token_accounting import (
     estimated_request_tokens as estimated_request_tokens,
@@ -171,19 +167,15 @@ class ToolRuntime:
 @dataclass(frozen=True)
 class StageExecution[Output]:
     output: Output | None
-    report: ValidationReport
+    report: StageReport
     turns: tuple[GenerationTurn, ...]
     transcript: tuple[Message, ...] = ()
     usage_by_call: tuple[Usage, ...] = ()
 
 
-def _incomplete(
-    report: ValidationReport | None, code: str, message: str
-) -> ValidationReport:
-    issue = AnnotationIssue(code=code, location="request", message=message)
-    return ValidationReport(
-        valid=False, issues=(*(report.issues if report else ()), issue)
-    )
+def _incomplete(report: StageReport | None, code: str, message: str) -> StageReport:
+    issue = Issue(code=code, location="request", message=message)
+    return StageReport(valid=False, issues=(*(report.issues if report else ()), issue))
 
 
 async def _execute_tool_call(call: ToolCall, tools: ToolRuntime) -> dict[str, object]:
@@ -256,7 +248,7 @@ class _StageProgress[Output]:
     turns: list[GenerationTurn] = field(default_factory=list)
     usage_by_call: list[Usage] = field(default_factory=list)
     output: Output | None = None
-    report: ValidationReport | None = None
+    report: StageReport | None = None
     feedback_attempts: int = 0
     provider_calls: int = 0
     tool_rounds: int = 0
@@ -442,8 +434,8 @@ async def _draft_round[Output](
     response: CompletionResponse,
     progress: _StageProgress[Output],
     feedback_limit: int,
-    evaluate: Callable[[str], Awaitable[tuple[Output | None, ValidationReport]]],
-    feedback: Callable[[tuple[AnnotationIssue, ...]], str | tuple[Message, ...]],
+    evaluate: Callable[[str], Awaitable[tuple[Output | None, StageReport]]],
+    feedback: Callable[[tuple[Issue, ...]], str | tuple[Message, ...]],
 ) -> bool:
     """Record the evaluated answer before deciding whether to add correction messages."""
     raw = response.message.content or ""
@@ -478,8 +470,8 @@ async def _draft_round[Output](
 async def run_stage[Output](
     prepared: StageCall,
     *,
-    evaluate: Callable[[str], Awaitable[tuple[Output | None, ValidationReport]]],
-    feedback: Callable[[tuple[AnnotationIssue, ...]], str | tuple[Message, ...]],
+    evaluate: Callable[[str], Awaitable[tuple[Output | None, StageReport]]],
+    feedback: Callable[[tuple[Issue, ...]], str | tuple[Message, ...]],
     execution: ProviderExecution,
     tools: ToolRuntime | None = None,
     run_budget: RunBudget | None = None,

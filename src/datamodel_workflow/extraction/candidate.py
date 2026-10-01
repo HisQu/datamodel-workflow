@@ -7,8 +7,12 @@ from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Literal
 
-from ..content_hash import json_sha256, utf8_sha256
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
 from ..datamodel_snapshots.models import PinnedSource, git_blob_sha
 from ..generation.pipelines import resolve_installed_pipeline
 from ..generation.prompts import (

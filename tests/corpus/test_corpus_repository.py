@@ -6,8 +6,8 @@ import asyncio
 
 import pytest
 
-from datamodel_workflow.content_hash import utf8_sha256
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
 from datamodel_workflow.corpus.repository import CorpusRepository
 from datamodel_workflow.corpus.revision_encoding import history_cursor

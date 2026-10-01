@@ -14,7 +14,7 @@ from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
 from .models import PinnedSource, SnapshotManifest, git_blob_sha
-from ..errors import InvalidRequest, IntegrityViolation
+from datamodel_workflow.core.errors import InvalidRequest, IntegrityViolation
 from .errors import SnapshotIntegrityError as SnapshotIntegrityError
 import contextlib
 

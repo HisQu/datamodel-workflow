@@ -9,9 +9,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.threads.acceptance import AcceptanceService
 from datamodel_workflow.threads.acceptance.extraction import (
     ExtractionAcceptCommand,
@@ -20,7 +20,7 @@ from datamodel_workflow.threads.acceptance.extraction import (
     extraction_visible,
     reserve_dataset,
 )
-from datamodel_workflow.threads.models import AcceptedScope
+from datamodel_workflow.core.scopes import AcceptedScope
 from datamodel_workflow.threads.repository import ThreadConflict
 from tests.support.threads import create_reviewable
 
@@ -240,7 +240,7 @@ async def test_published_head_cannot_reset_to_empty_when_prior_facts_are_damaged
 async def test_composition_reads_exact_member_rdf_without_historical_dataset_payload(
     disposable_mongo,
 ):
-    from datamodel_workflow.text_references import document_reference
+    from datamodel_workflow.core.text_references import document_reference
 
     source = document_reference(
         project_id="other", corpus_id="csv", document_id="1", revision="1", text="Name"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 import json
 from dataclasses import replace
 import pytest
@@ -26,14 +26,14 @@ from datamodel_workflow.generation.engine import (
     run_annotation,
     validate_annotation_example,
 )
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.generation.examples import AcceptedExampleRevision, Example
 from datamodel_workflow.generation.prompts import bundled_annotation_prompt
 from datamodel_workflow.generation.stages.annotate import (
     parse_annotation,
     validate_annotation,
 )
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 
 from tests.support.annotation import (
     annotation_inputs,

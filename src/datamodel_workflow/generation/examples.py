@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 import asyncio
 import hashlib
@@ -17,8 +17,8 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pydantic.dataclasses import dataclass
 
-from ..text_references import DocumentRef, document_text_matches
-from ..threads.models import AcceptedScope
+from datamodel_workflow.core.text_references import DocumentRef, document_text_matches
+from datamodel_workflow.core.scopes import AcceptedScope
 from .limits import MAX_ACCEPTED_EXAMPLES
 
 ExampleTask = Literal["annotation", "datamodel", "cq"]

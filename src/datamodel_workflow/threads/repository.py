@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -20,22 +20,22 @@ from bson import BSON
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from ..text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 from ..datamodel_snapshots.content_cache import (
     AsyncSnapshotBlobs,
     MONGO_DOCUMENT_BUDGET,
 )
 from ..connections.receipts import SubmissionReceipt
 from ..connections.receipts import load_submission_receipts
-from .models import (
+from datamodel_workflow.threads.models import (
     Attempt,
     Draft,
     ModellingDraftRef,
     Status,
     ThreadCreate,
-    ThreadScope,
     transition_status,
 )
+from datamodel_workflow.core.scopes import ThreadScope
 
 from .records import (
     DraftItem,

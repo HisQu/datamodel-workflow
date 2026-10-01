@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.generation.modelling import prepare_modelling
 from datamodel_workflow.generation.modelling_inputs import evidence_sources
 from datamodel_workflow.generation.modelling_render import (
@@ -17,8 +17,11 @@ from datamodel_workflow.generation.modelling_render import (
     render_modelling_stage_messages,
 )
 from datamodel_workflow.generation.prompts import PromptSet, PromptSource
-from datamodel_workflow.generation.stages.modelling import SourceDocument
-from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.core.text_references import (
+    document_reference,
+    segment_reference,
+)
 from tests.support.modelling import modelling_inputs
 
 

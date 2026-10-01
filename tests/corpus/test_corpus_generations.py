@@ -12,7 +12,7 @@ from datamodel_workflow.corpus.revision_encoding import head_storage_key
 from datamodel_workflow.corpus.service import CorpusService
 from datamodel_workflow.corpus.visibility import scope_key
 from datamodel_workflow.projects.corpus_sources import SourceRecord
-from datamodel_workflow.text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 
 pytest_plugins = ("tests.support.mongo",)
 

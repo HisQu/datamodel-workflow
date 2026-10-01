@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
 
 import base64
 import json
@@ -11,8 +15,8 @@ from typing import TYPE_CHECKING, Any
 
 from pymongo.errors import DuplicateKeyError
 
-from ..content_hash import json_sha256
-from ..text_references import DocumentRef
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.text_references import DocumentRef
 from .derivatives import (
     LINES_RECIPE,
     DerivativeSummary,

@@ -13,7 +13,7 @@ from pydantic import (
     model_validator,
 )
 
-from ..text_references import DocumentRef, ReferenceId, TextSha256
+from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
 
 RefType = Literal["branch", "tag", "commit"]
 

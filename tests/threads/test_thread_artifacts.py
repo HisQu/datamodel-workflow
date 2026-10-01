@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from tests.support.modelling import (
     artifact_recipe,
     artifact_response,

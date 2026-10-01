@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..generation.modelling_output import ModellingOutput
 from ..generation.stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from ..generation.stages.assessments import AssessedArtifact

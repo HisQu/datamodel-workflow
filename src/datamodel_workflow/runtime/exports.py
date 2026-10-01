@@ -4,14 +4,14 @@ from collections.abc import Callable, Mapping
 from typing import Any
 
 from ..application_settings import load_export_bearer_token
-from ..errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 from ..export.config import ExportConfig
 from ..export.errors import ExportWriteDenied
 from ..export.graph_store import GraphStoreDestination
 from ..export.repository import ExportRepository
 from ..export.service import ExportService
 from ..extraction.release import AcceptedExtraction, AcceptedExtractionRef
-from ..threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.prepared import CheckFrozenSources
 from ..threads.acceptance.service import AcceptanceService
 

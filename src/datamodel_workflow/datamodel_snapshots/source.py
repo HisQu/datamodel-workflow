@@ -14,8 +14,8 @@ from urllib.parse import quote
 import requests
 
 from .content_cache import MongoSnapshotCache, SnapshotIntegrityError
-from ..projects.context import RefType
-from ..errors import stored_data_errors
+from datamodel_workflow.core.context import RefType
+from datamodel_workflow.core.errors import stored_data_errors
 from .errors import (
     SnapshotSourceError as SnapshotSourceError,
     StaleSnapshotError as StaleSnapshotError,

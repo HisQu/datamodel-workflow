@@ -8,11 +8,11 @@ from typing import TYPE_CHECKING, Annotated, Any, Literal, Protocol
 
 from pydantic import Field, TypeAdapter
 
-from ..content_hash import json_sha256
-from ..errors import IntegrityViolation, stored_data_errors
-from ..generation.context import FrozenModel
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import IntegrityViolation, stored_data_errors
+from datamodel_workflow.core.models import FrozenModel
 from ..generation.prompts import PromptSource
-from ..text_references import DocumentRef, ReferenceId, TextSha256
+from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
 
 if TYPE_CHECKING:
     from .prepared import PreparedWork

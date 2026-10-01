@@ -247,7 +247,7 @@ def test_jsonld_remote_context_rejected_before_parse(monkeypatch) -> None:
     )
     # Execute the parser at its local boundary so a forbidden context must fail
     # before RDFLib can read the referenced file. Process isolation is tested separately.
-    from datamodel_workflow.datamodel_snapshots import linked_data
+    import datamodel_workflow.datamodel_snapshots.linked_data as linked_data
 
     monkeypatch.setattr(
         linked_data, "run_bounded", lambda function, args, **_kwargs: function(*args)

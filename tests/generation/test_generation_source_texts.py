@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from datamodel_workflow.projects.corpus_sources import (
     RgCorpusSource,
@@ -11,7 +11,7 @@ from datamodel_workflow.projects.corpus_sources import (
     accepted_current_texts,
     load_current_documents,
 )
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 
 
 class Cursor:
@@ -39,7 +39,7 @@ class Collection:
 
 
 def _doc(identifier, text):
-    from datamodel_workflow.content_hash import utf8_sha256
+    from datamodel_workflow.core.content_hash import utf8_sha256
 
     return document_reference(
         project_id="rg",
@@ -194,6 +194,6 @@ async def test_source_ids_and_revisions_are_not_silently_trimmed():
 
 
 def _hash(text):
-    from datamodel_workflow.content_hash import utf8_sha256
+    from datamodel_workflow.core.content_hash import utf8_sha256
 
     return utf8_sha256(text)

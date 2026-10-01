@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from .repository import AuditItem
 
-from ..errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 from .context_models import CarryContext
 from .item_bodies import CarryForwardBody
 
-from .models import ThreadCreate, ThreadScope
+from datamodel_workflow.threads.models import ThreadCreate
+from datamodel_workflow.core.scopes import ThreadScope
 from .records import ContinuationPointer, ThreadItemRecord, ThreadRecord
 from .repository import ThreadRevisionConflict
 from .repository import ThreadConflict

@@ -11,7 +11,7 @@ from datamodel_workflow.corpus.imports.commands import (
 import asyncio
 
 import pytest
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,

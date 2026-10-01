@@ -8,7 +8,11 @@ from uuid import uuid4
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    ResourceNotFound,
+)
 from ..diagnostics import exception_diagnostic
 from ..corpus.models import CorpusReadAccessDenied
 

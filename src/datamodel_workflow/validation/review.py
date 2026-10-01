@@ -7,7 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 from pyparsing import ParseException
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from .models import CompetencyQuestion, ExpectedAnswer, RdfTerm
 from .cq import readonly_query_details
 

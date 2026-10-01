@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from ..auth import get_current_user
 from .. import branch_storage
 from ..annotation_labels import get_relevant_annotation_labels_from_github
-from ..errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from ..github_errors import GitHubFileNotFoundError, MovedReleaseTagError
 from ..github_io import (
     ANNOTATION_GUIDELINES_PATH,

@@ -9,8 +9,8 @@ from collections.abc import Mapping
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import OWL, RDF, RDFS
 
-from ..content_hash import json_sha256
-from ..errors import IntegrityViolation
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import IntegrityViolation
 from .config import KnowledgeConfig, ModuleOwnership
 
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from typing import Literal
 
@@ -10,26 +10,26 @@ from rdflib import Graph
 
 from ..bounded_execution import run_bounded
 from ..rdf import combined_rdf_input, parse_rdf
-from ..validation import RdfInput, ValidationInput
+from datamodel_workflow.validation.models import RdfInput, ValidationInput
 from ..validation.shacl import check_shacl
 from .candidate import candidate_shapes, candidate_tbox
-from .context import AnnotationIssue, ValidationReport
+from datamodel_workflow.core.reports import Issue, StageReport
 from .checking import DraftEditScope, EvidenceRequirements
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
-from .stages.modelling import (
+from datamodel_workflow.generation.stages.modelling import (
     AssertionRef,
-    SourceDocument,
     validate_assertion_evidence,
 )
+from datamodel_workflow.core.source import SourceDocument
 
 
 def _patch_error(
     kind: str, error: ValueError | InvalidRequest | TimeoutError
-) -> ValidationReport:
-    return ValidationReport(
+) -> StageReport:
+    return StageReport(
         valid=False,
         issues=(
-            AnnotationIssue(
+            Issue(
                 code=(
                     error.code
                     if isinstance(error, InvalidRequest)
@@ -51,7 +51,7 @@ def check_tbox(
     target_module_path: str,
     owned_namespaces: tuple[str, ...],
     schema_term_mode: Literal["extend_owned", "existing_only"] = "extend_owned",
-) -> ValidationReport:
+) -> StageReport:
     """Check RDF syntax, ownership, removals and selected schema-term policy."""
     try:
         run_bounded(
@@ -69,7 +69,7 @@ def check_tbox(
         )
     except (ValueError, InvalidRequest, TimeoutError) as error:
         return _patch_error("tbox", error)
-    return ValidationReport(valid=True)
+    return StageReport(valid=True)
 
 
 def check_abox(
@@ -79,7 +79,7 @@ def check_abox(
     sources: tuple[SourceDocument, ...],
     interpretation_allowed: bool = False,
     required_assertions: tuple[AssertionRef, ...] | None = None,
-) -> ValidationReport:
+) -> StageReport:
     """Check exact source evidence and RDF syntax; later TBox binding is separate."""
     try:
         evidence = run_bounded(
@@ -99,13 +99,13 @@ def check_abox(
         claim.basis == "interpretation" for claim in proposal.evidence
     ):
         issues.append(
-            AnnotationIssue(
+            Issue(
                 code="interpretation_disabled",
                 location="evidence",
                 message="this run permits only explicit source evidence",
             )
         )
-    return ValidationReport(valid=not issues, issues=tuple(issues))
+    return StageReport(valid=not issues, issues=tuple(issues))
 
 
 def _base_tbox(base: ValidationInput) -> Graph:
@@ -124,7 +124,7 @@ def check_shacl_proposal(
     shape_modules: tuple[RdfInput, ...],
     target_shapes_path: str | None,
     owned_namespaces: tuple[str, ...],
-) -> ValidationReport:
+) -> StageReport:
     """Check owned patch and SHACL syntax; instance conformance waits for a model."""
     try:
         candidate = run_bounded(
@@ -150,17 +150,17 @@ def check_shacl_proposal(
     except (ValueError, InvalidRequest, TimeoutError) as error:
         return _patch_error("shacl", error)
     if syntax.status != "passed":
-        return ValidationReport(
+        return StageReport(
             valid=False,
             issues=(
-                AnnotationIssue(
+                Issue(
                     code="invalid_shacl",
                     location="shacl",
                     message=syntax.detail,
                 ),
             ),
         )
-    return ValidationReport(valid=True)
+    return StageReport(valid=True)
 
 
 def check_artifact(
@@ -171,7 +171,7 @@ def check_artifact(
     edit: DraftEditScope,
     shape_modules: tuple[RdfInput, ...] = (),
     evidence_requirements: EvidenceRequirements = EvidenceRequirements(),
-) -> ValidationReport:
+) -> StageReport:
     """Dispatch the exact partial contract selected by its proposal type."""
     if isinstance(proposal, TBoxProposal):
         return check_tbox(

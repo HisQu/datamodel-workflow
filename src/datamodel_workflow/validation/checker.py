@@ -6,7 +6,7 @@ from dataclasses import asdict, replace
 
 from rdflib import Graph
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from ..datamodel_snapshots.models import SnapshotManifest
 from ..rdf import data_schema_references, parse_rdf
 from .catalogue import decode_cq_rows, pinned_cq_catalogue_issue
@@ -14,11 +14,11 @@ from .cq import evaluate_cq
 from .derive import derive_shape_suggestions
 from .graph_policy import named_subclass_links
 from .identity import report_identity, tool_versions
-from .models import (
+from datamodel_workflow.validation.models import (
     RegressionResult,
     SectionResult,
     ValidationInput,
-    ValidationReport,
+    DatasetCheckReport,
     applicable_cqs,
     validated_policy,
 )
@@ -224,7 +224,7 @@ def _check_regression_fixtures(
     return regressions, references
 
 
-def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
+def _run_check(value: ValidationInput) -> tuple[DatasetCheckReport, bool]:
     """Verify exact bytes; then run bounded asserted-data SHACL and CQ checks.
 
     No graph imports, app startup, database, provider, network, or auto-approval.
@@ -260,7 +260,7 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
     shape_union = check_shape_union(value)
     if shape_union is not None and shape_union.status != "passed":
         skipped = SectionResult("skipped", "candidate SHACL source union failed")
-        return ValidationReport(
+        return DatasetCheckReport(
             report_sha256,
             hashes,
             skipped,
@@ -277,7 +277,7 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
     except ValueError as exc:
         failed = SectionResult("failed", str(exc))
         skipped = SectionResult("skipped", "RDF syntax check failed")
-        return ValidationReport(
+        return DatasetCheckReport(
             report_sha256,
             hashes,
             failed,
@@ -348,7 +348,7 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
             "schema definitions absent from frozen closure",
             vocabulary.issues + diagnostics,
         )
-    return ValidationReport(
+    return DatasetCheckReport(
         report_sha256,
         hashes,
         SectionResult("passed", "pinned RDF inputs parsed within limits"),
@@ -365,13 +365,13 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
     ), applicable
 
 
-def run_check(value: ValidationInput) -> ValidationReport:
+def run_check(value: ValidationInput) -> DatasetCheckReport:
     """Return the stable shared contract report without draft-only metadata."""
     return _run_check(value)[0]
 
 
 def run_check_with_applicability(
     value: ValidationInput,
-) -> tuple[ValidationReport, bool]:
+) -> tuple[DatasetCheckReport, bool]:
     """Return the same report and current-ABox applicability from one checker run."""
     return _run_check(value)

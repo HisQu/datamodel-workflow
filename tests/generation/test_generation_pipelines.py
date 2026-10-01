@@ -1,6 +1,6 @@
 """The installed pipeline resolver is consumed by both existing task paths."""
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 import json
 
@@ -8,7 +8,7 @@ import pytest
 from pydantic import ValidationError
 import yaml
 
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.generation.modelling import prepare_modelling
 from datamodel_workflow.generation.modelling_inputs import SelectedSourceAnnotation
 from datamodel_workflow.generation.modelling_render import (

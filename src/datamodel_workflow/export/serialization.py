@@ -18,8 +18,8 @@ from rdflib import BNode, Dataset, Graph, URIRef
 from rdflib.compare import to_canonical_graph
 from rdflib.term import Node
 
-from ..content_hash import json_sha256
-from ..errors import IntegrityViolation, stored_data_errors
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import IntegrityViolation, stored_data_errors
 from ..rdf import RdfInput, parse_rdf, verify_file
 from .models import ExportGraph, ExportPackage, GraphDescriptor
 

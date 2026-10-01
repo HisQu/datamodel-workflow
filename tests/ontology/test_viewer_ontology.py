@@ -329,7 +329,7 @@ async def test_viewer_fetch_and_graph_build_run_off_event_loop(monkeypatch):
 
 def test_manifest_reader_pins_all_modules_and_raw_files_to_one_commit():
     from datamodel_workflow.services.ontology_files import read_manifest_modules
-    from datamodel_workflow.projects.context import DatamodelSelector
+    from datamodel_workflow.core.context import DatamodelSelector
 
     observed = []
 
@@ -360,9 +360,9 @@ def test_manifest_reader_pins_all_modules_and_raw_files_to_one_commit():
 @pytest.mark.parametrize("failure", ["missing", "empty", "different_commit"])
 def test_manifest_reader_rejects_incomplete_or_mixed_release(failure):
     from datamodel_workflow.github_errors import GitHubFileNotFoundError
-    from datamodel_workflow.errors import IntegrityViolation, ResourceNotFound
+    from datamodel_workflow.core.errors import IntegrityViolation, ResourceNotFound
     from datamodel_workflow.services.ontology_files import read_manifest_modules
-    from datamodel_workflow.projects.context import DatamodelSelector
+    from datamodel_workflow.core.context import DatamodelSelector
 
     entries = ontology_file_manifest()
 
@@ -403,7 +403,7 @@ def test_viewer_keeps_obo_definitions_for_module_entities():
 def test_manifest_reader_preserves_transport_failure(status):
     from requests import HTTPError, Timeout, Response
     from datamodel_workflow.services.ontology_files import read_manifest_modules
-    from datamodel_workflow.projects.context import DatamodelSelector
+    from datamodel_workflow.core.context import DatamodelSelector
 
     error = Timeout("source timed out")
     if status is not None:

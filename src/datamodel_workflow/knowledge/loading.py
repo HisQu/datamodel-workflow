@@ -11,7 +11,11 @@ from rdflib.exceptions import ParserError
 
 from ..datamodel_snapshots.builder import SnapshotBuild
 from ..datamodel_snapshots.models import SnapshotManifest
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
 from ..rdf import verify_file
 from ..validation.models import RdfInput
 from .config import KnowledgeConfig

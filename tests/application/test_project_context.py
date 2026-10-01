@@ -13,9 +13,9 @@ import requests
 from pydantic import ValidationError
 
 from datamodel_workflow.application_settings import ApplicationSettings
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.projects.config import DatamodelSourceConfig, ProjectConfig
-from datamodel_workflow.projects.context import (
+from datamodel_workflow.core.context import (
     ActorRef,
     DatamodelSelector,
     DatamodelSnapshotRef,
@@ -26,7 +26,7 @@ from datamodel_workflow.services.ontology_files import (
     configuration_sha256,
     read_ontology_files,
 )
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 
 
 def _context(settings: ApplicationSettings, **changes: Any) -> RunContext:
@@ -200,7 +200,7 @@ class NoRuntimeImports(importlib.abc.MetaPathFinder):
             raise AssertionError('Unexpected runtime import: ' + fullname)
 sys.meta_path.insert(0, NoRuntimeImports())
 from datamodel_workflow import application_settings, ontology_refs
-from datamodel_workflow.projects import context
+import datamodel_workflow.core.context as context
 from datamodel_workflow.services import ontology_files
 identity = ontology_refs.OntologyVersionIdentity(branch='MAIN', version='v1.2.3')
 assert identity.tag_name == 'main_v1.2.3'

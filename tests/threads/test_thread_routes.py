@@ -10,7 +10,7 @@ from datamodel_workflow.routes.thread_dependencies import ThreadSources
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 from fastapi import FastAPI, HTTPException
 from httpx import ASGITransport, AsyncClient
 
@@ -34,13 +34,10 @@ from datamodel_workflow.connections.secrets import ConnectionKeyring
 from datamodel_workflow.connections.service import ConnectionService
 from datamodel_workflow.runtime.inputs import load_thread_references
 from datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.threads.acceptance import AcceptanceService
-from datamodel_workflow.threads.models import (
-    AcceptedScope,
-    ThreadCreate,
-    ThreadScope,
-)
+from datamodel_workflow.core.scopes import AcceptedScope, ThreadScope
+from datamodel_workflow.threads.models import ThreadCreate
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.service import ThreadService
 from datamodel_workflow.threads.worker import ThreadWorker

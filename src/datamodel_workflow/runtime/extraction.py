@@ -25,12 +25,13 @@ from ..extraction.prepared import PreparedExtractionRun, prepare_extraction
 from ..extraction.release import release_reference
 from ..corpus.mapping import MappingRecipe
 from ..extraction.release import require_current_provenance_mapping
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from ..generation.context import CompletionSelection
 from ..generation.limits import OutputChoice, resolve_output_choice
 from ..generation.prompts import prepare_prompt, selected_prompt_source
 from ..rdf import combined_rdf_input
-from ..threads.models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.modelling_drafts import load_saved_modelling_draft
 from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService

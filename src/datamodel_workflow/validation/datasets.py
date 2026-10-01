@@ -11,12 +11,12 @@ from rdflib import BNode, Graph
 from rdflib.term import Node
 
 from ..bounded_execution import run_bounded
-from ..content_hash import json_sha256
-from ..errors import InvalidRequest
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import InvalidRequest
 from ..rdf import RdfInput, canonical_rdf_input, parse_rdf, verify_file
-from ..text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 from .checker import run_check
-from .models import ValidationInput, ValidationReport
+from datamodel_workflow.validation.models import ValidationInput, DatasetCheckReport
 
 
 @dataclass(frozen=True)
@@ -88,7 +88,7 @@ class DatasetComposition:
 @dataclass(frozen=True)
 class DatasetCheck:
     composition: DatasetComposition
-    report: ValidationReport
+    report: DatasetCheckReport
     check_sha256: str
 
 

@@ -13,18 +13,17 @@ from collections.abc import Awaitable, Callable
 from gta.completion import Message
 from gta.completion.errors import RateLimitedError
 
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
-from ..content_hash import json_sha256, utf8_sha256
-from ..text_references import DocumentRef
-from .context import (
-    AnnotationDraft,
-    AnnotationIssue,
-    CompletionSelection,
-    ValidationReport,
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
 )
-from .prompts import (
-    PREPARED_ANNOTATIONS,
-    PREPARED_CQS,
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.text_references import DocumentRef
+from datamodel_workflow.generation.context import AnnotationDraft, CompletionSelection
+from datamodel_workflow.core.reports import Issue, StageReport
+from datamodel_workflow.core.result_kinds import PREPARED_ANNOTATIONS, PREPARED_CQS
+from datamodel_workflow.generation.prompts import (
     PromptDefinition,
     PromptSource,
     PromptStage,
@@ -110,10 +109,10 @@ def _rate_limited_stage(
     return ModellingStageResult(
         stage_id=stage_id,
         proposal=None,
-        report=ValidationReport(
+        report=StageReport(
             valid=False,
             issues=(
-                AnnotationIssue(
+                Issue(
                     code="rate_limited",
                     location=stage_id,
                     message="provider rate limit interrupted this proposal stage",
@@ -426,7 +425,7 @@ def _followup_messages(
     stage: PromptStage,
     *,
     kind: Literal["feedback", "finish"],
-    issues: tuple[AnnotationIssue, ...] = (),
+    issues: tuple[Issue, ...] = (),
 ) -> tuple[Message, ...]:
     frozen_stage = prompt_set.model_copy(update={"stages": (stage,)})
     return tuple(
@@ -553,7 +552,7 @@ async def _run_annotation_source(
         run_budget.limits,
     )
 
-    async def evaluate(raw: str) -> tuple[AnnotationDraft, ValidationReport]:
+    async def evaluate(raw: str) -> tuple[AnnotationDraft, StageReport]:
         return await evaluate_annotation(raw, sections)
 
     try:
@@ -609,7 +608,7 @@ async def _run_provider_stage(
     )
     candidate: CandidateCheck | None = None
 
-    async def evaluate(raw: str) -> tuple[StageProposal | None, ValidationReport]:
+    async def evaluate(raw: str) -> tuple[StageProposal | None, StageReport]:
         nonlocal candidate
         proposal, report, candidate = await evaluate_provider(
             raw,

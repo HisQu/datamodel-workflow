@@ -16,7 +16,7 @@ from datamodel_workflow.routes.validation import (
     IntegrationCheckRequest,
     create_validation_router,
 )
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.validation.datasets import (
     DatasetMember,
     dataset_manifest_sha256,

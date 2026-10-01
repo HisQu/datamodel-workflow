@@ -1,7 +1,7 @@
 """Installed Mongo capture keeps page replay ahead of another source read."""
 
 import pytest
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 from datamodel_workflow.corpus.imports.capture import capture_installed_mongo_page
 from datamodel_workflow.corpus.imports.config import MongoConnection

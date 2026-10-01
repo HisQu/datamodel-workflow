@@ -19,8 +19,8 @@ from ..generation.limits import (
     WorkflowFeedbackLimit,
 )
 from ..knowledge.config import KnowledgeConfig
-from ..projects.context import SourcePath, StableId
-from .models import FrozenModel
+from datamodel_workflow.core.context import SourcePath, StableId
+from datamodel_workflow.core.models import FrozenModel
 
 
 class WorkerPolicy(FrozenModel):

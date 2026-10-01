@@ -11,7 +11,7 @@ from gta.completion import CompletionService, MockAdapter
 
 from datamodel_workflow.extraction.engine import run_extraction
 from datamodel_workflow.extraction.output import encode_extraction_result
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.run_preview import prepared_input_sha256
 from datamodel_workflow.threads.worker import ThreadWorker
 from tests.support.modelling import EX, cq_first_recipe, model_response, plan_response

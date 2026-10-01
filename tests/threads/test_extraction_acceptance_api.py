@@ -6,7 +6,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
-from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction
@@ -24,7 +24,7 @@ from datamodel_workflow.routes.extraction_acceptance import (
     create_extraction_acceptance_router,
 )
 from datamodel_workflow.threads.acceptance import AcceptanceService
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.validation.models import ExpectedAnswer
 from tests.support.extraction import (
     PROMPT,
@@ -266,7 +266,7 @@ async def test_state_reads_verified_member_refs_without_loading_rdf_and_reports_
     disposable_mongo, monkeypatch
 ):
     import datamodel_workflow.threads.acceptance.extraction as domain
-    from datamodel_workflow.content_hash import json_sha256
+    from datamodel_workflow.core.content_hash import json_sha256
 
     app, service, _flags, reference = await _api(disposable_mongo, monkeypatch)
     source = extraction_source().document

@@ -3,7 +3,7 @@
 from copy import deepcopy
 
 import pytest
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 import yaml
 
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt

@@ -7,8 +7,8 @@ import json
 import pytest
 from gta.completion import CompletionService, MockAdapter, Usage
 from pydantic import ValidationError
-from datamodel_workflow.content_hash import utf8_sha256
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.generation.context import PreparedRun
 from datamodel_workflow.generation.engine import prepare_annotation, run_annotation
 from datamodel_workflow.threads.prepared import prepared_payload, prepared_run

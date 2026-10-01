@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
-from datamodel_workflow.errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 
 from datamodel_workflow.corpus.imports.config import MongoConnection
 from datamodel_workflow.corpus.imports.inputs import ImportLimits

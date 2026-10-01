@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, ResourceNotFound, stored_data_errors
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    ResourceNotFound,
+    stored_data_errors,
+)
 
 from dataclasses import dataclass
 from datetime import datetime
@@ -11,17 +15,18 @@ from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF
 
 from ..assertion_provenance import RecordedAssertionArtifact, emit_assertion_provenance
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ..connections.receipts import SubmissionReceipt
 from ..generation.modelling_checkpoint import ModellingCheckpoint
 from ..generation.modelling_inputs import evidence_sources
 from ..generation.modelling_output import DurableStage, discovered_sources
-from ..generation.prompts import PREPARED_ANNOTATIONS, PREPARED_CQS
-from ..generation.saved_artifacts import SavedArtifactOrigin, selected_saved_artifact
+from datamodel_workflow.core.result_kinds import PREPARED_ANNOTATIONS, PREPARED_CQS
+from datamodel_workflow.core.artifacts import SavedArtifactOrigin
+from datamodel_workflow.generation.saved_artifacts import selected_saved_artifact
 from ..generation.stages.artifacts import ABoxProposal
 from ..generation.stages.modelling import ModelProposal
 from ..rdf import RdfInput, canonical_rdf_input
-from ..text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 from ..provenance import (
     PROVENANCE_NAMESPACE as _URN,
     RecordedEvent,
@@ -40,7 +45,8 @@ from .modelling_drafts import (
     draft_evidence_documents,
     load_saved_modelling_audit,
 )
-from .models import HumanModelEdit, ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import HumanModelEdit, ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from .repository import ThreadRepository
 from .records import (
     AcceptedItem,

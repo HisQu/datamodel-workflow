@@ -9,7 +9,7 @@ import pytest
 from bson import BSON
 
 from datamodel_workflow.threads.batches import BatchService
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.threads.models import ThreadCreate
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.worker import ThreadWorker

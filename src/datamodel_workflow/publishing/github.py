@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 
 from .. import github_io
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..github_errors import GitHubPublicationConflictError
 from .core import PublicationCandidate
 

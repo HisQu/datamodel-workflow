@@ -11,7 +11,7 @@ from datamodel_workflow.threads.batch_inputs import BatchStartRequest
 from datamodel_workflow.threads.batches import BatchService
 from datamodel_workflow.threads.discovery import RecipeIdentity
 from datamodel_workflow.threads.config import WorkerPolicy
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.service import ThreadService
 from tests.support.extraction import extraction_contract, extraction_source

@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
 from datamodel_workflow.auth import get_authorized_user
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.corpus.config import CorpusSearchPolicy
 from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
 from datamodel_workflow.datamodel_snapshots.models import SourceRequest

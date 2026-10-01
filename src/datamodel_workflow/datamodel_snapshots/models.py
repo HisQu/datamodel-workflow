@@ -11,10 +11,10 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from ..content_hash import json_sha256
-from ..errors import IntegrityViolation
-from ..projects.context import RefType, SourcePath, StableId
-from ..text_references import TextSha256
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import IntegrityViolation
+from datamodel_workflow.core.context import RefType, SourcePath, StableId
+from datamodel_workflow.core.text_references import TextSha256
 
 Sha1 = Annotated[str, Field(pattern=r"^[0-9a-f]{40}$", strict=True)]
 ArtifactRole = Literal[

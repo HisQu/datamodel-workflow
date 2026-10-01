@@ -79,11 +79,11 @@ from datamodel_workflow.threads.config import (
 )
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.service import ThreadService
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.extraction.prepared import PreparedExtractionRun
 from datamodel_workflow.threads.worker import ThreadWorker
 from datamodel_workflow.validation.cq import evaluate_cq
-from datamodel_workflow.validation import identity as validation_identity
+import datamodel_workflow.validation.identity as validation_identity
 from tests.support.snapshots import cached_resolver
 from tests.support.extraction import PROMPT as EXTRACTION_PROMPT
 from tests.support.extraction import provenance_schema_input

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datamodel_workflow.generation.checking import DraftEditScope
 from datamodel_workflow.generation.verification import VerificationBindings
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 import json
 
@@ -28,10 +28,10 @@ from datamodel_workflow.generation.stages.artifacts import (
 )
 from datamodel_workflow.generation.stages.assessments import (
     AssessedArtifact,
-    artifact_ref,
     parse_assessment,
     validate_assessment_citations,
 )
+from datamodel_workflow.core.artifacts import artifact_ref
 from datamodel_workflow.generation.stages.modelling import ModelProposal, PlanProposal
 from datamodel_workflow.generation.verification import VerificationArtifact, verify_abox
 from tests.support.modelling import (

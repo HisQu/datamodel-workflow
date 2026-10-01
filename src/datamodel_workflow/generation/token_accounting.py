@@ -3,7 +3,7 @@
 from __future__ import annotations
 import json
 from gta.completion import Message, ToolDefinition, estimate_tokens
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 
 def estimated_request_tokens(

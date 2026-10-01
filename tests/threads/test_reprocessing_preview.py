@@ -27,18 +27,18 @@ from datamodel_workflow.extraction.prepared import (
 from datamodel_workflow.extraction.config import ExtractionLimits
 from datamodel_workflow.extraction.release import ExtractionReleaseRef
 from datamodel_workflow.generation.context import CompletionSelection
-from datamodel_workflow.generation.stages.modelling import SourceDocument
+from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.projects.corpus_sources import SourceRecord
 from datamodel_workflow.routes.thread_batches import BatchRequest, create_batch_router
 from datamodel_workflow.runtime.inputs import CurrentCorpusAccess
-from datamodel_workflow.text_references import segment_reference
+from datamodel_workflow.core.text_references import segment_reference
 from datamodel_workflow.threads.acceptance import AcceptanceService
 from datamodel_workflow.threads.acceptance.projection import slot_key
 from datamodel_workflow.threads.batch_inputs import BatchStartRequest
 from datamodel_workflow.threads.batches import BatchService
 from datamodel_workflow.threads.config import WorkerPolicy
-from datamodel_workflow.threads.models import AcceptedScope, ThreadScope
+from datamodel_workflow.core.scopes import AcceptedScope, ThreadScope
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.queue import queued_work, now_utc
 from datamodel_workflow.threads.prepared import make_attempt

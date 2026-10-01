@@ -10,13 +10,17 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ..corpus.mapping import MappingRecipe
 from ..datamodel_snapshots.models import PinnedSource, SnapshotManifest, git_blob_sha
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
 from ..rdf import RdfInput, declared_terms, external_references, parse_rdf, verify_file
 from ..provenance import PROVENANCE_NAMESPACE, PROVENANCE_SERIALIZER_SHA256
-from ..text_references import DocumentRef, ReferenceId, TextSha256
+from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
 from ..validation.identity import digest
 from ..validation.models import ValidationInput, applicable_cqs
 from .candidate import ExtractionContract, MappingCandidate, verify_candidate

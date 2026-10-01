@@ -11,9 +11,9 @@ from collections.abc import Callable
 from typing import Protocol
 
 from ..bounded_execution import run_bounded
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..extraction.release import AcceptedExtraction, AcceptedExtractionRef
-from ..threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from ..validation.models import CQResult, CompetencyQuestion, ValidationPolicy
 from .graph_store import cq_result_facts
 from .models import ExportCommand, ExportGraph, ExportPackage, ExportProgress

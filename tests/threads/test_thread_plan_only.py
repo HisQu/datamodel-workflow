@@ -6,12 +6,12 @@ import pytest
 from rdflib import Graph
 from rdflib.namespace import PROV
 
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.generation.modelling_output import (
     ModellingOutput,
     selected_proposals,
 )
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.modelling_drafts import reviewed_model_output
 from datamodel_workflow.threads.repository import ThreadConflict
 from tests.support.modelling import model_response, plan_response

@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from ..connections.usage_models import ResourceUsagePolicy
 from ..corpus.config import CorpusPolicy
 from ..generation.context import PreparedRun
-from ..text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 from ..threads.cq.catalogue import CatalogueReader
-from ..threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService
 from .thread_contracts import StartAnnotation

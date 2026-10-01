@@ -175,7 +175,7 @@ class RegressionResult:
 
 
 @dataclass(frozen=True)
-class ValidationReport:
+class DatasetCheckReport:
     report_sha256: str
     input_hashes: Mapping[str, str]
     syntax: SectionResult

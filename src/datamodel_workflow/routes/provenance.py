@@ -19,7 +19,8 @@ from ..threads.event_provenance import (
     load_thread_draft_events,
     thread_draft_events_input,
 )
-from ..threads.models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.prepared import CheckFrozenSources
 from ..threads.provenance import draft_provenance_input, load_draft_provenance
 from ..threads.service import ThreadService

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datamodel_workflow.threads.saved_artifacts import SavedArtifactContext
 
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -13,9 +13,9 @@ from datamodel_workflow.errors import (
 import pytest
 import yaml
 
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 import datamodel_workflow.threads.saved_artifacts as saved_sources
 from datamodel_workflow.threads.saved_artifacts import (
     SavedArtifactSelector,

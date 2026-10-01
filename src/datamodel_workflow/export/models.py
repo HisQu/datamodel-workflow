@@ -6,8 +6,9 @@ from typing import Literal
 from pydantic import Field, model_validator
 
 from ..extraction.release import AcceptedExtractionRef
-from ..threads.models import FrozenModel, ThreadScope
-from ..text_references import ReferenceId, TextSha256
+from datamodel_workflow.core.models import FrozenModel
+from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.core.text_references import ReferenceId, TextSha256
 
 
 class ExportCommand(ThreadScope):

@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from .text_references import validate_text_span
+from datamodel_workflow.core.text_references import validate_text_span
 
 
 @dataclass(frozen=True)

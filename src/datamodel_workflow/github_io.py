@@ -37,7 +37,7 @@ from .github_errors import (
     GitHubPublicationConflictError,
     MovedReleaseTagError,
 )
-from .errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from .application_settings import load_github_settings
 from .runtime_settings import GitHubSettings
 from .ontology_file_manifest import generation_context_entry

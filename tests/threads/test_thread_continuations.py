@@ -1,13 +1,13 @@
 """Effective context retains selected decisions without elevating provider output."""
 
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from datetime import UTC, datetime
 import pytest
 from datamodel_workflow.threads.records import WorkState
 from tests.support.threads import thread_record
 
 import json
-from datamodel_workflow.generation.context import ValidationReport
+from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.generation.modelling_output import DurableStage, ModellingOutput
 from datamodel_workflow.generation.stages.modelling import ModelProposal
 from datamodel_workflow.threads.context_models import CarryContext
@@ -17,8 +17,9 @@ from datamodel_workflow.threads.carry_forward import (
     carry_forward as project_carry_forward,
 )
 from datamodel_workflow.threads.context_items import context_audit_item, context_items
-from datamodel_workflow.threads.models import Attempt, ThreadCreate, ThreadScope
-from datamodel_workflow.projects.context import DatamodelSnapshotRef
+from datamodel_workflow.threads.models import Attempt, ThreadCreate
+from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.core.context import DatamodelSnapshotRef
 from tests.support.modelling import model_response, plan_response, source_document
 from tests.support.modelling_actions import (
     completion_response,
@@ -56,7 +57,7 @@ def _audit():
     plan["unresolved"] = ["Date unknown"]
     model = json.loads(model_response())
     model["queries"] = [{"question_id": "who", "query": "SELECT ?person WHERE {}"}]
-    report = ValidationReport(valid=True)
+    report = StageReport(valid=True)
 
     def stage(identity, kind, proposal):
         return DurableStage(

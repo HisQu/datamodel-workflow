@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from dataclasses import dataclass
 from typing import Any
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from .models import Status
 
 HISTORY_PAGE_SIZE = 50

@@ -8,7 +8,7 @@ import json
 from dataclasses import replace
 
 import pytest
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.models import ExtractionResult
@@ -19,7 +19,7 @@ from datamodel_workflow.extraction.output import (
 from datamodel_workflow.extraction.config import ExtractionLimits
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.generation.context import CompletionSelection
-from datamodel_workflow.generation.context import ValidationReport
+from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.runtime.generation import WorkflowExecutor
 from datamodel_workflow.threads.worker import ExecutionContext
 from datamodel_workflow.threads.prepared import (
@@ -118,7 +118,7 @@ def test_caller_limits_survive_storage_and_bind_result_identity() -> None:
         configured.candidate.candidate_sha256,
         configured.input_sha256,
         None,
-        ValidationReport(valid=False, issues=()),
+        StageReport(valid=False, issues=()),
         None,
         (),
         False,

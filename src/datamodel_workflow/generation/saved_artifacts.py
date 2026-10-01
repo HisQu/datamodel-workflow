@@ -2,26 +2,22 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 from collections.abc import Iterable, Mapping
 from typing import Self
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
 
-from ..content_hash import json_sha256
-from ..text_references import DocumentRef, TextSha256
-from .context import AnnotationDraft, FrozenModel
-from .prompts import SAVED_ARTIFACT_KINDS as SAVED_ARTIFACT_KINDS
-from .prompts import SavedArtifactKind as SavedArtifactKind
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.text_references import DocumentRef, TextSha256
+from datamodel_workflow.generation.context import AnnotationDraft
+from datamodel_workflow.core.models import FrozenModel
+from datamodel_workflow.core.result_kinds import SavedArtifactKind
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
-from .stages.assessments import (
-    ArtifactKind,
-    ArtifactRef,
-    AssessedArtifact,
-    artifact_ref,
-)
-from .stages.assessments import SavedArtifactOrigin as SavedArtifactOrigin
+from datamodel_workflow.core.artifacts import ArtifactKind, ArtifactRef, artifact_ref
+from datamodel_workflow.generation.stages.assessments import AssessedArtifact
+from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from .stages.modelling import CQProposal, ModelProposal, PlanProposal
 from .verification import VerificationArtifact
 

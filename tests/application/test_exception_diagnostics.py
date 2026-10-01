@@ -13,7 +13,7 @@ from datamodel_workflow.diagnostics import (
     exception_diagnostic,
 )
 from datamodel_workflow.bounded_execution import SandboxFailure
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.routes.error_contracts import domain_errors, server_failure
 
 

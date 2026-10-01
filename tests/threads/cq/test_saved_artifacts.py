@@ -11,9 +11,9 @@ from datamodel_workflow.threads.saved_artifacts import SavedArtifactContext
 from rdflib import Graph
 from rdflib.namespace import DCTERMS, PROV
 
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -22,7 +22,7 @@ from datamodel_workflow.generation.saved_artifacts import SavedArtifactSelector
 from datamodel_workflow.provenance import identity_iri
 from datamodel_workflow.threads.cq.decisions import load_cq_decision_item
 from datamodel_workflow.threads.event_provenance import _cq_event_input
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.saved_artifacts import resolve_saved_artifact
 from tests.support.modelling import (
     cq_first_recipe,

@@ -27,7 +27,7 @@ from ..github_io import (
     get_tag_ref_sha,
 )
 from ..github_errors import GitHubPublicationConflictError
-from ..errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from ..application_settings import ApplicationSettings
 from ..i18n import tr as _tr
 

@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    ResourceNotFound,
+)
 
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
@@ -12,12 +16,13 @@ from typing import Any, cast
 from pymongo.errors import DuplicateKeyError
 from pymongo.write_concern import WriteConcern
 
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ..extraction.prepared import PreparedExtractionRun, extraction_configuration_sha256
 from ..generation.context import CompletionSelection, PreparedRun
 from ..generation.modelling import PreparedModellingRun
 from ..generation.prompts import PersonalPromptChoice
-from .models import Status, ThreadCreate, ThreadScope
+from datamodel_workflow.threads.models import Status, ThreadCreate
+from datamodel_workflow.core.scopes import ThreadScope
 from .batch_inputs import (
     BatchPreparationRequest,
     BatchStartRequest,

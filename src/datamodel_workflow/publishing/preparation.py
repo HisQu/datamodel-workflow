@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 
 from rdflib import Graph
 
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..bounded_execution import run_bounded
 from ..datamodel_snapshots.models import ArtifactRole, SnapshotManifest
 from ..generation.modelling import PreparedModellingRun
@@ -21,7 +21,8 @@ from ..generation.modelling_output import (
 )
 from ..generation.stages.modelling import ModelProposal, PlanProposal, proposal_revision
 from ..rdf import canonical_rdf_input, combined_rdf_input, declared_terms
-from ..threads.models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.modelling_drafts import reviewed_model_output
 from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService

@@ -5,7 +5,7 @@ from typing import Literal
 from .ontology_file_manifest import generation_context_entry
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from .content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from .ontology_defaults import (
     DEFAULT_ONTOLOGY_FAMILY_ID as DEFAULT_ONTOLOGY_FAMILY_ID,
 )

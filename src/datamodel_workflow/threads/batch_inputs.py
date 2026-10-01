@@ -4,10 +4,14 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..generation.context import FrozenModel, CompletionSelection, WorkflowContextChoice
+from datamodel_workflow.core.models import FrozenModel
+from datamodel_workflow.generation.context import (
+    CompletionSelection,
+    WorkflowContextChoice,
+)
 from ..generation.limits import OutputChoice
 from ..generation.prompts import PersonalPromptChoice
-from ..text_references import ReferenceId, TextSha256
+from datamodel_workflow.core.text_references import ReferenceId, TextSha256
 from .models import ModellingDraftRef
 from ..generation.saved_artifacts import SavedArtifactSelector
 from .cq.contracts import ThreadDecisionCQSource

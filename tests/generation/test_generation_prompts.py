@@ -25,7 +25,7 @@ from datamodel_workflow.generation.prompt_repository import (
     write_personal_branch,
 )
 from datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob_sha
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 
 def source(scope="personal", owner="one") -> PromptSource:

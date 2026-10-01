@@ -83,8 +83,8 @@ from .application_settings import (
     load_github_settings,
 )
 from .bounded_execution import configure_sandbox, close_sandbox
-from .text_references import DocumentRef
-from .threads.models import ThreadScope
+from datamodel_workflow.core.text_references import DocumentRef
+from datamodel_workflow.core.scopes import ThreadScope
 from .threads.repository import ThreadRepository
 
 current_corpus_access = CurrentCorpusAccess(application_settings)

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from typing import Literal
 
-from ..errors import IntegrityViolation
-from ..generation.context import FrozenModel, GenerationTurn, ValidationReport
-from ..text_references import TextSha256
-from ..validation.models import ValidationReport as ContractReport
+from datamodel_workflow.core.errors import IntegrityViolation
+from datamodel_workflow.core.models import FrozenModel
+from datamodel_workflow.generation.context import GenerationTurn
+from datamodel_workflow.core.reports import StageReport
+from datamodel_workflow.core.text_references import TextSha256
+from datamodel_workflow.validation.models import DatasetCheckReport as ContractReport
 from .models import ExtractionProposal, ExtractionResult
 from .prepared import PreparedExtractionRun
 
@@ -19,7 +21,7 @@ class ExtractionOutput(FrozenModel):
     candidate_sha256: TextSha256
     run_input_sha256: TextSha256
     proposal: ExtractionProposal | None
-    report: ValidationReport
+    report: StageReport
     checker_report: ContractReport | None
     unassessed_cqs: tuple[str, ...]
     interpretation_present: bool

@@ -11,8 +11,11 @@ from datamodel_workflow.generation.request_tools import (
     tool_definitions,
 )
 from datamodel_workflow.generation.examples import AcceptedExampleGroup
-from datamodel_workflow.generation.stages.modelling import SourceDocument
-from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.core.text_references import (
+    document_reference,
+    segment_reference,
+)
 
 from tests.support.knowledge import EX, request_tool_context
 

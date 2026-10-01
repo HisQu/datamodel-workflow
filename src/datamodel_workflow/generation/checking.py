@@ -2,8 +2,8 @@
 
 from typing import Literal
 
-from ..projects.context import SourcePath
-from .context import FrozenModel
+from datamodel_workflow.core.context import SourcePath
+from datamodel_workflow.core.models import FrozenModel
 from .stages.modelling import AssertionRef
 
 

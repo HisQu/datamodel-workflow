@@ -9,7 +9,7 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from ..extraction.candidate import ExtractionCandidate
 from ..extraction.release import (
     ExtractionReleaseRef,
@@ -17,13 +17,13 @@ from ..extraction.release import (
     ScientificReview,
     release_reference,
 )
-from ..text_references import ReferenceId, TextSha256
+from datamodel_workflow.core.text_references import ReferenceId, TextSha256
 from ..threads.extraction_releases import (
     ExtractionReleases,
     ReleasePreparation,
     ReleaseSelection,
 )
-from ..threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService
 from ..validation.identity import digest

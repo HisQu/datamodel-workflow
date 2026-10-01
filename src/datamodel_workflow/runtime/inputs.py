@@ -13,9 +13,9 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from pydantic_settings import SettingsError
 
-from ..content_hash import utf8_sha256
-from ..errors import InvalidRequest, ResourceNotFound
-from ..generation.stages.modelling import SourceDocument
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.source import SourceDocument
 from ..application_settings import ApplicationSettings, load_database_settings
 from ..corpus.models import CorpusReadAccessDenied, CorpusScope
 from ..corpus.config import CorpusPolicy
@@ -37,9 +37,9 @@ from ..projects.corpus_sources import (
     normalize_source_document_id,
 )
 from ..projects.config import ProjectConfig
-from ..text_references import DocumentRef, segment_reference
+from datamodel_workflow.core.text_references import DocumentRef, segment_reference
 from ..threads.acceptance import AcceptanceService
-from ..threads.models import AcceptedScope, ThreadScope
+from datamodel_workflow.core.scopes import AcceptedScope, ThreadScope
 
 
 @dataclass(frozen=True)

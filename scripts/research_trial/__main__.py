@@ -323,7 +323,7 @@ def example_index(
 
     from datamodel_workflow.application_settings import ApplicationSettings
     from datamodel_workflow.generation.examples import document_vector_id
-    from datamodel_workflow.text_references import (
+    from datamodel_workflow.core.text_references import (
         DocumentRef,
         require_document_text,
     )

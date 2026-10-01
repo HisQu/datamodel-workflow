@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.threads.acceptance import AcceptanceConflict
-from datamodel_workflow.threads.models import AcceptCommand, AcceptedScope, ThreadScope
+from datamodel_workflow.threads.models import AcceptCommand
+from datamodel_workflow.core.scopes import AcceptedScope, ThreadScope
 from datamodel_workflow.threads.worker import ThreadWorker
 from tests.support.modelling import model_response, plan_response
 from tests.support.modelling_actions import (

@@ -30,15 +30,15 @@ from datamodel_workflow.generation.modelling import (
     prepare_modelling,
     run_modelling,
 )
-from datamodel_workflow.content_hash import json_sha256
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.generation.modelling_output import (
     ModellingOutput,
     encode_modelling_result,
     selected_artifact_proposal,
     selected_proposals,
 )
-from datamodel_workflow.generation.context import ValidationReport
+from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.generation.prompts import bundled_modelling_prompt
 from datamodel_workflow.generation.starters import build_starters
 from datamodel_workflow.generation.stages.artifacts import (
@@ -73,7 +73,7 @@ def test_existing_output_json_omits_new_partial_identity_when_unset() -> None:
             status="needs_review",
             input_sha256="a" * 64,
             prompt_sha256="b" * 64,
-            report=ValidationReport(valid=False),
+            report=StageReport(valid=False),
             stages=(),
             assistant_messages=(),
         )

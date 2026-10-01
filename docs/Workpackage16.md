@@ -10,7 +10,7 @@ Configure complete projects over shared corpus, datamodel, recipe and service co
 
 [Methodological purpose and acceptance](refactor_plan.md#methodological-purpose-and-acceptance); [3.1 Concepts](refactor_plan.md#31-concepts); [3.2 Project configuration](refactor_plan.md#32-project-configuration); [3.5 Boundaries with parallel work](refactor_plan.md#35-boundaries-with-parallel-work).
 
-Code owners and verification: [projects/context.py](../src/datamodel_workflow/projects/context.py), [corpus](../src/datamodel_workflow/corpus), [tests/corpus](../tests/corpus).
+Code owners and verification: [core/context.py](../src/datamodel_workflow/core/context.py), [corpus](../src/datamodel_workflow/corpus), [tests/corpus](../tests/corpus).
 
 ## Acceptance criteria
 

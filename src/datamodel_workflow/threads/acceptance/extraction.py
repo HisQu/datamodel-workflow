@@ -15,8 +15,8 @@ from typing import TYPE_CHECKING
 from pydantic import Field, TypeAdapter
 from pymongo.errors import DuplicateKeyError
 
-from ...content_hash import json_sha256, utf8_sha256
-from ...errors import (
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -30,7 +30,7 @@ from ...extraction.release import (
 )
 from ...rdf import RdfInput, verify_file, parse_rdf, canonical_rdf_input
 from ...provenance import RecordedEvent, emit_recorded_event, entity, person
-from ...text_references import DocumentRef, ReferenceId, TextSha256
+from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
 from ...validation.datasets import (
     DatasetChange,
     DatasetCheck,
@@ -40,15 +40,16 @@ from ...validation.datasets import (
     dataset_manifest_sha256,
     member_fingerprint,
 )
-from ...validation.models import (
+from datamodel_workflow.validation.models import (
     CompetencyQuestion,
     ExpectedAnswer,
     ValidationInput,
-    ValidationReport,
+    DatasetCheckReport,
     applicable_cqs,
 )
 from ...validation.identity import report_identity
-from ..models import AcceptCommand, AcceptedScope, ThreadScope
+from datamodel_workflow.threads.models import AcceptCommand
+from datamodel_workflow.core.scopes import AcceptedScope, ThreadScope
 from ..repository import MongoDocument, ThreadConflict, check_document_budget
 
 if TYPE_CHECKING:
@@ -477,7 +478,7 @@ async def extraction_record(
         "contract": _CONTRACT.dump_python(
             replace(contract, abox=checked.composition.abox), mode="json"
         ),
-        "report": TypeAdapter(ValidationReport).dump_python(
+        "report": TypeAdapter(DatasetCheckReport).dump_python(
             checked.report, mode="json"
         ),
         "report_sha256": checked.report.report_sha256,
@@ -700,7 +701,7 @@ async def load_accepted_extraction(
     verify_file(abox)
     verify_file(provenance)
     with stored_data_errors():
-        checked = TypeAdapter(ValidationReport).validate_json(
+        checked = TypeAdapter(DatasetCheckReport).validate_json(
             json.dumps(record["dataset"]["report"])
         )
     expected_report, _hashes = report_identity(contract, checked.tool_versions)

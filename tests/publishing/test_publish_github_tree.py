@@ -6,7 +6,7 @@ from dataclasses import replace
 
 import pytest
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 from datamodel_workflow.publishing.github import GitHubPublisher
 from datamodel_workflow import github_io

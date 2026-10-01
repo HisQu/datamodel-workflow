@@ -3,13 +3,13 @@
 from __future__ import annotations
 from rdflib import BNode, Graph, Literal, URIRef
 from rdflib.namespace import RDF
-from ..content_hash import utf8_sha256
-from ..generation.context import AnnotationIssue
-from ..generation.stages.modelling import (
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.reports import Issue
+from datamodel_workflow.generation.stages.modelling import (
     AssertionRef,
-    SourceDocument,
     validate_assertion_evidence,
 )
+from datamodel_workflow.core.source import SourceDocument
 from ..rdf import (
     instance_vocabulary,
     is_schema_axiom_predicate,
@@ -23,10 +23,10 @@ from .models import ExtractionProposal
 def instance_assertions(
     abox: Graph,
     ontology: Graph,
-) -> tuple[tuple[AssertionRef, ...], tuple[AnnotationIssue, ...]]:
+) -> tuple[tuple[AssertionRef, ...], tuple[Issue, ...]]:
     classes, properties, schema_terms = instance_vocabulary(ontology)
     assertions: list[AssertionRef] = []
-    issues: list[AnnotationIssue] = []
+    issues: list[Issue] = []
     for subject, predicate, obj in abox:
         location = str(predicate)
         if (
@@ -36,7 +36,7 @@ def instance_assertions(
             or isinstance(obj, BNode)
         ):
             issues.append(
-                AnnotationIssue(
+                Issue(
                     code="schema_or_unnamed_assertion",
                     location=location,
                     message="extraction requires named instances and cannot modify schema terms",
@@ -50,7 +50,7 @@ def instance_assertions(
                 or obj not in classes
             ):
                 issues.append(
-                    AnnotationIssue(
+                    Issue(
                         code="unknown_class",
                         location=location,
                         message="instance type must be a class in the frozen ontology",
@@ -59,7 +59,7 @@ def instance_assertions(
                 continue
         elif is_schema_axiom_predicate(predicate):
             issues.append(
-                AnnotationIssue(
+                Issue(
                     code="schema_axiom",
                     location=location,
                     message="schema predicates are not allowed in extracted instance data",
@@ -68,7 +68,7 @@ def instance_assertions(
             continue
         elif predicate not in properties:
             issues.append(
-                AnnotationIssue(
+                Issue(
                     code="unknown_property",
                     location=location,
                     message="instance predicate must be a property in the frozen ontology",
@@ -89,7 +89,7 @@ def instance_assertions(
         )
         if term is None:
             issues.append(
-                AnnotationIssue(
+                Issue(
                     code="unnamed_object",
                     location=location,
                     message="blank-node objects cannot carry exact extraction evidence",
@@ -111,7 +111,7 @@ def precheck_proposal(
     source: SourceDocument,
     modules: tuple[RdfInput, ...],
     max_triples: int,
-) -> tuple[AnnotationIssue, ...]:
+) -> tuple[Issue, ...]:
     """Bound untrusted RDF parsing and exact-source proof in a socket-free child."""
     try:
         abox = parse_rdf(
@@ -137,7 +137,7 @@ def precheck_proposal(
         return (*data_issues, *proof.issues)
     except ValueError as error:
         return (
-            AnnotationIssue(
+            Issue(
                 code="invalid_abox",
                 location="abox",
                 message=str(error),

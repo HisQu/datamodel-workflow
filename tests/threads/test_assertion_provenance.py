@@ -11,13 +11,14 @@ from datamodel_workflow.assertion_provenance import (
     RecordedAssertionArtifact,
     emit_assertion_provenance,
 )
-from datamodel_workflow.generation.stages.modelling import (
-    AssertionEvidence,
-    SourceDocument,
-)
+from datamodel_workflow.generation.stages.modelling import AssertionEvidence
+from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.provenance import document, identity_iri
 from datamodel_workflow.rdf import canonical_rdf_input
-from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.core.text_references import (
+    document_reference,
+    segment_reference,
+)
 from datamodel_workflow.validation.models import RdfTerm
 
 

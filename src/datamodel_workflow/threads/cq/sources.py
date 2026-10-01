@@ -2,16 +2,20 @@
 
 from __future__ import annotations
 
-from ...errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    ResourceNotFound,
+)
 
 from typing import TYPE_CHECKING
 from collections.abc import Iterator
 
 from pydantic import ValidationError
 
-from ...content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
 from ...generation.stages.modelling import CQProposal, PlanProposal
-from ...text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 from ..modelling_drafts import (
     draft_evidence_documents,
     load_saved_modelling_draft,
@@ -27,7 +31,8 @@ from ..context_models import (
     ResolvedDecisionCQSource,
     ResolvedThreadDecisionCQSource,
 )
-from ..models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from ..prepared import CheckFrozenSources
 from ..repository import ThreadConflict
 from ..records import CQDecisionItem, ThreadRecord

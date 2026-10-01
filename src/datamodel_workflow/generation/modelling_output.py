@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
 
 import json
 from dataclasses import dataclass
@@ -14,12 +18,17 @@ from ontology_merging.patch import PatchPlan
 from rdflib.term import Node
 from pydantic import Field
 
-from ..content_hash import utf8_sha256
-from ..text_references import DocumentRef
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.text_references import DocumentRef
 from ..rdf import parse_rdf, verify_file
-from ..validation.models import RdfInput, ValidationReport as ContractReport
+from datamodel_workflow.validation.models import (
+    RdfInput,
+    DatasetCheckReport as ContractReport,
+)
 from .candidate import CandidateArtifacts, candidate_patch_plan
-from .context import AnnotationDraft, FrozenModel, GenerationTurn, ValidationReport
+from datamodel_workflow.generation.context import AnnotationDraft, GenerationTurn
+from datamodel_workflow.core.models import FrozenModel
+from datamodel_workflow.core.reports import StageReport
 from .modelling_checks import CandidateCheck
 from .modelling_inputs import (
     ArtifactProposal,
@@ -38,13 +47,13 @@ from .pipelines import (
 )
 from .saved_artifacts import SAVED_PROPOSAL_TYPES, bound_proposal
 from .search import SearchSession, parse_corpus_search_transcript
-from .stages.modelling import (
+from datamodel_workflow.generation.stages.modelling import (
     CQProposal,
     ModelProposal,
     PlanProposal,
     ProposedQuestion,
-    SourceDocument,
 )
+from datamodel_workflow.core.source import SourceDocument
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from .stages.assessments import AssessedArtifact
 from .verification import VerificationArtifact
@@ -78,7 +87,7 @@ class DurableCandidate(FrozenModel):
 
 class DurableRound(FrozenModel):
     response_index: int
-    report: ValidationReport
+    report: StageReport
 
 
 class DurableStage(FrozenModel):
@@ -110,7 +119,7 @@ class DurableStage(FrozenModel):
         | AssessedArtifact
         | None
     )
-    report: ValidationReport
+    report: StageReport
     transcript: tuple[Message, ...]
     usage_by_call: tuple[Usage, ...]
     rounds: tuple[DurableRound, ...]
@@ -163,7 +172,7 @@ class ModellingOutput(FrozenModel):
     selected_artifact_stage_id: str | None = Field(
         default=None, exclude_if=lambda value: value is None
     )
-    report: ValidationReport
+    report: StageReport
     stages: tuple[DurableStage, ...]
     assistant_messages: tuple[AssistantSummary, ...]
     cq_changes: tuple[CQChange, ...] = ()
@@ -484,7 +493,7 @@ def _restore_patch(value: DurablePatch, *, max_triples: int) -> PatchPlan:
 
 def _restore_candidate(
     value: DurableCandidate | None,
-    report: ValidationReport,
+    report: StageReport,
     *,
     max_triples: int,
 ) -> CandidateCheck | None:
@@ -718,9 +727,7 @@ def encode_modelling_result(
         for stage in result.stages
         if (item := _assistant(stage, prepared)) is not None
     )
-    report = (
-        result.stages[-1].report if result.stages else ValidationReport(valid=False)
-    )
+    report = result.stages[-1].report if result.stages else StageReport(valid=False)
     prompt_set = prepared_prompt_set(prepared)
     terminal_kind = prompt_set.stages[-1].parser
     cq_only = terminal_kind == "cq"

@@ -10,7 +10,7 @@ from pymongo.errors import DuplicateKeyError
 from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ..mongo_topology import MongoDeploymentError, require_transactions
 from .models import CorpusScope, SourceConflict
 

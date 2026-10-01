@@ -8,7 +8,7 @@ from typing import Any
 from gta.completion import CompletionRuntimeFacts
 from pydantic import BaseModel, ConfigDict
 
-from ..errors import stored_data_errors
+from datamodel_workflow.core.errors import stored_data_errors
 
 RECEIPTS_COLLECTION = "dmw_api_connection_usage"
 

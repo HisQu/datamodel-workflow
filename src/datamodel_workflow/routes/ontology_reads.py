@@ -12,7 +12,7 @@ from pydantic import TypeAdapter
 
 from .. import branch_storage
 from ..auth import get_current_user
-from ..text_references import ReferenceId
+from datamodel_workflow.core.text_references import ReferenceId
 from ..github_io import (
     ONTOLOGY_REPO_NAME,
     read_github_file_at_ref,
@@ -29,7 +29,7 @@ from ..ontology_refs import (
 )
 from ..application_settings import ApplicationSettings
 from ..projects.config import DatamodelSourceConfig
-from ..projects.context import ActorRef, DatamodelSelector, RunContext
+from datamodel_workflow.core.context import ActorRef, DatamodelSelector, RunContext
 from ..services.ontology_files import (
     ProjectAccessError,
     build_ontology_files_response,

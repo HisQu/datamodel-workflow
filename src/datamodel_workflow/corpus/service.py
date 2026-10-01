@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 
 from collections.abc import Sequence
 from difflib import unified_diff

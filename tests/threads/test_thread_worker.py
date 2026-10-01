@@ -8,10 +8,8 @@ import pytest
 from gta.completion.errors import RateLimitedError
 
 from datamodel_workflow.threads.acceptance import AcceptanceService
-from datamodel_workflow.threads.models import (
-    ThreadCreate,
-    ThreadScope,
-)
+from datamodel_workflow.threads.models import ThreadCreate
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.queue import ThreadQueue, now_utc
 from datamodel_workflow.threads.repository import (
@@ -29,8 +27,8 @@ from datamodel_workflow.threads.context_models import (
     ResolvedIntentCQSource,
 )
 from datamodel_workflow.threads.item_bodies import CQDecisionBody
-from datamodel_workflow.content_hash import json_sha256, utf8_sha256
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.text_references import document_reference
 
 pytest_plugins = ("tests.support.mongo",)
 POLICY = WorkerPolicy(poll_seconds=0.01, rate_limit_delay_seconds=1.0)

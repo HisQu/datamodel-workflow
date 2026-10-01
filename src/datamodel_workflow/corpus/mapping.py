@@ -11,14 +11,15 @@ from pydantic import Field, field_validator, model_validator
 from rdflib import Graph, Literal as RdfLiteral, URIRef
 from rdflib.namespace import RDF, XSD
 
-from ..content_hash import json_sha256
-from ..errors import InvalidRequest
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import InvalidRequest
 from ..extraction.models import ExtractionProposal
-from ..generation.context import FrozenModel
+from datamodel_workflow.core.models import FrozenModel
 from ..generation.applicability import RecipeApplicability, require_applicable_sources
-from ..generation.stages.modelling import AssertionEvidence, SourceDocument
+from datamodel_workflow.generation.stages.modelling import AssertionEvidence
+from datamodel_workflow.core.source import SourceDocument
 from ..rdf import canonical_rdf_input
-from ..text_references import SegmentRef, segment_text
+from datamodel_workflow.core.text_references import SegmentRef, segment_text
 from ..validation.models import RdfTerm
 
 

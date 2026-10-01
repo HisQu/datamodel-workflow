@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 from threading import Lock
 
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.generation.stages.artifacts import ABoxProposal
 
 from .cq_merge_fixture import CQ_MERGE_STEPS, cq_merge_reply

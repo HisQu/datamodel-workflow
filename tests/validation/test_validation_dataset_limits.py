@@ -4,9 +4,9 @@ from dataclasses import replace
 import math
 
 import pytest
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.validation.datasets import (
     DatasetChange,
     DatasetLimits,

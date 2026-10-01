@@ -6,7 +6,7 @@ import hashlib
 import json
 
 import pytest
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from rdflib import Graph, URIRef
 from rdflib.namespace import RDFS
 

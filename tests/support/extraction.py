@@ -11,8 +11,11 @@ from datamodel_workflow.datamodel_snapshots.models import (
     git_blob_sha,
 )
 from datamodel_workflow.generation.prompts import PromptSource
-from datamodel_workflow.generation.stages.modelling import SourceDocument
-from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.core.text_references import (
+    document_reference,
+    segment_reference,
+)
 from datamodel_workflow.validation.identity import digest
 from datamodel_workflow.validation.models import (
     CompetencyQuestion,

@@ -10,9 +10,9 @@ from typing import Any
 
 from pymongo.errors import DuplicateKeyError
 
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ..datamodel_snapshots.models import PinnedSource
-from ..errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -31,7 +31,7 @@ from ..extraction.release import (
 from ..corpus.mapping import MappingRecipe
 from ..validation.identity import digest
 from .extraction import load_reviewed_extraction
-from .models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from .pilots import ExtractionPilots
 from .prepared import CheckFrozenSources
 from .repository import ThreadConflict, ThreadRepository, check_document_budget

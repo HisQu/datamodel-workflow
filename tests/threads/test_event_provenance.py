@@ -9,7 +9,7 @@ from httpx import ASGITransport, AsyncClient
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF
 
-from datamodel_workflow.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.assertion_provenance import OA
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction
@@ -17,13 +17,14 @@ from datamodel_workflow.generation.context import (
     AnnotationDraft,
     CompletionSelection,
     GenerationTurn,
-    ValidationReport,
 )
+from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.routes.thread_modelling import create_modelling_router
 from datamodel_workflow.threads.acceptance import AcceptanceService
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.extraction import review_extraction
-from datamodel_workflow.threads.models import ThreadCreate, ThreadScope
+from datamodel_workflow.threads.models import ThreadCreate
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.service import ThreadService
 from datamodel_workflow.threads.repository import ThreadRepository
 from tests.support.annotation import prepared_annotation
@@ -95,7 +96,7 @@ async def _draft_http(database, kind, *, proposal=None):
             messages=messages,
             raw_response="private response",
             usage=Usage(input_tokens=2, output_tokens=3),
-            report=ValidationReport(valid=True),
+            report=StageReport(valid=True),
         ).model_dump(mode="json")
     ]
     owner = ThreadScope(project_id=source.project_id, owner_id="alice")
@@ -394,7 +395,7 @@ async def test_cq_decision_provenance_reuses_exact_lineage_and_current_grants(
         {"thread_id": "cq-provenance", "item_id": "decision"}
     )
     item["body"]["result"]["questions"][0]["question"] = "tampered"
-    from datamodel_workflow.errors import IntegrityViolation
+    from datamodel_workflow.core.errors import IntegrityViolation
     from datamodel_workflow.threads.cq import selected_cqs_from_item
     from datamodel_workflow.threads.records import stored_item
 

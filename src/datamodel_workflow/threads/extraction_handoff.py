@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
 
 from datetime import UTC, datetime
 import json
@@ -11,11 +15,12 @@ from collections import Counter
 from ..extraction.output import ExtractionOutput
 from ..extraction.prepared import PreparedExtractionRun
 from ..generation.stages.modelling import AssertionEvidence
-from ..text_references import validate_text_span
+from datamodel_workflow.core.text_references import validate_text_span
 from .carry_forward import carry_forward
 from .context_items import context_audit_item
 from .context_models import CarryContext, ExtractionExceptionContext
-from .models import ThreadCreate, ThreadScope
+from datamodel_workflow.threads.models import ThreadCreate
+from datamodel_workflow.core.scopes import ThreadScope
 from .records import ThreadRecord, stored_thread
 from .repository import ThreadConflict, ThreadRepository
 

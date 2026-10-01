@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Literal
@@ -11,9 +11,8 @@ if TYPE_CHECKING:
     from .modelling_inputs import ResolvedModellingWorkflow
 
 from ..corpus.config import CorpusSearchPolicy
-from .prompts import (
+from datamodel_workflow.generation.prompts import (
     PREPARED_INPUTS,
-    SAVED_ARTIFACT_KINDS,
     PromptDefinition,
     PromptMessage,
     PromptSet,
@@ -28,6 +27,7 @@ from .prompts import (
     prepared_input_options,
     stage_placeholders,
 )
+from datamodel_workflow.core.result_kinds import SAVED_ARTIFACT_KINDS
 
 
 # These are the data contracts between installed stage implementations. Text,

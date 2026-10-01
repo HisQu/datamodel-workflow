@@ -12,7 +12,7 @@ from pydantic import ValidationError
 
 from datamodel_workflow.extraction.config import ExtractionLimits
 from datamodel_workflow.generation import modelling
-from datamodel_workflow.generation.context import ValidationReport
+from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.generation.execution import (
     RunBudget,
     StageExecution,
@@ -121,7 +121,7 @@ async def test_modelling_dispatch_passes_one_chosen_model_to_stage_tools_and_bud
     async def inspect(call, *, tools, run_budget, **_kwargs):
         assert call.run_limits is tools.limits is run_budget.limits
         captured.append(call.run_limits)
-        return StageExecution(None, ValidationReport(valid=False), ())
+        return StageExecution(None, StageReport(valid=False), ())
 
     async def no_search(_query, _limit):
         raise AssertionError("dispatch inspection must not execute a search")

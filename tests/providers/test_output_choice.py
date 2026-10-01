@@ -9,7 +9,7 @@ from pydantic import ValidationError
 
 from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.datamodel_snapshots.models import SourceRequest
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.extraction.candidate import (
     prepare_candidate,
     prepare_mapping_candidate,
@@ -19,7 +19,7 @@ from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.limits import OutputChoice, resolve_output_choice
 from datamodel_workflow.runtime import extraction, generation, modelling
 from datamodel_workflow.threads.config import WorkflowConfig
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.prepared import prepared_payload, prepared_run
 from datamodel_workflow.runtime.modelling_requests import ModellingRequest
 from datamodel_workflow.threads.run_preview import prepared_input_sha256

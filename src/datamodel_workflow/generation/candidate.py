@@ -7,7 +7,11 @@ only the selected writable source. This builder grants no publication authority.
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
 
 import hashlib
 from dataclasses import dataclass

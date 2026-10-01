@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 import asyncio
 from collections.abc import Awaitable, Callable
@@ -22,7 +22,8 @@ from ..publishing.preparation import (
     reviewed_thread_candidate,
 )
 from ..threads.modelling_drafts import require_draft_sources
-from ..threads.models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService
 from ..validation.models import ExpectedAnswer, applicable_cqs

@@ -26,7 +26,11 @@ from .diagnostics import (
     DiagnosticCarrier,
     capture_exception_diagnostic,
 )
-from .errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    ResourceNotFound,
+)
 
 # Process.start() polls the global child registry.  A concurrent close must not
 # invalidate a handle already captured by that poll, particularly on Windows.

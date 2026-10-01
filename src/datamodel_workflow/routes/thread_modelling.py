@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from collections.abc import Awaitable, Callable
 from typing import Literal, Protocol
@@ -20,10 +20,11 @@ from ..generation.limits import OutputChoice
 from ..generation.modelling import PreparedModellingRun
 from ..generation.prompts import PersonalPromptChoice
 from ..runtime.modelling_requests import ModellingRequest
-from ..text_references import ReferenceId
+from datamodel_workflow.core.text_references import ReferenceId
 from ..threads.cq import CQDecisionRequest, save_cq_decision
 from ..threads.cq.catalogue import CatalogueReader, PinnedCQCatalogue, catalogue_menu
-from ..threads.models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.model_revision import ModelRdfEdit, revise_terminal_model
 from ..threads.modelling import (
     bind_modelling_turn,
@@ -43,7 +44,7 @@ from ..threads.run_preview import (
     prepared_input_sha256,
     prepared_preview,
 )
-from ..generation.saved_artifacts import SavedArtifactKind
+from datamodel_workflow.core.result_kinds import SavedArtifactKind
 from ..threads.saved_artifacts import SavedArtifactSelector, saved_artifact_candidates
 from ..threads.service import ThreadService
 from .thread_contracts import RevisionRequest, public_thread, thread_errors

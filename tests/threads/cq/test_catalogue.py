@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -18,7 +18,7 @@ from tests.support.threads import thread_record
 
 import pytest
 
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.datamodel_snapshots.models import ManifestSource
 from datamodel_workflow.threads.cq.catalogue import (
     CatalogueCQModule,
@@ -40,7 +40,7 @@ from datamodel_workflow.threads.cq.sources import (
     resolve_cq_sources,
 )
 from datamodel_workflow.threads.cq.transform import transform_questions
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.validation.models import CompetencyQuestion, ExpectedAnswer
 from tests.support.modelling_actions import start_model_thread
 

@@ -8,7 +8,7 @@ from dataclasses import replace
 
 import pytest
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
 from datamodel_workflow.datamodel_snapshots.models import (
     ArtifactSource,
@@ -31,15 +31,15 @@ from datamodel_workflow.generation.stages.modelling import (
 )
 from datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
 from datamodel_workflow.knowledge.loading import knowledge_from_frozen_inputs
-from datamodel_workflow.validation import (
+from datamodel_workflow.validation.models import (
     CompetencyQuestion,
     ContentInput,
     RdfInput,
     RegressionFixture,
     ValidationInput,
     ValidationPolicy,
-    run_check,
 )
+from datamodel_workflow.validation.checker import run_check
 from datamodel_workflow.validation.identity import digest, report_identity
 
 OWN = "https://example.test/own#"

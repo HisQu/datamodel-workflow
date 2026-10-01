@@ -17,7 +17,7 @@ from gta.completion import CompletionRequest, CompletionResponse, Credentials
 from gta.completion.models import response_from_dict
 from pymongo import ReturnDocument
 
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from .config import RunnerPolicy
 
 

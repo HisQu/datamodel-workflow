@@ -4,17 +4,21 @@ from __future__ import annotations
 
 from ..repository import AuditItem
 
-from ...errors import IntegrityViolation, ResourceNotFound, stored_data_errors
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    ResourceNotFound,
+    stored_data_errors,
+)
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from ...content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ...generation.modelling import SelectedCQs
 from ...generation.stages.modelling import CQProposal
-from ...text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 from ..item_bodies import CQDecisionBody
-from ..models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from ..prepared import CheckFrozenSources
 from ..repository import ThreadRevisionConflict
 from ..repository import ThreadConflict

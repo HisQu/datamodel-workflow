@@ -6,7 +6,7 @@ from datamodel_workflow.annotation_labels import (
     extract_annotation_label_options,
     resolve_annotation_label_selection,
 )
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 
 def _documents():

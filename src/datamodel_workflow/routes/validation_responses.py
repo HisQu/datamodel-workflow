@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from ..text_references import DocumentRef
+from datamodel_workflow.core.text_references import DocumentRef
 from ..validation.models import (
     CQResult,
     RegressionResult,

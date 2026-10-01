@@ -58,7 +58,7 @@ def test_pure_slug_contract_matches_installed_storage_boundary(branch: str) -> N
 
 
 def test_identity_contracts_import_and_validate_without_io_dependencies() -> None:
-    code = r"""
+    code = """
 import sys
 
 class NoIOImports:
@@ -71,7 +71,7 @@ class NoIOImports:
 
 sys.meta_path.insert(0, NoIOImports())
 from datamodel_workflow.ontology_refs import OntologyVersionIdentity, build_ontology_ref
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 assert OntologyVersionIdentity(branch="MAIN", version="v1.2.3").tag_name == "main_v1.2.3"
 assert build_ontology_ref(
     repo_name="HisQu/Example", ref_type="branch", ref_name="main", ttl_content=""

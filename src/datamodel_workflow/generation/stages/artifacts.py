@@ -5,7 +5,8 @@ from __future__ import annotations
 from pydantic import Field, model_validator
 from typing import Self
 
-from ..context import AnnotationIssue, FrozenModel
+from datamodel_workflow.core.reports import Issue
+from datamodel_workflow.core.models import FrozenModel
 from .modelling import (
     AssertionEvidence,
     ModelProposal,
@@ -65,19 +66,19 @@ def compose_model_proposal(
     )
 
 
-def parse_tbox(raw: str) -> tuple[TBoxProposal | None, tuple[AnnotationIssue, ...]]:
+def parse_tbox(raw: str) -> tuple[TBoxProposal | None, tuple[Issue, ...]]:
     return parse_proposal(raw, "tbox", TBoxProposal)
 
 
-def parse_abox(raw: str) -> tuple[ABoxProposal | None, tuple[AnnotationIssue, ...]]:
+def parse_abox(raw: str) -> tuple[ABoxProposal | None, tuple[Issue, ...]]:
     return parse_proposal(raw, "abox", ABoxProposal)
 
 
-def parse_shacl(raw: str) -> tuple[SHACLProposal | None, tuple[AnnotationIssue, ...]]:
+def parse_shacl(raw: str) -> tuple[SHACLProposal | None, tuple[Issue, ...]]:
     return parse_proposal(raw, "shacl", SHACLProposal)
 
 
 def parse_model_completion(
     raw: str,
-) -> tuple[ModelCompletionProposal | None, tuple[AnnotationIssue, ...]]:
+) -> tuple[ModelCompletionProposal | None, tuple[Issue, ...]]:
     return parse_proposal(raw, "model", ModelCompletionProposal)

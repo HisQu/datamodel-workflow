@@ -6,9 +6,9 @@ from typing import Literal, Self
 
 from pydantic import ConfigDict, Field, field_validator, model_validator
 
-from ..generation.context import FrozenModel
+from datamodel_workflow.core.models import FrozenModel
 from ..generation.modelling_checkpoint import ModellingCheckpoint
-from ..text_references import DocumentRef, ReferenceId, TextSha256
+from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
 from ..validation.review import ReviewedCQ
 from .context_models import (
     CarryContext,
@@ -18,7 +18,8 @@ from .context_models import (
 )
 from .cq.contracts import CQDecisionRequest
 from .item_outputs import DraftContent
-from .models import AcceptedScope, Attempt, DraftMetadata, Status
+from datamodel_workflow.core.scopes import AcceptedScope
+from datamodel_workflow.threads.models import Attempt, DraftMetadata, Status
 from .preparation_storage import StoredPreparedWork
 
 StageCheckpointBody = ModellingCheckpoint

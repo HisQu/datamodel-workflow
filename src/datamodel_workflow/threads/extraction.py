@@ -6,7 +6,7 @@ from .queue import QueueSchedule
 
 from .repository import AuditItem
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 from typing import TYPE_CHECKING, Literal
 from dataclasses import dataclass
@@ -18,11 +18,11 @@ from ..extraction.engine import check_extraction_proposal, extraction_validation
 from ..extraction.models import ExtractionResult
 from ..validation.review import ReviewedCQ, reviewed_answers
 from ..validation.identity import report_identity
-from ..errors import IntegrityViolation, stored_data_errors
+from datamodel_workflow.core.errors import IntegrityViolation, stored_data_errors
 from .prepared import CheckFrozenSources, prepared_evidence_documents
 from .records import DraftItem, ExtractionReviewItem
 from .repository import ThreadRepository
-from .models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from .prepared import make_attempt
 from .records import ThreadRecord, may_reselect_after_connection_failure
 from .repository import ThreadRevisionConflict

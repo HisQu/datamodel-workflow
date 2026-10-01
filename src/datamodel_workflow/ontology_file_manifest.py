@@ -6,10 +6,10 @@ from pathlib import Path
 from typing import Any
 from collections.abc import Iterable
 from pydantic import BaseModel, ConfigDict, ValidationError
-from .projects.context import SourcePath, StableId
+from datamodel_workflow.core.context import SourcePath, StableId
 
 
-from .errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 
 class OntologyManifestError(InvalidRequest):

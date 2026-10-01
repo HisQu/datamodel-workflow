@@ -16,7 +16,7 @@ from ..datamodel_snapshots.config import SnapshotCatalog
 from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
 from ..datamodel_snapshots.source import SnapshotSource, SnapshotSourceError
 from ..datamodel_snapshots.resolver import SnapshotResolution, SnapshotResolver
-from ..errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from .snapshot_responses import SnapshotView
 from .error_contracts import domain_errors, server_failure
 

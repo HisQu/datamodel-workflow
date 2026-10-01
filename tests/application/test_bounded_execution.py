@@ -22,7 +22,7 @@ from datamodel_workflow.bounded_execution import (
     configure_sandbox,
 )
 from datamodel_workflow.sandbox_config import SandboxPolicy
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,

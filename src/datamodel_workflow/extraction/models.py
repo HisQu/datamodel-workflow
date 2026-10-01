@@ -7,9 +7,11 @@ from dataclasses import dataclass
 from gta.completion import Message, Usage
 from pydantic import Field
 
-from ..generation.context import FrozenModel, GenerationTurn, ValidationReport
+from datamodel_workflow.core.models import FrozenModel
+from datamodel_workflow.generation.context import GenerationTurn
+from datamodel_workflow.core.reports import StageReport
 from ..generation.stages.modelling import AssertionEvidence
-from ..validation.models import ValidationReport as ContractReport
+from datamodel_workflow.validation.models import DatasetCheckReport as ContractReport
 
 
 class ExtractionProposal(FrozenModel):
@@ -25,7 +27,7 @@ class ExtractionResult:
     candidate_sha256: str
     run_input_sha256: str
     proposal: ExtractionProposal | None
-    report: ValidationReport
+    report: StageReport
     checker_report: ContractReport | None
     unassessed_cqs: tuple[str, ...]
     interpretation_present: bool

@@ -1,6 +1,6 @@
 """Snapshot rejection, frozen integrity and upstream verification failures."""
 
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 
 class SnapshotBuildError(InvalidRequest):

@@ -8,7 +8,7 @@ from dataclasses import replace
 
 import pytest
 
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
 from datamodel_workflow.publishing import (
@@ -18,7 +18,7 @@ from datamodel_workflow.publishing import (
     publish,
 )
 from datamodel_workflow.publishing import core as publishing
-from datamodel_workflow.validation import run_check
+from datamodel_workflow.validation.checker import run_check
 from datamodel_workflow.validation.identity import digest, report_identity
 from datamodel_workflow.validation.models import (
     CQResult,
@@ -29,7 +29,7 @@ from datamodel_workflow.validation.models import (
     SectionResult,
     ValidationInput,
     ValidationPolicy,
-    ValidationReport,
+    DatasetCheckReport,
 )
 
 from tests.support.publication import FakeGit, FakeOperations, real_release_bundle
@@ -100,10 +100,10 @@ def candidate() -> PublicationCandidate:
     )
 
 
-def good_report() -> ValidationReport:
+def good_report() -> DatasetCheckReport:
     passed = SectionResult("passed", "ok")
     skipped = SectionResult("skipped", "optional")
-    return ValidationReport(
+    return DatasetCheckReport(
         "b" * 64, {}, passed, passed, passed, passed, passed, (), skipped
     )
 

@@ -4,7 +4,7 @@ from unittest.mock import AsyncMock
 import pytest
 
 import datamodel_workflow.routes.ontology_review as ontology_routes
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 
 @pytest.mark.asyncio

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datamodel_workflow.generation.examples import ExampleSelectionRequest
 
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 import json
 
@@ -19,8 +19,11 @@ from datamodel_workflow.generation.examples import (
     load_document_index,
     select_examples,
 )
-from datamodel_workflow.generation.stages.modelling import SourceDocument
-from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.core.text_references import (
+    document_reference,
+    segment_reference,
+)
 from tests.support.examples import SNAPSHOT, AcceptedExamplesStore, annotation_record
 
 

@@ -9,7 +9,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from datamodel_workflow.datamodel_snapshots import http_rdf
+import datamodel_workflow.datamodel_snapshots.http_rdf as http_rdf
 from datamodel_workflow.datamodel_snapshots.linked_data import LinkedDataPolicy
 
 

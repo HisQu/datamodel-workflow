@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
@@ -17,7 +17,7 @@ from pymongo.errors import DuplicateKeyError
 from pymongo.read_concern import ReadConcern
 
 from ..projects.corpus_sources import SourceRecord
-from ..text_references import DocumentRef, document_reference
+from datamodel_workflow.core.text_references import DocumentRef, document_reference
 from .derivative_store import DerivativeStore
 from .generation_members import GenerationMembers, document_id_filter
 from .revision_encoding import (

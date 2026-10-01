@@ -14,9 +14,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from datamodel_workflow.validation import run_check
+from datamodel_workflow.validation.checker import run_check
 from datamodel_workflow.validation.local_inputs import load_validation_job
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 
 def main(argv: list[str] | None = None) -> int:

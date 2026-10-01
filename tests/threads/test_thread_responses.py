@@ -10,7 +10,7 @@ import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.encoders import jsonable_encoder
 
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.routes.thread_contracts import thread_errors
 from datamodel_workflow.routes.thread_responses import (
     PublicThreadItemView,
@@ -19,7 +19,7 @@ from datamodel_workflow.routes.thread_responses import (
     public_thread,
 )
 from datamodel_workflow.routes.threads import create_thread_router
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.threads.models import ThreadCreate
 from datamodel_workflow.threads.records import stored_item, stored_thread
 from datamodel_workflow.threads.repository import ThreadConflict, ThreadRepository
@@ -335,8 +335,8 @@ async def test_http_detail_listing_events_and_conflict_keep_new_storage_fields_p
 def test_nested_provider_replay_state_is_private_and_storage_hashes_are_unchanged(kind):
     from gta.completion import Message
     from gta.completion.models import SessionState
-    from datamodel_workflow.content_hash import json_sha256
-    from datamodel_workflow.generation.context import ValidationReport
+    from datamodel_workflow.core.content_hash import json_sha256
+    from datamodel_workflow.core.reports import StageReport
     from datamodel_workflow.generation.modelling_output import (
         DurableStage,
         ModellingOutput,
@@ -347,7 +347,7 @@ def test_nested_provider_replay_state_is_private_and_storage_hashes_are_unchange
         source_id=None,
         proposal_kind="plan",
         proposal=None,
-        report=ValidationReport(valid=False),
+        report=StageReport(valid=False),
         transcript=(
             Message(
                 role="assistant",
@@ -371,7 +371,7 @@ def test_nested_provider_replay_state_is_private_and_storage_hashes_are_unchange
             status="needs_review",
             input_sha256="a" * 64,
             prompt_sha256="b" * 64,
-            report=ValidationReport(valid=False),
+            report=StageReport(valid=False),
             stages=(stage,),
             assistant_messages=(),
         )

@@ -11,10 +11,14 @@ from dataclasses import dataclass
 import re
 from typing import TYPE_CHECKING, Any, Protocol
 
-from ..content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from ..corpus.models import valid_id
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
-from ..text_references import DocumentRef, document_reference
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
+from datamodel_workflow.core.text_references import DocumentRef, document_reference
 from .config import ProjectConfig
 
 if TYPE_CHECKING:

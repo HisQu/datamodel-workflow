@@ -7,31 +7,32 @@ from typing import Any, Literal, overload
 
 from pydantic import ConfigDict, Field, field_serializer, field_validator
 
-from ..errors import stored_data_errors
-from ..text_references import DocumentRef, ReferenceId, TextSha256
-from ..projects.context import DatamodelSnapshotRef
+from datamodel_workflow.core.errors import stored_data_errors
+from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
+from datamodel_workflow.core.context import DatamodelSnapshotRef
 from ..datamodel_snapshots.models import ManifestSource
 from ..generation.context import CompletionSelection, SourceSection
-from ..generation.prompts import PromptSource, SavedArtifactKind
-from ..generation.saved_artifacts import (
+from datamodel_workflow.generation.prompts import PromptSource
+from datamodel_workflow.core.result_kinds import SavedArtifactKind
+from datamodel_workflow.generation.saved_artifacts import (
     SavedArtifactSelector,
     SavedProposal,
-    SavedArtifactOrigin,
 )
+from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from ..generation.stages.modelling import ProposedQuestion
 from ..generation.modelling_inputs import AnnotationSourceInput
-from ..threads.models import AcceptedScope
+from datamodel_workflow.core.scopes import AcceptedScope
 from ..threads.cq.contracts import CatalogueCQSource
 from .validation_responses import ValidationReportView
 from ..threads.run_preview import PreviewMessage, WorkflowPreview
 from ..validation.models import CompetencyQuestion
 from ..validation.review import CQReviewQuestion
-from ..threads.models import (
+from datamodel_workflow.threads.models import (
     ModellingDraftRef,
     Status,
-    ThreadScope,
     declared_reference_fields,
 )
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.records import ThreadRecord
 from .thread_item_responses import (
     CheckpointView,

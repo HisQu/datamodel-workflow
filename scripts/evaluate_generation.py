@@ -16,7 +16,7 @@ from scripts.evaluation_baseline import (
     review_fingerprint,
     validate_manifest,
 )
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.generation.modelling import PreparedModellingRun
 from datamodel_workflow.generation.modelling_output import ModellingOutput
 from datamodel_workflow.generation.modelling_inputs import (
@@ -24,7 +24,7 @@ from datamodel_workflow.generation.modelling_inputs import (
     prepared_workflow,
 )
 from datamodel_workflow.generation.pipelines import terminal_model_stage_ids
-from datamodel_workflow.validation.models import ValidationReport
+from datamodel_workflow.validation.models import DatasetCheckReport
 
 GRADES = {"accept_as_is": 0, "minor_edits": 1, "major_edits": 2, "unacceptable": 3}
 
@@ -132,7 +132,7 @@ def _verify_run_identity(
 
 
 def _cq_findings(
-    expected: dict[str, Any], contract: ValidationReport | None
+    expected: dict[str, Any], contract: DatasetCheckReport | None
 ) -> list[dict[str, Any]]:
     observed = {item.cq_id: item for item in contract.cqs} if contract else {}
     findings = []

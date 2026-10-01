@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 from datamodel_workflow.generation.prompts import (
     PersonalPromptChoice,

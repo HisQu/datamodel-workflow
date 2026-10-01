@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation, stored_data_errors
+from datamodel_workflow.core.errors import IntegrityViolation, stored_data_errors
 
 import json
 from collections.abc import Awaitable, Callable
@@ -15,9 +15,10 @@ from ..extraction.prepared import PreparedExtractionRun
 from ..generation.context import PreparedRun
 from ..generation.modelling import PreparedModellingRun
 from ..generation.modelling_inputs import require_prepared_identity
-from ..projects.context import DatamodelSnapshotRef
-from ..text_references import DocumentRef
-from .models import ArtifactRevision, Attempt, ThreadScope
+from datamodel_workflow.core.context import DatamodelSnapshotRef
+from datamodel_workflow.core.text_references import DocumentRef
+from datamodel_workflow.threads.models import ArtifactRevision, Attempt
+from datamodel_workflow.core.scopes import ThreadScope
 
 if TYPE_CHECKING:
     from .repository import ThreadRepository

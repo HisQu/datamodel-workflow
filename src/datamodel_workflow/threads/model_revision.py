@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from ..generation.modelling_inputs import prepared_workflow
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 import asyncio
 import json
@@ -12,7 +12,7 @@ from typing import Literal
 
 from pydantic import ValidationError
 
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ..generation.modelling_checks import check_candidate
 from ..generation.modelling_inputs import evidence_sources
 from ..generation.modelling_output import (
@@ -25,7 +25,8 @@ from ..generation.modelling_output import (
 from ..generation.pipelines import terminal_model_stage_ids
 from ..generation.stages.modelling import ModelProposal, PlanProposal
 from .modelling_drafts import draft_evidence_documents, load_saved_modelling_draft
-from .models import Draft, HumanModelEdit, ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import Draft, HumanModelEdit, ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from .prepared import CheckFrozenSources
 from .records import ThreadRecord
 from .repository import ThreadConflict

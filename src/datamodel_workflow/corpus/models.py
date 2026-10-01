@@ -6,8 +6,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from ..text_references import DocumentRef
-from ..errors import InvalidRequest
+from datamodel_workflow.core.text_references import DocumentRef
+from datamodel_workflow.core.errors import InvalidRequest
 
 
 def utc_timestamp(value: datetime) -> datetime:

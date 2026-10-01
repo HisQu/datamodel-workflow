@@ -6,7 +6,7 @@ transaction moves the source generation pointer and records an activation receip
 
 from __future__ import annotations
 
-from ...errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 import asyncio
 import hashlib
@@ -18,7 +18,7 @@ from bson import BSON
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-from ...text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 from .inputs import ImportLimits, ParsedImport, ParsedRecord
 from .commands import (
     AbsenceDecisionCommand,

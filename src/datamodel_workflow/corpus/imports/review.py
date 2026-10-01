@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ...errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,

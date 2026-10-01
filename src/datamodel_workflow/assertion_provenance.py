@@ -13,12 +13,12 @@ from dataclasses import dataclass
 from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 
-from .generation.stages.modelling import (
+from datamodel_workflow.generation.stages.modelling import (
     AssertionEvidence,
     EvidenceCheck,
-    SourceDocument,
     validate_assertion_evidence,
 )
+from datamodel_workflow.core.source import SourceDocument
 from .provenance import document, entity, identity_iri
 
 OA = Namespace("http://www.w3.org/ns/oa#")

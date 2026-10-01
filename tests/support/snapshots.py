@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from pymongo.errors import DuplicateKeyError
 
-from datamodel_workflow.datamodel_snapshots import PinnedSource
+from datamodel_workflow.datamodel_snapshots.models import PinnedSource
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
 from datamodel_workflow.datamodel_snapshots.content_cache import (
     MongoSnapshotCache,

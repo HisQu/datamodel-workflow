@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from datamodel_workflow.generation.verification import VerificationBindings
 
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 import asyncio
 from typing import cast
 
 from .artifact_checks import check_artifact
-from .context import AnnotationDraft, AnnotationIssue, ValidationReport
+from datamodel_workflow.generation.context import AnnotationDraft
+from datamodel_workflow.core.reports import Issue, StageReport
 from .modelling_checks import CandidateCheck, check_candidate
 from .modelling_inputs import (
     AnnotationSourceInput,
@@ -36,22 +37,21 @@ from .stages.artifacts import (
     parse_shacl,
     parse_tbox,
 )
-from .stages.assessments import (
-    ArtifactKind,
-    ArtifactRef,
+from datamodel_workflow.core.artifacts import ArtifactKind, ArtifactRef
+from datamodel_workflow.generation.stages.assessments import (
     AssessedArtifact,
     parse_assessment,
     validate_assessment_citations,
 )
-from .stages.modelling import (
+from datamodel_workflow.generation.stages.modelling import (
     CQProposal,
     ModelProposal,
     PlanProposal,
-    SourceDocument,
     parse_cqs,
     parse_model,
     parse_plan,
 )
+from datamodel_workflow.core.source import SourceDocument
 from .verification import VerificationArtifact, verify_abox
 
 StageArtifacts = dict[str, StageProposal | list[dict[str, object]]]
@@ -60,7 +60,7 @@ StageArtifacts = dict[str, StageProposal | list[dict[str, object]]]
 async def evaluate_annotation(
     raw: str,
     sections: AnnotationSourceInput,
-) -> tuple[AnnotationDraft, ValidationReport]:
+) -> tuple[AnnotationDraft, StageReport]:
     draft, issues = parse_annotation(raw, subentry_count=len(sections.subentries))
     return validate_annotation(
         draft,
@@ -75,7 +75,7 @@ async def run_verification(
     stage: PromptStage,
     inputs: ModellingInput,
     artifacts: StageArtifacts,
-) -> tuple[VerificationArtifact | None, ValidationReport]:
+) -> tuple[VerificationArtifact | None, StageReport]:
     """A computed conformance failure is a valid report; execution errors are not."""
     tbox, abox, shacl = (
         artifacts[stage.inputs[port]] for port in ("tbox", "abox", "shacl")
@@ -114,10 +114,10 @@ async def run_verification(
             ),
         )
     except (ValueError, InvalidRequest, TimeoutError) as error:
-        return None, ValidationReport(
+        return None, StageReport(
             valid=False,
             issues=(
-                AnnotationIssue(
+                Issue(
                     code=(
                         error.code
                         if isinstance(error, InvalidRequest)
@@ -130,7 +130,7 @@ async def run_verification(
                 ),
             ),
         )
-    return proposal, ValidationReport(valid=True)
+    return proposal, StageReport(valid=True)
 
 
 def assessment_inputs(
@@ -203,10 +203,10 @@ def _evaluate_assessment(
     stage: PromptStage,
     artifacts: StageArtifacts,
     selected_artifacts: tuple[SelectedSavedArtifact, ...] = (),
-) -> tuple[AssessedArtifact | None, ValidationReport]:
+) -> tuple[AssessedArtifact | None, StageReport]:
     proposal, issues = parse_assessment(raw)
     if proposal is None or issues:
-        return None, ValidationReport(valid=False, issues=issues)
+        return None, StageReport(valid=False, issues=issues)
     target_ref, target_payload, verification_ref, verification_payload = (
         assessment_inputs(
             stage,
@@ -220,12 +220,12 @@ def _evaluate_assessment(
         verification_payload=verification_payload,
     )
     if issues:
-        return None, ValidationReport(valid=False, issues=issues)
+        return None, StageReport(valid=False, issues=issues)
     return AssessedArtifact(
         target=target_ref,
         verification=verification_ref,
         assessment=proposal,
-    ), ValidationReport(valid=True)
+    ), StageReport(valid=True)
 
 
 async def _evaluate_partial(
@@ -233,11 +233,11 @@ async def _evaluate_partial(
     stage: PromptStage,
     inputs: ModellingInput,
     discovered: tuple[SourceDocument, ...] = (),
-) -> tuple[TBoxProposal | ABoxProposal | SHACLProposal | None, ValidationReport]:
+) -> tuple[TBoxProposal | ABoxProposal | SHACLProposal | None, StageReport]:
     parsers = {"tbox": parse_tbox, "abox": parse_abox, "shacl": parse_shacl}
     proposal, issues = parsers[stage.parser](raw)
     if proposal is None or issues:
-        return proposal, ValidationReport(valid=False, issues=issues)
+        return proposal, StageReport(valid=False, issues=issues)
     report = await asyncio.to_thread(
         check_artifact,
         proposal,
@@ -256,11 +256,11 @@ async def _evaluate_model(
     inputs: ModellingInput,
     artifacts: StageArtifacts,
     discovered: tuple[SourceDocument, ...] = (),
-) -> tuple[ModelProposal | None, ValidationReport, CandidateCheck | None]:
+) -> tuple[ModelProposal | None, StageReport, CandidateCheck | None]:
     if {"tbox", "abox", "shacl"} <= stage.inputs.keys():
         completion, issues = parse_model_completion(raw)
         if completion is None or issues:
-            return None, ValidationReport(valid=False, issues=issues), None
+            return None, StageReport(valid=False, issues=issues), None
         tbox, abox, shacl = (
             artifacts[stage.inputs[port]] for port in ("tbox", "abox", "shacl")
         )
@@ -276,7 +276,7 @@ async def _evaluate_model(
     else:
         parsed_model, issues = parse_model(raw)
         if parsed_model is None or issues:
-            return parsed_model, ValidationReport(valid=False, issues=issues), None
+            return parsed_model, StageReport(valid=False, issues=issues), None
         model = parsed_model
     bound_plan = bound_proposal(
         inputs.reuse.selected_artifacts, stage.inputs["plan"], artifacts
@@ -303,11 +303,11 @@ async def evaluate_provider(
     inputs: ModellingInput,
     artifacts: StageArtifacts,
     discovered: tuple[SourceDocument, ...] = (),
-) -> tuple[StageProposal | None, ValidationReport, CandidateCheck | None]:
+) -> tuple[StageProposal | None, StageReport, CandidateCheck | None]:
     """Parse one provider response and check only the contract for that stage."""
     if stage.parser == "cq":
         cq_proposal, issues = parse_cqs(raw)
-        return cq_proposal, ValidationReport(valid=not issues, issues=issues), None
+        return cq_proposal, StageReport(valid=not issues, issues=issues), None
     if stage.parser == "plan":
         plan_proposal, issues = parse_plan(raw)
         selected = artifacts.get(stage.inputs["cqs"]) if "cqs" in stage.inputs else None
@@ -318,13 +318,13 @@ async def evaluate_provider(
         ):
             issues = (
                 *issues,
-                AnnotationIssue(
+                Issue(
                     code="cq_questions_changed",
                     location="questions",
                     message="plan must preserve the bound CQ questions exactly; revise them in a CQ stage",
                 ),
             )
-        return plan_proposal, ValidationReport(valid=not issues, issues=issues), None
+        return plan_proposal, StageReport(valid=not issues, issues=issues), None
     if stage.parser in {"tbox", "abox", "shacl"}:
         partial, report = await _evaluate_partial(raw, stage, inputs, discovered)
         return partial, report, None

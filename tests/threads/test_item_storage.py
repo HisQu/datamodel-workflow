@@ -14,8 +14,8 @@ from bson import BSON
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 from pymongo.errors import DuplicateKeyError
 
-from datamodel_workflow.content_hash import json_sha256
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import CheckpointPersistence, run_modelling
 from datamodel_workflow.generation.modelling_output import encode_modelling_result

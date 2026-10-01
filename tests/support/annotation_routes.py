@@ -13,7 +13,7 @@ from fastapi import FastAPI, Header, HTTPException
 from httpx import ASGITransport, AsyncClient
 
 from datamodel_workflow.auth import get_authorized_user
-from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 from datamodel_workflow.generation.context import AnnotationInput, SourceSection
 from datamodel_workflow.generation.engine import prepare_annotation
 from datamodel_workflow.generation.limits import resolve_output_choice
@@ -21,11 +21,11 @@ from datamodel_workflow.generation.prompts import (
     PromptSource,
     bundled_annotation_prompt,
 )
-from datamodel_workflow.projects.context import DatamodelSnapshotRef
+from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.routes.threads import StartAnnotation, create_thread_router
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.threads.acceptance import AcceptanceService
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.config import WorkerPolicy, WorkflowConfig
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.service import ThreadService

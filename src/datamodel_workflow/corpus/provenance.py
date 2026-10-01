@@ -9,11 +9,15 @@ from pydantic import BaseModel, ConfigDict
 from rdflib import Graph, URIRef
 from rdflib.namespace import PROV
 
-from ..content_hash import utf8_sha256
-from ..errors import IntegrityViolation, ResourceNotFound, stored_data_errors
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    ResourceNotFound,
+    stored_data_errors,
+)
 from ..provenance import RecordedEvent, document, emit_recorded_event, entity, person
 from ..rdf import RdfInput, canonical_rdf_input
-from ..text_references import TextSha256
+from datamodel_workflow.core.text_references import TextSha256
 from .imports.service import ImportService
 from .models import CorpusScope, SourceRevision
 

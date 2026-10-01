@@ -8,14 +8,14 @@ from typing import Annotated, Any
 
 from pydantic import Field
 
-from ..content_hash import json_sha256
-from ..errors import IntegrityViolation, stored_data_errors
-from ..generation.context import FrozenModel
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import IntegrityViolation, stored_data_errors
+from datamodel_workflow.core.models import FrozenModel
 from ..generation.modelling_output import (
     MAX_ASSISTANT_SUMMARY_CHARACTERS,
     ModellingOutput,
 )
-from ..text_references import ReferenceId, TextSha256
+from datamodel_workflow.core.text_references import ReferenceId, TextSha256
 from .models import DraftMetadata
 from .preparation_storage import FrozenBlobRef, PreparationStorage
 from .records import ThreadItemRecord, ThreadRecord, stored_item, stored_thread

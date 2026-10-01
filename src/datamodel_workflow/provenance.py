@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, Any, Literal as EventLiteral
 from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 
-from .content_hash import canonical_json, json_sha256
-from .text_references import DocumentRef
+from datamodel_workflow.core.content_hash import canonical_json, json_sha256
+from datamodel_workflow.core.text_references import DocumentRef
 
 if TYPE_CHECKING:
     from .connections.receipts import SubmissionReceipt

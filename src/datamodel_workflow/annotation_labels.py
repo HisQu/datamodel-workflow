@@ -10,7 +10,11 @@ from rg_ontology_processor.mark_annotation_labels import (
     resolve_annotation_classes,
 )
 
-from .errors import IntegrityViolation, InvalidRequest, stored_data_errors
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
 from .ontology_defaults import ANNOTATION_RELEVANT_LABELS_PATH
 
 ANNOTATION_LABELS_BRANCH = "main"

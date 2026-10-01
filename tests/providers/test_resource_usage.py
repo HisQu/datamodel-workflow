@@ -7,7 +7,7 @@ import asyncio
 import pytest
 from gta.completion import CompletionRequest, CompletionResponse, Message, Usage
 from datamodel_workflow.connections.models import CreateConnection
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.connections.secrets import ConnectionKeyring
 from datamodel_workflow.connections.service import ConnectionService
 from datamodel_workflow.connections.usage import (

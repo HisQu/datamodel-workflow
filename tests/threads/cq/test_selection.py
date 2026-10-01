@@ -15,7 +15,7 @@ from tests.support.modelling_actions import (
     start_model_thread,
 )
 
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 
 pytest_plugins = ("tests.support.mongo", "tests.support.modelling_routes")
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]

@@ -7,7 +7,7 @@ from urllib.parse import urlsplit
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ..text_references import ReferenceId
+from datamodel_workflow.core.text_references import ReferenceId
 
 
 @dataclass(frozen=True)

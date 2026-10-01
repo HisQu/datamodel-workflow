@@ -45,7 +45,7 @@ from ..github_io import (
     git_request,
 )
 from ..github_errors import GitHubFileNotFoundError, GitHubPublicationConflictError
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..ontology_file_manifest import (
     OntologyManifestError,
     generation_context_entry,

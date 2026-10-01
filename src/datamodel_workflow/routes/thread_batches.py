@@ -2,7 +2,7 @@
 
 from ..connections.usage import ConnectionUsageService
 from ..connections.usage_models import UsageContext, UsageSummary
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from .thread_dependencies import (
     ThreadServices,
     ThreadPreparations,
@@ -23,7 +23,7 @@ from ..threads.batch_inputs import BatchPreparationRequest, BatchStartRequest
 from ..threads.cq.decisions import load_cq_decision_item
 from ..threads.cq.catalogue import PinnedCQCatalogue
 from ..threads.batches import BatchService, BatchTask, PrepareBatch
-from ..threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.prepared import CheckFrozenSources
 from .thread_contracts import (
     HistoryListingQuery,

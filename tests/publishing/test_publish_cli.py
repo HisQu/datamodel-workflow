@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from datamodel_workflow.validation import run_check
+from datamodel_workflow.validation.checker import run_check
 from datamodel_workflow.validation.identity import digest
 from datamodel_workflow.validation.local_inputs import load_validation_job
 from datamodel_workflow.validation.models import (

@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Literal
 from collections.abc import Callable
 
-from ..errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from .index import KnowledgeIndex, Term
 
 ContextMode = Literal["auto", "full", "ranked"]

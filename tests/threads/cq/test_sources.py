@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 import json
 from copy import deepcopy
@@ -15,7 +15,7 @@ from tests.support.threads import decode_fixture_item, stored_preparation, threa
 import pytest
 import yaml
 
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.threads.cq import CQDecisionRequest, save_cq_decision
 from datamodel_workflow.threads.cq.contracts import (
     CQSourceSelection,
@@ -28,7 +28,7 @@ from datamodel_workflow.threads.cq.sources import (
 )
 from datamodel_workflow.threads.cq.transform import transform_questions
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.repository import ThreadConflict, ThreadRepository
 from datamodel_workflow.threads.records import stored_item
 from datamodel_workflow.threads.prepared import make_attempt

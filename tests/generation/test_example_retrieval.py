@@ -11,14 +11,14 @@ from embedding.document_index import write_index
 from datamodel_workflow.generation.example_index import index_document
 from datamodel_workflow.runtime.inputs import source_document
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.generation.examples import (
     document_vector_id,
     load_document_index,
     select_examples,
 )
 from datamodel_workflow.generation.engine import validate_annotation_example
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.threads.acceptance import AcceptanceService
 from tests.support.examples import SNAPSHOT, AcceptedExamplesStore, annotation_record
 from tests.support.threads import accepted_scope, command, create_reviewable

@@ -6,7 +6,7 @@ and activation. This module neither reads files nor writes source revisions.
 
 from __future__ import annotations
 
-from ...errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 import csv
 import hashlib
@@ -21,7 +21,7 @@ from typing import Any, Literal, cast
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from ...content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from ..models import is_valid_id, valid_id
 
 type MetadataValue = str | int | float | bool | None

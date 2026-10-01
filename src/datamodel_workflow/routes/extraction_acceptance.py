@@ -5,20 +5,20 @@ from collections.abc import Awaitable, Callable
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
 
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from ..extraction.prepared import PreparedExtractionRun
 from ..extraction.release import ReleaseModel
-from ..text_references import DocumentRef, ReferenceId, TextSha256
+from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
 from ..threads.acceptance.extraction import (
     ExtractionAcceptCommand,
     ExtractionPreviewCommand,
     extraction_dataset_state,
     prospective_extraction,
 )
-from ..threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from .thread_responses import AcceptanceReceipt
 from ..threads.service import ThreadService
-from ..validation.models import ValidationReport, applicable_cqs
+from datamodel_workflow.validation.models import DatasetCheckReport, applicable_cqs
 from ..validation.review import (
     CQReviewQuestion,
     ReviewedCQ,
@@ -59,7 +59,7 @@ class ExtractionAcceptanceState(BaseModel):
 class ExtractionAcceptancePreview(ExtractionAcceptanceState):
     manifest_sha256: TextSha256
     check_sha256: TextSha256
-    report: ValidationReport
+    report: DatasetCheckReport
     blocking: bool
 
 

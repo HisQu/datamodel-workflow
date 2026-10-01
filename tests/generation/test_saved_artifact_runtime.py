@@ -3,31 +3,29 @@
 from datamodel_workflow.runtime.modelling_requests import ModellingRequest
 
 import pytest
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 import yaml
 from types import SimpleNamespace
 
 import datamodel_workflow.runtime.modelling as runtime
 import datamodel_workflow.runtime.inputs as input_runtime
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.prompts import (
     PersonalPromptChoice,
     bundled_modelling_prompt,
 )
-from datamodel_workflow.generation.saved_artifacts import (
-    SavedArtifactOrigin,
-    SelectedSavedArtifact,
-)
+from datamodel_workflow.core.artifacts import SavedArtifactOrigin
+from datamodel_workflow.generation.saved_artifacts import SelectedSavedArtifact
 from datamodel_workflow.generation.stages.modelling import PlanProposal
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.saved_artifacts import (
     ResolvedSavedArtifact,
     SavedArtifactSelector,
 )
 from datamodel_workflow.threads.run_preview import prepared_preview
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 from tests.support.modelling import plan_response
 from tests.support.modelling_runtime import COMMIT, modelling_runtime_fixture
 

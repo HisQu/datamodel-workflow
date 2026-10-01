@@ -20,13 +20,13 @@ import yaml
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF
 
-from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
 from datamodel_workflow.connections.usage import ConnectionUsageService
 from datamodel_workflow.connections.usage_models import UsageContext
 from datamodel_workflow.connections.receipts import ProviderResponseFacts
 from gta.completion import CompletionRuntimeFacts, CompletionService, MockAdapter
-from datamodel_workflow.errors import IntegrityViolation
-from datamodel_workflow.generation.context import ValidationReport
+from datamodel_workflow.core.errors import IntegrityViolation
+from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.generation.execution import ProviderExecution
 from datamodel_workflow.generation.modelling import (
     CheckpointPersistence,
@@ -37,7 +37,7 @@ from datamodel_workflow.generation.modelling_output import encode_modelling_resu
 from datamodel_workflow.generation.modelling_output import DurableStage, ModellingOutput
 from datamodel_workflow.generation.saved_artifacts import SelectedSavedArtifact
 from datamodel_workflow.generation.prompts import parse_prompt_set
-from datamodel_workflow.generation.stages.assessments import SavedArtifactOrigin
+from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.generation.stages.artifacts import ABoxProposal
 from datamodel_workflow.generation.stages.modelling import (
     CQProposal,
@@ -50,16 +50,16 @@ from datamodel_workflow.threads.modelling_drafts import SavedModellingDraft
 from datamodel_workflow.threads.modelling_drafts import verified_saved_output
 from datamodel_workflow.threads.models import (
     ModellingDraftRef,
-    ThreadScope,
     ThreadCreate,
     Attempt,
     ArtifactRevision,
 )
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.prepared import make_attempt, prepared_run
 from datamodel_workflow.threads.records import stored_item, stored_thread
 from datamodel_workflow.threads.repository import ThreadRepository
-from datamodel_workflow.text_references import DocumentRef
-from datamodel_workflow.projects.context import DatamodelSnapshotRef
+from datamodel_workflow.core.text_references import DocumentRef
+from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.provenance import identity_iri as _iri
 from datamodel_workflow.threads.prepared import prepared_evidence_documents
 from datamodel_workflow.threads.provenance import (
@@ -420,7 +420,7 @@ def _history() -> DraftProvenance:
         source_id=None,
         proposal_kind="cq",
         proposal=proposal,
-        report=ValidationReport(valid=False),
+        report=StageReport(valid=False),
         transcript=(),
         usage_by_call=(),
         rounds=(),
@@ -431,7 +431,7 @@ def _history() -> DraftProvenance:
         status="needs_review",
         input_sha256=prepared.input_sha256,
         prompt_sha256=prepared.prompt_sha256,
-        report=ValidationReport(valid=False),
+        report=StageReport(valid=False),
         stages=(failed,),
         assistant_messages=(),
     )
@@ -536,7 +536,7 @@ async def test_submission_facts_are_owner_attempt_scoped_without_private_content
     assert {value.receipt_id for value in receipts} == {"receipt-0", "legacy-receipt"}
     assert receipts[0].response_facts.runtime_facts == reported_runtime
     assert receipts[1].response_facts is None and receipts[1].request_sha256 is None
-    from datamodel_workflow.errors import ResourceNotFound
+    from datamodel_workflow.core.errors import ResourceNotFound
 
     with pytest.raises(ResourceNotFound):
         await repository.submission_receipts(

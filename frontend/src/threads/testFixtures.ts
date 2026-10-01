@@ -147,7 +147,7 @@ export function extractionException(value: Partial<Wire["ExtractionExceptionCont
     reason: "Question about source evidence", release_authorized: false, run_input_sha256: fixtureHash,
     source: fixtureDocument, source_revision: 1, source_thread_id: "source-thread", ...value };
 }
-export function checkerReport(value: Partial<Wire["datamodel_workflow__validation__models__ValidationReport"]> = {}): Wire["datamodel_workflow__validation__models__ValidationReport"] {
+export function checkerReport(value: Partial<Wire["DatasetCheckReport"]> = {}): Wire["DatasetCheckReport"] {
   const skipped = { status: "skipped" as const, detail: "Not applicable" };
   return { report_sha256: fixtureHash, input_hashes: {}, syntax: skipped, vocabulary: skipped,
     shape_syntax: skipped, shacl: skipped, catalogue: skipped, robot: skipped, cqs: [], ...value };

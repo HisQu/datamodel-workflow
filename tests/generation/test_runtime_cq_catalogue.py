@@ -6,7 +6,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
-from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 
 import datamodel_workflow.runtime.snapshots as runtime
 from datamodel_workflow.datamodel_snapshots.builder import build_snapshot

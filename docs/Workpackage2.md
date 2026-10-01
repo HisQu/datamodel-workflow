@@ -10,7 +10,7 @@ Give every document, revision, project and corpus an explicit identity and setti
 
 [2. Target architecture](refactor_plan.md#2-target-architecture); [3.1 Concepts](refactor_plan.md#31-concepts); [3.2 Project configuration](refactor_plan.md#32-project-configuration); [3.3 Datamodel versions and imports](refactor_plan.md#33-datamodel-versions-and-imports); [9.2 Data model in MongoDB (D8)](refactor_plan.md#92-data-model-in-mongodb-d8).
 
-Code owners and verification: [projects/context.py](../src/datamodel_workflow/projects/context.py), [application_settings.py](../src/datamodel_workflow/application_settings.py), [corpus/models.py](../src/datamodel_workflow/corpus/models.py).
+Code owners and verification: [core/context.py](../src/datamodel_workflow/core/context.py), [application_settings.py](../src/datamodel_workflow/application_settings.py), [corpus/models.py](../src/datamodel_workflow/corpus/models.py).
 
 ## Acceptance criteria
 

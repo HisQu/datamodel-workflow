@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 
 from .. import branch_storage
-from ..errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from ..ontology_file_manifest import generation_context_entry
 from ..github_io import (
     ONTOLOGY_REPO_NAME,

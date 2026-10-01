@@ -11,11 +11,15 @@ from fastapi import HTTPException
 from rdflib import Graph, URIRef
 
 from ..application_settings import ApplicationSettings, load_database_settings
-from ..content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
 from ..datamodel_snapshots.config import SnapshotCatalog
 from ..datamodel_snapshots.models import ManifestModule, SnapshotManifest
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
 from ..generation.context import SourceSection, WorkflowContextChoice
 from ..generation.limits import RunLimits, resolve_output_choice
 from ..generation.engine import parse_annotation_guidelines, validate_annotation_example
@@ -45,8 +49,8 @@ from ..generation.modelling_inputs import (
     evidence_sources,
     prepared_prompt_set,
 )
-from ..generation.prompts import (
-    PREPARED_ANNOTATIONS,
+from datamodel_workflow.core.result_kinds import PREPARED_ANNOTATIONS
+from datamodel_workflow.generation.prompts import (
     PromptSet,
     example_markers,
     prepare_prompt,
@@ -57,14 +61,14 @@ from ..generation.saved_artifacts import SelectedSavedArtifact
 from ..generation.search import merge_evidence_sources
 from ..knowledge.loading import knowledge_from_frozen_inputs
 from ..knowledge.config import KnowledgeConfig, ModuleOwnership
-from ..projects.context import DatamodelSnapshotRef
-from ..text_references import DocumentRef
-from ..generation.stages.modelling import SourceDocument
+from datamodel_workflow.core.context import DatamodelSnapshotRef
+from datamodel_workflow.core.text_references import DocumentRef
+from datamodel_workflow.core.source import SourceDocument
 from .modelling_requests import ModellingRequest
 from .snapshots import get_snapshot_source, load_snapshot_artifacts
 from ..threads.acceptance import AcceptanceService
 from ..threads.config import ModellingConfig
-from ..threads.models import AcceptedScope, ThreadScope
+from datamodel_workflow.core.scopes import AcceptedScope, ThreadScope
 from ..threads.prepared import prepared_payload
 from ..threads.repository import ThreadRepository
 from ..threads.saved_artifacts import (
@@ -72,7 +76,7 @@ from ..threads.saved_artifacts import (
     SavedArtifactSelector,
     resolve_saved_artifact,
 )
-from ..validation import ValidationPolicy
+from datamodel_workflow.validation.models import ValidationPolicy
 from .inputs import (
     CurrentCorpusAccess,
     WorkflowExampleRequest,

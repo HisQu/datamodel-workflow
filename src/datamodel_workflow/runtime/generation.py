@@ -37,9 +37,13 @@ from ..connections.usage_models import UsageContext
 from ..projects.config import ProjectConfig
 from ..runners.dispatch import DispatchStore, RemoteCompletionAdapter, RunnerNotReady
 from ..application_settings import ApplicationSettings, load_database_settings
-from ..content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import utf8_sha256
 from ..datamodel_snapshots.resolver import SnapshotResolver
-from ..errors import IntegrityViolation, InvalidRequest, stored_data_errors
+from datamodel_workflow.core.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    stored_data_errors,
+)
 from ..extraction.engine import run_extraction, check_extraction_proposal
 from ..corpus.mapping import map_source
 from ..extraction.output import encode_extraction_result
@@ -72,12 +76,12 @@ from ..generation.prompt_repository import read_pinned_prompt
 from ..generation.prompts import selected_prompt_source
 from ..knowledge.loading import full_context_from_snapshot
 from .modelling import rebuild_modelling_tool_context
-from ..projects.context import DatamodelSnapshotRef
-from ..text_references import DocumentRef
+from datamodel_workflow.core.context import DatamodelSnapshotRef
+from datamodel_workflow.core.text_references import DocumentRef
 from ..routes.thread_contracts import StartAnnotation
 from .snapshots import get_snapshot_source
 from ..threads.acceptance import AcceptanceService
-from ..threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.prepared import PreparedWork, prepared_evidence_documents
 from ..threads.repository import MongoDocument, ThreadRepository
 from ..threads.service import ThreadService

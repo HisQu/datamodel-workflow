@@ -8,9 +8,9 @@ from collections.abc import Sequence
 from embedding.index_builder import BatchEmbedder, IndexDocument, build_index
 from embedding.index_provenance import DocumentReference, SegmentReference, text_hash
 
-from ..text_references import segment_text
+from datamodel_workflow.core.text_references import segment_text
 from .examples import document_vector_id
-from .stages.modelling import SourceDocument
+from datamodel_workflow.core.source import SourceDocument
 
 
 def index_document(source: SourceDocument) -> IndexDocument:

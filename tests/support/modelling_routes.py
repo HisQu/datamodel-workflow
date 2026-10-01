@@ -20,7 +20,7 @@ from httpx import ASGITransport, AsyncClient
 
 from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from datamodel_workflow.errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.extraction.draft_bundle import candidate_from_modelling
 from datamodel_workflow.extraction.config import ExtractionLimits
 from datamodel_workflow.extraction.prepared import prepare_extraction
@@ -45,7 +45,7 @@ from datamodel_workflow.routes.thread_batches import create_batch_router
 from datamodel_workflow.threads.config import WorkflowConfig
 from datamodel_workflow.projects.corpus_sources import RgCorpusSource
 from datamodel_workflow.threads.acceptance import AcceptanceService
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.service import ThreadService

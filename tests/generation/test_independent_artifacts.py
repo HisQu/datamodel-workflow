@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datamodel_workflow.generation.checking import DraftEditScope
 
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 import json
 from dataclasses import replace

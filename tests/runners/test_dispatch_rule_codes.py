@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import pytest
 from gta.completion import CompletionRequest, CompletionResponse, Credentials, Message
 
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.runners.config import RunnerPolicy
 from datamodel_workflow.runners.dispatch import DispatchStore, RemoteCompletionAdapter
 

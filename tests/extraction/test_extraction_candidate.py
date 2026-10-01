@@ -13,7 +13,7 @@ from datamodel_workflow.extraction.candidate import (
     prepare_candidate,
     verify_candidate,
 )
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.validation.identity import report_identity
 from datamodel_workflow.validation.models import (
     ExpectedAnswer,

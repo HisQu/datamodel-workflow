@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..connections.usage import ConnectionUsageService
 from ..connections.usage_models import UsageContext, UsageSummary
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 from collections.abc import Awaitable, Callable
 from typing import Annotated, Literal
@@ -14,12 +14,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from ..corpus.models import CorpusReadAccessDenied
 from ..generation.context import PreparedRun
 from ..generation.modelling_inputs import PreparedModellingRun
-from ..threads.models import (
-    AcceptCommand,
-    AcceptedScope,
-    ThreadCreate,
-    ThreadScope,
-)
+from datamodel_workflow.threads.models import AcceptCommand, ThreadCreate
+from datamodel_workflow.core.scopes import AcceptedScope, ThreadScope
 from ..threads.modelling_drafts import reviewed_cq_output, reviewed_model_output
 from ..threads.modelling_drafts import load_saved_modelling_draft
 from ..threads.records import ThreadRecord, may_reselect_after_connection_failure

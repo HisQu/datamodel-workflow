@@ -10,11 +10,8 @@ from gta.completion.providers import OpenAIAdapter
 from openai.types.responses import ResponseOutputMessage, ResponseOutputText
 from pydantic import ValidationError
 
-from datamodel_workflow.generation.context import (
-    AnnotationIssue,
-    CompletionSelection,
-    ValidationReport,
-)
+from datamodel_workflow.core.reports import Issue, StageReport
+from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.execution import ProviderExecution, run_stage
 from datamodel_workflow.runtime import generation as runtime
 from datamodel_workflow.threads.worker import ExecutionContext
@@ -135,11 +132,11 @@ async def test_executor_metered_credentials_lifetime_reuses_within_stage_and_res
             settlements.append((_args, kwargs))
 
     async def evaluate(raw):
-        return raw, ValidationReport(
+        return raw, StageReport(
             valid=raw == "final",
             issues=()
             if raw == "final"
-            else (AnnotationIssue(code="invalid", location="draft", message="Revise"),),
+            else (Issue(code="invalid", location="draft", message="Revise"),),
         )
 
     async def authorize():

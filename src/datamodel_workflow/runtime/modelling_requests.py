@@ -1,6 +1,10 @@
 """Unresolved user choices for one authorized modelling preparation."""
 
-from ..generation.context import CompletionSelection, FrozenModel, WorkflowContextChoice
+from datamodel_workflow.generation.context import (
+    CompletionSelection,
+    WorkflowContextChoice,
+)
+from datamodel_workflow.core.models import FrozenModel
 from ..generation.limits import OutputChoice
 from ..generation.modelling_inputs import SelectedCQs
 from ..generation.prompts import PersonalPromptChoice

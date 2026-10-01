@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from ..errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 from dataclasses import dataclass
 from collections.abc import Mapping
 
-from ..content_hash import utf8_sha256
-from ..text_references import DocumentRef
+from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.text_references import DocumentRef
 from .pipelines import resolve_installed_pipeline
 from .prompts import (
     PromptBasedOn,

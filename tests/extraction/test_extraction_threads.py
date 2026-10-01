@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, create_autospec
 import pytest
 from gta.completion.errors import RateLimitedError
 
-from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.generation.context import (
@@ -21,11 +21,8 @@ from datamodel_workflow.threads.acceptance import (
     AcceptanceConflict,
     AcceptanceService,
 )
-from datamodel_workflow.threads.models import (
-    AcceptCommand,
-    ThreadCreate,
-    ThreadScope,
-)
+from datamodel_workflow.threads.models import AcceptCommand, ThreadCreate
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.prepared import PreparedWork
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.queue import ThreadQueue, queued_work, now_utc

@@ -11,15 +11,16 @@ from unittest.mock import AsyncMock
 import pytest
 from bson import BSON
 
-from datamodel_workflow.content_hash import json_sha256, utf8_sha256
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
 from datamodel_workflow.datamodel_snapshots.models import PinnedSource
-from datamodel_workflow.errors import IntegrityViolation, ResourceNotFound
+from datamodel_workflow.core.errors import IntegrityViolation, ResourceNotFound
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.modelling import renderable_modelling_stage_messages
 from datamodel_workflow.threads.config import WorkerPolicy
-from datamodel_workflow.threads.models import ThreadCreate, ThreadScope
+from datamodel_workflow.threads.models import ThreadCreate
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.preparation_storage import PreparationStorage
 from datamodel_workflow.threads.prepared import make_attempt, prepared_payload
 from datamodel_workflow.threads.queue import queued_work

@@ -24,11 +24,8 @@ from gta.completion import (
 )
 from gta.completion.errors import RateLimitedError
 
-from datamodel_workflow.generation.context import (
-    AnnotationIssue,
-    CompletionSelection,
-    ValidationReport,
-)
+from datamodel_workflow.core.reports import Issue, StageReport
+from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.limits import RunLimits
 from datamodel_workflow.generation.execution import (
     RunBudget,
@@ -40,7 +37,7 @@ from datamodel_workflow.generation.request_tools import (
     ToolContextError,
     tool_definitions,
 )
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from tests.support.prompts import FINISH_MESSAGES
 from tests.support.knowledge import EX, request_tool_context
 
@@ -69,13 +66,13 @@ class Prepared:
         )
 
 
-async def evaluate(raw: str) -> tuple[str, ValidationReport]:
-    return raw, ValidationReport(
+async def evaluate(raw: str) -> tuple[str, StageReport]:
+    return raw, StageReport(
         valid=raw == "final",
         issues=()
         if raw == "final"
         else (
-            AnnotationIssue(
+            Issue(
                 code="invalid",
                 location="draft",
                 message="revise draft",
@@ -84,7 +81,7 @@ async def evaluate(raw: str) -> tuple[str, ValidationReport]:
     )
 
 
-def feedback(_issues: tuple[AnnotationIssue, ...]) -> str:
+def feedback(_issues: tuple[Issue, ...]) -> str:
     return "Revise the draft"
 
 

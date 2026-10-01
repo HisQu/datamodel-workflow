@@ -19,8 +19,8 @@ import yaml
 from gta.completion import CompletionResponse, CompletionService, Message, MockAdapter
 from pydantic import ValidationError
 
-from datamodel_workflow.content_hash import json_sha256
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.engine import run_extraction
 from datamodel_workflow.extraction.prepared import (

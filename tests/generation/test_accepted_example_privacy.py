@@ -11,14 +11,14 @@ from types import SimpleNamespace
 import pytest
 from gta.completion import Message, Usage
 
-from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 from datamodel_workflow.generation.context import (
     AnnotationDraft,
     AnnotationEntity,
     GenerationTurn,
     StageResult,
-    ValidationReport,
 )
+from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.generation.engine import prepare_annotation
 from datamodel_workflow.generation.examples import (
     AcceptedExampleGroup,
@@ -31,7 +31,8 @@ from datamodel_workflow.generation.request_tools import (
     execute_request_tool,
 )
 from datamodel_workflow.threads.acceptance import AcceptanceService
-from datamodel_workflow.threads.models import Draft, ThreadScope
+from datamodel_workflow.threads.models import Draft
+from datamodel_workflow.core.scopes import ThreadScope
 from tests.support.annotation import SOURCE, annotation_inputs
 from tests.support.knowledge import request_tool_context
 from tests.support.threads import (
@@ -70,7 +71,7 @@ async def test_other_owner_receives_only_reviewed_annotation_projection(
     service = AcceptanceService(disposable_mongo)
     alice, document, _ = await create_reviewable(service.repository)
     _first, query, _scope, _snapshot = sample_refs()
-    report = ValidationReport(valid=True)
+    report = StageReport(valid=True)
     generated = StageResult(
         status="valid",
         draft=AnnotationDraft(

@@ -10,9 +10,9 @@ from fastapi.encoders import jsonable_encoder
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel, field_serializer
 
-from ..errors import stored_data_errors
-from ..text_references import DocumentRef, ReferenceId, TextSha256
-from ..projects.context import DatamodelSnapshotRef
+from datamodel_workflow.core.errors import stored_data_errors
+from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
+from datamodel_workflow.core.context import DatamodelSnapshotRef
 from ..generation.context import SourceSection
 from ..generation.stages.modelling import PlanProposal, ModelProposal, CQProposal
 from ..generation.modelling_inputs import ArtifactProposal
@@ -23,7 +23,7 @@ from ..threads.context_models import (
     CarriedLineage,
     ExtractionExceptionContext,
 )
-from ..threads.models import AcceptedScope
+from datamodel_workflow.core.scopes import AcceptedScope
 from ..threads.run_preview import SelectedAnnotationPreview, SelectedArtifactPreview
 from ..generation.context import PreparedRun
 from ..generation.modelling_inputs import PreparedModellingRun, SelectedCQs
@@ -32,7 +32,8 @@ from ..threads.prepared import PreparedWork
 from ..threads.repository import ThreadRepository
 from ..threads.models import Status
 from gta.completion import ToolCall, Usage
-from ..generation.context import AnnotationDraft, ValidationReport as GenerationReport
+from datamodel_workflow.generation.context import AnnotationDraft
+from datamodel_workflow.core.reports import StageReport as GenerationReport
 from ..generation.modelling_output import (
     DurableCandidate,
     DurableRound,
@@ -42,7 +43,7 @@ from ..generation.stages.artifacts import ABoxProposal, SHACLProposal, TBoxPropo
 from ..generation.stages.assessments import AssessedArtifact
 from ..generation.verification import VerificationArtifact
 from ..extraction.models import ExtractionProposal
-from ..validation.models import ValidationReport as ContractReport
+from datamodel_workflow.validation.models import DatasetCheckReport as ContractReport
 from ..threads.item_bodies import StageReviewRequest
 from ..threads.context_models import (
     CQDecisionLink,

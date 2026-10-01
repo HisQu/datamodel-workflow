@@ -4,21 +4,21 @@ from __future__ import annotations
 
 from .queue import QueueSchedule
 
-from ..errors import InvalidRequest, IntegrityViolation
+from datamodel_workflow.core.errors import InvalidRequest, IntegrityViolation
 
 from ..generation.context import AnnotationDraft, PreparedRun
-from ..content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from ..extraction.prepared import PreparedExtractionRun
 from ..generation.modelling import PreparedModellingRun
 from ..generation.stages.annotate import validate_annotation
 from .acceptance import AcceptanceService
-from .models import (
+from datamodel_workflow.threads.models import (
     AcceptCommand,
     Draft,
     HumanAnnotationEdit,
     ThreadCreate,
-    ThreadScope,
 )
+from datamodel_workflow.core.scopes import ThreadScope
 from .prepared import (
     PreparedWork,
     make_attempt,

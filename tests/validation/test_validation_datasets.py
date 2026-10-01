@@ -5,16 +5,16 @@ from __future__ import annotations
 from dataclasses import replace
 
 import pytest
-from datamodel_workflow.errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from rdflib import BNode, Graph
 
-from datamodel_workflow.text_references import document_reference
-from datamodel_workflow.validation import (
+from datamodel_workflow.core.text_references import document_reference
+from datamodel_workflow.validation.models import (
     RdfInput,
     ValidationInput,
     ValidationPolicy,
-    run_check,
 )
+from datamodel_workflow.validation.checker import run_check
 from datamodel_workflow.validation.datasets import (
     DatasetChange,
     DatasetMember,

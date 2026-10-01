@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-from ..errors import IntegrityViolation, stored_data_errors
+from datamodel_workflow.core.errors import IntegrityViolation, stored_data_errors
 from ..generation.modelling import PreparedModellingRun
 from ..generation.modelling_inputs import PriorModellingProposal
 from ..generation.saved_artifacts import selected_saved_artifact
@@ -17,10 +17,11 @@ from ..generation.pipelines import (
     terminal_artifact_stage_id,
     terminal_model_stage_ids,
 )
-from ..text_references import ReferenceId
+from datamodel_workflow.core.text_references import ReferenceId
 from .context_models import CarryContext
 from .item_bodies import DraftBody, UserMessageBody
-from .models import Attempt, ThreadScope
+from datamodel_workflow.threads.models import Attempt
+from datamodel_workflow.core.scopes import ThreadScope
 from .prepared import PreparedWork
 from .records import ThreadRecord
 from .repository import MongoDocument, ThreadConflict, ThreadRepository

@@ -13,14 +13,14 @@ from datamodel_workflow.generation.context import (
     AnnotationEntity,
     SourceSection,
 )
-from datamodel_workflow.text_references import document_reference
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.text_references import document_reference
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.repository import ThreadConflict
 from datamodel_workflow.threads.records import stored_item
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.models import Draft
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.threads.queue import now_utc, queued_work
 from datamodel_workflow.threads.service import ThreadService
 from tests.support.annotation import prepared_annotation

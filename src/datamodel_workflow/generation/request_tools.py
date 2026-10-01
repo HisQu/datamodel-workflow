@@ -14,13 +14,13 @@ from typing import Any, cast
 from gta.completion import ToolDefinition
 
 from ..corpus.config import CorpusSearchPolicy
-from ..errors import InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 from ..knowledge.index import KnowledgeIndex, Term
 from ..knowledge.ranking import rank_terms
-from ..text_references import require_document_text
+from datamodel_workflow.core.text_references import require_document_text
 from ..validation.models import CompetencyQuestion
 from .examples import EXAMPLE_TASKS, AcceptedExampleGroup, ExampleTask
-from .stages.modelling import SourceDocument
+from datamodel_workflow.core.source import SourceDocument
 
 
 class ToolInputError(ValueError):

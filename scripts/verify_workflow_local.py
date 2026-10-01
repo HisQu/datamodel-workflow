@@ -21,7 +21,7 @@ from scripts.verify_wp3_local import login
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.text_references import document_reference
 from datamodel_workflow.validation.datasets import (
     DatasetMember,
     dataset_manifest_sha256,

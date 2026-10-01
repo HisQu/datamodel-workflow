@@ -19,7 +19,7 @@ from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.runtime import extraction as runtime
 from datamodel_workflow.extraction.config import ExtractionConfig
 from datamodel_workflow.threads.config import WorkflowConfig
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.validation.models import ValidationPolicy
 from tests.support.extraction import PROMPT, extraction_contract, extraction_source

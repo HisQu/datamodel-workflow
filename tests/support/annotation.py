@@ -17,8 +17,8 @@ from datamodel_workflow.generation.context import (
 from datamodel_workflow.generation.prompts import PromptSource
 from datamodel_workflow.generation.engine import prepare_annotation
 from datamodel_workflow.generation.prompts import bundled_annotation_prompt
-from datamodel_workflow.projects.context import DatamodelSnapshotRef
-from datamodel_workflow.text_references import document_reference
+from datamodel_workflow.core.context import DatamodelSnapshotRef
+from datamodel_workflow.core.text_references import document_reference
 
 
 def annotation_inputs(

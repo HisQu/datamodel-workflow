@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,

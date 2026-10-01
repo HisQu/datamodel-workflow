@@ -13,7 +13,7 @@ from rdflib.exceptions import ParserError
 from rdflib.namespace import OWL, RDF, RDFS, SH, XSD
 from rdflib.plugins.parsers.notation3 import BadSyntax
 
-from .errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 
 @dataclass(frozen=True)

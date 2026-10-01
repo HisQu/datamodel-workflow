@@ -18,7 +18,7 @@ from .generation.connection_policy import require_route
 from .connections.service import ConnectionService
 from .generation.completion_config import DEFAULT_SYNTHETIC_COMPLETION
 from .runners.service import RunnerService
-from .errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 
 logger = logging.getLogger(__name__)
 

@@ -24,7 +24,7 @@ from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import prepare_extraction
 from datamodel_workflow.extraction.release import ExtractionReleaseRef
-from datamodel_workflow.errors import ResourceNotFound
+from datamodel_workflow.core.errors import ResourceNotFound
 from datamodel_workflow.generation.context import AnnotationInput, SourceSection
 from datamodel_workflow.generation.engine import prepare_annotation
 from datamodel_workflow.generation.limits import resolve_output_choice
@@ -40,13 +40,17 @@ from datamodel_workflow.generation.prompts import (
     example_markers,
     parse_prompt_set,
 )
-from datamodel_workflow.generation.stages.modelling import SourceDocument
-from datamodel_workflow.projects.context import DatamodelSnapshotRef
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.routes.thread_batches import create_batch_router
-from datamodel_workflow.text_references import document_reference, segment_reference
+from datamodel_workflow.core.text_references import (
+    document_reference,
+    segment_reference,
+)
 from datamodel_workflow.threads.acceptance import AcceptanceService
 from datamodel_workflow.threads.batches import BatchService
-from datamodel_workflow.threads.models import ModellingDraftRef, ThreadScope
+from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.service import ThreadService

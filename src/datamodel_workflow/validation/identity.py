@@ -12,10 +12,10 @@ from importlib.metadata import version
 from pydantic import TypeAdapter, ValidationError
 from rdflib import __version__ as rdflib_version
 
-from ..errors import InvalidRequest
-from ..content_hash import json_sha256
+from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.core.content_hash import json_sha256
 from ..datamodel_snapshots.models import SnapshotManifest, derived_result_sha256
-from ..projects.context import SourcePath
+from datamodel_workflow.core.context import SourcePath
 from ..rdf import verify_file
 from .models import ValidationInput
 

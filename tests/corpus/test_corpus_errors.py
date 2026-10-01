@@ -6,7 +6,7 @@ from fastapi import FastAPI
 
 from datamodel_workflow.corpus.models import SourceConflict
 from datamodel_workflow.corpus.visibility import CorpusUnavailable
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,

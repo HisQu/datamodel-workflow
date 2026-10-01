@@ -3,7 +3,7 @@
 import json
 from dataclasses import replace
 
-from datamodel_workflow.errors import IntegrityViolation
+from datamodel_workflow.core.errors import IntegrityViolation
 import pytest
 from pydantic import TypeAdapter, ValidationError
 
@@ -15,7 +15,7 @@ from datamodel_workflow.extraction.prepared import (
     prepare_extraction,
 )
 from datamodel_workflow.generation.context import CompletionSelection
-from datamodel_workflow.validation import identity
+import datamodel_workflow.validation.identity as identity
 from tests.support.extraction import (
     PROMPT,
     SOURCE,

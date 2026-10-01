@@ -6,21 +6,21 @@ from datetime import UTC, datetime
 
 import pytest
 
-from datamodel_workflow.content_hash import json_sha256
+from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
 )
-from datamodel_workflow.generation.context import ValidationReport
+from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.generation.modelling import prepare_modelling
 from datamodel_workflow.generation.modelling_output import DurableStage, ModellingOutput
 from datamodel_workflow.generation.stages.modelling import CQProposal, PlanProposal
 from datamodel_workflow.threads.cq.contracts import CQSourceSelection, DraftCQSource
 from datamodel_workflow.threads.cq.sources import resolve_cq_sources
 from datamodel_workflow.threads.modelling_drafts import verified_reusable_stage
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.repository import ThreadRepository
 from datamodel_workflow.threads.prepared import make_attempt, prepared_run
 from datamodel_workflow.threads.saved_artifacts import (
@@ -46,7 +46,7 @@ def frozen_output():
         source_id=None,
         proposal_kind="cq",
         proposal=CQProposal.model_validate_json(cq_response()),
-        report=ValidationReport(valid=True),
+        report=StageReport(valid=True),
         transcript=(),
         usage_by_call=(),
         rounds=(),
@@ -57,7 +57,7 @@ def frozen_output():
         status="proposed",
         input_sha256=prepared.input_sha256,
         prompt_sha256=prepared.prompt_sha256,
-        report=ValidationReport(valid=True),
+        report=StageReport(valid=True),
         stages=(stage,),
         assistant_messages=(),
     )
@@ -226,9 +226,7 @@ def test_shared_stage_leaf_rejects_wrong_selection_and_changed_producer_facts():
             output.model_copy(
                 update={
                     "stages": (
-                        stage.model_copy(
-                            update={"report": ValidationReport(valid=False)}
-                        ),
+                        stage.model_copy(update={"report": StageReport(valid=False)}),
                     )
                 }
             ),

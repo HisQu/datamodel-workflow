@@ -24,7 +24,7 @@ from ..corpus.models import CorpusReadAccessDenied
 from ..runners.dispatch import RemoteOutcomeUnknown, RunnerNotReady
 from .acceptance import AcceptanceConflict, AcceptanceService
 from .config import WorkerPolicy
-from .models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from .queue import ThreadQueue, scope_of
 from ..runtime.work_scheduler import WorkScheduler, WorkSource
 from .repository import MongoDocument

@@ -20,7 +20,7 @@ from datamodel_workflow.knowledge.loading import (
     full_context_from_snapshot,
     knowledge_from_frozen_inputs,
 )
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.rdf import RdfInput
 
 COMMIT = "a" * 40

@@ -7,14 +7,14 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from pymongo.errors import PyMongoError
 
-from datamodel_workflow.errors import (
+from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
 )
 from datamodel_workflow.datamodel_snapshots.content_cache import SnapshotIntegrityError
 from datamodel_workflow.routes.thread_modelling import create_modelling_router
-from datamodel_workflow.threads.models import ThreadScope
+from datamodel_workflow.core.scopes import ThreadScope
 from tests.support.threads import thread_record
 
 
