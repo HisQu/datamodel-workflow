@@ -11,9 +11,12 @@ from rdflib import BNode, Graph, URIRef
 from rdflib.compare import to_canonical_graph
 from rdflib.exceptions import ParserError
 from rdflib.namespace import OWL, RDF, RDFS, SH, XSD
-from rdflib.plugins.parsers.notation3 import BadSyntax
 
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
+
+
+class RdfParseError(ValueError):
+    """RDF bytes are malformed or exceed the supplied parsing limits."""
 
 
 @dataclass(frozen=True)
@@ -127,20 +130,34 @@ def is_schema_axiom_predicate(predicate: URIRef) -> bool:
     )
 
 
+def parse_rdf_syntax(content: bytes | str, format: Literal["turtle", "nt"]) -> Graph:
+    """Normalize only native RDF parser failures, without a resource policy."""
+    try:
+        return Graph().parse(data=content, format=format)
+    except (SyntaxError, ParserError, UnicodeError, ValueError, IndexError) as error:
+        raise RdfParseError(str(error)) from error
+
+
 def parse_rdf(
     value: RdfInput, max_triples: int, *, max_bytes: int = 20_000_000
 ) -> Graph:
     if max_bytes <= 0:
-        raise ValueError("RDF input byte limit must be positive")
+        raise InvalidRequest(
+            "RDF input byte limit must be positive", code="rdf.limit.bytes_not_positive"
+        )
+    if max_triples <= 0:
+        raise InvalidRequest(
+            "RDF input triple limit must be positive",
+            code="rdf.limit.triples_not_positive",
+        )
     if len(value.content) > max_bytes:
-        raise ValueError(f"{value.path} exceeds the {max_bytes} byte input limit")
-    graph = Graph()
+        raise RdfParseError(f"{value.path} exceeds the {max_bytes} byte input limit")
     try:
-        graph.parse(data=value.content, format=value.format)
-    except (BadSyntax, ParserError, UnicodeError, ValueError) as exc:
-        raise ValueError(f"invalid RDF in {value.path}: {exc}") from exc
+        graph = parse_rdf_syntax(value.content, value.format)
+    except RdfParseError as exc:
+        raise RdfParseError(f"invalid RDF in {value.path}: {exc}") from exc
     if len(graph) > max_triples:
-        raise ValueError(f"{value.path} exceeds {max_triples} triples")
+        raise RdfParseError(f"{value.path} exceeds {max_triples} triples")
     return graph
 
 
@@ -153,13 +170,16 @@ def combined_rdf_input(
 ) -> RdfInput:
     """Build exact canonical union bytes from verified, bounded source graphs."""
     if max_triples <= 0:
-        raise ValueError("combined RDF triple limit must be positive")
+        raise InvalidRequest(
+            "combined RDF triple limit must be positive",
+            code="rdf.limit.triples_not_positive",
+        )
     combined = Graph()
     for source in sources:
         verify_file(source)
         combined += parse_rdf(source, max_triples)
         if len(combined) > max_triples:
-            raise ValueError("combined RDF source modules exceed triple limit")
+            raise RdfParseError("combined RDF source modules exceed triple limit")
     return canonical_rdf_input(path, combined, format=format)
 
 

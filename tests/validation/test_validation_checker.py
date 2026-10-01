@@ -464,9 +464,9 @@ def test_rdf_parser_runtime_fault_is_not_correction_feedback(monkeypatch) -> Non
 def test_known_rdf_syntax_failures_stay_parser_errors(
     format: str, content: bytes
 ) -> None:
-    from datamodel_workflow.rdf import parse_rdf
+    from datamodel_workflow.rdf import RdfParseError, parse_rdf
 
-    with pytest.raises(ValueError, match=r"^invalid RDF in source"):
+    with pytest.raises(RdfParseError, match=r"^invalid RDF in source"):
         parse_rdf(RdfInput("source", content, digest(content), format), 100)
 
 
@@ -1147,3 +1147,51 @@ def test_report_identity_golden_survives_validation_phase_refactors():
         identity.report_identity(_input(), versions)[0]
         == "e63003c9c218afef75c1e95952cec32018c98d1e96d93a0878684e88fc3f32a5"
     )
+
+
+@pytest.mark.parametrize(
+    "max_triples,max_bytes,code",
+    [
+        (0, 20_000_000, "rdf.limit.triples_not_positive"),
+        (100, 0, "rdf.limit.bytes_not_positive"),
+    ],
+)
+def test_rdf_configuration_limits_are_domain_rejections(max_triples, max_bytes, code):
+    from datamodel_workflow.rdf import parse_rdf
+
+    with pytest.raises(InvalidRequest) as rejected:
+        parse_rdf(_rdf("source.ttl", TBOX), max_triples, max_bytes=max_bytes)
+    assert rejected.value.code == code
+
+
+def test_documented_native_relative_base_failure_is_rdf_parse_error():
+    from datamodel_workflow.rdf import RdfParseError, parse_rdf
+
+    with pytest.raises(RdfParseError):
+        parse_rdf(
+            _rdf("source.ttl", "@base <mid:foo@example> . <../foo> <urn:p> <urn:o> ."),
+            100,
+        )
+
+
+def test_checker_does_not_classify_helper_value_error_as_invalid_rdf(monkeypatch):
+    failure = ValueError("synthetic helper fault")
+
+    def fault(_value):
+        raise failure
+
+    monkeypatch.setattr(checker, "load_graphs", fault)
+    with pytest.raises(ValueError) as raised:
+        run_check(_input(), bounded_executor=run_bounded)
+    assert raised.value is failure
+
+
+def test_malformed_trusted_frozen_rdf_stays_an_integrity_failure():
+    from datamodel_workflow.core.errors import IntegrityViolation
+    from datamodel_workflow.export.serialization import immutable_graph
+
+    with pytest.raises(IntegrityViolation) as rejected:
+        immutable_graph(
+            "abox", _rdf("accepted.ttl", "not RDF"), identity={}, max_triples=100
+        )
+    assert rejected.value.code == "integrity_violation"

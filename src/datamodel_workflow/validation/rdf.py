@@ -12,6 +12,7 @@ from rdflib.compare import isomorphic
 
 from ..rdf import (
     RdfInput,
+    RdfParseError,
     declared_terms,
     external_references,
     parse_rdf,
@@ -26,7 +27,7 @@ def load_graphs(value: ValidationInput) -> tuple[Graph, Graph, Graph | None]:
     for module in value.modules:
         tbox += parse_rdf(module, value.policy.max_triples)
         if len(tbox) > value.policy.max_triples:
-            raise ValueError("combined ontology exceeds triple limit")
+            raise RdfParseError("combined ontology exceeds triple limit")
     abox = parse_rdf(value.abox, value.policy.max_triples)
     shapes = parse_rdf(value.shapes, value.policy.max_triples) if value.shapes else None
     return tbox, abox, shapes
@@ -42,7 +43,7 @@ def _shape_union_matches(
     for source in modules:
         combined += parse_rdf(source, max_triples)
         if len(combined) > max_triples:
-            raise ValueError("combined SHACL source modules exceed triple limit")
+            raise RdfParseError("combined SHACL source modules exceed triple limit")
     return isomorphic(combined, parse_rdf(shapes, max_triples))
 
 
@@ -63,7 +64,7 @@ def check_shape_union(
             seconds=value.policy.max_seconds,
             label="candidate SHACL source union",
         )
-    except (TimeoutError, ValueError) as error:
+    except (TimeoutError, RdfParseError) as error:
         return SectionResult("failed", str(error))
     if proof:
         return SectionResult(

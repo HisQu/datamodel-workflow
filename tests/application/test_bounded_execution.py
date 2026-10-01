@@ -686,3 +686,16 @@ def test_parent_waits_for_publisher_return_before_reading_visible_reply():
     configure_sandbox(SandboxPolicy(workers=1))
     run_bounded(_delay_visible_reply, (), seconds=10, label="delayed reply")
     assert run_bounded(_sum, (4, 9), seconds=5, label="published reply") == 13
+
+
+def test_rdf_parser_failure_keeps_named_type_and_existing_remote_message():
+    from datamodel_workflow.rdf import RdfInput, RdfParseError, parse_rdf
+
+    with pytest.raises(RdfParseError) as rejected:
+        run_bounded(
+            parse_rdf,
+            (RdfInput("source.ttl", b"invalid RDF", "unused"), 100),
+            seconds=10,
+            label="RDF",
+        )
+    assert str(rejected.value).startswith("ValueError: invalid RDF in source.ttl:")

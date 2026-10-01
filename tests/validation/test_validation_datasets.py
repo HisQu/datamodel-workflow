@@ -354,3 +354,17 @@ def test_snapshot_revision_changes_dataset_and_check_identity() -> None:
         != second_check.composition.dataset_sha256
     )
     assert first_check.check_sha256 != second_check.check_sha256
+
+
+def test_dataset_parser_helper_fault_is_not_a_member_rejection(monkeypatch):
+    from datamodel_workflow.validation import datasets
+
+    failure = ValueError("synthetic composition helper fault")
+
+    def fault(*_args, **_kwargs):
+        raise failure
+
+    monkeypatch.setattr(datasets, "parse_rdf", fault)
+    with pytest.raises(ValueError) as raised:
+        datasets._compose_members((member("one", "value"),), 100, 100_000)
+    assert raised.value is failure

@@ -15,7 +15,7 @@ from rdflib.term import Node
 
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import InvalidRequest
-from ..rdf import RdfInput, canonical_rdf_input, parse_rdf, verify_file
+from ..rdf import RdfParseError, RdfInput, canonical_rdf_input, parse_rdf, verify_file
 from datamodel_workflow.core.text_references import DocumentRef
 from .checker import run_check
 from datamodel_workflow.validation.models import ValidationInput, DatasetCheckReport
@@ -153,7 +153,7 @@ def _compose_members(
     for member in members:
         try:
             graph = parse_rdf(member.rdf, max_triples, max_bytes=max_input_bytes)
-        except ValueError:
+        except RdfParseError:
             raise InvalidRequest(
                 "Dataset member RDF is invalid or exceeds the composition limits.",
                 code="validation.dataset.member_rdf_invalid",

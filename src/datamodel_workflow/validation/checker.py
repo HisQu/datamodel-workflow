@@ -10,7 +10,7 @@ from rdflib import Graph
 
 from datamodel_workflow.core.errors import InvalidRequest
 from ..datamodel_snapshots.models import SnapshotManifest
-from ..rdf import data_schema_references, parse_rdf
+from ..rdf import RdfParseError, data_schema_references, parse_rdf
 from .catalogue import decode_cq_rows, pinned_cq_catalogue_issue
 from .cq import evaluate_cq
 from .derive import derive_shape_suggestions
@@ -203,7 +203,7 @@ def _check_regression_fixtures(
     for fixture in value.accepted_examples:
         try:
             fixture_graph = parse_rdf(fixture.abox, policy.max_triples)
-        except ValueError as exc:
+        except RdfParseError as exc:
             regressions.append(
                 RegressionResult(
                     fixture.fixture_id, SectionResult("failed", str(exc)), ()
@@ -285,7 +285,7 @@ def _run_check(
         ), False
     try:
         tbox, abox, shapes = load_graphs(value)
-    except ValueError as exc:
+    except RdfParseError as exc:
         failed = SectionResult("failed", str(exc))
         skipped = SectionResult("skipped", "RDF syntax check failed")
         return DatasetCheckReport(

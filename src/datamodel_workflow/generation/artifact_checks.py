@@ -10,8 +10,7 @@ from typing import Literal
 
 from rdflib import Graph
 
-
-from ..rdf import combined_rdf_input, parse_rdf
+from ..rdf import RdfParseError, combined_rdf_input, parse_rdf
 from datamodel_workflow.validation.models import RdfInput, ValidationInput
 from ..validation.shacl import check_shacl
 from .candidate import candidate_shapes, candidate_tbox
@@ -26,7 +25,7 @@ from datamodel_workflow.core.source import SourceDocument
 
 
 def _patch_error(
-    kind: str, error: ValueError | InvalidRequest | TimeoutError
+    kind: str, error: RdfParseError | InvalidRequest | TimeoutError
 ) -> StageReport:
     return StageReport(
         valid=False,
@@ -70,7 +69,7 @@ def check_tbox(
                 "max_triples": base.policy.max_triples,
             },
         )
-    except (ValueError, InvalidRequest, TimeoutError) as error:
+    except (RdfParseError, InvalidRequest, TimeoutError) as error:
         return _patch_error("tbox", error)
     return StageReport(valid=True)
 
@@ -154,7 +153,7 @@ def check_shacl_proposal(
         syntax, _ = check_shacl(
             Graph(), tbox, shapes, base.policy, bounded_executor=bounded_executor
         )
-    except (ValueError, InvalidRequest, TimeoutError) as error:
+    except (RdfParseError, InvalidRequest, TimeoutError) as error:
         return _patch_error("shacl", error)
     if syntax.status != "passed":
         return StageReport(

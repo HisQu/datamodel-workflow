@@ -19,7 +19,7 @@ from rdflib import Graph, URIRef
 from rdflib import Literal as RdfLiteral
 
 from datamodel_workflow.core.content_hash import utf8_sha256
-from ...rdf import parse_rdf
+from ...rdf import RdfParseError, parse_rdf
 from datamodel_workflow.core.text_references import validate_text_span
 from ...validation.models import RdfInput, RdfTerm, comparable_rdf_term
 from datamodel_workflow.core.reports import Issue
@@ -388,7 +388,7 @@ def validate_assertion_evidence(
         )
     try:
         abox = _abox_graph(abox_text, max_triples)
-    except ValueError as error:
+    except RdfParseError as error:
         return EvidenceCheck(
             issues=(
                 *issues,

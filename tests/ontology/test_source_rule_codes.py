@@ -142,3 +142,39 @@ def test_branch_import_rejects_same_branch_with_original_status_and_code(monkeyp
         )
     assert accepted.status_code == 200
     assert accepted.json()["requested_count"] == 0
+
+
+@pytest.mark.parametrize(
+    "content", ["not Turtle!!!", "@base <mid:foo@example> . <../foo> <urn:p> <urn:o> ."]
+)
+def test_publication_rdf_syntax_rejection_has_its_existing_rule(content):
+    from datamodel_workflow.routes.ontology_publication import _validate_turtle_content
+
+    with pytest.raises(InvalidRequest) as rejected:
+        _validate_turtle_content(content)
+    assert rejected.value.code == "ontology.publication.turtle_syntax"
+
+
+def test_publication_parser_helper_fault_is_not_a_request_rejection(monkeypatch):
+    from datamodel_workflow.routes import ontology_publication
+
+    failure = ValueError("synthetic publication helper fault")
+
+    def fault(*_args, **_kwargs):
+        raise failure
+
+    monkeypatch.setattr(ontology_publication, "parse_rdf_syntax", fault)
+    with pytest.raises(ValueError) as raised:
+        ontology_publication._validate_turtle_content("<urn:s> <urn:p> <urn:o> .")
+    assert raised.value is failure
+
+
+def test_publication_retains_syntax_only_policy_without_bounded_parser_limits(
+    monkeypatch,
+):
+    from datamodel_workflow.routes import ontology_publication
+    from rdflib import Graph
+
+    content = "<urn:s> <urn:p> <urn:o> ." + " " * 20_000_001
+    monkeypatch.setattr(Graph, "__len__", lambda _self: 100_001)
+    ontology_publication._validate_turtle_content(content)

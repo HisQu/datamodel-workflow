@@ -18,6 +18,7 @@ from multiprocessing.process import BaseProcess
 from pathlib import Path
 from typing import BinaryIO, NoReturn, cast
 
+from ..rdf import RdfParseError
 from ..sandbox_config import SandboxPolicy
 from .sandbox_imports import forbid_lazy_imports, preload_offline_tools
 
@@ -85,6 +86,8 @@ def _remote_failure(error: Exception) -> _RemoteFailure:
         return _RemoteFailure("integrity", type_name, "", diagnostic=diagnostic)
     if isinstance(error, ResourceNotFound):
         return _RemoteFailure("missing", type_name, "Requested resource was not found.")
+    if isinstance(error, RdfParseError):
+        return _RemoteFailure("rdf_parser", "ValueError", str(error)[:10_000])
     if isinstance(error, ValueError):
         return _RemoteFailure("parser", type_name, str(error)[:10_000])
     return _RemoteFailure("internal", type_name, "", diagnostic=diagnostic)
@@ -104,6 +107,8 @@ def _raise_remote_failure(failure: _RemoteFailure) -> NoReturn:
     if failure.kind == "missing":
         raise ResourceNotFound(failure.message)
     message = f"{failure.type_name}: {failure.message}"
+    if failure.kind == "rdf_parser":
+        raise RdfParseError(message)
     if failure.kind == "parser":
         raise ValueError(message)
     raise SandboxFailure(failure.diagnostic)

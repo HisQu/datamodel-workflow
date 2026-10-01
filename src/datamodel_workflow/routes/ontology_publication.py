@@ -18,8 +18,7 @@ from typing import Any, Literal
 
 import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
-from rdflib import Graph
-from rdflib.exceptions import ParserError
+from ..rdf import RdfParseError, parse_rdf_syntax
 
 from .. import branch_storage
 from ..annotation_guidelines import generate_annotation_guidelines
@@ -78,8 +77,8 @@ def _validate_turtle_content(ttl_content: str) -> None:
             code="ontology.publication.turtle_empty",
         )
     try:
-        Graph().parse(data=ttl_content, format="turtle")
-    except (SyntaxError, ValueError, ParserError, IndexError):
+        parse_rdf_syntax(ttl_content, "turtle")
+    except RdfParseError:
         raise InvalidRequest(
             "Invalid Turtle/RDF syntax.", code="ontology.publication.turtle_syntax"
         ) from None
