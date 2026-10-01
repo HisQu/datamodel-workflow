@@ -10,7 +10,7 @@ Build a bounded knowledge index and measure ranked context against the full-cont
 
 [7.2 Knowledge configuration per datamodel](refactor_plan.md#72-knowledge-configuration-per-datamodel); [7.3 Relevance ranking](refactor_plan.md#73-relevance-ranking); [7.4 Short descriptions](refactor_plan.md#74-short-descriptions); [7.6 Evaluation](refactor_plan.md#76-evaluation); [14.2 Open](refactor_plan.md#142-open).
 
-Code owners and verification: [knowledge](../src/datamodel_workflow/knowledge), [scripts/evaluate_generation.py](../scripts/evaluate_generation.py), [tests/knowledge](../tests/knowledge).
+Code owners and verification: [knowledge](../src/datamodel_workflow/knowledge), [tests/knowledge](../tests/knowledge).
 
 ## Acceptance criteria
 

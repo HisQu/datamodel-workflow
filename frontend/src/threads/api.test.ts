@@ -11,50 +11,6 @@ test("stale candidate and source conflicts expose the server reason and current 
   expect(currentThreadFromConflict(error)).toEqual(current);
 });
 
-test("cross-thread CQ discovery filters owned datamodel threads and only decision items", async () => {
-  const get = jest.fn().mockResolvedValue([]);
-  const api = createThreadApi({ get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient);
-  await api.list({ branch: "scholarly", task: "datamodel", after: "thread-1", limit: 50 });
-  await api.cqDecisionItems("thread/2", 7, 50);
-  expect(get).toHaveBeenNthCalledWith(1,
-    "/api/threads?branch=scholarly&task=datamodel&after=thread-1&limit=50");
-  expect(get).toHaveBeenNthCalledWith(2,
-    "/api/threads/thread%2F2/items?type=cq_decision&after_sequence=7&limit=50");
-});
-
-test("extraction binds the pinned candidate and review to exact thread revisions", async () => {
-  const get = jest.fn().mockResolvedValue({ ready: true, authority: "draft" });
-  const post = jest.fn().mockResolvedValue({ thread: { _id: "t1" }, authority: "draft", release_authorized: false });
-  const api = createThreadApi({ get, post, put: jest.fn() } as unknown as ApiClient);
-  const request = { expected_revision: 4, document_id: "RG-2", intent_item_id: "message-1",
-    candidate_sha256: "a".repeat(64), selection: { provider: "test" as const, model: "model", connection_id: "installation" } };
-  await api.extractionCandidate();
-  await api.extract("t1", request);
-  await api.reviewExtraction("t1", { expected_revision: 5, draft_item_id: "draft-1", draft_revision: 1,
-    decision: "reviewed" });
-  expect(get).toHaveBeenCalledWith("/api/threads/extraction-candidate");
-  expect(post).toHaveBeenNthCalledWith(1, "/api/threads/t1/extract", request);
-  expect(post).toHaveBeenNthCalledWith(2, "/api/threads/t1/extraction-review", {
-    expected_revision: 5, draft_item_id: "draft-1", draft_revision: 1, decision: "reviewed",
-  });
-});
-
-test("saved modelling draft identity travels through create, candidate, extraction and pilot requests", async () => {
-  const get = jest.fn().mockResolvedValue({ ready: true });
-  const post = jest.fn().mockResolvedValue({});
-  const api = createThreadApi({ get, post, put: jest.fn() } as unknown as ApiClient);
-  const model_draft = { model_thread_id: "model/1", draft_item_id: "draft 2", draft_revision: 3 };
-  await api.saveIntent({ thread_id: "extract-1", branch: "main", task: "extraction", document_ids: ["RG-1"],
-    intent: "Extract source-backed facts", model_draft });
-  await api.extractionCandidate(model_draft);
-  await api.extract("extract-1", { expected_revision: 1, document_id: "RG-1", intent_item_id: "intent-1",
-    candidate_sha256: "a".repeat(64), selection: { provider: "test" as const, model: "model", connection_id: "installation" }, model_draft });
-  await api.registerExtractionPilot("extract-1", { expected_revision: 2, pilot_id: "pilot-1",
-    candidate_sha256: "a".repeat(64), model_draft });
-  expect(post.mock.calls.map(call => call[1].model_draft)).toEqual([model_draft, model_draft, model_draft]);
-  expect(get).toHaveBeenCalledWith("/api/threads/extraction-candidate?model_thread_id=model%2F1&draft_item_id=draft+2&draft_revision=3");
-});
-
 test("acceptance returns a receipt and the updated thread is fetched separately", async () => {
   const receipt = { operation_id: "accept-1", accepted_revision: 1, scope: {} };
   const updated = { _id: "thread-1", status: "accepted" };
@@ -156,34 +112,4 @@ test("model generation binds the saved correction, selected sources and previous
     draft_revision: 1, decision: "reviewed" });
   expect(post).toHaveBeenCalledWith("/api/threads/thread-1/review", { expected_revision: 9,
     draft_item_id: "draft-2", draft_revision: 1, decision: "reviewed" });
-});
-
-test("manual model correction sends the exact current draft and full RDF strings", async () => {
-  const put = jest.fn().mockResolvedValue({ _id: "thread-1", revision: 12 });
-  const api = createThreadApi({ post: jest.fn(), get: jest.fn(), put } as unknown as ApiClient);
-  const body = { expected_revision: 11, draft_item_id: "draft-2", draft_revision: 2,
-    tbox: "@prefix ex: <https://example.test/> .", abox: "ex:a ex:p ex:b .", shapes: "" };
-  await api.saveModelDraft("thread/1", body);
-  expect(put).toHaveBeenCalledWith("/api/threads/thread%2F1/model-draft", body);
-});
-
-test("CQ catalogue is read from the current owner-scoped thread", async () => {
-  const menu = { closure_sha256: "a".repeat(64), modules: [] };
-  const get = jest.fn().mockResolvedValue(menu);
-  const api = createThreadApi({ get, post: jest.fn(), put: jest.fn() } as unknown as ApiClient);
-  expect(await api.cqCatalogue("thread/1")).toBe(menu);
-  expect(get).toHaveBeenCalledWith("/api/threads/thread%2F1/cq-catalogue");
-});
-
-test("stage review fetches its frozen gate and posts exact checkpoint identity", async () => {
-  const get = jest.fn().mockResolvedValue({ stage_leaves: [] });
-  const post = jest.fn().mockResolvedValue({ _id: "thread-1" });
-  const api = createThreadApi({ get, post, put: jest.fn() } as unknown as ApiClient);
-  await api.stageReview("thread-1");
-  expect(get).toHaveBeenCalledWith("/api/threads/thread-1/stage-review");
-  const request = { expected_revision: 12, operation_id: "stage_review_op", attempt_id: "attempt-3",
-    stage_id: "ontology", checkpoint_item_id: "checkpoint-9", checkpoint_sha256: "a".repeat(64),
-    decision: "changes_requested" as const, reason: "Correct the class name" };
-  await api.decideStageReview("thread-1", request);
-  expect(post).toHaveBeenCalledWith("/api/threads/thread-1/stage-review", request);
 });

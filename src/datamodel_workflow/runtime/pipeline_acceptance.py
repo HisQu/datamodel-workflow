@@ -1,0 +1,247 @@
+"""Recoverable result-type acceptance using the existing accepted collections."""
+
+from __future__ import annotations
+
+import json
+
+from typing import Any
+from collections.abc import Callable
+from pydantic import TypeAdapter, ValidationError
+from datamodel_workflow.extraction.release import AcceptedExtraction
+from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+from datamodel_workflow.runtime.pipeline_storage import PipelineStore
+from datamodel_workflow.runtime.pipeline_results import PipelineResults
+from datamodel_workflow.runtime.pipeline_release import (
+    DatasetReview,
+    ExtractionAcceptance,
+    PipelineRelease,
+)
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+from datamodel_workflow.runtime.inputs import CurrentCorpusAccess
+
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.core.text_references import DocumentRef
+from datamodel_workflow.core.artifacts import ArtifactRef
+from datamodel_workflow.pipeline.results import StoredResult
+from datamodel_workflow.pipeline.registry import StepRegistry
+from datamodel_workflow.datamodel_snapshots.content_cache import AsyncSnapshotBlobs
+from datamodel_workflow.pipeline.kinds.human import AcceptedRecord
+from datamodel_workflow.pipeline.models import PreparedRun, StepResult
+
+
+def build_result_resolver(
+    store: PipelineStore, registry: StepRegistry, access: CurrentCorpusAccess
+) -> tuple[PipelineResults, PipelineRelease]:
+    async def check_sources(
+        scope: ThreadScope, documents: tuple[DocumentRef, ...]
+    ) -> None:
+        await access.require_frozen_sources(scope.owner_id, documents)
+
+    async def load_release(reference: ArtifactRef, scope: ThreadScope) -> StoredResult:
+        return await release.load_result(reference, scope)
+
+    results = PipelineResults(
+        store, registry, check_sources, external_loaders={"release": load_release}
+    )
+    release = PipelineRelease(
+        store.database, results, run_bounded, settings=access.settings
+    )
+    return results, release
+
+
+class PipelineAcceptance:
+    def __init__(
+        self,
+        database: Any,
+        prepared: PreparedRun,
+        *,
+        branch: str,
+        thread_id: str,
+        access: CurrentCorpusAccess,
+    ) -> None:
+        self.database, self.prepared, self.branch, self.thread_id = (
+            database,
+            prepared,
+            branch,
+            thread_id,
+        )
+        self.accepted = database["accepted_results"]
+        self.operations = database["acceptance_operations"]
+        self.blobs = AsyncSnapshotBlobs(database)
+        _, self.release = build_result_resolver(
+            PipelineStore(database), REGISTRY, access
+        )
+
+    async def __call__(
+        self, result: StepResult, actor_id: str, operation_id: str
+    ) -> AcceptedRecord:
+        if actor_id != self.prepared.scope.owner_id or not result.report.valid:
+            raise InvalidRequest(
+                "Acceptance requires owner and passing checks",
+                code="pipeline.accept_invalid",
+            )
+        receipt = AcceptedRecord(
+            target=result.reference, actor_id=actor_id, operation_id=operation_id
+        )
+        key = json_sha256(
+            {
+                "project_id": self.prepared.scope.project_id,
+                "owner_id": actor_id,
+                "operation_id": operation_id,
+            }
+        )
+        recorded = await self.operations.find_one({"_id": key})
+        if recorded is not None:
+            prior = AcceptedRecord.model_validate_json(json.dumps(recorded["receipt"]))
+            if prior != receipt:
+                raise InvalidRequest(
+                    "Operation ID already accepted another result",
+                    code="pipeline.accept_operation_conflict",
+                )
+            return prior
+        address = await self.blobs.put_blob(result.model_dump_json().encode())
+        identity = {
+            "project_id": self.prepared.scope.project_id,
+            "owner_id": actor_id,
+            "branch": self.branch,
+            "result_type": result.reference.kind,
+            "snapshot_sha256": self.prepared.snapshot.closure_sha256,
+        }
+        documents = tuple(document.document for document in self.prepared.documents)
+        policies: dict[str, Callable[[], object]] = {
+            "annotations": lambda: [
+                document.model_dump(mode="json") for document in documents
+            ],
+            "model": lambda: result.reference.sha256,
+            "cqs": lambda: result.reference.sha256,
+            "extraction": lambda: result.reference.sha256,
+        }
+        policy = policies.get(result.reference.kind)
+        if policy is None:
+            raise InvalidRequest(
+                "Result type has no acceptance policy", code="pipeline.accept_policy"
+            )
+
+        async def extraction_policy() -> ExtractionAcceptance:
+            from datamodel_workflow.threads.pipeline import HumanBody, HumanInputsBody
+
+            thread = await PipelineStore(self.database).get(
+                self.thread_id, self.prepared.scope
+            )
+            requests = []
+            for item in thread.items:
+                if (
+                    isinstance(item.body, HumanBody)
+                    and item.body.run_id == self.prepared.run_id
+                ):
+                    requests.append(item.body.input)
+                elif (
+                    isinstance(item.body, HumanInputsBody)
+                    and item.body.run_id == self.prepared.run_id
+                ):
+                    requests.extend(item.body.inputs)
+            payload = next(
+                (
+                    request.payload
+                    for request in reversed(requests)
+                    if request.payload.get("operation_id") == operation_id
+                ),
+                {},
+            )
+            selected = {
+                key: value
+                for key, value in payload.items()
+                if key in DatasetReview.model_fields
+            }
+            review = None
+            if selected:
+                try:
+                    review = DatasetReview.model_validate_json(json.dumps(selected))
+                except ValidationError:
+                    raise InvalidRequest(
+                        "Dataset review input is incomplete",
+                        code="pipeline.dataset_review_invalid",
+                    ) from None
+            return await self.release.prepare_acceptance(
+                self.prepared,
+                result,
+                actor_id,
+                operation_id,
+                branch=self.branch,
+                review=review,
+            )
+
+        extras = {"extraction": extraction_policy}
+        prepare_policy = extras.get(result.reference.kind)
+        extraction = await prepare_policy() if prepare_policy else None
+        slot = json_sha256({**identity, "policy_identity": policy()})
+        previous = await self.accepted.find_one({"_id": slot})
+        revision = int(previous["revision"]) + 1 if previous is not None else 1
+        row = {
+            "_id": slot,
+            **identity,
+            "documents": [document.model_dump(mode="json") for document in documents],
+            "payload_sha256": address,
+            "reference": result.reference.model_dump(mode="json"),
+            "receipt": receipt.model_dump(mode="json"),
+            "shared": False,
+            "run_id": self.prepared.run_id,
+            "thread_id": self.thread_id,
+            "revision": revision,
+        }
+        if extraction is not None:
+            row["accepted_extraction"] = TypeAdapter(AcceptedExtraction).dump_python(
+                extraction.accepted, mode="json"
+            )
+        async with (
+            await self.database.client.start_session() as session,
+            session.start_transaction(),
+        ):
+            if extraction is not None:
+                dataset = await self.accepted.update_one(
+                    {
+                        "_id": extraction.dataset_key,
+                        "revision": extraction.expected_revision,
+                    },
+                    {
+                        "$set": {
+                            key: value
+                            for key, value in extraction.next_dataset.items()
+                            if key != "_id"
+                        }
+                    },
+                    upsert=extraction.expected_revision == 0,
+                    session=session,
+                )
+                if extraction.expected_revision and not dataset.matched_count:
+                    raise InvalidRequest(
+                        "Accepted dataset changed",
+                        code="pipeline.accept_dataset_conflict",
+                    )
+            changed = await self.accepted.replace_one(
+                {
+                    "_id": slot,
+                    "revision": previous["revision"]
+                    if previous
+                    else {"$exists": False},
+                },
+                row,
+                upsert=previous is None,
+                session=session,
+            )
+            if previous is not None and not changed.matched_count:
+                raise InvalidRequest(
+                    "Accepted revision changed",
+                    code="pipeline.accept_revision_conflict",
+                )
+            await self.operations.insert_one(
+                {
+                    **row,
+                    "_id": key,
+                    "accepted_id": slot,
+                },
+                session=session,
+            )
+        return receipt

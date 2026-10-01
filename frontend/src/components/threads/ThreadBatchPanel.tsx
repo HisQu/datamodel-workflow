@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { createThreadApi, threadErrorMessage } from "../../threads/api";
-import { DatamodelBatchPreview, ExtractionCandidate, ModelDraftRef, ThreadBatch, ThreadCapabilities, WorkflowContextChoice } from "../../threads/types";
+import { createThreadApi } from "../../threads/api";
+import { DatamodelBatchPreview, ThreadBatch, ThreadCapabilities, WorkflowContextChoice } from "../../threads/types";
 import { ApiClient } from "../../api/client";
 import AppButton from "../ui/AppButton";
 import { FORM_CONTROL_CLASS, FORM_LABEL_CLASS } from "../ui/formStyles";
@@ -23,8 +23,6 @@ interface Props {
   datamodelReasons?: string[];
   maxBatchDocuments?: number;
   contextOptions?: ThreadCapabilities["context_options"];
-  savedExtractionReady?: boolean;
-  extractionSource?: { documentIds: string[]; intent: string; modelDraft: ModelDraftRef } | null;
   onOpenThread: (threadId: string) => void;
   expanded: boolean;
   onExpandedChange: (expanded: boolean) => void;
@@ -43,8 +41,7 @@ export function parseBatchDocuments(input: string, limit: number): string[] {
 }
 
 export default function ThreadBatchPanel({ api, ownerId = null, branch, ready, datamodelReady = false,
-  datamodelReasons = [], maxBatchDocuments, contextOptions, savedExtractionReady = false,
-  extractionSource = null, onOpenThread, expanded, onExpandedChange }: Props) {
+  datamodelReasons = [], maxBatchDocuments, contextOptions, onOpenThread, expanded, onExpandedChange }: Props) {
   const { t } = useTranslation();
   const threadApi = useMemo(() => createThreadApi(api), [api]);
   const [documents, setDocuments] = useState("");
@@ -57,9 +54,6 @@ export default function ThreadBatchPanel({ api, ownerId = null, branch, ready, d
   const [batches, setBatches] = useState<ThreadBatch[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [candidate, setCandidate] = useState<ExtractionCandidate | null>(null);
-  const [candidateLoading, setCandidateLoading] = useState(false);
-  const [candidateError, setCandidateError] = useState<string | null>(null);
   const pending = useRef<{ id: string; request: string } | null>(null);
   const requestSerial = useRef(0);
   const submitSerial = useRef(0);
@@ -91,26 +85,10 @@ export default function ThreadBatchPanel({ api, ownerId = null, branch, ready, d
         setError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
     }
   }, [threadApi, ownerId, branch, t]);
+  useEffect(() => { setDocuments(""); setIntent(""); pending.current = null; }, [ownerId]);
   useEffect(() => { submitSerial.current += 1; setBusy(false);
     requestSerial.current += 1; pending.current = null;
     setBatches([]); setError(null); void load(); }, [load]);
-  useEffect(() => {
-    setDocuments(extractionSource?.documentIds.join("\n") ?? "");
-    setIntent(extractionSource?.intent ?? "");
-    pending.current = null;
-  }, [extractionSource, ownerId]);
-  useEffect(() => {
-    let current = true;
-    setCandidate(null); setCandidateError(null); setCandidateLoading(false);
-    if (extractionSource && expanded && savedExtractionReady) {
-      setCandidateLoading(true);
-      void threadApi.extractionCandidate(extractionSource.modelDraft)
-        .then(value => { if (current) setCandidate(value); })
-        .catch(cause => { if (current) setCandidateError(threadErrorMessage(cause)); })
-        .finally(() => { if (current) setCandidateLoading(false); });
-    }
-    return () => { current = false; };
-  }, [threadApi, extractionSource, expanded, savedExtractionReady, ownerId]);
   useEffect(() => {
     if (!expanded || document.visibilityState !== "visible" ||
       !batches.some(batch => batch.finished < batch.total)) return;
@@ -128,22 +106,15 @@ export default function ThreadBatchPanel({ api, ownerId = null, branch, ready, d
     return () => { window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh); };
   }, [expanded, load]);
-  const exactCandidate = Boolean(candidate?.ready && extractionSource &&
-    candidate.model_draft?.model_thread_id === extractionSource.modelDraft.model_thread_id &&
-    candidate.model_draft?.draft_item_id === extractionSource.modelDraft.draft_item_id &&
-    candidate.model_draft?.draft_revision === extractionSource.modelDraft.draft_revision);
   const start = async (selection: ModelSelection, choice?: WorkflowContextChoice, preparedSha?: string) => {
     const submittedScope = scopeKey;
     const serial = ++submitSerial.current;
     try {
       const document_ids = parseBatchDocuments(documents, limit);
-      const batchTask = extractionSource ? "extraction" : task;
+      const batchTask = task;
       if (batchTask === "datamodel" && !preparedSha) throw new Error(t("threads.previewRequired"));
-      if (extractionSource && (!exactCandidate || !candidate?.candidate_sha256)) {
-        throw new Error(t("threads.draftBatchUnavailable"));
-      }
       const request = JSON.stringify([ownerId, branch, batchTask, document_ids, intent.trim(), selection,
-        recipe, choice, preparedSha, extractionSource?.modelDraft, candidate?.candidate_sha256]);
+        recipe, choice, preparedSha]);
       if (pending.current?.request !== request) pending.current = {
         id: `batch_${crypto.randomUUID().replace(/-/g, "")}`, request,
       };
@@ -152,9 +123,7 @@ export default function ThreadBatchPanel({ api, ownerId = null, branch, ready, d
       await threadApi.startBatch({ batch_id: id, branch, task: batchTask,
         document_ids, intent: intent.trim(), selection,
         ...(batchTask === "datamodel" ? { ...(recipe ? { personal_prompt: recipe } : {}),
-          ...(choice ? { context_choice: choice } : {}), expected_prepared_sha256: preparedSha } : {}),
-        ...(extractionSource && candidate ? { model_draft: extractionSource.modelDraft,
-          candidate_sha256: candidate.candidate_sha256 } : {}) });
+          ...(choice ? { context_choice: choice } : {}), expected_prepared_sha256: preparedSha } : {}) });
       if (serial === submitSerial.current && currentScope.current === submittedScope) {
         if (pending.current?.id === id) pending.current = null;
         if (batchTask === "datamodel") setCompletedCohorts(count => count + 1);
@@ -165,23 +134,20 @@ export default function ThreadBatchPanel({ api, ownerId = null, branch, ready, d
         setError(cause instanceof Error ? cause.message : t("threads.actionFailed"));
     } finally { if (serial === submitSerial.current && currentScope.current === submittedScope) setBusy(false); }
   };
-  const title = extractionSource ? "threads.draftBatchTitle" : task === "datamodel" ? "threads.cohortTitle" : "threads.batchTitle";
+  const title = task === "datamodel" ? "threads.cohortTitle" : "threads.batchTitle";
   return <section className="threads-batch-panel" aria-label={t(title)}>
     <div className="threads-section-heading"><h2>{t(title)}</h2>
       <AppButton size="sm" onClick={() => onExpandedChange(!expanded)} aria-expanded={expanded}>{expanded ? t("threads.batchHide") : t("threads.batchShow")}</AppButton>
     </div>
     {expanded && <>
-      {!extractionSource && <div className="threads-purpose" role="group" aria-label={t("threads.batchPurpose")}>
+      <div className="threads-purpose" role="group" aria-label={t("threads.batchPurpose")}>
         <AppButton variant={task === "annotation" ? "primary" : "secondary"} aria-pressed={task === "annotation"}
           onClick={() => setTask("annotation")}>{t("threads.batchAnnotation")}</AppButton>
         <AppButton variant={task === "datamodel" ? "primary" : "secondary"} aria-pressed={task === "datamodel"}
           onClick={() => setTask("datamodel")}>{t("threads.cohortTitle")}</AppButton>
-      </div>}
-      <p className="threads-hint">{t(extractionSource ? "threads.draftBatchHelp" :
-        task === "datamodel" ? "threads.cohortHelp" : "threads.batchHelp", { count: limit })}</p>
-      {extractionSource && <p className="threads-notice">{t("threads.extractionUsesModelDraft", {
-        thread: extractionSource.modelDraft.model_thread_id, revision: extractionSource.modelDraft.draft_revision,
-      })}</p>}
+      </div>
+      <p className="threads-hint">{t(task === "datamodel" ? "threads.cohortHelp" : "threads.batchHelp",
+        { count: limit })}</p>
       <SourcePicker label={t("threads.chooseRecord")} disabled={busy || limit < 1 || enteredIds.length >= limit}
         excludeIds={enteredIds}
         onSelect={record => addSelected(record.document_id)} />
@@ -193,15 +159,9 @@ export default function ThreadBatchPanel({ api, ownerId = null, branch, ready, d
       <label className={FORM_LABEL_CLASS} htmlFor="threads-batch-intent">{t("threads.intent")}</label>
       <textarea id="threads-batch-intent" className={FORM_CONTROL_CLASS} rows={3} maxLength={16000}
         value={intent} onChange={event => setIntent(event.target.value)} disabled={busy} />
-      {extractionSource && candidateLoading && <p role="status">{t("threads.extractionLoadingCandidate")}</p>}
-      {extractionSource && candidate?.ready && exactCandidate && <p className="threads-hint">{t("threads.draftBatchCandidate", {
-        hash: candidate.candidate_sha256.slice(0, 12),
-      })}</p>}
-      {extractionSource && (!savedExtractionReady || candidateError || (candidate && !exactCandidate)) &&
-        <p role="alert" className="threads-notice">{candidateError || t("threads.draftBatchUnavailable")}</p>}
-      {!extractionSource && task === "annotation" && !ready &&
+      {task === "annotation" && !ready &&
         <p className="threads-notice">{t("threads.generationUnavailable")}</p>}
-      {!extractionSource && task === "datamodel" && <>
+      {task === "datamodel" && <>
         <RecipeControl api={api} task="datamodel" ownerId={ownerId} branch={branch} busy={busy}
           onChoiceChange={setRecipe} onPendingChange={setRecipePending}
           onExampleCountChange={setExplicitExampleMax} />
@@ -225,10 +185,10 @@ export default function ThreadBatchPanel({ api, ownerId = null, branch, ready, d
             </details>)}
           </details>} />}
       </>}
-      {(extractionSource ? savedExtractionReady && exactCandidate : task === "annotation" && ready) &&
-        <GenerationModelPicker api={api} useCase={extractionSource ? "ontology" : "ner"} allowPersonal ownerId={ownerId} selectId="threads-batch-model"
+      {task === "annotation" && ready &&
+        <GenerationModelPicker api={api} useCase="ner" allowPersonal ownerId={ownerId} selectId="threads-batch-model"
         buttonLabel={t("threads.batchStart")} busy={busy}
-        disabled={!selectedIds.length || !intent.trim() || candidateLoading || limit < 1} onGenerate={start} />}
+        disabled={!selectedIds.length || !intent.trim() || limit < 1} onGenerate={start} />}
       {error && <p role="alert" className="threads-error">{error}</p>}
       <div className="threads-section-heading"><h3>{t("threads.batchRecent")}</h3>
         <AppButton size="sm" onClick={() => void load()}>{t("threads.batchRefresh")}</AppButton></div>

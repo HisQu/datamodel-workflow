@@ -5,13 +5,14 @@ from typing import Literal
 from pydantic import BaseModel
 
 from ..generation.applicability import RecipeApplicability
-from ..generation.prompts import PromptMessage, PromptSet, PromptSource
+from ..generation.prompts import PromptMessage, PromptSource
+from ..pipeline.models import Recipe
 
 
 class PromptView(BaseModel):
     source: PromptSource
     content: str
-    prompt_set: PromptSet
+    prompt_set: Recipe
     can_write: bool
     write_reason: str | None
 
@@ -38,7 +39,7 @@ class StageInput(BaseModel):
 class StageType(BaseModel):
     type: str
     output: str
-    execution_mode: Literal["deterministic", "provider"]
+    execution_mode: Literal["deterministic", "provider", "human"]
     starter_feedback: list[PromptMessage] | None = None
     starter_finish: list[PromptMessage] | None = None
     tools: list[str]
@@ -51,7 +52,7 @@ class StageTypePage(BaseModel):
 
 
 class StarterComponent(BaseModel):
-    role: Literal["annotation", "modelling"]
+    role: Literal["recipe"]
     source: PromptSource
     prompt_sha256: str
     last_changed_at: str | None
@@ -64,7 +65,7 @@ class PromptStarter(BaseModel):
     last_changed_at: str | None
     modified_status: Literal["verified", "unknown"]
     components: list[StarterComponent]
-    prompt_set: PromptSet
+    prompt_set: Recipe
 
 
 class OmittedStarter(BaseModel):
@@ -101,4 +102,4 @@ class PromptSaveResult(BaseModel):
 class PromptPreviewResult(BaseModel):
     task: Literal["annotation", "datamodel"]
     prompt_sha256: str
-    prompt_set: PromptSet
+    prompt_set: Recipe

@@ -38,28 +38,25 @@ ROOT = Path(__file__).resolve().parents[2]
                 "threads.publication",
             ),
         ),
-        ("threads.commands", ("routes", "runtime")),
+        ("threads.pipeline", ("routes", "runtime")),
         ("extraction.candidate", ("application_settings", "runtime")),
         (
             "generation.examples",
-            ("threads.acceptance", "threads.repository", "runtime"),
+            ("threads", "runtime"),
         ),
         (
             "generation.saved_artifacts",
-            ("threads.acceptance", "threads.repository", "runtime"),
+            ("threads", "runtime"),
         ),
-        ("generation.prompts", ("threads.acceptance", "threads.repository", "runtime")),
-        ("generation.context", ("threads.acceptance", "threads.repository", "runtime")),
-        ("generation.engine", ("threads.acceptance", "threads.repository", "runtime")),
-        (
-            "generation.modelling",
-            ("threads.acceptance", "threads.repository", "runtime"),
-        ),
+        ("generation.prompts", ("threads", "runtime")),
+        ("generation.context", ("threads", "runtime")),
+        ("pipeline.runner", ("threads", "runtime", "routes")),
+        ("pipeline.recipes", ("threads", "runtime", "routes")),
+        ("pipeline.kinds.installed", ("threads", "runtime", "routes")),
         (
             "assertion_provenance",
             (
-                "threads.acceptance",
-                "threads.repository",
+                "threads",
                 "application_settings",
                 "runtime",
                 "projects.config",
@@ -75,7 +72,7 @@ import importlib
 import sys
 
 sys.path.insert(0, 'src')
-if MODULE in {'generation.context', 'generation.engine', 'generation.modelling', 'generation.saved_artifacts', 'assertion_provenance', 'corpus.mapping', 'threads.commands', 'extraction.precheck', 'export.projection'}:
+if MODULE in {'generation.context', 'pipeline.runner', 'pipeline.recipes', 'pipeline.kinds.installed', 'generation.saved_artifacts', 'assertion_provenance', 'corpus.mapping', 'threads.pipeline', 'extraction.precheck', 'export.projection'}:
     # GTA eagerly imports dotenv; load that dependency before guarding domain imports.
     import gta
 class RejectAdapters(importlib.abc.MetaPathFinder):

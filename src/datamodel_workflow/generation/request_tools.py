@@ -58,15 +58,6 @@ _TOOLS = {
 }
 
 
-def available_tool_names(
-    *, search_policy: CorpusSearchPolicy | None = None
-) -> tuple[str, ...]:
-    """Tools offered for this installation; saved recipe parsing stays permissive."""
-    return tuple(
-        name for name in _TOOLS if name != "corpus_search" or search_policy is not None
-    )
-
-
 def validate_tool_names(enabled: tuple[str, ...]) -> None:
     """Validate recipe names without inventing run-specific policy bounds."""
     if len(set(enabled)) != len(enabled) or set(enabled) - _TOOLS.keys():

@@ -25,11 +25,7 @@ from ..threads.context_models import (
 )
 from datamodel_workflow.core.scopes import AcceptedScope
 from ..threads.run_preview import SelectedAnnotationPreview, SelectedArtifactPreview
-from ..generation.context import PreparedRun
-from ..generation.modelling_inputs import PreparedModellingRun, SelectedCQs
-from ..extraction.prepared import PreparedExtractionRun
-from ..threads.prepared import PreparedWork
-from ..threads.repository import ThreadRepository
+from ..generation.modelling_inputs import SelectedCQs
 from ..threads.models import Status
 from gta.completion import ToolCall, Usage
 from datamodel_workflow.generation.context import AnnotationDraft
@@ -53,7 +49,6 @@ from ..threads.context_models import (
 from ..threads.cq.contracts import CQDecisionRequest
 from ..threads.models import ArtifactRevision, HumanModelEdit, HumanAnnotationEdit
 from ..validation.review import ReviewedCQ
-from ..threads.records import ThreadItemRecord, ThreadRecord
 
 
 class PublicReference(BaseModel):
@@ -414,24 +409,6 @@ class PublicThreadItemView(RootModel[PublicItem]):
     """Discriminated public item; storage additions are omitted by each projection."""
 
 
-def public_item(
-    item: ThreadItemRecord, prepared: PreparedWork | None = None
-) -> PublicThreadItemView:
-    """Project the known envelope and the declared body for its audit kind."""
-    with stored_data_errors():
-        view = PublicThreadItemView.model_validate(item)
-        if isinstance(view.root, PublicAttemptItem):
-            body = view.root.body.model_copy(
-                update={
-                    "prepared": preparation_display(prepared)
-                    if prepared is not None
-                    else None
-                }
-            )
-            return PublicThreadItemView(view.root.model_copy(update={"body": body}))
-        return view
-
-
 class PublicCarriedDraft(PublicReference):
     thread_id: str
     item_id: str
@@ -482,63 +459,6 @@ class PreparationDisplay(PublicReference):
     subentries: tuple[SourceSection, ...] = ()
     snapshot: DatamodelSnapshotRef | None = None
     allowed_labels: tuple[str, ...] = ()
-
-
-def preparation_display(prepared: PreparedWork) -> PreparationDisplay:
-    """Select only review display inputs from the verified frozen preparation."""
-    if isinstance(prepared, PreparedRun):
-        return PreparationDisplay(
-            document=prepared.document,
-            header=prepared.header,
-            subentries=prepared.subentries,
-            snapshot=prepared.snapshot,
-            allowed_labels=prepared.allowed_labels,
-        )
-    if isinstance(prepared, PreparedModellingRun):
-        inputs = prepared.inputs
-        return PreparationDisplay(
-            snapshot=inputs.scope.snapshot,
-            inputs=ModellingInputsDisplay(
-                intent=inputs.instruction.intent,
-                sources=tuple(
-                    PreparationSource.model_validate(source)
-                    for source in inputs.evidence.sources
-                ),
-                selected_cqs=inputs.reuse.selected_cqs,
-                selected_annotations=tuple(
-                    SelectedAnnotationPreview.model_validate(row)
-                    for row in inputs.reuse.selected_annotations
-                ),
-                selected_artifacts=tuple(
-                    SelectedArtifactPreview.model_validate(row)
-                    for row in inputs.reuse.selected_artifacts
-                ),
-            ),
-        )
-    if isinstance(prepared, PreparedExtractionRun):
-        return PreparationDisplay(
-            source=PreparationSource.model_validate(prepared.source)
-        )
-    raise AssertionError("unhandled frozen preparation")
-
-
-async def public_items(
-    repository: ThreadRepository, thread: ThreadRecord, items: list[ThreadItemRecord]
-) -> list[PublicThreadItemView]:
-    """Hydrate each displayed attempt once through the authorized repository loader."""
-    preparations: dict[str, PreparedWork] = {}
-    result: list[PublicThreadItemView] = []
-    for item in items:
-        prepared = None
-        if item.type == "attempt" and item.body.prepared is not None:
-            attempt_id = item.body.attempt_id
-            if attempt_id not in preparations:
-                preparations[attempt_id] = await repository.prepared_for(
-                    thread, attempt_id
-                )
-            prepared = preparations[attempt_id]
-        result.append(public_item(item, prepared))
-    return result
 
 
 for _projection in (

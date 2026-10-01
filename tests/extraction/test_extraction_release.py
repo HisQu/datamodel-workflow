@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from datamodel_workflow.threads.queue import QueueSchedule
 
 from datetime import UTC, datetime
 
@@ -15,7 +14,6 @@ from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
-    ResourceNotFound,
 )
 from datamodel_workflow.extraction.release import (
     ProvenanceMapping,
@@ -29,11 +27,6 @@ from datamodel_workflow.provenance import (
     PROVENANCE_SERIALIZER_SHA256,
     PROVENANCE_TERM_ROLES,
 )
-from datamodel_workflow.threads.extraction_releases import (
-    ExtractionReleases,
-    ReleaseSelection,
-)
-from datamodel_workflow.core.scopes import ThreadScope
 from tests.support.extraction import extraction_source
 
 from tests.support.extraction_release import pinned_release_source, release_fixture
@@ -95,40 +88,6 @@ def test_release_rejects_published_source_and_unreviewed_fixture_checks() -> Non
             if change == "source"
             else "extraction.release.fixture_checks_missing"
         )
-
-
-@pytest.mark.integration
-@pytest.mark.asyncio
-async def test_release_store_scope_and_corruption_classification(
-    disposable_mongo,
-) -> None:
-    release = release_fixture()
-    collection = disposable_mongo.extraction_releases
-    await collection.insert_one(
-        {
-            "_id": "approval",
-            "release_sha256": release.release_sha256,
-            "project_id": "test",
-            "owner_id": "alice",
-            "branch": "main",
-            "envelope": release.model_dump_json(),
-        }
-    )
-    store = ExtractionReleases(disposable_mongo)
-    scope = ThreadScope(project_id="test", owner_id="alice")
-    assert await store.get(scope, release.release_sha256, branch="main") == release
-    for other in (
-        ThreadScope(project_id="test", owner_id="bob"),
-        ThreadScope(project_id="other", owner_id="alice"),
-    ):
-        with pytest.raises(ResourceNotFound):
-            await store.get(other, release.release_sha256)
-    with pytest.raises(ResourceNotFound):
-        await store.get(scope, release.release_sha256, branch="review")
-    await collection.update_one({"_id": "approval"}, {"$set": {"envelope": "{}"}})
-    with pytest.raises(IntegrityViolation) as rejected:
-        await store.get(scope, release.release_sha256)
-    assert rejected.value.code == "integrity_violation"
 
 
 def test_release_identity_changes_with_explicit_review() -> None:
@@ -205,90 +164,6 @@ def test_different_provenance_mapping_requires_republication_by_exact_code() -> 
         require_current_provenance_mapping(_different_mapping_release())
     assert rejected.value.code == "extraction.release.provenance_mapping_unsupported"
     require_current_provenance_mapping(current)
-
-
-@pytest.mark.integration
-@pytest.mark.asyncio
-@pytest.mark.parametrize("current", [True, False])
-async def test_worker_checks_released_mapping_before_executor(
-    disposable_mongo, current
-):
-    from datamodel_workflow.extraction.config import ExtractionLimits
-    from datamodel_workflow.extraction.prepared import prepare_extraction
-    from datamodel_workflow.generation.context import CompletionSelection
-    from datamodel_workflow.threads.config import WorkerPolicy
-    from datamodel_workflow.threads.models import ThreadCreate
-    from datamodel_workflow.threads.prepared import make_attempt
-    from datamodel_workflow.threads.queue import ThreadQueue
-    from datamodel_workflow.threads.repository import ThreadRepository
-    from datamodel_workflow.threads.worker import ThreadWorker
-    from datamodel_workflow.runtime.generation import WorkflowExecutor
-
-    release = release_fixture() if current else _different_mapping_release()
-    releases = ExtractionReleases(disposable_mongo)
-    await releases.collection.insert_one(
-        {
-            "project_id": release.project_id,
-            "owner_id": release.owner_id,
-            "branch": release.branch,
-            "release_sha256": release.release_sha256,
-            "envelope": release.model_dump_json(),
-        }
-    )
-    scope = ThreadScope(project_id=release.project_id, owner_id=release.owner_id)
-    assert (
-        await releases.get(scope, release.release_sha256)
-    ).model_dump_json() == release.model_dump_json()
-    prepared = prepare_extraction(
-        release.candidate,
-        source=extraction_source(),
-        intent="Synthetic extraction",
-        selection=CompletionSelection(provider="test", model="test"),
-        limits=ExtractionLimits(),
-        release=release_reference(release),
-    )
-    repository = ThreadRepository(disposable_mongo)
-    thread = await repository.create(
-        ThreadCreate(
-            **scope.model_dump(),
-            thread_id="queued-release",
-            task="extraction",
-            branch=release.branch,
-            documents=(prepared.source.document,),
-            initial_message="Extract",
-        )
-    )
-    policy = WorkerPolicy(poll_seconds=0.01)
-    queue = ThreadQueue(repository)
-    attempt = make_attempt(prepared, (thread.thread_id + ":initial",)).model_copy(
-        update={
-            "attempt_id": "queued-attempt",
-        }
-    )
-    await queue.enqueue(
-        thread.thread_id,
-        scope,
-        attempt,
-        prepared,
-        thread.revision,
-        schedule=QueueSchedule(policy=policy),
-    )
-    claimed = await queue.claim()
-    calls = []
-
-    async def execute(payload, context):
-        calls.append(context.attempt_id)
-        return await WorkflowExecutor(1)(payload, context)
-
-    await ThreadWorker(queue, execute, policy=policy)._execute(claimed)
-    observed = await repository.get(thread.thread_id, scope)
-    assert calls == (["queued-attempt"] if current else [])
-    assert observed.status == ("needs_input" if current else "failed")
-    if not current:
-        assert (
-            observed.require_work().last_error
-            == "provenance_mapping_requires_republish"
-        )
 
 
 def test_fixed_provenance_contract_covers_actual_assertion_and_event_output() -> None:
@@ -379,109 +254,18 @@ def test_fixed_provenance_contract_covers_actual_assertion_and_event_output() ->
     assert schema_terms <= set(PROVENANCE_TERM_ROLES.values())
 
 
-def test_mapping_release_pins_recipe_origin_and_validates_every_configured_term() -> (
-    None
-):
-    from rdflib.namespace import RDFS
-    from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe
-    from datamodel_workflow.extraction.candidate import prepare_mapping_candidate
+def test_release_pins_generic_recipe_bytes_without_workflow_metadata() -> None:
+    from datamodel_workflow.extraction.candidate import prepare_candidate
 
     base = release_fixture()
-    recipe = MappingRecipe(
-        recipe_id="fixture",
-        revision="1",
-        subject_namespace="urn:fixture/",
-        class_iri="https://example.test/Person",
-        class_evidence_segment_id="whole",
-        class_rationale="Fixture person",
-        fields=(
-            MappingField(
-                segment_id="whole",
-                predicate_iri=str(RDFS.label),
-                rationale="Use the fixture text",
-            ),
-        ),
-    )
-
-    def mapped(value):
-        pin = pinned_release_source("recipe.json", value.model_dump_json().encode())
-        candidate = prepare_mapping_candidate(
-            base.candidate.contract, value.sha256, recipe_source=pin
-        )
-        release = base.model_copy(update={"candidate": candidate, "recipe_source": pin})
-        return release.model_copy(update={"release_sha256": release_identity(release)})
-
-    release = mapped(recipe)
+    pin = pinned_release_source("recipe.yaml", b"steps: []\n")
+    candidate = prepare_candidate(base.candidate.contract, recipe_source=pin)
+    release = base.model_copy(update={"candidate": candidate, "recipe_source": pin})
+    release = release.model_copy(update={"release_sha256": release_identity(release)})
     verify_release(release)
-    wrong_pin = release.recipe_source.model_copy(update={"commit_sha": "c" * 40})
-    changed = release.model_copy(update={"recipe_source": wrong_pin})
+    changed = release.model_copy(
+        update={"recipe_source": pin.model_copy(update={"commit_sha": "c" * 40})}
+    )
     changed = changed.model_copy(update={"release_sha256": release_identity(changed)})
-    with pytest.raises(IntegrityViolation) as rejected:
+    with pytest.raises(IntegrityViolation):
         verify_release(changed)
-    assert rejected.value.code == "integrity_violation"
-    undeclared = recipe.model_copy(
-        update={
-            "fields": (
-                recipe.fields[0].model_copy(
-                    update={
-                        "predicate_iri": "https://example.test/undefined",
-                        "missing": "omit",
-                    }
-                ),
-            )
-        }
-    )
-    with pytest.raises(InvalidRequest) as rejected:
-        verify_release(mapped(undeclared))
-    assert rejected.value.code == "extraction.release.recipe_terms_unpinned"
-
-
-@pytest.mark.integration
-@pytest.mark.asyncio
-async def test_release_decision_retry_reads_recorded_authority_not_current_preparation(
-    disposable_mongo,
-) -> None:
-    release = release_fixture()
-    await disposable_mongo.extraction_releases.insert_one(
-        {
-            "_id": "approval",
-            "release_sha256": release.release_sha256,
-            "project_id": "test",
-            "owner_id": "alice",
-            "branch": "main",
-            "pilot_thread_id": "pilot-thread",
-            "envelope": release.model_dump_json(),
-        }
-    )
-    store = ExtractionReleases(disposable_mongo)
-    scope = ThreadScope(project_id="test", owner_id="alice")
-    selection = dict(
-        publication_operation_id="published",
-        branch="main",
-        pilot_thread_id="pilot-thread",
-        pilot_id="pilot",
-        candidate_sha256=release.candidate.candidate_sha256,
-        policy_sha256=release_reference(release).policy_sha256,
-        mapping_sha256=release_reference(release).mapping_sha256,
-        review=release.review,
-    )
-    selection["selection"] = ReleaseSelection(
-        **{
-            key: selection.pop(key)
-            for key in (
-                "pilot_thread_id",
-                "pilot_id",
-                "candidate_sha256",
-                "policy_sha256",
-                "mapping_sha256",
-            )
-        }
-    )
-    assert await store.approved_operation(scope, "approval", **selection) == release
-    selection["review"] = release.review.model_copy(
-        update={"rationale": "Different approval"}
-    )
-    from datamodel_workflow.threads.repository import ThreadConflict
-
-    with pytest.raises(ThreadConflict):
-        await store.approved_operation(scope, "approval", **selection)

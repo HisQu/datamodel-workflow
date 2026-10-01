@@ -10,7 +10,7 @@ No preceding workpackage.
 
 [1. Current state](refactor_plan.md#1-current-state); [7.6 Evaluation](refactor_plan.md#76-evaluation); [9.4 API and frontend contract](refactor_plan.md#94-api-and-frontend-contract); [13. Work packages](refactor_plan.md#13-work-packages); [Methodological purpose and acceptance](refactor_plan.md#methodological-purpose-and-acceptance).
 
-Code owners and verification: [tests/tooling](../tests/tooling), [tests/generation](../tests/generation), [scripts/evaluate_generation.py](../scripts/evaluate_generation.py).
+Code owners and verification: [tests/tooling](../tests/tooling), [tests/generation](../tests/generation), [scripts/evaluation_baseline.py](../scripts/evaluation_baseline.py).
 
 ## Acceptance criteria
 

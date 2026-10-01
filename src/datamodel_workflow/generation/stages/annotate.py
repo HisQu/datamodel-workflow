@@ -3,11 +3,26 @@
 from __future__ import annotations
 
 import re
-from typing import Literal
+import json
+from collections.abc import Mapping
+from typing import Literal, Any, Protocol
 
 from ...annotation_spans import has_valid_annotation_span, infer_annotation_spans
 from datamodel_workflow.generation.context import AnnotationDraft, AnnotationEntity
 from datamodel_workflow.core.reports import Issue, StageReport
+
+from datamodel_workflow.core.errors import InvalidRequest
+
+
+class Example(Protocol):
+    """The reviewed fields an accepted example contributes to a prompt."""
+
+    @property
+    def source_text(self) -> str: ...
+
+    @property
+    def accepted_output(self) -> Mapping[str, Any]: ...
+
 
 _ENTITY = re.compile(
     r'\[\s*(?:Type:\s*)?(?P<type>[^:\[\]",]+?)\s*'
@@ -267,3 +282,200 @@ def validate_annotation(
         checked.append(tuple(section_entities))
     annotated = AnnotationDraft(header=checked[0], subentries=tuple(checked[1:]))
     return annotated, StageReport(valid=not issues, issues=tuple(issues))
+
+
+def _headings(markdown: str, prefix: str) -> tuple[str, ...]:
+    values: list[str] = []
+    for line in markdown.splitlines():
+        stripped = line.strip()
+        if stripped.lower().startswith(prefix.lower()):
+            value = stripped[len(prefix) :].strip()
+            if value and value not in values:
+                values.append(value)
+    return tuple(values)
+
+
+def parse_annotation_guidelines(
+    markdown: str,
+) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return permitted labels and category names from the installed headings."""
+    labels = _headings(markdown, "#### Label:")
+    if not labels:
+        raise ValueError("annotation guidelines contain no label headings")
+    return labels, _headings(markdown, "### Kategorie:")
+
+
+def _entities_text(entities: Any) -> str:
+    if not isinstance(entities, (list, tuple)):
+        raise InvalidRequest(
+            "accepted example entities must be a sequence",
+            code="annotation.example_entities_sequence_required",
+        )
+    parts = []
+    for entity in entities:
+        if not isinstance(entity, Mapping):
+            raise InvalidRequest(
+                "accepted example entity must be a mapping",
+                code="annotation.example_entity_mapping_required",
+            )
+        label, value = entity.get("type"), entity.get("value")
+        if not isinstance(label, str) or not isinstance(value, str):
+            raise InvalidRequest(
+                "accepted example entity needs type and value",
+                code="annotation.example_entity_fields_required",
+            )
+        parts.append(f'[{label}: "{value}"]')
+    return ", ".join(parts)
+
+
+def _accepted_sections(
+    source_text: str, accepted_output: Mapping[str, Any]
+) -> tuple[str, ...]:
+    """Recover exact sections from accepted offset layout, never split text heuristically."""
+    raw_spans = accepted_output.get("section_spans")
+    if not isinstance(raw_spans, (list, tuple)) or not raw_spans:
+        raise InvalidRequest(
+            "accepted annotation needs section spans",
+            code="annotation.section_spans_required",
+        )
+    sections: list[str] = []
+    end = -1
+    for raw in raw_spans:
+        if (
+            not isinstance(raw, (list, tuple))
+            or len(raw) != 2
+            or any(type(value) is not int for value in raw)
+        ):
+            raise InvalidRequest(
+                "accepted annotation section span is malformed",
+                code="annotation.section_span_malformed",
+            )
+        start, stop = raw
+        if not 0 <= start <= stop <= len(source_text):
+            raise InvalidRequest(
+                "accepted annotation section span is out of bounds",
+                code="annotation.section_span_out_of_bounds",
+            )
+        if (end == -1 and start != 0) or (end != -1 and source_text[end:start] != "\n"):
+            raise InvalidRequest(
+                "accepted annotation sections do not recompose source text",
+                code="annotation.sections_not_contiguous",
+            )
+        sections.append(source_text[start:stop])
+        end = stop
+    if end != len(source_text):
+        raise InvalidRequest(
+            "accepted annotation sections leave source text unmatched",
+            code="annotation.source_text_unmatched",
+        )
+    return tuple(sections)
+
+
+def validate_reviewed_annotation_content(
+    source_text: str,
+    accepted_output: Mapping[str, Any],
+    allowed_labels: tuple[str, ...],
+) -> None:
+    """Check reviewed annotation bytes against exact source sections and current labels."""
+    fields = set(accepted_output)
+    if fields not in (
+        {"draft", "report", "section_spans"},
+        {"draft", "report", "section_spans", "status", "turns"},
+    ):
+        raise InvalidRequest(
+            "accepted annotation has an unknown output shape",
+            code="annotation.output_shape_invalid",
+        )
+    sections = _accepted_sections(source_text, accepted_output)
+    draft = AnnotationDraft.model_validate_json(
+        json.dumps(accepted_output.get("draft"), ensure_ascii=False)
+    )
+    if len(draft.subentries) != len(sections) - 1:
+        raise InvalidRequest(
+            "accepted annotation section count differs from draft",
+            code="annotation.section_count_mismatch",
+        )
+    checked, report = validate_annotation(
+        draft,
+        header_text=sections[0],
+        subentry_texts=sections[1:],
+        allowed_labels=allowed_labels,
+    )
+    if not report.valid or checked != draft:
+        raise InvalidRequest(
+            "accepted annotation is invalid for current guidelines or source",
+            code="annotation.reviewed_content_invalid",
+        )
+    accepted_report = StageReport.model_validate_json(
+        json.dumps(accepted_output.get("report"), ensure_ascii=False)
+    )
+    if not accepted_report.valid or accepted_report.issues:
+        raise InvalidRequest(
+            "accepted annotation has no valid reviewed report",
+            code="annotation.reviewed_report_invalid",
+        )
+
+
+def validate_annotation_example(
+    example: Example, allowed_labels: tuple[str, ...]
+) -> None:
+    """Keep accepted few-shot examples on the same reviewed-content rule."""
+    validate_reviewed_annotation_content(
+        example.source_text,
+        example.accepted_output,
+        allowed_labels,
+    )
+
+
+def format_annotation_example(index: int, example: Example) -> str:
+    """Render one reviewed annotation draft with the pinned NER example format."""
+    sections = _accepted_sections(example.source_text, example.accepted_output)
+    draft = example.accepted_output.get("draft")
+    if not isinstance(draft, Mapping):
+        raise InvalidRequest(
+            "accepted annotation example needs a draft",
+            code="annotation.example_draft_required",
+        )
+    header = draft.get("header")
+    subentries = draft.get("subentries")
+    if not isinstance(header, (list, tuple)) or not isinstance(
+        subentries, (list, tuple)
+    ):
+        raise InvalidRequest(
+            "accepted annotation example needs header and subentries",
+            code="annotation.example_sections_required",
+        )
+    if len(subentries) != len(sections) - 1:
+        raise InvalidRequest(
+            "accepted annotation example section count differs from draft",
+            code="annotation.example_section_count_mismatch",
+        )
+    lines = [
+        f"--- ANNOTATION EXAMPLE {index} ---",
+        "[INPUT TEXT]",
+        f'Header: "{sections[0]}"',
+    ]
+    sub_text: list[str] = []
+    sub_output: list[str] = []
+    for number, entities in enumerate(subentries, start=1):
+        sub_text.append(f'Subentry {number}: "{sections[number]}"')
+        sub_output.append(f"Subentry {number}:\nEntities: {_entities_text(entities)}")
+    lines.append("Subentries:")
+    if sub_text:
+        lines.extend(sub_text)
+    else:
+        lines[-1] = "Subentries: (None)"
+    lines.extend(
+        [
+            "",
+            "[REQUIRED OUTPUT FOR THIS EXAMPLE]",
+            "Header:",
+            f"Entities: {_entities_text(header)}",
+            "",
+            "Subentries:",
+        ]
+    )
+    if sub_output:
+        lines[-1] += "\n" + "\n".join(sub_output)
+    lines.append(f"--- END EXAMPLE {index} ---")
+    return "\n".join(lines)

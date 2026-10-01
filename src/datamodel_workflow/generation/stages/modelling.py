@@ -69,6 +69,12 @@ class CQProposal(FrozenModel):
         return self
 
 
+class AnnotationAccounting(FrozenModel):
+    annotation_id: str = Field(min_length=1)
+    disposition: Literal["used", "omitted"]
+    reason: str = Field(min_length=1)
+
+
 class PlanProposal(FrozenModel):
     """A model's proposed interpretation, before CQ catalogue promotion."""
 
@@ -78,6 +84,7 @@ class PlanProposal(FrozenModel):
         max_length=MAX_PROPOSED_QUESTIONS,
     )
     unresolved: tuple[str, ...] = Field(default=(), max_length=100)
+    annotation_accounting: tuple[AnnotationAccounting, ...] = ()
 
     @model_validator(mode="after")
     def unique_questions(self) -> Self:

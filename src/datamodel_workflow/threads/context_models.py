@@ -8,14 +8,9 @@ from pydantic import Field, model_validator
 
 from ..datamodel_snapshots.models import ManifestSource
 from datamodel_workflow.core.models import FrozenModel
-from ..generation.modelling_inputs import ArtifactProposal
-from ..generation.modelling_output import CQChange
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from ..generation.stages.modelling import (
     AssertionEvidence,
-    CQProposal,
-    ModelProposal,
-    PlanProposal,
     ProposedQuestion,
 )
 from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
@@ -28,7 +23,7 @@ from .cq.contracts import (
     SavedArtifactCQSource,
     ThreadDecisionCQSource,
 )
-from .models import Attempt, ModellingDraftRef
+from .models import ModellingDraftRef
 
 
 class CQQuestionCollection(FrozenModel):
@@ -118,20 +113,6 @@ class CarriedLineage(FrozenModel):
     item_id: ReferenceId
 
 
-class CarriedDraft(FrozenModel):
-    thread_id: ReferenceId
-    item_id: ReferenceId
-    revision: int = Field(ge=1)
-    plan: PlanProposal | None = None
-    model: ModelProposal | None = None
-    cqs: CQProposal | None = None
-    artifact_kind: (
-        Literal["plan", "tbox", "abox", "shacl", "verification", "assessment"] | None
-    ) = None
-    artifact: ArtifactProposal | None = None
-    review: Literal["reviewed", "changes_requested"] | None = None
-
-
 class CarriedQuestion(FrozenModel):
     question: ProposedQuestion
     status: Literal["linked_unassessed", "unlinked_unassessed"]
@@ -181,23 +162,3 @@ class ExtractionExceptionContext(FrozenModel):
     release_authorized: Literal[False]
     evidence: AssertionEvidence
     observed_report: ObservedExtractionReport
-
-
-class CarryContext(FrozenModel):
-    schema_version: Literal[1] = 1
-    project_id: ReferenceId
-    owner_id: ReferenceId
-    branch: ReferenceId
-    task: ReferenceId
-    original_intent: CarriedMessage
-    active_corrections: tuple[CarriedMessage, ...] = ()
-    pending_notes: tuple[CarriedMessage, ...] = ()
-    current_draft: CarriedDraft | None = None
-    prior_draft: CarriedDraft | None = None
-    questions: tuple[CarriedQuestion, ...] = ()
-    unresolved: tuple[str, ...] = ()
-    cq_changes: tuple[CQChange, ...] = ()
-    source_refs: tuple[DocumentRef, ...] = ()
-    frozen_attempt: Attempt | None = None
-    lineage: tuple[CarriedLineage, ...] = ()
-    extraction_exception: ExtractionExceptionContext | None = None

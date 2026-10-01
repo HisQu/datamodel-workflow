@@ -476,14 +476,6 @@ def load_export_bearer_token(
     )
 
 
-def load_connection_keyring_secret(
-    *, environ: Mapping[str, str] | None = None
-) -> SecretStr | None:
-    source = os.environ if environ is None else environ
-    value = source.get("DMW_CONNECTION_KEYRING")
-    return SecretStr(value) if value else None
-
-
 def load_cli_password(*, environ: Mapping[str, str] | None = None) -> SecretStr | None:
     source = os.environ if environ is None else environ
     value = source.get("DMW_PASSWORD") or source.get("DATAMODEL_PASSWORD")

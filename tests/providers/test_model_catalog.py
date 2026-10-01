@@ -468,9 +468,6 @@ async def test_bootstrap_keeps_settings_separate_from_installed_catalogue_and_wo
 ):
     from pathlib import Path
     from datamodel_workflow import env as runtime_env
-    from datamodel_workflow.runtime import generation as generation_runtime
-    from datamodel_workflow.generation.context import CompletionSelection
-    from datamodel_workflow.threads.worker import ExecutionContext
 
     for name in (
         "KISSKI_API_KEY",
@@ -506,32 +503,3 @@ async def test_bootstrap_keeps_settings_separate_from_installed_catalogue_and_wo
     )
     assert any(entry["provider"] == "openai" for entry in result["models"])
     assert catalogue == [("openai", "initialized-runtime-fixture", False, True)]
-    monkeypatch.setenv("OPENAI_API_KEY", "later-env-fixture")
-    transport = object()
-    monkeypatch.setattr(generation_runtime, "OpenAIAdapter", lambda: transport)
-    executor = generation_runtime.WorkflowExecutor(
-        1,
-        project=settings.project,
-        installation_credentials=captured,
-        connection_usage=object(),
-    )
-    context = ExecutionContext(
-        owner_id="alice",
-        thread_id="thread",
-        attempt_id="attempt",
-        claim_token="claim",
-        project_id=settings.project.project_id,
-    )
-    prepared = SimpleNamespace(
-        estimated_output_tokens=None,
-        selection=CompletionSelection(
-            provider="openai",
-            model="fixture",
-            connection_id="installation",
-            connection_mode="api",
-        ),
-    )
-    adapter, credential, _ = await executor._completion_adapter(prepared, context)
-    assert adapter.adapter is transport
-    assert credential is captured["openai"]
-    assert credential.api_key == "initialized-runtime-fixture"

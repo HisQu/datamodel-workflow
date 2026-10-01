@@ -3,7 +3,6 @@ from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 from typing import Any
 from pymongo.asynchronous.collection import AsyncCollection
-from dataclasses import replace
 import sys
 import logging
 
@@ -31,7 +30,6 @@ from .runtime.github_auth import is_github_auth_configured
 from .runtime.snapshots import (
     close_snapshot_source,
     get_snapshot_source,
-    load_cq_catalogue,
 )
 from .i18n import tr as _tr
 from .request_logging import (
@@ -48,32 +46,14 @@ from .routes.github_annotation import create_github_annotation_router
 from .routes.github_webhook import create_github_webhook_router
 from .routes.datamodel_snapshots import create_snapshot_router
 from .routes.threads import create_thread_router
-from .routes.thread_dependencies import (
-    ExtractionPreparations,
-    ThreadPreparations,
-    ThreadServices,
-    ThreadSources,
-)
+from .routes.thread_publishing import PublicationTarget
+from .routes.pipeline import create_pipeline_router
+from .routes.thread_contracts import thread_scope_dependency
 from .routes.thread_batches import create_batch_router
-from .runtime.corpus.sources import reprocessing_source_references
-from .runtime.modelling import prepare_modelling_request
-from .runtime.extraction import (
-    prepare_extraction_candidate,
-    prepare_extraction_request,
-    prepare_saved_modelling_candidate,
-    prepare_released_extraction_request,
-)
-from .runtime.extraction_publication import prepare_published_extraction
-from functools import partial
 from .routes.prompts import create_prompt_router
 from .routes.validation import create_validation_router
-from .runtime.generation import (
-    check_branch,
-    prepare_request,
-    thread_capabilities,
-    thread_service,
-)
-from .runtime.inputs import CurrentCorpusAccess, load_thread_references
+from .runtime.pipeline import PipelineRuntime, build_pipeline_runtime
+from .runtime.inputs import CurrentCorpusAccess
 from .runtime.exports import export_service
 from .export.service import ExportService
 from .export.config import ExportConfig
@@ -86,7 +66,6 @@ from .application_settings import (
 from .runtime.bounded_execution import configure_sandbox, close_sandbox
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.core.scopes import ThreadScope
-from .threads.repository import ThreadRepository
 
 current_corpus_access = CurrentCorpusAccess(application_settings)
 from .routes.issues import create_issue_router
@@ -111,7 +90,6 @@ from .runtime.corpus.repository import CorpusRepository
 from .runtime.corpus.imports.service import ImportService
 from .runtime.corpus.sources import (
     installed_corpus_source,
-    normalize_source_document_id,
 )
 
 database_settings = load_database_settings()
@@ -147,6 +125,7 @@ async def _app_lifespan(_app: FastAPI) -> AsyncIterator[None]:
             (await get_db(DB_NAME))[CONNECTIONS_COLLECTION]
         ).ensure_indexes()
         await ConnectionUsageService(await get_db(DB_NAME)).ensure_indexes()
+        await (await _pipeline_runtime()).store.ensure_indexes()
         await (await _runner_service()).ensure_indexes()
         await (await _export_service()).repository.ensure_indexes()
         yield
@@ -231,25 +210,10 @@ app.include_router(
 )
 
 
-async def _check_thread_sources(
-    repository: ThreadRepository,
-    scope: ThreadScope,
-    references: tuple[DocumentRef, ...],
+async def _check_export_sources(
+    scope: ThreadScope, references: tuple[DocumentRef, ...]
 ) -> None:
-    await replace(
-        current_corpus_access,
-        database=repository.threads.database,
-    ).require_frozen_sources(scope.owner_id, references)
-
-
-async def _check_reprocessing_sources(
-    repository: ThreadRepository,
-    scope: ThreadScope,
-    references: tuple[DocumentRef, ...],
-) -> None:
-    await replace(
-        current_corpus_access, database=repository.threads.database
-    ).require_readonly_sources(scope.owner_id, references)
+    await current_corpus_access.require_frozen_sources(scope.owner_id, references)
 
 
 def _current_export_config() -> ExportConfig:
@@ -261,103 +225,59 @@ async def _export_service() -> ExportService:
         await get_db(DB_NAME),
         project_id=application_settings.project.project_id,
         config=_current_export_config,
-        check_sources=_check_thread_sources,
+        check_sources=_check_export_sources,
     )
 
 
-_thread_catalogue_reader = (
-    partial(
-        load_cq_catalogue,
-        catalog=application_settings.snapshot_catalog,
-        source_factory=get_snapshot_source,
+async def _pipeline_runtime() -> PipelineRuntime:
+    return await build_pipeline_runtime(application_settings)
+
+
+async def _check_branch(branch: str) -> None:
+    await branch_storage.resolve_branch_context(branch)
+
+
+def _publication_target() -> PublicationTarget | None:
+    repository = application_settings.workflow.publication_repository
+    if repository is None:
+        return None
+    from .publishing.operations import MongoPublicationOperations
+    from .runtime.github_publisher import GitHubPublisher
+
+    return PublicationTarget(
+        repository=repository,
+        git=GitHubPublisher(repository),
+        operations_factory=lambda service: MongoPublicationOperations(
+            service.store.database,
+            registry_collection=branch_storage.BRANCH_REGISTRY_COLLECTION,
+        ),
     )
-    if application_settings.snapshot_catalog is not None
-    else None
-)
 
 
 app.include_router(
     create_thread_router(
         project_id=application_settings.project.project_id,
-        capabilities=lambda: thread_capabilities(application_settings),
-        publication_repository=application_settings.workflow.publication_repository,
+        service_factory=_pipeline_runtime,
+        check_branch=_check_branch,
+        corpus_policy=current_corpus_access.allows_read,
+        publication=_publication_target(),
         export_service_factory=_export_service,
-        services=ThreadServices(
-            service_factory=lambda: thread_service(application_settings),
-            check_branch=check_branch,
-            corpus_policy=current_corpus_access.allows_read,
-            check_frozen_sources=_check_thread_sources,
-            catalogue_reader=_thread_catalogue_reader,
-            usage_policy=application_settings.project.usage_limits,
-        ),
-        preparations=ThreadPreparations(
-            annotation=lambda body, scope: prepare_request(
-                body,
-                scope,
-                application_settings,
-                context_choice=body.context_choice,
-            ),
-            modelling=partial(prepare_modelling_request, settings=application_settings),
-        ),
-        extraction=ExtractionPreparations(
-            candidate=partial(prepare_extraction_candidate, application_settings),
-            saved_candidate=partial(
-                prepare_saved_modelling_candidate,
-                application_settings,
-                check_frozen_sources=_check_thread_sources,
-            ),
-            run=partial(prepare_extraction_request, application_settings),
-            released=partial(prepare_released_extraction_request, application_settings),
-            published=partial(
-                prepare_published_extraction,
-                application_settings,
-                check_frozen_sources=_check_thread_sources,
-            ),
-        ),
-        sources=ThreadSources(
-            corpus_id=application_settings.project.corpus_id,
-            load_documents=lambda document_ids, scope: load_thread_references(
-                document_ids, scope, application_settings
-            ),
-            normalize_document_id=lambda document_id: normalize_source_document_id(
-                application_settings.project, document_id
-            ),
-        ),
     )
 )
-
-
 app.include_router(
     create_batch_router(
-        source_references=reprocessing_source_references,
         project_id=application_settings.project.project_id,
-        max_batch_documents=application_settings.workflow.max_batch_documents,
-        check_reprocessing_sources=_check_reprocessing_sources,
-        services=ThreadServices(
-            service_factory=lambda: thread_service(application_settings),
-            check_branch=check_branch,
+        service_factory=_pipeline_runtime,
+        check_branch=_check_branch,
+        corpus_policy=current_corpus_access.allows_read,
+    )
+)
+app.include_router(
+    create_pipeline_router(
+        service_factory=_pipeline_runtime,
+        scope=thread_scope_dependency(
+            project_id=application_settings.project.project_id,
             corpus_policy=current_corpus_access.allows_read,
-            check_frozen_sources=_check_thread_sources,
-            catalogue_reader=_thread_catalogue_reader,
-            usage_policy=application_settings.project.usage_limits,
-        ),
-        preparations=ThreadPreparations(
-            annotation=lambda body, scope: prepare_request(
-                body,
-                scope,
-                application_settings,
-                context_choice=body.context_choice,
-            ),
-            modelling=partial(prepare_modelling_request, settings=application_settings),
-        ),
-        extraction=ExtractionPreparations(
-            saved_candidate=partial(
-                prepare_saved_modelling_candidate,
-                application_settings,
-                check_frozen_sources=_check_thread_sources,
-            ),
-            run=partial(prepare_extraction_request, application_settings),
-            released=partial(prepare_released_extraction_request, application_settings),
         ),
     )
 )

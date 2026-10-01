@@ -96,6 +96,11 @@ async def test_actual_api_startup_accepts_valid_utf8_secret(monkeypatch, secret)
     monkeypatch.setattr(application, "_runner_service", AsyncMock(return_value=service))
     monkeypatch.setattr(
         application,
+        "_pipeline_runtime",
+        AsyncMock(return_value=SimpleNamespace(store=service)),
+    )
+    monkeypatch.setattr(
+        application,
         "_export_service",
         AsyncMock(return_value=SimpleNamespace(repository=service)),
     )
@@ -105,7 +110,7 @@ async def test_actual_api_startup_accepts_valid_utf8_secret(monkeypatch, secret)
     async with application.app.router.lifespan_context(application.app):
         assert get_jwt_settings().secret.get_secret_value() == secret
         database.command.assert_awaited_once_with("hello")
-        assert indexes.await_count == 7
+        assert indexes.await_count == 8
 
     application.configure_sandbox.assert_called_once_with(
         application.application_settings.sandbox

@@ -14,7 +14,6 @@ import ThreadDetail from "./ThreadDetail";
 import ThreadList from "./ThreadList";
 import LinkedRecordsPanel from "./LinkedRecordsPanel";
 import ModelGenerationPanel from "./ModelGenerationPanel";
-import ExtractionRunPanel from "./ExtractionRunPanel";
 import ThreadBatchPanel from "./ThreadBatchPanel";
 import { setThreadWorkspaceOwner } from "../../threads/workspaceMemory";
 import { PersonalRecipeChoice } from "../../threads/recipes";
@@ -62,9 +61,6 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
   const [initialExtraction, setInitialExtraction] = useState<{
     documentIds: string[]; intent: string; task: "extraction"; modelDraft: ModelDraftRef;
   } | null>(null);
-  const [batchSource, setBatchSource] = useState<{
-    documentIds: string[]; intent: string; modelDraft: ModelDraftRef; ownerId: string | null;
-  } | null>(null);
   const [generatingSaved, setGeneratingSaved] = useState(false);
   const [showMobileList, setShowMobileList] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -80,9 +76,7 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
     draftItemId: string; draftRevision: number; expectedAcceptedRevision: number; operationId: string } | null>(null);
   const noteOperation = useRef<{ threadId: string; text: string; messageId: string } | null>(null);
   const compactOperation = useRef<{ threadId: string; revision: number; id: string } | null>(null);
-  const stageReviewOperation = useRef<{ payload: string; id: string } | null>(null);
   const continuationTarget = useRef<{ threadId: string; revision: number; id: string } | null>(null);
-  const exceptionTarget = useRef<{ payload: string; id: string } | null>(null);
   const operationSerial = useRef(0);
   useEffect(() => () => {
     operationSerial.current += 1;
@@ -119,7 +113,6 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
     startComposerEntry(requestedThreadTask(params.get("new_thread_task")));
     setGeneratingSaved(false);
     setInitialExtraction(null);
-    setBatchSource(null);
     setQuery({ thread: null, new_thread: null, new_thread_task: null }, { replace: true });
   }, [params, setQuery, startComposerEntry]);
   useEffect(() => {
@@ -160,7 +153,6 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
     setComposerEntry(previous => ({ ...previous, task: undefined }));
     setGeneratingSaved(false);
     setInitialExtraction(null);
-    setBatchSource(null);
   }, [activeBranch, setQuery]);
 
   const select = (id: string) => {
@@ -171,7 +163,6 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
     setComposerEntry(previous => ({ ...previous, task: undefined }));
     setGeneratingSaved(false);
     setInitialExtraction(null);
-    setBatchSource(null);
     setActionError(null);
     setConflict(false);
     setQuery({ thread: id, new_thread: null, new_thread_task: null, batch: null });
@@ -185,7 +176,6 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
     startComposerEntry();
     setGeneratingSaved(false);
     setInitialExtraction(null);
-    setBatchSource(null);
     setActionError(null);
     setQuery({ thread: null, new_thread: null, new_thread_task: null, batch: null });
   };
@@ -271,16 +261,6 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
     const success = await mutate(() => threadApi.generateModel(selected._id, request));
     if (success) setGeneratingSaved(false);
   };
-  const extract = async (selection: ModelSelection, documentId: string,
-    intentItemId: string, candidateSha256: string) => {
-    if (!selected) return;
-    const success = await mutate(async () => (await threadApi.extract(selected._id, {
-      expected_revision: selected.revision, document_id: documentId, intent_item_id: intentItemId,
-      candidate_sha256: candidateSha256, selection,
-      ...(selected.model_draft ? { model_draft: selected.model_draft } : {}),
-    })).thread);
-    if (success) setGeneratingSaved(false);
-  };
   const replaceDocuments = async (ids: string[], refreshIds: string[] = []) => {
     return selected ? mutate(() => threadApi.replaceDocuments(selected._id, selected.revision, ids, refreshIds)) : false;
   };
@@ -352,10 +332,8 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
           datamodelReady={Boolean(capabilities?.datamodel_generation_ready)}
           datamodelReasons={capabilities?.datamodel_reasons ?? []}
           maxBatchDocuments={capabilities?.max_batch_documents} contextOptions={capabilities?.context_options}
-          savedExtractionReady={Boolean(capabilities?.saved_extraction_ready)}
-          extractionSource={batchSource?.ownerId === userId ? batchSource : null}
           onOpenThread={select} expanded={params.get("batch") === "1"}
-          onExpandedChange={expanded => { if (!expanded) setBatchSource(null); setQuery({ batch: expanded ? "1" : null }); }} />
+          onExpandedChange={expanded => setQuery({ batch: expanded ? "1" : null })} />
         {actionError && <p role="alert" className="threads-error">{actionError}</p>}
         {composing && <ThreadComposer key={JSON.stringify([userId, activeBranch,
           initialExtraction?.modelDraft ?? null, initialExtraction ? null : filterDocumentId ?? selectedDocumentId,
@@ -383,18 +361,6 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
               setComposing(true); startComposerEntry();
               setQuery({ thread: null, new_thread: null, new_thread_task: null, batch: null });
             }}
-            onOpenExtractionBatch={selected.task === "extraction" && selected.model_draft &&
-              selectedItems.some(item => item.type === "user_message") ? () => {
-                const intent = [...selectedItems].sort((a, b) => b.sequence - a.sequence)
-                  .find(item => item.type === "user_message")?.body.text;
-                if (!intent || !selected.model_draft) return;
-                setBatchSource({ documentIds: selected.documents.map(document => document.document_id),
-                  intent, modelDraft: selected.model_draft, ownerId: userId });
-                setComposing(false);
-                setComposerEntry(previous => ({ ...previous, task: undefined }));
-                setQuery({ batch: "1", new_thread: null, new_thread_task: null });
-              } : undefined}
-            onEdit={draft => mutate(() => threadApi.edit(selected._id, selected.revision, draft))}
             onAccept={async () => { await recordAcceptance("accept"); }}
             onShareExample={revision => recordAcceptance("shareExample", revision)}
             onRetry={async () => { await mutate(() => threadApi.retry(selected._id, selected.revision)); }}
@@ -426,29 +392,6 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
                 draft_revision: selected.current_draft!.revision, decision,
               }));
             }}
-            onEditModel={rdf => {
-              const draft = selected.current_draft;
-              if (!draft) return Promise.resolve(false);
-              return mutate(() => threadApi.saveModelDraft(selected._id, {
-                expected_revision: selected.revision, draft_item_id: draft.item_id,
-                draft_revision: draft.revision, ...rdf,
-              }));
-            }}
-            onStageReview={async (decision, reason) => {
-              const gate = selected.pending_stage_review;
-              if (!gate) return false;
-              const payload = JSON.stringify([userId, activeBranch, selected._id, selected.revision, gate,
-                decision, reason?.trim() ?? ""]);
-              if (stageReviewOperation.current?.payload !== payload)
-                stageReviewOperation.current = { payload, id: `stage_review_${crypto.randomUUID().replace(/-/g, "")}` };
-              const saved = await mutate(() => threadApi.decideStageReview(selected._id, {
-                expected_revision: selected.revision, operation_id: stageReviewOperation.current!.id,
-                ...gate, decision, ...(reason?.trim() ? { reason: reason.trim() } : {}),
-              }));
-              if (saved) stageReviewOperation.current = null;
-              return saved;
-            }}
-            onSaveCQ={request => mutate(() => threadApi.saveCQDecision(selected._id, request))}
             onReviewExtraction={async decision => {
               if (!selected.current_draft) return;
               await mutate(async () => (await threadApi.reviewExtraction(selected._id, {
@@ -456,31 +399,11 @@ function OwnerThreadsInbox({ selectedDocumentId, onOpenDocument }: Props) {
                 draft_revision: selected.current_draft!.revision, decision,
               })).thread);
             }}
-            onDiscussExtractionModel={async (evidenceIndex, reason, stillCurrent) => {
-              const draft = selected.current_draft;
-              if (!draft || selected.task !== "extraction" || !reason.trim()) return;
-              const payload = JSON.stringify([userId, selected._id, selected.revision,
-                draft.item_id, draft.revision, evidenceIndex, reason.trim()]);
-              if (exceptionTarget.current?.payload !== payload)
-                exceptionTarget.current = { payload, id: threadId() };
-              const id = exceptionTarget.current.id;
-              if (await createLinkedThread(() => threadApi.discussExtractionModel(selected._id, {
-                  expected_revision: selected.revision, new_thread_id: id,
-                  draft_item_id: draft.item_id,
-                  draft_revision: draft.revision, evidence_index: evidenceIndex,
-                  reason: reason.trim(),
-                }), stillCurrent))
-                exceptionTarget.current = null;
-            }}
-            onStatus={async action => { await mutate(() => threadApi.changeStatus(selected._id, action, selected.revision)); }}
+            onCancel={async () => { await mutate(() => threadApi.cancel(selected._id, selected.revision)); }}
             onGenerateSaved={() => setGeneratingSaved(true)}
             generationPanel={(recipe, recipePending, explicitExampleMax, activeRecipe) => generatingSaved && (selected.task === "extraction" ? selected.status === "needs_input" :
               ["needs_input", "needs_review", "failed"].includes(selected.status)) &&
-              (selected.task === "extraction" ?
-              <ExtractionRunPanel key={`${selected._id}:extraction`} api={api} ownerId={userId} thread={selected} items={selectedItems}
-                ready={Boolean(capabilities?.extraction_ready)} reasons={capabilities?.extraction_reasons ?? []}
-                savedReady={Boolean(capabilities?.saved_extraction_ready)} savedReasons={capabilities?.saved_extraction_reasons ?? []}
-                busy={busy} onRun={extract} /> : selected.task === "datamodel" ?
+              (selected.task === "extraction" ? null : selected.task === "datamodel" ?
               <ModelGenerationPanel key={`${selected._id}:datamodel`} api={api} ownerId={userId} thread={selected} items={selectedItems}
                 ready={Boolean(capabilities?.datamodel_generation_ready)} reasons={capabilities?.datamodel_reasons ?? []}
                 busy={busy} workflow={{ recipe, pending: recipePending, explicitExampleMax, activeRecipe }} contextOptions={capabilities?.context_options}

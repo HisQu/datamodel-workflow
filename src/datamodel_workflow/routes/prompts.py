@@ -32,16 +32,13 @@ from .error_contracts import domain_errors, request_data_errors
 from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SourceRequest, git_blob_sha
 from ..datamodel_snapshots.source import SnapshotSourceError
-from ..generation.pipelines import resolve_installed_pipeline, stage_type_catalogue
-from ..generation.starters import NER_OPA_STARTER_ID, build_starters
+from ..pipeline.models import Recipe
+from ..pipeline.recipes import load_recipe, resolve
+from ..pipeline.kinds.installed import REGISTRY
 from ..generation.prompts import (
-    save_personal_prompt,
     PromptSource,
-    PromptSet,
-    parse_prompt_set,
     personal_prompt_path,
     selected_prompt_source,
-    resolve_prompt_blocks,
 )
 from ..runtime.prompt_repository import (
     BranchPrompt,
@@ -114,7 +111,7 @@ def create_prompt_router(
     router = APIRouter(prefix="/api/prompt-sets", tags=["prompt sets"])
 
     def configured(task: PromptTask) -> SourceRequest:
-        selected = default_source if task == "annotation" else modelling_source
+        selected = {"annotation": default_source, "datamodel": modelling_source}[task]
         if selected is None:
             raise HTTPException(409, f"Configure a {task} prompt repository.")
         return selected
@@ -141,17 +138,13 @@ def create_prompt_router(
 
     async def checked_recipe(
         content: str, task: PromptTask, source: PromptSource | None = None
-    ) -> PromptSet:
+    ) -> Recipe:
         with request_data_errors("Check the recipe YAML.", code="prompt.recipe.syntax"):
-            original = parse_prompt_set(content)
-        effective = await asyncio.to_thread(
-            resolve_prompt_blocks,
-            original,
-            source or selected_prompt_source(configured(task)),
-            reader=read_pinned_prompt,
-        )
-        resolve_installed_pipeline(effective, task)
-        return original
+            recipe = load_recipe(
+                content, source or selected_prompt_source(configured(task))
+            )
+            resolve(recipe, REGISTRY)
+        return recipe
 
     @router.get(
         "/default", response_model=PromptView, response_model_exclude_unset=True
@@ -171,7 +164,7 @@ def create_prompt_router(
                 {
                     "source": source.model_dump(mode="json"),
                     "content": content,
-                    "prompt_set": prompt_set.model_dump(mode="json"),
+                    "prompt_set": prompt_set,
                     "can_write": bool(write_branch),
                     "write_reason": None
                     if write_branch
@@ -188,7 +181,34 @@ def create_prompt_router(
     ) -> StageTypePage:
         with prompt_errors():
             return StageTypePage.model_validate(
-                {"items": stage_type_catalogue(search_policy=corpus_search_policy)}
+                {
+                    "items": [
+                        {
+                            "type": item["kind"],
+                            "output": item["output"],
+                            "execution_mode": {
+                                "ai": "provider",
+                                "computed": "deterministic",
+                                "human": "human",
+                            }[str(item["mode"])],
+                            "tools": ["lookup", "corpus_search"]
+                            if corpus_search_policy is not None and item["mode"] == "ai"
+                            else [],
+                            "inputs": [
+                                {
+                                    "name": name,
+                                    "accepts": " | ".join(port.types),
+                                    "required": port.required,
+                                    "saved_artifact": True,
+                                }
+                                for name, port in REGISTRY.get(
+                                    str(item["kind"])
+                                ).inputs.items()
+                            ],
+                        }
+                        for item in REGISTRY.catalogue()
+                    ]
+                }
             )
 
     @router.get(
@@ -199,94 +219,36 @@ def create_prompt_router(
         _: str = Depends(actor),
     ) -> PromptStarterPage:
         with prompt_errors():
-            try:
-                with stored_data_errors():
-                    model_source = selected_prompt_source(configured("datamodel"))
-                model_content = await asyncio.to_thread(
-                    read_pinned_prompt, model_source
-                )
-                with stored_data_errors():
-                    available = await asyncio.to_thread(
-                        build_starters,
-                        model_source,
-                        model_content,
-                        reader=read_pinned_prompt,
-                    )
-            except (requests.RequestException, SnapshotSourceError):
-                raise HTTPException(
-                    503, "configured modelling source is unavailable"
-                ) from None
-            annotation: tuple[PromptSource, str] | None = None
-            omitted: list[dict[str, str]] = []
-            if default_source is not None:
-                try:
-                    with stored_data_errors():
-                        ner_source = selected_prompt_source(default_source)
-                    ner_content = await asyncio.to_thread(
-                        read_pinned_prompt, ner_source
-                    )
-                    annotation = (ner_source, ner_content)
-                    with stored_data_errors():
-                        available = await asyncio.to_thread(
-                            build_starters,
-                            model_source,
-                            model_content,
-                            annotation,
-                            reader=read_pinned_prompt,
-                        )
-                except (
-                    IntegrityViolation,
-                    requests.RequestException,
-                    SnapshotSourceError,
-                ):
-                    omitted.append(
-                        {
-                            "id": NER_OPA_STARTER_ID,
-                            "reason": "annotation_source_unavailable",
-                        }
-                    )
-            else:
-                omitted.append(
-                    {
-                        "id": NER_OPA_STARTER_ID,
-                        "reason": "annotation_source_unconfigured",
-                    }
-                )
-            component_dates: dict[tuple[str, str, str], str | None] = {}
-            items: list[dict[str, Any]] = []
-            for starter in available:
-                components: list[dict[str, Any]] = []
-                for component in starter.components:
-                    source = component.source
-                    key = (source.repository, source.commit_sha, source.path)
-                    if key not in component_dates:
-                        component_dates[key] = await last_changed_at(source)
-                    components.append(
-                        {
-                            **component.model_dump(mode="json"),
-                            "last_changed_at": component_dates[key],
-                        }
-                    )
-                dates = [value["last_changed_at"] for value in components]
-                verified = bool(dates) and all(date is not None for date in dates)
+            items = []
+            for configured_source in (default_source, modelling_source):
+                if configured_source is None:
+                    continue
+                source = selected_prompt_source(configured_source)
+                content = await asyncio.to_thread(read_pinned_prompt, source)
+                recipe = load_recipe(content, source)
+                resolve(recipe, REGISTRY)
+                date = await last_changed_at(source)
                 items.append(
                     {
-                        "id": starter.id,
-                        "display_name": starter.display_name,
-                        "description": starter.description,
-                        "last_changed_at": max(
-                            date for date in dates if date is not None
-                        )
-                        if verified
-                        else None,
-                        "modified_status": "verified" if verified else "unknown",
-                        "components": components,
-                        "prompt_set": starter.prompt_set.model_dump(mode="json"),
+                        "id": recipe.id,
+                        "display_name": recipe.id,
+                        "description": "Pinned recipe from the configured Git source.",
+                        "last_changed_at": date,
+                        "modified_status": "verified"
+                        if date is not None
+                        else "unknown",
+                        "components": [
+                            {
+                                "role": "recipe",
+                                "source": source.model_dump(mode="json"),
+                                "prompt_sha256": utf8_sha256(content),
+                                "last_changed_at": date,
+                            }
+                        ],
+                        "prompt_set": recipe,
                     }
                 )
-            return PromptStarterPage.model_validate(
-                {"items": items, "omitted": omitted}
-            )
+            return PromptStarterPage.model_validate({"items": items, "omitted": []})
 
     @router.get(
         "/personal",
@@ -310,12 +272,6 @@ def create_prompt_router(
                     raise IntegrityViolation(
                         "personal prompt listing lacks verified content"
                     )
-                try:
-                    prompt_set = await checked_recipe(pinned.content, task)
-                except InvalidRequest:
-                    continue
-                if prompt_set.id != set_id:
-                    continue
                 source = PromptSource(
                     repository=repo,
                     commit_sha=pinned.commit_sha,
@@ -323,21 +279,18 @@ def create_prompt_router(
                     scope="personal",
                     owner_id=owner_id,
                 )
+                try:
+                    prompt_set = await checked_recipe(pinned.content, task, source)
+                except InvalidRequest:
+                    continue
+                if prompt_set.id != set_id:
+                    continue
                 items.append(
                     {
                         "set_id": set_id,
                         "source": source.model_dump(mode="json"),
                         "prompt_sha256": utf8_sha256(pinned.content),
                         "blob_sha": pinned.blob_sha,
-                        **(
-                            {
-                                "applicability": prompt_set.applicability.model_dump(
-                                    mode="json"
-                                )
-                            }
-                            if prompt_set.applicability is not None
-                            else {}
-                        ),
                     }
                 )
             return PersonalPromptPageView.model_validate(
@@ -411,7 +364,7 @@ def create_prompt_router(
                     "content": current.content,
                     "blob_sha": current.blob_sha,
                     "last_changed_at": await last_changed_at(source),
-                    "prompt_set": prompt_set.model_dump(mode="json"),
+                    "prompt_set": prompt_set,
                     "can_write": actor_id == owner_id,
                     "can_create_copy": True,
                     "write_reason": None
@@ -454,8 +407,6 @@ def create_prompt_router(
                 scope="personal",
                 owner_id=owner_id,
             )
-            await checked_recipe(body.content, task, source)
-
             receipt: PromptWriteReceipt | None = None
 
             async def write(_: PromptSource, content: str) -> None:
@@ -474,13 +425,15 @@ def create_prompt_router(
                         ) from error
                     raise
 
-            await save_personal_prompt(
-                reader=read_pinned_prompt,
-                actor_id=owner_id,
-                source=source,
-                content=body.content,
-                writer=write,
-            )
+            recipe = await checked_recipe(body.content, task, source)
+            if recipe.id != set_id or source.path != personal_prompt_path(
+                owner_id, recipe.id
+            ):
+                raise InvalidRequest(
+                    "Personal recipe path differs from its ID",
+                    code="prompt.personal_path_mismatch",
+                )
+            await write(source, body.content)
             if receipt is None:
                 raise RuntimeError("prompt writer did not return a Git commit")
             saved_source = PromptSource(
@@ -515,7 +468,7 @@ def create_prompt_router(
                 {
                     "task": body.task,
                     "prompt_sha256": utf8_sha256(body.content),
-                    "prompt_set": prompt_set.model_dump(mode="json"),
+                    "prompt_set": prompt_set,
                 }
             )
 

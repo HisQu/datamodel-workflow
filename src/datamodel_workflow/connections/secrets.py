@@ -12,8 +12,17 @@ from typing import Any
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-from ..application_settings import load_connection_keyring_secret
+from pydantic import SecretStr
+
 from .models import ConnectionKeyUnavailable, Provider
+
+
+def load_connection_keyring_secret(
+    *, environ: Mapping[str, str] | None = None
+) -> SecretStr | None:
+    source = os.environ if environ is None else environ
+    value = source.get("DMW_CONNECTION_KEYRING")
+    return SecretStr(value) if value else None
 
 
 class ConnectionKeyring:

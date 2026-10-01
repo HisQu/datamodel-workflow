@@ -69,7 +69,7 @@ export default function WorkflowPreviewDetails({ preview, onClose }: {
         {!preview.example_groups && !!preview.example_sources?.length && <div><strong>{t("threads.workflowAcceptedProvenance")}</strong>
           <ul>{preview.example_sources.map((item, index) => <li key={`${item.document.document_id}:${index}`}>
             {item.document.document_id} · {briefDocumentRevision(item.document.revision)}
-            {item.accepted && ` · ${t("threads.workflowAcceptedRevision", { revision: item.accepted.revision })}`}
+            {item.accepted && ` · ${t("threads.workflowAcceptedRevision", { revision: item.accepted.operation_id })}`}
             <details><summary>{t("threads.workflowExactReference")}</summary>
               <code className="break-all">{JSON.stringify(item)}</code>
             </details>
@@ -79,7 +79,7 @@ export default function WorkflowPreviewDetails({ preview, onClose }: {
             {t(`threads.workflowExampleTask.${group.task}`)}
             <ul>{group.example_sources.map((item, index) => <li key={`${item.document.document_id}:${index}`}>
               {item.document.document_id} · {briefDocumentRevision(item.document.revision)}
-              {item.accepted && ` · ${t("threads.workflowAcceptedRevision", { revision: item.accepted.revision })}`}
+              {item.accepted && ` · ${t("threads.workflowAcceptedRevision", { revision: item.accepted.operation_id })}`}
               <details><summary>{t("threads.workflowExactReference")}</summary>
                 <p>{t("threads.workflowExamplePrimary")}: <code className="break-all">{JSON.stringify(item.document)}</code></p>
                 {!!item.evidence_documents?.length && <div><strong>{t("threads.workflowExampleEvidence")}</strong>

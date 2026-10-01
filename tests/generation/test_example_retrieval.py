@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.runtime.bounded_execution import run_bounded
 
 from datamodel_workflow.generation.examples import ExampleSelectionRequest
 
@@ -13,17 +12,15 @@ from embedding.document_index import write_index
 from datamodel_workflow.generation.example_index import index_document
 from datamodel_workflow.runtime.inputs import source_document
 
-from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.generation.examples import (
     document_vector_id,
     load_document_index,
     select_examples,
 )
-from datamodel_workflow.generation.engine import validate_annotation_example
+from datamodel_workflow.generation.stages.annotate import validate_annotation_example
+from datamodel_workflow.core.artifacts import artifact_ref
 from datamodel_workflow.core.text_references import document_reference
-from datamodel_workflow.threads.acceptance import AcceptanceService
 from tests.support.examples import SNAPSHOT, AcceptedExamplesStore, annotation_record
-from tests.support.threads import accepted_scope, command, create_reviewable
 
 pytest_plugins = ("tests.support.mongo",)
 
@@ -123,6 +120,9 @@ async def test_model_examples_batch_check_historical_evidence_and_omit_only_hidd
     def model_record(evidence):
         value = annotation_record("Person")
         value["content"] = output
+        value["reference"] = artifact_ref("model", "model", output).model_dump(
+            mode="json"
+        )
         value["provenance"]["evidence_documents"] = [
             ref.model_dump(mode="json") for ref in evidence
         ]
@@ -246,33 +246,6 @@ async def test_late_accepted_or_source_revision_change_is_omitted():
 
 
 @pytest.mark.asyncio
-async def test_new_selection_requires_accepted_slot_and_producer_revision():
-    query, candidate = doc("q", "query"), doc("a", "accepted")
-    incomplete = annotation_record("Person")
-    incomplete.pop("revision")
-
-    async def text_loader(document):
-        return "accepted"
-
-    selected = await select_examples(
-        accepted=AcceptedExamplesStore([candidate], {"a": incomplete}),
-        ranker=Ranker((Hit(document_vector_id(candidate), 0.8),)),
-        current_documents=(query, candidate),
-        text_loader=text_loader,
-        request=ExampleSelectionRequest(
-            query=query,
-            query_text="query",
-            branch="main",
-            task="annotation",
-            snapshot_sha256=SNAPSHOT,
-        ),
-    )
-    assert selected.examples == ()
-    assert selected.reason == "selected_examples_unavailable"
-    assert "accepted example incompatible: a" in selected.warnings[0]
-
-
-@pytest.mark.asyncio
 async def test_batch_current_loader_sees_one_accepted_eligibility_snapshot():
     query, candidate = doc("q", "query"), doc("a", "accepted")
     accepted = AcceptedExamplesStore([candidate], {"a": annotation_record("Person")})
@@ -374,7 +347,7 @@ async def test_real_index_filters_stale_vectors_before_deterministic_selection(
 
 
 @pytest.mark.asyncio
-async def test_selected_acceptance_revision_and_incompatible_output_are_frozen():
+async def test_selected_acceptance_reference_and_incompatible_output_are_frozen():
     query, first, second = doc("q", "query"), doc("a", "Alice"), doc("b", "Bob")
     ranker = Ranker(
         (
@@ -383,33 +356,8 @@ async def test_selected_acceptance_revision_and_incompatible_output_are_frozen()
         )
     )
 
-    def accepted_record(value: str, label: str, revision: int):
-        return {
-            "revision": revision,
-            "content": {
-                "section_spans": [[0, len(value)]],
-                "draft": {
-                    "header": [
-                        {
-                            "type": label,
-                            "value": value,
-                            "start": 0,
-                            "end": len(value),
-                        }
-                    ],
-                    "subentries": [],
-                },
-                "report": {"valid": True, "issues": []},
-            },
-            "provenance": {
-                "snapshot": {"closure_sha256": SNAPSHOT},
-                "thread_id": "thread",
-                "attempt_id": "attempt",
-                "draft_item_id": "draft",
-                "draft_revision": 3,
-                "operation_id": "accept",
-            },
-        }
+    def accepted_record(value: str, label: str):
+        return annotation_record(label, text=value)
 
     async def current_loader(references):
         return {first: "Alice", second: "Bob"}
@@ -418,8 +366,8 @@ async def test_selected_acceptance_revision_and_incompatible_output_are_frozen()
         accepted=AcceptedExamplesStore(
             [first, second],
             {
-                "a": accepted_record("Alice", "Person", 2),
-                "b": accepted_record("Bob", "Place", 1),
+                "a": accepted_record("Alice", "Person"),
+                "b": accepted_record("Bob", "Place"),
             },
         ),
         ranker=ranker,
@@ -440,33 +388,7 @@ async def test_selected_acceptance_revision_and_incompatible_output_are_frozen()
     assert len(selected.examples) == 1
     assert selected.examples[0].document == first
     assert selected.examples[0].accepted is not None
-    assert selected.examples[0].accepted.revision == 2
+    assert selected.examples[0].accepted.run_id == "run"
+    assert selected.examples[0].accepted.reference.kind == "annotations"
     assert selected.examples[0].accepted.operation_id == "accept"
     assert "accepted example incompatible: b" in selected.warnings[0]
-
-
-@pytest.mark.integration
-@pytest.mark.asyncio
-async def test_accepted_many_preserves_order_missing_and_acceptance_visibility(
-    disposable_mongo,
-):
-    service = AcceptanceService(disposable_mongo, bounded_executor=run_bounded)
-    _scope, first, _ = await create_reviewable(service.repository)
-    await service.accept(command("t1", first, operation_id="accept-1"))
-    missing = doc("missing", "none")
-    scopes = [accepted_scope(missing), accepted_scope(first), accepted_scope(first)]
-    records = await service.accepted_many(scopes)
-    assert records[0] is None
-    assert (
-        records[1] == records[2] == await service.accepted_only(accepted_scope(first))
-    )
-    content = records[1]["content"]
-    assert set(content) == {"draft", "report", "section_spans"}
-    assert content["draft"]["header"] == [
-        {"type": "Person", "value": "one", "start": 0, "end": 3},
-    ]
-    assert content["report"]["valid"] is True
-    assert content["section_spans"] == [[0, 3]]
-    with pytest.raises(InvalidRequest) as error:
-        await service.accepted_many([accepted_scope(first)] * 101)
-    assert error.value.code == "thread.acceptance.batch_limit"

@@ -129,7 +129,7 @@ def worker_dependencies(monkeypatch, hello):
     from MongoDBAPI import database_connector
     from datamodel_workflow import env
     from datamodel_workflow.runtime import bounded_execution
-    from datamodel_workflow.runtime import generation, snapshots
+    from datamodel_workflow.runtime import pipeline, snapshots
     from datamodel_workflow.threads import worker
 
     from datamodel_workflow.sandbox_config import SandboxPolicy
@@ -163,7 +163,7 @@ def worker_dependencies(monkeypatch, hello):
     monkeypatch.setattr(snapshots, "close_snapshot_source", Mock())
     monkeypatch.setattr(worker, "singleton_lock", lambda _path: nullcontext())
     service = AsyncMock()
-    monkeypatch.setattr(generation, "thread_service", service)
+    monkeypatch.setattr(pipeline, "build_pipeline_runtime", service)
     return configured, service, close
 
 
@@ -192,9 +192,9 @@ async def test_worker_checks_configured_database_then_initializes_and_runs(
     from MongoDBAPI import database_connector
     from datamodel_workflow.worker import run_worker
     from datamodel_workflow.runtime import bounded_execution
-    from datamodel_workflow.runtime import generation, runners
+    from datamodel_workflow.runtime import pipeline, runners
     from datamodel_workflow.threads import work_scheduler
-    from datamodel_workflow.threads import batches, worker
+    from datamodel_workflow.threads import pipeline as threads_pipeline
     from datamodel_workflow.connections import usage
     from datamodel_workflow.runtime.corpus import sources
 
@@ -202,10 +202,10 @@ async def test_worker_checks_configured_database_then_initializes_and_runs(
         monkeypatch,
         {"setName": "rs0", "maxWireVersion": 13},
     )
+    recovery = AsyncMock()
     service = SimpleNamespace(
-        repository=SimpleNamespace(threads=SimpleNamespace(database=configured)),
-        queue=object(),
-        acceptance=object(),
+        store=SimpleNamespace(database=configured, recover_interrupted=recovery),
+        registry=object(),
     )
 
     async def checked_service(_settings, *, database):
@@ -216,7 +216,6 @@ async def test_worker_checks_configured_database_then_initializes_and_runs(
     service_factory.side_effect = checked_service
     indexes = AsyncMock()
     indexed = SimpleNamespace(ensure_indexes=indexes)
-    monkeypatch.setattr(batches, "BatchService", Mock(return_value=indexed))
     monkeypatch.setattr(
         sources,
         "installed_corpus_source",
@@ -232,15 +231,12 @@ async def test_worker_checks_configured_database_then_initializes_and_runs(
             return_value=SimpleNamespace(ensure_indexes=indexes, dispatch=object()),
         ),
     )
-    monkeypatch.setattr(generation, "WorkflowExecutor", Mock())
-    recovery = AsyncMock()
-    source = object()
+    monkeypatch.setattr(pipeline, "PipelineExecutor", Mock())
+    claim = object()
     monkeypatch.setattr(
-        worker,
-        "ThreadWorker",
-        Mock(
-            return_value=SimpleNamespace(recover=recovery, source=lambda: source),
-        ),
+        threads_pipeline,
+        "PipelineWorker",
+        Mock(return_value=SimpleNamespace(claim_work=claim)),
     )
     schedule = AsyncMock()
     scheduler = Mock(return_value=SimpleNamespace(run=schedule))
@@ -252,9 +248,10 @@ async def test_worker_checks_configured_database_then_initializes_and_runs(
     database_connector.get_db.assert_awaited_once_with("alternate_worker_database")
     service_factory.assert_awaited_once()
     assert service_factory.await_args.kwargs["database"] is configured
-    assert indexes.await_count == 4
+    assert indexes.await_count == 3
     recovery.assert_awaited_once()
-    assert scheduler.call_args.args == ((source,),)
+    (sources,) = scheduler.call_args.args
+    assert [(item.name, item.claim) for item in sources] == [("threads", claim)]
     assert schedule.await_args.kwargs["until_idle"] is True
     close.assert_awaited_once()
     bounded_execution.close_sandbox.assert_called_once()

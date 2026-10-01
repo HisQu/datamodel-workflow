@@ -1,0 +1,18 @@
+schema_version: 3
+id: edit_result
+external_inputs:
+  result: "*"
+steps:
+- id: edit
+  kind: edit
+  inputs:
+    target: external.result
+- id: review
+  kind: review
+  inputs:
+    target: edit
+- id: accept
+  kind: accept
+  inputs:
+    target: edit
+    review: review

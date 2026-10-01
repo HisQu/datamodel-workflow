@@ -111,6 +111,8 @@ def precheck_proposal(
     source: SourceDocument,
     modules: tuple[RdfInput, ...],
     max_triples: int,
+    *,
+    additional_sources: tuple[SourceDocument, ...] = (),
 ) -> tuple[Issue, ...]:
     """Bound untrusted RDF parsing and exact-source proof in a socket-free child."""
     try:
@@ -131,7 +133,7 @@ def precheck_proposal(
         proof = validate_assertion_evidence(
             proposal.abox,
             proposal.evidence,
-            (source,),
+            (source, *additional_sources),
             required_assertions=required,
         )
         return (*data_issues, *proof.issues)

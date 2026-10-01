@@ -1,7 +1,7 @@
 import type { components } from "./api.generated";
 import { ApiClient } from "../api/client";
 import { ApiError } from "../utils/apiError";
-import { AcceptanceReceipt, AnnotationDraft, CQCatalogueMenu, CQDecisionRequest, ContinuationPreview, DatamodelBatchPreview, ExtractionCandidate, ExtractionPilot, ExtractionPilotPage, ModelDraftRef, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, SavedArtifactCandidate, StageReviewDetail, StageReviewRequest, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadItem, ThreadTask, WorkflowPreview } from "./types";
+import { ContinuationPreview, DatamodelBatchPreview, PreparePublicationRequest, PublicationPreparation, PublicationReadiness, SavedArtifactCandidate, Thread, ThreadBatch, ThreadCapabilities, ThreadEvents, ThreadTask, WorkflowPreview } from "./types";
 
 type Wire = components["schemas"];
 
@@ -31,34 +31,17 @@ export function createThreadApi(api: ApiClient) {
     },
     batches: (branch: string) => api.get<ThreadBatch[]>(`/api/thread-batches?branch=${encodeURIComponent(branch)}`),
     batch: (batchId: string) => api.get<ThreadBatch>(`/api/thread-batches/${segment(batchId)}`),
-    previewBatch: (body: Wire["BatchRequest"] & { task: "datamodel" }) =>
+    previewBatch: (body: Wire["BatchRequest"]) =>
       api.post<DatamodelBatchPreview>("/api/thread-batches/preview", body),
     startBatch: (body: Wire["StartBatch"]) =>
       api.post<ThreadBatch>("/api/thread-batches", body),
     saveIntent: (body: Wire["StartIntent"]) =>
       api.post<Thread>(`${base}/intents`, body),
-    extractionCandidate: (modelDraft?: ModelDraftRef | null) => {
-      const params = new URLSearchParams();
-      if (modelDraft) {
-        params.set("model_thread_id", modelDraft.model_thread_id);
-        params.set("draft_item_id", modelDraft.draft_item_id);
-        params.set("draft_revision", String(modelDraft.draft_revision));
-      }
-      return api.get<ExtractionCandidate>(`${base}/extraction-candidate${modelDraft ? `?${params}` : ""}`);
-    },
-    extractionPilots: (id: string, after?: string) => api.get<ExtractionPilotPage>(
-      `${base}/${segment(id)}/pilots${after ? `?after=${segment(after)}` : ""}`),
-    extractionPilot: (id: string, pilotId: string) =>
-      api.get<ExtractionPilot>(`${base}/${segment(id)}/pilots/${segment(pilotId)}`),
-    registerExtractionPilot: (id: string, body: Wire["RegisterPilot"]) =>
-      api.post<ExtractionPilot>(`${base}/${segment(id)}/pilots`, body),
     extract: (id: string, body: Wire["RunExtraction"]) =>
       api.post<Wire["DraftExtractionThreadView"]>(`${base}/${segment(id)}/extract`, body),
     reviewExtraction: (id: string, body: Wire["ReviewExtraction"]) =>
       api.post<Wire["DraftExtractionThreadView"]>(
         `${base}/${segment(id)}/extraction-review`, body),
-    discussExtractionModel: (id: string, body: Wire["ModellingException"]) =>
-      api.post<Thread>(`${base}/${segment(id)}/modelling-exception`, body),
     addNote: (id: string, body: Wire["AddMessage"]) =>
       api.post<Thread>(`${base}/${segment(id)}/messages`, body),
     generate: (id: string, body: AnnotationRunRequest) =>
@@ -69,13 +52,6 @@ export function createThreadApi(api: ApiClient) {
       api.post<Thread>(`${base}/${segment(id)}/model`, body),
     modelPreview: (id: string, body: ModelRunRequest) =>
       api.post<WorkflowPreview>(`${base}/${segment(id)}/model-preview`, body),
-    saveCQDecision: (id: string, body: CQDecisionRequest) =>
-      api.post<Thread>(`${base}/${segment(id)}/cq-decisions`, body),
-    cqCatalogue: (id: string) => api.get<CQCatalogueMenu>(`${base}/${segment(id)}/cq-catalogue`),
-    cqDecisionItems: (id: string, afterSequence = 0, limit = 50) => {
-      const params = new URLSearchParams({ type: "cq_decision", after_sequence: String(afterSequence), limit: String(limit) });
-      return api.get<ThreadItem[]>(`${base}/${segment(id)}/items?${params}`);
-    },
     continueModel: (id: string, expected_revision: number) =>
       api.post<Thread>(`${base}/${segment(id)}/continue`, { expected_revision }),
     continuationPreview: (id: string) => api.get<ContinuationPreview>(`${base}/${segment(id)}/continuation-preview`),
@@ -90,14 +66,9 @@ export function createThreadApi(api: ApiClient) {
       api.post<{ commit_sha: string; tag: string; candidate_sha256: string }>(`${base}/${segment(id)}/publish`, body),
     reviewModel: (id: string, body: Wire["ReviewModel"]) =>
       api.post<Thread>(`${base}/${segment(id)}/review`, body),
-    saveModelDraft: (id: string, body: Wire["ReviseTerminalModel"]) =>
-      api.put<Thread>(`${base}/${segment(id)}/model-draft`, body),
     draftProvenance: (id: string, draftItemId: string, revision: number) =>
       api.get<{ format: "nt"; sha256: string; content: string }>(
         `${base}/${segment(id)}/drafts/${segment(draftItemId)}/provenance?revision=${encodeURIComponent(String(revision))}`),
-    stageReview: (id: string) => api.get<StageReviewDetail>(`${base}/${segment(id)}/stage-review`),
-    decideStageReview: (id: string, body: StageReviewRequest) =>
-      api.post<Thread>(`${base}/${segment(id)}/stage-review`, body),
     replaceDocuments: (id: string, expected_revision: number, document_ids: string[], refresh_document_ids: string[] = []) =>
       api.put<Thread>(`${base}/${segment(id)}/documents`, {
         expected_revision, document_ids,
@@ -106,18 +77,16 @@ export function createThreadApi(api: ApiClient) {
     events: (id: string, afterSequence = 0) =>
       api.get<ThreadEvents>(`${base}/${segment(id)}/events?after_sequence=${afterSequence}&limit=200`),
     get: (id: string) => api.get<Thread>(`${base}/${segment(id)}`),
-    edit: (id: string, expected_revision: number, draft: AnnotationDraft) =>
-      api.put<Thread>(`${base}/${segment(id)}/draft`, { expected_revision, draft }),
     accept: (id: string, body: Wire["AcceptDraft"]) =>
-      api.post<AcceptanceReceipt>(`${base}/${segment(id)}/accept`, body),
+      api.post<Thread>(`${base}/${segment(id)}/accept`, body),
     shareExample: (id: string, body: Wire["AcceptDraft"]) =>
-      api.post<AcceptanceReceipt>(`${base}/${segment(id)}/share-example`, body),
+      api.post<Thread>(`${base}/${segment(id)}/share-example`, body),
     shareExampleState: (id: string) =>
       api.get<{ eligible: boolean; shared: boolean; accepted_revision: number }>(`${base}/${segment(id)}/share-example`),
     retry: (id: string, expected_revision: number) =>
       api.post<Thread>(`${base}/${segment(id)}/retry`, { expected_revision }),
-    changeStatus: (id: string, action: "cancel" | "reject", expected_revision: number) =>
-      api.post<Thread>(`${base}/${segment(id)}/${action}`, { expected_revision }),
+    cancel: (id: string, expected_revision: number) =>
+      api.post<Thread>(`${base}/${segment(id)}/cancel`, { expected_revision }),
   };
 }
 

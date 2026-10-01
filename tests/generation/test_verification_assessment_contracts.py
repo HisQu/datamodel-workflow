@@ -7,22 +7,13 @@ from datamodel_workflow.runtime.bounded_execution import run_bounded
 from datamodel_workflow.generation.checking import DraftEditScope
 from datamodel_workflow.generation.verification import VerificationBindings
 
-from datamodel_workflow.core.errors import InvalidRequest
 
 import json
 
 import pytest
 from pydantic import ValidationError
-import yaml
 
-from datamodel_workflow.generation.pipelines import (
-    resolve_installed_pipeline,
-    stage_type_catalogue,
-)
 from datamodel_workflow.generation.modelling_checks import check_candidate
-from datamodel_workflow.generation.prompts import (
-    parse_prompt_set,
-)
 from datamodel_workflow.generation.stages.artifacts import (
     ABoxProposal,
     SHACLProposal,
@@ -38,123 +29,11 @@ from datamodel_workflow.generation.stages.modelling import ModelProposal, PlanPr
 from datamodel_workflow.generation.verification import VerificationArtifact, verify_abox
 from tests.support.modelling import (
     EX,
-    artifact_stage,
     model_response,
     modelling_base,
     plan_response,
     source_document,
 )
-
-
-def _bind(stage: dict, **inputs: str) -> dict:
-    stage["inputs"] = inputs
-    if stage["messages"]:
-        stage["messages"][-1]["template"] += "\n" + " ".join(
-            f"{{input.{port}}}" for port in inputs
-        )
-    return stage
-
-
-def _recipe() -> dict:
-    stages = {
-        kind: artifact_stage(kind)
-        for kind in (
-            "tbox",
-            "abox",
-            "shacl",
-            "verify_abox",
-            "ai_review",
-        )
-    }
-    return {
-        "schema_version": 2,
-        "id": "verify_assess",
-        "stages": [
-            stages["tbox"],
-            _bind(stages["abox"], tbox="tbox"),
-            _bind(stages["shacl"], tbox="tbox", abox="abox"),
-            _bind(stages["verify_abox"], tbox="tbox", abox="abox", shacl="shacl"),
-            _bind(stages["ai_review"], abox="abox", verification="verify_abox"),
-        ],
-    }
-
-
-def test_verified_assessment_ports_and_deterministic_catalogue() -> None:
-    recipe = _recipe()
-    parsed = parse_prompt_set(yaml.safe_dump(recipe))
-    stages = resolve_installed_pipeline(parsed, "datamodel")
-    assert [stage.parser for stage in stages] == [
-        "tbox",
-        "abox",
-        "shacl",
-        "verify_abox",
-        "ai_review",
-    ]
-    assert stages[3].messages == () and stages[3].tools == ()
-    catalogue = {item["type"]: item for item in stage_type_catalogue()}
-    assert catalogue["verify_abox"]["execution_mode"] == "deterministic"
-    assert catalogue["verify_abox"]["starter_messages"] == []
-    assert catalogue["verify_abox"]["tools"] == []
-    assert catalogue["ai_review"]["execution_mode"] == "provider"
-    assert catalogue["ai_review"]["starter_messages"]
-    assert catalogue["ai_review"]["inputs"][-1]["accepts"] == "verification"
-
-    bad = _recipe()
-    bad["stages"][3]["messages"] = [{"role": "user", "template": "Run a check"}]
-    with pytest.raises(ValidationError) as failure:
-        parse_prompt_set(yaml.safe_dump(bad))
-    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {
-        ("value_error", ())
-    }
-    bad = _recipe()
-    bad["stages"][4]["inputs"]["tbox"] = "tbox"
-    bad["stages"][4]["messages"][-1]["template"] += " {input.tbox}"
-    frozen_state = yaml.safe_dump(bad, sort_keys=True)
-    with pytest.raises(InvalidRequest) as failure:
-        resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(bad)), "datamodel")
-    assert failure.value.code == ("recipe.assessment_target_count_invalid")
-    assert yaml.safe_dump(bad, sort_keys=True) == frozen_state
-
-
-def test_assessment_verification_must_match_target_and_selected_decision_is_external() -> (
-    None
-):
-    bad = _recipe()
-    second = json.loads(json.dumps(bad["stages"][0]))
-    second["id"] = "other_tbox"
-    bad["stages"].insert(4, second)
-    ai = bad["stages"][-1]
-    ai["inputs"].pop("abox")
-    ai["inputs"]["tbox"] = "other_tbox"
-    ai["messages"][-1]["template"] = ai["messages"][-1]["template"].replace(
-        "{input.abox}",
-        "{input.tbox}",
-    )
-    frozen_state = yaml.safe_dump(bad, sort_keys=True)
-    with pytest.raises(InvalidRequest) as failure:
-        resolve_installed_pipeline(parse_prompt_set(yaml.safe_dump(bad)), "datamodel")
-    assert failure.value.code == ("recipe.verification_target_mismatch")
-    assert yaml.safe_dump(bad, sort_keys=True) == frozen_state
-
-    selected = _recipe()["stages"][-1]
-    selected["inputs"] = {"cqs": "prepared.cqs"}
-    selected["messages"][-1]["template"] = selected["messages"][-1]["template"].replace(
-        "{input.abox} {input.verification}",
-        "{input.cqs}",
-    )
-    resolved = resolve_installed_pipeline(
-        parse_prompt_set(
-            yaml.safe_dump(
-                {
-                    "schema_version": 2,
-                    "id": "review_selected",
-                    "stages": [selected],
-                }
-            )
-        ),
-        "datamodel",
-    )
-    assert resolved[0].depends_on == ()
 
 
 def test_assessment_citations_need_exact_bound_string_and_no_approval_field() -> None:

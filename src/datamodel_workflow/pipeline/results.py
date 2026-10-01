@@ -1,0 +1,66 @@
+"""Resolve saved typed results through authorized persistence and source ports."""
+
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+
+from datamodel_workflow.core.artifacts import ArtifactRef
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.core.text_references import DocumentRef
+
+from .models import StepResult
+from .registry import StepRegistry
+
+
+@dataclass(frozen=True)
+class StoredResult:
+    result: StepResult
+    scope: ThreadScope
+    snapshot_sha256: str
+    documents: tuple[DocumentRef, ...]
+
+
+@dataclass(frozen=True)
+class ResultPorts:
+    read: Callable[[ArtifactRef, ThreadScope], Awaitable[StoredResult]]
+    check_sources: Callable[[ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]]
+
+
+@dataclass(frozen=True)
+class ResultResolver:
+    registry: StepRegistry
+    ports: ResultPorts
+
+    async def resolve(
+        self,
+        reference: ArtifactRef,
+        scope: ThreadScope,
+        snapshot_sha256: str,
+        documents: tuple[DocumentRef, ...] | None = None,
+    ) -> StepResult:
+        loaded = await self.ports.read(reference, scope)
+        if loaded.scope != scope:
+            raise InvalidRequest(
+                "Saved result is outside the consumer scope",
+                code="pipeline.result_scope",
+            )
+        if (
+            loaded.result.reference != reference
+            or json_sha256(loaded.result.payload) != reference.sha256
+        ):
+            raise InvalidRequest(
+                "Saved result differs from its reference", code="pipeline.result_hash"
+            )
+        if loaded.snapshot_sha256 != snapshot_sha256:
+            raise InvalidRequest(
+                "Saved result uses another snapshot", code="pipeline.result_snapshot"
+            )
+        if documents is not None and loaded.documents != documents:
+            raise InvalidRequest(
+                "Saved result uses different source revisions",
+                code="pipeline.result_sources",
+            )
+        self.registry.codec(reference.kind).decode(loaded.result)
+        await self.ports.check_sources(scope, loaded.documents)
+        return loaded.result

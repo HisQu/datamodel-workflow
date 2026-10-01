@@ -1,0 +1,9 @@
+schema_version: 3
+id: map
+steps:
+- id: map
+  kind: map
+- id: accept
+  kind: accept
+  inputs:
+    target: map

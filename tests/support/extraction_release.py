@@ -26,8 +26,6 @@ from datamodel_workflow.provenance import (
 )
 from datamodel_workflow.rdf import combined_rdf_input
 from tests.support.extraction import (
-    PROMPT,
-    SOURCE,
     extraction_contract,
     extraction_source,
     provenance_schema_input,
@@ -76,9 +74,7 @@ def release_fixture() -> ExtractionRelease:
         candidate_shape_modules=(base.shapes,),
         current_sample_expectations={},
     )
-    candidate = prepare_candidate(
-        prompt_source=SOURCE, prompt_text=PROMPT, contract=contract
-    )
+    candidate = prepare_candidate(contract)
     files = {
         item.path: item.sha256
         for item in (*base.modules, base.shapes, *base.cq_catalogues.values())

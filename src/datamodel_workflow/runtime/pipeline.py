@@ -1,0 +1,739 @@
+"""Runtime command composition for the single recipe creator and runner."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass, replace
+from datetime import UTC, datetime
+from typing import Any, cast
+from uuid import uuid4
+
+from pydantic import Field, JsonValue
+from gta.completion import (
+    CompletionLimiter,
+    CompletionService,
+    CompletionRequest,
+    CompletionResponse,
+    Credentials,
+    RetryPolicy,
+)
+from gta.completion.providers import (
+    AnthropicAdapter,
+    GeminiAdapter,
+    KISSKIAdapter,
+    OpenAIAdapter,
+)
+from gta.completion.service import CompletionAdapter
+
+from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.connections.models import ConnectionUnavailable, Provider
+from datamodel_workflow.connections.service import ConnectionService
+from datamodel_workflow.connections.usage import ConnectionUsageService, MeteredAdapter
+from datamodel_workflow.connections.usage_models import UsageContext
+from datamodel_workflow.core.content_hash import json_sha256
+from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.core.artifacts import ArtifactRef, SavedArtifactOrigin
+from datamodel_workflow.core.models import FrozenModel
+from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.generation.connection_policy import require_selection_route
+from datamodel_workflow.generation.context import (
+    CompletionSelection,
+    WorkflowContextChoice,
+)
+from datamodel_workflow.generation.execution import ProviderExecution, ToolRuntime
+from datamodel_workflow.generation.limits import (
+    OutputChoice,
+    RunLimits,
+    resolve_output_choice,
+)
+from datamodel_workflow.generation.prompts import (
+    PersonalPromptChoice,
+    PromptSource,
+    selected_prompt_source,
+)
+from datamodel_workflow.pipeline.context import prepare
+from datamodel_workflow.pipeline.batch import BatchPorts, BatchService
+from datamodel_workflow.pipeline.models import (
+    AutomationPolicy,
+    Checkpoint,
+    HumanInput,
+    PreparedRun,
+    PreparedStep,
+    Recipe,
+    StepResult,
+)
+from datamodel_workflow.pipeline.recipes import load_recipe
+from datamodel_workflow.pipeline.registry import StepRegistry, StepServices
+from datamodel_workflow.pipeline.runner import RunPorts
+from datamodel_workflow.projects.config import ProjectConfig
+from datamodel_workflow.runners.dispatch import (
+    DispatchStore,
+    RemoteCompletionAdapter,
+    RunnerNotReady,
+)
+from datamodel_workflow.threads.pipeline import (
+    CreatedBody,
+    PipelineItem,
+    DocumentsBody,
+    HumanInputsBody,
+    PipelineConflict,
+    PipelineService,
+    RecipeThread,
+)
+
+from .bounded_execution import run_bounded
+from .inputs import CurrentCorpusAccess, load_thread_documents, source_document
+from .pipeline_storage import PipelineStore
+from .prompt_repository import read_pinned_prompt
+from .pipeline_acceptance import PipelineAcceptance, build_result_resolver
+from .pipeline_results import frozen_source_references
+
+
+class PrepareCommand(FrozenModel):
+    recipe_id: str
+    selection: CompletionSelection | None = None
+    document_ids: tuple[str, ...] = ()
+    intent: str | None = None
+    recipe_source: PromptSource | None = None
+    recipe: Recipe | None = None
+    input_references: dict[str, ArtifactRef] = Field(default_factory=dict)
+    bound_inputs: dict[str, StepResult] = Field(default_factory=dict)
+    automation: AutomationPolicy = Field(default_factory=AutomationPolicy)
+    output_choice: OutputChoice | None = None
+    context_choice: WorkflowContextChoice | None = None
+    expected_prepared_sha256: str | None = None
+    temperature: float | None = None
+
+
+class PipelineRuntime(PipelineService):
+    store: PipelineStore
+
+    def __init__(
+        self,
+        store: PipelineStore,
+        settings: ApplicationSettings,
+        registry: StepRegistry,
+    ) -> None:
+        super().__init__(store)
+        self.settings, self.registry = settings, registry
+        self.results, self.release = build_result_resolver(
+            store, registry, CurrentCorpusAccess(settings, store.database)
+        )
+
+    def recipe_source_for(
+        self, choice: PersonalPromptChoice | None = None
+    ) -> PromptSource:
+        default = self.settings.workflow.prompt_source
+        if default is None:
+            raise InvalidRequest(
+                "Recipe source is unconfigured", code="recipe.source_unconfigured"
+            )
+        if default.ref_type != "commit":
+            from .snapshots import get_snapshot_source
+
+            commit = (
+                choice.commit_sha
+                if choice is not None
+                else get_snapshot_source()
+                .resolve_ref(default.repository, default.ref_type, default.ref_name)
+                .commit_sha
+            )
+            default = replace(default, ref_type="commit", ref_name=commit)
+        return selected_prompt_source(default, choice)
+
+    async def create(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        *,
+        branch: str,
+        recipe_id: str,
+        document_ids: tuple[str, ...],
+        intent: str,
+    ) -> RecipeThread:
+        documents = (
+            await load_thread_documents(document_ids, scope, self.settings)
+            if document_ids
+            else ()
+        )
+        thread = RecipeThread(
+            **scope.model_dump(),
+            thread_id=thread_id,
+            branch=branch,
+            recipe_id=recipe_id,
+            revision=1,
+            status="draft",
+            items=(
+                PipelineItem(
+                    sequence=1,
+                    created_at=datetime.now(UTC).isoformat(),
+                    actor_id=scope.owner_id,
+                    body=CreatedBody(
+                        recipe_id=recipe_id,
+                        branch=branch,
+                        documents=tuple(reference for reference, _ in documents),
+                        intent=intent,
+                    ),
+                ),
+            ),
+            documents=tuple(reference for reference, _ in documents),
+            document_ids=document_ids,
+            intent=intent,
+        )
+        return await self.store.create(thread)
+
+    async def replace_documents(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        expected_revision: int,
+        document_ids: tuple[str, ...],
+    ) -> RecipeThread:
+        thread = await self.store.get(thread_id, scope)
+        if thread.revision != expected_revision:
+            raise PipelineConflict()
+        if thread.status in {"queued", "running", "paused"}:
+            raise InvalidRequest(
+                "Active run sources are frozen", code="thread.sources_active"
+            )
+        documents = tuple(
+            reference
+            for reference, _ in await load_thread_documents(
+                document_ids, scope, self.settings
+            )
+        )
+        return await self.store.append(
+            thread,
+            DocumentsBody(documents=documents),
+            actor_id=scope.owner_id,
+            changes={
+                "document_ids": list(document_ids),
+                "documents": [
+                    document.model_dump(mode="json") for document in documents
+                ],
+            },
+        )
+
+    async def approve_result(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        expected_revision: int,
+        draft_item_id: str,
+        draft_revision: int,
+        operation_id: str,
+        acceptance_payload: dict[str, JsonValue] | None = None,
+    ) -> RecipeThread:
+        thread = await self.store.get(thread_id, scope)
+        if thread.revision != expected_revision:
+            raise PipelineConflict()
+        if thread.status != "paused" or thread.prepared is None:
+            raise InvalidRequest(
+                "Acceptance needs a pending human step", code="thread.accept_state"
+            )
+        prepared = await self.store.prepared_for(thread)
+        checkpoints = await self.store.checkpoints(thread)
+        selected = next(
+            (
+                value
+                for value in checkpoints
+                if value.result is not None
+                and value.result.reference.origin is not None
+                and value.result.reference.origin.item_id == draft_item_id
+            ),
+            None,
+        )
+        if (
+            selected is None
+            or selected.result is None
+            or selected.ordinal + 1 != draft_revision
+        ):
+            raise InvalidRequest(
+                "Acceptance selector differs from checkpoint",
+                code="thread.accept_selector",
+            )
+        positions = {step.id: index for index, step in enumerate(prepared.steps)}
+        position = positions.get(thread.pending_step_id or "")
+        if position is None:
+            raise InvalidRequest(
+                "Pending human step is missing", code="thread.accept_state"
+            )
+        policies: dict[str, dict[str, JsonValue]] = {
+            "decision": {"decision": "accept"},
+            "accepted": {**(acceptance_payload or {}), "operation_id": operation_id},
+        }
+        actions = []
+        for step in prepared.steps[position:]:
+            spec = self.registry.get(step.kind)
+            payload = policies.get(spec.output.name)
+            if spec.mode != "human" or payload is None:
+                break
+            if step.inputs.get("target") != selected.step_id:
+                raise InvalidRequest(
+                    "Human step targets another result", code="thread.accept_target"
+                )
+            actions.append(
+                HumanInput(
+                    step_id=step.id,
+                    actor_id=scope.owner_id,
+                    reason="Accept checked result",
+                    payload=payload,
+                )
+            )
+        if not actions:
+            raise InvalidRequest(
+                "Pending step is not an acceptance decision", code="thread.accept_state"
+            )
+        return await self.store.append(
+            thread,
+            HumanInputsBody(run_id=prepared.run_id, inputs=tuple(actions)),
+            actor_id=scope.owner_id,
+            changes={"status": "queued", "pending_step_id": None},
+        )
+
+    async def prepare(
+        self, thread_id: str, scope: ThreadScope, command: PrepareCommand
+    ) -> PreparedRun:
+        thread = await self.store.get(thread_id, scope)
+        return await self._prepare_for(thread, command)
+
+    async def _prepare_for(
+        self,
+        thread: RecipeThread,
+        command: PrepareCommand,
+        documents: tuple[SourceDocument, ...] | None = None,
+    ) -> PreparedRun:
+        from .pipeline_context import build_context
+
+        scope = ThreadScope(project_id=thread.project_id, owner_id=thread.owner_id)
+        source = command.recipe_source
+        if source is None:
+            source = await asyncio.to_thread(self.recipe_source_for)
+        if source.scope == "personal" and source.owner_id != scope.owner_id:
+            raise InvalidRequest("Recipe belongs to another owner", code="recipe.owner")
+        recipe = load_recipe(
+            await asyncio.to_thread(read_pinned_prompt, source), source
+        )
+        if command.recipe is not None and command.recipe != recipe:
+            raise InvalidRequest(
+                "Recipe bytes differ from pinned source", code="recipe.pinned_mismatch"
+            )
+        if recipe.id != thread.recipe_id or recipe.id != command.recipe_id:
+            raise InvalidRequest(
+                "Recipe differs from thread", code="thread.recipe_identity"
+            )
+        if any(self.registry.get(step.kind).mode == "ai" for step in recipe.steps):
+            if command.selection is None:
+                raise InvalidRequest(
+                    "AI recipe needs a connection", code="pipeline.selection_required"
+                )
+            require_selection_route(
+                command.selection, self.settings.project.connection_policy
+            )
+        if documents is None:
+            documents = tuple(
+                source_document(reference, sections)
+                for reference, sections in await load_thread_documents(
+                    command.document_ids or thread.document_ids, scope, self.settings
+                )
+            )
+        linked = {document.document_id: document for document in thread.documents}
+        if linked and any(
+            linked.get(source.document.document_id) != source.document
+            for source in documents
+        ):
+            raise InvalidRequest(
+                "Source revision changed; refresh linked documents first",
+                code="thread.sources_changed",
+            )
+        access = CurrentCorpusAccess(self.settings, self.store.database)
+        resolver, _ = build_result_resolver(self.store, self.registry, access)
+        references = {
+            "external." + alias.removeprefix("external."): reference
+            for alias, reference in {
+                **{
+                    alias: result.reference
+                    for alias, result in command.bound_inputs.items()
+                },
+                **command.input_references,
+            }.items()
+        }
+        recorded = {
+            alias: await resolver.lookup(reference, scope)
+            for alias, reference in references.items()
+        }
+        inputs = {alias: stored.result for alias, stored in recorded.items()}
+        snapshot, providers = await build_context(
+            self.settings,
+            scope,
+            documents,
+            intent=command.intent if command.intent is not None else thread.intent,
+            context_choice=command.context_choice,
+            bound_inputs=inputs,
+        )
+        for alias, stored in recorded.items():
+            inputs[alias] = await resolver.resolve(
+                stored.result.reference,
+                scope,
+                snapshot.closure_sha256,
+                stored.documents,
+            )
+        output = resolve_output_choice(
+            command.output_choice,
+            max_output_tokens=self.settings.workflow.max_output_tokens,
+            estimated_output_tokens=self.settings.workflow.estimated_output_tokens,
+        )
+        limits = RunLimits(
+            feedback_limit=self.settings.workflow.feedback_limit,
+            request_token_budget=self.settings.workflow.request_token_budget,
+            max_output_tokens=output.max_output_tokens,
+            estimated_output_tokens=output.estimated_output_tokens,
+            deadline_seconds=self.settings.workflow.worker.run_timeout_seconds,
+        )
+        prepared = await prepare(
+            recipe,
+            documents,
+            inputs,
+            command.automation,
+            scope,
+            snapshot,
+            command.selection,
+            limits,
+            providers,
+            registry=self.registry,
+            temperature=command.temperature,
+        )
+        if (
+            command.expected_prepared_sha256 is not None
+            and command.expected_prepared_sha256 != prepared.input_sha256
+        ):
+            raise InvalidRequest(
+                "Preparation changed since preview", code="pipeline.preview_changed"
+            )
+        return prepared
+
+    async def preview_batch(
+        self,
+        scope: ThreadScope,
+        command: PrepareCommand,
+        *,
+        branch: str,
+        document_ids: tuple[str, ...],
+    ) -> tuple[PreparedRun, ...]:
+        async def identity(prepared: PreparedRun) -> PreparedRun:
+            return prepared
+
+        return await self._batch(
+            scope, command, branch=branch, document_ids=document_ids, start=identity
+        )
+
+    async def _batch[Result](
+        self,
+        scope: ThreadScope,
+        command: PrepareCommand,
+        *,
+        branch: str,
+        document_ids: tuple[str, ...],
+        start: Callable[[PreparedRun], Awaitable[Result]],
+    ) -> tuple[Result, ...]:
+        if not 1 <= len(document_ids) <= self.settings.workflow.max_batch_documents:
+            raise InvalidRequest(
+                "Batch exceeds document limit", code="pipeline.batch_limit"
+            )
+        documents = tuple(
+            source_document(reference, sections)
+            for reference, sections in await load_thread_documents(
+                document_ids, scope, self.settings
+            )
+        )
+        template = RecipeThread(
+            **scope.model_dump(),
+            thread_id=uuid4().hex,
+            branch=branch,
+            recipe_id=command.recipe_id,
+            revision=1,
+            status="draft",
+            items=(),
+            intent=command.intent or "",
+        )
+        per_run = command.model_copy(update={"expected_prepared_sha256": None})
+        first = await self._prepare_for(template, per_run, (documents[0],))
+        staged = {documents[0].document: first}
+
+        async def prepare_document(
+            recipe: Recipe,
+            sources: tuple[SourceDocument, ...],
+            automation: AutomationPolicy,
+        ) -> PreparedRun:
+            if sources[0].document in staged:
+                return staged.pop(sources[0].document)
+            return await self._prepare_for(
+                template,
+                per_run.model_copy(update={"recipe": recipe, "automation": automation}),
+                sources,
+            )
+
+        async def validate(values: tuple[PreparedRun, ...]) -> None:
+            if (
+                command.expected_prepared_sha256 is not None
+                and batch_input_sha256(values) != command.expected_prepared_sha256
+            ):
+                raise InvalidRequest(
+                    "Batch preparation changed since preview",
+                    code="pipeline.preview_changed",
+                )
+
+        return await BatchService(
+            BatchPorts(prepare_document, start, validate_prepared=validate)
+        ).start_batch(first.recipe, documents, command.automation)
+
+    async def start_batch(
+        self,
+        scope: ThreadScope,
+        command: PrepareCommand,
+        *,
+        branch: str,
+        document_ids: tuple[str, ...],
+        batch_id: str | None = None,
+    ) -> tuple[RecipeThread, ...]:
+        identifier = batch_id or uuid4().hex
+        async with (
+            await self.store.database.client.start_session() as session,
+            session.start_transaction(),
+        ):
+
+            async def start(prepared: PreparedRun) -> RecipeThread:
+                return await self.store.enqueue(
+                    prepared, branch=branch, batch_id=identifier, session=session
+                )
+
+            return await self._batch(
+                scope, command, branch=branch, document_ids=document_ids, start=start
+            )
+
+
+def batch_input_sha256(values: tuple[PreparedRun, ...]) -> str:
+    return json_sha256([value.input_sha256 for value in values])
+
+
+@dataclass(frozen=True)
+class DispatchContext:
+    owner_id: str
+    project_id: str
+    thread_id: str
+    attempt_id: str
+    claim_token: str
+    batch_id: str | None
+    batch_work: bool
+
+
+class AccessCheckedAdapter:
+    def __init__(
+        self, adapter: CompletionAdapter, check: Callable[[], Awaitable[None]]
+    ) -> None:
+        self.adapter, self.check = adapter, check
+
+    async def complete(
+        self, request: CompletionRequest, credentials: Credentials | None = None
+    ) -> CompletionResponse:
+        await self.check()
+        return await self.adapter.complete(request, credentials)
+
+    async def close(self) -> None:
+        await self.adapter.close()
+
+
+class PipelineExecutor:
+    """Provider connections and usage adapt to the same generic run ports."""
+
+    def __init__(
+        self,
+        registry: StepRegistry,
+        *,
+        project: ProjectConfig,
+        connections: ConnectionService,
+        usage: ConnectionUsageService,
+        access: CurrentCorpusAccess,
+        dispatch: DispatchStore | None = None,
+        installation: Mapping[Provider, Credentials] | None = None,
+        acceptance: Callable[..., Awaitable[Any]] | None = None,
+        tools: Callable[[PreparedRun, PreparedStep], ToolRuntime | None] | None = None,
+        concurrency: int = 4,
+    ) -> None:
+        self.registry, self.project = registry, project
+        self.connections, self.usage, self.access = connections, usage, access
+        self.dispatch, self.installation = dispatch, installation or {}
+        self.acceptance, self.tools = acceptance, tools
+        self.limiter = CompletionLimiter(concurrency)
+
+    async def __call__(
+        self,
+        prepared: PreparedRun,
+        thread: RecipeThread,
+        checkpoint: Callable[[Checkpoint], Awaitable[None]],
+    ) -> RunPorts:
+        from .pipeline_tools import PipelineTools
+
+        tool_builder = PipelineTools(self.access, thread.branch)
+        resume = await PipelineStore(self.access.database).checkpoints(thread)
+        tool_builder.restore(prepared, resume)
+        database = self.access.database
+        if database is None:
+            raise InvalidRequest(
+                "Pipeline database is unavailable", code="pipeline.database"
+            )
+        references = frozen_source_references(prepared)
+
+        async def check_access() -> None:
+            await self.access.require_frozen_sources(
+                thread.owner_id, (*references, *tool_builder.discovered)
+            )
+            row = await database["threads"].find_one(
+                {
+                    "_id": thread.thread_id,
+                    "owner_id": thread.owner_id,
+                    "project_id": thread.project_id,
+                    "claim_token": thread.claim_token,
+                    "status": "running",
+                }
+            )
+            if row is None:
+                raise InvalidRequest(
+                    "Run claim is no longer current", code="pipeline.claim_changed"
+                )
+
+        await check_access()
+        selection = prepared.selection
+        needs_provider = any(
+            self.registry.get(step.kind).mode == "ai"
+            for step in prepared.steps[len(resume) :]
+        )
+        service = None
+        credentials = None
+        if needs_provider:
+            if selection is None:
+                raise InvalidRequest(
+                    "AI recipe needs a connection", code="pipeline.selection_required"
+                )
+            route = require_selection_route(selection, self.project.connection_policy)
+            context = DispatchContext(
+                thread.owner_id,
+                thread.project_id,
+                thread.thread_id,
+                prepared.run_id,
+                thread.claim_token or "",
+                thread.batch_id,
+                thread.batch_id is not None,
+            )
+            if route == "local":
+                if self.dispatch is None:
+                    raise RunnerNotReady("runner_dispatch_unavailable")
+                adapter: CompletionAdapter = RemoteCompletionAdapter(
+                    self.dispatch, context=context, device_id=selection.connection_id
+                )
+                retry = RetryPolicy(
+                    max_attempts=1,
+                    timeout_seconds=self.dispatch.policy.completion_deadline_seconds,
+                )
+            else:
+                factories: dict[str, Callable[[], CompletionAdapter]] = {
+                    "openai": OpenAIAdapter,
+                    "google": GeminiAdapter,
+                    "kisski": KISSKIAdapter,
+                    "anthropic": AnthropicAdapter,
+                }
+                factory = factories.get(selection.provider)
+                if factory is None:
+                    raise ConnectionUnavailable(
+                        "Provider unavailable", code="connection.provider.unavailable"
+                    )
+                adapter = factory()
+                credentials = (
+                    self.installation.get(cast(Provider, selection.provider))
+                    if selection.connection_id == "installation"
+                    else await self.connections.credentials(
+                        thread.owner_id,
+                        selection.connection_id,
+                        cast(Provider, selection.provider),
+                    )
+                )
+                if credentials is None:
+                    raise ConnectionUnavailable(
+                        "Credentials unavailable",
+                        code="connection.installation.unavailable",
+                    )
+                retry = RetryPolicy()
+            metered = MeteredAdapter(
+                adapter,
+                self.usage,
+                thread.owner_id,
+                selection.connection_id,
+                estimated_output_tokens=prepared.limits.estimated_output_tokens,
+                context=UsageContext(
+                    project_id=thread.project_id,
+                    thread_id=thread.thread_id,
+                    batch_id=thread.batch_id,
+                    attempt_id=prepared.run_id,
+                    batch_work=thread.batch_id is not None,
+                ),
+            )
+            service = CompletionService(
+                AccessCheckedAdapter(metered, check_access),
+                limiter=self.limiter,
+                policy=retry,
+            )
+        results, _ = build_result_resolver(
+            PipelineStore(database), self.registry, self.access
+        )
+        return RunPorts(
+            self.registry,
+            ProviderExecution(service, credentials, check_access),
+            StepServices(
+                run_bounded,
+                result_check=results.checker(prepared.scope),
+                accept=self.acceptance
+                or PipelineAcceptance(
+                    self.access.database,
+                    prepared,
+                    branch=thread.branch,
+                    thread_id=thread.thread_id,
+                    access=self.access,
+                ),
+            ),
+            checkpoint,
+            tools=(lambda step: (self.tools or tool_builder)(prepared, step)),
+            discovered_sources=lambda: (
+                tool_builder.sessions[prepared.run_id].sources
+                if prepared.run_id in tool_builder.sessions
+                else ()
+            ),
+            origin=lambda step, sha256: SavedArtifactOrigin(
+                thread_id=thread.thread_id,
+                attempt_id=prepared.run_id,
+                item_id=f"{prepared.run_id}:{step.id}",
+                stage_id=step.id,
+                sha256=sha256,
+                draft_revision=next(
+                    index + 1
+                    for index, value in enumerate(prepared.steps)
+                    if value.id == step.id
+                ),
+            ),
+        )
+
+
+async def build_pipeline_runtime(
+    settings: ApplicationSettings, database: Any = None
+) -> PipelineRuntime:
+    from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+
+    if database is None:
+        from MongoDBAPI.database_connector import get_db
+        from datamodel_workflow.application_settings import load_database_settings
+
+        database = await get_db(load_database_settings().name)
+    store = PipelineStore(database)
+    await store.ensure_indexes()
+    return PipelineRuntime(store, settings, REGISTRY)

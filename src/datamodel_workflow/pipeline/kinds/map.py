@@ -1,0 +1,28 @@
+"""Declarative mapping is a computed extraction with the same result checker."""
+
+from pydantic import BaseModel
+from datamodel_workflow.corpus.mapping import MappingRecipe, map_source
+from datamodel_workflow.core.errors import InvalidRequest
+from ..registry import InputPort, StepFrame, StepSpec
+from .common import sources
+from .extract import SPEC as EXTRACTION, check
+
+
+async def produce(frame: StepFrame) -> BaseModel:
+    documents = sources(frame).documents
+    if len(documents) != 1:
+        raise InvalidRequest(
+            "mapping requires exactly one source", code="pipeline.map_source"
+        )
+    return map_source(frame.frozen("mapping", MappingRecipe), documents[0])
+
+
+SPEC = StepSpec(
+    "map",
+    "computed",
+    {"model": InputPort(("model", "release"))},
+    ("sources", "ontology", "policy", "mapping"),
+    EXTRACTION.output,
+    check,
+    produce=produce,
+)

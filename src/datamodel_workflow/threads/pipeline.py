@@ -1,0 +1,451 @@
+"""Recipe threads, immutable audit bodies and the single durable run queue."""
+
+from __future__ import annotations
+
+from collections.abc import Awaitable, Callable, Coroutine
+from datetime import UTC, datetime
+from typing import Annotated, Any, Literal, Protocol
+
+from pydantic import Field
+
+from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.models import FrozenModel
+from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.core.text_references import DocumentRef
+
+from datamodel_workflow.pipeline.models import (
+    Checkpoint,
+    HumanInput,
+    PreparedRun,
+    RunResult,
+)
+from datamodel_workflow.pipeline.runner import RunPorts, run
+
+
+class PreparationBlobs(Protocol):
+    async def put_blob(self, content: bytes) -> str: ...
+    async def get_blob(self, sha256: str) -> bytes | None: ...
+
+
+class PreparedBody(FrozenModel):
+    type: Literal["prepared"] = "prepared"
+    run_id: str
+    payload_sha256: str
+    input_sha256: str
+    closure_sha256: str
+
+
+class CheckpointBody(FrozenModel):
+    type: Literal["checkpoint"] = "checkpoint"
+    run_id: str
+    ordinal: int
+    item_id: str
+    payload_sha256: str
+
+
+class HumanBody(FrozenModel):
+    type: Literal["human"] = "human"
+    run_id: str
+    input: HumanInput
+
+
+class HumanInputsBody(FrozenModel):
+    type: Literal["human_inputs"] = "human_inputs"
+    run_id: str
+    inputs: tuple[HumanInput, ...]
+
+
+class ContinuedBody(FrozenModel):
+    type: Literal["continued"] = "continued"
+    source_thread_id: str
+    source_revision: int
+    new_thread_id: str | None = None
+    operation_id: str | None = None
+    compact: bool = False
+
+
+class MessageBody(FrozenModel):
+    type: Literal["message"] = "message"
+    message_id: str
+    text: str
+
+
+class DocumentsBody(FrozenModel):
+    type: Literal["documents"] = "documents"
+    documents: tuple[DocumentRef, ...]
+
+
+class CreatedBody(FrozenModel):
+    type: Literal["created"] = "created"
+    recipe_id: str
+    branch: str
+    documents: tuple[DocumentRef, ...]
+    intent: str
+
+
+class StatusBody(FrozenModel):
+    type: Literal["status"] = "status"
+    status: str
+    reason: str | None = None
+
+
+Body = Annotated[
+    PreparedBody
+    | CheckpointBody
+    | HumanBody
+    | HumanInputsBody
+    | ContinuedBody
+    | StatusBody
+    | MessageBody
+    | DocumentsBody
+    | CreatedBody,
+    Field(discriminator="type"),
+]
+
+
+class PipelineItem(FrozenModel):
+    sequence: int = Field(ge=1)
+    created_at: str
+    actor_id: str
+    body: Body
+
+
+class RecipeThread(ThreadScope):
+    thread_id: str
+    branch: str
+    recipe_id: str
+    revision: int = Field(ge=1)
+    status: Literal[
+        "queued",
+        "running",
+        "paused",
+        "complete",
+        "invalid",
+        "failed",
+        "cancelled",
+        "draft",
+    ]
+    prepared: PreparedBody | None = None
+    documents: tuple[DocumentRef, ...] = ()
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    document_ids: tuple[str, ...] = ()
+    intent: str = ""
+    items: tuple[PipelineItem, ...]
+    batch_id: str | None = None
+    claim_token: str | None = None
+    pending_step_id: str | None = None
+
+
+class PipelineConflict(InvalidRequest):
+    def __init__(self, message: str = "Thread revision changed") -> None:
+        super().__init__(message, code="thread.revision_conflict")
+
+
+class PipelineStore(Protocol):
+    @property
+    def blobs(self) -> PreparationBlobs: ...
+
+    async def create(self, thread: RecipeThread) -> RecipeThread: ...
+    async def list(
+        self, scope: ThreadScope, *, limit: int = 100
+    ) -> tuple[RecipeThread, ...]: ...
+    async def save_prepared(
+        self, thread: RecipeThread, prepared: PreparedRun
+    ) -> RecipeThread: ...
+    async def get(self, thread_id: str, scope: ThreadScope) -> RecipeThread: ...
+    async def enqueue(
+        self,
+        prepared: PreparedRun,
+        *,
+        branch: str,
+        batch_id: str | None = None,
+        session: Any = None,
+    ) -> RecipeThread: ...
+    async def prepared_for(self, thread: RecipeThread) -> PreparedRun: ...
+    async def append(
+        self,
+        thread: RecipeThread,
+        body: Body,
+        *,
+        actor_id: str,
+        changes: dict[str, Any] | None = None,
+    ) -> RecipeThread: ...
+    async def claim(self) -> RecipeThread | None: ...
+    async def checkpoints(self, thread: RecipeThread) -> tuple[Checkpoint, ...]: ...
+    async def recover_interrupted(self) -> None: ...
+    async def continue_thread(
+        self, thread: RecipeThread, body: ContinuedBody, child: RecipeThread | None
+    ) -> RecipeThread: ...
+
+
+PortsFactory = Callable[
+    [PreparedRun, RecipeThread, Callable[[Checkpoint], Awaitable[None]]],
+    Awaitable[RunPorts],
+]
+
+
+class PipelineWorker:
+    def __init__(self, store: PipelineStore, ports: PortsFactory) -> None:
+        self.store, self.ports = store, ports
+
+    async def execute(self, claimed: RecipeThread) -> RunResult:
+        current = claimed
+        prepared = await self.store.prepared_for(current)
+        resume = await self.store.checkpoints(current)
+
+        async def checkpoint(value: Checkpoint) -> None:
+            nonlocal current
+            address = await self.store.blobs.put_blob(value.model_dump_json().encode())
+            current = await self.store.append(
+                current,
+                CheckpointBody(
+                    run_id=value.run_id,
+                    ordinal=value.ordinal,
+                    item_id=f"{value.run_id}:{value.step_id}",
+                    payload_sha256=address,
+                ),
+                actor_id=value.actor_id,
+            )
+
+        ports = await self.ports(prepared, current, checkpoint)
+        human = {}
+        for item in current.items:
+            if isinstance(item.body, HumanBody) and item.body.run_id == prepared.run_id:
+                human[item.body.input.step_id] = item.body.input
+            elif (
+                isinstance(item.body, HumanInputsBody)
+                and item.body.run_id == prepared.run_id
+            ):
+                human.update({value.step_id: value for value in item.body.inputs})
+        try:
+            outcome = await run(prepared, ports, resume=resume, human_inputs=human)
+        finally:
+            if ports.execution.service is not None:
+                await ports.execution.service.__aexit__(None, None, None)
+        await self.store.append(
+            current,
+            StatusBody(status=outcome.status),
+            actor_id="dmw",
+            changes={
+                "status": outcome.status,
+                "pending_step_id": outcome.pending_step_id,
+                "claim_token": None,
+            },
+        )
+        return outcome
+
+    async def claim_work(self) -> Coroutine[Any, Any, None] | None:
+        claimed = await self.store.claim()
+        if claimed is None:
+            return None
+
+        async def execute() -> None:
+            try:
+                await self.execute(claimed)
+            except Exception as error:
+                current = await self.store.get(claimed.thread_id, claimed)
+                if (
+                    current.claim_token == claimed.claim_token
+                    and current.status == "running"
+                ):
+                    await self.store.append(
+                        current,
+                        StatusBody(status="failed", reason=type(error).__name__),
+                        actor_id="dmw",
+                        changes={"status": "failed", "claim_token": None},
+                    )
+
+        return execute()
+
+
+class PipelineService:
+    def __init__(self, store: PipelineStore) -> None:
+        self.store = store
+
+    async def create(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        *,
+        branch: str,
+        recipe_id: str,
+        document_ids: tuple[str, ...],
+        intent: str,
+    ) -> RecipeThread:
+        thread = RecipeThread(
+            **scope.model_dump(),
+            thread_id=thread_id,
+            branch=branch,
+            recipe_id=recipe_id,
+            revision=1,
+            status="draft",
+            items=(
+                PipelineItem(
+                    sequence=1,
+                    created_at=datetime.now(UTC).isoformat(),
+                    actor_id=scope.owner_id,
+                    body=CreatedBody(
+                        recipe_id=recipe_id, branch=branch, documents=(), intent=intent
+                    ),
+                ),
+            ),
+            document_ids=document_ids,
+            intent=intent,
+        )
+        return await self.store.create(thread)
+
+    async def submit(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        expected_revision: int,
+        prepared: PreparedRun,
+    ) -> RecipeThread:
+        thread = await self.store.get(thread_id, scope)
+        if thread.revision != expected_revision:
+            raise PipelineConflict()
+        if thread.status in {"queued", "running", "paused"}:
+            raise InvalidRequest("Run is already active", code="thread.run_active")
+        if prepared.scope != scope or prepared.recipe.id != thread.recipe_id:
+            raise InvalidRequest(
+                "Prepared run differs from thread", code="thread.prepared_identity"
+            )
+        return await self.store.save_prepared(thread, prepared)
+
+    async def human(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        expected_revision: int,
+        supplied: HumanInput,
+    ) -> RecipeThread:
+        thread = await self.store.get(thread_id, scope)
+        if thread.revision != expected_revision:
+            raise PipelineConflict()
+        if (
+            thread.status != "paused"
+            or thread.pending_step_id != supplied.step_id
+            or supplied.actor_id != scope.owner_id
+        ):
+            raise InvalidRequest(
+                "Input must answer the owner's pending step", code="thread.human_input"
+            )
+        if thread.prepared is None:
+            raise IntegrityViolation("Paused thread has no preparation")
+        return await self.store.append(
+            thread,
+            HumanBody(run_id=thread.prepared.run_id, input=supplied),
+            actor_id=scope.owner_id,
+            changes={"status": "queued", "pending_step_id": None},
+        )
+
+    async def add_message(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        expected_revision: int,
+        message_id: str,
+        text: str,
+    ) -> RecipeThread:
+        thread = await self.store.get(thread_id, scope)
+        if thread.revision != expected_revision:
+            raise PipelineConflict()
+        if not text.strip():
+            raise InvalidRequest("Message cannot be empty", code="thread.message_empty")
+        if any(
+            isinstance(item.body, MessageBody) and item.body.message_id == message_id
+            for item in thread.items
+        ):
+            raise InvalidRequest(
+                "Message ID already exists", code="thread.message_exists"
+            )
+        return await self.store.append(
+            thread,
+            MessageBody(message_id=message_id, text=text),
+            actor_id=scope.owner_id,
+            changes={"intent": "\n\n".join((thread.intent, text)).strip()},
+        )
+
+    async def continue_run(
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        expected_revision: int,
+        *,
+        new_thread_id: str | None = None,
+        operation_id: str | None = None,
+        compact: bool = False,
+    ) -> RecipeThread:
+        thread = await self.store.get(thread_id, scope)
+        if thread.revision != expected_revision:
+            raise PipelineConflict()
+        if thread.status in {"queued", "running"}:
+            raise InvalidRequest(
+                "Cannot continue active work", code="thread.continue_active"
+            )
+        body = ContinuedBody(
+            source_thread_id=thread_id,
+            source_revision=thread.revision,
+            new_thread_id=new_thread_id,
+            operation_id=operation_id,
+            compact=compact,
+        )
+        child = None
+        if new_thread_id is not None:
+            child = RecipeThread(
+                **scope.model_dump(),
+                thread_id=new_thread_id,
+                branch=thread.branch,
+                recipe_id=thread.recipe_id,
+                revision=1,
+                status="draft",
+                documents=thread.documents,
+                document_ids=thread.document_ids,
+                intent=thread.intent,
+                items=(
+                    PipelineItem(
+                        sequence=1,
+                        created_at=datetime.now(UTC).isoformat(),
+                        actor_id=scope.owner_id,
+                        body=body,
+                    ),
+                ),
+            )
+        return await self.store.continue_thread(thread, body, child)
+
+    async def retry(
+        self, thread_id: str, scope: ThreadScope, expected_revision: int
+    ) -> RecipeThread:
+        thread = await self.store.get(thread_id, scope)
+        if thread.revision != expected_revision:
+            raise PipelineConflict()
+        if thread.status != "failed" or thread.prepared is None:
+            raise InvalidRequest(
+                "Only failed runs can be resumed by explicit retry",
+                code="thread.retry_state",
+            )
+        return await self.store.append(
+            thread,
+            StatusBody(status="queued", reason="owner_requested_retry"),
+            actor_id=scope.owner_id,
+            changes={"status": "queued"},
+        )
+
+    async def cancel(
+        self, thread_id: str, scope: ThreadScope, expected_revision: int, reason: str
+    ) -> RecipeThread:
+        thread = await self.store.get(thread_id, scope)
+        if thread.revision != expected_revision:
+            raise PipelineConflict()
+        if not reason:
+            raise InvalidRequest(
+                "Cancellation needs a reason",
+                code="thread.cancellation.reason_required",
+            )
+        return await self.store.append(
+            thread,
+            StatusBody(status="cancelled", reason=reason),
+            actor_id=scope.owner_id,
+            changes={"status": "cancelled", "claim_token": None},
+        )

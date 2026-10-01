@@ -1,47 +1,39 @@
-"""Two-step publication API: inspect exact checked bytes, then acknowledge them."""
-
-from __future__ import annotations
-
-from ..core.execution import BoundedExecutor
-from datamodel_workflow.core.errors import InvalidRequest
+"""Publication transport for accepted typed pipeline results."""
 
 import asyncio
+import json
 from collections.abc import Awaitable, Callable
-from dataclasses import asdict
-from ..publishing.core import PublicationCandidate
+from dataclasses import asdict, dataclass
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from pydantic import Field
 
-from ..generation.modelling_inputs import PreparedModellingRun
-from ..generation.modelling_output import ModellingOutput, selected_proposals
-from ..ontology_versions import build_scoped_tag_name
-from ..publishing.core import (
-    GitPublisher,
-    PublicationOperations,
-    check_candidate,
-    publish,
-)
-from ..threads.publication import (
-    PublicationReviews,
-    PublicationTarget,
-    reviewed_thread_candidate,
-)
-from ..threads.modelling_drafts import require_draft_sources
-from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.scopes import ThreadScope
-from ..threads.prepared import CheckFrozenSources
-from ..threads.service import ThreadService
-from ..validation.models import ExpectedAnswer, applicable_cqs
-from ..validation.review import ReviewedCQ as ReviewedCQ, reviewed_answers as _answers
-from ..validation.review import CQReviewQuestion, question_view
+from datamodel_workflow.generation.stages.modelling import ModelProposal, PlanProposal
+from datamodel_workflow.ontology_versions import build_scoped_tag_name
+from datamodel_workflow.pipeline.kinds.context import OntologyContext
+from datamodel_workflow.publishing.core import GitPublisher, PublicationOperations
+from datamodel_workflow.runtime.pipeline import PipelineRuntime
+from datamodel_workflow.runtime.pipeline_publication import (
+    PipelinePublication,
+    PublicationReviews,
+)
+from datamodel_workflow.validation.models import ExpectedAnswer
+from datamodel_workflow.validation.review import (
+    ReviewedCQ,
+    reviewed_answers,
+    question_view,
+    cq_review_questions,
+)
+from .thread_contracts import RevisionRequest
 from .thread_responses import (
     PublicationReadiness,
     PublicationPreparation,
     PublicationReceipt,
 )
 from .validation_responses import ValidationReportView
-from .thread_contracts import RevisionRequest, thread_errors
+from .pipeline import pipeline_errors
 
 
 class ReviewedFixtureCQ(ReviewedCQ):
@@ -49,7 +41,7 @@ class ReviewedFixtureCQ(ReviewedCQ):
 
 
 class PreparePublication(RevisionRequest):
-    draft_item_id: str = Field(min_length=1, max_length=120)
+    draft_item_id: str = Field(min_length=1, max_length=180)
     draft_revision: int = Field(strict=True, ge=1)
     expected_head_sha: str = Field(pattern=r"^[0-9a-f]{40}$")
     shapes_review_revision: str = Field(min_length=1, max_length=120)
@@ -59,7 +51,7 @@ class PreparePublication(RevisionRequest):
 
 
 class PublishPublication(RevisionRequest):
-    draft_item_id: str = Field(min_length=1, max_length=120)
+    draft_item_id: str = Field(min_length=1, max_length=180)
     draft_revision: int = Field(strict=True, ge=1)
     expected_head_sha: str = Field(pattern=r"^[0-9a-f]{40}$")
     acknowledgement_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
@@ -75,65 +67,35 @@ def _fixture_answers(
         fixture = result.setdefault(item.fixture_id, {})
         if item.question_id in fixture:
             raise InvalidRequest(
-                "duplicate reviewed fixture CQ decision",
+                "Duplicate fixture review",
                 code="thread.publication.fixture_cq_duplicate",
             )
-        fixture[item.question_id] = _answers([item])[item.question_id]
+        fixture.update(reviewed_answers([item]))
     return result
 
 
-def _question_view(
-    question_id: str, question: str, scope: str, query: str
-) -> CQReviewQuestion:
-    return question_view(question_id, question, scope, query)
+@dataclass(frozen=True)
+class PublicationTarget:
+    """The configured model repository and its Git and journal ports."""
 
-
-def _draft_questions(
-    work: PreparedModellingRun | None,
-    output: ModellingOutput,
-) -> tuple[list[CQReviewQuestion], list[str]]:
-    """Expose proposed questions and their publication blockers without accepting them."""
-    questions: list[CQReviewQuestion] = []
-    blockers: list[str] = []
-    selected = (
-        selected_proposals(work, output)
-        if work and output.kind == "datamodel"
-        else None
-    )
-    plan, model = (selected.plan, selected.model) if selected else (None, None)
-    if output.kind != "datamodel":
-        blockers.append(
-            f"independent {output.kind} draft cannot be published as an ontology"
-        )
-    elif plan is None or model is None:
-        blockers.append("draft has no parsed plan and model")
-    else:
-        queries = {query.question_id: query.query for query in model.queries}
-        questions = [
-            _question_view(item.id, item.question, item.scope, queries.get(item.id, ""))
-            for item in plan.questions
-        ]
-        if any(question.query_kind == "unsupported" for question in questions):
-            blockers.append(
-                "some generated questions lack supported ASK/SELECT queries"
-            )
-    if not output.report.valid:
-        blockers.append("draft technical checks failed")
-    return questions, blockers
+    repository: str
+    git: GitPublisher
+    operations_factory: Callable[[PipelineRuntime], PublicationOperations]
 
 
 def create_publishing_router(
     *,
     scope: Callable[..., ThreadScope],
-    service_factory: Callable[[], Awaitable[ThreadService]],
+    service_factory: Callable[[], Awaitable[PipelineRuntime]],
     check_branch: Callable[[str], Awaitable[None]],
-    repository: str,
-    bounded_executor: BoundedExecutor,
-    git: GitPublisher,
-    operations_factory: Callable[[ThreadService], PublicationOperations],
-    check_frozen_sources: CheckFrozenSources | None = None,
+    target: PublicationTarget,
 ) -> APIRouter:
     router = APIRouter()
+    repository, git, operations_factory = (
+        target.repository,
+        target.git,
+        target.operations_factory,
+    )
 
     @router.get(
         "/{thread_id}/publication/readiness", response_model=PublicationReadiness
@@ -141,210 +103,174 @@ def create_publishing_router(
     async def readiness(
         thread_id: str, owner: ThreadScope = Depends(scope)
     ) -> PublicationReadiness:
-        with thread_errors():
+        with pipeline_errors():
             service = await service_factory()
-            thread = await service.repository.get(thread_id, owner)
+            thread = await service.store.get(thread_id, owner)
             await check_branch(thread.branch)
             head = await asyncio.to_thread(git.head, repository, thread.branch)
-            current = thread.current_draft
-            blockers: list[str] = []
-            questions: list[CQReviewQuestion] = []
-            existing_questions: list[CQReviewQuestion] = []
-            fixtures: list[str] = []
-            required_fixture_question_ids: list[str] = []
-            work = (
-                await service.repository.prepared_for(thread) if thread.work else None
-            )
-            if thread.task != "datamodel" or not current:
-                blockers.append("thread has no current modelling draft")
-            elif thread.status != "accepted":
-                blockers.append("current modelling draft needs owner review")
-            if current:
-                item = await service.repository.item_for(thread, current.item_id)
-                if item is None or item.type != "draft":
-                    blockers.append("current draft audit is incomplete")
-                else:
-                    output = item.body.content
-                    if not isinstance(output, ModellingOutput):
-                        raise InvalidRequest(
-                            "Select a modelling draft.",
-                            code="thread.publication.modelling_required",
-                        )
-                    if isinstance(work, PreparedModellingRun):
-                        await require_draft_sources(
-                            service.repository,
-                            owner,
-                            work,
-                            output,
-                            check_frozen_sources,
-                        )
-                    questions, draft_blockers = _draft_questions(
-                        work if isinstance(work, PreparedModellingRun) else None,
-                        output,
-                    )
-                    blockers.extend(draft_blockers)
-            if isinstance(work, PreparedModellingRun):
-                base = work.inputs.target.base
-                existing_questions = [
-                    _question_view(cq.cq_id, cq.question, cq.scope, cq.query or "")
-                    for cq in applicable_cqs(base)
-                ]
-                if any(
-                    question.query_kind == "unsupported"
-                    for question in existing_questions
-                ):
-                    blockers.append(
-                        "some existing questions lack supported ASK/SELECT queries"
-                    )
-                fixtures = [
-                    item.fixture_id
-                    for item in work.inputs.target.base.accepted_examples
-                ]
-                required_fixture_question_ids = [
-                    question.question_id
-                    for question in questions
-                    if question.scope == work.inputs.target.base.policy.scope
-                ]
-            return PublicationReadiness.from_wire(
-                {
-                    "expected_head_sha": head,
-                    "draft_item_id": current.item_id if current else None,
-                    "draft_revision": current.revision if current else None,
-                    "expected_revision": thread.revision,
-                    "questions": questions,
-                    "existing_questions": existing_questions,
-                    "accepted_fixture_ids": fixtures,
-                    "required_fixture_question_ids": required_fixture_question_ids,
-                    "shape_review_status": "requires_explicit_review",
-                    "blockers": blockers,
+            if thread.prepared is None:
+                return PublicationReadiness(
+                    expected_head_sha=head,
+                    expected_revision=thread.revision,
+                    draft_item_id=None,
+                    draft_revision=None,
+                    questions=[],
+                    existing_questions=[],
+                    accepted_fixture_ids=[],
+                    required_fixture_question_ids=[],
+                    shape_review_status="review_required",
+                    blockers=["Thread has no prepared result"],
+                )
+            work = await service.store.prepared_for(thread)
+            checkpoints = await service.store.checkpoints(thread)
+            models = [
+                c
+                for c in checkpoints
+                if c.result is not None and c.result.reference.kind == "model"
+            ]
+            questions, existing, fixtures, required, blockers = [], [], [], [], []
+            target = models[-1].result if models else None
+            if target is None:
+                blockers.append("Thread has no model result")
+            else:
+                results = {
+                    c.step_id: c.result for c in checkpoints if c.result is not None
                 }
+                step = next(
+                    item
+                    for item in work.steps
+                    if item.id == target.reference.producer_id
+                )
+                plan = results.get(
+                    step.inputs["plan"], work.bound_inputs.get(step.inputs["plan"])
+                )
+                if plan is None:
+                    blockers.append("Model has no bound plan")
+                else:
+                    proposed = PlanProposal.model_validate_json(
+                        json.dumps(plan.payload)
+                    )
+                    model = ModelProposal.model_validate_json(
+                        json.dumps(target.payload)
+                    )
+                    queries = {
+                        query.question_id: query.query for query in model.queries
+                    }
+                    questions = [
+                        question_view(
+                            item.id, item.question, item.scope, queries.get(item.id, "")
+                        )
+                        for item in proposed.questions
+                    ]
+                    required = [item.id for item in proposed.questions]
+                context = OntologyContext.model_validate_json(
+                    json.dumps(step.context["ontology"])
+                )
+                existing = cq_review_questions(context.base.cqs)
+                fixtures = [
+                    fixture.fixture_id for fixture in context.base.accepted_examples
+                ]
+                accepted = await service.store.database["accepted_results"].find_one(
+                    {
+                        "owner_id": owner.owner_id,
+                        "project_id": owner.project_id,
+                        "reference": target.reference.model_dump(mode="json"),
+                    }
+                )
+                if accepted is None:
+                    blockers.append("Exact model result must be accepted")
+            origin = target.reference.origin if target else None
+            return PublicationReadiness(
+                expected_head_sha=head,
+                expected_revision=thread.revision,
+                draft_item_id=origin.item_id if origin else None,
+                draft_revision=origin.draft_revision if origin else None,
+                questions=questions,
+                existing_questions=existing,
+                accepted_fixture_ids=fixtures,
+                required_fixture_question_ids=required,
+                shape_review_status="review_required",
+                blockers=blockers,
             )
-
-    async def candidate(
-        thread_id: str,
-        owner: ThreadScope,
-        body: PreparePublication,
-        service: ThreadService,
-    ) -> PublicationCandidate:
-        thread = await service.repository.get(thread_id, owner)
-        await check_branch(thread.branch)
-        return await reviewed_thread_candidate(
-            service,
-            owner,
-            ModellingDraftRef(
-                model_thread_id=thread_id,
-                draft_item_id=body.draft_item_id,
-                draft_revision=body.draft_revision,
-            ),
-            expected_revision=body.expected_revision,
-            bounded_executor=bounded_executor,
-            target=PublicationTarget(
-                repository=repository, expected_head=body.expected_head_sha
-            ),
-            reviews=PublicationReviews(
-                reviewed_cqs=_answers(body.reviewed_cqs),
-                reviewed_current_cqs=_answers(body.current_sample_cqs),
-                reviewed_fixtures=_fixture_answers(body.reviewed_fixture_cqs),
-                shapes_review_revision=body.shapes_review_revision,
-            ),
-            check_frozen_sources=check_frozen_sources,
-        )
 
     @router.post(
         "/{thread_id}/publication/prepare", response_model=PublicationPreparation
     )
-    async def prepare(
+    async def prepare_publication(
         thread_id: str, body: PreparePublication, owner: ThreadScope = Depends(scope)
     ) -> PublicationPreparation:
-        with thread_errors():
+        with pipeline_errors():
             service = await service_factory()
-            proposed = await candidate(thread_id, owner, body, service)
-            if (
-                await asyncio.to_thread(git.head, repository, proposed.branch)
-                != proposed.expected_head
-            ):
-                raise HTTPException(409, "branch moved since draft review")
-            evidence = await asyncio.to_thread(
-                check_candidate, proposed, bounded_executor=bounded_executor
+            thread = await service.store.get(thread_id, owner)
+            await check_branch(thread.branch)
+            candidate, evidence = await PipelinePublication(
+                service.store, git, operations_factory(service)
+            ).prepare(
+                thread_id,
+                owner,
+                expected_revision=body.expected_revision,
+                draft_item_id=body.draft_item_id,
+                draft_revision=body.draft_revision,
+                repository=repository,
+                expected_head=body.expected_head_sha,
+                reviews=PublicationReviews(
+                    reviewed_answers(body.reviewed_cqs),
+                    body.shapes_review_revision,
+                    reviewed_answers(body.current_sample_cqs),
+                    _fixture_answers(body.reviewed_fixture_cqs),
+                ),
             )
-            collection = service.repository.threads.database["publication_preparations"]
-            await collection.update_one(
-                {"_id": evidence.acknowledgement_sha256},
-                {
-                    "$setOnInsert": {
-                        "thread_id": thread_id,
-                        "owner_id": owner.owner_id,
-                        "project_id": owner.project_id,
-                        "candidate_sha256": evidence.candidate_sha256,
-                        "request": body.model_dump(mode="json"),
-                    }
+            return PublicationPreparation(
+                candidate_sha256=evidence.candidate_sha256,
+                acknowledgement_sha256=evidence.acknowledgement_sha256,
+                expected_head_sha=candidate.expected_head,
+                source_and_output_hashes=dict(evidence.file_hashes),
+                owned_source_review={
+                    path: candidate.source_files[path].decode("utf-8")
+                    for path in candidate.validation.candidate_owned_paths
                 },
-                upsert=True,
-            )
-            return PublicationPreparation.from_wire(
-                {
-                    "candidate_sha256": evidence.candidate_sha256,
-                    "acknowledgement_sha256": evidence.acknowledgement_sha256,
-                    "expected_head_sha": proposed.expected_head,
-                    "owned_source_review": {
-                        path: proposed.source_files[path].decode("utf-8")
-                        for path in proposed.validation.candidate_owned_paths
-                    },
-                    "source_and_output_hashes": evidence.file_hashes,
-                    "report": ValidationReportView.model_validate(
-                        {
-                            **asdict(evidence.report),
-                            "blocking": evidence.report.blocking,
-                        }
-                    ),
-                }
+                report=ValidationReportView.model_validate(asdict(evidence.report)),
             )
 
     @router.post("/{thread_id}/publish", response_model=PublicationReceipt)
-    async def publish_route(
+    async def publish_publication(
         thread_id: str, body: PublishPublication, owner: ThreadScope = Depends(scope)
     ) -> PublicationReceipt:
-        with thread_errors():
+        with pipeline_errors():
             service = await service_factory()
-            collection = service.repository.threads.database["publication_preparations"]
-            stored = await collection.find_one(
+            thread = await service.store.get(thread_id, owner)
+            await check_branch(thread.branch)
+            tag = build_scoped_tag_name(thread.branch, body.version)
+            row = await service.store.database["publication_preparations"].find_one(
                 {
                     "_id": body.acknowledgement_sha256,
-                    "thread_id": thread_id,
                     "owner_id": owner.owner_id,
                     "project_id": owner.project_id,
+                    "thread_id": thread_id,
                 }
             )
-            if stored is None:
-                raise HTTPException(
-                    409, "prepare and review this exact publication first"
-                )
-            preparation = PreparePublication.model_validate(stored["request"])
             if (
-                preparation.expected_revision != body.expected_revision
-                or preparation.draft_item_id != body.draft_item_id
-                or preparation.draft_revision != body.draft_revision
-                or preparation.expected_head_sha != body.expected_head_sha
+                row is None
+                or row["reference"]["origin"]["item_id"] != body.draft_item_id
+                or row["reference"]["origin"]["draft_revision"] != body.draft_revision
+                or row["expected_head"] != body.expected_head_sha
             ):
-                raise HTTPException(409, "publication acknowledgement is stale")
-            proposed = await candidate(thread_id, owner, preparation, service)
-            tag = build_scoped_tag_name(proposed.branch, body.version)
-            commit = await publish(
-                proposed,
+                raise InvalidRequest(
+                    "Publication acknowledgement differs from selected result",
+                    code="publication.acknowledgement.stale",
+                )
+            commit = await PipelinePublication(
+                service.store, git, operations_factory(service)
+            ).publish(
+                thread_id,
+                owner,
                 body.acknowledgement_sha256,
                 operation_id=body.operation_id,
                 tag=tag,
                 version=body.version,
-                git=git,
-                operations=operations_factory(service),
-                bounded_executor=bounded_executor,
             )
-            return PublicationReceipt.from_wire(
-                {
-                    "commit_sha": commit,
-                    "tag": tag,
-                    "candidate_sha256": stored["candidate_sha256"],
-                }
+            return PublicationReceipt(
+                commit_sha=commit, tag=tag, candidate_sha256=row["candidate_sha256"]
             )
 
     return router

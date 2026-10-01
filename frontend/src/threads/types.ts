@@ -14,10 +14,6 @@ export type StageReviewGate = Wire["StageReviewGateView"];
 
 export type StageCheckpoint = Wire["CheckpointView"];
 
-export type StageReviewDetail = Wire["StageReviewDetail"];
-
-export type StageReviewRequest = Wire["ReviewStage"];
-
 export type AnnotationEntity = Wire["AnnotationEntity"];
 
 export type AnnotationDraft = Wire["AnnotationDraft"];
@@ -31,7 +27,6 @@ export type SavedArtifactKind = NonNullable<NonNullable<
 
 export type DatamodelDraft = Wire["ModellingOutputView"];
 
-export type ModelRdfCorrection = Pick<Wire["ReviseTerminalModel"], "tbox" | "abox" | "shapes">;
 export type HumanModelEdit = Wire["HumanModelEdit"];
 
 export type CQQuestion = Wire["ProposedQuestion"];
@@ -42,12 +37,8 @@ export type SelectedAnnotationRef = Wire["SelectedAnnotationPreview"];
 export type SavedArtifactSelector = Wire["SavedArtifactSelector"];
 export type SavedArtifactCandidate = Wire["SavedArtifactCandidateView"];
 export type SelectedArtifactInput = Wire["SelectedArtifactPreview"];
-export type CQDecisionAction = CQDecisionRequest["action"];
-export type CQDecisionSource = CQSourceSelection["source"];
 export type CQCatalogueQuestion = Wire["CompetencyQuestion"];
-export type CQCatalogueMenu = Wire["CQCatalogueView"];
 export type CQSourceSelection = Wire["CQSourceSelection"];
-export type CQDecisionRequest = Wire["SaveCQDecision"];
 export type SavedCQDecisionRequest = Wire["CQDecisionRequest"];
 export type CQResolvedSource = Wire["ResolvedDraftCQSource"] | Wire["ResolvedArtifactCQSource"] |
   Wire["ResolvedIntentCQSource"] | Wire["ResolvedCatalogueCQSource"] | Wire["ResolvedDecisionCQSource"] |
@@ -70,13 +61,6 @@ export type AssessedArtifact = Wire["AssessedArtifact"];
 export type SourceEvidence = NonNullable<Wire["ModelProposal"]["evidence"]>[number];
 
 export type ExtractionDraft = Wire["ExtractionOutputView"];
-
-export type ExtractionCandidate = Wire["ExtractionCandidateView"];
-
-export type ExtractionPilot = Wire["ExtractionPilotView"];
-
-export type ExtractionPilotSummary = Wire["ExtractionPilotSummary"];
-export type ExtractionPilotPage = Wire["ExtractionPilotPage"];
 
 export type AnnotationDraftContent = Wire["AnnotationOutputView"];
 
@@ -191,8 +175,6 @@ export type WorkflowContextChoice = Wire["WorkflowContextChoice"];
 export type WorkflowExampleSource = Wire["PreparedExampleSource"];
 
 export type WorkflowPreview = Wire["WorkflowPreview"];
-
-export type AcceptanceReceipt = Wire["AcceptanceReceipt"];
 
 export type ThreadBatch = Wire["ThreadBatchView"];
 

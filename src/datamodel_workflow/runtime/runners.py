@@ -16,8 +16,8 @@ def build_runner_service(database: Any, *, policy: RunnerPolicy) -> RunnerServic
                 "_id": context.thread_id,
                 "owner_id": context.owner_id,
                 "status": "running",
-                "current_attempt_id": context.attempt_id,
-                "work.token": context.claim_token,
+                "prepared.run_id": context.attempt_id,
+                "claim_token": context.claim_token,
             },
             {"_id": 1},
         )

@@ -88,18 +88,22 @@ def run_batch(args: argparse.Namespace) -> int:
         raise ValueError("request must be a datamodel BatchRequest JSON object")
     if "document_ids" in template and template["document_ids"] != ids:
         raise ValueError("request document_ids differ from the ID file")
-    preview_body = BatchRequest.model_validate({**template, "document_ids": ids})
+    preview_body = BatchRequest.model_validate_json(
+        json.dumps({**template, "document_ids": ids})
+    )
     preview = client.request(
         "POST",
         "/api/thread-batches/preview",
         body=preview_body.model_dump(mode="json", exclude_none=True),
     )
-    start_body = StartBatch.model_validate(
-        {
-            **preview_body.model_dump(mode="json", exclude_none=True),
-            "batch_id": args.batch_id,
-            "expected_prepared_sha256": preview["prepared_input_sha256"],
-        }
+    start_body = StartBatch.model_validate_json(
+        json.dumps(
+            {
+                **preview_body.model_dump(mode="json", exclude_none=True),
+                "batch_id": args.batch_id,
+                "expected_prepared_sha256": preview["prepared_input_sha256"],
+            }
+        )
     )
     status = client.request(
         "POST",

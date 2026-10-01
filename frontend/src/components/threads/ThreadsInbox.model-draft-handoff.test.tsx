@@ -55,56 +55,6 @@ jest.mock("./ThreadComposer", () => ({ __esModule: true, default: ({ initial, on
   onSave: (ids: string[], intent: string, task: "extraction", ref: typeof model_draft) => Promise<void>;
 }) => <button onClick={() => onSave(initial.documentIds, initial.intent, initial.task, initial.modelDraft)}>save handoff</button> }));
 
-test("the existing create flow freezes model draft identity on the new extraction thread", async () => {
-  mockRows = [model]; mockUserId = "owner-1"; mockPost.mockClear();
-  mockApi.get.mockImplementation(async () => ({ annotation_ready: false }));
-  mockPost.mockImplementation(async (_path, body) => ({ ...extraction, documents: (body as { document_ids: string[] })
-    .document_ids.map(document_id => ({ ...document, document_id })) }));
-  Object.defineProperty(global, "crypto", { configurable: true, value: { randomUUID: () => "extraction-1" } });
-  function Router() {
-    const state = React.useState(() => new URLSearchParams("thread=model-1"));
-    return <mockRouterContext.Provider value={state}><ThreadsInbox selectedDocumentId={null} onOpenDocument={jest.fn()} /></mockRouterContext.Provider>;
-  }
-  const view = render(<Router />);
-  fireEvent.click(screen.getByRole("button", { name: "try draft" }));
-  fireEvent.click(screen.getByRole("button", { name: "save handoff" }));
-  await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
-  expect(mockPost.mock.calls[0][0]).toBe("/api/threads/intents");
-  expect(mockPost.mock.calls[0][1]).toMatchObject({ task: "extraction", branch: "main", document_ids: ["RG-1", "RG-2"],
-    intent: "Source intent", model_draft });
-  expect((await screen.findByTestId("selected-ref")).textContent).toBe(JSON.stringify(model_draft));
-  fireEvent.click(screen.getByRole("button", { name: "open draft batch" }));
-  expect((await screen.findByTestId("batch-source")).textContent).toBe(JSON.stringify({
-    documentIds: ["RG-1", "RG-2"], intent: "Source intent", modelDraft: model_draft, ownerId: "owner-1",
-  }));
-  mockUserId = "owner-2";
-  view.rerender(<Router />);
-  await waitFor(() => expect(screen.queryByTestId("batch-source")).toBeNull());
-});
-
-test("modelling exception retries with the same target and selects the created thread", async () => {
-  const source = { ...extraction, revision: 6, current_draft: { item_id: "extract-draft", revision: 2 } };
-  mockRows = [source]; mockUserId = "owner-1"; mockPost.mockClear();
-  mockApi.get.mockImplementation(async () => ({ annotation_ready: false }));
-  const created: Thread = { ...model, _id: "question-1", continuation_source: { thread_id: source._id, revision: 6 } };
-  mockPost.mockRejectedValueOnce(new Error("network interrupted")).mockResolvedValueOnce(created);
-  Object.defineProperty(global, "crypto", { configurable: true, value: { randomUUID: () => "question-1" } });
-  function Router() {
-    const state = React.useState(() => new URLSearchParams("thread=extraction-1"));
-    return <mockRouterContext.Provider value={state}><ThreadsInbox selectedDocumentId={null} onOpenDocument={jest.fn()} /></mockRouterContext.Provider>;
-  }
-  render(<Router />);
-  fireEvent.click(screen.getByRole("button", { name: "discuss model" }));
-  await screen.findByRole("alert");
-  fireEvent.click(screen.getByRole("button", { name: "discuss model" }));
-  expect(await screen.findByRole("button", { name: "try draft" })).toBeTruthy();
-  expect(mockPost).toHaveBeenCalledTimes(2);
-  expect(mockPost.mock.calls[0]).toEqual(mockPost.mock.calls[1]);
-  expect(mockPost.mock.calls[0][0]).toBe("/api/threads/extraction-1/modelling-exception");
-  expect(mockPost.mock.calls[0][1]).toEqual({ expected_revision: 6, new_thread_id: "thread_question1",
-    draft_item_id: "extract-draft", draft_revision: 2, evidence_index: 1, reason: "Missing relationship" });
-});
-
 test("Share posts a stable reviewed draft with the current example slot revision", async () => {
   mockRows = [{ ...model, status: "accepted" }]; mockUserId = "owner-1"; mockPost.mockClear();
   mockApi.get.mockImplementation(async () => ({ annotation_ready: false }));

@@ -9,9 +9,8 @@ import ModelDraftReview from "./ModelDraftReview";
 import CQDraftReview from "./CQDraftReview";
 import ArtifactDraftReview from "./ArtifactDraftReview";
 import ReportDraftReview from "./ReportDraftReview";
-import { StageOutput } from "./StageReviewPanel";
+import StageOutput from "./StageOutput";
 import ExtractionDraftReview from "./ExtractionDraftReview";
-import CQDecisionHistory from "./CQDecisionHistory";
 import SelectedCQEvidence from "./SelectedCQEvidence";
 import SelectedAnnotationEvidence from "./SelectedAnnotationEvidence";
 import SelectedSavedArtifactEvidence from "./SelectedSavedArtifactEvidence";
@@ -92,8 +91,6 @@ export default function ThreadConversation({ api, thread, items, ownerId, busy, 
           <div className="threads-message-meta"><strong>{t("threads.you")}</strong>{timestamp}</div>
           <p>{item.body.text}</p>
         </li>;
-        if (item.type === "cq_decision") return <CQDecisionHistory key={item.item_id} item={item}
-          onOpenThread={onOpenThread} />;
         if (item.type === "attempt" && (item.body.prepared?.inputs?.selected_cqs ||
           item.body.prepared?.inputs?.selected_annotations?.length ||
           item.body.prepared?.inputs?.selected_artifacts?.length)) return <li className="threads-activity" key={item.item_id}>

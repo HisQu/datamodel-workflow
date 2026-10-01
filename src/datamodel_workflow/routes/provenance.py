@@ -1,33 +1,23 @@
-"""Read-only provenance transport over existing authorized history owners."""
-
-from __future__ import annotations
+"""Recorded pipeline and source provenance through their authoritative owners."""
 
 import asyncio
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
-
 from fastapi import APIRouter, Depends, Query
-
-from ..runtime.corpus.imports.service import ImportService
-from ..corpus.models import SourceRevision
-from ..corpus.provenance import corpus_events_input
-from ..runtime.corpus.imports.provenance import load_import_activation
-from ..corpus.service import CorpusService
-from ..runtime.corpus.repository import CorpusRepository
-from ..rdf import RdfInput
-from ..threads.cq.catalogue import CatalogueReader
-from ..threads.event_provenance import (
-    cq_decision_events_input,
-    load_thread_draft_events,
-    thread_draft_events_input,
-)
-from datamodel_workflow.threads.models import ModellingDraftRef
+from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.core.scopes import ThreadScope
-from ..threads.prepared import CheckFrozenSources
-from ..threads.provenance import draft_provenance_input, load_draft_provenance
-from ..threads.service import ThreadService
-from .thread_contracts import thread_errors
+from datamodel_workflow.runtime.pipeline import PipelineRuntime
+from datamodel_workflow.pipeline.provenance import build_provenance
+from datamodel_workflow.threads.pipeline import CheckpointBody
+from datamodel_workflow.runtime.corpus.imports.service import ImportService
+from datamodel_workflow.runtime.corpus.imports.provenance import load_import_activation
+from datamodel_workflow.runtime.corpus.repository import CorpusRepository
+from datamodel_workflow.corpus.models import SourceRevision
+from datamodel_workflow.corpus.provenance import corpus_events_input
+from datamodel_workflow.corpus.service import CorpusService
+from datamodel_workflow.rdf import RdfInput, canonical_rdf_input
 from .thread_responses import ProvenanceView
+from .pipeline import pipeline_errors
 
 
 def provenance_response(result: RdfInput) -> ProvenanceView:
@@ -39,12 +29,56 @@ def provenance_response(result: RdfInput) -> ProvenanceView:
 def create_thread_provenance_router(
     *,
     scope: Callable[..., ThreadScope],
-    service_factory: Callable[[], Awaitable[ThreadService]],
-    check_branch: Callable[[str], Awaitable[None]],
-    check_frozen_sources: CheckFrozenSources | None,
-    catalogue_reader: CatalogueReader | None,
+    service_factory: Callable[[], Awaitable[PipelineRuntime]],
 ) -> APIRouter:
     router = APIRouter()
+
+    async def project(
+        thread_id: str, item_id: str, revision: int | None, owner: ThreadScope
+    ) -> ProvenanceView:
+        service = await service_factory()
+        thread = await service.store.get(thread_id, owner)
+        recorded = next(
+            (
+                item.body
+                for item in thread.items
+                if isinstance(item.body, CheckpointBody)
+                and item.body.item_id == item_id
+            ),
+            None,
+        )
+        if recorded is None:
+            raise ResourceNotFound("Recorded result does not exist")
+        prepared = next(
+            (
+                item.body
+                for item in thread.items
+                if item.body.type == "prepared" and item.body.run_id == recorded.run_id
+            ),
+            None,
+        )
+        if prepared is None:
+            raise ResourceNotFound("Recorded preparation does not exist")
+        frozen = await service.store.prepared_for(
+            thread.model_copy(update={"prepared": prepared})
+        )
+        checkpoints = await service.store.checkpoints(
+            thread.model_copy(update={"prepared": prepared})
+        )
+        selected = checkpoints[recorded.ordinal]
+        if selected.result is None:
+            raise ResourceNotFound("Recorded step has no result")
+        if revision is not None and revision != selected.ordinal + 1:
+            raise InvalidRequest(
+                "Result revision changed", code="thread.result_revision"
+            )
+        await service.results.lookup(selected.result.reference, owner)
+        graph = build_provenance(
+            frozen, checkpoints[: recorded.ordinal + 1], service.registry
+        )
+        return provenance_response(
+            canonical_rdf_input("pipeline.nt", graph, format="nt")
+        )
 
     @router.get(
         "/{thread_id}/drafts/{draft_item_id}/provenance", response_model=ProvenanceView
@@ -55,50 +89,17 @@ def create_thread_provenance_router(
         revision: int = Query(ge=1),
         owner: ThreadScope = Depends(scope),
     ) -> ProvenanceView:
-        with thread_errors():
-            service = await service_factory()
-            thread = await service.repository.get(thread_id, owner)
-            await check_branch(thread.branch)
-            if thread.task == "datamodel":
-                history = await load_draft_provenance(
-                    service.repository,
-                    owner,
-                    ModellingDraftRef(
-                        model_thread_id=thread_id,
-                        draft_item_id=draft_item_id,
-                        draft_revision=revision,
-                    ),
-                )
-                result = await asyncio.to_thread(draft_provenance_input, history)
-            else:
-                events = await load_thread_draft_events(
-                    service.repository, owner, thread_id, draft_item_id, revision
-                )
-                result = await asyncio.to_thread(thread_draft_events_input, events)
-            return provenance_response(result)
+        with pipeline_errors():
+            return await project(thread_id, draft_item_id, revision, owner)
 
     @router.get(
         "/{thread_id}/cq-decisions/{item_id}/provenance", response_model=ProvenanceView
     )
     async def cq_provenance(
-        thread_id: str,
-        item_id: str,
-        owner: ThreadScope = Depends(scope),
+        thread_id: str, item_id: str, owner: ThreadScope = Depends(scope)
     ) -> ProvenanceView:
-        with thread_errors():
-            service = await service_factory()
-            thread = await service.repository.get(thread_id, owner)
-            await check_branch(thread.branch)
-            return provenance_response(
-                await cq_decision_events_input(
-                    service,
-                    thread,
-                    owner,
-                    item_id,
-                    check_frozen_sources,
-                    catalogue_reader,
-                )
-            )
+        with pipeline_errors():
+            return await project(thread_id, item_id, None, owner)
 
     return router
 

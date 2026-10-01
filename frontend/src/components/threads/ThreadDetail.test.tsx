@@ -1,9 +1,9 @@
-import { aboxProposal, annotationOutput, artifactReviewItem, assertionEvidence, assistantSummary, attemptItem, carryForwardItem, checkerReport, continuationPreview, cqReviewItem, draftItem, durableCandidate, extractionException, extractionOutput, extractionReviewItem, modelProposal, modelReviewItem, modellingOutput, modellingStage, planProposal, preparedInputs, shaclProposal, stageCheckpointItem, stageReviewItem, statusItem, tboxProposal, userMessageItem, verificationArtifact } from "../../threads/testFixtures";
+import { aboxProposal, annotationOutput, artifactReviewItem, assertionEvidence, assistantSummary, attemptItem, carryForwardItem, checkerReport, continuationPreview, cqReviewItem, draftItem, durableCandidate, extractionException, extractionOutput, extractionReviewItem, modelProposal, modelReviewItem, modellingOutput, modellingStage, planProposal, preparedInputs, shaclProposal, statusItem, tboxProposal, userMessageItem, verificationArtifact } from "../../threads/testFixtures";
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import ThreadDetail from "./ThreadDetail";
-import { ArtifactRef, sourceDocumentsForDraft, StageCheckpoint, Thread, ThreadItem } from "../../threads/types";
+import { ArtifactRef, sourceDocumentsForDraft, Thread, ThreadItem } from "../../threads/types";
 import { ApiClient } from "../../api/client";
 import { clearThreadWorkspaceMemory } from "../../threads/workspaceMemory";
 
@@ -51,7 +51,7 @@ const actions = {
   onEdit: jest.fn(async () => true),
   onAccept: jest.fn(async () => {}),
   onRetry: jest.fn(async () => {}),
-  onStatus: jest.fn(async () => {}),
+  onCancel: jest.fn(async () => {}),
   onGenerateSaved: jest.fn(),
   onAddMessage: jest.fn(async () => true),
 };
@@ -107,23 +107,6 @@ test("a modelling question links back to the exact extraction draft", () => {
   expect(onOpenThread).toHaveBeenCalledWith("extract-source");
 });
 
-test("requested changes and explicit continuation allow a human correction but closed models do not", () => {
-  const model: Thread = { ...thread("model", "draft"), task: "datamodel", status: "needs_input" };
-  const draft: ThreadItem = draftItem({ item_id: "draft", sequence: 2, type: "draft", created_at: "",
-    body: { revision: 1, content: modellingOutput({ kind: "datamodel", schema_version: 1,
-      selected_model_stage_id: "model", stages: [modellingStage({ stage_id: "model", proposal_kind: "model",
-        report: { valid: true, issues: [] }, proposal: modelProposal({ tbox: "saved TBox", abox: "saved ABox", shapes: "" }) })] }) } });
-  const review: ThreadItem = modelReviewItem({ item_id: "review", sequence: 3, type: "model_review", created_at: "",
-    body: { draft_item_id: "draft", draft_revision: 1, decision: "changes_requested" } });
-  const props = { ...actions, thread: model, items: [draft, review], onEditModel: jest.fn(async () => true) };
-  const view = render(<ThreadDetail {...props} />);
-  expect(screen.getByRole("button", { name: "threads.editModelRdf" })).toBeTruthy();
-  view.rerender(<ThreadDetail {...props} thread={{ ...model, status: "accepted" }} />);
-  expect(screen.queryByRole("button", { name: "threads.editModelRdf" })).toBeNull();
-  view.rerender(<ThreadDetail {...props} items={[draft, { ...review, body: { ...review.body, decision: "reviewed" } }]} />);
-  expect(screen.getByRole("button", { name: "threads.editModelRdf" })).toBeTruthy();
-});
-
 test("saved-thread recipe selection remains when the run panel closes", () => {
   const model = { ...thread("model", "none"), task: "datamodel" as const, current_draft: null, status: "needs_input" as const };
   const props = { ...actions, api: {} as import("../../api/client").ApiClient, thread: model, items: [] };
@@ -135,31 +118,6 @@ test("saved-thread recipe selection remains when the run panel closes", () => {
   view.rerender(panel(false));
   view.rerender(panel(true));
   expect(screen.getByTestId("pinned-recipe").textContent).toBe("saved");
-});
-
-test("a CQ decision being edited survives a running thread receiving a new draft", () => {
-  const model = { ...thread("model", "none"), task: "datamodel" as const, status: "running" as const,
-    current_draft: null };
-  const oldDraft: ThreadItem = draftItem({ item_id: "draft-old", sequence: 2, type: "draft", created_at: "2026-09-28T09:00:00Z",
-    body: { revision: 1, content: modellingOutput({ kind: "datamodel", schema_version: 1, stages: [
-      modellingStage({ stage_id: "cq-1", proposal_kind: "cq", report: { valid: true, issues: [] },
-        proposal: { questions: [{ id: "q1", question: "Who petitioned?", rationale: "Text names them.",
-          scope: "document" }], unresolved: [] } }),
-    ] }) } });
-  const props = { ...actions, thread: model, items: [oldDraft], onSaveCQ: jest.fn(async () => true) };
-  const view = render(<ThreadDetail {...props} />);
-  fireEvent.click(screen.getByText("threads.cqConsolidation"));
-  fireEvent.change(screen.getByLabelText("threads.cqBaseSource"), { target: { value: "draft:draft-old:1:cq-1" } });
-  fireEvent.click(screen.getByLabelText(/q1 Who petitioned/));
-  fireEvent.change(screen.getByLabelText("threads.cqResult"), { target: { value: "Which person petitioned?" } });
-  fireEvent.change(screen.getByLabelText("threads.cqReason"), { target: { value: "Clarify person." } });
-  const nextDraft: ThreadItem = { ...oldDraft, item_id: "draft-new", sequence: 4,
-    body: { ...oldDraft.body, revision: 1 } };
-  view.rerender(<ThreadDetail {...props} thread={{ ...model, status: "needs_review", revision: 6,
-    current_draft: { item_id: "draft-new", revision: 1 } }} items={[oldDraft, nextDraft]} />);
-  expect((screen.getByLabelText("threads.cqBaseSource") as HTMLSelectElement).value).toBe("draft:draft-old:1:cq-1");
-  expect(screen.getByDisplayValue("Which person petitioned?")).toBeTruthy();
-  expect(screen.getByDisplayValue("Clarify person.")).toBeTruthy();
 });
 
 test("a saved CQ-only draft shows its selected questions and distinct review without model actions", () => {
@@ -698,54 +656,4 @@ test("AI assessment renders bound artifact/report references and findings withou
   expect(card.getByText("threads.assessmentReferences")).toBeTruthy();
   expect(screen.queryByRole("button", { name: "threads.tryExtractionDraft" })).toBeNull();
   expect(screen.queryByText("threads.publicationUnavailable")).toBeNull();
-});
-
-test("a pending stage gate outranks an old draft, then a terminal draft still needs normal review", async () => {
-  const gate = { attempt_id: "attempt-1", stage_id: "model", checkpoint_item_id: "checkpoint-1",
-    checkpoint_sha256: "a".repeat(64) };
-  const checkpoint: StageCheckpoint = { schema_version: 1, run_id: "run-1", input_sha256: "b".repeat(64),
-    prompt_sha256: "c".repeat(64), prompt_source_sha256: "1".repeat(64),
-    ordinal: 1, previous_checkpoint_sha256: null,
-    stage: modellingStage({ stage_id: "model", source_id: null, proposal_kind: "model",
-      proposal: modelProposal({ summary: "Frozen checkpoint proposal" }), report: { valid: true, issues: [] } }),
-    bound_inputs_sha256: "d".repeat(64), rendered_messages_sha256: "e".repeat(64),
-    calls_used: 1, estimated_tokens_used: 50, checkpoint_sha256: gate.checkpoint_sha256 };
-  const api = { get: jest.fn().mockResolvedValue({ gate, stage_leaves: [checkpoint],
-    bound_inputs: [], source_refs: [], annotation_sources: [] }), post: jest.fn(), put: jest.fn() } as ApiClient;
-  const modelThread: Thread = { ...thread("gate-thread", "old-draft"), task: "datamodel",
-    pending_stage_review: gate };
-  const old: ThreadItem = draftItem({ item_id: "old-draft", sequence: 1, type: "draft", created_at: "",
-    body: { revision: 1, content: modellingOutput({ kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] },
-      stages: [modellingStage({ stage_id: "old-model", proposal_kind: "model", proposal: modelProposal({ summary: "Old proposal" }),
-        report: { valid: true, issues: [] } })] }) } });
-  const onStageReview = jest.fn(async () => true);
-  const onReviewModel = jest.fn(async () => {});
-  const view = render(<ThreadDetail {...actions} api={api} thread={modelThread} items={[old]}
-    onStageReview={onStageReview} onReviewModel={onReviewModel} onTryExtraction={jest.fn()}
-    onPreviewContinuation={jest.fn()} onCompact={jest.fn()} onContinueNew={jest.fn()} />);
-  expect(await screen.findByText("Frozen checkpoint proposal")).toBeTruthy();
-  expect(screen.queryByRole("region", { name: "threads.modelDraftReview" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "threads.markReviewed" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "threads.runWorkflow" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "threads.tryExtractionDraft" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "threads.stageReviewContinue" }));
-  await waitFor(() => expect(onStageReview).toHaveBeenCalledWith("continue", undefined));
-  expect(onReviewModel).not.toHaveBeenCalled();
-  const terminal: ThreadItem = { ...old, item_id: "final-draft", sequence: 4,
-    body: { ...old.body, revision: 1, content: modellingOutput({ kind: "datamodel", schema_version: 1, report: { valid: true, issues: [] },
-      stages: [modellingStage({ stage_id: "model", proposal_kind: "model", proposal: modelProposal({ summary: "Final proposal" }),
-        report: { valid: true, issues: [] } })] }) } };
-  const checkpointItem: ThreadItem = stageCheckpointItem({ item_id: "checkpoint-1", sequence: 2, type: "stage_checkpoint",
-    created_at: "", body: checkpoint });
-  const receipt: ThreadItem = stageReviewItem({ item_id: "stage-review", sequence: 3, type: "stage_review", created_at: "",
-    body: { request: { attempt_id: gate.attempt_id, stage_id: gate.stage_id,
-      checkpoint_item_id: gate.checkpoint_item_id, checkpoint_sha256: gate.checkpoint_sha256,
-      decision: "continue", expected_revision: modelThread.revision, reason: null } } });
-  view.rerender(<ThreadDetail {...actions} api={api} thread={{ ...modelThread, pending_stage_review: null,
-    current_draft: { item_id: "final-draft", revision: 1 } }} items={[old, checkpointItem, receipt, terminal]}
-    onStageReview={onStageReview} onReviewModel={onReviewModel} />);
-  expect(screen.getAllByRole("region", { name: "threads.modelDraftReview" })).toHaveLength(2);
-  expect(screen.getByRole("button", { name: "threads.markReviewed" })).toBeTruthy();
-  expect(screen.getByText(/threads.stageReviewDecision.continue/)).toBeTruthy();
-  expect(screen.getByText("threads.stageReviewCheckpoint")).toBeTruthy();
 });

@@ -12,7 +12,7 @@ from datamodel_workflow.core.errors import (
     stored_data_errors,
 )
 from datamodel_workflow.core.text_references import DocumentRef, document_reference
-from .models import CorpusScope, valid_id
+from .models import valid_id
 
 
 @dataclass(frozen=True)
@@ -141,9 +141,3 @@ async def accepted_current_texts(
 def literal_document_id(document_id: str) -> str:
     """Preserve source IDs for adapters with no aliases."""
     return document_id
-
-
-class CurrentSourceReferences(Protocol):
-    async def current_references(
-        self, scope: CorpusScope, ids: Sequence[str]
-    ) -> tuple[int, dict[str, DocumentRef]]: ...

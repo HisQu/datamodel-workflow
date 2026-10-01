@@ -1,15 +1,10 @@
 """Non-RG deterministic mapping preserves exact fields and has draft authority only."""
 
-from datamodel_workflow.runtime.bounded_execution import run_bounded
-
-from dataclasses import replace
-
 import pytest
 from pydantic import ValidationError
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import RDF, RDFS, XSD
 
-from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha
 from datamodel_workflow.corpus.imports.inputs import (
     ImportLimits,
     ImportRecipe,
@@ -17,21 +12,13 @@ from datamodel_workflow.corpus.imports.inputs import (
 )
 from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe, map_source
 from datamodel_workflow.core.errors import InvalidRequest
-from datamodel_workflow.extraction.candidate import (
-    prepare_candidate,
-    prepare_mapping_candidate,
-)
 from datamodel_workflow.generation.applicability import RecipeApplicability
-from datamodel_workflow.extraction.engine import check_extraction_proposal
-from datamodel_workflow.extraction.prepared import prepare_extraction
-from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.generation.stages.modelling import validate_assertion_evidence
 from datamodel_workflow.core.text_references import (
     document_reference,
     segment_reference,
 )
-from tests.support.extraction import PROMPT, SOURCE, extraction_contract, rdf_input
 
 
 def _source(
@@ -91,52 +78,7 @@ def _recipe(**field_changes):
     )
 
 
-def _shaped_contract():
-    contract = extraction_contract()
-    shapes = rdf_input(
-        "shapes.ttl",
-        b"""
-@prefix sh: <http://www.w3.org/ns/shacl#> .
-@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
-<https://example.test/PersonShape> a sh:NodeShape ;
- sh:targetClass <https://example.test/Person> ;
- sh:property [ sh:path rdfs:label ; sh:minCount 1 ;
-               sh:datatype <http://www.w3.org/2001/XMLSchema#string> ] .
-""",
-    )
-    manifest = SnapshotManifest.model_validate_json(contract.manifest_json)
-    modules = tuple(
-        module.model_copy(
-            update={
-                "artifacts": tuple(
-                    artifact.model_copy(
-                        update={
-                            "source": artifact.source.model_copy(
-                                update={
-                                    "sha256": shapes.sha256,
-                                    "blob_sha": git_blob_sha(shapes.content),
-                                }
-                            )
-                        }
-                    )
-                    if artifact.role == "shapes"
-                    else artifact
-                    for artifact in module.artifacts
-                )
-            }
-        )
-        for module in manifest.modules
-    )
-    manifest = manifest.model_copy(update={"modules": modules})
-    return replace(
-        contract,
-        shapes=shapes,
-        closure_sha256=manifest.closure_sha256,
-        manifest_json=manifest.model_dump_json().encode(),
-    )
-
-
-def test_mapping_applicability_fences_direct_and_prepared_use_without_rebinding_recipe():
+def test_mapping_applicability_fences_use_without_rebinding_recipe():
     source, original = _source(), _recipe()
     assert "applicability" not in original.model_dump(mode="json")
     assert (
@@ -156,27 +98,10 @@ def test_mapping_applicability_fences_direct_and_prepared_use_without_rebinding_
     scoped = original.model_copy(update={"applicability": condition})
     assert scoped.sha256 != original.sha256
     assert map_source(scoped, source).evidence == map_source(original, source).evidence
-    candidate = prepare_mapping_candidate(extraction_contract(), scoped.sha256)
-    prepared = prepare_extraction(
-        candidate, source=source, intent="Map", selection=None, mapping_recipe=scoped
-    )
-    assert prepared.mapping_recipe == scoped
-    assert prepared.mapping_recipe.sha256 == candidate.recipe_sha256
     foreign = _source(project="other", corpus=source.document.corpus_id)
     with pytest.raises(InvalidRequest) as failure:
         map_source(scoped, foreign)
     assert failure.value.code == "recipe.corpus_not_applicable"
-    with pytest.raises(InvalidRequest) as failure:
-        prepare_extraction(
-            candidate,
-            source=foreign,
-            intent="Map",
-            selection=None,
-            mapping_recipe=scoped,
-        )
-    assert failure.value.code == "recipe.corpus_not_applicable"
-    assert prepared.mapping_recipe.sha256 == candidate.recipe_sha256
-    assert prepared.source.document == source.document
 
 
 def test_imported_field_mapping_preserves_original_quote_and_deterministic_source_identity():
@@ -281,65 +206,3 @@ def test_mapping_recipe_rejects_executable_and_unsupported_transform_or_datatype
             _recipe(**extra)
         assert failure.value.errors()[0]["type"] in {"extra_forbidden", "literal_error"}
     assert _recipe().fields[0].transform == "trim"
-
-
-@pytest.mark.asyncio
-async def test_mapping_uses_existing_extraction_checker_without_provider_execution():
-    source = _source()
-    candidate = prepare_candidate(
-        prompt_source=SOURCE, prompt_text=PROMPT, contract=extraction_contract()
-    )
-    prepared = prepare_extraction(
-        candidate,
-        source=source,
-        intent="Review this mapped record.",
-        selection=CompletionSelection(provider="test", model="test"),
-    )
-    result = await check_extraction_proposal(
-        prepared, map_source(_recipe(), source), bounded_executor=run_bounded
-    )
-    assert result.report.valid, result.report.issues
-    assert result.checker_report is not None and not result.checker_report.blocking
-    assert result.interpretation_present
-    assert result.turns == result.transcript == result.usage_by_call == ()
-    assert result.run_input_sha256 == prepared.input_sha256
-    assert candidate.authority == "draft"
-    invalid_recipe = _recipe().model_copy(
-        update={"class_iri": "https://example.test/Unknown"}
-    )
-    rejected = await check_extraction_proposal(
-        prepared, map_source(invalid_recipe, source), bounded_executor=run_bounded
-    )
-    assert not rejected.report.valid
-    assert "unknown_class" in {issue.code for issue in rejected.report.issues}
-    assert rejected.checker_report is None
-
-
-@pytest.mark.asyncio
-async def test_mapped_instance_shapes_fail_for_missing_or_incompatible_values_with_positive_control():
-    candidate = prepare_candidate(
-        prompt_source=SOURCE, prompt_text=PROMPT, contract=_shaped_contract()
-    )
-    for source, recipe in (
-        (_source("unknown"), _recipe(null_values=("unknown",), missing="omit")),
-        (_source("5"), _recipe(datatype="integer")),
-        (_source(), _recipe()),
-    ):
-        prepared = prepare_extraction(
-            candidate,
-            source=source,
-            intent="Review the mapped source.",
-            selection=CompletionSelection(provider="test", model="test"),
-        )
-        result = await check_extraction_proposal(
-            prepared, map_source(recipe, source), bounded_executor=run_bounded
-        )
-        expected_valid = (
-            recipe.fields[0].datatype == "string"
-            and recipe.fields[0].missing == "reject"
-        )
-        assert result.report.valid is expected_valid
-        assert result.checker_report is not None
-        assert result.checker_report.shacl.status == (
-            "passed" if expected_valid else "failed"
-        )

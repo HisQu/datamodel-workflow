@@ -1,5 +1,7 @@
 """In-memory accepted-example store and reviewed annotation records."""
 
+from datamodel_workflow.core.artifacts import artifact_ref
+
 SNAPSHOT = "b" * 64
 
 
@@ -20,8 +22,7 @@ class AcceptedExamplesStore:
 
 
 def annotation_record(label: str, snapshot: str = SNAPSHOT, text: str = "accepted"):
-    return {
-        "revision": 1,
+    record = {
         "content": {
             "section_spans": [[0, len(text)]],
             "draft": {
@@ -34,10 +35,12 @@ def annotation_record(label: str, snapshot: str = SNAPSHOT, text: str = "accepte
         },
         "provenance": {
             "snapshot": {"closure_sha256": snapshot},
-            "thread_id": "thread",
-            "attempt_id": "attempt",
-            "draft_item_id": "draft",
-            "draft_revision": 1,
-            "operation_id": "accept",
         },
     }
+
+    record["run_id"] = "run"
+    record["receipt"] = {"operation_id": "accept", "actor_id": "historian"}
+    record["reference"] = artifact_ref(
+        "annotate", "annotations", record["content"]
+    ).model_dump(mode="json")
+    return record

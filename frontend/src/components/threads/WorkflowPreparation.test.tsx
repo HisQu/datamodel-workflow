@@ -130,8 +130,8 @@ test("typed example preview groups tasks once and keeps exact accepted provenanc
     text_sha256: "a".repeat(64) };
   const evidence = { ...document, document_id: "RG-evidence", revision: "2" };
   const source = { document, evidence_documents: [evidence],
-    accepted: { revision: 2, thread_id: "thread-1", attempt_id: "attempt-1",
-    draft_item_id: "draft-1", draft_revision: 1, operation_id: "share-1" }, accepted_output_sha256: "b".repeat(64) };
+    accepted: { operation_id: "share-1", actor_id: "owner", run_id: "run-1",
+      reference: { kind: "model", producer_id: "model", sha256: "c".repeat(64) } }, accepted_output_sha256: "b".repeat(64) };
   const onPreview = jest.fn(async () => ({ ...result, example_sources: [source], example_groups: [
     { task: "datamodel" as const, examples: [document], example_sources: [source], requested_count: 1,
       actual_count: 1, selection_reason: "selected", selection_warnings: [] },
@@ -190,8 +190,8 @@ test("preview shows pinned material and accepted-example provenance with full id
       source_id: "source-frozen", role: "reference" as const }],
     examples: [material], example_requested_count: 2, example_actual_count: 1,
     example_selection_warnings: ["accepted record unavailable: other"],
-    example_sources: [{ document: material, accepted: { revision: 4, thread_id: "thread-1",
-      attempt_id: "attempt-1", draft_item_id: "draft-1", draft_revision: 2, operation_id: "op-1" },
+    example_sources: [{ document: material, accepted: { operation_id: "op-1", actor_id: "owner", run_id: "run-1",
+      reference: { kind: "model", producer_id: "model", sha256: "c".repeat(64) } },
       accepted_output_sha256: "f".repeat(64) }],
   }));
   const view = render(<WorkflowPreparation api={{} as ApiClient} ownerId="owner" useCase="ontology" selectId="picker"
@@ -203,6 +203,6 @@ test("preview shows pinned material and accepted-example provenance with full id
   fireEvent.click(screen.getByText("threads.workflowExactProvenance"));
   expect(view.container.textContent).toContain("org/prompts / prompts/personal/historian/rules.yaml");
   expect(view.container.textContent).toContain(material.revision);
-  expect(view.container.textContent).toContain("thread-1");
+  expect(view.container.textContent).toContain("run-1");
   expect(view.container.textContent).toContain("c".repeat(64));
 });

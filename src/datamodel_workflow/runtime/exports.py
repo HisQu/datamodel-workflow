@@ -2,7 +2,7 @@
 
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 
 from ..application_settings import load_export_bearer_token
@@ -12,10 +12,12 @@ from ..export.errors import ExportWriteDenied
 from ..export.graph_store import GraphStoreDestination
 from ..export.repository import ExportRepository
 from ..export.service import ExportService
-from ..extraction.release import AcceptedExtraction, AcceptedExtractionRef
 from datamodel_workflow.core.scopes import ThreadScope
-from ..threads.prepared import CheckFrozenSources
-from ..threads.acceptance.service import AcceptanceService
+from datamodel_workflow.core.text_references import DocumentRef
+from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+from .pipeline_results import PipelineResults
+from .pipeline_release import PipelineRelease
+from .pipeline_storage import PipelineStore
 
 
 def export_service(
@@ -23,23 +25,16 @@ def export_service(
     *,
     project_id: str,
     config: Callable[[], ExportConfig],
-    check_sources: CheckFrozenSources,
+    check_sources: Callable[[ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]],
     environ: Mapping[str, str] | None = None,
 ) -> ExportService:
     """Only explicit configured token references are resolved at the I/O boundary."""
 
-    async def load_accepted(
-        scope: ThreadScope, reference: AcceptedExtractionRef
-    ) -> AcceptedExtraction:
-        from ..threads.acceptance.extraction import load_accepted_extraction
-
-        return await load_accepted_extraction(
-            AcceptanceService(
-                database, check_sources=check_sources, bounded_executor=run_bounded
-            ),
-            scope,
-            reference,
-        )
+    releases = PipelineRelease(
+        database,
+        PipelineResults(PipelineStore(database), REGISTRY, check_sources),
+        run_bounded,
+    )
 
     def destination(destination_id: str, scope: ThreadScope) -> GraphStoreDestination:
         target = next(
@@ -66,7 +61,7 @@ def export_service(
 
     return ExportService(
         ExportRepository(database),
-        load_accepted=load_accepted,
+        load_accepted=releases.load_accepted,
         destination=destination,
         bounded_executor=run_bounded,
     )

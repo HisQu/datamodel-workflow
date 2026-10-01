@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datamodel_workflow.core.execution import BoundedExecutor
 
-from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import InvalidRequest
 
 from typing import Literal
 
@@ -15,7 +15,6 @@ from datamodel_workflow.validation.models import RdfInput, ValidationInput
 from ..validation.shacl import check_shacl
 from .candidate import candidate_shapes, candidate_tbox
 from datamodel_workflow.core.reports import Issue, StageReport
-from .checking import DraftEditScope, EvidenceRequirements
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from datamodel_workflow.generation.stages.modelling import (
     AssertionRef,
@@ -167,44 +166,3 @@ def check_shacl_proposal(
             ),
         )
     return StageReport(valid=True)
-
-
-def check_artifact(
-    proposal: TBoxProposal | ABoxProposal | SHACLProposal,
-    *,
-    base: ValidationInput,
-    sources: tuple[SourceDocument, ...],
-    edit: DraftEditScope,
-    shape_modules: tuple[RdfInput, ...] = (),
-    evidence_requirements: EvidenceRequirements = EvidenceRequirements(),
-    bounded_executor: BoundedExecutor,
-) -> StageReport:
-    """Dispatch the exact partial contract selected by its proposal type."""
-    if isinstance(proposal, TBoxProposal):
-        return check_tbox(
-            proposal,
-            base=base,
-            target_module_path=edit.target_module_path,
-            owned_namespaces=edit.owned_namespaces,
-            schema_term_mode=edit.schema_term_mode or "extend_owned",
-            bounded_executor=bounded_executor,
-        )
-    if isinstance(proposal, ABoxProposal):
-        return check_abox(
-            proposal,
-            base=base,
-            sources=sources,
-            interpretation_allowed=evidence_requirements.interpretation_allowed,
-            required_assertions=evidence_requirements.required_assertions,
-            bounded_executor=bounded_executor,
-        )
-    if isinstance(proposal, SHACLProposal):
-        return check_shacl_proposal(
-            proposal,
-            base=base,
-            shape_modules=shape_modules,
-            target_shapes_path=edit.target_shapes_path,
-            owned_namespaces=edit.owned_namespaces,
-            bounded_executor=bounded_executor,
-        )
-    raise IntegrityViolation("unsupported independent artifact proposal")

@@ -11,7 +11,6 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from datamodel_workflow.core.content_hash import json_sha256
-from ..corpus.mapping import MappingRecipe
 from ..datamodel_snapshots.models import PinnedSource, SnapshotManifest, git_blob_sha
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
@@ -23,7 +22,7 @@ from ..provenance import PROVENANCE_NAMESPACE, PROVENANCE_SERIALIZER_SHA256
 from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
 from ..validation.identity import digest
 from ..validation.models import ValidationInput, applicable_cqs
-from .candidate import ExtractionContract, MappingCandidate, verify_candidate
+from .candidate import ExtractionContract, verify_candidate
 
 
 class ReleaseModel(BaseModel):
@@ -122,7 +121,7 @@ def release_reference(release: ExtractionRelease) -> ExtractionReleaseRef:
         policy_sha256=digest(release.policy_source.content),
         mapping_sha256=digest(release.mapping_source.content),
         recipe_sha256=(
-            MappingRecipe.model_validate_json(release.recipe_source.content).sha256
+            digest(release.recipe_source.content)
             if release.recipe_source is not None
             else None
         ),
@@ -224,27 +223,14 @@ def verify_release(release: ExtractionRelease) -> None:
 
 
 def _verify_recipe(release: ExtractionRelease, terms: set[str]) -> None:
-    if release.recipe_source is not None:
-        with stored_data_errors():
-            recipe = MappingRecipe.model_validate_json(release.recipe_source.content)
-        if (
-            not isinstance(release.candidate, MappingCandidate)
-            or recipe.sha256 != release.candidate.recipe_sha256
-            or release.candidate.recipe_source != release.recipe_source
-        ):
-            raise IntegrityViolation(
-                "Released mapping recipe differs from the exact prepared Git source."
-            )
-        if external_references(
-            (recipe.class_iri, *(field.predicate_iri for field in recipe.fields)), terms
-        ):
-            raise InvalidRequest(
-                "Mapping recipe references terms absent from the exact released closure.",
-                code="extraction.release.recipe_terms_unpinned",
-            )
-    elif isinstance(release.candidate, MappingCandidate):
+    source = release.recipe_source
+    candidate = release.candidate
+    if (
+        source != candidate.recipe_source
+        or (digest(source.content) if source else None) != candidate.recipe_sha256
+    ):
         raise IntegrityViolation(
-            "Released mapping needs its exact configured Git source."
+            "Released recipe differs from its frozen candidate source"
         )
 
 
@@ -393,12 +379,3 @@ class AcceptedExtractionRef(ReleaseModel):
     source: DocumentRef
     accepted_revision: int = Field(ge=1)
     release_sha256: TextSha256
-
-
-def publication_receipt_identity(publication: PublicationRelease) -> Mapping[str, str]:
-    return {
-        "repository": publication.repository,
-        "commit_sha": publication.commit_sha,
-        "path": publication.receipt.path,
-        "sha256": digest(publication.receipt.content),
-    }

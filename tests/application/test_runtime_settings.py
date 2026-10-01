@@ -8,6 +8,7 @@ import pytest
 from pydantic import ValidationError
 from pydantic_settings import SettingsError
 
+from datamodel_workflow.connections.secrets import load_connection_keyring_secret
 from datamodel_workflow.application_settings import (
     AuthPolicySettings,
     DatabaseSettings,
@@ -19,7 +20,6 @@ from datamodel_workflow.application_settings import (
     load_application_settings,
     load_auth_policy_settings,
     load_cli_password,
-    load_connection_keyring_secret,
     load_corpus_source_uri,
     load_database_settings,
     load_export_bearer_token,

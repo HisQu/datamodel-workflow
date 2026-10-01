@@ -1,47 +1,30 @@
-"""Explicit preparation and human approval of immutable extraction releases."""
-
-from __future__ import annotations
-
-from datamodel_workflow.runtime.bounded_execution import run_bounded
+"""Authenticated release decisions over frozen publication and pilot results."""
 
 from collections.abc import Awaitable, Callable
-from typing import Protocol
-from typing import Literal
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 
+from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.core.errors import InvalidRequest
-from ..extraction.candidate import ExtractionCandidate
-from ..extraction.release import (
+from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.core.text_references import ReferenceId, TextSha256
+from datamodel_workflow.extraction.release import (
     ExtractionReleaseRef,
     PublicationRelease,
     ScientificReview,
     release_reference,
 )
-from datamodel_workflow.core.text_references import ReferenceId, TextSha256
-from ..threads.extraction_releases import (
-    ExtractionReleases,
+from datamodel_workflow.runtime.pipeline_release import (
+    PipelineRelease,
     ReleasePreparation,
-    ReleaseSelection,
 )
-from datamodel_workflow.core.scopes import ThreadScope
-from ..threads.prepared import CheckFrozenSources
-from ..threads.service import ThreadService
-from ..validation.identity import digest
-from ..validation.review import CQReviewQuestion, cq_review_questions
-from .thread_contracts import RequestModel, thread_errors
+from datamodel_workflow.validation.identity import digest
+from datamodel_workflow.validation.review import CQReviewQuestion, cq_review_questions
+from .pipeline import pipeline_errors
+from .thread_contracts import RequestModel
 from .thread_responses import PublicReference
-
-
-class PublishedPrepare(Protocol):
-    async def __call__(
-        self,
-        service: ThreadService,
-        scope: ThreadScope,
-        operation_id: str,
-        branch: str,
-    ) -> ReleasePreparation: ...
 
 
 class PrepareRelease(RequestModel):
@@ -59,6 +42,13 @@ class ApproveRelease(PrepareRelease):
     review: ScientificReview
 
 
+class RegisterPilot(RequestModel):
+    thread_id: ReferenceId
+    pilot_id: ReferenceId
+    candidate_sha256: TextSha256
+    results: tuple[ArtifactRef, ...]
+
+
 class ReleasePreparationView(PublicReference):
     authority: Literal["draft"]
     release_authorized: Literal[False]
@@ -70,7 +60,7 @@ class ReleasePreparationView(PublicReference):
     policy_content: str
     mapping_content: str
     recipe_content: str | None
-    prompt_sha256: TextSha256 | None
+    prompt_sha256: TextSha256 | None = None
     cq_count: int
     has_shapes: bool
     cqs: list[CQReviewQuestion]
@@ -86,51 +76,60 @@ class ExtractionReleaseView(PublicReference):
 
 
 def preparation_view(prepared: ReleasePreparation) -> ReleasePreparationView:
-    candidate = prepared.candidate
     return ReleasePreparationView(
         authority="draft",
         release_authorized=False,
-        candidate_sha256=candidate.candidate_sha256,
-        snapshot_sha256=candidate.contract.closure_sha256,
+        candidate_sha256=prepared.candidate.candidate_sha256,
+        snapshot_sha256=prepared.candidate.contract.closure_sha256,
         publication=prepared.publication,
         policy_sha256=digest(prepared.policy_source.content),
         mapping_sha256=digest(prepared.mapping_source.content),
-        policy_content=prepared.policy_source.content.decode("utf-8"),
-        mapping_content=prepared.mapping_source.content.decode("utf-8"),
-        recipe_content=prepared.recipe_source.content.decode("utf-8")
+        policy_content=prepared.policy_source.content.decode(),
+        mapping_content=prepared.mapping_source.content.decode(),
+        recipe_content=prepared.recipe_source.content.decode()
         if prepared.recipe_source
         else None,
-        prompt_sha256=candidate.prompt_sha256
-        if isinstance(candidate, ExtractionCandidate)
-        else None,
-        cq_count=len(candidate.contract.cqs),
-        has_shapes=candidate.contract.shapes is not None,
-        cqs=cq_review_questions(candidate.contract.cqs),
+        cq_count=len(prepared.candidate.contract.cqs),
+        has_shapes=prepared.candidate.contract.shapes is not None,
+        cqs=cq_review_questions(prepared.candidate.contract.cqs),
     )
 
 
 def create_extraction_release_router(
     *,
     scope: Callable[..., ThreadScope],
-    service_factory: Callable[[], Awaitable[ThreadService]],
-    prepare: PublishedPrepare,
+    service_factory: Callable[[], Awaitable[PipelineRelease]],
     check_branch: Callable[[str], Awaitable[None]],
-    check_sources: CheckFrozenSources,
 ) -> APIRouter:
     router = APIRouter(prefix="/extraction-releases")
 
     @router.post("/prepare", response_model=ReleasePreparationView)
-    async def prepare_release(
+    async def prepare(
         body: PrepareRelease, owner: ThreadScope = Depends(scope)
     ) -> ReleasePreparationView:
-        with thread_errors():
+        with pipeline_errors():
             await check_branch(body.branch)
             service = await service_factory()
             return preparation_view(
-                await prepare(
-                    service, owner, body.publication_operation_id, body.branch
+                await service.prepare_release(
+                    owner, body.publication_operation_id, body.branch
                 )
             )
+
+    @router.post("/pilots", status_code=201, response_model=RegisterPilot)
+    async def register(
+        body: RegisterPilot, owner: ThreadScope = Depends(scope)
+    ) -> RegisterPilot:
+        with pipeline_errors():
+            service = await service_factory()
+            await service.register_pilot(
+                owner,
+                body.thread_id,
+                body.pilot_id,
+                body.candidate_sha256,
+                body.results,
+            )
+            return body
 
     @router.post(
         "/approve",
@@ -138,31 +137,27 @@ def create_extraction_release_router(
         response_model=ExtractionReleaseView,
         response_model_exclude_unset=True,
     )
-    async def approve_release(
+    async def approve(
         body: ApproveRelease, owner: ThreadScope = Depends(scope)
     ) -> ExtractionReleaseView:
-        with thread_errors():
+        with pipeline_errors():
             await check_branch(body.branch)
             if body.review.reviewer_id != owner.owner_id:
                 raise InvalidRequest(
-                    "The authenticated owner must record the release decision",
+                    "Authenticated owner must record the release decision",
                     code="extraction.release.reviewer_mismatch",
                 )
             service = await service_factory()
-            store = ExtractionReleases(service.repository.threads.database)
-            selection = ReleaseSelection(
+            existing = await service.approved_operation(
+                owner,
+                body.operation_id,
+                publication_operation_id=body.publication_operation_id,
+                branch=body.branch,
                 pilot_thread_id=body.pilot_thread_id,
                 pilot_id=body.pilot_id,
                 candidate_sha256=body.candidate_sha256,
                 policy_sha256=body.policy_sha256,
                 mapping_sha256=body.mapping_sha256,
-            )
-            existing = await store.approved_operation(
-                owner,
-                body.operation_id,
-                publication_operation_id=body.publication_operation_id,
-                branch=body.branch,
-                selection=selection,
                 review=body.review,
             )
             if existing is not None:
@@ -171,18 +166,26 @@ def create_extraction_release_router(
                     release_authorized=True,
                     release=release_reference(existing),
                 )
-            prepared = await prepare(
-                service, owner, body.publication_operation_id, body.branch
+            prepared = await service.prepare_release(
+                owner, body.publication_operation_id, body.branch
             )
-            release = await store.approve(
+            if (
+                body.candidate_sha256 != prepared.candidate.candidate_sha256
+                or body.policy_sha256 != digest(prepared.policy_source.content)
+                or body.mapping_sha256 != digest(prepared.mapping_source.content)
+            ):
+                raise InvalidRequest(
+                    "Release preparation changed since review",
+                    code="pipeline.release_conflict",
+                )
+            release = await service.approve_release(
                 owner,
                 operation_id=body.operation_id,
                 branch=body.branch,
                 preparation=prepared,
-                selection=selection,
+                pilot_thread_id=body.pilot_thread_id,
+                pilot_id=body.pilot_id,
                 review=body.review,
-                check_sources=check_sources,
-                bounded_executor=run_bounded,
             )
             return ExtractionReleaseView(
                 authority="released",
@@ -198,19 +201,17 @@ def create_extraction_release_router(
     async def get_release(
         release_sha256: str, owner: ThreadScope = Depends(scope)
     ) -> ExtractionReleaseView:
-        with thread_errors():
+        with pipeline_errors():
             service = await service_factory()
-            release = await ExtractionReleases(service.repository.threads.database).get(
-                owner, release_sha256
-            )
+            release = await service.load_release(owner, release_sha256)
             await check_branch(release.branch)
             return ExtractionReleaseView(
                 authority="released",
                 release_authorized=True,
                 release=release_reference(release),
                 review=release.review,
-                cqs=cq_review_questions(release.candidate.contract.cqs),
                 approved_at=release.approved_at,
+                cqs=cq_review_questions(release.candidate.contract.cqs),
             )
 
     return router

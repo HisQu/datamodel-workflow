@@ -38,73 +38,39 @@ def thread_schema() -> dict[str, object]:
     # must not depend on local application settings or credentials.
     with patch.dict(os.environ, {"PYTHON_DOTENV_DISABLED": "1"}, clear=True):
         sys.path.insert(0, str(ROOT / "src"))
-        from datamodel_workflow.runtime.bounded_execution import run_bounded
         from fastapi import FastAPI, Response
         from fastapi.routing import APIRoute
+        from datamodel_workflow.routes.pipeline import create_pipeline_router
         from datamodel_workflow.routes.thread_batches import create_batch_router
         from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
-        from datamodel_workflow.routes.thread_publishing import create_publishing_router
+        from datamodel_workflow.routes.thread_publishing import PublicationTarget
         from datamodel_workflow.routes.threads import create_thread_router
-        from datamodel_workflow.routes.thread_dependencies import (
-            ExtractionPreparations,
-            ThreadPreparations,
-            ThreadServices,
-            ThreadSources,
-        )
 
         app = FastAPI(title="Thread API", version="1")
         app.include_router(
             create_thread_router(
                 project_id="schema",
-                export_service_factory=unavailable,
-                services=ThreadServices(
-                    service_factory=unavailable,
-                    check_branch=unavailable,
-                    check_frozen_sources=unavailable,
-                ),
-                preparations=ThreadPreparations(
-                    annotation=unavailable, modelling=unavailable
-                ),
-                extraction=ExtractionPreparations(
-                    candidate=unavailable,
-                    saved_candidate=unavailable,
-                    run=unavailable,
-                    released=unavailable,
-                    published=unavailable,
-                ),
-                sources=ThreadSources(load_documents=unavailable),
-            )
-        )
-        app.include_router(
-            create_publishing_router(
-                bounded_executor=run_bounded,
-                scope=thread_scope_dependency(project_id="schema"),
                 service_factory=unavailable,
                 check_branch=unavailable,
-                repository="schema",
-                git=UnavailableGit(),
-                operations_factory=unavailable_sync,
-                check_frozen_sources=unavailable,
-            ),
-            prefix="/api/threads",
+                publication=PublicationTarget(
+                    repository="schema",
+                    git=UnavailableGit(),
+                    operations_factory=unavailable_sync,
+                ),
+                export_service_factory=unavailable,
+            )
         )
         app.include_router(
             create_batch_router(
                 project_id="schema",
-                source_references=unavailable_sync,
-                max_batch_documents=1,
-                check_reprocessing_sources=unavailable,
-                services=ThreadServices(
-                    service_factory=unavailable,
-                    check_branch=unavailable,
-                    check_frozen_sources=unavailable,
-                ),
-                preparations=ThreadPreparations(
-                    annotation=unavailable, modelling=unavailable
-                ),
-                extraction=ExtractionPreparations(
-                    saved_candidate=unavailable, run=unavailable, released=unavailable
-                ),
+                service_factory=unavailable,
+                check_branch=unavailable,
+            )
+        )
+        app.include_router(
+            create_pipeline_router(
+                service_factory=unavailable,
+                scope=thread_scope_dependency(project_id="schema"),
             )
         )
         for route in app.routes:

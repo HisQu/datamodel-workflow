@@ -14,7 +14,6 @@ from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ...projects.config import ProjectConfig
 
 if TYPE_CHECKING:
-    from ...threads.batches import BatchService
     from ...corpus.service import CorpusService
 
 
@@ -126,7 +125,3 @@ def normalize_source_document_id(config: ProjectConfig, document_id: str) -> str
     ):
         return RgCorpusSource.normalize_document_id(document_id)
     return document_id
-
-
-def reprocessing_source_references(batch: BatchService) -> CorpusRepository:
-    return CorpusRepository(batch.service.repository.threads.database)

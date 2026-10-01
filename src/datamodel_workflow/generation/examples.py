@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datamodel_workflow.core.artifacts import ArtifactRef
+
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 import asyncio
@@ -33,7 +35,7 @@ class Example:
     snapshot_sha256: str
     score: float
     explanation: str | None = None
-    accepted: AcceptedExampleRevision | None = Field(
+    accepted: AcceptedResultRevision | None = Field(
         default=None,
         exclude_if=lambda value: value is None,
     )
@@ -43,17 +45,15 @@ class Example:
     )
 
 
-class AcceptedExampleRevision(BaseModel):
+class AcceptedResultRevision(BaseModel):
     """Existing accepted slot and producer identity, frozen with selected bytes."""
 
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
 
-    revision: int = Field(ge=1, strict=True)
-    thread_id: str = Field(min_length=1)
-    attempt_id: str = Field(min_length=1)
-    draft_item_id: str = Field(min_length=1)
-    draft_revision: int = Field(ge=1, strict=True)
     operation_id: str = Field(min_length=1)
+    run_id: str = Field(min_length=1)
+    actor_id: str = Field(min_length=1)
+    reference: ArtifactRef
 
 
 @standard_dataclass(frozen=True)
@@ -154,22 +154,19 @@ class RankedAcceptedExample:
     score: float
 
 
-def _accepted_revision(record: Mapping[str, Any]) -> AcceptedExampleRevision:
-    provenance = record.get("provenance")
-    if not isinstance(provenance, Mapping):
-        raise IntegrityViolation("accepted record has no producer provenance")
-    fields = (
-        "thread_id",
-        "attempt_id",
-        "draft_item_id",
-        "draft_revision",
-        "operation_id",
-    )
-    return AcceptedExampleRevision.model_validate(
-        {
-            "revision": record.get("revision"),
-            **{field: provenance.get(field) for field in fields},
-        }
+def _accepted_revision(record: Mapping[str, Any]) -> AcceptedResultRevision:
+    receipt = record.get("receipt")
+    if not isinstance(receipt, Mapping):
+        raise IntegrityViolation("accepted record has no operation receipt")
+    return AcceptedResultRevision.model_validate_json(
+        json.dumps(
+            {
+                "operation_id": receipt.get("operation_id"),
+                "actor_id": receipt.get("actor_id"),
+                "run_id": record.get("run_id"),
+                "reference": record.get("reference"),
+            }
+        )
     )
 
 
@@ -265,7 +262,7 @@ def format_cq_example(index: int, example: Example) -> str:
 def format_example(task: ExampleTask, index: int, example: Example) -> str:
     """One public-content renderer for frozen markers and preparation validation."""
     if task == "annotation":
-        from .engine import format_annotation_example
+        from .stages.annotate import format_annotation_example
 
         return format_annotation_example(index, example)
     return {"datamodel": format_model_example, "cq": format_cq_example}[task](

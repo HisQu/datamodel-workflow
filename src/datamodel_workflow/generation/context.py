@@ -7,30 +7,19 @@ from ..core.reports import StageReport
 
 from typing import Literal, Self
 
-from gta.completion import Message, Usage, connection_capabilities
+from gta.completion import Message as Message, Usage, connection_capabilities
 from gta.completion.models import ConnectionMode
 from pydantic import Field, model_validator
 
-from datamodel_workflow.core.content_hash import json_sha256
-from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.core.text_references import (
     DocumentRef,
     TextSha256,
-    require_document_text,
-    validate_text_span,
 )
 from .completion_config import SYNTHETIC_COMPLETIONS
-from .applicability import RecipeApplicability
-from .examples import AcceptedExampleRevision, Example
+from .examples import AcceptedResultRevision
 from .limits import (
-    DEFAULT_RUN_LIMITS,
     MAX_ACCEPTED_EXAMPLES,
-    OutputChoice,
-    PositiveTokenCount,
-    RunLimits,
-    WorkflowFeedbackLimit,
 )
-from .prompts import PromptMessage, PromptSource, ResolvedPromptBlock
 
 
 class WorkflowContextChoice(FrozenModel):
@@ -117,179 +106,14 @@ class SourceSection(FrozenModel):
         return self
 
 
-def require_annotation_sections(
-    document: DocumentRef, text: str, sections: tuple[SourceSection, ...]
-) -> None:
-    require_document_text(document, text)
-    next_start = 0
-    for index, section in enumerate(sections):
-        if section.start != next_start:
-            raise ValueError("source sections do not exactly recompose the document")
-        if section.end > len(text) or text[section.start : section.end] != section.text:
-            raise ValueError("section does not match the exact document revision")
-        if section.text:
-            validate_text_span(text, section.start, section.end)
-        next_start = section.end + 1
-        if index < len(sections) - 1 and text[section.end : next_start] != "\n":
-            raise ValueError("source sections require one newline separator")
-    if sections[-1].end != len(text):
-        raise ValueError("source sections leave document text unmatched")
-
-
-class AnnotationInput(FrozenModel):
-    document: DocumentRef
-    document_text: str
-    intent: str = Field(min_length=1)
-    header: SourceSection
-    subentries: tuple[SourceSection, ...] = ()
-    snapshot: DatamodelSnapshotRef
-    selection: CompletionSelection
-    configuration_sha256: TextSha256
-    guidelines: str = Field(min_length=1)
-    context_text: str = ""
-    context_identity_sha256: TextSha256 | None = None
-    examples: tuple[Example, ...] = ()
-    example_selection_reason: str | None = None
-    example_requested_count: int | None = Field(
-        default=None,
-        ge=1,
-        le=MAX_ACCEPTED_EXAMPLES,
-        exclude_if=lambda value: value is None,
-    )
-    example_selection_warnings: tuple[str, ...] | None = Field(
-        default=None,
-        exclude_if=lambda value: value is None,
-    )
-    context_choice: WorkflowContextChoice | None = Field(
-        default=None,
-        exclude_if=lambda value: value is None,
-    )
-    feedback_limit: WorkflowFeedbackLimit = DEFAULT_RUN_LIMITS.feedback_limit
-    max_output_tokens: PositiveTokenCount | None = None
-    estimated_output_tokens: PositiveTokenCount | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
-    request_token_budget: PositiveTokenCount | None = None
-    temperature: float | None = None
-
-    @model_validator(mode="after")
-    def exact_source(self) -> Self:
-        if not self.intent.strip():
-            raise ValueError("annotation intent must contain text")
-        require_annotation_sections(
-            self.document, self.document_text, (self.header, *self.subentries)
-        )
-        if self.context_text and self.context_identity_sha256 is None:
-            raise ValueError("selected knowledge context needs its index identity")
-        if any(
-            example.document.project_id != self.document.project_id
-            for example in self.examples
-        ):
-            raise ValueError("examples must belong to the same project")
-        for example in self.examples:
-            require_document_text(example.document, example.source_text)
-            if example.snapshot_sha256 != self.snapshot.closure_sha256:
-                raise ValueError("example snapshot differs from annotation snapshot")
-        return self
-
-
 class PreparedExampleSource(FrozenModel):
     document: DocumentRef
-    accepted: AcceptedExampleRevision | None
+    accepted: AcceptedResultRevision | None
     accepted_output_sha256: TextSha256
     evidence_documents: tuple[DocumentRef, ...] = Field(
         default=(),
         exclude_if=lambda value: not value,
     )
-
-
-def prepared_example_sources(
-    examples: tuple[Example, ...],
-) -> tuple[PreparedExampleSource, ...]:
-    return tuple(
-        PreparedExampleSource(
-            document=example.document,
-            accepted=example.accepted,
-            accepted_output_sha256=json_sha256(example.accepted_output),
-            evidence_documents=example.evidence_documents,
-        )
-        for example in examples
-    )
-
-
-class PreparedRun(FrozenModel):
-    """Persist this before a provider call; exact messages survive later prompt edits."""
-
-    document: DocumentRef
-    intent: str = Field(min_length=1)
-    header: SourceSection
-    subentries: tuple[SourceSection, ...]
-    snapshot: DatamodelSnapshotRef
-    selection: CompletionSelection
-    configuration_sha256: TextSha256
-    prompt_source: PromptSource
-    prompt_set_id: str
-    prompt_id: str
-    prompt_sha256: TextSha256
-    applicability: RecipeApplicability | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
-    messages: tuple[Message, ...]
-    feedback: tuple[PromptMessage, ...] = Field(
-        default=(), exclude_if=lambda value: not value
-    )
-    finish: tuple[Message, ...] = Field(default=(), exclude_if=lambda value: not value)
-    resolved_block_sources: dict[str, ResolvedPromptBlock] = Field(
-        default_factory=dict, exclude_if=lambda value: not value
-    )
-    context_identity_sha256: TextSha256 | None
-    example_documents: tuple[DocumentRef, ...]
-    example_selection_reason: str | None
-    example_requested_count: int | None = Field(
-        default=None,
-        ge=1,
-        le=MAX_ACCEPTED_EXAMPLES,
-        exclude_if=lambda value: value is None,
-    )
-    example_selection_warnings: tuple[str, ...] | None = Field(
-        default=None,
-        exclude_if=lambda value: value is None,
-    )
-    example_sources: tuple[PreparedExampleSource, ...] | None = Field(
-        default=None,
-        exclude_if=lambda value: value is None,
-    )
-    context_choice: WorkflowContextChoice | None = Field(
-        default=None,
-        exclude_if=lambda value: value is None,
-    )
-    allowed_labels: tuple[str, ...]
-    feedback_limit: WorkflowFeedbackLimit
-    max_output_tokens: PositiveTokenCount | None
-    estimated_output_tokens: PositiveTokenCount | None = Field(
-        default=None, exclude_if=lambda value: value is None
-    )
-    request_token_budget: PositiveTokenCount | None
-    estimated_prompt_tokens: int = Field(ge=0)
-    temperature: float | None
-
-    @property
-    def run_limits(self) -> RunLimits:
-        return RunLimits.from_model(self)
-
-    @model_validator(mode="after")
-    def pinned_source(self) -> Self:
-        sections = (self.header, *self.subentries)
-        require_annotation_sections(
-            self.document, "\n".join(section.text for section in sections), sections
-        )
-        if not self.allowed_labels:
-            raise ValueError("prepared annotation needs allowed labels")
-        OutputChoice(
-            max_output_tokens=self.max_output_tokens,
-            estimated_output_tokens=self.estimated_output_tokens,
-        )
-        return self
 
 
 class AnnotationEntity(FrozenModel):
@@ -310,11 +134,3 @@ class GenerationTurn(FrozenModel):
     assistant_message: Message | None = None
     usage: Usage
     report: StageReport
-
-
-class StageResult(FrozenModel):
-    status: Literal["valid", "needs_review"]
-    draft: AnnotationDraft | None
-    report: StageReport
-    section_spans: tuple[tuple[int, int], ...] = Field(min_length=1)
-    turns: tuple[GenerationTurn, ...]

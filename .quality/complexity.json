@@ -1,4 +1,8 @@
 {
+  "src/datamodel_workflow/routes/error_contracts.py:domain_errors:BLE001:d985c2e7f7969d72": {
+    "maximum": 1,
+    "reason": "Outermost HTTP failure boundary logs unexpected failures and returns a redacted server error; no other catch site is covered."
+  },
   "src/datamodel_workflow/runtime/bounded_execution.py:_execute_request:BLE001:d985c2e7f7969d72": {
     "maximum": 1,
     "reason": "Killable task boundary reports a bounded typed failure for decoding or offline tool execution; the parent preserves caller rules and sanitizes internal diagnostics."
@@ -11,20 +15,8 @@
     "maximum": 1,
     "reason": "Installed-source worker boundary stops after an unexpected page failure and logs only its type, keeping source details out of logs."
   },
-  "src/datamodel_workflow/routes/error_contracts.py:domain_errors:BLE001:d985c2e7f7969d72": {
+  "src/datamodel_workflow/threads/pipeline.py:PipelineWorker.claim_work.execute:BLE001:d985c2e7f7969d72": {
     "maximum": 1,
-    "reason": "Outermost HTTP failure boundary logs unexpected failures and returns a redacted server error; no other catch site is covered."
-  },
-  "src/datamodel_workflow/threads/worker.py:ThreadWorker._execute:BLE001:d985c2e7f7969d72": {
-    "maximum": 1,
-    "reason": "Durable queue execution boundary records terminal failure without logging provider secrets or automatically replaying potentially billed work."
-  },
-  "src/datamodel_workflow/threads/worker.py:ThreadWorker._execution_context:BLE001:d985c2e7f7969d72": {
-    "maximum": 1,
-    "reason": "Checkpoint recovery boundary stops a claim after any recovery failure; proceeding or silently restarting could repeat paid calls."
-  },
-  "src/datamodel_workflow/threads/worker.py:ThreadWorker._watch_claim:BLE001:d985c2e7f7969d72": {
-    "maximum": 1,
-    "reason": "Claim-monitor boundary cancels provider work when ownership cannot be verified, so lost verification never permits another call."
+    "reason": "Claimed-run boundary records an unexpected failure as a failed status with only its type name while the claim is still current; it never retries paid work."
   }
 }

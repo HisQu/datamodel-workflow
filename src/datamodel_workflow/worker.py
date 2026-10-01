@@ -30,7 +30,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     from MongoDBAPI import database_connector
     from .mongo_topology import require_transactions
 
-    from .runtime.generation import WorkflowExecutor, thread_service
+    from .runtime.pipeline import PipelineExecutor, build_pipeline_runtime
     from .connections.service import (
         COLLECTION as CONNECTIONS_COLLECTION,
         ConnectionService,
@@ -44,9 +44,9 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
 
     installed_provider_credentials = installation_credentials()
     from .runtime.snapshots import close_snapshot_source
-    from .threads.worker import ThreadWorker, singleton_lock
-    from .threads.work_scheduler import WorkScheduler
-    from .threads.batches import BatchService
+    from .threads.worker import singleton_lock
+    from .threads.pipeline import PipelineWorker
+    from .threads.work_scheduler import WorkScheduler, WorkSource
     from .runtime.corpus.imports.service import ImportService
     from .runtime.corpus.imports.scan import ScanService
     from .runtime.corpus_imports import ScanWorker, read_installed_mongo
@@ -61,47 +61,44 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
             configure_sandbox(settings.sandbox)
             database = await database_connector.get_db(load_database_settings().name)
             await require_transactions(database)
-            service = await thread_service(settings, database=database)
-            batches = BatchService(
-                service, max_batch_documents=settings.workflow.max_batch_documents
-            )
-            await batches.ensure_indexes()
+            service = await build_pipeline_runtime(settings, database=database)
             corpus = installed_corpus_source(
                 settings.project,
-                service.repository.threads.database,
+                service.store.database,
             )
             await corpus.repository.ensure_indexes()
             usage = ConnectionUsageService(
-                service.repository.threads.database,
+                service.store.database,
                 resource_policy=settings.project.usage_limits,
             )
             await usage.ensure_indexes()
             runner_service = build_runner_service(
-                service.repository.threads.database,
+                service.store.database,
                 policy=settings.runners,
             )
             await runner_service.ensure_indexes()
-            worker = ThreadWorker(
-                service.queue,
-                WorkflowExecutor(
-                    settings.workflow.worker.concurrency,
-                    corpus_access=CurrentCorpusAccess(
-                        settings, service.repository.threads.database
-                    ),
+            worker = PipelineWorker(
+                service.store,
+                PipelineExecutor(
+                    service.registry,
+                    concurrency=settings.workflow.worker.concurrency,
+                    access=CurrentCorpusAccess(settings, database),
                     connections=ConnectionService(
-                        service.repository.threads.database[CONNECTIONS_COLLECTION],
+                        database[CONNECTIONS_COLLECTION],
                         provider_base_urls=configured_provider_base_urls(),
                     ),
-                    connection_usage=usage,
-                    runner_dispatch=runner_service.dispatch,
+                    usage=usage,
+                    dispatch=runner_service.dispatch,
                     project=settings.project,
-                    installation_credentials=installed_provider_credentials,
+                    installation=installed_provider_credentials,
                 ),
-                policy=settings.workflow.worker,
-                acceptance=service.acceptance,
             )
-            await worker.recover()
-            sources = [worker.source()]
+            await service.store.recover_interrupted()
+            sources = [
+                WorkSource(
+                    "threads", worker.claim_work, settings.workflow.worker.concurrency
+                )
+            ]
             imports_config = settings.project.corpus_imports
             if imports_config.enabled and imports_config.connections:
                 scans = ScanService(

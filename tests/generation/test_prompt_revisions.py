@@ -1,12 +1,13 @@
 """A saved workflow resolves its exact Git revision after later personal edits."""
 
+from importlib import resources
+
 import pytest
 import requests
 from httpx import ASGITransport, AsyncClient
 
 from datamodel_workflow.datamodel_snapshots.models import git_blob_sha
 from datamodel_workflow.datamodel_snapshots.source import SnapshotSourceError
-from datamodel_workflow.generation.prompts import bundled_annotation_prompt
 from tests.support.prompt_routes import app_with_git
 
 
@@ -17,7 +18,11 @@ def forbidden(*args):
 @pytest.mark.asyncio
 async def test_saved_personal_revision_uses_verified_bytes_not_branch_head(monkeypatch):
     reads = []
-    content = bundled_annotation_prompt()
+    content = (
+        resources.files("datamodel_workflow.generation")
+        .joinpath("prompt_sets/annotation_recipe.yaml")
+        .read_text(encoding="utf-8")
+    )
 
     def pinned(source):
         reads.append(source)
@@ -29,7 +34,7 @@ async def test_saved_personal_revision_uses_verified_bytes_not_branch_head(monke
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
         response = await client.get(
-            "/api/prompt-sets/personal/alice/rg_annotation_v1",
+            "/api/prompt-sets/personal/alice/annotation",
             params={"commit_sha": "d" * 40},
             headers={"x-test-owner": "bob"},
         )
@@ -43,7 +48,7 @@ async def test_saved_personal_revision_uses_verified_bytes_not_branch_head(monke
     assert [
         (source.repository, source.path, source.commit_sha) for source in reads
     ] == [
-        ("HisQu/Prompts", "prompts/personal/alice/rg_annotation_v1.yaml", "d" * 40),
+        ("HisQu/Prompts", "prompts/personal/alice/annotation.yaml", "d" * 40),
     ]
 
 
@@ -55,7 +60,7 @@ async def test_revision_parameter_requires_an_exact_commit(commit):
         base_url="http://test",
     ) as client:
         response = await client.get(
-            "/api/prompt-sets/personal/alice/rg_annotation_v1",
+            "/api/prompt-sets/personal/alice/annotation",
             params={"commit_sha": commit},
         )
     assert response.status_code == 422
@@ -86,7 +91,7 @@ async def test_unavailable_revision_never_falls_back_to_current_prompt(
         base_url="http://test",
     ) as client:
         response = await client.get(
-            "/api/prompt-sets/personal/alice/rg_annotation_v1",
+            "/api/prompt-sets/personal/alice/annotation",
             params={"commit_sha": "d" * 40},
         )
     assert response.status_code == expected_status

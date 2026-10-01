@@ -113,7 +113,9 @@ class RunBudget:
         self.estimated_tokens_used += estimated_tokens
         return True
 
-    def restore_usage(self, calls_used: int, estimated_tokens_used: int) -> None:
+    def restore_usage(
+        self, calls_used: int, estimated_tokens_used: int, *, elapsed_seconds: float = 0
+    ) -> None:
         """Resume aggregate usage only within this frozen run's configured limits."""
         if self.calls_used or self.estimated_tokens_used:
             raise IntegrityViolation("run budget usage is already active")
@@ -126,6 +128,12 @@ class RunBudget:
             raise IntegrityViolation("checkpoint budget exceeds frozen run limits")
         self.calls_used = calls_used
         self.estimated_tokens_used = estimated_tokens_used
+        if elapsed_seconds < 0:
+            raise IntegrityViolation("checkpoint elapsed time is negative")
+        self._started_at -= elapsed_seconds
+
+    def elapsed_seconds(self) -> float:
+        return monotonic() - self._started_at
 
 
 @dataclass(frozen=True)

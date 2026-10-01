@@ -11,9 +11,9 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from .content_hash import json_sha256
 from .models import FrozenModel
 from .text_references import TextSha256
-from .result_kinds import PREPARED_INPUT_KINDS, SavedArtifactKind
+from .result_kinds import PREPARED_INPUT_KINDS
 
-ArtifactKind = SavedArtifactKind
+ArtifactKind = str
 
 
 class SavedArtifactOrigin(FrozenModel):
@@ -44,7 +44,7 @@ class SavedArtifactOrigin(FrozenModel):
 
 class ArtifactRef(FrozenModel):
     producer_id: str = Field(min_length=1)
-    kind: ArtifactKind
+    kind: ArtifactKind = Field(pattern=r"^[a-z][a-z0-9_]*$")
     sha256: TextSha256
     origin: SavedArtifactOrigin | None = Field(
         default=None, exclude_if=lambda value: value is None

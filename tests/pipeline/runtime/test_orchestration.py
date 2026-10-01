@@ -1,0 +1,202 @@
+"""Owner scope, CAS and append-only durable pipeline contracts."""
+
+from types import SimpleNamespace
+
+import pytest
+
+from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
+from datamodel_workflow.core.scopes import ThreadScope
+from datamodel_workflow.runtime.pipeline_storage import PipelineStore
+from tests.pipeline.fixtures import Database
+from datamodel_workflow.threads.pipeline import (
+    PipelineConflict,
+    PipelineService,
+    RecipeThread,
+    StatusBody,
+)
+
+
+@pytest.mark.asyncio
+async def test_private_scope_and_revision_cas_keep_history():
+    store = PipelineStore(Database())
+    owner = ThreadScope(project_id="project", owner_id="owner")
+    thread = RecipeThread(
+        **owner.model_dump(),
+        thread_id="thread",
+        branch="main",
+        recipe_id="recipe",
+        revision=1,
+        status="draft",
+        items=(),
+    )
+    await store.create(thread)
+    with pytest.raises(ResourceNotFound):
+        await store.get("thread", ThreadScope(project_id="project", owner_id="other"))
+    updated = await store.append(
+        thread,
+        StatusBody(status="cancelled", reason="Changed intent"),
+        actor_id="owner",
+        changes={"status": "cancelled"},
+    )
+    assert updated.revision == 2
+    assert updated.items[0].sequence == 1
+    with pytest.raises(PipelineConflict):
+        await store.append(thread, StatusBody(status="queued"), actor_id="owner")
+    assert (await store.get("thread", owner)).items == updated.items
+
+
+@pytest.mark.asyncio
+async def test_cancel_and_message_are_scoped_audited_commands():
+    store = PipelineStore(Database())
+    service = PipelineService(store)
+    scope = ThreadScope(project_id="project", owner_id="owner")
+    await service.create(
+        "thread",
+        scope,
+        branch="main",
+        recipe_id="recipe",
+        document_ids=("document",),
+        intent="Initial",
+    )
+    thread = await service.add_message("thread", scope, 1, "message", "Correction")
+    assert thread.intent == "Initial\n\nCorrection"
+    cancelled = await service.cancel("thread", scope, 2, "Stop")
+    assert cancelled.status == "cancelled"
+    assert cancelled.items[0] == thread.items[0]
+    assert cancelled.items[-1].body.reason == "Stop"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("direct_accept", [False, True])
+async def test_durable_worker_restores_checkpoints_without_repeating_paid_work(
+    direct_accept,
+):
+    from datamodel_workflow.core.artifacts import SavedArtifactOrigin
+    from datamodel_workflow.runtime.pipeline import PipelineRuntime
+    from datamodel_workflow.generation.execution import ProviderExecution
+    from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+    from datamodel_workflow.pipeline.models import HumanInput
+    from datamodel_workflow.pipeline.registry import StepServices
+    from datamodel_workflow.pipeline.runner import RunPorts
+    from datamodel_workflow.runtime.bounded_execution import run_bounded
+    from datamodel_workflow.threads.pipeline import PipelineWorker
+    from tests.pipeline.fixtures import prepared, scripted_service, accept_result
+
+    store = PipelineStore(Database())
+    service = PipelineService(store)
+    value = await prepared(REGISTRY, name="annotation")
+    thread = await store.enqueue(value, branch="main")
+    invocations = []
+
+    async def ports(preparation, current, save):
+        invocations.append(current.revision)
+        provider = scripted_service(
+            ['Header:\nEntities: [Person: "Alice"]\nSubentries:']
+            if len(invocations) == 1
+            else []
+        )
+        return RunPorts(
+            REGISTRY,
+            ProviderExecution(provider),
+            StepServices(run_bounded, accept=accept_result),
+            save,
+            origin=lambda step, sha256: SavedArtifactOrigin(
+                thread_id=current.thread_id,
+                attempt_id=preparation.run_id,
+                item_id=f"{preparation.run_id}:{step.id}",
+                stage_id=step.id,
+                sha256=sha256,
+                draft_revision=next(
+                    index + 1
+                    for index, value in enumerate(preparation.steps)
+                    if value.id == step.id
+                ),
+            ),
+        )
+
+    worker = PipelineWorker(store, ports)
+    thread = await store.append(
+        thread,
+        StatusBody(status="running"),
+        actor_id="dmw",
+        changes={"status": "running", "claim_token": "claim1"},
+    )
+    outcome = await worker.execute(thread)
+    assert outcome.status == "paused"
+    assert outcome.checkpoints[-1].calls_used == 1
+    current = await store.get(thread.thread_id, value.scope)
+    if direct_accept:
+        runtime = PipelineRuntime(store, SimpleNamespace(), REGISTRY)
+        with pytest.raises(InvalidRequest, match="selector differs"):
+            await runtime.approve_result(
+                thread.thread_id,
+                value.scope,
+                current.revision,
+                f"{value.run_id}:annotate",
+                2,
+                "operation",
+            )
+        current = await runtime.approve_result(
+            thread.thread_id,
+            value.scope,
+            current.revision,
+            f"{value.run_id}:annotate",
+            1,
+            "operation",
+        )
+        current = await store.append(
+            current,
+            StatusBody(status="running"),
+            actor_id="dmw",
+            changes={"status": "running", "claim_token": "claim2"},
+        )
+        outcome = await worker.execute(current)
+        assert outcome.status == "complete"
+        assert outcome.checkpoints[-1].calls_used == 1
+        assert (
+            len(await store.checkpoints(await store.get(thread.thread_id, value.scope)))
+            == 3
+        )
+        return
+    current = await service.human(
+        thread.thread_id,
+        value.scope,
+        current.revision,
+        HumanInput(
+            step_id="review",
+            actor_id="owner",
+            reason="Checked exact spans",
+            payload={"decision": "accept"},
+        ),
+    )
+    current = await store.append(
+        current,
+        StatusBody(status="running"),
+        actor_id="dmw",
+        changes={"status": "running", "claim_token": "claim2"},
+    )
+    assert (await worker.execute(current)).pending_step_id == "accept"
+    current = await store.get(thread.thread_id, value.scope)
+    current = await service.human(
+        thread.thread_id,
+        value.scope,
+        current.revision,
+        HumanInput(
+            step_id="accept",
+            actor_id="owner",
+            reason="Accept checked spans",
+            payload={"operation_id": "operation"},
+        ),
+    )
+    current = await store.append(
+        current,
+        StatusBody(status="running"),
+        actor_id="dmw",
+        changes={"status": "running", "claim_token": "claim3"},
+    )
+    outcome = await worker.execute(current)
+    assert outcome.status == "complete"
+    assert outcome.checkpoints[-1].calls_used == 1
+    current = await store.get(thread.thread_id, value.scope)
+    assert len(await store.checkpoints(current)) == 3
+    assert current.items[: len(thread.items)] == thread.items
