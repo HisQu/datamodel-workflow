@@ -236,7 +236,10 @@ class ConnectionUsageService:
         # Bootstrap empty aggregates independently; only the following transaction
         # grants reservations, atomically across every configured scope.
         for scope in scopes:
-            await self.resources.update_one(scope, {"$setOnInsert": {"usage": initial_usage()}}, upsert=True)
+            await self.resources.update_one(
+                {"_id": scope["_id"]},
+                {"$setOnInsert": {**scope, "usage": initial_usage()}}, upsert=True,
+            )
         now = datetime.now(timezone.utc)
 
         async def change(session: Any) -> None:
