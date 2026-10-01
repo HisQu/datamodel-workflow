@@ -14,12 +14,10 @@ from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.corpus.config import CorpusPolicy
 from datamodel_workflow.corpus.derivatives import segment_lines
 from datamodel_workflow.corpus.models import CorpusScope, SourceRevision
-from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.projects.corpus_sources import (
-    SourceRecord,
-    installed_corpus_source,
-)
+from datamodel_workflow.corpus.sources import SourceRecord
+from datamodel_workflow.runtime.corpus.sources import installed_corpus_source
 from datamodel_workflow.core.text_references import document_reference, segment_text
 from tests.support.corpus import corpus_client
 

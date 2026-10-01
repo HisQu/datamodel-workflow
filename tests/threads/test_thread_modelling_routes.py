@@ -13,7 +13,7 @@ from datamodel_workflow.threads.queue import QueueSchedule
 from MongoDBAPI import database_connector
 from datamodel_workflow.application_settings import load_application_settings
 from datamodel_workflow.corpus.models import CorpusScope
-from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.generation.context import (
     AnnotationDraft,
     AnnotationEntity,

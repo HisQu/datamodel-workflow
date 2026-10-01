@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
-from ..corpus.imports.config import CorpusImportConfig, MongoConnection
+from ..corpus.imports.config import CorpusImportConfig
 from ..corpus.imports.commands import (
     AbsenceDecisionCommand,
     ImportCapture,
@@ -20,13 +20,14 @@ from ..corpus.imports.commands import (
 )
 from ..corpus.imports.capture import capture_installed_mongo_page
 from ..corpus.imports.inputs import ImportRecipe, parse_import_bytes
-from ..corpus.imports.runtime import read_installed_mongo
-from ..corpus.imports.scan import ScanService
-from ..corpus.imports.service import ImportService
+from ..runtime.corpus_imports import read_installed_mongo
+from ..runtime.corpus.imports.scan import ScanService
+from ..runtime.corpus.imports.service import ImportService
 from ..corpus.models import valid_id
-from ..corpus.imports.mongo_source import MongoReadError, MongoReadResult
+from ..corpus.imports.readers import MongoReadError, MongoReader
 from ..corpus.revision_encoding import MAX_LISTING_CURSOR
 from ..corpus.service import CorpusService
+from ..runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.core.errors import InvalidRequest
 from .import_responses import (
     AbsenceDecisionResult,
@@ -124,14 +125,12 @@ def import_capabilities(config: CorpusImportConfig, may_edit: bool) -> dict[str,
 
 def create_import_router(
     *,
-    service_factory: Callable[[], Awaitable[CorpusService]],
+    service_factory: Callable[[], Awaitable[CorpusService[CorpusRepository]]],
     config: CorpusImportConfig,
     reader: Callable[..., Any],
     editor: Callable[..., Any],
     can_edit: Callable[[dict[str, Any]], bool],
-    mongo_reader: Callable[
-        [MongoConnection, str | None], Awaitable[MongoReadResult]
-    ] = read_installed_mongo,
+    mongo_reader: MongoReader = read_installed_mongo,
 ) -> APIRouter:
     router = APIRouter()
     Reader = Annotated[dict[str, Any], Depends(reader)]
@@ -143,11 +142,11 @@ def create_import_router(
 
     Importer = Annotated[dict[str, Any], Depends(importer)]
 
-    async def services() -> tuple[CorpusService, ImportService]:
+    async def services() -> tuple[CorpusService[CorpusRepository], ImportService]:
         corpus = await service_factory()
         return corpus, ImportService(corpus.repository, config.limits)
 
-    async def scan_services() -> tuple[CorpusService, ScanService]:
+    async def scan_services() -> tuple[CorpusService[CorpusRepository], ScanService]:
         corpus, imports = await services()
         return corpus, ScanService(
             imports, connections=config.connections, reader=mongo_reader

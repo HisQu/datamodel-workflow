@@ -10,19 +10,11 @@ from pymongo.errors import DuplicateKeyError
 from pymongo.read_concern import ReadConcern
 from pymongo.write_concern import WriteConcern
 
-from datamodel_workflow.core.content_hash import json_sha256
-from ..mongo_topology import MongoDeploymentError, require_transactions
-from .models import CorpusScope, SourceConflict
+from ...mongo_topology import MongoDeploymentError, require_transactions
+from ...corpus.models import CorpusScope, CorpusUnavailable, SourceConflict
+from ...corpus.revision_encoding import scope_key
 
 TRANSACTION_TIMEOUT_SECONDS = 30
-
-
-def scope_key(scope: CorpusScope) -> str:
-    return json_sha256((scope.project_id, scope.corpus_id))
-
-
-class CorpusUnavailable(RuntimeError):
-    """The installed Mongo server cannot provide atomic corpus publication."""
 
 
 class CorpusVisibility:

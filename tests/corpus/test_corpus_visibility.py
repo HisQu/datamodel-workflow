@@ -14,15 +14,15 @@ from datamodel_workflow.core.errors import InvalidRequest
 from pymongo.errors import OperationFailure
 
 from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
-from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.corpus.imports.inputs import (
     ImportLimits,
     ImportRecipe,
     parse_import_bytes,
 )
-from datamodel_workflow.corpus.imports.service import ImportService
-from datamodel_workflow.corpus.visibility import CorpusUnavailable
-from datamodel_workflow.projects.corpus_sources import SourceRecord
+from datamodel_workflow.runtime.corpus.imports.service import ImportService
+from datamodel_workflow.corpus.models import CorpusUnavailable
+from datamodel_workflow.corpus.sources import SourceRecord
 
 pytest_plugins = ("tests.support.mongo",)
 

@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
         ("corpus.imports.inputs", ("projects.config",)),
         (
             "corpus.mapping",
-            ("projects.config", "corpus.repository", "runtime", "extraction.engine"),
+            ("projects.config", "runtime", "extraction.engine"),
         ),
         (
             "publishing",

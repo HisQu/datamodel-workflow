@@ -55,7 +55,7 @@ from datamodel_workflow.generation.prompts import PromptSource, bundled_modellin
 from datamodel_workflow.generation.starters import build_starters
 from datamodel_workflow.knowledge.config import KnowledgeConfig, ModuleOwnership
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from datamodel_workflow.runtime.corpus.sources import installed_corpus_source
 from datamodel_workflow.provenance import (
     PROVENANCE_SERIALIZER_SHA256,
     PROVENANCE_SERIALIZER_VERSION,

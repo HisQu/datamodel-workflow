@@ -26,7 +26,7 @@ from .acceptance import AcceptanceConflict, AcceptanceService
 from .config import WorkerPolicy
 from datamodel_workflow.core.scopes import ThreadScope
 from .queue import ThreadQueue, scope_of
-from ..runtime.work_scheduler import WorkScheduler, WorkSource
+from .work_scheduler import WorkScheduler, WorkSource
 from .repository import MongoDocument
 from .records import ThreadRecord
 from .prepared import PreparedWork

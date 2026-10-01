@@ -42,6 +42,7 @@ from datamodel_workflow.generation.prompts import (
 )
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.core.context import DatamodelSnapshotRef
+from datamodel_workflow.runtime.corpus.sources import reprocessing_source_references
 from datamodel_workflow.routes.thread_batches import create_batch_router
 from datamodel_workflow.core.text_references import (
     document_reference,
@@ -381,6 +382,7 @@ async def batch_env(disposable_mongo, request):
     app.dependency_overrides[get_authorized_user] = authorized
     app.include_router(
         create_batch_router(
+            source_references=reprocessing_source_references,
             project_id="rg",
             max_batch_documents=workflow.max_batch_documents,
             services=ThreadServices(

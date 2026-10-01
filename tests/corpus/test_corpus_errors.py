@@ -3,15 +3,17 @@
 import httpx
 import pytest
 from fastapi import FastAPI
+from pymongo.errors import PyMongoError, ServerSelectionTimeoutError
 
 from datamodel_workflow.corpus.models import SourceConflict
-from datamodel_workflow.corpus.visibility import CorpusUnavailable
+from datamodel_workflow.corpus.models import CorpusUnavailable
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
     ResourceNotFound,
 )
 from datamodel_workflow.routes.corpus import source_errors
+from datamodel_workflow.runtime.corpus.errors import corpus_storage_errors
 
 
 @pytest.mark.asyncio
@@ -28,12 +30,20 @@ from datamodel_workflow.routes.corpus import source_errors
         (ResourceNotFound("private source identifier"), 404, "not_found"),
         (SourceConflict("private source state", None), 409, "source_conflict"),
         (CorpusUnavailable("private driver credentials"), 503, "source_unavailable"),
+        (PyMongoError("private driver credentials"), 503, "source_unavailable"),
+        (
+            ServerSelectionTimeoutError("private database URI"),
+            503,
+            "source_unavailable",
+        ),
+        (TimeoutError("private timeout context"), 503, "source_unavailable"),
         (
             IntegrityViolation("private corrupted source text"),
             500,
             "integrity_violation",
         ),
         (ValueError("private unexpected error"), 500, "internal_error"),
+        (RuntimeError("private systemic failure"), 500, "internal_error"),
         (KeyError("private missing internal field"), 500, "internal_error"),
     ],
 )
@@ -54,3 +64,23 @@ async def test_corpus_typed_error_contract(error, status, code, caplog):
     assert "private" not in response.text + caplog.text
     if status == 500:
         assert response.json()["detail"]["error_id"] in caplog.text
+
+
+@pytest.mark.parametrize("error_type", [PyMongoError, ServerSelectionTimeoutError])
+def test_corpus_driver_translation_sanitizes_message_and_cause(error_type):
+    with pytest.raises(CorpusUnavailable) as failure, corpus_storage_errors():
+        raise error_type("private database URI and credentials")
+    assert (
+        str(failure.value)
+        == "Source temporarily unavailable; retry the same operation."
+    )
+    assert failure.value.__cause__ is None
+    assert failure.value.__suppress_context__
+
+
+@pytest.mark.parametrize("error_type", [RuntimeError, ValueError, KeyError])
+def test_corpus_driver_boundary_preserves_unrelated_failures(error_type):
+    original = error_type("internal failure")
+    with pytest.raises(error_type) as failure, corpus_storage_errors():
+        raise original
+    assert failure.value is original

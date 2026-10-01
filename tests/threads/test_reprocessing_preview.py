@@ -18,7 +18,7 @@ from fastapi import FastAPI
 from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.corpus.config import CorpusPolicy
 from datamodel_workflow.corpus.models import CorpusScope
-from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.extraction.candidate import prepare_candidate
 from datamodel_workflow.extraction.prepared import (
     prepare_extraction,
@@ -29,7 +29,8 @@ from datamodel_workflow.extraction.release import ExtractionReleaseRef
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.projects.corpus_sources import SourceRecord
+from datamodel_workflow.corpus.sources import SourceRecord
+from datamodel_workflow.runtime.corpus.sources import reprocessing_source_references
 from datamodel_workflow.routes.thread_batches import BatchRequest, create_batch_router
 from datamodel_workflow.runtime.inputs import CurrentCorpusAccess
 from datamodel_workflow.core.text_references import segment_reference
@@ -234,6 +235,7 @@ async def _environment(database, monkeypatch, *, count=2, maximum=200):
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": flags["owner"]}
     app.include_router(
         create_batch_router(
+            source_references=reprocessing_source_references,
             project_id="test",
             max_batch_documents=maximum,
             check_reprocessing_sources=checked,

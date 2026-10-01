@@ -8,6 +8,7 @@ from .thread_dependencies import (
     ThreadPreparations,
     ExtractionPreparations,
 )
+from collections.abc import Callable
 from typing import Annotated, Any, Self
 from pydantic import field_validator, model_validator
 
@@ -22,6 +23,7 @@ from ..generation.prompts import PersonalPromptChoice
 from ..threads.batch_inputs import BatchPreparationRequest, BatchStartRequest
 from ..threads.cq.decisions import load_cq_decision_item
 from ..threads.cq.catalogue import PinnedCQCatalogue
+from ..corpus.sources import CurrentSourceReferences
 from ..threads.batches import BatchService, BatchTask, PrepareBatch
 from ..threads.commands import StartAnnotation
 from datamodel_workflow.core.scopes import ThreadScope
@@ -102,6 +104,7 @@ def create_batch_router(
     preparations: ThreadPreparations,
     extraction: ExtractionPreparations = ExtractionPreparations(),
     max_batch_documents: int,
+    source_references: Callable[[BatchService], CurrentSourceReferences],
     check_reprocessing_sources: CheckFrozenSources | None = None,
 ) -> APIRouter:
     service_factory, check_branch = services.service_factory, services.check_branch
@@ -130,6 +133,7 @@ def create_batch_router(
         router.include_router(
             create_reprocessing_router(
                 scope=scope,
+                source_references=source_references,
                 batch_service=batch_service,
                 check_branch=check_branch,
                 check_sources=check_reprocessing_sources,

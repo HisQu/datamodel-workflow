@@ -7,7 +7,6 @@ from typing import Annotated, Any, Self
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.encoders import jsonable_encoder
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-from pymongo.errors import PyMongoError
 
 from ..auth import get_current_user
 from ..corpus.config import CorpusPolicy
@@ -18,7 +17,9 @@ from ..corpus.imports.config import CorpusImportConfig
 from ..corpus.models import CorpusReadAccessDenied, SourceConflict, valid_id
 from ..corpus.revision_encoding import history_cursor
 from ..corpus.service import CorpusService
-from ..corpus.visibility import CorpusUnavailable
+from ..runtime.corpus.repository import CorpusRepository
+from ..corpus.models import CorpusUnavailable
+from ..runtime.corpus.errors import corpus_storage_errors
 from datamodel_workflow.core.errors import ResourceNotFound
 from .corpus_responses import (
     DerivativePage,
@@ -91,7 +92,8 @@ class DerivativeSave(DerivativeRequest):
 def source_errors() -> Iterator[None]:
     with domain_errors():
         try:
-            yield
+            with corpus_storage_errors():
+                yield
         except SourceConflict as error:
             raise HTTPException(
                 409,
@@ -104,7 +106,7 @@ def source_errors() -> Iterator[None]:
                     }
                 ),
             ) from None
-        except (CorpusUnavailable, PyMongoError, TimeoutError):
+        except (CorpusUnavailable, TimeoutError):
             raise HTTPException(
                 503,
                 detail={
@@ -116,7 +118,7 @@ def source_errors() -> Iterator[None]:
 
 def create_corpus_router(
     *,
-    service_factory: Callable[[], Awaitable[CorpusService]],
+    service_factory: Callable[[], Awaitable[CorpusService[CorpusRepository]]],
     policy: CorpusPolicy,
     imports: CorpusImportConfig | None = None,
     policy_reader: Callable[[], CorpusPolicy] | None = None,
@@ -160,7 +162,7 @@ def create_corpus_router(
     Editor = Annotated[dict[str, Any], Depends(editor)]
 
     async def view(
-        service: CorpusService,
+        service: CorpusService[CorpusRepository],
         document_id: str,
         revision: str | None,
         user: dict[str, Any],

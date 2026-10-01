@@ -22,6 +22,7 @@ from ..corpus.config import CorpusPolicy
 from ..corpus.config import CorpusSearchPolicy
 from ..corpus.search import CurrentSearchPage
 from ..corpus.service import CorpusService
+from ..runtime.corpus.repository import CorpusRepository
 from ..generation.examples import (
     Example,
     ExampleSelection,
@@ -30,10 +31,9 @@ from ..generation.examples import (
     require_example_query_text,
     select_examples,
 )
-from ..projects.corpus_sources import (
-    accepted_current_texts,
+from ..corpus.sources import accepted_current_texts, load_current_documents
+from ..runtime.corpus.sources import (
     installed_corpus_source,
-    load_current_documents,
     normalize_source_document_id,
 )
 from ..projects.config import ProjectConfig
@@ -91,7 +91,7 @@ class CurrentCorpusAccess:
     ) -> set[DocumentRef]:
         """Return exact visible revisions in one batch under the current grant."""
         self.require_read(owner_id, self.installed.project_id, self.installed.corpus_id)
-        from ..corpus.repository import CorpusRepository
+        from .corpus.repository import CorpusRepository
 
         if self.database is None:
             raise RuntimeError("current corpus access has no source repository")
@@ -144,7 +144,7 @@ class CurrentCorpusAccess:
     ) -> None:
         """Check the same live grant and published pins without source recovery writes."""
         self.require_read(owner_id, self.installed.project_id, self.installed.corpus_id)
-        from ..corpus.repository import CorpusRepository
+        from .corpus.repository import CorpusRepository
 
         if self.database is None:
             raise RuntimeError("current corpus access has no source repository")
@@ -185,7 +185,7 @@ class CurrentCorpusAccess:
 def _runtime_corpus_source(
     settings: ApplicationSettings,
     database: Any,
-) -> CorpusService:
+) -> CorpusService[CorpusRepository]:
     return installed_corpus_source(settings.project, database)
 
 

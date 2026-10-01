@@ -27,7 +27,7 @@ from datamodel_workflow.generation.modelling import (
 )
 from datamodel_workflow.generation.modelling_output import encode_modelling_result
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from datamodel_workflow.runtime.corpus.sources import installed_corpus_source
 from datamodel_workflow.routes.threads import create_thread_router
 from datamodel_workflow.threads.acceptance import AcceptanceService
 from datamodel_workflow.core.scopes import ThreadScope

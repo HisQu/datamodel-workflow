@@ -115,3 +115,7 @@ class SourceConflict(RuntimeError):
 
 class CorpusReadAccessDenied(RuntimeError):
     """The current installation no longer permits this owner to read run sources."""
+
+
+class CorpusUnavailable(RuntimeError):
+    """The installed Mongo server cannot provide atomic corpus publication."""

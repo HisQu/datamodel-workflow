@@ -9,10 +9,8 @@ import pytest
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.corpus.config import CorpusPolicy
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.projects.corpus_sources import (
-    accepted_current_texts,
-    installed_corpus_source,
-)
+from datamodel_workflow.corpus.sources import accepted_current_texts
+from datamodel_workflow.runtime.corpus.sources import installed_corpus_source
 from datamodel_workflow.core.text_references import DocumentRef
 from tests.support.corpus import corpus_client
 

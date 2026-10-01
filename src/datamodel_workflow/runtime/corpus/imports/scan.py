@@ -16,14 +16,24 @@ from uuid import uuid4
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from .capture import MongoReader, capture_installed_mongo_page
-from .config import MongoConnection
-from .mongo_source import MongoReadError
-from .runtime import read_installed_mongo
-from .service import ImportService, import_operation_key, import_source_key
-from ..models import CorpusScope, SourceConflict, utc_timestamp, valid_request_id
-from ..revision_encoding import corpus_identity_sha256, corpus_timestamp
-from ..service import CorpusService
+from ....corpus.imports.capture import capture_installed_mongo_page
+from ....corpus.imports.config import MongoConnection
+from ....corpus.imports.readers import MongoReadError, MongoReader
+from .service import ImportService
+from ....corpus.models import (
+    CorpusScope,
+    SourceConflict,
+    utc_timestamp,
+    valid_request_id,
+)
+from ....corpus.revision_encoding import (
+    corpus_identity_sha256,
+    corpus_timestamp,
+    import_source_key,
+    import_operation_key,
+)
+from ....corpus.service import CorpusService
+from ....runtime.corpus.repository import CorpusRepository
 
 Row = dict[str, Any]
 
@@ -36,7 +46,7 @@ class ScanService:
         imports: ImportService,
         *,
         connections: tuple[MongoConnection, ...],
-        reader: MongoReader = read_installed_mongo,
+        reader: MongoReader,
     ) -> None:
         self.imports = imports
         self.connections = {
@@ -296,7 +306,7 @@ class ScanService:
             raise SourceConflict("scan claim changed", None)
         return self._summary(cast(Row, row))
 
-    async def step(self, corpus: CorpusService, claim: Row) -> Row:
+    async def step(self, corpus: CorpusService[CorpusRepository], claim: Row) -> Row:
         """One deterministic page; a persisted ref always precedes cursor advance."""
         with stored_data_errors():
             scope = CorpusScope(claim["project_id"], claim["corpus_id"])
@@ -348,7 +358,7 @@ class ScanService:
 
     async def _page_or_terminal(
         self,
-        corpus: CorpusService,
+        corpus: CorpusService[CorpusRepository],
         row: Row,
         connection: MongoConnection,
         observed: Row | None,

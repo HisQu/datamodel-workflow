@@ -19,8 +19,8 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from datamodel_workflow.core.text_references import document_reference
-from .inputs import ImportLimits, ParsedImport, ParsedRecord
-from .commands import (
+from ....corpus.imports.inputs import ImportLimits, ParsedImport, ParsedRecord
+from ....corpus.imports.commands import (
     AbsenceDecisionCommand,
     ImportCapture,
     ImportPageIdentity,
@@ -30,7 +30,7 @@ from .absence import AbsenceDecisions
 from .page_journal import PageJournal
 from .staging import GenerationStager
 from .review import ImportReviewer
-from ..models import (
+from ....corpus.models import (
     CorpusScope,
     RevisionCandidate,
     SourceConflict,
@@ -38,7 +38,9 @@ from ..models import (
     valid_request_id,
 )
 from ..repository import CorpusRepository
-from ..revision_encoding import (
+from ....corpus.revision_encoding import (
+    import_source_key,
+    import_operation_key,
     source_revision_from_row,
     corpus_identity_sha256,
     corpus_timestamp,
@@ -51,26 +53,6 @@ MAX_MANIFEST_BSON = 12_000_000
 
 def _hash_bytes(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
-
-
-def import_source_key(scope: CorpusScope, source: Row) -> str:
-    """Identify one external source within the installed corpus."""
-    return corpus_identity_sha256(
-        (
-            scope.project_id,
-            scope.corpus_id,
-            source["kind"],
-            source["connection_id"],
-            source["locator"],
-        )
-    )
-
-
-def import_operation_key(scope: CorpusScope, owner_id: str, operation_id: str) -> str:
-    """Identify one owner's idempotent capture or scan operation."""
-    return corpus_identity_sha256(
-        (scope.project_id, scope.corpus_id, owner_id, operation_id)
-    )
 
 
 def _source_base(source_key: str, member: Row | None, head: Row | None) -> str | None:

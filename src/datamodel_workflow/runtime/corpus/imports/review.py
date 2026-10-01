@@ -12,9 +12,14 @@ from datamodel_workflow.core.errors import (
 from typing import Any, cast
 
 from .page_journal import PageJournal
-from ..models import CorpusScope, SourceConflict, utc_timestamp, valid_request_id
+from ....corpus.models import (
+    CorpusScope,
+    SourceConflict,
+    utc_timestamp,
+    valid_request_id,
+)
 from ..repository import CorpusRepository
-from ..revision_encoding import corpus_identity_sha256
+from ....corpus.revision_encoding import corpus_identity_sha256
 
 Row = dict[str, Any]
 

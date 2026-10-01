@@ -8,10 +8,10 @@ from typing import Any, cast
 
 from pymongo import UpdateOne
 
-from .inputs import ImportLimits
-from ..models import CorpusScope
+from ....corpus.imports.inputs import ImportLimits
+from ....corpus.models import CorpusScope
 from ..repository import CorpusRepository
-from ..revision_encoding import corpus_identity_sha256
+from ....corpus.revision_encoding import corpus_identity_sha256
 
 Row = dict[str, Any]
 

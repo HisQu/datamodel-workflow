@@ -13,6 +13,7 @@ from httpx import ASGITransport, AsyncClient
 
 from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.corpus.config import CorpusPolicy
+from datamodel_workflow.runtime.corpus.sources import reprocessing_source_references
 from datamodel_workflow.routes.thread_batches import create_batch_router
 from datamodel_workflow.routes.threads import create_thread_router
 from datamodel_workflow.core.scopes import ThreadScope
@@ -55,6 +56,7 @@ async def test_revoked_reader_cannot_replay_thread_or_batch_before_service_io():
     )
     app.include_router(
         create_batch_router(
+            source_references=reprocessing_source_references,
             project_id="rg",
             max_batch_documents=WorkflowConfig().max_batch_documents,
             services=ThreadServices(

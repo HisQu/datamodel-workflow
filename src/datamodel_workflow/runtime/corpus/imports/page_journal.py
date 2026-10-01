@@ -9,7 +9,7 @@ from typing import Any, cast
 
 from pymongo.errors import DuplicateKeyError
 
-from ..revision_encoding import corpus_identity_sha256, corpus_timestamp
+from ....corpus.revision_encoding import corpus_identity_sha256, corpus_timestamp
 
 Row = dict[str, Any]
 

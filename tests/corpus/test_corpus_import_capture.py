@@ -10,14 +10,14 @@ from datamodel_workflow.corpus.imports.inputs import (
     ImportRecipe,
     parse_import_bytes,
 )
-from datamodel_workflow.corpus.imports.mongo_source import (
+from datamodel_workflow.corpus.imports.readers import (
     MongoReadError,
     MongoReadResult,
     MongoSourceDescriptor,
 )
-from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.runtime.corpus.imports.service import ImportService
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from datamodel_workflow.runtime.corpus.sources import installed_corpus_source
 
 pytest_plugins = ("tests.support.mongo",)
 

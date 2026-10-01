@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from datamodel_workflow.corpus.imports.config import ScanPolicy
-from datamodel_workflow.corpus.imports.worker import ScanWorker
+from datamodel_workflow.runtime.corpus_imports import ScanWorker
 from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
 
 

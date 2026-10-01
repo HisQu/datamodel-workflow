@@ -5,12 +5,12 @@ from __future__ import annotations
 import pytest
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
-from datamodel_workflow.projects.corpus_sources import (
-    RgCorpusSource,
+from datamodel_workflow.corpus.sources import (
     SourceRecord,
     accepted_current_texts,
     load_current_documents,
 )
+from datamodel_workflow.runtime.corpus.sources import RgCorpusSource
 from datamodel_workflow.core.text_references import document_reference
 
 

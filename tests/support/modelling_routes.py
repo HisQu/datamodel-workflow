@@ -42,9 +42,10 @@ from datamodel_workflow.generation.limits import OutputChoice, resolve_output_ch
 from datamodel_workflow.generation.search import merge_evidence_sources
 from datamodel_workflow.threads.commands import StartAnnotation
 from datamodel_workflow.routes.threads import create_thread_router
+from datamodel_workflow.runtime.corpus.sources import reprocessing_source_references
 from datamodel_workflow.routes.thread_batches import create_batch_router
 from datamodel_workflow.threads.config import WorkflowConfig
-from datamodel_workflow.projects.corpus_sources import RgCorpusSource
+from datamodel_workflow.runtime.corpus.sources import RgCorpusSource
 from datamodel_workflow.threads.acceptance import AcceptanceService
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.threads.modelling_drafts import load_saved_modelling_draft
@@ -386,6 +387,7 @@ async def model_http(
     )
     app.include_router(
         create_batch_router(
+            source_references=reprocessing_source_references,
             project_id="rg",
             max_batch_documents=WorkflowConfig().max_batch_documents,
             services=ThreadServices(

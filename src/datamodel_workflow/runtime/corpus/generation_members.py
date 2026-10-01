@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Any, cast
 
-from .models import CorpusScope, SourceConflict
+from ...corpus.models import CorpusScope, SourceConflict
 
 Row = dict[str, Any]
 

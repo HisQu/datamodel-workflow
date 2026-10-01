@@ -51,7 +51,7 @@ from datamodel_workflow.generation.modelling_render import (
 from datamodel_workflow.generation.pipelines import resolve_installed_pipeline
 from datamodel_workflow.generation.prompts import bundled_cq_prompt, parse_prompt_set
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from datamodel_workflow.runtime.corpus.sources import installed_corpus_source
 from datamodel_workflow.runtime.inputs import (
     CurrentCorpusAccess,
     load_reference_materials,

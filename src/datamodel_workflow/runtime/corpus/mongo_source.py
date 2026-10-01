@@ -6,46 +6,20 @@ adapter accepts a connected client, never stores its URI, and issues only find.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any
 
 from bson import json_util
 from pymongo.collation import Collation
 from pymongo.errors import ExecutionTimeout, NetworkTimeout, PyMongoError
 
-from .config import MongoSourceConfig
-from .inputs import (
-    ImportInputError,
-    ParsedRecord,
-    parse_records,
+from ...corpus.imports.config import MongoSourceConfig
+from ...corpus.imports.inputs import ImportInputError, parse_records
+from ...corpus.imports.readers import (
+    MongoReadError,
+    MongoReadResult,
+    MongoSourceDescriptor,
 )
-from ..models import valid_request_id
-
-
-@dataclass(frozen=True)
-class MongoSourceDescriptor:
-    source_id: str
-    database: str
-    collection: str
-
-
-@dataclass(frozen=True)
-class MongoReadResult:
-    # Canonical Extended JSON snapshot of projected Mongo values, not wire bytes.
-    raw: bytes
-    parsed: tuple[ParsedRecord, ...]
-    next_after: str | None
-    source: MongoSourceDescriptor
-
-
-class MongoReadError(RuntimeError):
-    def __init__(
-        self,
-        kind: Literal["unavailable", "timeout", "invalid_source", "limit"],
-        message: str,
-    ) -> None:
-        super().__init__(message)
-        self.kind = kind
+from ...corpus.models import valid_request_id
 
 
 async def read_mongo_page(

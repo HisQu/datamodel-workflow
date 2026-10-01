@@ -7,7 +7,7 @@
     "maximum": 2,
     "reason": "Worker startup and result transport boundaries each report sanitized failures instead of silently losing the lease; neither retries a task or weakens tool validation."
   },
-  "src/datamodel_workflow/corpus/imports/worker.py:ScanWorker._execute:BLE001:d985c2e7f7969d72": {
+  "src/datamodel_workflow/runtime/corpus_imports.py:ScanWorker._execute:BLE001:d985c2e7f7969d72": {
     "maximum": 1,
     "reason": "Installed-source worker boundary stops after an unexpected page failure and logs only its type, keeping source details out of logs."
   },

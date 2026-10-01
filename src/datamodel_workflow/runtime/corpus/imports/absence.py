@@ -9,10 +9,10 @@ from typing import Any, cast
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
 from .review import ImportReviewer
-from .commands import AbsenceDecisionCommand
-from ..models import CorpusScope, SourceConflict, valid_request_id
+from ....corpus.imports.commands import AbsenceDecisionCommand
+from ....corpus.models import CorpusScope, SourceConflict, valid_request_id
 from ..repository import CorpusRepository
-from ..revision_encoding import corpus_identity_sha256, corpus_timestamp
+from ....corpus.revision_encoding import corpus_identity_sha256, corpus_timestamp
 
 Row = dict[str, Any]
 

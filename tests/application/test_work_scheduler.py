@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from datamodel_workflow.runtime.work_scheduler import WorkScheduler, WorkSource
+from datamodel_workflow.threads.work_scheduler import WorkScheduler, WorkSource
 
 
 @pytest.mark.asyncio

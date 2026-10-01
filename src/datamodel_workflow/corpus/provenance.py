@@ -18,8 +18,7 @@ from datamodel_workflow.core.errors import (
 from ..provenance import RecordedEvent, document, emit_recorded_event, entity, person
 from ..rdf import RdfInput, canonical_rdf_input
 from datamodel_workflow.core.text_references import TextSha256
-from .imports.service import ImportService
-from .models import CorpusScope, SourceRevision
+from .models import SourceRevision
 
 
 class ActivationReview(BaseModel):
@@ -48,57 +47,6 @@ class ActivationReceipt(BaseModel):
     visibility_version: int
     activated_at: datetime
     review: ActivationReview
-
-
-async def load_import_activation(
-    imports: ImportService,
-    scope: CorpusScope,
-    owner_id: str,
-    import_id: str,
-) -> ActivationReceipt:
-    """A staged preview has no activation authority; only its committed receipt does."""
-    manifest = await imports.reviewer.manifest(scope, owner_id, import_id)
-    if manifest.get("kind") != "generation":
-        raise ResourceNotFound("activated generation not found")
-    raw = await imports.receipts.find_one(
-        {
-            "_id": import_id,
-            **imports.reviewer.identity(scope, owner_id),
-        }
-    )
-    if raw is None:
-        raise ResourceNotFound("activation receipt not found")
-    with stored_data_errors():
-        receipt = ActivationReceipt.model_validate(raw)
-        review = receipt.review
-        identity = (scope.project_id, scope.corpus_id, owner_id, import_id)
-        if (
-            (
-                receipt.project_id,
-                receipt.corpus_id,
-                receipt.owner_id,
-                receipt.generation_id,
-            )
-            != identity
-            or (review.project_id, review.corpus_id, review.owner_id, review.import_id)
-            != identity
-            or receipt.source_key != manifest["source_key"]
-            or receipt.page_digest != manifest["page_digest"]
-            or review.source_sha256 != manifest["source_sha256"]
-            or review.recipe_sha256 != manifest["recipe_sha256"]
-            or receipt.preview_sha256 != review.preview_sha256
-            or receipt.visibility_version != review.visibility_version + 1
-            or receipt.preview_sha256
-            != imports.reviewer.generation_preview_sha256(
-                manifest,
-                manifest["expected_source_manifest_id"],
-                review.visibility_version,
-            )
-        ):
-            raise IntegrityViolation(
-                "activation receipt differs from its recorded generation review"
-            )
-        return receipt
 
 
 def corpus_events_input(facts: SourceRevision | ActivationReceipt) -> RdfInput:

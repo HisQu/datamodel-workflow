@@ -91,6 +91,7 @@ def thread_schema() -> dict[str, object]:
         app.include_router(
             create_batch_router(
                 project_id="schema",
+                source_references=unavailable_sync,
                 max_batch_documents=1,
                 check_reprocessing_sources=unavailable,
                 services=ThreadServices(

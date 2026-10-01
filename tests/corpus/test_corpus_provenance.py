@@ -9,9 +9,9 @@ from rdflib.namespace import PROV, RDF
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.corpus.config import CorpusPolicy
 from datamodel_workflow.corpus.imports.inputs import ImportLimits
-from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.runtime.corpus.imports.service import ImportService
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from datamodel_workflow.runtime.corpus.sources import installed_corpus_source
 from tests.support.corpus import corpus_client
 
 pytest_plugins = ("tests.support.mongo",)

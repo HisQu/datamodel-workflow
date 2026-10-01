@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from ..corpus.models import CorpusScope
-from ..corpus.repository import CorpusRepository
+from ..corpus.sources import CurrentSourceReferences
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,
@@ -201,6 +201,7 @@ async def preview_reprocessing(
     request: ReprocessingRequest,
     *,
     batch_id: str,
+    source_references: CurrentSourceReferences,
     check_sources: CheckFrozenSources,
     check_branch: Callable[[str], Awaitable[None]],
 ) -> ReprocessingPreview:
@@ -248,9 +249,7 @@ async def preview_reprocessing(
             "Target preparation differs from its exact reviewed release."
         )
     await check_sources(batch.service.repository, owner, (target.source.document,))
-    version, sources = await CorpusRepository(
-        batch.service.repository.threads.database
-    ).current_references(
+    version, sources = await source_references.current_references(
         CorpusScope(owner.project_id, corpus_id),
         tuple(dict.fromkeys([*document_ids, target.source.document.document_id])),
     )

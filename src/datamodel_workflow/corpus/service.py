@@ -4,36 +4,39 @@ from __future__ import annotations
 
 from datamodel_workflow.core.errors import ResourceNotFound
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from difflib import unified_diff
 
-from ..projects.corpus_sources import (
+from .sources import (
     CorpusSource,
-    RgCorpusSource,
     SourceRecord,
+    literal_document_id,
     load_current_documents,
 )
 from .config import CorpusSearchPolicy
 from .derivatives import ReviewedDerivative, SegmentationProposal, segment_lines
 from .models import CorpusScope, SourceConflict, SourceRevision
-from .repository import CorpusRepository
-from .search import CurrentSearchPage, search_current
+from .ports import SourceRevisions
+from .search import CurrentCorpusSearch, CurrentSearchPage
 import contextlib
 
 
-class CorpusService:
+class CorpusService[Revisions: SourceRevisions]:
     def __init__(
         self,
-        repository: CorpusRepository,
+        repository: Revisions,
         scope: CorpusScope,
         fallback: CorpusSource | None = None,
+        *,
+        search: CurrentCorpusSearch,
+        normalize_document_id: Callable[[str], str] = literal_document_id,
     ) -> None:
         self.repository, self.scope, self.fallback = repository, scope, fallback
+        self.normalize_document_id = normalize_document_id
+        self.search = search
 
     def lookup_document_id(self, document_id: str) -> str:
-        if isinstance(self.fallback, RgCorpusSource):
-            return self.fallback.normalize_document_id(document_id)
-        return document_id
+        return self.normalize_document_id(document_id)
 
     async def search_current(
         self,
@@ -43,9 +46,7 @@ class CorpusService:
         policy: CorpusSearchPolicy,
     ) -> CurrentSearchPage:
         """Search only this service's corpus, without implicitly seeding missing rows."""
-        return await search_current(
-            self.repository, self.scope, query, limit=limit, policy=policy
-        )
+        return await self.search(self.scope, query, limit=limit, policy=policy)
 
     async def read_current_many(
         self,

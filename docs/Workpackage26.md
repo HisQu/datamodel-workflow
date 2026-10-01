@@ -10,7 +10,7 @@ Keep original corpus material immutable while researchers correct text and prepa
 
 [3.6 Source preparation and integration](refactor_plan.md#36-source-preparation-and-integration); [Methodological purpose and acceptance](refactor_plan.md#methodological-purpose-and-acceptance).
 
-Code owners and verification: [corpus/service.py](../src/datamodel_workflow/corpus/service.py), [corpus/repository.py](../src/datamodel_workflow/corpus/repository.py), [tests/corpus](../tests/corpus).
+Code owners and verification: [corpus/service.py](../src/datamodel_workflow/corpus/service.py), [runtime/corpus/repository.py](../src/datamodel_workflow/runtime/corpus/repository.py), [tests/corpus](../tests/corpus).
 
 ## Acceptance criteria
 

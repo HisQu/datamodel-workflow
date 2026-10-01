@@ -9,9 +9,9 @@ import pytest
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
-from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.corpus.revision_encoding import history_cursor
-from datamodel_workflow.projects.corpus_sources import SourceRecord
+from datamodel_workflow.corpus.sources import SourceRecord
 
 pytest_plugins = ("tests.support.mongo",)
 

@@ -11,7 +11,8 @@ from datamodel_workflow.application_settings import (
     ApplicationSettings,
     get_jwt_settings,
 )
-from datamodel_workflow.corpus.visibility import CorpusUnavailable, CorpusVisibility
+from datamodel_workflow.corpus.models import CorpusUnavailable
+from datamodel_workflow.runtime.corpus.visibility import CorpusVisibility
 from datamodel_workflow.mongo_topology import MongoDeploymentError, require_transactions
 
 
@@ -190,10 +191,11 @@ async def test_worker_checks_configured_database_then_initializes_and_runs(
     from MongoDBAPI import database_connector
     from datamodel_workflow.worker import run_worker
     from datamodel_workflow import bounded_execution
-    from datamodel_workflow.runtime import generation, runners, work_scheduler
+    from datamodel_workflow.runtime import generation, runners
+    from datamodel_workflow.threads import work_scheduler
     from datamodel_workflow.threads import batches, worker
     from datamodel_workflow.connections import usage
-    from datamodel_workflow.projects import corpus_sources
+    from datamodel_workflow.runtime.corpus import sources
 
     configured, service_factory, close = worker_dependencies(
         monkeypatch,
@@ -215,7 +217,7 @@ async def test_worker_checks_configured_database_then_initializes_and_runs(
     indexed = SimpleNamespace(ensure_indexes=indexes)
     monkeypatch.setattr(batches, "BatchService", Mock(return_value=indexed))
     monkeypatch.setattr(
-        corpus_sources,
+        sources,
         "installed_corpus_source",
         Mock(
             return_value=SimpleNamespace(repository=indexed),

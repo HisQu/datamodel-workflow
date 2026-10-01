@@ -5,10 +5,8 @@ from pydantic import ValidationError
 
 from datamodel_workflow.corpus.imports.config import MongoSourceConfig
 from datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe
-from datamodel_workflow.corpus.imports.mongo_source import (
-    MongoReadError,
-    read_mongo_page,
-)
+from datamodel_workflow.corpus.imports.readers import MongoReadError
+from datamodel_workflow.runtime.corpus.mongo_source import read_mongo_page
 
 
 class Cursor:

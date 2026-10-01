@@ -4,21 +4,24 @@ from __future__ import annotations
 
 from datetime import timedelta
 
+from functools import partial
+
 import pytest
 from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 
 from datamodel_workflow.corpus.imports.config import MongoConnection
 from datamodel_workflow.corpus.imports.inputs import ImportLimits
-from datamodel_workflow.corpus.imports.mongo_source import (
+from datamodel_workflow.corpus.imports.readers import (
     MongoReadResult,
     MongoSourceDescriptor,
 )
-from datamodel_workflow.corpus.imports.scan import ScanService
-from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.runtime.corpus.imports.scan import ScanService
+from datamodel_workflow.runtime.corpus.imports.service import ImportService
 from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
-from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.corpus.revision_encoding import corpus_timestamp
 from datamodel_workflow.corpus.service import CorpusService
+from datamodel_workflow.runtime.corpus.search import search_current
 from tests.support.corpus_imports import _input
 
 pytest_plugins = ("tests.support.mongo",)
@@ -61,7 +64,11 @@ async def _setup(database, reader, *, connection=None, scope=SCOPE):
         imports, connections=(connection or _connection(),), reader=reader
     )
     await scans.ensure_indexes()
-    return CorpusService(repository, scope), imports, scans
+    return (
+        CorpusService(repository, scope, search=partial(search_current, repository)),
+        imports,
+        scans,
+    )
 
 
 async def _claim(scans: ScanService, scope=SCOPE, *, after_seconds: int = 0):

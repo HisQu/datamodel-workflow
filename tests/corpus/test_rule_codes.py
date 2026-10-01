@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
-from datamodel_workflow.corpus.derivative_store import DerivativeStore
+from datamodel_workflow.runtime.corpus.derivative_store import DerivativeStore
 from datamodel_workflow.corpus.derivatives import segment_lines
 from datamodel_workflow.corpus.imports.inputs import (
     ImportInputError,
@@ -17,11 +17,11 @@ from datamodel_workflow.corpus.imports.inputs import (
     parse_import_bytes,
     parse_records,
 )
-from datamodel_workflow.corpus.imports.review import ImportReviewer
-from datamodel_workflow.corpus.imports.scan import ScanService
-from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.runtime.corpus.imports.review import ImportReviewer
+from datamodel_workflow.runtime.corpus.imports.scan import ScanService
+from datamodel_workflow.runtime.corpus.imports.service import ImportService
 from datamodel_workflow.corpus.models import CorpusScope, SourceRevision, valid_id
-from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.corpus.revision_encoding import (
     source_revision_from_row,
     encode_source_listing_cursor,
@@ -334,7 +334,10 @@ async def test_stored_manifest_scope_is_integrity_failure(repository):
 
 @pytest.mark.asyncio
 async def test_worker_policy_is_an_internal_invariant(repository):
-    scans = ScanService(ImportService(repository, ImportLimits()), connections=())
+    reader = AsyncMock()
+    scans = ScanService(
+        ImportService(repository, ImportLimits()), connections=(), reader=reader
+    )
     assert (
         await scans.claim_next(
             CorpusScope("project", "corpus"), now=datetime.now(UTC), lease_seconds=1
@@ -346,6 +349,7 @@ async def test_worker_policy_is_an_internal_invariant(repository):
             CorpusScope("project", "corpus"), now=datetime.now(UTC), lease_seconds=0
         )
     assert failure.value.code == "integrity_violation"
+    reader.assert_not_called()
 
     with pytest.raises(IntegrityViolation) as failure:
         CorpusRepository(repository.heads.database, max_sections=0)

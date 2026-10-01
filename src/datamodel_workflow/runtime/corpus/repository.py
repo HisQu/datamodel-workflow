@@ -16,11 +16,11 @@ from typing import Any, cast
 from pymongo.errors import DuplicateKeyError
 from pymongo.read_concern import ReadConcern
 
-from ..projects.corpus_sources import SourceRecord
+from ...corpus.sources import SourceRecord
 from datamodel_workflow.core.text_references import DocumentRef, document_reference
 from .derivative_store import DerivativeStore
 from .generation_members import GenerationMembers, document_id_filter
-from .revision_encoding import (
+from ...corpus.revision_encoding import (
     source_revision_from_row,
     source_summary_from_row,
     corpus_identity_sha256,
@@ -32,7 +32,7 @@ from .revision_encoding import (
     revision_storage_key,
     validate_source_sections,
 )
-from .models import (
+from ...corpus.models import (
     CorpusScope,
     RevisionCandidate,
     SourceConflict,
@@ -40,7 +40,8 @@ from .models import (
     SourceRevisionSummary,
     valid_request_id,
 )
-from .visibility import CorpusUnavailable, CorpusVisibility
+from ...corpus.models import CorpusUnavailable
+from .visibility import CorpusVisibility
 
 Row = dict[str, Any]
 

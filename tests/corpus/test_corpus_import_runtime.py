@@ -4,10 +4,10 @@ from unittest.mock import AsyncMock, MagicMock, Mock
 
 import pytest
 
-from datamodel_workflow.corpus.imports import runtime
+from datamodel_workflow.runtime import corpus_imports
 from datamodel_workflow.corpus.imports.config import MongoConnection
 from datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe
-from datamodel_workflow.corpus.imports.mongo_source import (
+from datamodel_workflow.corpus.imports.readers import (
     MongoReadError,
     MongoReadResult,
     MongoSourceDescriptor,
@@ -36,11 +36,11 @@ async def test_named_source_uri_is_required_and_rotates_per_read(monkeypatch):
         b"[]", (), None, MongoSourceDescriptor("archive", "source", "records")
     )
     page = AsyncMock(return_value=result)
-    monkeypatch.setattr(runtime, "AsyncMongoClient", factory)
-    monkeypatch.setattr(runtime, "read_mongo_page", page)
+    monkeypatch.setattr(corpus_imports, "AsyncMongoClient", factory)
+    monkeypatch.setattr(corpus_imports, "read_mongo_page", page)
     monkeypatch.delenv(connection.uri_env, raising=False)
     with pytest.raises(MongoReadError) as missing:
-        await runtime.read_installed_mongo(connection, None)
+        await corpus_imports.read_installed_mongo(connection, None)
     assert missing.value.kind == "unavailable"
     factory.assert_not_called()
     for uri in (
@@ -48,7 +48,9 @@ async def test_named_source_uri_is_required_and_rotates_per_read(monkeypatch):
         "mongodb://synthetic-rotated.invalid",
     ):
         monkeypatch.setenv(connection.uri_env, uri)
-        assert await runtime.read_installed_mongo(connection, "record-1") is result
+        assert (
+            await corpus_imports.read_installed_mongo(connection, "record-1") is result
+        )
         assert factory.call_args.args == (uri,)
         assert page.call_args.kwargs == {"after_id": "record-1"}
         assert uri not in connection.model_dump_json()

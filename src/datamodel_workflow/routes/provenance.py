@@ -8,10 +8,12 @@ from typing import Any, Protocol
 
 from fastapi import APIRouter, Depends, Query
 
-from ..corpus.imports.service import ImportService
+from ..runtime.corpus.imports.service import ImportService
 from ..corpus.models import SourceRevision
-from ..corpus.provenance import corpus_events_input, load_import_activation
+from ..corpus.provenance import corpus_events_input
+from ..runtime.corpus.imports.provenance import load_import_activation
 from ..corpus.service import CorpusService
+from ..runtime.corpus.repository import CorpusRepository
 from ..rdf import RdfInput
 from ..threads.cq.catalogue import CatalogueReader
 from ..threads.event_provenance import (
@@ -107,10 +109,11 @@ class SourceView(Protocol):
 
 def create_source_provenance_router(
     *,
-    service_factory: Callable[[], Awaitable[CorpusService]],
+    service_factory: Callable[[], Awaitable[CorpusService[CorpusRepository]]],
     reader: Callable[..., Any],
     view: Callable[
-        [CorpusService, str, str | None, dict[str, Any]], Awaitable[SourceView]
+        [CorpusService[CorpusRepository], str, str | None, dict[str, Any]],
+        Awaitable[SourceView],
     ],
 ) -> APIRouter:
     from .corpus import source_errors
@@ -137,7 +140,9 @@ def create_source_provenance_router(
 
 def create_import_provenance_router(
     *,
-    services: Callable[[], Awaitable[tuple[CorpusService, ImportService]]],
+    services: Callable[
+        [], Awaitable[tuple[CorpusService[CorpusRepository], ImportService]]
+    ],
     importer: Callable[..., Any],
 ) -> APIRouter:
     from .corpus_imports import import_errors

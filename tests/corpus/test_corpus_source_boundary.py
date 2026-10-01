@@ -4,11 +4,8 @@ import pytest
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.projects.corpus_sources import (
-    SourceRecord,
-    load_current_documents,
-    normalize_source_document_id,
-)
+from datamodel_workflow.corpus.sources import SourceRecord, load_current_documents
+from datamodel_workflow.runtime.corpus.sources import normalize_source_document_id
 
 
 def test_only_installed_rg_adapter_normalizes_short_regest_ids():

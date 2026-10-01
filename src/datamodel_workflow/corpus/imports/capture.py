@@ -4,29 +4,26 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Awaitable, Callable
 from typing import Any
 
 from .config import MongoConnection
 from .commands import ImportCapture, ImportPageIdentity, ImportPayload
 from .inputs import ParsedImport
-from .mongo_source import MongoReadError, MongoReadResult
-from .runtime import read_installed_mongo
-from .service import ImportService
+from .readers import MongoReadError, MongoReader
+from .ports import ImportCaptureStore
 from ..service import CorpusService
+from ..ports import SourceRevisions
 
-MongoReader = Callable[[MongoConnection, str | None], Awaitable[MongoReadResult]]
 
-
-async def capture_installed_mongo_page(
-    corpus: CorpusService,
-    imports: ImportService,
+async def capture_installed_mongo_page[Revisions: SourceRevisions](
+    corpus: CorpusService[Revisions],
+    imports: ImportCaptureStore,
     connection: MongoConnection,
     *,
     owner_id: str,
     operation_id: str,
     after_id: str | None,
-    reader: MongoReader = read_installed_mongo,
+    reader: MongoReader,
 ) -> dict[str, Any] | None:
     """Return a staged preview, or None for a real empty terminal observation."""
     request_hash = hashlib.sha256(

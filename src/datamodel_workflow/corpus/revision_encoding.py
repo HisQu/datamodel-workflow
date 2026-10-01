@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
 
-from datamodel_workflow.core.content_hash import utf8_sha256
+from datamodel_workflow.core.content_hash import json_sha256, utf8_sha256
 from datamodel_workflow.core.text_references import DocumentRef, require_document_text
 from .models import (
     CorpusScope,
@@ -19,10 +19,13 @@ from .models import (
     utc_timestamp,
     valid_id,
 )
-from .visibility import scope_key
 
 Row = dict[str, Any]
 MAX_LISTING_CURSOR = 2048
+
+
+def scope_key(scope: CorpusScope) -> str:
+    return json_sha256((scope.project_id, scope.corpus_id))
 
 
 def corpus_timestamp() -> datetime:
@@ -187,3 +190,23 @@ def decode_source_listing_cursor(
         raise InvalidRequest(
             "invalid source listing cursor", code="corpus.source.cursor"
         ) from error
+
+
+def import_source_key(scope: CorpusScope, source: Row) -> str:
+    """Identify one external source within the installed corpus."""
+    return corpus_identity_sha256(
+        (
+            scope.project_id,
+            scope.corpus_id,
+            source["kind"],
+            source["connection_id"],
+            source["locator"],
+        )
+    )
+
+
+def import_operation_key(scope: CorpusScope, owner_id: str, operation_id: str) -> str:
+    """Identify one owner's idempotent capture or scan operation."""
+    return corpus_identity_sha256(
+        (scope.project_id, scope.corpus_id, owner_id, operation_id)
+    )

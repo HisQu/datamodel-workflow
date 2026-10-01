@@ -17,15 +17,15 @@ from datamodel_workflow.corpus.imports.inputs import (
     ParsedImport,
     parse_import_bytes,
 )
-from datamodel_workflow.corpus.imports.mongo_source import (
+from datamodel_workflow.corpus.imports.readers import (
     MongoReadResult,
     MongoSourceDescriptor,
 )
-from datamodel_workflow.corpus.imports.scan import ScanService
-from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.runtime.corpus.imports.scan import ScanService
+from datamodel_workflow.runtime.corpus.imports.service import ImportService
 from datamodel_workflow.corpus.models import CorpusScope
 from datamodel_workflow.projects.config import ProjectConfig
-from datamodel_workflow.projects.corpus_sources import installed_corpus_source
+from datamodel_workflow.runtime.corpus.sources import installed_corpus_source
 
 
 async def installed_scan_fixture(database):

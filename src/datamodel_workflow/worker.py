@@ -45,12 +45,12 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     installed_provider_credentials = installation_credentials()
     from .runtime.snapshots import close_snapshot_source
     from .threads.worker import ThreadWorker, singleton_lock
-    from .runtime.work_scheduler import WorkScheduler
+    from .threads.work_scheduler import WorkScheduler
     from .threads.batches import BatchService
-    from .corpus.imports.service import ImportService
-    from .corpus.imports.scan import ScanService
-    from .corpus.imports.worker import ScanWorker
-    from .projects.corpus_sources import installed_corpus_source
+    from .runtime.corpus.imports.service import ImportService
+    from .runtime.corpus.imports.scan import ScanService
+    from .runtime.corpus_imports import ScanWorker, read_installed_mongo
+    from .runtime.corpus.sources import installed_corpus_source
     from .runtime.inputs import CurrentCorpusAccess
 
     from .bounded_execution import configure_sandbox, close_sandbox
@@ -107,6 +107,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
                 scans = ScanService(
                     ImportService(corpus.repository, imports_config.limits),
                     connections=imports_config.connections,
+                    reader=read_installed_mongo,
                 )
                 await scans.ensure_indexes()
                 sources.append(ScanWorker(scans, corpus, imports_config.scans).source())

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datamodel_workflow.corpus.models import RevisionCandidate
 
+from functools import partial
+
 import pytest
 from pymongo.errors import ExecutionTimeout
 
@@ -11,11 +13,11 @@ from datamodel_workflow.corpus.config import CorpusSearchPolicy
 from datamodel_workflow.core.errors import InvalidRequest
 from pydantic import ValidationError
 from datamodel_workflow.corpus.models import CorpusScope
-from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.corpus.service import CorpusService
-from datamodel_workflow.corpus.search import search_current
-from datamodel_workflow.corpus.visibility import CorpusUnavailable
-from datamodel_workflow.projects.corpus_sources import SourceRecord
+from datamodel_workflow.runtime.corpus.search import search_current
+from datamodel_workflow.corpus.models import CorpusUnavailable
+from datamodel_workflow.corpus.sources import SourceRecord
 from tests.support.corpus import corpus_client
 from tests.support.corpus_imports import installed_scan_fixture
 
@@ -123,7 +125,9 @@ async def test_search_excludes_old_staged_and_other_corpus_revisions(disposable_
     )
     await repository.revisions.insert_one(staged)
 
-    page = await CorpusService(repository, scope).search_current(
+    page = await CorpusService(
+        repository, scope, search=partial(search_current, repository)
+    ).search_current(
         "Patron",
         limit=5,
         policy=CorpusSearchPolicy(),
@@ -133,7 +137,9 @@ async def test_search_excludes_old_staged_and_other_corpus_revisions(disposable_
     assert page.incomplete is False
     assert page.visibility_version == await repository.visibility_version(scope)
     assert page.hits[0].score > 0
-    staged_only = await CorpusService(repository, scope).search_current(
+    staged_only = await CorpusService(
+        repository, scope, search=partial(search_current, repository)
+    ).search_current(
         "published",
         limit=5,
         policy=CorpusSearchPolicy(),
@@ -210,7 +216,9 @@ async def test_search_retries_when_a_matching_source_is_published_during_resolut
     monkeypatch.setattr(
         repository, "current_many_with_version", publish_during_first_resolution
     )
-    page = await CorpusService(repository, scope).search_current(
+    page = await CorpusService(
+        repository, scope, search=partial(search_current, repository)
+    ).search_current(
         "raven",
         limit=5,
         policy=CorpusSearchPolicy(),
@@ -227,7 +235,9 @@ async def test_candidate_cap_and_output_limits_report_incomplete(disposable_mong
     repository = CorpusRepository(disposable_mongo)
     await repository.ensure_indexes()
     scope = CorpusScope("project", "corpus")
-    service = CorpusService(repository, scope)
+    service = CorpusService(
+        repository, scope, search=partial(search_current, repository)
+    )
     for identifier in ("a", "b", "c"):
         await repository.bootstrap(scope, SourceRecord(identifier, "v1", ("raven",)))
     capped = await service.search_current(
@@ -250,7 +260,9 @@ async def test_full_source_and_emitted_segment_bounds_are_honest(disposable_mong
     repository = CorpusRepository(disposable_mongo)
     await repository.ensure_indexes()
     scope = CorpusScope("project", "corpus")
-    service = CorpusService(repository, scope)
+    service = CorpusService(
+        repository, scope, search=partial(search_current, repository)
+    )
     await repository.bootstrap(
         scope, SourceRecord("long", "v1", ("sparrow and many more words",))
     )

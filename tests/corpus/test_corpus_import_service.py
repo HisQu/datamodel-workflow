@@ -11,6 +11,8 @@ from datamodel_workflow.corpus.imports.commands import (
 import json
 from dataclasses import replace
 
+from functools import partial
+
 import pytest
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
@@ -24,11 +26,12 @@ from datamodel_workflow.corpus.imports.inputs import (
     ImportRecipe,
     parse_import_bytes,
 )
-from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.runtime.corpus.imports.service import ImportService
 from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
-from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.corpus.service import CorpusService
-from datamodel_workflow.projects.corpus_sources import SourceRecord
+from datamodel_workflow.runtime.corpus.search import search_current
+from datamodel_workflow.corpus.sources import SourceRecord
 
 from tests.support.corpus_imports import _input, _stage, _stage_page
 
@@ -62,7 +65,9 @@ async def test_seed_capture_rereads_all_heads_after_concurrent_import(disposable
             )
             return {"b": SourceRecord("b", "old-b", ("Old B",))}
 
-    corpus = CorpusService(repository, scope, ConcurrentSeed())
+    corpus = CorpusService(
+        repository, scope, ConcurrentSeed(), search=partial(search_current, repository)
+    )
     loaded = await corpus.read_current_many(("a", "b"))
     assert loaded["a"].sections == ("New A",)
     assert loaded["b"].sections == ("New B",)

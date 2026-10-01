@@ -4,14 +4,17 @@ from __future__ import annotations
 
 from datamodel_workflow.corpus.models import RevisionCandidate
 
+from functools import partial
+
 import pytest
 
 from datamodel_workflow.corpus.models import CorpusScope
-from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.corpus.revision_encoding import head_storage_key
 from datamodel_workflow.corpus.service import CorpusService
-from datamodel_workflow.corpus.visibility import scope_key
-from datamodel_workflow.projects.corpus_sources import SourceRecord
+from datamodel_workflow.runtime.corpus.search import search_current
+from datamodel_workflow.corpus.revision_encoding import scope_key
+from datamodel_workflow.corpus.sources import SourceRecord
 from datamodel_workflow.core.text_references import DocumentRef
 
 pytest_plugins = ("tests.support.mongo",)
@@ -119,7 +122,9 @@ async def test_two_staged_pages_remain_inert_until_one_source_pointer_flip(
         async def read_current_many(self, _ids):
             return {"a": SourceRecord("a", "legacy-a", ("Resurrected",))}
 
-    managed = CorpusService(repo, scope, LegacySource())
+    managed = CorpusService(
+        repo, scope, LegacySource(), search=partial(search_current, repo)
+    )
     assert await managed.read_current_many(("a",)) == {}
     assert await repo.current(scope, "a") is None
 

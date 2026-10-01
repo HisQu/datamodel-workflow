@@ -4,7 +4,8 @@ from collections.abc import Awaitable, Callable
 
 from fastapi import APIRouter, Depends, HTTPException
 
-from ..corpus.visibility import CorpusUnavailable
+from ..corpus.models import CorpusUnavailable
+from ..corpus.sources import CurrentSourceReferences
 from ..threads.batches import BatchService
 from datamodel_workflow.core.scopes import ThreadScope
 from ..threads.prepared import CheckFrozenSources
@@ -22,6 +23,7 @@ def create_reprocessing_router(
     batch_service: Callable[[], Awaitable[BatchService]],
     check_branch: Callable[[str], Awaitable[None]],
     check_sources: CheckFrozenSources,
+    source_references: Callable[[BatchService], CurrentSourceReferences],
 ) -> APIRouter:
     router = APIRouter()
 
@@ -37,6 +39,7 @@ def create_reprocessing_router(
                     owner,
                     body,
                     batch_id=batch_id,
+                    source_references=source_references(batch),
                     check_sources=check_sources,
                     check_branch=check_branch,
                 )

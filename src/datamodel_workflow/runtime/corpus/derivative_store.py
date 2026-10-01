@@ -17,15 +17,24 @@ from pymongo.errors import DuplicateKeyError
 
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.text_references import DocumentRef
-from .derivatives import (
+from ...corpus.derivatives import (
     LINES_RECIPE,
     DerivativeSummary,
     ReviewedDerivative,
     SegmentationProposal,
     segment_lines,
 )
-from .models import CorpusScope, SourceConflict, utc_timestamp, valid_request_id
-from .revision_encoding import head_storage_key, corpus_timestamp, revision_storage_key
+from ...corpus.models import (
+    CorpusScope,
+    SourceConflict,
+    utc_timestamp,
+    valid_request_id,
+)
+from ...corpus.revision_encoding import (
+    head_storage_key,
+    corpus_timestamp,
+    revision_storage_key,
+)
 
 if TYPE_CHECKING:
     from .repository import CorpusRepository

@@ -18,9 +18,9 @@ from datamodel_workflow.core.errors import (
 )
 
 from datamodel_workflow.corpus.imports.inputs import ImportLimits
-from datamodel_workflow.corpus.imports.service import ImportService
+from datamodel_workflow.runtime.corpus.imports.service import ImportService
 from datamodel_workflow.corpus.models import CorpusScope, SourceConflict
-from datamodel_workflow.corpus.repository import CorpusRepository
+from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.corpus.revision_encoding import corpus_identity_sha256
 from tests.support.corpus_imports import _input, _stage, _stage_page
 

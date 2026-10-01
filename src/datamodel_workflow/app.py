@@ -55,6 +55,7 @@ from .routes.thread_dependencies import (
     ThreadSources,
 )
 from .routes.thread_batches import create_batch_router
+from .runtime.corpus.sources import reprocessing_source_references
 from .runtime.modelling import prepare_modelling_request
 from .runtime.extraction import (
     prepare_extraction_candidate,
@@ -106,8 +107,9 @@ installed_provider_credentials = installation_credentials()
 from .runtime.runners import build_runner_service
 from .runners.service import RunnerService
 from .corpus.service import CorpusService
-from .corpus.imports.service import ImportService
-from .projects.corpus_sources import (
+from .runtime.corpus.repository import CorpusRepository
+from .runtime.corpus.imports.service import ImportService
+from .runtime.corpus.sources import (
     installed_corpus_source,
     normalize_source_document_id,
 )
@@ -202,7 +204,7 @@ app.include_router(
 )
 
 
-async def _corpus_service() -> CorpusService:
+async def _corpus_service() -> CorpusService[CorpusRepository]:
     return installed_corpus_source(application_settings.project, await get_db(DB_NAME))
 
 
@@ -327,6 +329,7 @@ app.include_router(
 
 app.include_router(
     create_batch_router(
+        source_references=reprocessing_source_references,
         project_id=application_settings.project.project_id,
         max_batch_documents=application_settings.workflow.max_batch_documents,
         check_reprocessing_sources=_check_reprocessing_sources,
