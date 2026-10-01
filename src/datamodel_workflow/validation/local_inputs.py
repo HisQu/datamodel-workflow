@@ -11,8 +11,13 @@ from pydantic import TypeAdapter
 from ..errors import InvalidRequest
 from .catalogue import decode_cq_rows
 from .models import (
-    CompetencyQuestion, ContentInput, ExpectedAnswer, RdfInput,
-    RegressionFixture, ValidationInput, validated_policy,
+    CompetencyQuestion,
+    ContentInput,
+    ExpectedAnswer,
+    RdfInput,
+    RegressionFixture,
+    ValidationInput,
+    validated_policy,
 )
 from .identity import digest
 
@@ -28,7 +33,10 @@ def read_local_bytes(base: Path, name: str) -> bytes:
         )
     path = (base / relative).resolve()
     if not path.is_relative_to(base.resolve()):
-        raise InvalidRequest("RDF input path escapes the job directory", code="validation.local.path_escape")
+        raise InvalidRequest(
+            "RDF input path escapes the job directory",
+            code="validation.local.path_escape",
+        )
     return path.read_bytes()
 
 
@@ -47,7 +55,9 @@ def _expected(raw: object) -> ExpectedAnswer | None:
         return None
     try:
         expected = _EXPECTED_ANSWER.validate_json(
-            json.dumps(raw), strict=True, extra="forbid",
+            json.dumps(raw),
+            strict=True,
+            extra="forbid",
         )
     except (TypeError, ValueError) as exc:
         raise ValueError(f"invalid reviewed answer: {exc}") from exc
@@ -97,18 +107,24 @@ def _current_sample_answers(raw: object) -> dict[str, ExpectedAnswer]:
     return result
 
 
-def _candidate_hashes(base: Path, raw: object, modules: list[dict[str, Any]]) -> dict[str, str]:
+def _candidate_hashes(
+    base: Path, raw: object, modules: list[dict[str, Any]]
+) -> dict[str, str]:
     if not isinstance(raw, dict):
         raise TypeError("candidate_source_hashes must map relative paths to SHA-256")
     hashes: dict[str, str] = {}
-    local_paths = {str(item.get("source_id", item["path"])): str(item["path"])
-                   for item in modules}
+    local_paths = {
+        str(item.get("source_id", item["path"])): str(item["path"]) for item in modules
+    }
     for path, sha256 in raw.items():
         if not isinstance(path, str) or not isinstance(sha256, str):
             raise TypeError("candidate source path and SHA-256 must be strings")
         content = read_local_bytes(base, local_paths.get(path, path))
         if digest(content) != sha256:
-            raise InvalidRequest(f"SHA-256 mismatch for candidate source: {path}", code="validation.local.candidate_hash_mismatch")
+            raise InvalidRequest(
+                f"SHA-256 mismatch for candidate source: {path}",
+                code="validation.local.candidate_hash_mismatch",
+            )
         hashes[path] = sha256
     return hashes
 
@@ -130,7 +146,8 @@ def validation_from_job(job: dict[str, Any], base: Path) -> ValidationInput:
         cqs=tuple(_question(item) for item in job.get("cqs", [])),
         current_sample_expectations=(
             _current_sample_answers(job["current_sample_expectations"])
-            if "current_sample_expectations" in job else None
+            if "current_sample_expectations" in job
+            else None
         ),
         policy=validated_policy(job.get("policy", {})),
         owned_terms=tuple(job.get("owned_terms", [])),
@@ -164,7 +181,8 @@ def validation_from_job(job: dict[str, Any], base: Path) -> ValidationInput:
         candidate_tree_sha256=job.get("candidate_tree_sha256"),
         candidate_owned_paths=tuple(job.get("candidate_owned_paths", [])),
         candidate_source_hashes=_candidate_hashes(
-            base, job.get("candidate_source_hashes", {}), job["modules"]),
+            base, job.get("candidate_source_hashes", {}), job["modules"]
+        ),
         candidate_shape_modules=tuple(
             _rdf(base, item) for item in job.get("candidate_shape_modules", [])
         ),

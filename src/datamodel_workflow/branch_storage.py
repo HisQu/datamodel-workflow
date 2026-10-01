@@ -147,7 +147,9 @@ def build_branch_context(branch: str | None) -> BranchContext:
 
 async def _registry_collection() -> AsyncCollection[dict[str, Any]]:
     """Helper to get the branch registry collection, ensuring it exists."""
-    collection: AsyncCollection[dict[str, Any]] | None = await get_collection(DB_NAME, BRANCH_REGISTRY_COLLECTION)
+    collection: AsyncCollection[dict[str, Any]] | None = await get_collection(
+        DB_NAME, BRANCH_REGISTRY_COLLECTION
+    )
     if collection is None:
         raise RuntimeError("Ontology branch registry collection is unavailable.")
     return collection
@@ -247,8 +249,10 @@ async def create_branch_record(
 ) -> OntologyBranchInDB:
     branch_slug = normalize_branch_slug(branch_slug)
     if branch_slug == MAIN_BRANCH:
-        raise BranchAlreadyExistsError("'main' already exists and cannot be recreated.",
-                                       code="ontology.branch.already_exists")
+        raise BranchAlreadyExistsError(
+            "'main' already exists and cannot be recreated.",
+            code="ontology.branch.already_exists",
+        )
 
     await ensure_branch_registry_indexes()
     context = await ensure_branch_collections(branch_slug)
@@ -294,9 +298,7 @@ def _latest_annotation_by_semver(
     annotations: list[AnnotatedRegestInDB],
 ) -> AnnotatedRegestInDB:
     """Pick the newes annotation version per semver"""
-    return max(
-        annotations, key=lambda annotation: version_sort_key(annotation.version)
-    )
+    return max(annotations, key=lambda annotation: version_sort_key(annotation.version))
 
 
 async def list_annotated_regest_ids(context: BranchContext) -> list[str]:
@@ -353,9 +355,14 @@ def _build_annotation_import_payload(
 
 
 async def _copy_latest_branch_example(
-    regest_id: str, source_annotations: list[AnnotatedRegestInDB],
-    source_context: BranchContext, target_context: BranchContext, *,
-    target_version: str, creator_id: str, annotator_id: str,
+    regest_id: str,
+    source_annotations: list[AnnotatedRegestInDB],
+    source_context: BranchContext,
+    target_context: BranchContext,
+    *,
+    target_version: str,
+    creator_id: str,
+    annotator_id: str,
 ) -> str | None:
     """Copy one annotation and its ontology; return a nonfatal backlink receipt."""
     link_warning: str | None = None
@@ -363,10 +370,7 @@ async def _copy_latest_branch_example(
     # version would not be possible) and also get the linked ontology if it exists
     source_annotation = _latest_annotation_by_semver(source_annotations)
     source_ontology: OntologyInDB | None = None
-    if (
-        source_annotation.ontology
-        and source_annotation.ontology.ontology_collection_id
-    ):
+    if source_annotation.ontology and source_annotation.ontology.ontology_collection_id:
         source_ontology = await get_ontology_by_mongo_id(
             source_context,
             source_annotation.ontology.ontology_collection_id,
@@ -391,9 +395,7 @@ async def _copy_latest_branch_example(
         annotator_id=annotator_id,
         ontology_id=new_ontology_id,
     )
-    new_annotation_id = await add_annotated_regest(
-        target_context, annotation_payload
-    )
+    new_annotation_id = await add_annotated_regest(target_context, annotation_payload)
 
     # An exception may follow a persisted write; compensate only an explicit rejected result.
     if not new_annotation_id:
@@ -409,11 +411,7 @@ async def _copy_latest_branch_example(
                 target_context,
                 regest_id,
                 target_version,
-                {
-                    "annotations": [
-                        {"annotations_collection_id": new_annotation_id}
-                    ]
-                },
+                {"annotations": [{"annotations_collection_id": new_annotation_id}]},
             )
         except Exception as exc:
             linked = False
@@ -425,8 +423,7 @@ async def _copy_latest_branch_example(
             link_error = str(exc)
         if not linked:
             message = (
-                f"Imported {regest_id}, but could not link ontology back "
-                "to annotation."
+                f"Imported {regest_id}, but could not link ontology back to annotation."
             )
             if link_error:
                 message = f"{message} {link_error}"
@@ -451,8 +448,10 @@ async def import_latest_branch_examples(
     source_slug = normalize_branch_slug(source_branch)
     target_slug = normalize_branch_slug(target_branch)
     if source_slug == target_slug:
-        raise InvalidRequest("Source and target branch must be different.",
-                             code="ontology.branch.import_same_branch")
+        raise InvalidRequest(
+            "Source and target branch must be different.",
+            code="ontology.branch.import_same_branch",
+        )
 
     # Get correct collectionnames for specified branches and get the latest version
     source_context = await resolve_branch_context(source_slug)
@@ -495,8 +494,13 @@ async def import_latest_branch_examples(
                 continue
 
             link_warning = await _copy_latest_branch_example(
-                regest_id, source_annotations, source_context, target_context,
-                target_version=target_version, creator_id=creator_id, annotator_id=annotator_id,
+                regest_id,
+                source_annotations,
+                source_context,
+                target_context,
+                target_version=target_version,
+                creator_id=creator_id,
+                annotator_id=annotator_id,
             )
             if link_warning:
                 result.errors.append(link_warning)
@@ -544,7 +548,8 @@ async def add_annotated_regest(
         # The storage vendor has no typed conflict. Identify the persisted
         # revision itself; an arbitrary validation failure is not a conflict.
         existing = await annotations.get_by_regest_id_and_version(
-            annotation_data.regest_id, annotation_data.version,
+            annotation_data.regest_id,
+            annotation_data.version,
         )
         if existing is not None:
             raise AnnotationAlreadyExists from None
@@ -563,7 +568,9 @@ async def get_annotated_regest_by_id_and_version(
 async def get_annotated_regests_by_regest_id(
     context: BranchContext, regest_id: str
 ) -> list[AnnotatedRegestInDB]:
-    result: list[AnnotatedRegestInDB] = await _repository(context).annotations.get_by_regest_id(regest_id)
+    result: list[AnnotatedRegestInDB] = await _repository(
+        context
+    ).annotations.get_by_regest_id(regest_id)
     return result
 
 
@@ -576,7 +583,9 @@ async def get_annotated_regest_by_mongo_id(
 async def update_annotated_regest(
     context: BranchContext, regest_id: str, version: str, updates: dict[str, Any]
 ) -> bool:
-    result: bool = await _repository(context).annotations.update(regest_id, version, updates)
+    result: bool = await _repository(context).annotations.update(
+        regest_id, version, updates
+    )
     return result
 
 
@@ -597,7 +606,9 @@ async def delete_annotated_regest_by_mongo_id(
 async def add_ontology(
     context: BranchContext, ontology_data: OntologyCreate
 ) -> str | None:
-    result: str | None = await _repository(context).ontologies.add_ontology(ontology_data)
+    result: str | None = await _repository(context).ontologies.add_ontology(
+        ontology_data
+    )
     return result
 
 
@@ -612,7 +623,9 @@ async def get_ontology_by_id_and_version(
 async def get_ontology_by_regest_id(
     context: BranchContext, regest_id: str
 ) -> list[OntologyInDB]:
-    result: list[OntologyInDB] = await _repository(context).ontologies.get_by_regest_id(regest_id)
+    result: list[OntologyInDB] = await _repository(context).ontologies.get_by_regest_id(
+        regest_id
+    )
     return result
 
 
@@ -625,7 +638,9 @@ async def get_ontology_by_mongo_id(
 async def update_ontology(
     context: BranchContext, regest_id: str, version: str, updates: dict[str, Any]
 ) -> bool:
-    result: bool = await _repository(context).ontologies.update(regest_id, version, updates)
+    result: bool = await _repository(context).ontologies.update(
+        regest_id, version, updates
+    )
     return result
 
 

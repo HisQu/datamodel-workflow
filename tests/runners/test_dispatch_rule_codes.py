@@ -24,22 +24,40 @@ class Collection:
 
 
 def transport():
-    device = {"status": "active", "last_seen_at": datetime.now(UTC),
-              "reported_providers": [{"provider": "openai", "auth_state": "signed_in",
-                                       "capability_state": "ready", "models": [{"id": "fixture"}]}]}
+    device = {
+        "status": "active",
+        "last_seen_at": datetime.now(UTC),
+        "reported_providers": [
+            {
+                "provider": "openai",
+                "auth_state": "signed_in",
+                "capability_state": "ready",
+                "models": [{"id": "fixture"}],
+            }
+        ],
+    }
     devices, dispatches = Collection(device), Collection(None)
 
     async def current(_context):
         return True
 
-    store = DispatchStore({"dmw_runner_devices": devices, "dmw_runner_dispatches": dispatches},
-                          policy=RunnerPolicy(enabled_completion_providers=frozenset({"openai"}),
-                                              max_completion_frame_bytes=1000),
-                          claim_is_current=current)
-    context = SimpleNamespace(owner_id="alice", thread_id="thread", attempt_id="attempt",
-                              claim_token="claim")
-    request = CompletionRequest(provider="openai", model="fixture", connection_mode="local",
-                                messages=(Message(role="user", content="exact"),))
+    store = DispatchStore(
+        {"dmw_runner_devices": devices, "dmw_runner_dispatches": dispatches},
+        policy=RunnerPolicy(
+            enabled_completion_providers=frozenset({"openai"}),
+            max_completion_frame_bytes=1000,
+        ),
+        claim_is_current=current,
+    )
+    context = SimpleNamespace(
+        owner_id="alice", thread_id="thread", attempt_id="attempt", claim_token="claim"
+    )
+    request = CompletionRequest(
+        provider="openai",
+        model="fixture",
+        connection_mode="local",
+        messages=(Message(role="user", content="exact"),),
+    )
     return store, context, request, dispatches
 
 
@@ -47,7 +65,13 @@ def transport():
 async def test_dispatch_rejects_nonlocal_internal_route_and_accepts_local():
     store, context, request, dispatches = transport()
     with pytest.raises(IntegrityViolation) as failure:
-        await store.submit(context, "device", CompletionRequest.model_validate({**request.model_dump(), "connection_mode": "api"}))
+        await store.submit(
+            context,
+            "device",
+            CompletionRequest.model_validate(
+                {**request.model_dump(), "connection_mode": "api"}
+            ),
+        )
     assert failure.value.code == "integrity_violation"
     assert dispatches.inserted == []
     request_id = await store.submit(context, "device", request)
@@ -58,8 +82,12 @@ async def test_dispatch_rejects_nonlocal_internal_route_and_accepts_local():
 @pytest.mark.asyncio
 async def test_dispatch_rejects_oversized_frame_and_accepts_same_bounded_request():
     store, context, request, dispatches = transport()
-    oversized = CompletionRequest(provider=request.provider, model=request.model, connection_mode="local",
-                                  messages=(Message(role="user", content="x" * 2000),))
+    oversized = CompletionRequest(
+        provider=request.provider,
+        model=request.model,
+        connection_mode="local",
+        messages=(Message(role="user", content="x" * 2000),),
+    )
     with pytest.raises(InvalidRequest) as failure:
         await store.submit(context, "device", oversized)
     assert failure.value.code == "runner.request.frame_limit"
@@ -69,7 +97,9 @@ async def test_dispatch_rejects_oversized_frame_and_accepts_same_bounded_request
 
 
 @pytest.mark.asyncio
-async def test_local_adapter_rejects_internal_api_credentials_and_accepts_none(monkeypatch):
+async def test_local_adapter_rejects_internal_api_credentials_and_accepts_none(
+    monkeypatch,
+):
     store, context, request, dispatches = transport()
     expected = CompletionResponse(message=Message(role="assistant", content="result"))
 

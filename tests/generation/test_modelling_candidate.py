@@ -49,15 +49,23 @@ def _graph(source: RdfInput) -> Graph:
 
 def _reject_candidate(code: str, model: ModelProposal, **options) -> None:
     frozen_model = model.model_dump_json()
-    originals = tuple((item, item.content, item.sha256) for item in (
-        *options["base_modules"], *options.get("shape_modules", ()),
-    ))
-    with pytest.raises(IntegrityViolation if code == "integrity_violation" else InvalidRequest) as failure:
+    originals = tuple(
+        (item, item.content, item.sha256)
+        for item in (
+            *options["base_modules"],
+            *options.get("shape_modules", ()),
+        )
+    )
+    with pytest.raises(
+        IntegrityViolation if code == "integrity_violation" else InvalidRequest
+    ) as failure:
         candidate_artifacts(model, **options)
     assert failure.value.code == code
     assert model.model_dump_json() == frozen_model
-    assert all((item.content, item.sha256) == (content, sha)
-               for item, content, sha in originals)
+    assert all(
+        (item.content, item.sha256) == (content, sha)
+        for item, content, sha in originals
+    )
 
 
 def test_one_target_changes_and_unchanged_sources_keep_exact_bytes() -> None:
@@ -83,12 +91,16 @@ def test_one_target_changes_and_unchanged_sources_keep_exact_bytes() -> None:
     assert not result.tbox_patch.all_staged_removals()
 
 
-@pytest.mark.parametrize("declaration", ["owl:Class", "owl:ObjectProperty", "owl:DatatypeProperty"])
+@pytest.mark.parametrize(
+    "declaration", ["owl:Class", "owl:ObjectProperty", "owl:DatatypeProperty"]
+)
 def test_existing_only_rejects_new_owned_schema_terms(declaration: str) -> None:
     _reject_candidate(
-        'candidate.schema_extension_forbidden', _model(tbox=PREFIXES + f"own:NewTerm a {declaration} .\n"),
+        "candidate.schema_extension_forbidden",
+        _model(tbox=PREFIXES + f"own:NewTerm a {declaration} .\n"),
         base_modules=(_source("own.ttl", BASE),),
-        target_module_path="own.ttl", owned_namespaces=(OWN,),
+        target_module_path="own.ttl",
+        owned_namespaces=(OWN,),
         schema_term_mode="existing_only",
     )
 
@@ -96,25 +108,32 @@ def test_existing_only_rejects_new_owned_schema_terms(declaration: str) -> None:
 def test_existing_only_keeps_existing_schema_and_new_abox_individuals() -> None:
     model = _model(abox=PREFIXES + "own:newPetition a own:Petition .\n")
     result = candidate_artifacts(
-        model, base_modules=(_source("own.ttl", BASE),),
-        target_module_path="own.ttl", owned_namespaces=(OWN,),
+        model,
+        base_modules=(_source("own.ttl", BASE),),
+        target_module_path="own.ttl",
+        owned_namespaces=(OWN,),
         schema_term_mode="existing_only",
     )
     assert result.modules[0].content == _source("own.ttl", BASE).content
     assert "own:newPetition" in model.abox
 
 
-@pytest.mark.parametrize("statement", [
-    "own:NewClass rdfs:subClassOf own:Petition .",
-    "own:newProperty rdfs:subPropertyOf own:parent .",
-    "own:NewRestriction a owl:Restriction .",
-])
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "own:NewClass rdfs:subClassOf own:Petition .",
+        "own:newProperty rdfs:subPropertyOf own:parent .",
+        "own:NewRestriction a owl:Restriction .",
+    ],
+)
 def test_existing_only_rejects_undeclared_schema_axiom_subject(statement: str) -> None:
     base = BASE + "own:parent a owl:ObjectProperty .\n"
     _reject_candidate(
-        'candidate.schema_extension_forbidden', _model(tbox=PREFIXES + statement),
+        "candidate.schema_extension_forbidden",
+        _model(tbox=PREFIXES + statement),
         base_modules=(_source("own.ttl", base),),
-        target_module_path="own.ttl", owned_namespaces=(OWN,),
+        target_module_path="own.ttl",
+        owned_namespaces=(OWN,),
         schema_term_mode="existing_only",
     )
 
@@ -123,7 +142,8 @@ def test_existing_only_allows_annotation_on_an_existing_schema_subject() -> None
     result = candidate_artifacts(
         _model(tbox=PREFIXES + 'own:Petition rdfs:comment "review note" .'),
         base_modules=(_source("own.ttl", BASE),),
-        target_module_path="own.ttl", owned_namespaces=(OWN,),
+        target_module_path="own.ttl",
+        owned_namespaces=(OWN,),
         schema_term_mode="existing_only",
     )
     assert (URIRef(OWN + "Petition"), RDFS.comment, None) in _graph(result.modules[0])
@@ -131,9 +151,7 @@ def test_existing_only_allows_annotation_on_an_existing_schema_subject() -> None
 
 def test_changed_existing_value_needs_explicit_owned_removal() -> None:
     target = _source("own.ttl", BASE)
-    model = _model(
-        tbox=PREFIXES + 'own:Petition a owl:Class ; rdfs:label "New" .\n'
-    )
+    model = _model(tbox=PREFIXES + 'own:Petition a owl:Class ; rdfs:label "New" .\n')
     without_removal = candidate_artifacts(
         model,
         base_modules=(target,),
@@ -151,14 +169,17 @@ def test_changed_existing_value_needs_explicit_owned_removal() -> None:
         target_module_path="own.ttl",
         owned_namespaces=(OWN,),
     )
-    labels = tuple(_graph(changed.modules[0]).objects(URIRef(OWN + "Petition"), RDFS.label))
+    labels = tuple(
+        _graph(changed.modules[0]).objects(URIRef(OWN + "Petition"), RDFS.label)
+    )
     assert tuple(map(str, labels)) == ("New",)
     assert len(changed.tbox_patch.all_staged_removals()) == 1
 
 
 def test_same_namespace_other_module_term_is_read_only() -> None:
     _reject_candidate(
-        'candidate.non_target_term_changed', _model(tbox=PREFIXES + 'own:Shared rdfs:label "changed" .\n'),
+        "candidate.non_target_term_changed",
+        _model(tbox=PREFIXES + 'own:Shared rdfs:label "changed" .\n'),
         base_modules=(_source("own.ttl", BASE), _source("other.ttl", OTHER)),
         target_module_path="own.ttl",
         owned_namespaces=(OWN,),
@@ -176,24 +197,32 @@ ext:Person a owl:Class ;
     target = _source("own.ttl", BASE)
     other = _source("external.ttl", imported)
     composed = candidate_artifacts(
-        _model(tbox=identical), base_modules=(target, other),
-        target_module_path="own.ttl", owned_namespaces=(OWN,),
+        _model(tbox=identical),
+        base_modules=(target, other),
+        target_module_path="own.ttl",
+        owned_namespaces=(OWN,),
     )
     assert composed.modules[1] is other
     assert (URIRef(OWN + "NewTerm"), None, None) in _graph(composed.modules[0])
     _reject_candidate(
-        'candidate.non_target_term_changed', _model(tbox=identical.replace("ext:hasName", "ext:hasAlias")),
-        base_modules=(target, other), target_module_path="own.ttl",
+        "candidate.non_target_term_changed",
+        _model(tbox=identical.replace("ext:hasName", "ext:hasAlias")),
+        base_modules=(target, other),
+        target_module_path="own.ttl",
         owned_namespaces=(OWN,),
     )
     _reject_candidate(
-        'candidate.non_target_term_changed', _model(tbox=identical + 'ext:Person rdfs:label "changed" .\n'),
-        base_modules=(target, other), target_module_path="own.ttl",
+        "candidate.non_target_term_changed",
+        _model(tbox=identical + 'ext:Person rdfs:label "changed" .\n'),
+        base_modules=(target, other),
+        target_module_path="own.ttl",
         owned_namespaces=(OWN,),
     )
     _reject_candidate(
-        'candidate.term_not_owned', _model(tbox=identical + "<https://example.org/owner#Bad> a owl:Class .\n"),
-        base_modules=(target, other), target_module_path="own.ttl",
+        "candidate.term_not_owned",
+        _model(tbox=identical + "<https://example.org/owner#Bad> a owl:Class .\n"),
+        base_modules=(target, other),
+        target_module_path="own.ttl",
         owned_namespaces=(OWN,),
     )
 
@@ -209,8 +238,10 @@ def test_replayed_blank_node_patch_has_identical_candidate_hashes() -> None:
     )
     kwargs = dict(
         base_modules=(_source("own.ttl", BASE),),
-        target_module_path="own.ttl", owned_namespaces=(OWN,),
-        shape_modules=(shape_target,), target_shapes_path="own-shapes.ttl",
+        target_module_path="own.ttl",
+        owned_namespaces=(OWN,),
+        shape_modules=(shape_target,),
+        target_shapes_path="own-shapes.ttl",
     )
     first = candidate_artifacts(model, **kwargs)
     second = candidate_artifacts(model, **kwargs)
@@ -229,7 +260,8 @@ def test_imports_and_ontology_identity_need_separate_snapshot_review() -> None:
     )
     target = _source("own.ttl", BASE + header)
     kwargs = dict(
-        base_modules=(target,), target_module_path="own.ttl",
+        base_modules=(target,),
+        target_module_path="own.ttl",
         owned_namespaces=(OWN,),
     )
     unchanged = candidate_artifacts(
@@ -242,20 +274,28 @@ def test_imports_and_ontology_identity_need_separate_snapshot_review() -> None:
         "own:ontology owl:versionIRI <https://example.org/own/v2> .\n",
         "own:anotherOntology a owl:Ontology .\n",
     ):
-        _reject_candidate('candidate.ontology_identity_change', _model(tbox=PREFIXES + statement), **kwargs)
+        _reject_candidate(
+            "candidate.ontology_identity_change",
+            _model(tbox=PREFIXES + statement),
+            **kwargs,
+        )
     for removal in (
-        '<https://example.org/own#ontology> <http://www.w3.org/2002/07/owl#imports> <https://external.test/ontology> .\n',
-        '<https://example.org/own#ontology> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#Ontology> .\n',
-        '<https://example.org/own#ontology> <http://www.w3.org/2002/07/owl#versionIRI> <https://example.org/own/v1> .\n',
+        "<https://example.org/own#ontology> <http://www.w3.org/2002/07/owl#imports> <https://external.test/ontology> .\n",
+        "<https://example.org/own#ontology> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <http://www.w3.org/2002/07/owl#Ontology> .\n",
+        "<https://example.org/own#ontology> <http://www.w3.org/2002/07/owl#versionIRI> <https://example.org/own/v1> .\n",
     ):
         _reject_candidate(
-            'candidate.ontology_identity_change', _model(tbox=PREFIXES + "own:NewTerm a owl:Class .\n",
-                   tbox_removals_nt=removal),
+            "candidate.ontology_identity_change",
+            _model(
+                tbox=PREFIXES + "own:NewTerm a owl:Class .\n", tbox_removals_nt=removal
+            ),
             **kwargs,
         )
 
 
-def test_shape_patch_changes_only_selected_file_and_returns_combined_checker_graph() -> None:
+def test_shape_patch_changes_only_selected_file_and_returns_combined_checker_graph() -> (
+    None
+):
     shape_target = _source("own-shapes.ttl", SHAPES)
     shape_other = _source(
         "other-shapes.ttl", SHAPE_PREFIXES + "own:OtherShape a sh:NodeShape .\n"
@@ -276,43 +316,51 @@ def test_shape_patch_changes_only_selected_file_and_returns_combined_checker_gra
     assert result.shape_modules[1] is shape_other
     assert result.shapes is not None
     assert (URIRef(OWN + "OtherShape"), None, None) in _graph(result.shapes)
-    assert {str(value) for value in _graph(result.shape_modules[0]).objects(
-        URIRef(OWN + "PetitionShape"), URIRef("http://www.w3.org/ns/shacl#message")
-    )} == {"new"}
+    assert {
+        str(value)
+        for value in _graph(result.shape_modules[0]).objects(
+            URIRef(OWN + "PetitionShape"), URIRef("http://www.w3.org/ns/shacl#message")
+        )
+    } == {"new"}
 
 
 def test_rejects_unverified_or_forbidden_removal_and_conflict() -> None:
     target = _source("own.ttl", BASE)
     bad_hash = _source("other.ttl", OTHER, sha="0" * 64)
     _reject_candidate(
-        'integrity_violation', _model(),
+        "integrity_violation",
+        _model(),
         base_modules=(target, bad_hash),
         target_module_path="own.ttl",
         owned_namespaces=(OWN,),
     )
     missing = '<https://example.org/own#Petition> <http://www.w3.org/2000/01/rdf-schema#label> "Missing" .\n'
     _reject_candidate(
-        'candidate.removal_not_owned', _model(tbox_removals_nt=missing),
+        "candidate.removal_not_owned",
+        _model(tbox_removals_nt=missing),
         base_modules=(target,),
         target_module_path="own.ttl",
         owned_namespaces=(OWN,),
     )
     bnode = '_:x <http://www.w3.org/2000/01/rdf-schema#label> "Old" .\n'
     _reject_candidate(
-        'candidate.blank_node_removal', _model(tbox_removals_nt=bnode),
+        "candidate.blank_node_removal",
+        _model(tbox_removals_nt=bnode),
         base_modules=(target,),
         target_module_path="own.ttl",
         owned_namespaces=(OWN,),
     )
     old = '<https://example.org/own#Petition> <http://www.w3.org/2000/01/rdf-schema#label> "Old" .\n'
     _reject_candidate(
-        'candidate.proposed_removal_overlap', _model(tbox=BASE, tbox_removals_nt=old),
+        "candidate.proposed_removal_overlap",
+        _model(tbox=BASE, tbox_removals_nt=old),
         base_modules=(target,),
         target_module_path="own.ttl",
         owned_namespaces=(OWN,),
     )
     _reject_candidate(
-        'candidate.shape_target_required', _model(shapes=SHAPES),
+        "candidate.shape_target_required",
+        _model(shapes=SHAPES),
         base_modules=(target,),
         target_module_path="own.ttl",
         owned_namespaces=(OWN,),

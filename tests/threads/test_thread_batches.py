@@ -21,39 +21,84 @@ pytest_plugins = ("tests.support.mongo", "tests.support.batches")
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_batch_history_filters_before_stable_pages_and_rejects_foreign_cursors(batch_env):
+async def test_batch_history_filters_before_stable_pages_and_rejects_foreign_cursors(
+    batch_env,
+):
     env = batch_env
     for identifier in ("history_a", "history_b", "newer", "foreign", "different"):
-        response = await env.client.post("/api/thread-batches", json=request(identifier))
+        response = await env.client.post(
+            "/api/thread-batches", json=request(identifier)
+        )
         assert response.status_code == 202, response.text
-    await env.db.thread_batches.update_one({"_id": "foreign"}, {"$set": {"owner_id": "bob"}})
-    await env.repository.threads.update_many({"_id": {"$in": ["foreign_000", "foreign_001"]}},
-                                             {"$set": {"owner_id": "bob"}})
+    await env.db.thread_batches.update_one(
+        {"_id": "foreign"}, {"$set": {"owner_id": "bob"}}
+    )
+    await env.repository.threads.update_many(
+        {"_id": {"$in": ["foreign_000", "foreign_001"]}}, {"$set": {"owner_id": "bob"}}
+    )
     timestamp = datetime(2026, 9, 20, 12, tzinfo=UTC)
     await env.db.thread_batches.update_many({}, {"$set": {"created_at": timestamp}})
-    await env.db.thread_batches.update_one({"_id": "newer"}, {"$set": {
-        "created_at": timestamp + timedelta(days=1),
-    }})
-    await env.repository.threads.update_one({"_id": "history_a_001"}, {"$set": {"status": "failed"}})
-    await env.repository.threads.update_one({"_id": "history_b_001"}, {"$set": {"status": "failed"}})
-    filters = {"branch": "review", "task": "annotation", "document_id": "source2",
-               "corpus_id": "rg", "status": "failed", "q": "Find persons", "limit": 1,
-               "created_after": timestamp.isoformat(), "created_before": timestamp.isoformat()}
+    await env.db.thread_batches.update_one(
+        {"_id": "newer"},
+        {
+            "$set": {
+                "created_at": timestamp + timedelta(days=1),
+            }
+        },
+    )
+    await env.repository.threads.update_one(
+        {"_id": "history_a_001"}, {"$set": {"status": "failed"}}
+    )
+    await env.repository.threads.update_one(
+        {"_id": "history_b_001"}, {"$set": {"status": "failed"}}
+    )
+    filters = {
+        "branch": "review",
+        "task": "annotation",
+        "document_id": "source2",
+        "corpus_id": "rg",
+        "status": "failed",
+        "q": "Find persons",
+        "limit": 1,
+        "created_after": timestamp.isoformat(),
+        "created_before": timestamp.isoformat(),
+    }
     first = await env.client.get("/api/thread-batches", params=filters)
     assert first.status_code == 200, first.text
     assert [row["batch_id"] for row in first.json()] == ["history_b"]
-    second = await env.client.get("/api/thread-batches", params={**filters, "after": "history_b"})
+    second = await env.client.get(
+        "/api/thread-batches", params={**filters, "after": "history_b"}
+    )
     assert [row["batch_id"] for row in second.json()] == ["history_a"]
-    assert (await env.client.get("/api/thread-batches", params={**filters, "after": "history_a"})).json() == []
+    assert (
+        await env.client.get(
+            "/api/thread-batches", params={**filters, "after": "history_a"}
+        )
+    ).json() == []
     for cursor in ("foreign", "newer", "different"):
-        response = await env.client.get("/api/thread-batches", params={**filters, "after": cursor})
+        response = await env.client.get(
+            "/api/thread-batches", params={**filters, "after": cursor}
+        )
         assert response.status_code == 404, response.text
-    for override in ({"q": ".*"}, {"task": "datamodel"}, {"corpus_id": "other"}, {"document_id": "missing"}):
-        assert (await env.client.get("/api/thread-batches", params={**filters, **override})).json() == []
-    assert (await env.client.get("/api/thread-batches", params={**filters, "limit": 201})).status_code == 422
-    rejection = await env.client.get("/api/thread-batches", params={
-        **filters, "created_after": (timestamp + timedelta(days=1)).isoformat(),
-    })
+    for override in (
+        {"q": ".*"},
+        {"task": "datamodel"},
+        {"corpus_id": "other"},
+        {"document_id": "missing"},
+    ):
+        assert (
+            await env.client.get("/api/thread-batches", params={**filters, **override})
+        ).json() == []
+    assert (
+        await env.client.get("/api/thread-batches", params={**filters, "limit": 201})
+    ).status_code == 422
+    rejection = await env.client.get(
+        "/api/thread-batches",
+        params={
+            **filters,
+            "created_after": (timestamp + timedelta(days=1)).isoformat(),
+        },
+    )
     assert rejection.status_code == 422, rejection.text
     assert rejection.json()["detail"]["code"] == "thread.history.bounds_reversed"
 
@@ -63,50 +108,72 @@ async def test_batch_history_filters_before_stable_pages_and_rejects_foreign_cur
 async def test_batch_history_can_page_beyond_the_former_fifty_manifest_limit(batch_env):
     env = batch_env
     for position in range(51):
-        response = await env.client.post("/api/thread-batches", json=request(f"many_{position:03d}", ["source1"]))
+        response = await env.client.post(
+            "/api/thread-batches", json=request(f"many_{position:03d}", ["source1"])
+        )
         assert response.status_code == 202, response.text
     params = {"branch": "review", "limit": 50}
     first = await env.client.get("/api/thread-batches", params=params)
     assert len(first.json()) == 50
-    second = await env.client.get("/api/thread-batches", params={**params, "after": first.json()[-1]["batch_id"]})
+    second = await env.client.get(
+        "/api/thread-batches", params={**params, "after": first.json()[-1]["batch_id"]}
+    )
     assert len(second.json()) == 1
     assert len({row["batch_id"] for row in first.json() + second.json()}) == 51
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_batch_link_upgrade_is_bounded_idempotent_and_preserves_frozen_audit(batch_env):
+async def test_batch_link_upgrade_is_bounded_idempotent_and_preserves_frozen_audit(
+    batch_env,
+):
     env = batch_env
     for identifier in ("old_a", "old_b"):
-        assert (await env.client.post("/api/thread-batches", json=request(identifier))).status_code == 202
+        assert (
+            await env.client.post("/api/thread-batches", json=request(identifier))
+        ).status_code == 202
     audits = await env.db.thread_items.find({}).sort("_id", 1).to_list(None)
     await env.repository.threads.update_many({}, {"$unset": {"batch_id": ""}})
     batches = BatchService(env.service, max_batch_documents=200)
     dry = await batches.migrate_links(limit=1)
     assert dry == {"scanned": 1, "pending": 2, "linked": 0, "next_after": "old_a"}
-    assert await env.repository.threads.count_documents({"batch_id": {"$exists": True}}) == 0
+    assert (
+        await env.repository.threads.count_documents({"batch_id": {"$exists": True}})
+        == 0
+    )
     first = await batches.migrate_links(limit=1, apply=True)
     assert first["linked"] == 2 and first["next_after"] == "old_a"
     assert (await batches.migrate_links(limit=1, apply=True))["linked"] == 0
     second = await batches.migrate_links(after=first["next_after"], limit=1, apply=True)
     assert second == {"scanned": 1, "pending": 2, "linked": 2, "next_after": None}
     assert await env.db.thread_items.find({}).sort("_id", 1).to_list(None) == audits
-    restored = await env.client.get("/api/thread-batches", params={"branch": "review", "status": "queued", "corpus_id": "rg"})
+    restored = await env.client.get(
+        "/api/thread-batches",
+        params={"branch": "review", "status": "queued", "corpus_id": "rg"},
+    )
     assert {row["batch_id"] for row in restored.json()} == {"old_a", "old_b"}
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-@pytest.mark.parametrize("conflict", [{"batch_id": "different_parent"}, {"owner_id": "other"}])
-async def test_batch_link_upgrade_validates_complete_page_before_writing(batch_env, conflict):
+@pytest.mark.parametrize(
+    "conflict", [{"batch_id": "different_parent"}, {"owner_id": "other"}]
+)
+async def test_batch_link_upgrade_validates_complete_page_before_writing(
+    batch_env, conflict
+):
     env = batch_env
     for identifier in ("old_a", "old_b"):
-        assert (await env.client.post("/api/thread-batches", json=request(identifier))).status_code == 202
+        assert (
+            await env.client.post("/api/thread-batches", json=request(identifier))
+        ).status_code == 202
     await env.repository.threads.update_many({}, {"$unset": {"batch_id": ""}})
     await env.repository.threads.update_one({"_id": "old_b_000"}, {"$set": conflict})
     before = await env.repository.threads.find({}).sort("_id", 1).to_list(None)
     with pytest.raises(IntegrityViolation) as rejection:
-        await BatchService(env.service, max_batch_documents=200).migrate_links(apply=True)
+        await BatchService(env.service, max_batch_documents=200).migrate_links(
+            apply=True
+        )
     assert rejection.value.code == "integrity_violation"
     assert await env.repository.threads.find({}).sort("_id", 1).to_list(None) == before
 
@@ -127,7 +194,11 @@ async def test_atomic_start_replay_scope_and_audit(batch_env):
     for position in range(2):
         child_id = f"batch_1_{position:03d}"
         child = await env.repository.get(child_id, scope())
-        items = await env.repository.items.find({"thread_id": child_id}).sort("sequence", 1).to_list(3)
+        items = (
+            await env.repository.items.find({"thread_id": child_id})
+            .sort("sequence", 1)
+            .to_list(3)
+        )
         assert [item["type"] for item in items] == ["user_message", "attempt"]
         assert child.pending_item is None and child.revision == 2
         assert child.work.ready is True
@@ -138,23 +209,39 @@ async def test_atomic_start_replay_scope_and_audit(batch_env):
     replay = await env.client.post("/api/thread-batches", json=request("batch_1"))
     assert replay.status_code == 202 and replay.json()["batch_id"] == "batch_1"
     assert env.prepared_calls == ["source1", "source2"]
-    assert (await env.client.post("/api/thread-batches", json={
-        **request("batch_1"), "intent": "Other",
-    })).status_code == 409
-    assert (await env.client.get("/api/thread-batches/batch_1",
-                                 headers={"x-test-owner": "bob"})).status_code == 404
+    assert (
+        await env.client.post(
+            "/api/thread-batches",
+            json={
+                **request("batch_1"),
+                "intent": "Other",
+            },
+        )
+    ).status_code == 409
+    assert (
+        await env.client.get(
+            "/api/thread-batches/batch_1", headers={"x-test-owner": "bob"}
+        )
+    ).status_code == 404
     env.allowed_branches.clear()
-    assert (await env.client.get("/api/thread-batches?branch=review")).status_code == 403
+    assert (
+        await env.client.get("/api/thread-batches?branch=review")
+    ).status_code == 403
     env.allowed_branches.add("review")
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_released_batch_dispatch_freezes_exact_authority_and_replays_without_preparation(batch_env):
+async def test_released_batch_dispatch_freezes_exact_authority_and_replays_without_preparation(
+    batch_env,
+):
     env = batch_env
-    body = {**request("released"), "task": "extraction",
-            "release_sha256": env.release_ref.release_sha256,
-            "candidate_sha256": env.candidate.candidate_sha256}
+    body = {
+        **request("released"),
+        "task": "extraction",
+        "release_sha256": env.release_ref.release_sha256,
+        "candidate_sha256": env.candidate.candidate_sha256,
+    }
     started = await env.client.post("/api/thread-batches", json=body)
     assert started.status_code == 202, started.text
     result = started.json()
@@ -175,25 +262,50 @@ async def test_released_batch_dispatch_freezes_exact_authority_and_replays_witho
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_released_batch_rejects_mixed_missing_foreign_and_changed_pins_without_children(batch_env):
+async def test_released_batch_rejects_mixed_missing_foreign_and_changed_pins_without_children(
+    batch_env,
+):
     env = batch_env
-    base = {**request("rejected_release"), "task": "extraction",
-            "release_sha256": env.release_ref.release_sha256,
-            "candidate_sha256": env.candidate.candidate_sha256}
-    for overrides in ({"model_draft": env.draft.model_dump(mode="json")},
-                      {"candidate_sha256": None}):
-        response = await env.client.post("/api/thread-batches", json={**base, **overrides})
+    base = {
+        **request("rejected_release"),
+        "task": "extraction",
+        "release_sha256": env.release_ref.release_sha256,
+        "candidate_sha256": env.candidate.candidate_sha256,
+    }
+    for overrides in (
+        {"model_draft": env.draft.model_dump(mode="json")},
+        {"candidate_sha256": None},
+    ):
+        response = await env.client.post(
+            "/api/thread-batches", json={**base, **overrides}
+        )
         assert response.status_code == 422, response.text
-        assert [(error["type"], error["loc"], error["msg"]) for error in response.json()["detail"]] == [
-            ("value_error", ["body"], "Value error, extraction batch requires a candidate hash and either a saved draft or released contract"),
+        assert [
+            (error["type"], error["loc"], error["msg"])
+            for error in response.json()["detail"]
+        ] == [
+            (
+                "value_error",
+                ["body"],
+                "Value error, extraction batch requires a candidate hash and either a saved draft or released contract",
+            ),
         ]
-    missing_release = await env.client.post("/api/thread-batches", json={**base, "release_sha256": "f" * 64})
+    missing_release = await env.client.post(
+        "/api/thread-batches", json={**base, "release_sha256": "f" * 64}
+    )
     assert missing_release.status_code == 404, missing_release.text
     assert missing_release.json()["detail"]["code"] == "not_found"
-    changed_candidate = await env.client.post("/api/thread-batches", json={**base, "candidate_sha256": "0" * 64})
+    changed_candidate = await env.client.post(
+        "/api/thread-batches", json={**base, "candidate_sha256": "0" * 64}
+    )
     assert changed_candidate.status_code == 422, changed_candidate.text
-    assert changed_candidate.json()["detail"]["code"] == "extraction.batch.candidate_mismatch"
-    foreign = await env.client.post("/api/thread-batches", json=base, headers={"x-test-owner": "bob"})
+    assert (
+        changed_candidate.json()["detail"]["code"]
+        == "extraction.batch.candidate_mismatch"
+    )
+    foreign = await env.client.post(
+        "/api/thread-batches", json=base, headers={"x-test-owner": "bob"}
+    )
     assert foreign.status_code == 404
     assert await env.db.thread_batches.count_documents({}) == 0
     assert await env.repository.threads.count_documents({}) == 0
@@ -204,7 +316,8 @@ async def test_released_batch_rejects_mixed_missing_foreign_and_changed_pins_wit
 async def test_extraction_batch_reuses_frozen_draft_candidate_and_worker(batch_env):
     env = batch_env
     body = {
-        **request("extract_1"), "task": "extraction",
+        **request("extract_1"),
+        "task": "extraction",
         "model_draft": env.draft.model_dump(mode="json"),
         "candidate_sha256": env.candidate.candidate_sha256,
     }
@@ -228,7 +341,8 @@ async def test_extraction_batch_reuses_frozen_draft_candidate_and_worker(batch_e
     assert replay.status_code == 202
     assert env.candidate_calls == ["review"] and len(env.extraction_calls) == 2
     await ThreadWorker(
-        env.service.queue, WorkflowExecutor(1),
+        env.service.queue,
+        WorkflowExecutor(1),
         policy=WorkerPolicy(poll_seconds=0.01),
     ).run(stop=asyncio.Event(), until_idle=True)
     terminal = (await env.client.get("/api/thread-batches/extract_1")).json()
@@ -243,7 +357,8 @@ async def test_extraction_batch_reuses_frozen_draft_candidate_and_worker(batch_e
 async def test_extraction_batch_rejects_candidate_mismatch_without_children(batch_env):
     env = batch_env
     body = {
-        **request("extract_wrong"), "task": "extraction",
+        **request("extract_wrong"),
+        "task": "extraction",
         "model_draft": env.draft.model_dump(mode="json"),
         "candidate_sha256": "0" * 64,
     }
@@ -260,7 +375,8 @@ async def test_extraction_batch_rejects_candidate_mismatch_without_children(batc
 async def test_extraction_batch_child_failure_does_not_replay_sibling(batch_env):
     env = batch_env
     body = {
-        **request("extract_partial"), "task": "extraction",
+        **request("extract_partial"),
+        "task": "extraction",
         "model_draft": env.draft.model_dump(mode="json"),
         "candidate_sha256": env.candidate.candidate_sha256,
     }
@@ -274,20 +390,30 @@ async def test_extraction_batch_child_failure_does_not_replay_sibling(batch_env)
         assert context.owner_id == "alice"
         if document_id == "source1":
             raise RuntimeError("injected failure")
-        return {"kind": "extraction", "candidate_sha256": prepared.candidate.candidate_sha256,
-                "run_input_sha256": prepared.input_sha256, "status": "needs_review",
-                "report": {"valid": False, "issues": []}, "proposal": None,
-                "checker_report": None, "unassessed_cqs": [],
-                "interpretation_present": False, "turns": []}, False
+        return {
+            "kind": "extraction",
+            "candidate_sha256": prepared.candidate.candidate_sha256,
+            "run_input_sha256": prepared.input_sha256,
+            "status": "needs_review",
+            "report": {"valid": False, "issues": []},
+            "proposal": None,
+            "checker_report": None,
+            "unassessed_cqs": [],
+            "interpretation_present": False,
+            "turns": [],
+        }, False
 
     worker = ThreadWorker(
-        env.service.queue, execute, policy=WorkerPolicy(poll_seconds=0.01),
+        env.service.queue,
+        execute,
+        policy=WorkerPolicy(poll_seconds=0.01),
     )
     await worker.run(stop=asyncio.Event(), until_idle=True)
     result = (await env.client.get("/api/thread-batches/extract_partial")).json()
     assert result["finished"] == 2
     assert [(item["document_id"], item["status"]) for item in result["items"]] == [
-        ("source1", "failed"), ("source2", "needs_input"),
+        ("source1", "failed"),
+        ("source2", "needs_input"),
     ]
     assert sorted(calls) == ["source1", "source2"]
     await worker.run(stop=asyncio.Event(), until_idle=True)
@@ -299,15 +425,28 @@ async def test_extraction_batch_child_failure_does_not_replay_sibling(batch_env)
 async def test_three_large_children_do_not_hit_parent_document_limit(batch_env):
     env = batch_env
     env.padding[0] = 5_800_000
-    response = await env.client.post("/api/thread-batches", json=request(
-        "large", ["source1", "source2", "source3"]))
+    response = await env.client.post(
+        "/api/thread-batches", json=request("large", ["source1", "source2", "source3"])
+    )
     assert response.status_code == 202, response.text[:300]
     manifest = await env.db.thread_batches.find_one({"_id": "large"})
-    children = [await env.repository.get(f"large_{position:03d}", scope()) for position in range(3)]
+    children = [
+        await env.repository.get(f"large_{position:03d}", scope())
+        for position in range(3)
+    ]
     hydrated = [await env.repository.prepared_for(child) for child in children]
-    assert sum(len(BSON.encode(run.model_dump(mode="json"))) for run in hydrated) > 16 * 1024 * 1024
-    assert all(len(BSON.encode(run.model_dump(mode="json"))) < 7 * 1024 * 1024 for run in hydrated)
-    assert all(len(BSON.encode(child.model_dump(mode="python", by_alias=True))) < 100_000 for child in children)
+    assert (
+        sum(len(BSON.encode(run.model_dump(mode="json"))) for run in hydrated)
+        > 16 * 1024 * 1024
+    )
+    assert all(
+        len(BSON.encode(run.model_dump(mode="json"))) < 7 * 1024 * 1024
+        for run in hydrated
+    )
+    assert all(
+        len(BSON.encode(child.model_dump(mode="python", by_alias=True))) < 100_000
+        for child in children
+    )
     assert len(BSON.encode(manifest)) < 100_000
 
 
@@ -315,16 +454,25 @@ async def test_three_large_children_do_not_hit_parent_document_limit(batch_env):
 @pytest.mark.asyncio
 async def test_child_collision_aborts_root_and_all_new_children(batch_env):
     env = batch_env
-    existing = await env.repository.create(ThreadCreate(
-        project_id="rg", owner_id="alice", thread_id="collision_001", task="annotation",
-        branch="review", lane="interactive", initial_message="Other intent",
-        documents=(source("source2", "v0", "Other source"),),
-    ))
+    existing = await env.repository.create(
+        ThreadCreate(
+            project_id="rg",
+            owner_id="alice",
+            thread_id="collision_001",
+            task="annotation",
+            branch="review",
+            lane="interactive",
+            initial_message="Other intent",
+            documents=(source("source2", "v0", "Other source"),),
+        )
+    )
     response = await env.client.post("/api/thread-batches", json=request("collision"))
     assert response.status_code == 409
     assert await env.db.thread_batches.find_one({"_id": "collision"}) is None
     assert await env.repository.threads.find_one({"_id": "collision_000"}) is None
-    assert await env.repository.items.count_documents({"thread_id": "collision_000"}) == 0
+    assert (
+        await env.repository.items.count_documents({"thread_id": "collision_000"}) == 0
+    )
     assert await env.repository.get("collision_001", scope()) == existing
 
 
@@ -332,18 +480,33 @@ async def test_child_collision_aborts_root_and_all_new_children(batch_env):
 @pytest.mark.asyncio
 async def test_concurrent_same_id_has_one_commit_and_idempotent_response(batch_env):
     env = batch_env
-    responses = await asyncio.gather(*(
-        env.client.post("/api/thread-batches", json=request("concurrent")) for _ in range(2)
-    ))
+    responses = await asyncio.gather(
+        *(
+            env.client.post("/api/thread-batches", json=request("concurrent"))
+            for _ in range(2)
+        )
+    )
     assert [response.status_code for response in responses] == [202, 202]
     assert await env.db.thread_batches.count_documents({"_id": "concurrent"}) == 1
-    assert await env.repository.threads.count_documents({"_id": {"$regex": "^concurrent_"}}) == 2
-    assert await env.repository.items.count_documents({"thread_id": {"$regex": "^concurrent_"}}) == 4
+    assert (
+        await env.repository.threads.count_documents(
+            {"_id": {"$regex": "^concurrent_"}}
+        )
+        == 2
+    )
+    assert (
+        await env.repository.items.count_documents(
+            {"thread_id": {"$regex": "^concurrent_"}}
+        )
+        == 4
+    )
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_lost_response_after_commit_replays_without_repreparing(batch_env, monkeypatch):
+async def test_lost_response_after_commit_replays_without_repreparing(
+    batch_env, monkeypatch
+):
     env = batch_env
     original_status = BatchService.status
     fail_once = True
@@ -356,7 +519,9 @@ async def test_lost_response_after_commit_replays_without_repreparing(batch_env,
         return await original_status(self, batch_id, owner)
 
     monkeypatch.setattr(BatchService, "status", status)
-    failure = await env.client.post("/api/thread-batches", json=request("lost_response"))
+    failure = await env.client.post(
+        "/api/thread-batches", json=request("lost_response")
+    )
     assert failure.status_code == 500
     assert failure.json()["detail"]["code"] == "internal_error"
     assert "response lost" not in failure.text
@@ -364,7 +529,12 @@ async def test_lost_response_after_commit_replays_without_repreparing(batch_env,
     replay = await env.client.post("/api/thread-batches", json=request("lost_response"))
     assert replay.status_code == 202 and replay.json()["total"] == 2
     assert env.prepared_calls == ["source1", "source2"]
-    assert await env.repository.threads.count_documents({"_id": {"$regex": "^lost_response_"}}) == 2
+    assert (
+        await env.repository.threads.count_documents(
+            {"_id": {"$regex": "^lost_response_"}}
+        )
+        == 2
+    )
 
 
 @pytest.mark.integration
@@ -387,7 +557,9 @@ async def test_no_worker_or_reader_sees_uncommitted_children(batch_env):
             return result
 
     env.repository.items = PausedItems()
-    started = asyncio.create_task(env.client.post("/api/thread-batches", json=request("paused")))
+    started = asyncio.create_task(
+        env.client.post("/api/thread-batches", json=request("paused"))
+    )
     try:
         await asyncio.wait_for(entered.wait(), 10)
         assert await env.db.thread_batches.find_one({"_id": "paused"}) is None
@@ -421,5 +593,10 @@ async def test_interrupted_transaction_leaves_no_manifest_children_or_items(batc
     assert failure.json()["detail"]["code"] == "internal_error"
     assert "injected transaction" not in failure.text
     assert await env.db.thread_batches.find_one({"_id": "broken"}) is None
-    assert await env.repository.threads.count_documents({"_id": {"$regex": "^broken_"}}) == 0
-    assert await original_items.count_documents({"thread_id": {"$regex": "^broken_"}}) == 0
+    assert (
+        await env.repository.threads.count_documents({"_id": {"$regex": "^broken_"}})
+        == 0
+    )
+    assert (
+        await original_items.count_documents({"thread_id": {"$regex": "^broken_"}}) == 0
+    )

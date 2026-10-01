@@ -10,13 +10,17 @@ def test_tests_do_not_import_other_test_modules() -> None:
     for path in tests_root.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Import):
-                modules = (alias.name for alias in node.names if alias.name.startswith("tests."))
-            elif isinstance(node, ast.ImportFrom) and (
-                node.level or node.module == "tests" or (node.module or "").startswith("tests.")
-            ):
                 modules = (
-                    f"{node.module or ''}.{alias.name}" for alias in node.names
+                    alias.name
+                    for alias in node.names
+                    if alias.name.startswith("tests.")
                 )
+            elif isinstance(node, ast.ImportFrom) and (
+                node.level
+                or node.module == "tests"
+                or (node.module or "").startswith("tests.")
+            ):
+                modules = (f"{node.module or ''}.{alias.name}" for alias in node.names)
             else:
                 continue
             for module in modules:

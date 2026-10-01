@@ -32,7 +32,9 @@ def local_database() -> tuple[MongoClient[dict[str, Any]], Database[dict[str, An
         and LOCAL_MONGO_DB == "dmw_refactor_wp2",
         "WP3 helper requires the fixed WP2 localhost database.",
     )
-    client: MongoClient[dict[str, Any]] = MongoClient(LOCAL_MONGO_URI, serverSelectionTimeoutMS=3000)
+    client: MongoClient[dict[str, Any]] = MongoClient(
+        LOCAL_MONGO_URI, serverSelectionTimeoutMS=3000
+    )
     client.admin.command("ping")
     return client, client[LOCAL_MONGO_DB]
 
@@ -51,50 +53,85 @@ def credentials() -> dict[str, str]:
 
 def login(session: requests.Session) -> None:
     account = credentials()
-    token = request(session, "POST", "/auth/login", json={
-        "login": account["username"], "password": account["password"],
-    })
+    token = request(
+        session,
+        "POST",
+        "/auth/login",
+        json={
+            "login": account["username"],
+            "password": account["password"],
+        },
+    )
     session.headers["Authorization"] = "Bearer " + token["access_token"]
     user = request(session, "GET", "/auth/me")
-    require(user.get("username") == "wp3-reviewer" and user.get("permission_level") == 1,
-            "Expected the dedicated local editor account with permission level 1.")
+    require(
+        user.get("username") == "wp3-reviewer" and user.get("permission_level") == 1,
+        "Expected the dedicated local editor account with permission level 1.",
+    )
 
 
 def verify_catalogue(session: requests.Session) -> None:
     for use_case in ("ontology", "ner"):
-        catalog = request(session, "GET", "/api/models/catalog", params={"use_case": use_case})
+        catalog = request(
+            session, "GET", "/api/models/catalog", params={"use_case": use_case}
+        )
         entries = catalog.get("models", [])
         require(bool(entries), f"The {use_case} model catalogue is empty.")
-        require(all(entry.get("provider") and entry.get("provider_model_id")
-                    and entry.get("input_name") == entry.get("provider_model_id")
-                    for entry in entries), f"The {use_case} catalogue lost explicit pairs.")
-        require(len({(entry["provider"], entry["provider_model_id"]) for entry in entries})
-                == len(entries), f"The {use_case} catalogue has duplicate provider/model pairs.")
-        require(bool(catalog.get("default_provider")), f"The {use_case} default provider is absent.")
+        require(
+            all(
+                entry.get("provider")
+                and entry.get("provider_model_id")
+                and entry.get("input_name") == entry.get("provider_model_id")
+                for entry in entries
+            ),
+            f"The {use_case} catalogue lost explicit pairs.",
+        )
+        require(
+            len({(entry["provider"], entry["provider_model_id"]) for entry in entries})
+            == len(entries),
+            f"The {use_case} catalogue has duplicate provider/model pairs.",
+        )
+        require(
+            bool(catalog.get("default_provider")),
+            f"The {use_case} default provider is absent.",
+        )
 
 
 def verify_stage_catalogue(session: requests.Session) -> None:
-    catalog = request(session, "GET", "/api/prompt-sets/stage-types",
-                      params={"task": "datamodel"})
+    catalog = request(
+        session, "GET", "/api/prompt-sets/stage-types", params={"task": "datamodel"}
+    )
     items = catalog.get("items", [])
     require(bool(items), "The installed datamodel stage catalogue is empty.")
-    require(any(item.get("type") == "model" for item in items),
-            "The installed datamodel stage catalogue has no model stage.")
+    require(
+        any(item.get("type") == "model" for item in items),
+        "The installed datamodel stage catalogue has no model stage.",
+    )
 
 
 def verify_frontend_routes(session: requests.Session) -> None:
-    for route in ("/login", "/app?view=ontology&ontology_source=core", "/app?view=regest"):
+    for route in (
+        "/login",
+        "/app?view=ontology&ontology_source=core",
+        "/app?view=regest",
+    ):
         page = session.get(
-            UI + route, headers={"Accept": "text/html"}, timeout=30,
+            UI + route,
+            headers={"Accept": "text/html"},
+            timeout=30,
             allow_redirects=False,
         )
-        require(page.status_code == 200 and 'id="root"' in page.text,
-                f"The existing frontend route {route} is unavailable on port 3012.")
+        require(
+            page.status_code == 200 and 'id="root"' in page.text,
+            f"The existing frontend route {route} is unavailable on port 3012.",
+        )
 
 
 def verify(session: requests.Session) -> None:
-    require(API == "http://127.0.0.1:8012" and UI == "http://127.0.0.1:3012",
-            "WP3 verification requires the fixed disposable local application.")
+    require(
+        API == "http://127.0.0.1:8012" and UI == "http://127.0.0.1:3012",
+        "WP3 verification requires the fixed disposable local application.",
+    )
     verify_frontend_routes(session)
     login(session)
     verify_catalogue(session)
@@ -113,7 +150,13 @@ def main() -> int:
             session.trust_env = False
             verify(session)
         return 0
-    except (RuntimeError, OSError, ValueError, KeyError, requests.RequestException) as error:
+    except (
+        RuntimeError,
+        OSError,
+        ValueError,
+        KeyError,
+        requests.RequestException,
+    ) as error:
         print(f"WP3 local check failed: {error}", file=sys.stderr)
         return 1
 

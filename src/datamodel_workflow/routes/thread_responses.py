@@ -13,7 +13,11 @@ from ..projects.context import DatamodelSnapshotRef
 from ..datamodel_snapshots.models import ManifestSource
 from ..generation.context import CompletionSelection, SourceSection
 from ..generation.prompts import PromptSource, SavedArtifactKind
-from ..generation.saved_artifacts import SavedArtifactSelector, SavedProposal, SavedArtifactOrigin
+from ..generation.saved_artifacts import (
+    SavedArtifactSelector,
+    SavedProposal,
+    SavedArtifactOrigin,
+)
 from ..generation.stages.modelling import ProposedQuestion
 from ..generation.modelling_inputs import AnnotationSourceInput
 from ..threads.models import AcceptedScope
@@ -22,7 +26,12 @@ from .validation_responses import ValidationReportView
 from ..threads.run_preview import PreviewMessage, WorkflowPreview
 from ..validation.models import CompetencyQuestion
 from ..validation.review import CQReviewQuestion
-from ..threads.models import ModellingDraftRef, Status, ThreadScope, declared_reference_fields
+from ..threads.models import (
+    ModellingDraftRef,
+    Status,
+    ThreadScope,
+    declared_reference_fields,
+)
 from ..threads.records import ThreadRecord
 from .thread_item_responses import (
     CheckpointView,
@@ -136,12 +145,16 @@ def public_thread(thread: ThreadRecord | None) -> PublicThreadView | None:
             if name in thread.model_fields_set
         }
         work = thread.work
-        selected.update({
-            "pending_stage_review": thread.pending_stage_review,
-            "continuation_incomplete": thread.continuation_pending is not None,
-            "retry_at": work.not_before if work is not None and thread.status == "queued" else None,
-            "last_error": work.last_error if work is not None else None,
-        })
+        selected.update(
+            {
+                "pending_stage_review": thread.pending_stage_review,
+                "continuation_incomplete": thread.continuation_pending is not None,
+                "retry_at": work.not_before
+                if work is not None and thread.status == "queued"
+                else None,
+                "last_error": work.last_error if work is not None else None,
+            }
+        )
         return PublicThreadView.model_validate(selected)
 
 
@@ -193,7 +206,9 @@ class CapabilityContextOptions(PublicReference):
     interpretation_allowed: bool
     default_knowledge_mode: Literal["full", "ranked"]
     default_interpretation_allowed: bool
-    schema_term_modes: list[Literal["extend_owned", "existing_only"]] = Field(default_factory=list)
+    schema_term_modes: list[Literal["extend_owned", "existing_only"]] = Field(
+        default_factory=list
+    )
     default_schema_term_mode: Literal["extend_owned", "existing_only"] | None = None
 
 

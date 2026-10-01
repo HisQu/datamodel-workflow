@@ -17,29 +17,51 @@ from .context import AnnotationIssue, ValidationReport
 from .checking import DraftEditScope, EvidenceRequirements
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from .stages.modelling import (
-    AssertionRef, SourceDocument, validate_assertion_evidence,
+    AssertionRef,
+    SourceDocument,
+    validate_assertion_evidence,
 )
 
 
-def _patch_error(kind: str, error: ValueError | InvalidRequest | TimeoutError) -> ValidationReport:
-    return ValidationReport(valid=False, issues=(AnnotationIssue(
-        code=(error.code if isinstance(error, InvalidRequest) else
-              "candidate_build_timeout" if isinstance(error, TimeoutError) else "invalid_owned_patch"),
-        location=kind, message=str(error),
-    ),))
+def _patch_error(
+    kind: str, error: ValueError | InvalidRequest | TimeoutError
+) -> ValidationReport:
+    return ValidationReport(
+        valid=False,
+        issues=(
+            AnnotationIssue(
+                code=(
+                    error.code
+                    if isinstance(error, InvalidRequest)
+                    else "candidate_build_timeout"
+                    if isinstance(error, TimeoutError)
+                    else "invalid_owned_patch"
+                ),
+                location=kind,
+                message=str(error),
+            ),
+        ),
+    )
 
 
 def check_tbox(
-    proposal: TBoxProposal, *, base: ValidationInput,
-    target_module_path: str, owned_namespaces: tuple[str, ...],
+    proposal: TBoxProposal,
+    *,
+    base: ValidationInput,
+    target_module_path: str,
+    owned_namespaces: tuple[str, ...],
     schema_term_mode: Literal["extend_owned", "existing_only"] = "extend_owned",
 ) -> ValidationReport:
     """Check RDF syntax, ownership, removals and selected schema-term policy."""
     try:
         run_bounded(
-            candidate_tbox, (proposal,), seconds=base.policy.max_seconds,
-            label="TBox candidate build", kwargs={
-                "base_modules": base.modules, "target_module_path": target_module_path,
+            candidate_tbox,
+            (proposal,),
+            seconds=base.policy.max_seconds,
+            label="TBox candidate build",
+            kwargs={
+                "base_modules": base.modules,
+                "target_module_path": target_module_path,
                 "owned_namespaces": owned_namespaces,
                 "schema_term_mode": schema_term_mode,
                 "max_triples": base.policy.max_triples,
@@ -51,8 +73,11 @@ def check_tbox(
 
 
 def check_abox(
-    proposal: ABoxProposal, *, base: ValidationInput,
-    sources: tuple[SourceDocument, ...], interpretation_allowed: bool = False,
+    proposal: ABoxProposal,
+    *,
+    base: ValidationInput,
+    sources: tuple[SourceDocument, ...],
+    interpretation_allowed: bool = False,
     required_assertions: tuple[AssertionRef, ...] | None = None,
 ) -> ValidationReport:
     """Check exact source evidence and RDF syntax; later TBox binding is separate."""
@@ -60,7 +85,9 @@ def check_abox(
         evidence = run_bounded(
             validate_assertion_evidence,
             (proposal.abox, proposal.evidence, sources),
-            seconds=base.policy.max_seconds, label="ABox evidence check", kwargs={
+            seconds=base.policy.max_seconds,
+            label="ABox evidence check",
+            kwargs={
                 "required_assertions": required_assertions,
                 "max_triples": base.policy.max_triples,
             },
@@ -71,71 +98,103 @@ def check_abox(
     if not interpretation_allowed and any(
         claim.basis == "interpretation" for claim in proposal.evidence
     ):
-        issues.append(AnnotationIssue(
-            code="interpretation_disabled", location="evidence",
-            message="this run permits only explicit source evidence",
-        ))
+        issues.append(
+            AnnotationIssue(
+                code="interpretation_disabled",
+                location="evidence",
+                message="this run permits only explicit source evidence",
+            )
+        )
     return ValidationReport(valid=not issues, issues=tuple(issues))
 
 
 def _base_tbox(base: ValidationInput) -> Graph:
     combined = combined_rdf_input(
-        "@candidate/base-tbox.ttl", base.modules,
+        "@candidate/base-tbox.ttl",
+        base.modules,
         max_triples=base.policy.max_triples,
     )
     return parse_rdf(combined, base.policy.max_triples)
 
 
 def check_shacl_proposal(
-    proposal: SHACLProposal, *, base: ValidationInput,
-    shape_modules: tuple[RdfInput, ...], target_shapes_path: str | None,
+    proposal: SHACLProposal,
+    *,
+    base: ValidationInput,
+    shape_modules: tuple[RdfInput, ...],
+    target_shapes_path: str | None,
     owned_namespaces: tuple[str, ...],
 ) -> ValidationReport:
     """Check owned patch and SHACL syntax; instance conformance waits for a model."""
     try:
         candidate = run_bounded(
-            candidate_shapes, (proposal,), seconds=base.policy.max_seconds,
-            label="SHACL candidate build", kwargs={
-                "shape_modules": shape_modules, "target_shapes_path": target_shapes_path,
+            candidate_shapes,
+            (proposal,),
+            seconds=base.policy.max_seconds,
+            label="SHACL candidate build",
+            kwargs={
+                "shape_modules": shape_modules,
+                "target_shapes_path": target_shapes_path,
                 "owned_namespaces": owned_namespaces,
                 "max_triples": base.policy.max_triples,
             },
         )
         if candidate.shapes is None:
-            raise InvalidRequest("SHACL proposal has no shape graph", code="candidate.shape_graph_required")
+            raise InvalidRequest(
+                "SHACL proposal has no shape graph",
+                code="candidate.shape_graph_required",
+            )
         shapes = parse_rdf(candidate.shapes, base.policy.max_triples)
         tbox = _base_tbox(base)
         syntax, _ = check_shacl(Graph(), tbox, shapes, base.policy)
     except (ValueError, InvalidRequest, TimeoutError) as error:
         return _patch_error("shacl", error)
     if syntax.status != "passed":
-        return ValidationReport(valid=False, issues=(AnnotationIssue(
-            code="invalid_shacl", location="shacl", message=syntax.detail,
-        ),))
+        return ValidationReport(
+            valid=False,
+            issues=(
+                AnnotationIssue(
+                    code="invalid_shacl",
+                    location="shacl",
+                    message=syntax.detail,
+                ),
+            ),
+        )
     return ValidationReport(valid=True)
 
 
 def check_artifact(
-    proposal: TBoxProposal | ABoxProposal | SHACLProposal, *,
-    base: ValidationInput, sources: tuple[SourceDocument, ...],
-    edit: DraftEditScope, shape_modules: tuple[RdfInput, ...] = (),
+    proposal: TBoxProposal | ABoxProposal | SHACLProposal,
+    *,
+    base: ValidationInput,
+    sources: tuple[SourceDocument, ...],
+    edit: DraftEditScope,
+    shape_modules: tuple[RdfInput, ...] = (),
     evidence_requirements: EvidenceRequirements = EvidenceRequirements(),
 ) -> ValidationReport:
     """Dispatch the exact partial contract selected by its proposal type."""
     if isinstance(proposal, TBoxProposal):
         return check_tbox(
-            proposal, base=base, target_module_path=edit.target_module_path,
-            owned_namespaces=edit.owned_namespaces, schema_term_mode=edit.schema_term_mode or "extend_owned",
+            proposal,
+            base=base,
+            target_module_path=edit.target_module_path,
+            owned_namespaces=edit.owned_namespaces,
+            schema_term_mode=edit.schema_term_mode or "extend_owned",
         )
     if isinstance(proposal, ABoxProposal):
         return check_abox(
-            proposal, base=base, sources=sources,
+            proposal,
+            base=base,
+            sources=sources,
             interpretation_allowed=evidence_requirements.interpretation_allowed,
             required_assertions=evidence_requirements.required_assertions,
         )
     if isinstance(proposal, SHACLProposal):
         return check_shacl_proposal(
-            proposal, base=base, shape_modules=shape_modules,
-            target_shapes_path=edit.target_shapes_path, owned_namespaces=edit.owned_namespaces,
+            proposal,
+            base=base,
+            shape_modules=shape_modules,
+            target_shapes_path=edit.target_shapes_path,
+            owned_namespaces=edit.owned_namespaces,
         )
     raise IntegrityViolation("unsupported independent artifact proposal")

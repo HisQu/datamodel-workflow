@@ -46,4 +46,6 @@ class CorePreviewEnabled(BaseModel):
     selected: CorePreviewSelection
 
 
-type CorePreviewResponse = Annotated[CorePreviewEnabled | CorePreviewDisabled, Field(discriminator="enabled")]
+type CorePreviewResponse = Annotated[
+    CorePreviewEnabled | CorePreviewDisabled, Field(discriminator="enabled")
+]

@@ -41,8 +41,10 @@ def read_ontology_files(
     """Read RG sources after checking scope, independently of the HTTP adapter."""
     require_ontology_read_access(settings=settings, context=context)
     if not isinstance(context.datamodel, DatamodelSelector):
-        raise InvalidRequest("A source read requires a datamodel selector.",
-                             code="ontology.source.selector_required")
+        raise InvalidRequest(
+            "A source read requires a datamodel selector.",
+            code="ontology.source.selector_required",
+        )
     return build_ontology_files_response(
         source=settings.project.datamodel_source,
         selector=context.datamodel,
@@ -104,7 +106,9 @@ def build_ontology_files_response(
             files[file_key] = None
             continue
         if pinned_commit is not None and commit_sha != pinned_commit:
-            raise IntegrityViolation("Ontology source files resolved to different commits.")
+            raise IntegrityViolation(
+                "Ontology source files resolved to different commits."
+            )
         pinned_commit = commit_sha
         files[file_key] = {
             "content": content,
@@ -146,7 +150,10 @@ class OntologyModuleFiles:
 
 
 def read_manifest_modules(
-    *, repository: str, selector: DatamodelSelector, fetch_file: SourceFileReader,
+    *,
+    repository: str,
+    selector: DatamodelSelector,
+    fetch_file: SourceFileReader,
     include_raw: bool = False,
 ) -> tuple[OntologyModuleFiles, ...]:
     """Read the retained RG manifest once at one immutable repository commit."""
@@ -155,7 +162,8 @@ def read_manifest_modules(
     for entry in ontology_file_manifest():
         try:
             processed, commit, blob = fetch_file(
-                repository, entry.processed_path,
+                repository,
+                entry.processed_path,
                 ref_type="commit" if pinned_commit else selector.ref_type,
                 ref_name=pinned_commit or selector.ref_name,
             )
@@ -165,19 +173,30 @@ def read_manifest_modules(
             raw = None
             if include_raw:
                 raw, raw_commit, _ = fetch_file(
-                    repository, entry.raw_path, ref_type="commit", ref_name=commit,
+                    repository,
+                    entry.raw_path,
+                    ref_type="commit",
+                    ref_name=commit,
                 )
                 if raw_commit != commit:
-                    raise IntegrityViolation("Ontology modules must resolve to one commit.")
+                    raise IntegrityViolation(
+                        "Ontology modules must resolve to one commit."
+                    )
         except MovedReleaseTagError:
             raise
         except GitHubFileNotFoundError:
-            raise ResourceNotFound(f"Ontology file {entry.filename} is unavailable.") from None
+            raise ResourceNotFound(
+                f"Ontology file {entry.filename} is unavailable."
+            ) from None
         except HTTPError as error:
             if error.response is not None and error.response.status_code == 404:
-                raise ResourceNotFound(f"Ontology file {entry.filename} is unavailable.") from None
+                raise ResourceNotFound(
+                    f"Ontology file {entry.filename} is unavailable."
+                ) from None
             raise
         if not processed.strip():
-            raise ResourceNotFound(f"Processed ontology file {entry.filename} is empty.")
+            raise ResourceNotFound(
+                f"Processed ontology file {entry.filename} is empty."
+            )
         modules.append(OntologyModuleFiles(entry, processed, raw, commit, blob))
     return tuple(modules)

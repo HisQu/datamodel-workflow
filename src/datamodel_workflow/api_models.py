@@ -23,10 +23,12 @@ def _coalesce_ontology_identity(
     if nested is None:
         if version_field not in data and default_version is None:
             return data
-        identity = OntologyVersionIdentity.model_validate({
-            "branch": data.get(branch_field, "main"),
-            "version": data.get(version_field, default_version),
-        })
+        identity = OntologyVersionIdentity.model_validate(
+            {
+                "branch": data.get(branch_field, "main"),
+                "version": data.get(version_field, default_version),
+            }
+        )
     else:
         identity = OntologyVersionIdentity.model_validate(nested)
         if branch_field in data:
@@ -251,7 +253,9 @@ class OntologyMergePublishRequest(BaseModel):
     tbox: str
     abox: str
 
-    @model_validator(mode="before") # normalize payload before normal validation happens
+    @model_validator(
+        mode="before"
+    )  # normalize payload before normal validation happens
     @classmethod
     def _resolve_ontology_identity(cls, value: object) -> object:
         if not isinstance(value, dict):

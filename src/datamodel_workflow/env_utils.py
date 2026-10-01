@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 
-
 def parse_positive_int(value: str | None, default: int) -> int:
     if value is None:
         return default

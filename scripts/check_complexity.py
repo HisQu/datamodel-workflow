@@ -55,8 +55,12 @@ def finding_key(finding: Finding, root: Path) -> tuple[str, int]:
     path = Path(finding.filename)
     source = path.read_text(encoding="utf-8")
     row = finding.location["row"]
-    owners = [scope for scope in _functions(ast.parse(source)) if scope[0] <= row <= scope[1]]
-    owner = min(owners, key=lambda scope: scope[1] - scope[0])[2] if owners else "<module>"
+    owners = [
+        scope for scope in _functions(ast.parse(source)) if scope[0] <= row <= scope[1]
+    ]
+    owner = (
+        min(owners, key=lambda scope: scope[1] - scope[0])[2] if owners else "<module>"
+    )
     key = f"{path.relative_to(root).as_posix()}:{owner}:{finding.code}"
     metric = re.search(r"\((\d+) > \d+\)", finding.message)
     if metric is not None:
@@ -69,8 +73,22 @@ def finding_key(finding: Finding, root: Path) -> tuple[str, int]:
 
 def measure(root: Path = ROOT) -> dict[str, int]:
     result = subprocess.run(
-        [sys.executable, "-m", "ruff", "check", "src", "--ignore-noqa", "--select", RULES,
-         "--output-format", "json"], cwd=root, capture_output=True, text=True, encoding="utf-8",
+        [
+            sys.executable,
+            "-m",
+            "ruff",
+            "check",
+            "src",
+            "--ignore-noqa",
+            "--select",
+            RULES,
+            "--output-format",
+            "json",
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
     )
     if result.returncode not in (0, 1):
         raise RuntimeError(result.stderr)
@@ -92,7 +110,9 @@ def measure(root: Path = ROOT) -> dict[str, int]:
     return dict(sorted(measurements.items()))
 
 
-def _router_factory_at(finding: Finding) -> ast.FunctionDef | ast.AsyncFunctionDef | None:
+def _router_factory_at(
+    finding: Finding,
+) -> ast.FunctionDef | ast.AsyncFunctionDef | None:
     """Identify a router's assembly function, never a registered endpoint."""
     tree = ast.parse(Path(finding.filename).read_text(encoding="utf-8"))
     for node in ast.walk(tree):
@@ -101,11 +121,16 @@ def _router_factory_at(finding: Finding) -> ast.FunctionDef | ast.AsyncFunctionD
         if node.lineno != finding.location["row"]:
             continue
         for statement in node.body:
-            if (isinstance(statement, ast.Assign) and isinstance(statement.value, ast.Call)
-                    and isinstance(statement.value.func, ast.Name)
-                    and statement.value.func.id == "APIRouter"
-                    and any(isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
-                            for item in node.body)):
+            if (
+                isinstance(statement, ast.Assign)
+                and isinstance(statement.value, ast.Call)
+                and isinstance(statement.value.func, ast.Name)
+                and statement.value.func.id == "APIRouter"
+                and any(
+                    isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    for item in node.body
+                )
+            ):
                 return node
     return None
 
@@ -119,8 +144,10 @@ class _AssemblyBody(ast.NodeTransformer):
     def visit_AsyncFunctionDef(self, node: ast.AsyncFunctionDef) -> ast.Pass:
         return ast.copy_location(ast.Pass(), node)
 
+
 def _factory_body_metrics(
-    factory: ast.FunctionDef | ast.AsyncFunctionDef, root: Path,
+    factory: ast.FunctionDef | ast.AsyncFunctionDef,
+    root: Path,
 ) -> dict[str, int]:
     """Use Ruff's rules for actual assembly flow, excluding nested handler totals.
 
@@ -132,15 +159,34 @@ def _factory_body_metrics(
     assembly.body = [transform.visit(statement) for statement in assembly.body]
     assembly.decorator_list = []
     result = subprocess.run(
-        [sys.executable, "-m", "ruff", "check", "--ignore-noqa", "--select", "C901,PLR0915",
-         "--output-format", "json", "--stdin-filename", "router.py", "-"],
-        cwd=root, input=ast.unparse(assembly), capture_output=True, text=True, encoding="utf-8",
+        [
+            sys.executable,
+            "-m",
+            "ruff",
+            "check",
+            "--ignore-noqa",
+            "--select",
+            "C901,PLR0915",
+            "--output-format",
+            "json",
+            "--stdin-filename",
+            "router.py",
+            "-",
+        ],
+        cwd=root,
+        input=ast.unparse(assembly),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
     )
     if result.returncode not in (0, 1):
         raise RuntimeError(result.stderr)
     findings = TypeAdapter(list[Finding]).validate_json(result.stdout)
-    return {finding.code: int(match[1]) for finding in findings
-            if (match := re.search(r"\((\d+) > \d+\)", finding.message)) is not None}
+    return {
+        finding.code: int(match[1])
+        for finding in findings
+        if (match := re.search(r"\((\d+) > \d+\)", finding.message)) is not None
+    }
 
 
 def regressions(current: dict[str, int], baseline: dict[str, Ceiling]) -> list[str]:
@@ -151,21 +197,28 @@ def regressions(current: dict[str, int], baseline: dict[str, Ceiling]) -> list[s
     ]
 
 
-def reduced_baseline(current: dict[str, int], baseline: dict[str, Ceiling]) -> dict[str, Ceiling]:
+def reduced_baseline(
+    current: dict[str, int], baseline: dict[str, Ceiling]
+) -> dict[str, Ceiling]:
     errors = regressions(current, baseline)
     if errors:
         raise ValueError("Cannot add or raise ceilings:\n" + "\n".join(errors))
     return {
         key: ceiling.model_copy(update={"maximum": current[key]})
-        for key, ceiling in baseline.items() if key in current
+        for key, ceiling in baseline.items()
+        if key in current
     }
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--update", action="store_true", help="remove resolved/lower improved ceilings")
+    parser.add_argument(
+        "--update", action="store_true", help="remove resolved/lower improved ceilings"
+    )
     args = parser.parse_args()
-    baseline = TypeAdapter(dict[str, Ceiling]).validate_json(BASELINE.read_text(encoding="utf-8"))
+    baseline = TypeAdapter(dict[str, Ceiling]).validate_json(
+        BASELINE.read_text(encoding="utf-8")
+    )
     current = measure()
     errors = regressions(current, baseline)
     if errors:
@@ -173,13 +226,22 @@ def main() -> int:
         return 1
     reduced = reduced_baseline(current, baseline)
     if args.update:
-        BASELINE.write_text(json.dumps(
-            {key: value.model_dump() for key, value in reduced.items()}, indent=2,
-        ) + "\n", encoding="utf-8")
+        BASELINE.write_text(
+            json.dumps(
+                {key: value.model_dump() for key, value in reduced.items()},
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
     elif reduced != baseline:
-        print("Resolved/improved ceilings must be removed: python scripts/check_complexity.py --update")
+        print(
+            "Resolved/improved ceilings must be removed: python scripts/check_complexity.py --update"
+        )
         return 1
-    print(f"Complexity ratchet passed; {len(current)} reviewed exception entries remain.")
+    print(
+        f"Complexity ratchet passed; {len(current)} reviewed exception entries remain."
+    )
     return 0
 
 

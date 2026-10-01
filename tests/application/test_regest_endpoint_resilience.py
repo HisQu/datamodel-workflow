@@ -176,7 +176,9 @@ def test_get_single_regest_returns_500_when_annotation_read_fails(monkeypatch, c
     assert "annotation read failed" not in response.text + caplog.text
 
 
-def test_get_regests_metadata_returns_500_when_collection_read_fails(monkeypatch, caplog):
+def test_get_regests_metadata_returns_500_when_collection_read_fails(
+    monkeypatch, caplog
+):
     async def _boom_get_collection(*_args, **_kwargs):
         raise RuntimeError("db unavailable")
 

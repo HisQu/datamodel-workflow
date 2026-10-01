@@ -64,7 +64,15 @@ class ProviderCredentialSettings(RuntimeSettingsModel):
 
 
 class InstallationProviderSettings(RuntimeSettingsModel):
-    kisski: ProviderCredentialSettings = Field(default_factory=ProviderCredentialSettings)
-    google: ProviderCredentialSettings = Field(default_factory=ProviderCredentialSettings)
-    openai: ProviderCredentialSettings = Field(default_factory=ProviderCredentialSettings)
-    anthropic: ProviderCredentialSettings = Field(default_factory=ProviderCredentialSettings)
+    kisski: ProviderCredentialSettings = Field(
+        default_factory=ProviderCredentialSettings
+    )
+    google: ProviderCredentialSettings = Field(
+        default_factory=ProviderCredentialSettings
+    )
+    openai: ProviderCredentialSettings = Field(
+        default_factory=ProviderCredentialSettings
+    )
+    anthropic: ProviderCredentialSettings = Field(
+        default_factory=ProviderCredentialSettings
+    )

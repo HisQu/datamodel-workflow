@@ -35,11 +35,23 @@ RESEARCH_LOOP_STEPS = (
     ("plan", "Research intent:", "plan_revised.json"),
     ("model", "Proposed interpretation and questions:", "model_revised.json"),
     ("extract", "Extract only source-supported instance assertions", "extraction.json"),
-    ("extract", "Keep Alice's petition separate in the extraction.", "extraction_corrected.json"),
+    (
+        "extract",
+        "Keep Alice's petition separate in the extraction.",
+        "extraction_corrected.json",
+    ),
 )
 CQ_ONLY_STEPS = (
-    ("cq", "Translate the research intent into proposed plain-language competency questions.", "cq_initial.json"),
-    ("cq", "Translate the research intent into proposed plain-language competency questions.", "cq_revised.json"),
+    (
+        "cq",
+        "Translate the research intent into proposed plain-language competency questions.",
+        "cq_initial.json",
+    ),
+    (
+        "cq",
+        "Translate the research intent into proposed plain-language competency questions.",
+        "cq_revised.json",
+    ),
 )
 COHORT_CQ_STEPS = (
     ("cq", "D2 cohort CQ trial:", ""),
@@ -119,12 +131,17 @@ def load_cursor(path: Path) -> tuple[str, int]:
     try:
         value = json.loads(path.read_text(encoding="utf-8"))
         scenario, step = value["scenario"], value["step"]
-        if (scenario not in SCENARIOS or type(step) is not int
-                or not 0 <= step <= len(SCENARIOS[scenario])):
+        if (
+            scenario not in SCENARIOS
+            or type(step) is not int
+            or not 0 <= step <= len(SCENARIOS[scenario])
+        ):
             raise ValueError("Invalid fixture scenario or step")
         return scenario, step
     except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
-        raise ValueError("Invalid fixture cursor; stop services and run reset-replies --scenario NAME") from error
+        raise ValueError(
+            "Invalid fixture cursor; stop services and run reset-replies --scenario NAME"
+        ) from error
 
 
 def validate_research_prompt(content: str, index: int, kind: str) -> None:
@@ -141,19 +158,26 @@ def validate_research_prompt(content: str, index: int, kind: str) -> None:
 
 
 def validate_cq_prompt(content: str, index: int) -> None:
-    if ("Selected CQ decision:" not in content
-            or '"question":"' + AUTHOR_QUESTION + '"' not in content):
+    if (
+        "Selected CQ decision:" not in content
+        or '"question":"' + AUTHOR_QUESTION + '"' not in content
+    ):
         raise ValueError("CQ prompt omitted the exact authored decision input")
     if index == 0 and CQ_REVISION in content:
         raise ValueError("Revision appeared before CQ review")
-    if index == 1 and (CQ_REVISION not in content or
-            "Current correction (takes precedence for this new attempt):" not in content):
+    if index == 1 and (
+        CQ_REVISION not in content
+        or "Current correction (takes precedence for this new attempt):" not in content
+    ):
         raise ValueError("CQ revision omitted the saved correction")
 
 
 def validate_cohort_cq_prompt(content: str, index: int) -> None:
     """A child sees one exact primary; the provider never invents cohort success."""
-    if "Translate the research intent into proposed plain-language competency questions." not in content:
+    if (
+        "Translate the research intent into proposed plain-language competency questions."
+        not in content
+    ):
         raise ValueError("Cohort prompt omitted the question contract")
     _, separator, after = content.partition("Sources:")
     if not separator:
@@ -167,13 +191,15 @@ def validate_cohort_cq_prompt(content: str, index: int) -> None:
         raise ValueError("Cohort source has wrong shape")
     document = source["document"]
     source_text = source.get("text")
-    if (document.get("document_id") != expected_id
-            or document.get("project_id") != "rg"
-            or document.get("corpus_id") != "rg"
-            or not isinstance(source_text, str)
-            or not source_text.startswith(f"{expected_name} petitioned.")
-            or document.get("text_sha256") != utf8_sha256(source_text)
-            or not re.fullmatch(r"source-[0-9a-f]{32}", str(source.get("source_id", "")))):
+    if (
+        document.get("document_id") != expected_id
+        or document.get("project_id") != "rg"
+        or document.get("corpus_id") != "rg"
+        or not isinstance(source_text, str)
+        or not source_text.startswith(f"{expected_name} petitioned.")
+        or document.get("text_sha256") != utf8_sha256(source_text)
+        or not re.fullmatch(r"source-[0-9a-f]{32}", str(source.get("source_id", "")))
+    ):
         raise ValueError("Cohort child source identity or text changed")
 
 
@@ -193,7 +219,8 @@ def validate_part_prompt(content: str, kind: str, upstream: tuple[str, ...]) -> 
 
 def validate_artifact_prompt(content: str, index: int, kind: str) -> None:
     upstream = {
-        4: ("plan",), 5: ("plan", "tbox"),
+        4: ("plan",),
+        5: ("plan", "tbox"),
         6: ("plan", "tbox", "abox"),
         7: ("plan", "tbox", "abox", "shacl"),
     }.get(index, ())
@@ -202,14 +229,21 @@ def validate_artifact_prompt(content: str, index: int, kind: str) -> None:
 
 def validate_validation_prompt(content: str, index: int, kind: str) -> None:
     if kind == "ai_review":
-        required = ("Assess the exact bound proposal", "AssessmentProposal",
-                    "Bound abox proposal:", "Bound verification proposal:")
+        required = (
+            "Assess the exact bound proposal",
+            "AssessmentProposal",
+            "Bound abox proposal:",
+            "Bound verification proposal:",
+        )
         if any(marker not in content for marker in required):
             raise ValueError("Assessment prompt omitted its exact bound contract")
         return
-    local_index = index if index < len(VERIFICATION_STEPS) else index - len(VERIFICATION_STEPS)
+    local_index = (
+        index if index < len(VERIFICATION_STEPS) else index - len(VERIFICATION_STEPS)
+    )
     upstream = {
-        1: ("plan",), 2: ("plan", "tbox"),
+        1: ("plan",),
+        2: ("plan", "tbox"),
         3: ("plan", "tbox", "abox"),
     }.get(local_index, ())
     validate_part_prompt(content, kind, upstream)
@@ -217,7 +251,8 @@ def validate_validation_prompt(content: str, index: int, kind: str) -> None:
 
 def validate_human_gate_prompt(content: str, index: int, kind: str) -> None:
     upstream = {
-        1: ("plan",), 2: ("plan", "tbox"),
+        1: ("plan",),
+        2: ("plan", "tbox"),
         3: ("plan", "tbox", "abox"),
         4: ("plan", "tbox", "abox", "shacl"),
     }.get(index, ())
@@ -225,15 +260,24 @@ def validate_human_gate_prompt(content: str, index: int, kind: str) -> None:
 
 
 def validate_template_material_prompt(
-    messages: list[dict[str, Any]], content: str, index: int, kind: str,
+    messages: list[dict[str, Any]],
+    content: str,
+    index: int,
+    kind: str,
 ) -> None:
     if kind == "annotation":
-        if ("Ada petitioned in the fictional archive." not in content
-                or "Person" not in content or "Alice petitioned." in content):
-            raise ValueError("Annotation fixture omitted the exact fictional Ada source or label")
+        if (
+            "Ada petitioned in the fictional archive." not in content
+            or "Person" not in content
+            or "Alice petitioned." in content
+        ):
+            raise ValueError(
+                "Annotation fixture omitted the exact fictional Ada source or label"
+            )
         return
     upstream = {
-        2: ("plan",), 3: ("plan", "tbox"),
+        2: ("plan",),
+        3: ("plan", "tbox"),
         4: ("plan", "tbox", "abox"),
         5: ("plan", "tbox", "abox", "shacl"),
     }.get(index, ())
@@ -242,11 +286,17 @@ def validate_template_material_prompt(
         return
     roles = [item.get("role") for item in messages]
     marker = "Trial shared text component:"
-    shared = [(position, item["content"]) for position, item in enumerate(messages)
-              if marker in str(item.get("content", ""))]
-    if (len(shared) != 1 or roles[shared[0][0]] != "developer"
-            or "system" not in roles[:shared[0][0]]
-            or "user" not in roles[shared[0][0] + 1:]):
+    shared = [
+        (position, item["content"])
+        for position, item in enumerate(messages)
+        if marker in str(item.get("content", ""))
+    ]
+    if (
+        len(shared) != 1
+        or roles[shared[0][0]] != "developer"
+        or "system" not in roles[: shared[0][0]]
+        or "user" not in roles[shared[0][0] + 1 :]
+    ):
         raise ValueError("Ordered role messages omitted the shared developer component")
     before, separator, after = shared[0][1].partition("Historical Bea reference:\n")
     if not separator or marker not in before:
@@ -255,28 +305,46 @@ def validate_template_material_prompt(
     document = material.get("document", {}) if isinstance(material, dict) else {}
     segments = material.get("segments", []) if isinstance(material, dict) else []
     bea_text = "Bea recorded a separate fictional petition."
-    if (document.get("project_id") != "rg" or document.get("corpus_id") != "rg"
-            or document.get("document_id") != "trial-import-b"
-            or document.get("text_sha256") != utf8_sha256(bea_text)
-            or material.get("text") != bea_text
-            or len(segments) != 1 or segments[0].get("document") != document
-            or segments[0].get("segment_id") != "header"
-            or segments[0].get("start") != 0 or segments[0].get("end") != len(bea_text)
-            or not str(document.get("revision", "")).startswith("import-")):
+    if (
+        document.get("project_id") != "rg"
+        or document.get("corpus_id") != "rg"
+        or document.get("document_id") != "trial-import-b"
+        or document.get("text_sha256") != utf8_sha256(bea_text)
+        or material.get("text") != bea_text
+        or len(segments) != 1
+        or segments[0].get("document") != document
+        or segments[0].get("segment_id") != "header"
+        or segments[0].get("start") != 0
+        or segments[0].get("end") != len(bea_text)
+        or not str(document.get("revision", "")).startswith("import-")
+    ):
         raise ValueError("Shared component omitted the exact fictional Bea material")
-    if kind == "plan" and ("--- ANNOTATION EXAMPLE 1 ---" not in content
-                           or 'Header: "Ada petitioned in the fictional archive."' not in content
-                           or 'Entities: [Person: "Ada"]' not in content):
+    if kind == "plan" and (
+        "--- ANNOTATION EXAMPLE 1 ---" not in content
+        or 'Header: "Ada petitioned in the fictional archive."' not in content
+        or 'Entities: [Person: "Ada"]' not in content
+    ):
         raise ValueError("Plan omitted the accepted Ada annotation example")
 
 
 def _alice_source_id(prompt: str, kind: str, scenario: str) -> str:
     marker = (
-        "Exact source and offsets:" if kind == "extract"
-        else "Sources:" if (kind == "cq" or (scenario in {
-            "artifact-parts", "verification-assessment", "human-gate",
-            "template-material-example",
-        } and kind != "plan"))
+        "Exact source and offsets:"
+        if kind == "extract"
+        else "Sources:"
+        if (
+            kind == "cq"
+            or (
+                scenario
+                in {
+                    "artifact-parts",
+                    "verification-assessment",
+                    "human-gate",
+                    "template-material-example",
+                }
+                and kind != "plan"
+            )
+        )
         else "Exact selected source revisions and segment offsets:"
     )
     before, separator, after = prompt.partition(marker)
@@ -289,18 +357,23 @@ def _alice_source_id(prompt: str, kind: str, scenario: str) -> str:
     if not isinstance(sources, list):
         raise ValueError("Source block has wrong shape")
     expected = {"99993101": "Alice petitioned.", "99993102": "Bob petitioned."}
-    if (len(sources) != (1 if kind == "extract" else 2)
-            or {item["document"]["document_id"] for item in sources}
-            != ({"99993101"} if kind == "extract" else set(expected))):
+    if len(sources) != (1 if kind == "extract" else 2) or {
+        item["document"]["document_id"] for item in sources
+    } != ({"99993101"} if kind == "extract" else set(expected)):
         raise ValueError("Unexpected selected fixture records")
     for item in sources:
         document_id = item["document"]["document_id"]
-        if (item["text"] != expected[document_id]
-                or not re.fullmatch(r"source-[0-9a-f]{32}", item["source_id"])
-                or item["segments"][0]["segment_id"] != "header"):
+        if (
+            item["text"] != expected[document_id]
+            or not re.fullmatch(r"source-[0-9a-f]{32}", item["source_id"])
+            or item["segments"][0]["segment_id"] != "header"
+        ):
             raise ValueError("Fixture source identity or text changed")
-    return next(str(item["source_id"]) for item in sources
-                if item["document"]["document_id"] == "99993101")
+    return next(
+        str(item["source_id"])
+        for item in sources
+        if item["document"]["document_id"] == "99993101"
+    )
 
 
 def _bound_proposal(prompt: str, port: str) -> dict[str, Any]:
@@ -315,9 +388,14 @@ def _bound_proposal(prompt: str, port: str) -> dict[str, Any]:
 
 def assessment_reply(prompt: str, source_id: str) -> str:
     artifact = _bound_proposal(prompt, "abox")
-    expected = ABoxProposal.model_validate_json(fixture_reply(
-        "verification-assessment", "abox", MODEL_FIXTURE, source_id,
-    )).model_dump(mode="json")
+    expected = ABoxProposal.model_validate_json(
+        fixture_reply(
+            "verification-assessment",
+            "abox",
+            MODEL_FIXTURE,
+            source_id,
+        )
+    ).model_dump(mode="json")
     if artifact != expected:
         raise ValueError("Assessment did not bind the exact fixture ABox")
     verification = _bound_proposal(prompt, "verification")
@@ -330,47 +408,83 @@ def assessment_reply(prompt: str, source_id: str) -> str:
         raise ValueError("Assessment verification references have wrong shape")
     detail = shacl.get("detail", "")
     violation = "Less than 2 values"
-    if (verification.get("status") != "failed" or shacl.get("status") != "failed"
-            or "MinCountConstraintComponent" not in detail or violation not in detail
-            or tuple(ref.get("producer_id") if isinstance(ref, dict) else None for ref in refs) != (
-                "tbox", "abox", "shacl")):
+    if (
+        verification.get("status") != "failed"
+        or shacl.get("status") != "failed"
+        or "MinCountConstraintComponent" not in detail
+        or violation not in detail
+        or tuple(
+            ref.get("producer_id") if isinstance(ref, dict) else None for ref in refs
+        )
+        != ("tbox", "abox", "shacl")
+    ):
         raise ValueError("Assessment omitted the exact failing SHACL verification")
-    return json.dumps({
-        "summary": "The proposed ABox fails the bound SHACL minimum-count check; a historian must review it.",
-        "findings": [{
-            "severity": "critical",
-            "observation": "The proposed petition has one petitioner, while the selected shape requires two.",
-            "rationale": "The deterministic verifier reports a minimum-count violation for the proposed petition.",
-            "recommendation": "Review the shape requirement and source evidence; do not invent a second petitioner.",
-            "citations": [
-                {"input": "verification", "pointer": "/contract_report/shacl/detail",
-                 "quote": violation},
-                {"input": "artifact", "pointer": "/abox",
-                 "quote": "own:petitioner own:alice"},
+    return json.dumps(
+        {
+            "summary": "The proposed ABox fails the bound SHACL minimum-count check; a historian must review it.",
+            "findings": [
+                {
+                    "severity": "critical",
+                    "observation": "The proposed petition has one petitioner, while the selected shape requires two.",
+                    "rationale": "The deterministic verifier reports a minimum-count violation for the proposed petition.",
+                    "recommendation": "Review the shape requirement and source evidence; do not invent a second petitioner.",
+                    "citations": [
+                        {
+                            "input": "verification",
+                            "pointer": "/contract_report/shacl/detail",
+                            "quote": violation,
+                        },
+                        {
+                            "input": "artifact",
+                            "pointer": "/abox",
+                            "quote": "own:petitioner own:alice",
+                        },
+                    ],
+                }
             ],
-        }],
-    }, ensure_ascii=False)
+        },
+        ensure_ascii=False,
+    )
 
 
-def fixture_reply(scenario: str, kind: str, filename: str, source_id: str,
-                  prompt: str = "") -> str:
+def fixture_reply(
+    scenario: str, kind: str, filename: str, source_id: str, prompt: str = ""
+) -> str:
     if scenario == "cohort-cq-gates":
         _, _, after = prompt.partition("Sources:")
         sources, _ = json.JSONDecoder().raw_decode(after.lstrip())
         name = "Alice" if sources[0]["document"]["document_id"] == "99993101" else "Bob"
-        return json.dumps({
-            "questions": [{"id": "q1", "question": f"Who petitioned in {name}'s record?",
-                           "rationale": f"The selected fictional record names {name} as its petitioner.",
-                           "scope": "document"}],
-            "unresolved": [f"The {name} record does not establish an identity beyond its own text."],
-        }, ensure_ascii=False)
+        return json.dumps(
+            {
+                "questions": [
+                    {
+                        "id": "q1",
+                        "question": f"Who petitioned in {name}'s record?",
+                        "rationale": f"The selected fictional record names {name} as its petitioner.",
+                        "scope": "document",
+                    }
+                ],
+                "unresolved": [
+                    f"The {name} record does not establish an identity beyond its own text."
+                ],
+            },
+            ensure_ascii=False,
+        )
     if scenario == "template-material-example" and kind == "annotation":
         return 'Header:\nEntities: [Person: "Ada"]\nSubentries:\n'
     if kind == "ai_review" and scenario == "verification-assessment":
         return assessment_reply(prompt, source_id)
     reply = (FIXTURES / filename).read_text(encoding="utf-8")
-    if scenario in {"artifact-parts", "verification-assessment", "human-gate",
-                    "template-material-example"} and kind != "plan":
+    if (
+        scenario
+        in {
+            "artifact-parts",
+            "verification-assessment",
+            "human-gate",
+            "template-material-example",
+        }
+        and kind != "plan"
+    ):
         fixture = json.loads(reply)
         fields = {
             "tbox": ("summary", "tbox", "tbox_removals_nt"),
@@ -378,9 +492,18 @@ def fixture_reply(scenario: str, kind: str, filename: str, source_id: str,
             "shacl": ("summary", "shapes", "shape_removals_nt"),
             "model": ("summary", "queries"),
         }[kind]
-        proposal = {field: (fixture.get(field, "") if field in {
-            "tbox_removals_nt", "shape_removals_nt",
-        } else fixture[field]) for field in fields}
+        proposal = {
+            field: (
+                fixture.get(field, "")
+                if field
+                in {
+                    "tbox_removals_nt",
+                    "shape_removals_nt",
+                }
+                else fixture[field]
+            )
+            for field in fields
+        }
         if scenario == "verification-assessment" and kind == "shacl":
             original = "sh:minCount 1"
             if proposal["shapes"].count(original) != 1:
@@ -402,8 +525,9 @@ def fixture_reply(scenario: str, kind: str, filename: str, source_id: str,
     return json.dumps(fixture, ensure_ascii=False)
 
 
-def scripted_reply(scenario: str, index: int, step: tuple[str, str, str],
-                   request: dict[str, Any]) -> tuple[dict[str, Any], str]:
+def scripted_reply(
+    scenario: str, index: int, step: tuple[str, str, str], request: dict[str, Any]
+) -> tuple[dict[str, Any], str]:
     """Validate one scripted request and return its native completion message."""
     if scenario == "scoped-search":
         return scoped_search_reply(request, index)
@@ -415,7 +539,9 @@ def scripted_reply(scenario: str, index: int, step: tuple[str, str, str],
         return model_example_reply(request, index, FIXTURES)
     if scenario in {"ontology-record", "ontology-accepted-annotation"}:
         return ontology_record_reply(
-            request, index, FIXTURES,
+            request,
+            index,
+            FIXTURES,
             require_saved_annotation=scenario == "ontology-accepted-annotation",
         )
     if scenario in {"starter-proofs", "ner-record"}:
@@ -423,8 +549,11 @@ def scripted_reply(scenario: str, index: int, step: tuple[str, str, str],
     kind, marker, filename = step
     messages = request["messages"]
     content = "\n".join(str(item["content"]) for item in messages)
-    if marker not in content or (kind != "annotation" and
-            scenario != "cohort-cq-gates" and "Alice petitioned" not in content):
+    if marker not in content or (
+        kind != "annotation"
+        and scenario != "cohort-cq-gates"
+        and "Alice petitioned" not in content
+    ):
         raise ValueError(f"Unexpected prompt for fixture step {index + 1}")
     if scenario == "artifact-parts":
         validate_artifact_prompt(content, index, kind)
@@ -442,8 +571,11 @@ def scripted_reply(scenario: str, index: int, step: tuple[str, str, str],
         validate_research_prompt(content, index, kind)
     if kind == "extract" and "Bob petitioned" in content:
         raise ValueError("Extraction must use the selected Alice record only")
-    source_id = ("" if kind == "annotation" or scenario == "cohort-cq-gates" else
-                 _alice_source_id(content, kind, scenario))
+    source_id = (
+        ""
+        if kind == "annotation" or scenario == "cohort-cq-gates"
+        else _alice_source_id(content, kind, scenario)
+    )
     reply = fixture_reply(scenario, kind, filename, source_id, content)
     return {"role": "assistant", "content": reply}, "stop"
 
@@ -460,7 +592,9 @@ class FixtureServer(ThreadingHTTPServer):
     def advance(self) -> None:
         next_step = self.step + 1
         temporary = self.state_file.with_suffix(".tmp")
-        temporary.write_text(json.dumps({"scenario": self.scenario, "step": next_step}), encoding="utf-8")
+        temporary.write_text(
+            json.dumps({"scenario": self.scenario, "step": next_step}), encoding="utf-8"
+        )
         temporary.replace(self.state_file)
         self.step = next_step
 
@@ -486,10 +620,18 @@ class FixtureHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/health":
-            self._json(200, {"status": "ready", "scenario": self.server.scenario,
-                             "remaining_steps": len(self.server.steps) - self.server.step})
+            self._json(
+                200,
+                {
+                    "status": "ready",
+                    "scenario": self.server.scenario,
+                    "remaining_steps": len(self.server.steps) - self.server.step,
+                },
+            )
         elif self.path == "/v1/models" and self._authorized():
-            self._json(200, {"object": "list", "data": [{"id": MODEL, "object": "model"}]})
+            self._json(
+                200, {"object": "list", "data": [{"id": MODEL, "object": "model"}]}
+            )
         else:
             self._json(404, {"error": {"message": "Unknown fixture route"}})
 
@@ -512,20 +654,45 @@ class FixtureHandler(BaseHTTPRequestHandler):
                 step = self.server.steps[index]
                 kind = step[0]
                 response_message, finish_reason = scripted_reply(
-                    self.server.scenario, index, step, request,
+                    self.server.scenario,
+                    index,
+                    step,
+                    request,
                 )
                 self.server.advance()
-        except (KeyError, TypeError, ValueError, OSError, json.JSONDecodeError) as error:
+        except (
+            KeyError,
+            TypeError,
+            ValueError,
+            OSError,
+            json.JSONDecodeError,
+        ) as error:
             self._json(409, {"error": {"message": str(error)}})
             return
-        print(f"Fixture {self.server.scenario} reply {index + 1}/{len(self.server.steps)}: {kind}", flush=True)
-        self._json(200, {
-            "id": f"research-trial-{index + 1}", "object": "chat.completion",
-            "model": MODEL,
-            "choices": [{"index": 0, "finish_reason": finish_reason,
-                         "message": response_message}],
-            "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
-        })
+        print(
+            f"Fixture {self.server.scenario} reply {index + 1}/{len(self.server.steps)}: {kind}",
+            flush=True,
+        )
+        self._json(
+            200,
+            {
+                "id": f"research-trial-{index + 1}",
+                "object": "chat.completion",
+                "model": MODEL,
+                "choices": [
+                    {
+                        "index": 0,
+                        "finish_reason": finish_reason,
+                        "message": response_message,
+                    }
+                ],
+                "usage": {
+                    "prompt_tokens": 0,
+                    "completion_tokens": 0,
+                    "total_tokens": 0,
+                },
+            },
+        )
 
 
 def main() -> None:

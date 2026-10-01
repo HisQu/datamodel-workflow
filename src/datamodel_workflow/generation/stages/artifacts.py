@@ -7,7 +7,10 @@ from typing import Self
 
 from ..context import AnnotationIssue, FrozenModel
 from .modelling import (
-    AssertionEvidence, ModelProposal, ProposedQuery, parse_proposal,
+    AssertionEvidence,
+    ModelProposal,
+    ProposedQuery,
+    parse_proposal,
     validate_unique_queries,
 )
 
@@ -43,15 +46,21 @@ class ModelCompletionProposal(FrozenModel):
 
 
 def compose_model_proposal(
-    completion: ModelCompletionProposal, *,
-    tbox: TBoxProposal, abox: ABoxProposal, shacl: SHACLProposal,
+    completion: ModelCompletionProposal,
+    *,
+    tbox: TBoxProposal,
+    abox: ABoxProposal,
+    shacl: SHACLProposal,
 ) -> ModelProposal:
     """Carry bound bytes and evidence into the existing full-model checker contract."""
     return ModelProposal(
         summary=completion.summary,
-        tbox=tbox.tbox, tbox_removals_nt=tbox.tbox_removals_nt,
-        abox=abox.abox, evidence=abox.evidence,
-        shapes=shacl.shapes, shape_removals_nt=shacl.shape_removals_nt,
+        tbox=tbox.tbox,
+        tbox_removals_nt=tbox.tbox_removals_nt,
+        abox=abox.abox,
+        evidence=abox.evidence,
+        shapes=shacl.shapes,
+        shape_removals_nt=shacl.shape_removals_nt,
         queries=completion.queries,
     )
 

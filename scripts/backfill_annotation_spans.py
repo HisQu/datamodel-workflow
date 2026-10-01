@@ -267,7 +267,9 @@ def _unresolved_reports(
     reports: list[dict[str, Any]] = []
     for entity in omitted_entities:
         section = "subentry" if "subentry_index" in entity else "header"
-        reports.append(_entity_report(document=document, entity=entity, section=section))
+        reports.append(
+            _entity_report(document=document, entity=entity, section=section)
+        )
     return reports
 
 
@@ -318,10 +320,9 @@ async def _backfill_collection(
 
         next_header_entities = result.header_entities
         next_subentry_entities = result.subentry_entities
-        if (
-            next_header_entities == (document.get("header_entities") or [])
-            and next_subentry_entities == (document.get("subentry_entities") or [])
-        ):
+        if next_header_entities == (
+            document.get("header_entities") or []
+        ) and next_subentry_entities == (document.get("subentry_entities") or []):
             stats.unchanged += 1
             continue
 

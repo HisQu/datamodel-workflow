@@ -27,17 +27,24 @@ def _build_test_client(settings: ApplicationSettings | None = None) -> TestClien
     return TestClient(app)
 
 
-@pytest.mark.parametrize("params,expected_status", [
-    ({"ref_type": "branch", "ref_name": "main", "project_id": "other"}, 403),
-    ({"ref_type": "branch", "ref_name": " "}, 422),
-    ({"ref_type": "unsupported", "ref_name": "main"}, 422),
-])
-def test_scoped_source_route_rejects_invalid_inputs_before_fetch(monkeypatch, params, expected_status):
+@pytest.mark.parametrize(
+    "params,expected_status",
+    [
+        ({"ref_type": "branch", "ref_name": "main", "project_id": "other"}, 403),
+        ({"ref_type": "branch", "ref_name": " "}, 422),
+        ({"ref_type": "unsupported", "ref_name": "main"}, 422),
+    ],
+)
+def test_scoped_source_route_rejects_invalid_inputs_before_fetch(
+    monkeypatch, params, expected_status
+):
     def unexpected_fetch(*args, **kwargs):
         pytest.fail("Invalid scope or selector reached the source adapter")
 
     monkeypatch.setattr(ontology_routes, "read_github_file_at_ref", unexpected_fetch)
-    response = _build_test_client().get("/api/github_ontology/files/by-ref", params=params)
+    response = _build_test_client().get(
+        "/api/github_ontology/files/by-ref", params=params
+    )
     assert response.status_code == expected_status
 
 
@@ -48,7 +55,10 @@ def test_scoped_source_route_requires_authentication_before_fetch(monkeypatch):
     monkeypatch.setattr(ontology_routes, "read_github_file_at_ref", unexpected_fetch)
     client = _build_test_client()
     client.app.dependency_overrides.pop(get_current_user)
-    response = client.get("/api/github_ontology/files/by-ref", params={"ref_type": "branch", "ref_name": "main"})
+    response = client.get(
+        "/api/github_ontology/files/by-ref",
+        params={"ref_type": "branch", "ref_name": "main"},
+    )
     assert response.status_code == 401
 
 
@@ -62,8 +72,15 @@ def test_scoped_source_route_uses_only_its_injected_settings(monkeypatch):
     monkeypatch.setattr(ontology_routes, "read_github_file_at_ref", fetch)
     monkeypatch.setenv("DMW_PROJECT__DATAMODEL_SOURCE__REPOSITORY", "MustNotLeak")
     for repo in ("First", "Second"):
-        settings = ApplicationSettings(project=ProjectConfig(datamodel_source=DatamodelSourceConfig(repository=repo)))
-        response = _build_test_client(settings).get("/api/github_ontology/files/by-ref", params={"ref_type": "branch", "ref_name": "feature/foo"})
+        settings = ApplicationSettings(
+            project=ProjectConfig(
+                datamodel_source=DatamodelSourceConfig(repository=repo)
+            )
+        )
+        response = _build_test_client(settings).get(
+            "/api/github_ontology/files/by-ref",
+            params={"ref_type": "branch", "ref_name": "feature/foo"},
+        )
         assert response.status_code == 200
         assert response.json()["ontology_ref"]["repo"] == f"HisQu/{repo}"
     assert [call[0] for call in observed] == ["First", "First", "Second", "Second"]
@@ -73,7 +90,9 @@ def test_get_ontology_files_by_ref_returns_explicit_ref_payload(monkeypatch):
     def _fake_get_file_from_ref(repo_name, file_path, *, ref_type, ref_name):
         assert repo_name == ontology_routes.ONTOLOGY_REPO_NAME
         assert ref_type == ("branch" if file_path == ONTOLOGY_TTL_RAW else "commit")
-        assert ref_name == ("feature/foo" if file_path == ONTOLOGY_TTL_RAW else "a" * 40)
+        assert ref_name == (
+            "feature/foo" if file_path == ONTOLOGY_TTL_RAW else "a" * 40
+        )
         content = "RAW_TTL" if file_path == ONTOLOGY_TTL_RAW else "PROCESSED_TTL"
         return content, "a" * 40, f"blob-{file_path}"
 
@@ -120,9 +139,19 @@ def test_get_ontology_files_legacy_tag_route_uses_ref_payload(monkeypatch):
 
     def _fake_get_file_from_ref(repo_name, file_path, *, ref_type, ref_name):
         assert repo_name == ontology_routes.ONTOLOGY_REPO_NAME
-        assert ref_type == ("tag" if file_path == generation_context_entry().raw_path else "commit")
-        assert ref_name == ("feature_foo_v1.2.3" if file_path == generation_context_entry().raw_path else "a" * 40)
-        content = "RAW_TTL" if file_path == generation_context_entry().raw_path else "PROCESSED_TTL"
+        assert ref_type == (
+            "tag" if file_path == generation_context_entry().raw_path else "commit"
+        )
+        assert ref_name == (
+            "feature_foo_v1.2.3"
+            if file_path == generation_context_entry().raw_path
+            else "a" * 40
+        )
+        content = (
+            "RAW_TTL"
+            if file_path == generation_context_entry().raw_path
+            else "PROCESSED_TTL"
+        )
         return content, "a" * 40, f"blob-{file_path}"
 
     monkeypatch.setattr(
@@ -159,11 +188,17 @@ def test_get_ontology_files_legacy_tag_route_uses_ref_payload(monkeypatch):
     assert payload["ontology_ref"]["ttl_sha256"] == ttl_sha256("PROCESSED_TTL")
 
 
-@pytest.mark.parametrize("path,params", [
-    ("/api/github_ontology/files/by-ref", {"ref_type": "tag", "ref_name": "main_v1.2.3"}),
-    ("/api/github_ontology/viewer/v1.2.3", {}),
-    ("/api/github_ontology/files/v1.2.3", {}),
-])
+@pytest.mark.parametrize(
+    "path,params",
+    [
+        (
+            "/api/github_ontology/files/by-ref",
+            {"ref_type": "tag", "ref_name": "main_v1.2.3"},
+        ),
+        ("/api/github_ontology/viewer/v1.2.3", {}),
+        ("/api/github_ontology/files/v1.2.3", {}),
+    ],
+)
 def test_moved_release_tag_returns_explicit_conflict(monkeypatch, path, params):
     async def branch_context(branch):
         return SimpleNamespace(branch_slug="main")
@@ -171,9 +206,13 @@ def test_moved_release_tag_returns_explicit_conflict(monkeypatch, path, params):
     def moved(*args, **kwargs):
         raise MovedReleaseTagError("Release tag moved; select its recorded commit.")
 
-    monkeypatch.setattr(ontology_routes.branch_storage, "resolve_branch_context", branch_context)
+    monkeypatch.setattr(
+        ontology_routes.branch_storage, "resolve_branch_context", branch_context
+    )
     monkeypatch.setattr(ontology_routes, "read_github_file_at_ref", moved)
-    monkeypatch.setattr(ontology_routes, "get_changelog_entry_for_tag", lambda *args: "")
+    monkeypatch.setattr(
+        ontology_routes, "get_changelog_entry_for_tag", lambda *args: ""
+    )
     response = _build_test_client().get(path, params=params)
     assert response.status_code == 409
     assert "recorded commit" in response.json()["detail"]
@@ -193,10 +232,18 @@ def test_legacy_tag_route_fetches_changelog_and_files_off_event_loop(monkeypatch
 
     def files(**kwargs):
         off_loop()
-        return {"success": True, "ref_type": "tag", "ref_name": "main_v1.2.3", "base_ref_name": None,
-                "files": {"ttl_raw": None, "ttl_processed": None}, "ontology_ref": None}
+        return {
+            "success": True,
+            "ref_type": "tag",
+            "ref_name": "main_v1.2.3",
+            "base_ref_name": None,
+            "files": {"ttl_raw": None, "ttl_processed": None},
+            "ontology_ref": None,
+        }
 
-    monkeypatch.setattr(ontology_routes.branch_storage, "resolve_branch_context", branch_context)
+    monkeypatch.setattr(
+        ontology_routes.branch_storage, "resolve_branch_context", branch_context
+    )
     monkeypatch.setattr(ontology_routes, "get_changelog_entry_for_tag", changelog)
     monkeypatch.setattr(ontology_routes, "_build_ontology_files_response", files)
     response = _build_test_client().get("/api/github_ontology/files/v1.2.3")
@@ -221,8 +268,10 @@ def test_by_ref_route_fetches_files_off_event_loop(monkeypatch):
 
 def _branch(**kwargs):
     data = {
-        "branch_slug": "main", "branch_name": "Main",
-        "github_branch": "main", "latest_version": "1.0.0",
+        "branch_slug": "main",
+        "branch_name": "Main",
+        "github_branch": "main",
+        "latest_version": "1.0.0",
     }
     data.update(kwargs)
     return SimpleNamespace(model_dump=lambda: data)
@@ -253,7 +302,9 @@ def test_get_ontology_refs_returns_branch_and_tag_refs(monkeypatch):
     monkeypatch.setattr(
         ontology_routes.branch_storage, "list_branches", _fake_list_branches
     )
-    monkeypatch.setattr(ontology_routes, "list_github_release_tags", _fake_get_github_tags)
+    monkeypatch.setattr(
+        ontology_routes, "list_github_release_tags", _fake_get_github_tags
+    )
 
     response = _build_test_client().get("/api/github_ontology/refs")
 

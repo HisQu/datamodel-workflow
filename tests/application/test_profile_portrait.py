@@ -13,7 +13,11 @@ from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
 from datamodel_workflow import auth
-from datamodel_workflow.profile_portrait import PortraitInputError, PortraitPolicy, normalize_portrait
+from datamodel_workflow.profile_portrait import (
+    PortraitInputError,
+    PortraitPolicy,
+    normalize_portrait,
+)
 from datamodel_workflow.routes import profile_portrait
 
 pytest_plugins = ("tests.support.mongo",)
@@ -47,14 +51,21 @@ def test_portrait_is_a_bounded_metadata_free_jpeg() -> None:
 
 @pytest.mark.asyncio
 @pytest.mark.integration
-async def test_portrait_upload_refresh_delete_and_owner_scope(disposable_mongo, monkeypatch) -> None:
+async def test_portrait_upload_refresh_delete_and_owner_scope(
+    disposable_mongo, monkeypatch
+) -> None:
     users = disposable_mongo.users
     alice_id, bob_id = ObjectId(), ObjectId()
     for user_id, name in ((alice_id, "alice"), (bob_id, "bob")):
-        await users.insert_one({
-            "_id": user_id, "username": name, "email": f"{name}@example.org",
-            "email_verified": True, "permission_level": 1,
-        })
+        await users.insert_one(
+            {
+                "_id": user_id,
+                "username": name,
+                "email": f"{name}@example.org",
+                "email_verified": True,
+                "permission_level": 1,
+            }
+        )
 
     async def collection(_db: str, _name: str):
         return users
@@ -63,15 +74,23 @@ async def test_portrait_upload_refresh_delete_and_owner_scope(disposable_mongo, 
     monkeypatch.setattr(profile_portrait, "get_collection", collection)
     app = FastAPI()
     app.include_router(auth.router, prefix="/auth")
-    app.include_router(profile_portrait.create_profile_portrait_router(PortraitPolicy(
-        max_upload_bytes=10_000, max_source_pixels=1_000, side_pixels=32,
-    )))
+    app.include_router(
+        profile_portrait.create_profile_portrait_router(
+            PortraitPolicy(
+                max_upload_bytes=10_000,
+                max_source_pixels=1_000,
+                side_pixels=32,
+            )
+        )
+    )
 
     @app.get("/identity-probe")
     async def identity_probe(user=Depends(auth.get_current_user)):
         return {"portrait_loaded": "portrait_data" in user}
 
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
         alice = {"Authorization": f"Bearer {auth.make_access_token(str(alice_id))}"}
         bob = {"Authorization": f"Bearer {auth.make_access_token(str(bob_id))}"}
         initial = await client.get("/auth/me", headers=alice)
@@ -79,17 +98,23 @@ async def test_portrait_upload_refresh_delete_and_owner_scope(disposable_mongo, 
         assert initial.json()["portrait_data_url"] is None
 
         uploaded = await client.put(
-            "/auth/me/portrait", headers=alice,
+            "/auth/me/portrait",
+            headers=alice,
             files={"file": ("portrait.png", _png(), "image/png")},
         )
         assert uploaded.status_code == 200
         data_url = uploaded.json()["portrait_data_url"]
         assert data_url.startswith("data:image/jpeg;base64,")
-        assert base64.b64decode(data_url.partition(",")[2]) == (
-            await users.find_one({"_id": alice_id})
-        )["portrait_data"]
-        assert (await client.get("/auth/me", headers=alice)).json()["portrait_data_url"] == data_url
-        assert (await client.get("/auth/me", headers=bob)).json()["portrait_data_url"] is None
+        assert (
+            base64.b64decode(data_url.partition(",")[2])
+            == (await users.find_one({"_id": alice_id}))["portrait_data"]
+        )
+        assert (await client.get("/auth/me", headers=alice)).json()[
+            "portrait_data_url"
+        ] == data_url
+        assert (await client.get("/auth/me", headers=bob)).json()[
+            "portrait_data_url"
+        ] is None
         assert (await client.get("/identity-probe", headers=alice)).json() == {
             "portrait_loaded": False,
         }
@@ -102,12 +127,20 @@ async def test_portrait_upload_refresh_delete_and_owner_scope(disposable_mongo, 
 
 @pytest.mark.asyncio
 @pytest.mark.integration
-async def test_rejected_portrait_preserves_previous_image(disposable_mongo, monkeypatch) -> None:
+async def test_rejected_portrait_preserves_previous_image(
+    disposable_mongo, monkeypatch
+) -> None:
     users = disposable_mongo.users
     user_id = ObjectId()
-    await users.insert_one({"_id": user_id, "username": "alice",
-                            "email": "alice@example.org", "email_verified": True,
-                            "portrait_data": b"previous"})
+    await users.insert_one(
+        {
+            "_id": user_id,
+            "username": "alice",
+            "email": "alice@example.org",
+            "email_verified": True,
+            "portrait_data": b"previous",
+        }
+    )
 
     async def collection(_db: str, _name: str):
         return users
@@ -115,23 +148,33 @@ async def test_rejected_portrait_preserves_previous_image(disposable_mongo, monk
     monkeypatch.setattr(auth, "get_collection", collection)
     monkeypatch.setattr(profile_portrait, "get_collection", collection)
     app = FastAPI()
-    app.include_router(profile_portrait.create_profile_portrait_router(PortraitPolicy(
-        max_upload_bytes=1_000, max_source_pixels=100,
-    )))
+    app.include_router(
+        profile_portrait.create_profile_portrait_router(
+            PortraitPolicy(
+                max_upload_bytes=1_000,
+                max_source_pixels=100,
+            )
+        )
+    )
     headers = {"Authorization": f"Bearer {auth.make_access_token(str(user_id))}"}
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
         too_many_pixels = await client.put(
-            "/auth/me/portrait", headers=headers,
+            "/auth/me/portrait",
+            headers=headers,
             files={"file": ("portrait.png", _png(), "image/png")},
         )
         assert too_many_pixels.status_code == 413
         invalid = await client.put(
-            "/auth/me/portrait", headers=headers,
+            "/auth/me/portrait",
+            headers=headers,
             files={"file": ("portrait.svg", b"<svg></svg>", "image/svg+xml")},
         )
         assert invalid.status_code == 400
         too_many_bytes = await client.put(
-            "/auth/me/portrait", headers=headers,
+            "/auth/me/portrait",
+            headers=headers,
             files={"file": ("large.png", b"x" * 1_001, "image/png")},
         )
         assert too_many_bytes.status_code == 413
@@ -139,7 +182,9 @@ async def test_rejected_portrait_preserves_previous_image(disposable_mongo, monk
 
 
 @pytest.mark.asyncio
-async def test_portrait_processor_fault_is_safe_and_does_not_write(monkeypatch, caplog) -> None:
+async def test_portrait_processor_fault_is_safe_and_does_not_write(
+    monkeypatch, caplog
+) -> None:
     def broken(_raw, _policy):
         raise ValueError("private processor details")
 
@@ -150,9 +195,15 @@ async def test_portrait_processor_fault_is_safe_and_does_not_write(monkeypatch, 
     monkeypatch.setattr(profile_portrait, "get_collection", forbidden)
     app = FastAPI()
     app.dependency_overrides[auth.get_current_user] = lambda: {"_id": "reader"}
-    app.include_router(profile_portrait.create_profile_portrait_router(PortraitPolicy()))
-    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        response = await client.put("/auth/me/portrait", files={"file": ("p.png", b"test", "image/png")})
+    app.include_router(
+        profile_portrait.create_profile_portrait_router(PortraitPolicy())
+    )
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.put(
+            "/auth/me/portrait", files={"file": ("p.png", b"test", "image/png")}
+        )
     assert response.status_code == 500
     assert response.json()["detail"]["code"] == "internal_error"
     assert "private processor details" not in response.text + caplog.text

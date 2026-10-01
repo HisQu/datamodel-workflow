@@ -22,7 +22,8 @@ _SUBENTRY = re.compile(r"Subentry\s+(\d+)\s*:\s*$", re.IGNORECASE)
 
 
 def _parse_entities_line(
-    remainder: str, line_number: int,
+    remainder: str,
+    line_number: int,
 ) -> tuple[list[AnnotationEntity], list[AnnotationIssue]]:
     """Report residue before preserving the recognized entities in source order."""
     issues: list[AnnotationIssue] = []
@@ -49,7 +50,9 @@ def _parse_entities_line(
 
 
 def _missing_annotation_sections(
-    subentry_count: int, seen: set[int], entities_seen: set[int],
+    subentry_count: int,
+    seen: set[int],
+    entities_seen: set[int],
     subentries_heading_seen: bool,
 ) -> list[AnnotationIssue]:
     issues: list[AnnotationIssue] = []
@@ -120,13 +123,16 @@ def parse_annotation(
         section = _annotation_section(stripped)
         if section is not None:
             kind, number = section
-            if ((kind == "header" and subentries_heading_seen)
-                    or (kind == "subentry" and not subentries_heading_seen)):
+            if (kind == "header" and subentries_heading_seen) or (
+                kind == "subentry" and not subentries_heading_seen
+            ):
                 issues.append(
                     AnnotationIssue(
                         code="unexpected_section",
                         location=f"line {line_number}",
-                        message="Header follows Subentries" if kind == "header" else "Subentry precedes Subentries",
+                        message="Header follows Subentries"
+                        if kind == "header"
+                        else "Subentry precedes Subentries",
                     )
                 )
             if kind == "subentry" and not 1 <= number <= subentry_count:
@@ -170,9 +176,14 @@ def parse_annotation(
                 code="unexpected_text", location=f"line {line_number}", message=stripped
             )
         )
-    issues.extend(_missing_annotation_sections(
-        subentry_count, seen, entities_seen, subentries_heading_seen,
-    ))
+    issues.extend(
+        _missing_annotation_sections(
+            subentry_count,
+            seen,
+            entities_seen,
+            subentries_heading_seen,
+        )
+    )
     draft = AnnotationDraft(
         header=tuple(buckets[0]),
         subentries=tuple(tuple(bucket) for bucket in buckets[1:]),
@@ -192,8 +203,10 @@ def validate_annotation(
     issues = list(parse_issues)
     sections = (
         ("header", header_text, draft.header),
-        *((f"subentry_{index + 1}", text, draft.subentries[index])
-          for index, text in enumerate(subentry_texts)),
+        *(
+            (f"subentry_{index + 1}", text, draft.subentries[index])
+            for index, text in enumerate(subentry_texts)
+        ),
     )
     checked: list[tuple[AnnotationEntity, ...]] = []
     for name, text, entities in sections:

@@ -30,7 +30,11 @@ def require(condition: bool, message: str) -> None:
 
 
 def request(
-    session: requests.Session, method: str, path: str, expected: int = 200, **kwargs: Any
+    session: requests.Session,
+    method: str,
+    path: str,
+    expected: int = 200,
+    **kwargs: Any,
 ) -> dict[str, Any]:
     response = session.request(
         method, API + path, timeout=90, allow_redirects=False, **kwargs
@@ -120,30 +124,59 @@ def verify_core_preview(session: requests.Session) -> dict[str, Any]:
     if not profile.get("snapshot_catalog"):
         return {"enabled": False}
     payload = request(session, "GET", "/api/datamodel/core-preview")
-    require(payload.get("enabled") is True, "Configured snapshot viewer is unavailable.")
+    require(
+        payload.get("enabled") is True, "Configured snapshot viewer is unavailable."
+    )
     snapshot = request(session, "GET", "/api/datamodel/snapshots/current")
-    require(payload["closure_sha256"] == snapshot["closure_sha256"],
-            "Viewer and current snapshot have different closure identities.")
-    expected = {item["module_id"]: item["tbox"]
-                for item in snapshot["manifest"]["modules"]}
+    require(
+        payload["closure_sha256"] == snapshot["closure_sha256"],
+        "Viewer and current snapshot have different closure identities.",
+    )
+    expected = {
+        item["module_id"]: item["tbox"] for item in snapshot["manifest"]["modules"]
+    }
     modules = {item["id"]: item for item in payload["modules"]}
-    require(set(modules) == set(expected), "Viewer module inventory differs from snapshot.")
+    require(
+        set(modules) == set(expected), "Viewer module inventory differs from snapshot."
+    )
     for module_id, source in expected.items():
         shown = modules[module_id]
-        require((shown["repository"], shown["path"], shown["commit_sha"],
-                 shown["ttl_sha256"]) ==
-                (source["repository"], source["path"], source["commit_sha"],
-                 source["sha256"]), f"Viewer source pin differs: {module_id}.")
+        require(
+            (
+                shown["repository"],
+                shown["path"],
+                shown["commit_sha"],
+                shown["ttl_sha256"],
+            )
+            == (
+                source["repository"],
+                source["path"],
+                source["commit_sha"],
+                source["sha256"],
+            ),
+            f"Viewer source pin differs: {module_id}.",
+        )
         require(shown["read_only"] is True, f"Viewer module is editable: {module_id}.")
     selected_id = "rgo_core" if "rgo_core" in modules else next(iter(modules))
-    selected = request(session, "GET", "/api/datamodel/core-preview", params={
-        "module_id": selected_id, "closure_sha256": payload["closure_sha256"],
-    })
-    require(selected["closure_sha256"] == payload["closure_sha256"],
-            "Module switch changed the selected closure.")
+    selected = request(
+        session,
+        "GET",
+        "/api/datamodel/core-preview",
+        params={
+            "module_id": selected_id,
+            "closure_sha256": payload["closure_sha256"],
+        },
+    )
+    require(
+        selected["closure_sha256"] == payload["closure_sha256"],
+        "Module switch changed the selected closure.",
+    )
     raw = selected["selected"]["raw_ttl"]
-    require(hashlib.sha256(raw.encode("utf-8")).hexdigest() ==
-            modules[selected_id]["ttl_sha256"], "Viewer module bytes differ from snapshot.")
+    require(
+        hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        == modules[selected_id]["ttl_sha256"],
+        "Viewer module bytes differ from snapshot.",
+    )
     graph = Graph().parse(data=payload["selected"]["raw_ttl"], format="turtle")
     request(
         session,
@@ -172,11 +205,18 @@ def verify_corpus(session: requests.Session) -> dict[str, Any]:
     require(manifest.exists(), "The local raw-source fixture manifest is missing.")
     seeded = json.loads(manifest.read_text(encoding="utf-8"))
     source_ids = seeded.get("imported_regest_ids")
-    if (not isinstance(source_ids, list) or not source_ids
-            or any(not isinstance(identifier, str) or not identifier
-                   for identifier in source_ids)
-            or len(set(source_ids)) != len(source_ids)):
-        raise RuntimeError("The local seed manifest contains no distinct raw-source fixtures.")
+    if (
+        not isinstance(source_ids, list)
+        or not source_ids
+        or any(
+            not isinstance(identifier, str) or not identifier
+            for identifier in source_ids
+        )
+        or len(set(source_ids)) != len(source_ids)
+    ):
+        raise RuntimeError(
+            "The local seed manifest contains no distinct raw-source fixtures."
+        )
     random = request(
         session, "GET", "/api/regests/random", params={"seed": 0, "branch": "main"}
     )
@@ -209,7 +249,9 @@ def verify_corpus(session: requests.Session) -> dict[str, Any]:
         counts[kind] = total
         if not items:
             if total != 0:
-                raise RuntimeError(f"The {kind} filter returned no items for a nonempty result set.")
+                raise RuntimeError(
+                    f"The {kind} filter returned no items for a nonempty result set."
+                )
             if kind == "raw":
                 raise RuntimeError("No seeded raw-source sample is visible.")
             continue
@@ -240,8 +282,10 @@ def verify_corpus(session: requests.Session) -> dict[str, Any]:
             f"The {kind} example cannot be opened.",
         )
         if kind == "ontology":
-            require(bool(result["data"].get("ontology")),
-                    "The ontology example contains no ontology result.")
+            require(
+                bool(result["data"].get("ontology")),
+                "The ontology example contains no ontology result.",
+            )
         examples[kind] = {"id": item["id"], "version": item.get("version")}
     print("PASS: seeded raw-source selection and visible current-result filters")
     return {

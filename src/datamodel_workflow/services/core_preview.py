@@ -31,58 +31,78 @@ _INSPECTION_WARNING = (
 )
 
 
-def _warnings(manifest: SnapshotManifest, *, freshness: str,
-              moved_tag: bool) -> list[str]:
+def _warnings(
+    manifest: SnapshotManifest, *, freshness: str, moved_tag: bool
+) -> list[str]:
     warnings = [_INSPECTION_WARNING]
     if freshness == "stale":
         warnings.append("GitHub was unavailable; this is a stale immutable read.")
     elif freshness == "historical":
         warnings.append("This pinned closure does not verify the current Git ref.")
     if moved_tag:
-        warnings.append("A configured release tag moved from its first observed commit.")
+        warnings.append(
+            "A configured release tag moved from its first observed commit."
+        )
     if manifest.linked_data is not None:
-        unresolved = sum(item.status != "resolved"
-                         for item in manifest.linked_data.resolutions)
+        unresolved = sum(
+            item.status != "resolved" for item in manifest.linked_data.resolutions
+        )
         if unresolved:
-            warnings.append(f"{unresolved} external references remain unresolved; "
-                            "see snapshot resolution details.")
+            warnings.append(
+                f"{unresolved} external references remain unresolved; "
+                "see snapshot resolution details."
+            )
     return warnings
 
 
 def _source_role(module: ManifestModule, knowledge: KnowledgeConfig | None) -> str:
     if knowledge is None:
         return "unclassified"
-    owner = next((item for item in knowledge.modules
-                  if item.module_id == module.module_id), None)
+    owner = next(
+        (item for item in knowledge.modules if item.module_id == module.module_id), None
+    )
     if owner is None:
         return "imported"
     if (owner.ontology_iri, owner.repository, owner.path) != (
-        module.ontology_iri, module.tbox.repository, module.tbox.path,
+        module.ontology_iri,
+        module.tbox.repository,
+        module.tbox.path,
     ):
-        raise CorePreviewError(f"configured ownership differs from snapshot: {module.module_id}")
+        raise CorePreviewError(
+            f"configured ownership differs from snapshot: {module.module_id}"
+        )
     return "owned"
 
 
-def _model(graph: Graph, raw_ttl: str, version: str,
-           warnings: list[str]) -> dict[str, Any]:
+def _model(
+    graph: Graph, raw_ttl: str, version: str, warnings: list[str]
+) -> dict[str, Any]:
     model = build_ontology_viewer_model_from_graph(
-        graph=graph, ttl_content=raw_ttl, branch="snapshot", version=version,
+        graph=graph,
+        ttl_content=raw_ttl,
+        branch="snapshot",
+        version=version,
     )
     model["source"]["warnings"].extend(warnings)
     return model
 
 
 def read_core_preview(
-    *, catalog: SnapshotCatalog, knowledge: KnowledgeConfig | None,
-    resolver: SnapshotResolver, module_id: str = "combined",
+    *,
+    catalog: SnapshotCatalog,
+    knowledge: KnowledgeConfig | None,
+    resolver: SnapshotResolver,
+    module_id: str = "combined",
     closure_sha256: str | None = None,
 ) -> dict[str, Any]:
     """Return one selected view; module switches read the same cached closure."""
     freshness: str
     if closure_sha256 is None:
         result = resolver.resolve(
-            root_module_ids=catalog.root_module_ids, modules=catalog.modules,
-            import_map=catalog.import_map, linked_data_policy=catalog.linked_data,
+            root_module_ids=catalog.root_module_ids,
+            modules=catalog.modules,
+            import_map=catalog.import_map,
+            linked_data_policy=catalog.linked_data,
         )
         build = result.build
         manifest = build.manifest
@@ -102,16 +122,19 @@ def read_core_preview(
         raise CorePreviewNotFound(f"Module {module_id} is not in this closure.")
 
     warnings = _warnings(manifest, freshness=freshness, moved_tag=moved_tag)
-    modules = [{
-        "id": module.module_id,
-        "ontology_iri": module.ontology_iri,
-        "repository": module.tbox.repository,
-        "path": module.tbox.path,
-        "commit_sha": module.tbox.commit_sha,
-        "ttl_sha256": module.tbox.sha256,
-        "source_role": _source_role(module, knowledge),
-        "read_only": True,
-    } for module in manifest.modules]
+    modules = [
+        {
+            "id": module.module_id,
+            "ontology_iri": module.ontology_iri,
+            "repository": module.tbox.repository,
+            "path": module.tbox.path,
+            "commit_sha": module.tbox.commit_sha,
+            "ttl_sha256": module.tbox.sha256,
+            "source_role": _source_role(module, knowledge),
+            "read_only": True,
+        }
+        for module in manifest.modules
+    ]
     if module_id == "combined":
         if build is None:
             build = resolver.load(closure_sha256 or manifest.closure_sha256)
@@ -125,8 +148,9 @@ def read_core_preview(
         content = resolver.read_manifest_source(module.tbox)
         try:
             raw_ttl = content.decode("utf-8")
-            graph = Graph().parse(data=raw_ttl, format="turtle",
-                                  publicID=module.ontology_iri)
+            graph = Graph().parse(
+                data=raw_ttl, format="turtle", publicID=module.ontology_iri
+            )
         except (UnicodeError, BadSyntax, ParserError, ValueError) as exc:
             raise CorePreviewError(f"Invalid pinned Turtle for {module_id}.") from exc
         version = module.tbox.commit_sha

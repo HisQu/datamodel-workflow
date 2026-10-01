@@ -226,8 +226,10 @@ def run_project(*, replace: bool = False, log_files: bool = True) -> int:
             )
 
         backend = subprocess.Popen(
-            _backend_command(), cwd=ROOT,
-            stdout=backend_stdout, stderr=backend_stderr,
+            _backend_command(),
+            cwd=ROOT,
+            stdout=backend_stdout,
+            stderr=backend_stderr,
         )
         try:
             return run_frontend(log_files=log_files)

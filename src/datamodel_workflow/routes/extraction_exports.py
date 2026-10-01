@@ -30,42 +30,73 @@ def export_errors() -> Iterator[None]:
         try:
             yield
         except ExportWriteDenied:
-            raise HTTPException(403, detail={"code": "export_write_denied",
-                                             "message": "Export destination write access denied."}) from None
+            raise HTTPException(
+                403,
+                detail={
+                    "code": "export_write_denied",
+                    "message": "Export destination write access denied.",
+                },
+            ) from None
 
 
 def create_extraction_export_router(
-    *, scope: Callable[..., ThreadScope],
+    *,
+    scope: Callable[..., ThreadScope],
     service_factory: Callable[[], Awaitable[ExportService]],
     check_branch: Callable[[str], Awaitable[None]],
 ) -> APIRouter:
     router = APIRouter()
 
-    @router.post("/download", response_class=Response, response_model=None,
-                 responses={200: {"content": {"application/zip": {"schema": {"type": "string", "format": "binary"}}}}})
-    async def download(reference: AcceptedExtractionRef, owner: ThreadScope = Depends(scope)) -> Response:
+    @router.post(
+        "/download",
+        response_class=Response,
+        response_model=None,
+        responses={
+            200: {
+                "content": {
+                    "application/zip": {
+                        "schema": {"type": "string", "format": "binary"}
+                    }
+                }
+            }
+        },
+    )
+    async def download(
+        reference: AcceptedExtractionRef, owner: ThreadScope = Depends(scope)
+    ) -> Response:
         with export_errors():
             await check_branch(reference.branch)
             service = await service_factory()
             package = await service.download(owner, reference)
             content = await asyncio.to_thread(export_archive, package)
-            return Response(content, media_type="application/zip", headers={
-                "Content-Disposition": 'attachment; filename="accepted-extraction.zip"',
-                "ETag": '"' + package.manifest_sha256 + '"',
-                "Cache-Control": "private, no-store",
-            })
+            return Response(
+                content,
+                media_type="application/zip",
+                headers={
+                    "Content-Disposition": 'attachment; filename="accepted-extraction.zip"',
+                    "ETag": '"' + package.manifest_sha256 + '"',
+                    "Cache-Control": "private, no-store",
+                },
+            )
 
     @router.post("", response_model=ExportProgress)
-    async def start(body: StartExport, owner: ThreadScope = Depends(scope)) -> ExportProgress:
+    async def start(
+        body: StartExport, owner: ThreadScope = Depends(scope)
+    ) -> ExportProgress:
         with export_errors():
             await check_branch(body.selection.branch)
             service = await service_factory()
-            return await service.export(ExportCommand(
-                **owner.model_dump(), **body.model_dump(),
-            ))
+            return await service.export(
+                ExportCommand(
+                    **owner.model_dump(),
+                    **body.model_dump(),
+                )
+            )
 
     @router.get("/{operation_id}", response_model=ExportProgress)
-    async def progress(operation_id: str, owner: ThreadScope = Depends(scope)) -> ExportProgress:
+    async def progress(
+        operation_id: str, owner: ThreadScope = Depends(scope)
+    ) -> ExportProgress:
         with export_errors():
             service = await service_factory()
             command = await service.repository.command(operation_id, owner)
@@ -73,7 +104,9 @@ def create_extraction_export_router(
             return await service.repository.progress(operation_id, owner)
 
     @router.post("/{operation_id}/retry", response_model=ExportProgress)
-    async def retry(operation_id: str, owner: ThreadScope = Depends(scope)) -> ExportProgress:
+    async def retry(
+        operation_id: str, owner: ThreadScope = Depends(scope)
+    ) -> ExportProgress:
         with export_errors():
             service = await service_factory()
             command = await service.repository.command(operation_id, owner)

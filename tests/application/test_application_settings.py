@@ -25,26 +25,41 @@ def test_foundation_defaults_need_no_future_credentials():
     assert settings.project.datamodel_source.owned_namespaces == ()
     with pytest.raises(ValidationError) as rejected:
         settings.project.corpus_id = "changed"
-    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("frozen_instance", ("corpus_id",))]
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [
+        ("frozen_instance", ("corpus_id",))
+    ]
     with pytest.raises(ValidationError) as rejected:
         settings.project.datamodel_source.raw_path = "changed.ttl"
-    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("frozen_instance", ("raw_path",))]
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [
+        ("frozen_instance", ("raw_path",))
+    ]
     with pytest.raises(ValidationError) as rejected:
         settings.project = ProjectConfig(corpus_id="changed")
-    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("frozen_instance", ("project",))]
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [
+        ("frozen_instance", ("project",))
+    ]
 
 
 def test_local_provider_deadline_must_fit_the_workflow():
     with pytest.raises(ValidationError) as rejected:
-        load_application_settings(environ={}, overrides={
-            "runners": {"enabled_completion_providers": ["anthropic"],
-                        "completion_deadline_seconds": 301},
-        })
-    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("value_error", ())]
-    configured = load_application_settings(environ={
-        "DMW_RUNNERS__ENABLED_COMPLETION_PROVIDERS": '["anthropic"]',
-        "DMW_RUNNERS__COMPLETION_DEADLINE_SECONDS": "150",
-    })
+        load_application_settings(
+            environ={},
+            overrides={
+                "runners": {
+                    "enabled_completion_providers": ["anthropic"],
+                    "completion_deadline_seconds": 301,
+                },
+            },
+        )
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [
+        ("value_error", ())
+    ]
+    configured = load_application_settings(
+        environ={
+            "DMW_RUNNERS__ENABLED_COMPLETION_PROVIDERS": '["anthropic"]',
+            "DMW_RUNNERS__COMPLETION_DEADLINE_SECONDS": "150",
+        }
+    )
     assert configured.runners.completion_deadline_seconds == 150
 
 
@@ -66,7 +81,9 @@ def test_extraction_prompt_and_policy_load_from_project_yaml(tmp_path):
     assert extraction.policy.max_triples == 2000
     with pytest.raises(ValidationError) as rejected:
         extraction.max_output_tokens = 10
-    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("frozen_instance", ("max_output_tokens",))]
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [
+        ("frozen_instance", ("max_output_tokens",))
+    ]
 
 
 def test_sources_merge_nested_fields_in_documented_order(tmp_path):
@@ -232,7 +249,9 @@ def test_explicit_overrides_cannot_enable_private_settings_sources(monkeypatch):
     monkeypatch.setattr(DotEnvSettingsSource, "_read_env_file", forbidden_file_read)
     with pytest.raises(ValidationError) as rejected:
         load_application_settings(environ={}, overrides={"_env_file": "private.env"})
-    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("extra_forbidden", ("_env_file",))]
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [
+        ("extra_forbidden", ("_env_file",))
+    ]
 
 
 def test_json_environment_and_nested_override_reuse_pydantic_rules():
@@ -267,8 +286,11 @@ settings = load_application_settings()
 assert settings.project.project_id == 'rg'
 assert 'private-keyring-material' not in settings.model_dump_json()
 """
-    environment = {name: value for name, value in os.environ.items()
-                   if not name.upper().startswith("DMW_")}
+    environment = {
+        name: value
+        for name, value in os.environ.items()
+        if not name.upper().startswith("DMW_")
+    }
     environment["DMW_CONNECTION_KEYRING"] = "private-keyring-material"
     result = subprocess.run(
         [sys.executable, "-c", script],

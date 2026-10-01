@@ -65,7 +65,9 @@ def test_document_from_another_project_cannot_enter_context() -> None:
     )
     with pytest.raises(ValidationError) as rejected:
         _context(ApplicationSettings(), document=document)
-    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("value_error", ())]
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [
+        ("value_error", ())
+    ]
     assert document.project_id == "other"
 
 
@@ -100,11 +102,15 @@ def test_configuring_a_second_project_does_not_grant_legacy_rg_access() -> None:
 def test_context_from_previous_source_configuration_cannot_be_reused() -> None:
     previous = ApplicationSettings()
     current = ApplicationSettings(
-        project=ProjectConfig(datamodel_source=DatamodelSourceConfig(repository="Changed"))
+        project=ProjectConfig(
+            datamodel_source=DatamodelSourceConfig(repository="Changed")
+        )
     )
     fetch = Mock()
     with pytest.raises(ProjectAccessError):
-        read_ontology_files(settings=current, context=_context(previous), fetch_file=fetch)
+        read_ontology_files(
+            settings=current, context=_context(previous), fetch_file=fetch
+        )
     fetch.assert_not_called()
 
 

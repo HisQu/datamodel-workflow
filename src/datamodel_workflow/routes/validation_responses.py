@@ -5,7 +5,12 @@ from typing import Literal
 from pydantic import BaseModel
 
 from ..text_references import DocumentRef
-from ..validation.models import CQResult, RegressionResult, SectionResult, ShapeSuggestion
+from ..validation.models import (
+    CQResult,
+    RegressionResult,
+    SectionResult,
+    ShapeSuggestion,
+)
 
 
 class ValidationReportView(BaseModel):

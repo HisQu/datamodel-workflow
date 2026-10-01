@@ -38,22 +38,36 @@ def _document(name: str):
 
 
 def _thread(*, prepared=None, with_work: bool = True, **changes):
-    work = (queued_work(prepared, WorkerPolicy(), now_utc())
-            if prepared and with_work else None)
+    work = (
+        queued_work(prepared, WorkerPolicy(), now_utc())
+        if prepared and with_work
+        else None
+    )
     if work is not None:
         work.pop("prepared")
         work["attempt_item_id"] = "attempt-1"
     return thread_record(
-        thread_id="thread", owner_id=SCOPE.owner_id, task="annotation", branch="main",
+        thread_id="thread",
+        owner_id=SCOPE.owner_id,
+        task="annotation",
+        branch="main",
         documents=(prepared.document,) if prepared else (_document("original"),),
-        work=work, **changes,
+        work=work,
+        **changes,
     )
 
 
 def _item(thread_id: str, item_id: str, sequence: int, kind: str, body: dict):
-    return stored_item(ThreadRepository.item_document(
-        thread_id, item_id, sequence, kind, body, AT,
-    ))
+    return stored_item(
+        ThreadRepository.item_document(
+            thread_id,
+            item_id,
+            sequence,
+            kind,
+            body,
+            AT,
+        )
+    )
 
 
 @pytest.mark.asyncio
@@ -85,8 +99,15 @@ async def test_new_run_freezes_context_and_selected_examples_into_attempt():
     repository = SimpleNamespace(
         get=AsyncMock(side_effect=[thread, thread]),
         items_for=AsyncMock(
-            return_value=[_item("thread", "thread:initial", 1, "user_message",
-                                {"text": "Fixture instruction."})]
+            return_value=[
+                _item(
+                    "thread",
+                    "thread:initial",
+                    1,
+                    "user_message",
+                    {"text": "Fixture instruction."},
+                )
+            ]
         ),
     )
     service = ThreadService(repository, object(), policy=WorkerPolicy())
@@ -102,7 +123,9 @@ async def test_new_run_freezes_context_and_selected_examples_into_attempt():
 async def test_copy_keeps_invalid_draft_in_needs_input(monkeypatch):
     prepared = prepared_annotation()
     source = _thread(
-        prepared=prepared, status="needs_input", revision=3,
+        prepared=prepared,
+        status="needs_input",
+        revision=3,
         current_draft={"item_id": "draft-1", "revision": 1},
         current_attempt_id="attempt-1",
     )
@@ -110,8 +133,13 @@ async def test_copy_keeps_invalid_draft_in_needs_input(monkeypatch):
     copied_work.pop("prepared")
     copied_work["attempt_item_id"] = "attempt-2"
     copied = thread_record(
-        thread_id="copy", owner_id=SCOPE.owner_id, task="annotation", branch="other",
-        documents=(prepared.document,), status="queued", revision=2,
+        thread_id="copy",
+        owner_id=SCOPE.owner_id,
+        task="annotation",
+        branch="other",
+        documents=(prepared.document,),
+        status="queued",
+        revision=2,
         current_attempt_id="attempt-2",
         work=copied_work,
     )
@@ -120,9 +148,17 @@ async def test_copy_keeps_invalid_draft_in_needs_input(monkeypatch):
         "report": {"valid": False, "issues": []},
         "section_spans": [[0, 4]],
     }
-    original = _item("thread", "draft-1", 2, "draft", Draft(
-        attempt_id="attempt-1", revision=1, content=original_content,
-    ).model_dump(mode="json"))
+    original = _item(
+        "thread",
+        "draft-1",
+        2,
+        "draft",
+        Draft(
+            attempt_id="attempt-1",
+            revision=1,
+            content=original_content,
+        ).model_dump(mode="json"),
+    )
     repository = SimpleNamespace(
         get=AsyncMock(),
         prepared_for=AsyncMock(return_value=prepared),
@@ -147,19 +183,34 @@ async def test_service_edit_derives_review_state_from_pinned_source(monkeypatch)
         "section_spans": [[0, 4]],
     }
     thread = _thread(
-        prepared=prepared, status="needs_review", revision=2,
+        prepared=prepared,
+        status="needs_review",
+        revision=2,
         current_draft={"item_id": "draft-1", "revision": 1},
         current_attempt_id="attempt-1",
     )
-    parent = _item("thread", "draft-1", 2, "draft", Draft(
-        attempt_id="attempt-1", revision=1, content=parent_content,
-    ).model_dump(mode="json"))
+    parent = _item(
+        "thread",
+        "draft-1",
+        2,
+        "draft",
+        Draft(
+            attempt_id="attempt-1",
+            revision=1,
+            content=parent_content,
+        ).model_dump(mode="json"),
+    )
     repository = SimpleNamespace(
         get=AsyncMock(side_effect=[thread, thread]),
-        prepared_for=AsyncMock(return_value=prepared.model_copy(update={
-            "header": SourceSection(text="Real", start=0, end=4),
-            "subentries": (), "allowed_labels": ("Person",),
-        })),
+        prepared_for=AsyncMock(
+            return_value=prepared.model_copy(
+                update={
+                    "header": SourceSection(text="Real", start=0, end=4),
+                    "subentries": (),
+                    "allowed_labels": ("Person",),
+                }
+            )
+        ),
         item_for=AsyncMock(return_value=parent),
         add_draft=AsyncMock(),
     )

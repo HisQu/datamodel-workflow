@@ -18,7 +18,11 @@ if TYPE_CHECKING:
     from .repository import CorpusRepository
 
 OmissionReason = Literal[
-    "candidate_cap", "source_limit", "segment_limit", "total_limit", "result_limit",
+    "candidate_cap",
+    "source_limit",
+    "segment_limit",
+    "total_limit",
+    "result_limit",
 ]
 
 
@@ -41,13 +45,20 @@ class CurrentSearchPage:
 
 
 def _omission(
-    source: SourceRevision, policy: CorpusSearchPolicy, *,
-    total_characters: int, result_count: int, limit: int,
+    source: SourceRevision,
+    policy: CorpusSearchPolicy,
+    *,
+    total_characters: int,
+    result_count: int,
+    limit: int,
 ) -> OmissionReason | None:
     characters = len(source.text)
     if characters > policy.max_source_characters:
         return "source_limit"
-    if sum(bool(section) for section in source.sections) > policy.max_segments_per_result:
+    if (
+        sum(bool(section) for section in source.sections)
+        > policy.max_segments_per_result
+    ):
         return "segment_limit"
     if total_characters + characters > policy.max_total_discovered_characters:
         return "total_limit"
@@ -57,38 +68,53 @@ def _omission(
 
 
 async def search_current(
-    repository: CorpusRepository, scope: CorpusScope, query: str, *,
-    limit: int, policy: CorpusSearchPolicy,
+    repository: CorpusRepository,
+    scope: CorpusScope,
+    query: str,
+    *,
+    limit: int,
+    policy: CorpusSearchPolicy,
 ) -> CurrentSearchPage:
     """Rank indexed candidates, then admit only exact effective current revisions."""
     if type(limit) is not int or not 1 <= limit <= policy.max_results:
-        raise InvalidRequest("search result limit exceeds the installed policy", code="corpus.search.result_limit")
+        raise InvalidRequest(
+            "search result limit exceeds the installed policy",
+            code="corpus.search.result_limit",
+        )
     normalized = policy.normalized_query(query)
     match = {
-        "project_id": scope.project_id, "corpus_id": scope.corpus_id,
+        "project_id": scope.project_id,
+        "corpus_id": scope.corpus_id,
         "$text": {"$search": normalized},
     }
-    projection = {"document_id": 1, "document": 1,
-                  "score": {"$meta": "textScore"}}
+    projection = {"document_id": 1, "document": 1, "score": {"$meta": "textScore"}}
     for _ in range(3):
         before = await repository.visibility_version(scope)
-        cursor = (repository.revisions.find(match, projection)
-                  .sort([("score", {"$meta": "textScore"}), ("_id", 1)])
-                  .limit(policy.candidate_cap + 1)
-                  .max_time_ms(policy.query_timeout_ms))
+        cursor = (
+            repository.revisions.find(match, projection)
+            .sort([("score", {"$meta": "textScore"}), ("_id", 1)])
+            .limit(policy.candidate_cap + 1)
+            .max_time_ms(policy.query_timeout_ms)
+        )
         try:
             found = await cursor.to_list(policy.candidate_cap + 1)
         except ExecutionTimeout as error:
-            raise CorpusUnavailable("corpus search timed out; narrow the query and retry") from error
+            raise CorpusUnavailable(
+                "corpus search timed out; narrow the query and retry"
+            ) from error
         except OperationFailure as error:
             if error.code != 50:
                 raise
-            raise CorpusUnavailable("corpus search timed out; narrow the query and retry") from error
+            raise CorpusUnavailable(
+                "corpus search timed out; narrow the query and retry"
+            ) from error
         capped = len(found) > policy.candidate_cap
-        candidates = found[:policy.candidate_cap]
+        candidates = found[: policy.candidate_cap]
         identifiers = tuple(dict.fromkeys(row["document_id"] for row in candidates))
         with stored_data_errors():
-            version, current = await repository.current_many_with_version(scope, identifiers)
+            version, current = await repository.current_many_with_version(
+                scope, identifiers
+            )
         after = await repository.visibility_version(scope)
         if before == version == after:
             break
@@ -109,8 +135,13 @@ async def search_current(
         if source is None or identifier in seen or source.document != reference:
             continue
         seen.add(identifier)
-        omission = _omission(source, policy, total_characters=total_characters,
-                            result_count=len(hits), limit=limit)
+        omission = _omission(
+            source,
+            policy,
+            total_characters=total_characters,
+            result_count=len(hits),
+            limit=limit,
+        )
         if omission is not None:
             reasons[omission] = None
             continue
@@ -119,7 +150,10 @@ async def search_current(
         hits.append(CurrentSearchHit(source=source, score=score))
         total_characters += len(source.text)
     return CurrentSearchPage(
-        hits=tuple(hits), visibility_version=version,
-        candidate_count=len(seen), candidate_cap=policy.candidate_cap,
-        incomplete=bool(reasons), omission_reasons=tuple(reasons),
+        hits=tuple(hits),
+        visibility_version=version,
+        candidate_count=len(seen),
+        candidate_cap=policy.candidate_cap,
+        incomplete=bool(reasons),
+        omission_reasons=tuple(reasons),
     )

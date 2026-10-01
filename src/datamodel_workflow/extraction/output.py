@@ -27,16 +27,20 @@ class ExtractionOutput(FrozenModel):
 
 
 def encode_extraction_result(
-    prepared: PreparedExtractionRun, result: ExtractionResult,
+    prepared: PreparedExtractionRun,
+    result: ExtractionResult,
 ) -> ExtractionOutput:
-    if (result.candidate_sha256 != prepared.candidate.candidate_sha256
-            or result.run_input_sha256 != prepared.input_sha256):
+    if (
+        result.candidate_sha256 != prepared.candidate.candidate_sha256
+        or result.run_input_sha256 != prepared.input_sha256
+    ):
         raise IntegrityViolation("extraction result belongs to another frozen run")
     output = ExtractionOutput(
         status="proposed" if result.report.valid else "needs_review",
         candidate_sha256=result.candidate_sha256,
         run_input_sha256=result.run_input_sha256,
-        proposal=result.proposal, report=result.report,
+        proposal=result.proposal,
+        report=result.report,
         checker_report=result.checker_report,
         unassessed_cqs=result.unassessed_cqs,
         interpretation_present=result.interpretation_present,

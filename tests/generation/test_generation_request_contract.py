@@ -3,7 +3,10 @@ from typing import ClassVar
 from datamodel_workflow.api_models import OntologyReviewResponse
 from datamodel_workflow.api_models import OntologyBranchCreateRequest
 from datamodel_workflow.api_models import OntologyUploadRequest
-from datamodel_workflow.api_models import OntologyMergeDecision, OntologyMergePublishRequest
+from datamodel_workflow.api_models import (
+    OntologyMergeDecision,
+    OntologyMergePublishRequest,
+)
 import pytest
 from pydantic import ValidationError
 from datamodel_workflow.ontology_refs import build_ontology_ref, ttl_sha256
@@ -27,7 +30,6 @@ def test_ontology_upload_request_uses_identity_as_write_target():
     assert request.annotation_labels == ["Person"]
 
 
-
 def test_legacy_branch_create_request_keeps_canonical_default_version():
     request = OntologyBranchCreateRequest(
         branch_slug="feature_foo",
@@ -44,22 +46,33 @@ def test_legacy_branch_create_request_keeps_canonical_default_version():
 def test_merge_document_choice_belongs_only_to_add_decisions(operation):
     with pytest.raises(ValidationError) as failure:
         OntologyMergeDecision(
-            operation=operation, source_iri="https://example.org/Source",
+            operation=operation,
+            source_iri="https://example.org/Source",
             target_iri="https://example.org/Target" if operation == "merge" else None,
             target_document="data/rgo_core.ttl",
         )
     assert failure.value.errors()[0]["type"] == "value_error"
-    assert OntologyMergeDecision(
-        operation="add", source_iri="https://example.org/Source", target_document="data/rgo_core.ttl",
-    ).target_document == "data/rgo_core.ttl"
+    assert (
+        OntologyMergeDecision(
+            operation="add",
+            source_iri="https://example.org/Source",
+            target_document="data/rgo_core.ttl",
+        ).target_document
+        == "data/rgo_core.ttl"
+    )
 
 
 def test_merge_publish_separates_source_version_from_target_release_and_file_set():
     request = OntologyMergePublishRequest(
-        regest_id="r1", version="1.5.8", branch="feature_foo",
+        regest_id="r1",
+        version="1.5.8",
+        branch="feature_foo",
         ontology_identity={"branch": "feature_foo", "version": "1.5.9"},
         ontology_files=[{"id": "rgo_core", "ttl_content": "ttl"}],
-        annotation_labels=["Person"], changelog_entry="Merge review", tbox="", abox="",
+        annotation_labels=["Person"],
+        changelog_entry="Merge review",
+        tbox="",
+        abox="",
     )
     assert request.version == "1.5.8"
     assert request.ontology_identity.version == "1.5.9"
@@ -120,7 +133,9 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
             "ontology_family_id": "HisQu/Ontology-Development",
         }
         ontology_context: ClassVar[dict[str, str]] = {"workspace": "canonical"}
-        private_metadata: ClassVar[dict[str, str]] = {"private": "archived internal blob"}
+        private_metadata: ClassVar[dict[str, str]] = {
+            "private": "archived internal blob"
+        }
 
     payload = build_generated_data_from_ontology_entry(_Entry())
 
@@ -132,7 +147,9 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
     assert payload.tbox == "tbox"
     assert payload.abox == "abox"
     public = payload.model_dump(by_alias=True)
-    assert {"ontology_context", "ontologyContext", "private_metadata"}.isdisjoint(public)
+    assert {"ontology_context", "ontologyContext", "private_metadata"}.isdisjoint(
+        public
+    )
 
 
 def test_build_generated_data_from_entry_normalizes_prompt_cr_artifacts():

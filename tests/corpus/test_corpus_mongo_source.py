@@ -75,33 +75,59 @@ class Client:
 
 
 def config(**changes):
-    values = {"source_id": "original_rg", "database": "UserData",
-              "collection": "RG_raw71503",
-              "recipe": ImportRecipe(version=1, format="json", id_field="id",
-                                     text_fields=("header", "subentries"),
-                                     metadata_fields=("date",)),
-              "limits": ImportLimits(max_records=2), "max_time_ms": 500}
+    values = {
+        "source_id": "original_rg",
+        "database": "UserData",
+        "collection": "RG_raw71503",
+        "recipe": ImportRecipe(
+            version=1,
+            format="json",
+            id_field="id",
+            text_fields=("header", "subentries"),
+            metadata_fields=("date",),
+        ),
+        "limits": ImportLimits(max_records=2),
+        "max_time_ms": 500,
+    }
     values.update(changes)
     return MongoSourceConfig(**values)
 
 
 @pytest.mark.asyncio
 async def test_fixed_read_projection_order_cursor_and_exact_sections():
-    source = Collection([
-        {"id": "c", "header": "C", "subentries": [], "date": 3, "secret": "no"},
-        {"id": "a", "header": "Ä\r\n", "subentries": ["one", "two"], "date": 1,
-         "secret": "no"},
-        {"id": "b", "header": "B", "subentries": ["three"], "date": 2,
-         "secret": "no"},
-    ])
+    source = Collection(
+        [
+            {"id": "c", "header": "C", "subentries": [], "date": 3, "secret": "no"},
+            {
+                "id": "a",
+                "header": "Ä\r\n",
+                "subentries": ["one", "two"],
+                "date": 1,
+                "secret": "no",
+            },
+            {
+                "id": "b",
+                "header": "B",
+                "subentries": ["three"],
+                "date": 2,
+                "secret": "no",
+            },
+        ]
+    )
     client = Client(source)
     result = await read_mongo_page(client, config())
     assert client.accessed == ["UserData", "RG_raw71503"]
-    assert source.find_calls == [({}, {"id": 1, "header": 1, "subentries": 1,
-                                      "date": 1, "_id": 0})]
-    assert source.cursor.calls == [("collation", "simple"), ("sort", "id", 1),
-                                   ("limit", 3), ("time", 500), ("iterate",),
-                                   ("close",)]
+    assert source.find_calls == [
+        ({}, {"id": 1, "header": 1, "subentries": 1, "date": 1, "_id": 0})
+    ]
+    assert source.cursor.calls == [
+        ("collation", "simple"),
+        ("sort", "id", 1),
+        ("limit", 3),
+        ("time", 500),
+        ("iterate",),
+        ("close",),
+    ]
     assert [record.document_id for record in result.parsed] == ["a", "b"]
     assert result.parsed[0].sections == ("Ä\r\n", "one", "two")
     assert result.next_after == "b"
@@ -116,21 +142,32 @@ async def test_fixed_read_projection_order_cursor_and_exact_sections():
 
 @pytest.mark.asyncio
 async def test_limits_duplicates_and_malformed_source_fail_closed():
-    rows = [{"id": "a", "header": "A", "subentries": [], "date": 1},
-            {"id": "a", "header": "A", "subentries": [], "date": 1},
-            {"id": "b", "header": "B", "subentries": [], "date": 2}]
+    rows = [
+        {"id": "a", "header": "A", "subentries": [], "date": 1},
+        {"id": "a", "header": "A", "subentries": [], "date": 1},
+        {"id": "b", "header": "B", "subentries": [], "date": 2},
+    ]
     duplicate_source = Collection(rows)
     with pytest.raises(MongoReadError) as duplicate:
-        await read_mongo_page(Client(duplicate_source), config(limits=ImportLimits(max_records=1)))
+        await read_mongo_page(
+            Client(duplicate_source), config(limits=ImportLimits(max_records=1))
+        )
     assert duplicate.value.kind == "invalid_source"
-    assert duplicate_source.rows == rows and duplicate_source.cursor.calls[-1] == ("close",)
+    assert duplicate_source.rows == rows and duplicate_source.cursor.calls[-1] == (
+        "close",
+    )
     oversized_source = Collection(rows[:1])
     with pytest.raises(MongoReadError) as oversized:
-        await read_mongo_page(Client(oversized_source),
-                              config(limits=ImportLimits(max_bytes=10)))
+        await read_mongo_page(
+            Client(oversized_source), config(limits=ImportLimits(max_bytes=10))
+        )
     assert oversized.value.kind == "limit"
-    assert oversized_source.rows == rows[:1] and oversized_source.cursor.calls[-1] == ("close",)
-    malformed_source = Collection([{"id": "a", "header": "A", "subentries": [3], "date": 1}])
+    assert oversized_source.rows == rows[:1] and oversized_source.cursor.calls[-1] == (
+        "close",
+    )
+    malformed_source = Collection(
+        [{"id": "a", "header": "A", "subentries": [3], "date": 1}]
+    )
     with pytest.raises(MongoReadError) as malformed:
         await read_mongo_page(Client(malformed_source), config())
     assert malformed.value.kind == "invalid_source"
@@ -142,12 +179,18 @@ def test_config_cannot_carry_secret_or_query_and_rejects_field_paths():
     with pytest.raises(ValidationError) as extra:
         config(uri="mongodb://secret", query={"$where": "..."})
     assert {(error["type"], error["loc"]) for error in extra.value.errors()} == {
-        ("extra_forbidden", ("uri",)), ("extra_forbidden", ("query",)),
+        ("extra_forbidden", ("uri",)),
+        ("extra_forbidden", ("query",)),
     }
     with pytest.raises(ValidationError) as nested:
-        config(recipe=ImportRecipe(version=1, format="json", id_field="nested.id",
-                                   text_fields=("header",)))
-    assert [(error["type"], error["loc"]) for error in nested.value.errors()] == [("value_error", ())]
+        config(
+            recipe=ImportRecipe(
+                version=1, format="json", id_field="nested.id", text_fields=("header",)
+            )
+        )
+    assert [(error["type"], error["loc"]) for error in nested.value.errors()] == [
+        ("value_error", ())
+    ]
     with pytest.raises(ValidationError) as collection:
         config(collection="system.users")
     assert [(error["type"], error["loc"]) for error in collection.value.errors()] == [

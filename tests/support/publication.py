@@ -20,86 +20,178 @@ from datamodel_workflow.validation.models import (
 
 def real_release_bundle() -> tuple[PublicationCandidate, ValidationInput]:
     ex = "https://example.test/"
-    own_base = (f"@prefix ex: <{ex}> . @prefix owl: <http://www.w3.org/2002/07/owl#> . "
-                "ex:Person a owl:Class .").encode()
-    own_final = own_base + b"\n<https://example.test/Person> <http://www.w3.org/2000/01/rdf-schema#label> \"Person\" ."
+    own_base = (
+        f"@prefix ex: <{ex}> . @prefix owl: <http://www.w3.org/2002/07/owl#> . "
+        "ex:Person a owl:Class ."
+    ).encode()
+    own_final = (
+        own_base
+        + b'\n<https://example.test/Person> <http://www.w3.org/2000/01/rdf-schema#label> "Person" .'
+    )
     imported = b"<https://other.test/Term> a <http://www.w3.org/2002/07/owl#Class> ."
-    shapes = (f"@prefix ex: <{ex}> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
-              "ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person .").encode()
+    shapes = (
+        f"@prefix ex: <{ex}> . @prefix sh: <http://www.w3.org/ns/shacl#> . "
+        "ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ."
+    ).encode()
     import_shapes = b"<https://other.test/S> a <http://www.w3.org/ns/shacl#NodeShape> ."
-    cq = CompetencyQuestion("known", "Is there a person?", "human", "review:1",
-                            "own", "document", f"ASK {{ ?s a <{ex}Person> }}",
-                            expected=ExpectedAnswer("review:1", ask=True),
-                            source_commit_sha="a" * 40, reviewed_revision="review:1")
-    new_cq = CompetencyQuestion("new", "Is a person present?", "thread:1", "draft:1",
-                                "own", "document", f"ASK {{ ?s a <{ex}Person> }}",
-                                expected=ExpectedAnswer("review:2", ask=True),
-                                reviewed_revision="review:2")
+    cq = CompetencyQuestion(
+        "known",
+        "Is there a person?",
+        "human",
+        "review:1",
+        "own",
+        "document",
+        f"ASK {{ ?s a <{ex}Person> }}",
+        expected=ExpectedAnswer("review:1", ask=True),
+        source_commit_sha="a" * 40,
+        reviewed_revision="review:1",
+    )
+    new_cq = CompetencyQuestion(
+        "new",
+        "Is a person present?",
+        "thread:1",
+        "draft:1",
+        "own",
+        "document",
+        f"ASK {{ ?s a <{ex}Person> }}",
+        expected=ExpectedAnswer("review:2", ask=True),
+        reviewed_revision="review:2",
+    )
+
     def catalogue(module: str, entries: list[CompetencyQuestion]) -> bytes:
-        return json.dumps({"schema_version": 1, "module_id": module,
-                           "cqs": [asdict(item) for item in entries]}).encode()
+        return json.dumps(
+            {
+                "schema_version": 1,
+                "module_id": module,
+                "cqs": [asdict(item) for item in entries],
+            }
+        ).encode()
+
     own_cqs, import_cqs = catalogue("own", [cq]), catalogue("import", [])
-    base_files = {"own.ttl": own_base, "import.ttl": imported,
-                  "own-shapes.ttl": shapes, "import-shapes.ttl": import_shapes,
-                  "own-cqs.json": own_cqs, "import-cqs.json": import_cqs}
-    files = {**base_files, "own.ttl": own_final,
-             "own-cqs.json": catalogue("own", [cq, new_cq])}
+    base_files = {
+        "own.ttl": own_base,
+        "import.ttl": imported,
+        "own-shapes.ttl": shapes,
+        "import-shapes.ttl": import_shapes,
+        "own-cqs.json": own_cqs,
+        "import-cqs.json": import_cqs,
+    }
+    files = {
+        **base_files,
+        "own.ttl": own_final,
+        "own-cqs.json": catalogue("own", [cq, new_cq]),
+    }
+
     def pinned(path: str) -> dict[str, str]:
         content = base_files[path]
-        return {"repository": "HisQu/test", "commit_sha": "a" * 40,
-                "path": path, "sha256": digest(content), "blob_sha": git_blob_sha(content)}
-    manifest = SnapshotManifest.model_validate_json(json.dumps({
-        "root_module_ids": ["own", "import"], "import_edges": [],
-        "modules": [{"module_id": module, "ontology_iri": f"{ex}{module}",
-                     "declaration_present": True, "tbox": pinned(tbox),
-                     "artifacts": [{"role": "shapes", "source": pinned(shape)},
-                                   {"role": "cqs", "source": pinned(cqs)}]}
+        return {
+            "repository": "HisQu/test",
+            "commit_sha": "a" * 40,
+            "path": path,
+            "sha256": digest(content),
+            "blob_sha": git_blob_sha(content),
+        }
+
+    manifest = SnapshotManifest.model_validate_json(
+        json.dumps(
+            {
+                "root_module_ids": ["own", "import"],
+                "import_edges": [],
+                "modules": [
+                    {
+                        "module_id": module,
+                        "ontology_iri": f"{ex}{module}",
+                        "declaration_present": True,
+                        "tbox": pinned(tbox),
+                        "artifacts": [
+                            {"role": "shapes", "source": pinned(shape)},
+                            {"role": "cqs", "source": pinned(cqs)},
+                        ],
+                    }
                     for module, tbox, shape, cqs in (
                         ("own", "own.ttl", "own-shapes.ttl", "own-cqs.json"),
-                        ("import", "import.ttl", "import-shapes.ttl", "import-cqs.json"))]}))
+                        (
+                            "import",
+                            "import.ttl",
+                            "import-shapes.ttl",
+                            "import-cqs.json",
+                        ),
+                    )
+                ],
+            }
+        )
+    )
+
     def rdf(path: str) -> RdfInput:
         return RdfInput(path, files[path], digest(files[path]))
-    catalogues = {module: ContentInput(path, files[path], digest(files[path]))
-                  for module, path in (("own", "own-cqs.json"),
-                                       ("import", "import-cqs.json"))}
+
+    catalogues = {
+        module: ContentInput(path, files[path], digest(files[path]))
+        for module, path in (("own", "own-cqs.json"), ("import", "import-cqs.json"))
+    }
     input_hashes = {path: digest(content) for path, content in files.items()}
     validation = ValidationInput(
         closure_sha256=manifest.closure_sha256,
         modules=(rdf("own.ttl"), rdf("import.ttl")),
-        abox=RdfInput("abox.ttl", f"<{ex}alice> a <{ex}Person> .".encode(),
-                      digest(f"<{ex}alice> a <{ex}Person> .".encode())),
-        shapes=RdfInput("@publication/combined_shapes.ttl",
-                        shapes + b"\n" + import_shapes,
-                        digest(shapes + b"\n" + import_shapes)), cqs=(cq, new_cq),
+        abox=RdfInput(
+            "abox.ttl",
+            f"<{ex}alice> a <{ex}Person> .".encode(),
+            digest(f"<{ex}alice> a <{ex}Person> .".encode()),
+        ),
+        shapes=RdfInput(
+            "@publication/combined_shapes.ttl",
+            shapes + b"\n" + import_shapes,
+            digest(shapes + b"\n" + import_shapes),
+        ),
+        cqs=(cq, new_cq),
         policy=ValidationPolicy(require_reviewed=True, require_shapes=True),
-        owned_terms=(ex + "Person",), manifest_json=manifest.model_dump_json().encode(),
-        shapes_origin="human", shapes_review_revision="review:1",
-        cq_catalogues=catalogues, candidate_source_hashes=input_hashes,
+        owned_terms=(ex + "Person",),
+        manifest_json=manifest.model_dump_json().encode(),
+        shapes_origin="human",
+        shapes_review_revision="review:1",
+        cq_catalogues=catalogues,
+        candidate_source_hashes=input_hashes,
         candidate_tree_sha256=identity(input_hashes),
         candidate_owned_paths=("own.ttl", "own-shapes.ttl", "own-cqs.json"),
         candidate_shape_modules=(rdf("own-shapes.ttl"), rdf("import-shapes.ttl")),
     )
     proposed = PublicationCandidate(
-        "HisQu/test", "main", "a" * 40, "thread", "draft", 1, "owner", "project",
-        files, {path: digest(files[path]) for path in
-                ("import.ttl", "import-shapes.ttl", "import-cqs.json")},
-        {"generated/combined.nt": own_final}, validation, "review:1")
+        "HisQu/test",
+        "main",
+        "a" * 40,
+        "thread",
+        "draft",
+        1,
+        "owner",
+        "project",
+        files,
+        {
+            path: digest(files[path])
+            for path in ("import.ttl", "import-shapes.ttl", "import-cqs.json")
+        },
+        {"generated/combined.nt": own_final},
+        validation,
+        "review:1",
+    )
     released_manifest = manifest.model_dump(mode="json")
     own_release = released_manifest["modules"][0]
-    for source in (own_release["tbox"],
-                   *(artifact["source"] for artifact in own_release["artifacts"])):
+    for source in (
+        own_release["tbox"],
+        *(artifact["source"] for artifact in own_release["artifacts"]),
+    ):
         source["commit_sha"] = "c" * 40
         source["sha256"] = digest(files[source["path"]])
         source["blob_sha"] = git_blob_sha(files[source["path"]])
     final_manifest = SnapshotManifest.model_validate_json(json.dumps(released_manifest))
     final_check = replace(
-        validation, closure_sha256=final_manifest.closure_sha256,
+        validation,
+        closure_sha256=final_manifest.closure_sha256,
         manifest_json=final_manifest.model_dump_json().encode(),
-        candidate_tree_sha256=None, candidate_source_hashes={},
+        candidate_tree_sha256=None,
+        candidate_source_hashes={},
         candidate_owned_paths=(),
     )
     return proposed, final_check
-
 
 
 class FakeGit:
@@ -114,8 +206,9 @@ class FakeGit:
     def head(self, repository: str, branch: str) -> str:
         return self.current
 
-    def commit(self, value: PublicationCandidate, files: dict[str, bytes],
-               commit_time: str) -> str:
+    def commit(
+        self, value: PublicationCandidate, files: dict[str, bytes], commit_time: str
+    ) -> str:
         self.commits += 1
         self.last_files = dict(files)
         owned = "module.ttl" if "module.ttl" in files else "own.ttl"
@@ -172,5 +265,3 @@ class FakeOperations:
         if self.fail_at == "latest":
             self.fail_at = None
             raise RuntimeError("Mongo branch registry unavailable")
-
-

@@ -36,10 +36,15 @@ async def frozen_outputs():
     async def save(checkpoint, pause):
         checkpoints.append(checkpoint)
 
-    adapter = MockAdapter([CompletionResponse(message=Message(role="assistant", content=value))
-                           for value in (plan_response(), model_response())])
+    adapter = MockAdapter(
+        [
+            CompletionResponse(message=Message(role="assistant", content=value))
+            for value in (plan_response(), model_response())
+        ]
+    )
     result = await run_modelling(
-        prepared, execution=ProviderExecution(CompletionService(adapter)),
+        prepared,
+        execution=ProviderExecution(CompletionService(adapter)),
         checkpoint=CheckpointPersistence(run_id="attempt", on_checkpoint=save),
     )
     output = encode_modelling_result(prepared, result)
@@ -51,30 +56,50 @@ async def frozen_outputs():
 
 
 def item(kind, body):
-    return stored_item(ThreadRepository.item_document(
-        "thread", kind, 2, kind, body, datetime(2026, 9, 30, tzinfo=UTC)))
+    return stored_item(
+        ThreadRepository.item_document(
+            "thread", kind, 2, kind, body, datetime(2026, 9, 30, tzinfo=UTC)
+        )
+    )
 
 
 @pytest.mark.asyncio
 async def test_output_and_checkpoint_share_original_units_and_hashes(frozen_outputs):
     prepared, output, checkpoints, blobs, storage = frozen_outputs
-    draft = item("draft", {"attempt_id": "attempt", "revision": 1,
-                            "content": output.model_dump(mode="json")})
+    draft = item(
+        "draft",
+        {
+            "attempt_id": "attempt",
+            "revision": 1,
+            "content": output.model_dump(mode="json"),
+        },
+    )
     saved_draft = await storage.freeze(draft)
-    saved_checkpoint = await storage.freeze(item("stage_checkpoint", checkpoints[-1].model_dump(mode="json")))
+    saved_checkpoint = await storage.freeze(
+        item("stage_checkpoint", checkpoints[-1].model_dump(mode="json"))
+    )
     for saved in (saved_draft, saved_checkpoint):
         assert len(BSON.encode(saved)) < 5_000
         restored = await storage.item(saved)
         assert restored.body.model_dump(mode="json", exclude_unset=True) == (
-            draft.body.model_dump(mode="json", exclude_unset=True) if saved["type"] == "draft"
-            else checkpoints[-1].model_dump(mode="json"))
+            draft.body.model_dump(mode="json", exclude_unset=True)
+            if saved["type"] == "draft"
+            else checkpoints[-1].model_dump(mode="json")
+        )
         assert restored.storage_document() == saved
         assert await storage.freeze(restored) == saved
         caller_copy = restored.storage_document()
         caller_copy["body"]["revision" if restored.type == "draft" else "ordinal"] = 99
         assert restored.storage_document() == saved
-        changed = restored.model_copy(update={"body": restored.body.model_copy(update={
-            "revision": 2} if restored.type == "draft" else {"ordinal": 99})})
+        changed = restored.model_copy(
+            update={
+                "body": restored.body.model_copy(
+                    update={"revision": 2}
+                    if restored.type == "draft"
+                    else {"ordinal": 99}
+                )
+            }
+        )
         with pytest.raises(IntegrityViolation) as rejection:
             changed.storage_document()
         assert rejection.value.code == "integrity_violation"
@@ -87,19 +112,29 @@ async def test_output_and_checkpoint_share_original_units_and_hashes(frozen_outp
     with pytest.raises(IntegrityViolation) as rejection:
         await storage.item(tampered_projection)
     assert rejection.value.code == "integrity_violation"
-    assert json_sha256(restored.body.content.model_dump(mode="json", exclude_unset=True)) == saved_draft["body"]["content_sha256"]
+    assert (
+        json_sha256(restored.body.content.model_dump(mode="json", exclude_unset=True))
+        == saved_draft["body"]["content_sha256"]
+    )
     root = json.loads(await blobs.get_blob(saved_draft["body"]["content"]["sha256"]))
     candidate = root["stages"][-1]["candidate"]
     for source in prepared.inputs.target.base.modules:
-        matching = next(file for file in candidate["modules"] if file["path"] == source.path)
+        matching = next(
+            file for file in candidate["modules"] if file["path"] == source.path
+        )
         if matching["sha256"] == source.sha256:
             assert matching["content"] == {"path": source.path, "sha256": source.sha256}
     count = len(blobs.cache.blobs.data)
     await storage.freeze(draft)
-    await storage.freeze(item("stage_checkpoint", checkpoints[-1].model_dump(mode="json")))
+    await storage.freeze(
+        item("stage_checkpoint", checkpoints[-1].model_dump(mode="json"))
+    )
     assert len(blobs.cache.blobs.data) == count
-    assert all(isinstance(message.get("content"), (dict, type(None)))
-               for stage in root["stages"] for message in stage["transcript"])
+    assert all(
+        isinstance(message.get("content"), (dict, type(None)))
+        for stage in root["stages"]
+        for message in stage["transcript"]
+    )
 
 
 @pytest.mark.asyncio
@@ -107,8 +142,15 @@ async def test_output_and_checkpoint_share_original_units_and_hashes(frozen_outp
 @pytest.mark.parametrize("corrupt", ["missing", "bytes", "metadata"])
 async def test_output_references_fail_closed(frozen_outputs, kind, corrupt):
     _, output, checkpoints, blobs, storage = frozen_outputs
-    body = ({"attempt_id": "attempt", "revision": 1, "content": output.model_dump(mode="json")}
-            if kind == "draft" else checkpoints[-1].model_dump(mode="json"))
+    body = (
+        {
+            "attempt_id": "attempt",
+            "revision": 1,
+            "content": output.model_dump(mode="json"),
+        }
+        if kind == "draft"
+        else checkpoints[-1].model_dump(mode="json")
+    )
     saved = await storage.freeze(item(kind, body))
     key = "content" if kind == "draft" else "checkpoint"
     address = saved["body"][key]["sha256"]
@@ -117,20 +159,41 @@ async def test_output_references_fail_closed(frozen_outputs, kind, corrupt):
     elif corrupt == "bytes":
         blobs.cache.blobs.data[f"frozen:{address}"]["content"] = b"corrupt"
     else:
-        saved["body"]["content_sha256" if kind == "draft" else "checkpoint_sha256"] = "0" * 64
+        saved["body"]["content_sha256" if kind == "draft" else "checkpoint_sha256"] = (
+            "0" * 64
+        )
     with pytest.raises(IntegrityViolation) as rejection:
         await storage.item(saved)
     assert rejection.value.code == "integrity_violation"
 
 
 @pytest.mark.asyncio
-async def test_pending_output_recovery_replays_compact_original_reservation(frozen_outputs):
+async def test_pending_output_recovery_replays_compact_original_reservation(
+    frozen_outputs,
+):
     _, output, _, _, storage = frozen_outputs
-    saved = await storage.freeze(item("draft", {"attempt_id": "attempt", "revision": 1,
-                                               "content": output.model_dump(mode="json")}))
-    raw, _ = ThreadRepository.initial_documents(ThreadCreate(
-        thread_id="thread", project_id="rg", owner_id="alice", task="datamodel",
-        branch="proposal", documents=(), initial_message="Model facts."), datetime.now(UTC))
+    saved = await storage.freeze(
+        item(
+            "draft",
+            {
+                "attempt_id": "attempt",
+                "revision": 1,
+                "content": output.model_dump(mode="json"),
+            },
+        )
+    )
+    raw, _ = ThreadRepository.initial_documents(
+        ThreadCreate(
+            thread_id="thread",
+            project_id="rg",
+            owner_id="alice",
+            task="datamodel",
+            branch="proposal",
+            documents=(),
+            initial_message="Model facts.",
+        ),
+        datetime.now(UTC),
+    )
     reservation = deepcopy(saved)
     reservation["body"].pop("assistant_texts")
     raw.update(pending_item=reservation, next_sequence=3, revision=2)
@@ -141,9 +204,16 @@ async def test_pending_output_recovery_replays_compact_original_reservation(froz
         if len(inserted) > 1:
             raise DuplicateKeyError("recovery retry")
 
-    items = SimpleNamespace(insert_one=insert, find_one=AsyncMock(side_effect=lambda query: inserted[0]))
-    threads = SimpleNamespace(find_one=AsyncMock(side_effect=lambda query: deepcopy(raw)), update_one=AsyncMock())
-    repository = ThreadRepository({"threads": threads, "thread_items": items}, preparation_storage=storage.units)
+    items = SimpleNamespace(
+        insert_one=insert, find_one=AsyncMock(side_effect=lambda query: inserted[0])
+    )
+    threads = SimpleNamespace(
+        find_one=AsyncMock(side_effect=lambda query: deepcopy(raw)),
+        update_one=AsyncMock(),
+    )
+    repository = ThreadRepository(
+        {"threads": threads, "thread_items": items}, preparation_storage=storage.units
+    )
     thread = await repository.decode_thread(raw)
     assert thread.pending_item.type == "draft"
     assert thread.storage_document()["pending_item"] == reservation

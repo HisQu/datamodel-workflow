@@ -7,8 +7,13 @@ from typing import Any, NotRequired, TypedDict
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Request
-from .regest_responses import (RegestResponse, RandomRegestResponse, RegestsMetadataResponse,
-    RegestNeighborsResponse, RegestsExportResponse)
+from .regest_responses import (
+    RegestResponse,
+    RandomRegestResponse,
+    RegestsMetadataResponse,
+    RegestNeighborsResponse,
+    RegestsExportResponse,
+)
 from .error_contracts import domain_errors
 from pydantic import BaseModel, field_validator
 
@@ -123,18 +128,25 @@ def _raw_regest_data(raw_regest: rg_raw.RegestRawInDB) -> RegestData:
     return {
         "full_text": "\n".join([raw_regest.header, *raw_regest.subentries]),
         "header": {"text": raw_regest.header, "entities": []},
-        "subentries": {index: {"text": text, "entities": []}
-                       for index, text in enumerate(raw_regest.subentries, start=1)},
+        "subentries": {
+            index: {"text": text, "entities": []}
+            for index, text in enumerate(raw_regest.subentries, start=1)
+        },
     }
 
 
 def _annotated_regest_data(
-    raw_regest: rg_raw.RegestRawInDB, selected_annotation: AnnotatedRegestInDB | None,
+    raw_regest: rg_raw.RegestRawInDB,
+    selected_annotation: AnnotatedRegestInDB | None,
     http_request: Request,
 ) -> RegestData:
     regesta_data = _raw_regest_data(raw_regest)
-    regesta_data["header"]["entities"] = selected_annotation.header_entities if selected_annotation else []
-    regesta_data["generation_placeholder"] = is_generation_placeholder_entry(selected_annotation)
+    regesta_data["header"]["entities"] = (
+        selected_annotation.header_entities if selected_annotation else []
+    )
+    regesta_data["generation_placeholder"] = is_generation_placeholder_entry(
+        selected_annotation
+    )
 
     if selected_annotation:
         regesta_data["annotation_guideline_delta"] = {
@@ -170,7 +182,9 @@ def _annotated_regest_data(
 
 
 def _annotation_for_ontology(
-    annotations: list[AnnotatedRegestInDB], ontology: OntologyInDB, regest_id: str,
+    annotations: list[AnnotatedRegestInDB],
+    ontology: OntologyInDB,
+    regest_id: str,
 ) -> AnnotatedRegestInDB | None:
     annotation: AnnotatedRegestInDB | None = None
     for ann in annotations:
@@ -204,9 +218,15 @@ def _annotation_for_ontology(
 
 
 async def _select_regest_versions(
-    annotations: list[AnnotatedRegestInDB], branch_context: branch_storage.BranchContext,
-    regest_id: str, http_request: Request, *, version: str | None,
-    ontology_version: str | None, annotation_version: str | None, regest_type: str | None,
+    annotations: list[AnnotatedRegestInDB],
+    branch_context: branch_storage.BranchContext,
+    regest_id: str,
+    http_request: Request,
+    *,
+    version: str | None,
+    ontology_version: str | None,
+    annotation_version: str | None,
+    regest_type: str | None,
 ) -> tuple[AnnotatedRegestInDB | None, OntologyInDB | None]:
     if ontology_version and annotation_version:
         selected_annotation = next(
@@ -277,7 +297,9 @@ async def _select_regest_versions(
                 ),
             )
 
-        selected_annotation = _annotation_for_ontology(annotations, selected_ontology, regest_id)
+        selected_annotation = _annotation_for_ontology(
+            annotations, selected_ontology, regest_id
+        )
 
     else:
         # Get latest version by default
@@ -287,14 +309,23 @@ async def _select_regest_versions(
     return selected_annotation, selected_ontology
 
 
-def _metadata_page_stages(sort_by: str | None, offset: int, page_size: int) -> list[dict[str, Any]]:
-    ordering = {"created_at": -1} if sort_by == "created_at" else {"regest_id": 1, "version": -1}
+def _metadata_page_stages(
+    sort_by: str | None, offset: int, page_size: int
+) -> list[dict[str, Any]]:
+    ordering = (
+        {"created_at": -1}
+        if sort_by == "created_at"
+        else {"regest_id": 1, "version": -1}
+    )
     return [{"$sort": ordering}, {"$skip": offset}, {"$limit": page_size}]
 
 
 async def _raw_regests_metadata(
-    raw_collection: AsyncCollection[dict[str, Any]], branch_annotation_collection_name: str,
-    regest_id: str | None, offset: int, page_size: int,
+    raw_collection: AsyncCollection[dict[str, Any]],
+    branch_annotation_collection_name: str,
+    regest_id: str | None,
+    offset: int,
+    page_size: int,
 ) -> tuple[list[dict[str, object]], int]:
     raw_match = {"id": regest_id} if regest_id else None
     excluded: list[dict[str, Any]] = [
@@ -312,8 +343,12 @@ async def _raw_regests_metadata(
         },
         {"$match": {"anns": {"$size": 0}}},
     ]
-    pipeline: list[dict[str, Any]] = [*excluded, {"$project": {"_id": 0, "id": 1}},
-                {"$skip": offset}, {"$limit": page_size}]
+    pipeline: list[dict[str, Any]] = [
+        *excluded,
+        {"$project": {"_id": 0, "id": 1}},
+        {"$skip": offset},
+        {"$limit": page_size},
+    ]
 
     cursor = await raw_collection.aggregate(pipeline)
     page_raw = await cursor.to_list(length=page_size)
@@ -331,8 +366,11 @@ async def _raw_regests_metadata(
 
 
 async def _annotated_regests_metadata(
-    ann_collection: AsyncCollection[dict[str, Any]], regest_id: str | None,
-    sort_by: str | None, offset: int, page_size: int,
+    ann_collection: AsyncCollection[dict[str, Any]],
+    regest_id: str | None,
+    sort_by: str | None,
+    offset: int,
+    page_size: int,
 ) -> tuple[list[dict[str, object]], int]:
     annotated_match: dict[str, Any] = {
         "ontology.ontology_collection_id": {"$exists": False}
@@ -359,9 +397,7 @@ async def _annotated_regests_metadata(
     page_docs = await cursor.to_list(length=page_size)
 
     if regest_id:
-        total = await ann_collection.count_documents(
-            annotated_match
-        )
+        total = await ann_collection.count_documents(annotated_match)
     else:
         count_pipeline = [
             {"$match": annotated_match},
@@ -379,17 +415,19 @@ async def _annotated_regests_metadata(
                 "id": doc["regest_id"],
                 "type": "annotated",
                 "version": doc["version"],
-                "generation_placeholder": bool(
-                    doc.get("generation_placeholder")
-                ),
+                "generation_placeholder": bool(doc.get("generation_placeholder")),
             }
         )
     return items, total
 
 
 async def _ontology_regests_metadata(
-    ont_collection: AsyncCollection[dict[str, Any]], branch_annotation_collection_name: str,
-    regest_id: str | None, sort_by: str | None, offset: int, page_size: int,
+    ont_collection: AsyncCollection[dict[str, Any]],
+    branch_annotation_collection_name: str,
+    regest_id: str | None,
+    sort_by: str | None,
+    offset: int,
+    page_size: int,
 ) -> tuple[list[dict[str, object]], int]:
     ontology_match = {"regest_id": regest_id} if regest_id else None
     pipeline: list[dict[str, Any]] = [
@@ -442,9 +480,7 @@ async def _ontology_regests_metadata(
                 "type": "ontology",
                 "version": doc["version"],
                 "linked_annotations": doc.get("linked_annotations", []),
-                "generation_placeholder": bool(
-                    doc.get("generation_placeholder")
-                ),
+                "generation_placeholder": bool(doc.get("generation_placeholder")),
             }
         )
 
@@ -460,9 +496,21 @@ def create_regests_router(
 ) -> APIRouter:
     router = APIRouter()
 
-    @router.get("/api/regest/{regest_id}", response_model=RegestResponse, response_model_exclude_unset=True)
-    @router.get("/api/regest/{regest_id}/{version}", response_model=RegestResponse, response_model_exclude_unset=True)
-    @router.get("/api/regest/{regest_id}/{ontology_version}/{annotation_version}", response_model=RegestResponse, response_model_exclude_unset=True)
+    @router.get(
+        "/api/regest/{regest_id}",
+        response_model=RegestResponse,
+        response_model_exclude_unset=True,
+    )
+    @router.get(
+        "/api/regest/{regest_id}/{version}",
+        response_model=RegestResponse,
+        response_model_exclude_unset=True,
+    )
+    @router.get(
+        "/api/regest/{regest_id}/{ontology_version}/{annotation_version}",
+        response_model=RegestResponse,
+        response_model_exclude_unset=True,
+    )
     async def get_single_regest(
         regest_id: str,
         http_request: Request,
@@ -502,15 +550,28 @@ def create_regests_router(
             )
 
             if not annotations and not wants_ontology_version:  # return raw
-                return RegestResponse.model_validate({"success": True, "type": "raw", "data": _raw_regest_data(raw_regest)})
+                return RegestResponse.model_validate(
+                    {
+                        "success": True,
+                        "type": "raw",
+                        "data": _raw_regest_data(raw_regest),
+                    }
+                )
 
             selected_annotation, selected_ontology = await _select_regest_versions(
-                annotations, branch_context, regest_id, http_request, version=version,
-                ontology_version=ontology_version, annotation_version=annotation_version,
+                annotations,
+                branch_context,
+                regest_id,
+                http_request,
+                version=version,
+                ontology_version=ontology_version,
+                annotation_version=annotation_version,
                 regest_type=regest_type,
             )
 
-            regesta_data = _annotated_regest_data(raw_regest, selected_annotation, http_request)
+            regesta_data = _annotated_regest_data(
+                raw_regest, selected_annotation, http_request
+            )
 
             entry_type = "annotated"
 
@@ -538,7 +599,9 @@ def create_regests_router(
                 }
                 entry_type = "ontology"
 
-            return RegestResponse.model_validate({"success": True, "type": entry_type, "data": regesta_data})
+            return RegestResponse.model_validate(
+                {"success": True, "type": entry_type, "data": regesta_data}
+            )
 
         except HTTPException:
             raise
@@ -546,7 +609,11 @@ def create_regests_router(
             with domain_errors():
                 raise
 
-    @router.get("/api/regests/random", response_model=RandomRegestResponse, response_model_exclude_unset=True)
+    @router.get(
+        "/api/regests/random",
+        response_model=RandomRegestResponse,
+        response_model_exclude_unset=True,
+    )
     async def get_random_regest(
         http_request: Request,
         seed: int | None = None,
@@ -592,15 +659,17 @@ def create_regests_router(
                     detail=_tr(http_request, "regest.not_found", regest_id=regest_id),
                 )
 
-            return RandomRegestResponse.model_validate({
-                "success": True,
-                "id": regest_id,
-                "ordinal_index": random_index + 1,
-                "total_regests": total_regests,
-                "seed": seed,
-                "type": "raw",
-                "data": _raw_regest_data(raw_regest),
-            })
+            return RandomRegestResponse.model_validate(
+                {
+                    "success": True,
+                    "id": regest_id,
+                    "ordinal_index": random_index + 1,
+                    "total_regests": total_regests,
+                    "seed": seed,
+                    "type": "raw",
+                    "data": _raw_regest_data(raw_regest),
+                }
+            )
 
         except HTTPException:
             raise
@@ -608,7 +677,11 @@ def create_regests_router(
             with domain_errors():
                 raise
 
-    @router.get("/api/regests/metadata", response_model=RegestsMetadataResponse, response_model_exclude_unset=True)
+    @router.get(
+        "/api/regests/metadata",
+        response_model=RegestsMetadataResponse,
+        response_model_exclude_unset=True,
+    )
     async def get_regests_metadata(
         http_request: Request,
         page: int = 1,
@@ -644,15 +717,28 @@ def create_regests_router(
 
             if regest_type in (None, "raw"):
                 result["items"], result["total"] = await _raw_regests_metadata(
-                    raw_collection, branch_annotation_collection_name, regest_id, offset, page_size,
+                    raw_collection,
+                    branch_annotation_collection_name,
+                    regest_id,
+                    offset,
+                    page_size,
                 )
             elif regest_type == "annotated":
                 result["items"], result["total"] = await _annotated_regests_metadata(
-                    ann_collection, regest_id, sort_by, offset, page_size,
+                    ann_collection,
+                    regest_id,
+                    sort_by,
+                    offset,
+                    page_size,
                 )
             else:
                 result["items"], result["total"] = await _ontology_regests_metadata(
-                    ont_collection, branch_annotation_collection_name, regest_id, sort_by, offset, page_size,
+                    ont_collection,
+                    branch_annotation_collection_name,
+                    regest_id,
+                    sort_by,
+                    offset,
+                    page_size,
                 )
             result["has_next"] = offset + len(result["items"]) < result["total"]
 
@@ -662,7 +748,11 @@ def create_regests_router(
             with domain_errors():
                 raise
 
-    @router.get("/api/regests/neighbors/{regest_id}", response_model=RegestNeighborsResponse, response_model_exclude_unset=True)
+    @router.get(
+        "/api/regests/neighbors/{regest_id}",
+        response_model=RegestNeighborsResponse,
+        response_model_exclude_unset=True,
+    )
     async def get_regest_neighbors(
         regest_id: str,
         http_request: Request,
@@ -701,12 +791,14 @@ def create_regests_router(
                 .to_list(length=1)
             )
 
-            return RegestNeighborsResponse.model_validate({
-                "success": True,
-                "id": regest_id,
-                "previous_id": previous_docs[0]["id"] if previous_docs else None,
-                "next_id": next_docs[0]["id"] if next_docs else None,
-            })
+            return RegestNeighborsResponse.model_validate(
+                {
+                    "success": True,
+                    "id": regest_id,
+                    "previous_id": previous_docs[0]["id"] if previous_docs else None,
+                    "next_id": next_docs[0]["id"] if next_docs else None,
+                }
+            )
 
         except HTTPException:
             raise
@@ -714,7 +806,11 @@ def create_regests_router(
             with domain_errors():
                 raise
 
-    @router.post("/api/regests/export", response_model=RegestsExportResponse, response_model_exclude_unset=True)
+    @router.post(
+        "/api/regests/export",
+        response_model=RegestsExportResponse,
+        response_model_exclude_unset=True,
+    )
     async def export_regests_json(
         request: RegestsExportRequest,
         http_request: Request,
@@ -795,13 +891,15 @@ def create_regests_router(
                 )
 
             found_count = len(regest_ids) - len(missing_regest_ids)
-            return RegestsExportResponse.model_validate({
-                "success": True,
-                "requested_count": len(regest_ids),
-                "found_count": found_count,
-                "missing_regest_ids": missing_regest_ids,
-                "items": items,
-            })
+            return RegestsExportResponse.model_validate(
+                {
+                    "success": True,
+                    "requested_count": len(regest_ids),
+                    "found_count": found_count,
+                    "missing_regest_ids": missing_regest_ids,
+                    "items": items,
+                }
+            )
         except HTTPException:
             raise
         except Exception:

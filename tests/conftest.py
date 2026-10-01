@@ -24,23 +24,47 @@ _TEMP: tempfile.TemporaryDirectory[str] | None = None
 # Keep only operating-system necessities, not inherited application credentials.
 _SYSTEM_VARIABLES = frozenset(
     {
-        "PATH", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR",
-        "USERPROFILE", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA", "APPDATA",
-        "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "HOME",
-        "LANG", "LC_ALL", "TERM", "CI",
+        "PATH",
+        "SYSTEMROOT",
+        "SYSTEMDRIVE",
+        "WINDIR",
+        "COMSPEC",
+        "TEMP",
+        "TMP",
+        "TMPDIR",
+        "USERPROFILE",
+        "HOMEDRIVE",
+        "HOMEPATH",
+        "LOCALAPPDATA",
+        "APPDATA",
+        "PROGRAMDATA",
+        "PROGRAMFILES",
+        "PROGRAMFILES(X86)",
+        "HOME",
+        "LANG",
+        "LC_ALL",
+        "TERM",
+        "CI",
     }
 )
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
-        "--fuseki-endpoint", default=None,
+        "--fuseki-endpoint",
+        default=None,
         help="Explicit disposable loopback Fuseki dataset URL for store integration tests",
     )
-    parser.addoption("--qlever-endpoint", default=None,
-                     help="Explicit disposable loopback QLever URL for store integration tests")
-    parser.addoption("--qlever-token-file", default=None,
-                     help="Explicit ignored local QLever fixture token file (never printed)")
+    parser.addoption(
+        "--qlever-endpoint",
+        default=None,
+        help="Explicit disposable loopback QLever URL for store integration tests",
+    )
+    parser.addoption(
+        "--qlever-token-file",
+        default=None,
+        help="Explicit ignored local QLever fixture token file (never printed)",
+    )
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -82,7 +106,9 @@ def pytest_unconfigure(config: pytest.Config) -> None:
 
 
 @pytest.fixture(autouse=True)
-def forbid_live_services(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest) -> Iterator[None]:
+def forbid_live_services(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+) -> Iterator[None]:
     import requests
 
     if request.node.get_closest_marker("integration") is not None:
@@ -95,7 +121,9 @@ def forbid_live_services(monkeypatch: pytest.MonkeyPatch, request: pytest.Fixtur
 
     def forbidden(*args: Any, **kwargs: Any) -> Any:
         # pytest outcomes bypass broad application `except Exception` fallbacks.
-        pytest.fail("Offline test attempted live I/O; inject the boundary.", pytrace=False)
+        pytest.fail(
+            "Offline test attempted live I/O; inject the boundary.", pytrace=False
+        )
 
     async def no_database(*args: Any, **kwargs: Any) -> Any:
         return forbidden()

@@ -8,7 +8,11 @@ from pydantic import BaseModel, Field, field_validator
 
 from ..auth import get_authorized_user
 from ..application_settings import load_github_settings
-from ..github_io import GITHUB_API_URL, get_github_write_headers, is_github_auth_configured
+from ..github_io import (
+    GITHUB_API_URL,
+    get_github_write_headers,
+    is_github_auth_configured,
+)
 from ..i18n import tr as _tr
 
 github_settings = load_github_settings()
@@ -68,8 +72,11 @@ def create_issue_router() -> APIRouter:
             )
 
         issue = response.json()
-        return IssueReportResponse(success=True, issue_url=issue.get("html_url"),
-                                   issue_number=issue.get("number"),
-                                   message=_tr(request, "issues.create_success"))
+        return IssueReportResponse(
+            success=True,
+            issue_url=issue.get("html_url"),
+            issue_number=issue.get("number"),
+            message=_tr(request, "issues.create_success"),
+        )
 
     return router

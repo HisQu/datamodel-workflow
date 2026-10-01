@@ -38,7 +38,9 @@ def test_exact_text_document_identity_is_scoped_and_immutable() -> None:
     assert DocumentRef.model_validate_json(first.model_dump_json()) == first
     with pytest.raises(ValidationError) as rejected:
         first.project_id = "other"
-    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("frozen_instance", ("project_id",))]
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [
+        ("frozen_instance", ("project_id",))
+    ]
 
 
 @pytest.mark.parametrize(
@@ -69,7 +71,9 @@ def test_repeated_text_has_distinct_stable_segment_addresses() -> None:
     assert SegmentRef.model_validate_json(last.model_dump_json()) == last
     with pytest.raises(ValidationError) as rejected:
         last.start = 0
-    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [("frozen_instance", ("start",))]
+    assert [(e["type"], e["loc"]) for e in rejected.value.errors()] == [
+        ("frozen_instance", ("start",))
+    ]
 
 
 def test_browser_span_preserves_emoji_combining_mark_and_crlf_positions() -> None:

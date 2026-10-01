@@ -18,7 +18,13 @@ from ..bounded_execution import run_bounded
 from ..content_hash import json_sha256
 from ..http_response import read_http_response
 from ..validation.cq import compare_answer, readonly_query_details
-from ..validation.models import CQResult, CompetencyQuestion, RdfTerm, SectionResult, ValidationPolicy
+from ..validation.models import (
+    CQResult,
+    CompetencyQuestion,
+    RdfTerm,
+    SectionResult,
+    ValidationPolicy,
+)
 from .models import ExportGraph
 from .config import GraphStoreConfig as GraphStoreConfig
 
@@ -54,7 +60,10 @@ class GraphStoreDestination:
     supports_live_promotion = False
 
     def __init__(
-        self, config: GraphStoreConfig, *, headers: Mapping[str, str] | None = None,
+        self,
+        config: GraphStoreConfig,
+        *,
+        headers: Mapping[str, str] | None = None,
         session: requests.Session | None = None,
     ) -> None:
         self.config = config
@@ -67,7 +76,9 @@ class GraphStoreDestination:
     @property
     def configuration_sha256(self) -> str:
         """Pin endpoint/deployment authority while allowing credential rotation."""
-        return json_sha256((self.config.deployment_id, self.config.data_url, self.config.query_url))
+        return json_sha256(
+            (self.config.deployment_id, self.config.data_url, self.config.query_url)
+        )
 
     def close(self) -> None:
         if self._owns_session:
@@ -79,31 +90,63 @@ class GraphStoreDestination:
     def _replace(self, graph: ExportGraph) -> None:
         deadline = time.monotonic() + self.config.timeout_seconds
         with self.session.put(
-            self.config.data_url, params={"graph": graph.descriptor.graph_iri},
-            data=graph.content, headers={**self.headers, "Content-Type": "application/n-triples"},
-            timeout=self.config.timeout_seconds, allow_redirects=False, stream=True,
+            self.config.data_url,
+            params={"graph": graph.descriptor.graph_iri},
+            data=graph.content,
+            headers={**self.headers, "Content-Type": "application/n-triples"},
+            timeout=self.config.timeout_seconds,
+            allow_redirects=False,
+            stream=True,
         ) as response:
             if 300 <= response.status_code < 400:
-                raise InvalidRequest("graph store redirected a configured write endpoint", code="export.graph_store.write_redirect")
+                raise InvalidRequest(
+                    "graph store redirected a configured write endpoint",
+                    code="export.graph_store.write_redirect",
+                )
             response.raise_for_status()
-            read_http_response(response.raw, deadline=deadline, max_bytes=self.config.max_response_bytes)
+            read_http_response(
+                response.raw,
+                deadline=deadline,
+                max_bytes=self.config.max_response_bytes,
+            )
 
     async def check_cq(
-        self, cq: CompetencyQuestion, graph_iri: str, policy: ValidationPolicy,
+        self,
+        cq: CompetencyQuestion,
+        graph_iri: str,
+        policy: ValidationPolicy,
     ) -> CQResult:
         try:
             return await asyncio.to_thread(self._check_cq, cq, graph_iri, policy)
-        except (requests.RequestException, OSError, ValueError, TimeoutError, InvalidRequest):
-            return CQResult(cq.cq_id, SectionResult("unavailable", "store CQ execution unavailable"),
-                            SectionResult("skipped", "store CQ did not execute"))
+        except (
+            requests.RequestException,
+            OSError,
+            ValueError,
+            TimeoutError,
+            InvalidRequest,
+        ):
+            return CQResult(
+                cq.cq_id,
+                SectionResult("unavailable", "store CQ execution unavailable"),
+                SectionResult("skipped", "store CQ did not execute"),
+            )
 
     def _check_cq(
-        self, cq: CompetencyQuestion, graph_iri: str, policy: ValidationPolicy,
+        self,
+        cq: CompetencyQuestion,
+        graph_iri: str,
+        policy: ValidationPolicy,
     ) -> CQResult:
         if not cq.query:
-            raise InvalidRequest("store CQ requires a released read-only query", code="export.cq.query_required")
+            raise InvalidRequest(
+                "store CQ requires a released read-only query",
+                code="export.cq.query_required",
+            )
         operation, _variables = run_bounded(
-            readonly_query_details, (cq.query,), seconds=policy.max_seconds, label="store CQ syntax",
+            readonly_query_details,
+            (cq.query,),
+            seconds=policy.max_seconds,
+            label="store CQ syntax",
         )
         timeout = min(policy.max_seconds, self.config.timeout_seconds)
         deadline = time.monotonic() + timeout
@@ -111,35 +154,58 @@ class GraphStoreDestination:
             self.config.query_url,
             data={"query": cq.query, "default-graph-uri": graph_iri},
             headers={**self.headers, "Accept": "application/sparql-results+json"},
-            timeout=timeout, stream=True,
+            timeout=timeout,
+            stream=True,
             allow_redirects=False,
         ) as response:
             if 300 <= response.status_code < 400:
-                raise InvalidRequest("graph store redirected a configured read endpoint", code="export.graph_store.read_redirect")
+                raise InvalidRequest(
+                    "graph store redirected a configured read endpoint",
+                    code="export.graph_store.read_redirect",
+                )
             response.raise_for_status()
             _status, _headers, content = read_http_response(
-                response.raw, deadline=deadline, max_bytes=self.config.max_response_bytes,
+                response.raw,
+                deadline=deadline,
+                max_bytes=self.config.max_response_bytes,
             )
         answer = _Answer.model_validate_json(content)
         if operation == "ASK":
             if answer.boolean is None or answer.results is not None:
-                raise InvalidRequest("store returned an invalid ASK result", code="export.graph_store.invalid_ask_result")
+                raise InvalidRequest(
+                    "store returned an invalid ASK result",
+                    code="export.graph_store.invalid_ask_result",
+                )
             ask, rows = answer.boolean, None
         else:
             if answer.results is None or answer.boolean is not None:
-                raise InvalidRequest("store returned an invalid SELECT result", code="export.graph_store.invalid_select_result")
+                raise InvalidRequest(
+                    "store returned an invalid SELECT result",
+                    code="export.graph_store.invalid_select_result",
+                )
             if len(answer.results.bindings) > policy.max_results:
-                raise InvalidRequest("store CQ exceeds the released result limit", code="export.cq.result_limit")
+                raise InvalidRequest(
+                    "store CQ exceeds the released result limit",
+                    code="export.cq.result_limit",
+                )
             ask = None
-            rows = tuple({name: binding.term() for name, binding in row.items()}
-                         for row in answer.results.bindings)
+            rows = tuple(
+                {name: binding.term() for name, binding in row.items()}
+                for row in answer.results.bindings
+            )
         # One comparison authority, including ordered rows and reviewed expectations.
         comparison = compare_answer(cq, ask, rows)
-        return CQResult(cq.cq_id, SectionResult("passed", "store read-only CQ executed"),
-                        comparison, ask, rows)
+        return CQResult(
+            cq.cq_id,
+            SectionResult("passed", "store read-only CQ executed"),
+            comparison,
+            ask,
+            rows,
+        )
 
 
 def cq_result_facts(result: CQResult) -> dict[str, object]:
     """Persist the same typed observed answers as the local checker."""
     from dataclasses import asdict
+
     return cast(dict[str, object], asdict(result))

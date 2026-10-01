@@ -20,40 +20,95 @@ PROVENANCE_NAMESPACE = "urn:dmw:provenance:"
 PROVENANCE_SERIALIZER_VERSION = "dmw-symbolic-provenance-v2"
 # The fixed serializer's emitted vocabulary, not a configurable ontology mapping.
 PROVENANCE_TERM_ROLES = {
-    **{f"prov:{name}": str(PROV[name]) for name in (
-        "Entity", "Activity", "Person", "SoftwareAgent", "Plan", "Association",
-        "used", "wasGeneratedBy", "wasDerivedFrom", "wasAssociatedWith",
-        "generatedAtTime", "value", "qualifiedAssociation", "agent", "hadPlan",
-        "wasRevisionOf",
-    )},
-    **{f"rdf:{name}": str(RDF[name]) for name in ("type", "Statement", "subject", "predicate", "object")},
-    **{f"oa:{name}": str(Namespace("http://www.w3.org/ns/oa#")[name]) for name in (
-        "SpecificResource", "hasSource", "hasSelector", "TextPositionSelector", "start", "end",
-        "Annotation", "hasBody", "hasTarget",
-    )},
-    **{f"dcterms:{name}": str(DCTERMS[name]) for name in (
-        "identifier", "type", "isPartOf", "description", "conformsTo", "subject",
-    )},
-    "xsd:dateTime": str(XSD.dateTime), "xsd:nonNegativeInteger": str(XSD.nonNegativeInteger),
+    **{
+        f"prov:{name}": str(PROV[name])
+        for name in (
+            "Entity",
+            "Activity",
+            "Person",
+            "SoftwareAgent",
+            "Plan",
+            "Association",
+            "used",
+            "wasGeneratedBy",
+            "wasDerivedFrom",
+            "wasAssociatedWith",
+            "generatedAtTime",
+            "value",
+            "qualifiedAssociation",
+            "agent",
+            "hadPlan",
+            "wasRevisionOf",
+        )
+    },
+    **{
+        f"rdf:{name}": str(RDF[name])
+        for name in ("type", "Statement", "subject", "predicate", "object")
+    },
+    **{
+        f"oa:{name}": str(Namespace("http://www.w3.org/ns/oa#")[name])
+        for name in (
+            "SpecificResource",
+            "hasSource",
+            "hasSelector",
+            "TextPositionSelector",
+            "start",
+            "end",
+            "Annotation",
+            "hasBody",
+            "hasTarget",
+        )
+    },
+    **{
+        f"dcterms:{name}": str(DCTERMS[name])
+        for name in (
+            "identifier",
+            "type",
+            "isPartOf",
+            "description",
+            "conformsTo",
+            "subject",
+        )
+    },
+    "xsd:dateTime": str(XSD.dateTime),
+    "xsd:nonNegativeInteger": str(XSD.nonNegativeInteger),
 }
-PROVENANCE_SERIALIZER_SHA256 = json_sha256({
-    "version": PROVENANCE_SERIALIZER_VERSION, "namespace": PROVENANCE_NAMESPACE,
-    "term_roles": PROVENANCE_TERM_ROLES,
-})
+PROVENANCE_SERIALIZER_SHA256 = json_sha256(
+    {
+        "version": PROVENANCE_SERIALIZER_VERSION,
+        "namespace": PROVENANCE_NAMESPACE,
+        "term_roles": PROVENANCE_TERM_ROLES,
+    }
+)
 RecordedEventKind = EventLiteral[
-    "model_review", "cq_review", "artifact_review", "stage_review", "acceptance",
-    "annotation_draft", "annotation_edit", "extraction_draft", "extraction_review",
-    "cq_decision", "source_correction", "import_activation",
+    "model_review",
+    "cq_review",
+    "artifact_review",
+    "stage_review",
+    "acceptance",
+    "annotation_draft",
+    "annotation_edit",
+    "extraction_draft",
+    "extraction_review",
+    "cq_decision",
+    "source_correction",
+    "import_activation",
 ]
 
 # Activities describe the actual recorded action, never approval inferred from
 # generation, review, corpus activation or the identity of a record's owner.
 EVENT_ROLES: dict[RecordedEventKind, str] = {
-    "model_review": "review", "cq_review": "review", "artifact_review": "review",
-    "stage_review": "review", "acceptance": "acceptance",
-    "annotation_draft": "attempt", "annotation_edit": "annotation-edit",
-    "extraction_draft": "attempt", "extraction_review": "review",
-    "cq_decision": "cq-decision", "source_correction": "source-correction",
+    "model_review": "review",
+    "cq_review": "review",
+    "artifact_review": "review",
+    "stage_review": "review",
+    "acceptance": "acceptance",
+    "annotation_draft": "attempt",
+    "annotation_edit": "annotation-edit",
+    "extraction_draft": "attempt",
+    "extraction_review": "review",
+    "cq_decision": "cq-decision",
+    "source_correction": "source-correction",
     "import_activation": "import-activation",
 }
 
@@ -77,7 +132,11 @@ def identity_iri(project_id: str, role: str, identity: Any) -> URIRef:
 
 
 def entity(
-    graph: Graph, project_id: str, role: str, identity: Any, label: str | None = None,
+    graph: Graph,
+    project_id: str,
+    role: str,
+    identity: Any,
+    label: str | None = None,
 ) -> URIRef:
     uri = identity_iri(project_id, f"entity:{role}", identity)
     graph.add((uri, RDF.type, PROV.Entity))
@@ -94,39 +153,75 @@ def activity(graph: Graph, project_id: str, role: str, identity: Any) -> URIRef:
 
 def requested_model(graph: Graph, project_id: str, provider: str, model: str) -> URIRef:
     """Configured request evidence, never a claim about the actual producer."""
-    requested = entity(graph, project_id, "requested-model", (provider, model), f"{provider}/{model}")
+    requested = entity(
+        graph, project_id, "requested-model", (provider, model), f"{provider}/{model}"
+    )
     graph.add((requested, DCTERMS.type, Literal("requested_model")))
     return requested
 
 
 def emit_submission_receipts(
-    graph: Graph, project_id: str, attempt: URIRef, receipts: tuple[SubmissionReceipt, ...],
+    graph: Graph,
+    project_id: str,
+    attempt: URIRef,
+    receipts: tuple[SubmissionReceipt, ...],
 ) -> None:
     """Project immutable adapter facts without copying request/response bodies."""
     for receipt in receipts:
         action = activity(graph, project_id, "submission", receipt.receipt_id)
         graph.add((action, DCTERMS.isPartOf, attempt))
         if receipt.request_sha256 is not None:
-            request = entity(graph, project_id, "request-hash",
-                (receipt.receipt_id, receipt.request_sha256), receipt.request_sha256)
+            request = entity(
+                graph,
+                project_id,
+                "request-hash",
+                (receipt.receipt_id, receipt.request_sha256),
+                receipt.request_sha256,
+            )
             graph.add((action, PROV.used, request))
             persisted_at(graph, request, receipt.created_at)
         if receipt.requested_model is not None:
-            graph.add((action, PROV.used, requested_model(graph, project_id, receipt.provider, receipt.requested_model)))
+            graph.add(
+                (
+                    action,
+                    PROV.used,
+                    requested_model(
+                        graph, project_id, receipt.provider, receipt.requested_model
+                    ),
+                )
+            )
         facts = receipt.response_facts
         if facts is None:
             continue
         if facts.provider_model is not None:
-            graph.add((action, PROV.wasAssociatedWith, model_agent(graph, project_id, receipt.provider, facts.provider_model)))
+            graph.add(
+                (
+                    action,
+                    PROV.wasAssociatedWith,
+                    model_agent(
+                        graph, project_id, receipt.provider, facts.provider_model
+                    ),
+                )
+            )
         if facts.request_id is not None:
-            response = entity(graph, project_id, "provider-response", receipt.receipt_id, facts.request_id)
+            response = entity(
+                graph,
+                project_id,
+                "provider-response",
+                receipt.receipt_id,
+                facts.request_id,
+            )
             graph.add((response, PROV.wasGeneratedBy, action))
             persisted_at(graph, response, receipt.finished_at)
         if facts.runtime_facts is not None:
             reported = facts.runtime_facts.model_dump(mode="json")
-            runtime = software_agent(graph, project_id, reported, facts.runtime_facts.adapter_id)
+            runtime = software_agent(
+                graph, project_id, reported, facts.runtime_facts.adapter_id
+            )
             graph.add((action, PROV.wasAssociatedWith, runtime))
-            metadata = entity(graph, project_id, "reported-runtime", (receipt.receipt_id, reported))
+            metadata = entity(
+                graph, project_id, "reported-runtime", (receipt.receipt_id, reported)
+            )
             graph.add((metadata, DCTERMS.type, Literal("reported_runtime_facts")))
             graph.add((metadata, PROV.value, Literal(canonical_json(reported))))
             graph.add((metadata, DCTERMS.subject, runtime))
@@ -154,14 +249,24 @@ def software_agent(graph: Graph, project_id: str, identity: Any, label: str) -> 
 def persisted_at(graph: Graph, output: URIRef, at: datetime | None) -> None:
     if at is not None:
         utc = at.replace(tzinfo=UTC) if at.tzinfo is None else at.astimezone(UTC)
-        graph.add((output, PROV.generatedAtTime,
-                   Literal(utc.isoformat().replace("+00:00", "Z"), datatype=XSD.dateTime)))
+        graph.add(
+            (
+                output,
+                PROV.generatedAtTime,
+                Literal(utc.isoformat().replace("+00:00", "Z"), datatype=XSD.dateTime),
+            )
+        )
 
 
 def document(graph: Graph, project_id: str, reference: DocumentRef) -> URIRef:
-    return entity(graph, project_id, "document", reference.model_dump(mode="json"),
-                  f"{reference.project_id}/{reference.corpus_id}/{reference.document_id}"
-                  f"@{reference.revision}#{reference.text_sha256}")
+    return entity(
+        graph,
+        project_id,
+        "document",
+        reference.model_dump(mode="json"),
+        f"{reference.project_id}/{reference.corpus_id}/{reference.document_id}"
+        f"@{reference.revision}#{reference.text_sha256}",
+    )
 
 
 def emit_recorded_event(graph: Graph, event: RecordedEvent) -> URIRef:
@@ -178,11 +283,17 @@ def emit_recorded_event(graph: Graph, event: RecordedEvent) -> URIRef:
 
 
 def associate_plan(
-    graph: Graph, project_id: str, action: URIRef, agent: URIRef, plan: URIRef,
+    graph: Graph,
+    project_id: str,
+    action: URIRef,
+    agent: URIRef,
+    plan: URIRef,
 ) -> None:
     """Qualify an actual recorded execution association with its exact frozen plan."""
     graph.add((plan, RDF.type, PROV.Plan))
-    association = identity_iri(project_id, "association", (str(action), str(agent), str(plan)))
+    association = identity_iri(
+        project_id, "association", (str(action), str(agent), str(plan))
+    )
     graph.add((association, RDF.type, PROV.Association))
     graph.add((action, PROV.wasAssociatedWith, agent))
     graph.add((action, PROV.qualifiedAssociation, association))

@@ -191,7 +191,9 @@ def test_create_copy_draft_writes_copied_entities_for_target_version(
 
 
 @pytest.mark.parametrize("duplicate", [True, False])
-def test_copy_draft_distinguishes_conflict_from_internal_failure(monkeypatch, caplog, duplicate):
+def test_copy_draft_distinguishes_conflict_from_internal_failure(
+    monkeypatch, caplog, duplicate
+):
     async def resolve(_branch):
         return branch_storage.build_branch_context("main")
 
@@ -206,10 +208,15 @@ def test_copy_draft_distinguishes_conflict_from_internal_failure(monkeypatch, ca
     monkeypatch.setattr(branch_storage, "resolve_branch_context", resolve)
     monkeypatch.setattr(branch_storage, "get_annotated_regest_by_id_and_version", read)
     monkeypatch.setattr(branch_storage, "add_annotated_regest", write)
-    response = _build_test_client().post("/api/ner/copy-draft", json={
-        "regest_id": "10206519", "source_version": "1.5.9",
-        "target_version": "1.6.0", "branch": "main",
-    })
+    response = _build_test_client().post(
+        "/api/ner/copy-draft",
+        json={
+            "regest_id": "10206519",
+            "source_version": "1.5.9",
+            "target_version": "1.6.0",
+            "branch": "main",
+        },
+    )
     assert response.status_code == (409 if duplicate else 500)
     if not duplicate:
         detail = response.json()["detail"]

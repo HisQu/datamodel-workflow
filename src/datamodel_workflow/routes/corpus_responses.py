@@ -3,7 +3,11 @@
 from pydantic import BaseModel
 
 from ..corpus.derivatives import (
-    LINES_RECIPE, DerivativeSummary, ReviewedDerivative, SegmentationProposal, SegmentationRecipe,
+    LINES_RECIPE,
+    DerivativeSummary,
+    ReviewedDerivative,
+    SegmentationProposal,
+    SegmentationRecipe,
 )
 from ..corpus.models import SourceRevision, SourceRevisionSummary
 from ..text_references import DocumentRef

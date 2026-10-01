@@ -9,7 +9,10 @@ from typing import Any
 import pytest
 from gta.completion.errors import RateLimitedError
 
-from datamodel_workflow.connections.models import ConnectionKeyUnavailable, ConnectionUnavailable
+from datamodel_workflow.connections.models import (
+    ConnectionKeyUnavailable,
+    ConnectionUnavailable,
+)
 from datamodel_workflow.connections.usage import UsageLimitExceeded
 from datamodel_workflow.corpus.models import CorpusReadAccessDenied
 from datamodel_workflow.runners.dispatch import RemoteOutcomeUnknown, RunnerNotReady
@@ -33,7 +36,11 @@ class Repository:
     async def prepared_for(self, thread: ThreadRecord) -> PreparedWork:
         assert thread.thread_id == "t1"
         if thread.task == "datamodel":
-            return prepare_modelling(modelling_inputs(), prompt_yaml=bundled_modelling_prompt(), source=SOURCE)
+            return prepare_modelling(
+                modelling_inputs(),
+                prompt_yaml=bundled_modelling_prompt(),
+                source=SOURCE,
+            )
         return prepared_annotation()
 
     async def get(self, thread_id: str, scope: object) -> ThreadRecord:
@@ -48,11 +55,15 @@ class Queue:
         self.repository = Repository()
         self.outcomes: list[str] = []
 
-    async def checkpoints(self, thread_id: str, scope: object, attempt_id: str) -> tuple[()]:
+    async def checkpoints(
+        self, thread_id: str, scope: object, attempt_id: str
+    ) -> tuple[()]:
         assert (thread_id, attempt_id) == ("t1", "a1")
         return ()
 
-    async def finish(self, claimed: ThreadRecord, content: dict[str, Any], *, valid: bool) -> bool:
+    async def finish(
+        self, claimed: ThreadRecord, content: dict[str, Any], *, valid: bool
+    ) -> bool:
         self.outcomes.append("finish")
         return True
 
@@ -64,8 +75,9 @@ class Queue:
         self.outcomes.append("needs_input:" + reason)
         return True
 
-    async def defer(self, claimed: ThreadRecord, *, policy: WorkerPolicy,
-                    retry_after: float | None) -> bool:
+    async def defer(
+        self, claimed: ThreadRecord, *, policy: WorkerPolicy, retry_after: float | None
+    ) -> bool:
         self.outcomes.append("defer")
         return True
 
@@ -76,8 +88,13 @@ def _claim(kind: str | None = None) -> ThreadRecord:
     work["attempt_item_id"] = "a1"
     work["token"] = "claim-1"
     return thread_record(
-        thread_id="t1", project_id="rg", owner_id="operator", status="running",
-        current_attempt_id="a1", work=work, task=kind or "annotation",
+        thread_id="t1",
+        project_id="rg",
+        owner_id="operator",
+        status="running",
+        current_attempt_id="a1",
+        work=work,
+        task=kind or "annotation",
         documents=(prepared_annotation().document,),
     )
 
@@ -87,9 +104,13 @@ async def test_unavailable_owner_connection_needs_input_without_retry() -> None:
     queue = Queue()
     owners: list[str] = []
 
-    async def execute(_payload: PreparedWork, context: ExecutionContext) -> tuple[dict[str, Any], bool]:
+    async def execute(
+        _payload: PreparedWork, context: ExecutionContext
+    ) -> tuple[dict[str, Any], bool]:
         owners.append(context.owner_id)
-        raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
+        raise ConnectionUnavailable(
+            "connection_unavailable", code="connection.unavailable"
+        )
 
     worker = ThreadWorker(queue, execute, policy=WorkerPolicy())
     await worker._execute(_claim("datamodel"))
@@ -102,12 +123,16 @@ async def test_revoked_corpus_access_needs_input_without_retry() -> None:
     queue = Queue()
     calls = 0
 
-    async def execute(_payload: PreparedWork, _context: ExecutionContext) -> tuple[dict[str, Any], bool]:
+    async def execute(
+        _payload: PreparedWork, _context: ExecutionContext
+    ) -> tuple[dict[str, Any], bool]:
         nonlocal calls
         calls += 1
         raise CorpusReadAccessDenied("corpus read access denied")
 
-    await ThreadWorker(queue, execute, policy=WorkerPolicy())._execute(_claim("datamodel"))
+    await ThreadWorker(queue, execute, policy=WorkerPolicy())._execute(
+        _claim("datamodel")
+    )
     assert calls == 1
     assert queue.outcomes == ["needs_input:corpus_read_access_denied"]
 
@@ -117,12 +142,18 @@ async def test_connection_usage_limit_freezes_claim_without_retry() -> None:
     queue = Queue()
     calls = 0
 
-    async def execute(_payload: PreparedWork, _owner_id: str) -> tuple[dict[str, Any], bool]:
+    async def execute(
+        _payload: PreparedWork, _owner_id: str
+    ) -> tuple[dict[str, Any], bool]:
         nonlocal calls
         calls += 1
-        raise UsageLimitExceeded("connection_usage_limit_exceeded", code="usage.limit.calls")
+        raise UsageLimitExceeded(
+            "connection_usage_limit_exceeded", code="usage.limit.calls"
+        )
 
-    await ThreadWorker(queue, execute, policy=WorkerPolicy())._execute(_claim("datamodel"))
+    await ThreadWorker(queue, execute, policy=WorkerPolicy())._execute(
+        _claim("datamodel")
+    )
     assert calls == 1
     assert queue.outcomes == ["needs_input:connection_usage_limit_exceeded"]
 
@@ -136,20 +167,33 @@ async def test_connection_usage_limit_freezes_claim_without_retry() -> None:
     ],
 )
 async def test_local_dispatch_failure_freezes_claim_without_retry(
-    failure: Exception, outcome: str,
+    failure: Exception,
+    outcome: str,
 ) -> None:
     queue = Queue()
     calls = 0
 
-    async def execute(_payload: PreparedWork, context: ExecutionContext) -> tuple[dict[str, Any], bool]:
+    async def execute(
+        _payload: PreparedWork, context: ExecutionContext
+    ) -> tuple[dict[str, Any], bool]:
         nonlocal calls
         calls += 1
-        assert (context.owner_id, context.thread_id, context.attempt_id, context.claim_token) == (
-            "operator", "t1", "a1", "claim-1",
+        assert (
+            context.owner_id,
+            context.thread_id,
+            context.attempt_id,
+            context.claim_token,
+        ) == (
+            "operator",
+            "t1",
+            "a1",
+            "claim-1",
         )
         raise failure
 
-    await ThreadWorker(queue, execute, policy=WorkerPolicy())._execute(_claim("datamodel"))
+    await ThreadWorker(queue, execute, policy=WorkerPolicy())._execute(
+        _claim("datamodel")
+    )
     assert calls == 1 and queue.outcomes == [outcome]
 
 
@@ -157,7 +201,9 @@ async def test_local_dispatch_failure_freezes_claim_without_retry(
 async def test_missing_deployment_key_fails_with_stable_operator_reason() -> None:
     queue = Queue()
 
-    async def execute(_payload: PreparedWork, _owner_id: str) -> tuple[dict[str, Any], bool]:
+    async def execute(
+        _payload: PreparedWork, _owner_id: str
+    ) -> tuple[dict[str, Any], bool]:
         raise ConnectionKeyUnavailable("private keyring detail")
 
     worker = ThreadWorker(queue, execute, policy=WorkerPolicy())
@@ -171,7 +217,9 @@ async def test_owner_cancel_interrupts_pending_execution() -> None:
     started = asyncio.Event()
     cancelled = asyncio.Event()
 
-    async def execute(payload: PreparedWork, _owner_id: str) -> tuple[dict[str, Any], bool]:
+    async def execute(
+        payload: PreparedWork, _owner_id: str
+    ) -> tuple[dict[str, Any], bool]:
         started.set()
         try:
             await asyncio.Event().wait()
@@ -180,7 +228,8 @@ async def test_owner_cancel_interrupts_pending_execution() -> None:
             raise
 
     worker = ThreadWorker(
-        queue, execute,
+        queue,
+        execute,
         policy=WorkerPolicy(poll_seconds=0.01, run_timeout_seconds=1),
     )
     task = asyncio.create_task(worker._execute(_claim("datamodel")))
@@ -196,12 +245,15 @@ async def test_lost_claim_monitor_stops_pending_execution(caplog) -> None:
     queue = Queue()
     queue.repository.fail_reads = True
 
-    async def execute(payload: PreparedWork, _owner_id: str) -> tuple[dict[str, Any], bool]:
+    async def execute(
+        payload: PreparedWork, _owner_id: str
+    ) -> tuple[dict[str, Any], bool]:
         await asyncio.Event().wait()
         return {}, True
 
     worker = ThreadWorker(
-        queue, execute,
+        queue,
+        execute,
         policy=WorkerPolicy(poll_seconds=0.01, run_timeout_seconds=1),
     )
     await asyncio.wait_for(worker._execute(_claim("datamodel")), 1)
@@ -216,7 +268,8 @@ async def test_shutdown_cancellation_preserves_reason_and_never_requeues() -> No
     stopped = asyncio.Event()
 
     async def execute(
-        payload: PreparedWork, context: ExecutionContext,
+        payload: PreparedWork,
+        context: ExecutionContext,
     ) -> tuple[dict[str, Any], bool]:
         started.set()
         try:
@@ -238,21 +291,32 @@ async def test_shutdown_cancellation_preserves_reason_and_never_requeues() -> No
 
 
 @pytest.mark.asyncio
-async def test_corrupted_saved_progress_fails_before_provider_dispatch(monkeypatch, caplog) -> None:
+async def test_corrupted_saved_progress_fails_before_provider_dispatch(
+    monkeypatch, caplog
+) -> None:
     queue = Queue()
     claimed = _claim("datamodel")
-    claimed = claimed.model_copy(update={"work": claimed.require_work().model_copy(update={
-        "checkpoint_head": CheckpointHead(
-            item_id="saved-stage", checkpoint_sha256="a" * 64, ordinal=0,
-        ),
-    })})
+    claimed = claimed.model_copy(
+        update={
+            "work": claimed.require_work().model_copy(
+                update={
+                    "checkpoint_head": CheckpointHead(
+                        item_id="saved-stage",
+                        checkpoint_sha256="a" * 64,
+                        ordinal=0,
+                    ),
+                }
+            )
+        }
+    )
     calls = 0
 
     async def corrupt_checkpoints(*args: object) -> tuple[()]:
         raise RuntimeError("saved chain identity differs")
 
     async def execute(
-        payload: PreparedWork, context: ExecutionContext,
+        payload: PreparedWork,
+        context: ExecutionContext,
     ) -> tuple[dict[str, Any], bool]:
         nonlocal calls
         calls += 1
@@ -267,32 +331,51 @@ async def test_corrupted_saved_progress_fails_before_provider_dispatch(monkeypat
 
 
 def _assert_diagnostic(caplog, function: str, secret: str) -> None:
-    record = next(record for record in caplog.records if record.name == "datamodel_workflow.threads.worker")
+    record = next(
+        record
+        for record in caplog.records
+        if record.name == "datamodel_workflow.threads.worker"
+    )
     assert json.loads(record.args[1]) == {"thread_id": "t1", "attempt_id": "a1"}
     diagnostic = json.loads(record.args[2])
     assert diagnostic["exceptions"][-1]["frames"][-1]["function"] == function
-    assert diagnostic["exceptions"][-1]["frames"][-1]["file"].endswith("test_thread_worker_runtime.py")
+    assert diagnostic["exceptions"][-1]["frames"][-1]["file"].endswith(
+        "test_thread_worker_runtime.py"
+    )
     assert secret not in caplog.text
     assert record.exc_info is None
 
 
 @pytest.mark.asyncio
-async def test_unexpected_execution_failure_logs_origin_and_keeps_durable_reason(caplog) -> None:
+async def test_unexpected_execution_failure_logs_origin_and_keeps_durable_reason(
+    caplog,
+) -> None:
     queue = Queue()
 
-    async def execute(payload: PreparedWork, context: ExecutionContext) -> tuple[dict[str, Any], bool]:
+    async def execute(
+        payload: PreparedWork, context: ExecutionContext
+    ) -> tuple[dict[str, Any], bool]:
         private_local = "private provider payload"
         try:
             raise ValueError(private_local)
         except ValueError as error:
             raise RuntimeError("private provider response") from error
 
-    await ThreadWorker(queue, execute, policy=WorkerPolicy())._execute(_claim("datamodel"))
+    await ThreadWorker(queue, execute, policy=WorkerPolicy())._execute(
+        _claim("datamodel")
+    )
     assert queue.outcomes == ["fail:RuntimeError"]
     _assert_diagnostic(caplog, "execute", "private provider payload")
     assert "private provider response" not in caplog.text
-    record = next(record for record in caplog.records if record.name == "datamodel_workflow.threads.worker")
-    assert [item["type"] for item in json.loads(record.args[2])["exceptions"]] == ["RuntimeError", "ValueError"]
+    record = next(
+        record
+        for record in caplog.records
+        if record.name == "datamodel_workflow.threads.worker"
+    )
+    assert [item["type"] for item in json.loads(record.args[2])["exceptions"]] == [
+        "RuntimeError",
+        "ValueError",
+    ]
 
 
 @pytest.mark.asyncio
@@ -301,15 +384,19 @@ async def test_unexpected_execution_failure_logs_origin_and_keeps_durable_reason
     [("datamodel", "fail:rate_limited_model_run"), (None, "defer")],
 )
 async def test_only_annotation_auto_defers_rate_limit(
-    kind: str | None, outcome: str,
+    kind: str | None,
+    outcome: str,
 ) -> None:
     queue = Queue()
 
-    async def execute(payload: PreparedWork, _owner_id: str) -> tuple[dict[str, Any], bool]:
+    async def execute(
+        payload: PreparedWork, _owner_id: str
+    ) -> tuple[dict[str, Any], bool]:
         raise RateLimitedError(retry_after=2)
 
     worker = ThreadWorker(
-        queue, execute,
+        queue,
+        execute,
         policy=WorkerPolicy(poll_seconds=0.01),
     )
     await worker._execute(_claim(kind))

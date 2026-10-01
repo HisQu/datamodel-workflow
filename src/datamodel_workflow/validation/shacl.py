@@ -11,7 +11,9 @@ from .graph_policy import named_subclass_links
 from .models import SectionResult, ValidationPolicy
 
 
-def _validate_shacl_graphs(data: str, subclasses: str, shapes: str) -> tuple[bool, str, bool]:
+def _validate_shacl_graphs(
+    data: str, subclasses: str, shapes: str
+) -> tuple[bool, str, bool]:
     from pyshacl import validate
     from pyshacl.errors import ReportableRuntimeError, ValidationFailure
 
@@ -33,15 +35,25 @@ def _validate_shacl_graphs(data: str, subclasses: str, shapes: str) -> tuple[boo
     data_graph += Graph().parse(data=subclasses, format="nt")
     try:
         conforms, result, report = validate(
-            data_graph, shacl_graph=shape_graph, inference="none", advanced=False,
-            do_owl_imports=False, meta_shacl=True, abort_on_first=False,
+            data_graph,
+            shacl_graph=shape_graph,
+            inference="none",
+            advanced=False,
+            do_owl_imports=False,
+            meta_shacl=True,
+            abort_on_first=False,
         )
     except ReportableRuntimeError as error:
         raise ValueError(f"invalid SHACL graph: {str(error)[:10_000]}") from error
     if isinstance(result, ValidationFailure):
         raise ValueError(f"ValidationFailure: {str(result)[:10_000]}")
-    return bool(conforms), str(report)[:10_000], _has_applicable_constraints(
-        data_graph, shape_graph,
+    return (
+        bool(conforms),
+        str(report)[:10_000],
+        _has_applicable_constraints(
+            data_graph,
+            shape_graph,
+        ),
     )
 
 
@@ -65,26 +77,43 @@ def check_shacl_evaluation(
     try:
         outcome, detail, applicable = run_bounded(
             _validate_shacl_graphs,
-            (abox.serialize(format="nt"), subclasses.serialize(format="nt"),
-             shapes.serialize(format="nt")),
+            (
+                abox.serialize(format="nt"),
+                subclasses.serialize(format="nt"),
+                shapes.serialize(format="nt"),
+            ),
             seconds=policy.max_seconds,
             label="SHACL",
         )
     except (TimeoutError, OSError) as exc:
         failed = SectionResult("failed", str(exc))
-        return failed, SectionResult("skipped", "SHACL syntax check did not complete"), False
+        return (
+            failed,
+            SectionResult("skipped", "SHACL syntax check did not complete"),
+            False,
+        )
     except ValueError as exc:
         failed = SectionResult("failed", str(exc))
-        return failed, SectionResult("skipped", "SHACL validation did not complete"), False
-    return SectionResult(
-        "passed", "SHACL graph parsed and meta-validated"
-    ), SectionResult(
-        "passed" if outcome else "failed", detail,
-    ), applicable
+        return (
+            failed,
+            SectionResult("skipped", "SHACL validation did not complete"),
+            False,
+        )
+    return (
+        SectionResult("passed", "SHACL graph parsed and meta-validated"),
+        SectionResult(
+            "passed" if outcome else "failed",
+            detail,
+        ),
+        applicable,
+    )
 
 
 def check_shacl(
-    abox: Graph, tbox: Graph, shapes: Graph | None, policy: ValidationPolicy,
+    abox: Graph,
+    tbox: Graph,
+    shapes: Graph | None,
+    policy: ValidationPolicy,
 ) -> tuple[SectionResult, SectionResult]:
     syntax, conformance, _ = check_shacl_evaluation(abox, tbox, shapes, policy)
     return syntax, conformance

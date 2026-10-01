@@ -26,24 +26,41 @@ class TargetOntologyContext:
 
     def __post_init__(self) -> None:
         owners = self.writable_document_ids()
-        if (not owners or len(owners) != len(set(owners))
+        if (
+            not owners
+            or len(owners) != len(set(owners))
             or not set(owners) <= set(self.document.document_ids())
-            or self.default_document_id not in owners):
-            raise MergeReviewError("Writable target documents must be unique members of the selected ontology.", code="ontology.merge.target.documents_invalid")
+            or self.default_document_id not in owners
+        ):
+            raise MergeReviewError(
+                "Writable target documents must be unique members of the selected ontology.",
+                code="ontology.merge.target.documents_invalid",
+            )
         if self.graph is not self.document.combined_graph:
-            raise MergeReviewError("Target graph must be the selected ontology document's combined graph.", code="ontology.merge.target.graph_mismatch")
+            raise MergeReviewError(
+                "Target graph must be the selected ontology document's combined graph.",
+                code="ontology.merge.target.graph_mismatch",
+            )
 
     def writable_entities(self) -> OntologyEntitySet:
         owners = set(self.writable_document_ids())
-        return OntologyEntitySet(source_path=self.entities.source_path, entities=tuple(
-            entity for entity in self.entities.entities
-            if self.document.entity_definitions.get(entity.iri, frozenset())
-            and self.document.entity_definitions[entity.iri] <= owners
-            and self.operation_scope.includes(entity.iri)
-        ))
+        return OntologyEntitySet(
+            source_path=self.entities.source_path,
+            entities=tuple(
+                entity
+                for entity in self.entities.entities
+                if self.document.entity_definitions.get(entity.iri, frozenset())
+                and self.document.entity_definitions[entity.iri] <= owners
+                and self.operation_scope.includes(entity.iri)
+            ),
+        )
 
     def writable_document_ids(self) -> tuple[str, ...]:
-        return self.document.document_ids() if self.owned_document_ids is None else self.owned_document_ids
+        return (
+            self.document.document_ids()
+            if self.owned_document_ids is None
+            else self.owned_document_ids
+        )
 
 
 @dataclass(frozen=True, slots=True)

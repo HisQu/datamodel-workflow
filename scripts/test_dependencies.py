@@ -38,7 +38,9 @@ def github_repositories(requirements: str, owner: str) -> list[str]:
             r"git\+https://github\.com/([\w.-]+)/([\w.-]+)@", line
         ):
             if account.casefold() != owner.casefold():
-                raise ValueError("Dependency repository is outside the configured GitHub App owner.")
+                raise ValueError(
+                    "Dependency repository is outside the configured GitHub App owner."
+                )
             repositories.add(repository.removesuffix(".git"))
     if not repositories:
         raise ValueError("No GitHub dependencies found in tests/requirements.txt.")
@@ -49,11 +51,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--output", type=Path)
-    output.add_argument("--github-owner", help="Emit CI repository scope from the test lock.")
+    output.add_argument(
+        "--github-owner", help="Emit CI repository scope from the test lock."
+    )
     args = parser.parse_args()
     if args.github_owner:
         requirements = (ROOT / "tests" / "requirements.txt").read_text(encoding="utf-8")
-        print("repositories=" + ",".join(github_repositories(requirements, args.github_owner)))
+        print(
+            "repositories="
+            + ",".join(github_repositories(requirements, args.github_owner))
+        )
         return
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     requirements = "\n".join(test_requirements(project)) + "\n"

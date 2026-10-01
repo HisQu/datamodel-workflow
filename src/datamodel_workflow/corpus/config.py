@@ -58,11 +58,21 @@ class CorpusSearchPolicy(BaseModel):
 
     def search_terms(self, query: str) -> tuple[str, ...]:
         """Treat model text as literal Unicode words, never Mongo query syntax."""
-        if not isinstance(query, str) or not query.strip() or len(query) > self.max_query_characters:
-            raise InvalidRequest("search query is empty or exceeds the installed character limit", code="corpus.search.query_length")
+        if (
+            not isinstance(query, str)
+            or not query.strip()
+            or len(query) > self.max_query_characters
+        ):
+            raise InvalidRequest(
+                "search query is empty or exceeds the installed character limit",
+                code="corpus.search.query_length",
+            )
         terms = tuple(re.findall(r"[^\W_]+", query, flags=re.UNICODE))
         if not 1 <= len(terms) <= self.max_query_terms:
-            raise InvalidRequest("search query exceeds the installed term limit", code="corpus.search.term_limit")
+            raise InvalidRequest(
+                "search query exceeds the installed term limit",
+                code="corpus.search.term_limit",
+            )
         return terms
 
     def normalized_query(self, query: str) -> str:

@@ -9,8 +9,14 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..datamodel_snapshots.models import SourceRequest
 from ..generation.limits import (
-    DEFAULT_MAX_OUTPUT_TOKENS, DEFAULT_REQUEST_TOKEN_BUDGET, DeadlineSeconds, FeedbackLimit, PositiveTokenCount, RunLimits,
-    TotalEstimatedTokens, TotalProviderCalls,
+    DEFAULT_MAX_OUTPUT_TOKENS,
+    DEFAULT_REQUEST_TOKEN_BUDGET,
+    DeadlineSeconds,
+    FeedbackLimit,
+    PositiveTokenCount,
+    RunLimits,
+    TotalEstimatedTokens,
+    TotalProviderCalls,
 )
 from ..validation.models import ValidationPolicy
 
@@ -24,7 +30,9 @@ class ExtractionLimits(BaseModel):
     max_intent_characters: int = Field(default=16_000, ge=1)
     feedback_limit: FeedbackLimit = 0
     max_output_tokens: PositiveTokenCount | None = DEFAULT_MAX_OUTPUT_TOKENS
-    estimated_output_tokens: PositiveTokenCount | None = Field(default=None, exclude_if=lambda value: value is None)
+    estimated_output_tokens: PositiveTokenCount | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     request_token_budget: PositiveTokenCount = DEFAULT_REQUEST_TOKEN_BUDGET
     max_total_provider_calls: TotalProviderCalls = 1
     max_total_estimated_tokens: TotalEstimatedTokens = 32_000
@@ -51,18 +59,34 @@ class ExtractionConfig(ExtractionLimits):
     acceptance_policy_source: SourceRequest | None = None
     provenance_mapping_source: SourceRequest | None = None
     mapping_recipe_source: SourceRequest | None = None
-    policy: ValidationPolicy = Field(default_factory=lambda: ValidationPolicy(
-        scope="document", require_shapes=True, require_reviewed=False,
-    ))
+    policy: ValidationPolicy = Field(
+        default_factory=lambda: ValidationPolicy(
+            scope="document",
+            require_shapes=True,
+            require_reviewed=False,
+        )
+    )
 
     @model_validator(mode="after")
     def draft_contract(self) -> Self:
         if (self.prompt_source is None) == (self.mapping_recipe_source is None):
-            raise ValueError("Configure exactly one extraction prompt or deterministic mapping recipe")
-        if (self.policy.scope != "document" or not self.policy.require_shapes
-                or self.policy.require_reviewed):
-            raise ValueError("extraction pilot needs document scope and required shapes without release review")
-        if (not math.isfinite(self.policy.max_seconds) or self.policy.max_seconds <= 0
-                or self.policy.max_triples <= 0):
-            raise ValueError("extraction checker needs positive finite seconds and triple limit")
+            raise ValueError(
+                "Configure exactly one extraction prompt or deterministic mapping recipe"
+            )
+        if (
+            self.policy.scope != "document"
+            or not self.policy.require_shapes
+            or self.policy.require_reviewed
+        ):
+            raise ValueError(
+                "extraction pilot needs document scope and required shapes without release review"
+            )
+        if (
+            not math.isfinite(self.policy.max_seconds)
+            or self.policy.max_seconds <= 0
+            or self.policy.max_triples <= 0
+        ):
+            raise ValueError(
+                "extraction checker needs positive finite seconds and triple limit"
+            )
         return self

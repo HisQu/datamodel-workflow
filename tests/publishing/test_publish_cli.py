@@ -14,7 +14,12 @@ from datamodel_workflow.validation import run_check
 from datamodel_workflow.validation.identity import digest
 from datamodel_workflow.validation.local_inputs import load_validation_job
 from datamodel_workflow.validation.models import (
-    ContentInput, ExpectedAnswer, RdfInput, RdfTerm, ValidationInput, ValidationPolicy,
+    ContentInput,
+    ExpectedAnswer,
+    RdfInput,
+    RdfTerm,
+    ValidationInput,
+    ValidationPolicy,
 )
 from tests.support.publication import real_release_bundle
 
@@ -36,8 +41,12 @@ def _job(directory: Path, value: ValidationInput) -> dict:
         "modules": [write(item) for item in value.modules],
         "abox": write(value.abox),
         "shapes": write(value.shapes) if value.shapes else None,
-        "candidate_shape_modules": [write(item) for item in value.candidate_shape_modules],
-        "cq_catalogues": {module: write(item) for module, item in value.cq_catalogues.items()},
+        "candidate_shape_modules": [
+            write(item) for item in value.candidate_shape_modules
+        ],
+        "cq_catalogues": {
+            module: write(item) for module, item in value.cq_catalogues.items()
+        },
         "cqs": [asdict(item) for item in value.cqs],
         "policy": asdict(value.policy),
         "owned_terms": list(value.owned_terms),
@@ -53,15 +62,21 @@ def _job(directory: Path, value: ValidationInput) -> dict:
         job["manifest_path"] = "manifest.json"
     if value.current_sample_expectations is not None:
         job["current_sample_expectations"] = {
-            key: asdict(answer) for key, answer in value.current_sample_expectations.items()
+            key: asdict(answer)
+            for key, answer in value.current_sample_expectations.items()
         }
     (directory / "job.json").write_text(json.dumps(job), encoding="utf-8")
     return job
 
 
 def _run(directory: Path) -> subprocess.CompletedProcess[str]:
-    return subprocess.run([sys.executable, str(SCRIPT), str(directory / "job.json")],
-                          capture_output=True, text=True, timeout=40, check=False)
+    return subprocess.run(
+        [sys.executable, str(SCRIPT), str(directory / "job.json")],
+        capture_output=True,
+        text=True,
+        timeout=40,
+        check=False,
+    )
 
 
 def test_cli_candidate_and_final_release_match_real_checker(tmp_path: Path) -> None:
@@ -70,40 +85,60 @@ def test_cli_candidate_and_final_release_match_real_checker(tmp_path: Path) -> N
         directory = tmp_path / name
         directory.mkdir()
         _job(directory, value)
-        assert "current_sample_expectations" not in json.loads((directory / "job.json").read_text())
+        assert "current_sample_expectations" not in json.loads(
+            (directory / "job.json").read_text()
+        )
         process = _run(directory)
         assert process.returncode == 0, process.stderr
         actual = json.loads(process.stdout)
         expected = run_check(value)
         assert actual["report_sha256"] == expected.report_sha256
         assert actual["catalogue"]["status"] == expected.catalogue.status == "passed"
-        assert actual["shape_syntax"]["status"] == expected.shape_syntax.status == "passed"
+        assert (
+            actual["shape_syntax"]["status"] == expected.shape_syntax.status == "passed"
+        )
         assert actual["blocking"] is False
 
 
-def test_cli_uses_reviewed_current_sample_instead_of_catalogue_answer(tmp_path: Path) -> None:
+def test_cli_uses_reviewed_current_sample_instead_of_catalogue_answer(
+    tmp_path: Path,
+) -> None:
     candidate, _ = real_release_bundle()
-    value = replace(candidate.validation, policy=replace(
-        candidate.validation.policy, max_seconds=20,
-    ))
+    value = replace(
+        candidate.validation,
+        policy=replace(
+            candidate.validation.policy,
+            max_seconds=20,
+        ),
+    )
     empty = b""
     reviews = {cq.cq_id: ExpectedAnswer("current:1", ask=False) for cq in value.cqs}
-    current = replace(value, abox=RdfInput("abox.ttl", empty, digest(empty)),
-                      current_sample_expectations=reviews)
+    current = replace(
+        value,
+        abox=RdfInput("abox.ttl", empty, digest(empty)),
+        current_sample_expectations=reviews,
+    )
     job = _job(tmp_path, current)
     loaded = load_validation_job(tmp_path / "job.json")
     assert loaded.current_sample_expectations == reviews
     checked = _run(tmp_path)
     assert checked.returncode == 0, (checked.stdout, checked.stderr)
-    assert json.loads(checked.stdout)["report_sha256"] == run_check(current).report_sha256
+    assert (
+        json.loads(checked.stdout)["report_sha256"] == run_check(current).report_sha256
+    )
     assert job["current_sample_expectations"]["known"]["ask"] is False
 
     job["current_sample_expectations"]["known"]["reviewed_revision"] = "current:2"
     (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
     revised_review = _run(tmp_path)
-    assert revised_review.returncode == 0, (revised_review.stdout, revised_review.stderr)
-    assert json.loads(revised_review.stdout)["report_sha256"] != json.loads(checked.stdout)[
-        "report_sha256"]
+    assert revised_review.returncode == 0, (
+        revised_review.stdout,
+        revised_review.stderr,
+    )
+    assert (
+        json.loads(revised_review.stdout)["report_sha256"]
+        != json.loads(checked.stdout)["report_sha256"]
+    )
     job["current_sample_expectations"]["known"]["reviewed_revision"] = "current:1"
     job["current_sample_expectations"]["known"]["ask"] = True
     (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
@@ -126,28 +161,49 @@ def test_cli_uses_reviewed_current_sample_instead_of_catalogue_answer(tmp_path: 
     assert "unknown: current-sample outcome is not applicable" in unknown.stdout
 
 
-def test_cli_distinguishes_empty_select_review_from_missing_answer(tmp_path: Path) -> None:
+def test_cli_distinguishes_empty_select_review_from_missing_answer(
+    tmp_path: Path,
+) -> None:
     candidate, _ = real_release_bundle()
     base = candidate.validation
-    select = replace(base.cqs[0], cq_id="selected",
-                     query="SELECT ?s WHERE { ?s a <https://example.test/Person> }",
-                     expected=ExpectedAnswer("base:1", rows=({
-                         "s": RdfTerm("uri", "https://example.test/alice"),
-                     },)))
+    select = replace(
+        base.cqs[0],
+        cq_id="selected",
+        query="SELECT ?s WHERE { ?s a <https://example.test/Person> }",
+        expected=ExpectedAnswer(
+            "base:1",
+            rows=(
+                {
+                    "s": RdfTerm("uri", "https://example.test/alice"),
+                },
+            ),
+        ),
+    )
     empty = b""
-    value = replace(base, abox=RdfInput("abox.ttl", empty, digest(empty)),
-                    cqs=(select,), policy=ValidationPolicy(), manifest_json=None,
-                    cq_catalogues={}, candidate_tree_sha256=None,
-                    candidate_source_hashes={}, candidate_owned_paths=(),
-                    current_sample_expectations={"selected": ExpectedAnswer(
-                        "current:1", rows=(),
-                    )})
+    value = replace(
+        base,
+        abox=RdfInput("abox.ttl", empty, digest(empty)),
+        cqs=(select,),
+        policy=ValidationPolicy(),
+        manifest_json=None,
+        cq_catalogues={},
+        candidate_tree_sha256=None,
+        candidate_source_hashes={},
+        candidate_owned_paths=(),
+        current_sample_expectations={
+            "selected": ExpectedAnswer(
+                "current:1",
+                rows=(),
+            )
+        },
+    )
     job = _job(tmp_path, value)
     checked = _run(tmp_path)
     assert checked.returncode == 0, checked.stderr
     assert json.loads(checked.stdout)["cqs"][0]["comparison"]["status"] == "passed"
     assert load_validation_job(tmp_path / "job.json").current_sample_expectations == (
-        value.current_sample_expectations)
+        value.current_sample_expectations
+    )
 
     job["current_sample_expectations"] = {}
     (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
@@ -165,15 +221,18 @@ def test_cli_distinguishes_empty_select_review_from_missing_answer(tmp_path: Pat
     assert "selected: missing reviewed current-sample outcome" in missing.stdout
 
 
-@pytest.mark.parametrize("raw", [
-    None,
-    [],
-    {"known": None},
-    {"known": {"ask": False}},
-    {"known": {"reviewed_revision": "current:1", "ask": "false"}},
-    {"known": {"reviewed_revision": "current:1", "ask": False, "rows": []}},
-    {"known": {"reviewed_revision": "current:1", "ask": False, "extra": 1}},
-])
+@pytest.mark.parametrize(
+    "raw",
+    [
+        None,
+        [],
+        {"known": None},
+        {"known": {"ask": False}},
+        {"known": {"reviewed_revision": "current:1", "ask": "false"}},
+        {"known": {"reviewed_revision": "current:1", "ask": False, "rows": []}},
+        {"known": {"reviewed_revision": "current:1", "ask": False, "extra": 1}},
+    ],
+)
 def test_cli_rejects_malformed_current_sample_map(tmp_path: Path, raw: object) -> None:
     candidate, _ = real_release_bundle()
     job = _job(tmp_path, candidate.validation)
@@ -181,47 +240,74 @@ def test_cli_rejects_malformed_current_sample_map(tmp_path: Path, raw: object) -
     (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
     result = _run(tmp_path)
     assert result.returncode == 2
-    assert "current-sample" in result.stderr or "current_sample_expectations" in result.stderr
+    assert (
+        "current-sample" in result.stderr
+        or "current_sample_expectations" in result.stderr
+    )
 
 
 @pytest.mark.parametrize("location", ["catalogue", "fixture"])
-@pytest.mark.parametrize("answer", [
-    {"reviewed_revision": "review:1", "ask": "false"},
-    {"reviewed_revision": "review:1", "ask": False, "extra": 1},
-    {"reviewed_revision": "review:1", "ask": False, "rows": []},
-    {"reviewed_revision": "review:1", "rows": [{"s": {
-        "kind": "uri", "value": "https://example.test/a", "extra": 1,
-    }}]},
-])
+@pytest.mark.parametrize(
+    "answer",
+    [
+        {"reviewed_revision": "review:1", "ask": "false"},
+        {"reviewed_revision": "review:1", "ask": False, "extra": 1},
+        {"reviewed_revision": "review:1", "ask": False, "rows": []},
+        {
+            "reviewed_revision": "review:1",
+            "rows": [
+                {
+                    "s": {
+                        "kind": "uri",
+                        "value": "https://example.test/a",
+                        "extra": 1,
+                    }
+                }
+            ],
+        },
+    ],
+)
 def test_cli_rejects_malformed_legacy_answers(
-    tmp_path: Path, location: str, answer: dict,
+    tmp_path: Path,
+    location: str,
+    answer: dict,
 ) -> None:
     candidate, _ = real_release_bundle()
     job = _job(tmp_path, candidate.validation)
     if location == "catalogue":
         job["cqs"][0]["expected"] = answer
     else:
-        job["accepted_examples"] = [{
-            "fixture_id": "fixture", "abox": job["abox"],
-            "reviewed_revision": "fixture:1", "expected_by_cq": {"known": answer},
-        }]
+        job["accepted_examples"] = [
+            {
+                "fixture_id": "fixture",
+                "abox": job["abox"],
+                "reviewed_revision": "fixture:1",
+                "expected_by_cq": {"known": answer},
+            }
+        ]
     (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
     result = _run(tmp_path)
     assert result.returncode == 2, result.stderr
     assert "reviewed" in result.stderr
 
 
-@pytest.mark.parametrize(("location", "field", "value"), [
-    ("cq", "ordered", "false"),
-    ("cq", "scope", "unsupported"),
-    ("cq", "cq_id", 17),
-    ("cq", "unknown", True),
-    ("policy", "scope", "unsupported"),
-    ("policy", "require_reviewed", "false"),
-    ("policy", "unknown", True),
-])
+@pytest.mark.parametrize(
+    ("location", "field", "value"),
+    [
+        ("cq", "ordered", "false"),
+        ("cq", "scope", "unsupported"),
+        ("cq", "cq_id", 17),
+        ("cq", "unknown", True),
+        ("policy", "scope", "unsupported"),
+        ("policy", "require_reviewed", "false"),
+        ("policy", "unknown", True),
+    ],
+)
 def test_cli_rejects_malformed_question_and_policy_before_check(
-    tmp_path: Path, location: str, field: str, value: object,
+    tmp_path: Path,
+    location: str,
+    field: str,
+    value: object,
 ) -> None:
     candidate, _ = real_release_bundle()
     job = _job(tmp_path, candidate.validation)
@@ -230,7 +316,10 @@ def test_cli_rejects_malformed_question_and_policy_before_check(
     (tmp_path / "job.json").write_text(json.dumps(job), encoding="utf-8")
     result = _run(tmp_path)
     assert result.returncode == 2, (result.stdout, result.stderr)
-    assert f"invalid {'CQ record' if location == 'cq' else 'validation policy'}" in result.stderr
+    assert (
+        f"invalid {'CQ record' if location == 'cq' else 'validation policy'}"
+        in result.stderr
+    )
     assert not result.stdout
 
 
@@ -252,7 +341,9 @@ def test_cli_rejects_tampered_combined_shape_and_escape_path(tmp_path: Path) -> 
     assert json.loads(escaped.stderr)["code"] == "validation.local.path_invalid"
 
 
-def test_local_loader_separates_dependency_identity_from_file_path(tmp_path: Path) -> None:
+def test_local_loader_separates_dependency_identity_from_file_path(
+    tmp_path: Path,
+) -> None:
     _, released = real_release_bundle()
     job = _job(tmp_path, released)
     entry = job["modules"][0]

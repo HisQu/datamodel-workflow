@@ -10,7 +10,10 @@ import pytest
 from pymongo.errors import DuplicateKeyError
 
 from datamodel_workflow.datamodel_snapshots.content_cache import (
-    AsyncSnapshotBlobs, MONGO_DOCUMENT_BUDGET, SnapshotIntegrityError, frozen_blob_document,
+    AsyncSnapshotBlobs,
+    MONGO_DOCUMENT_BUDGET,
+    SnapshotIntegrityError,
+    frozen_blob_document,
 )
 from datamodel_workflow.errors import InvalidRequest
 from tests.support.snapshots import cache, pinned
@@ -21,8 +24,10 @@ async def test_sync_async_adapters_reuse_existing_source_and_generated_units():
     store = cache()
     source = pinned()
     store.put_source(source)
-    rows = SimpleNamespace(find_one=AsyncMock(side_effect=store.blobs.find_one),
-                           insert_one=AsyncMock(side_effect=store.blobs.insert_one))
+    rows = SimpleNamespace(
+        find_one=AsyncMock(side_effect=store.blobs.find_one),
+        insert_one=AsyncMock(side_effect=store.blobs.insert_one),
+    )
     adapter = AsyncSnapshotBlobs({"dmw_snapshot_blobs": rows})
     assert await adapter.put_blob(source.content) == sha256(source.content).hexdigest()
     rows.insert_one.assert_not_awaited()
@@ -47,8 +52,10 @@ async def test_concurrent_immutable_insert_verifies_winning_bytes():
         store.blobs.insert_one(document)
         raise DuplicateKeyError("another writer won")
 
-    rows = SimpleNamespace(find_one=AsyncMock(side_effect=store.blobs.find_one),
-                           insert_one=AsyncMock(side_effect=racing_insert))
+    rows = SimpleNamespace(
+        find_one=AsyncMock(side_effect=store.blobs.find_one),
+        insert_one=AsyncMock(side_effect=racing_insert),
+    )
     adapter = AsyncSnapshotBlobs({"dmw_snapshot_blobs": rows})
     sha = await adapter.put_blob(content)
     assert store.get_blob(sha) == content

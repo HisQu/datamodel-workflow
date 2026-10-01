@@ -32,25 +32,38 @@ def _sources(content: str) -> list[JsonObject]:
     if not separator:
         raise ValueError("Starter omitted its exact selected sources")
     decoded, _ = json.JSONDecoder().raw_decode(after.lstrip())
-    if (not isinstance(decoded, list) or len(decoded) != 2
-            or not all(isinstance(source, dict) for source in decoded)):
+    if (
+        not isinstance(decoded, list)
+        or len(decoded) != 2
+        or not all(isinstance(source, dict) for source in decoded)
+    ):
         raise ValueError("Starter must use exactly Alice and Bob")
     sources = cast(list[JsonObject], decoded)
     for source, identifier, text in zip(
-        sources, ("99993101", "99993102"), ("Alice petitioned.", "Bob petitioned."),
+        sources,
+        ("99993101", "99993102"),
+        ("Alice petitioned.", "Bob petitioned."),
         strict=True,
     ):
         document = source.get("document", {}) if isinstance(source, dict) else {}
-        if (not isinstance(document, dict) or document.get("document_id") != identifier
-                or document.get("project_id") != "rg" or document.get("corpus_id") != "rg"
-                or source.get("text") != text
-                or document.get("text_sha256") != utf8_sha256(text)
-                or not re.fullmatch(r"source-[0-9a-f]{32}", str(source.get("source_id", "")))):
+        if (
+            not isinstance(document, dict)
+            or document.get("document_id") != identifier
+            or document.get("project_id") != "rg"
+            or document.get("corpus_id") != "rg"
+            or source.get("text") != text
+            or document.get("text_sha256") != utf8_sha256(text)
+            or not re.fullmatch(
+                r"source-[0-9a-f]{32}", str(source.get("source_id", ""))
+            )
+        ):
             raise ValueError("Starter selected source revision changed")
     return sources
 
 
-def starter_reply(request: JsonObject, index: int, fixtures: Path) -> tuple[JsonObject, str]:
+def starter_reply(
+    request: JsonObject, index: int, fixtures: Path
+) -> tuple[JsonObject, str]:
     if request.get("tools"):
         raise ValueError("Saved starter proof does not use provider tools")
     messages = request["messages"]
@@ -67,12 +80,18 @@ def starter_reply(request: JsonObject, index: int, fixtures: Path) -> tuple[Json
         return {"role": "assistant", "content": reply}, "stop"
     sources = _sources(content)
     if kind == "plan":
-        if "Translate the user's research intent" not in content and "Translate the research intent" not in content:
+        if (
+            "Translate the user's research intent" not in content
+            and "Translate the research intent" not in content
+        ):
             raise ValueError("Starter omitted its plan instruction")
         reply = (fixtures / filename).read_text(encoding="utf-8")
     else:
         if index == 3:
-            if "Propose a source-grounded ontology design, SHACL data requirements" not in content:
+            if (
+                "Propose a source-grounded ontology design, SHACL data requirements"
+                not in content
+            ):
                 raise ValueError("NER & OPA omitted the pinned full model directive")
         elif kind == "model" and "Complete the bound ontology proposal" not in content:
             raise ValueError("CQ & SHACL omitted its composed completion directive")
@@ -82,13 +101,24 @@ def starter_reply(request: JsonObject, index: int, fixtures: Path) -> tuple[Json
                 evidence["source_id"] = sources[0]["source_id"]
             reply = json.dumps(fixture, ensure_ascii=False)
         else:
-            fields = {"tbox": ("summary", "tbox", "tbox_removals_nt"),
-                      "abox": ("summary", "abox", "evidence"),
-                      "shacl": ("summary", "shapes", "shape_removals_nt"),
-                      "model": ("summary", "queries")}[kind]
-            proposal = {field: (fixture.get(field, "") if field in {
-                "tbox_removals_nt", "shape_removals_nt",
-            } else fixture[field]) for field in fields}
+            fields = {
+                "tbox": ("summary", "tbox", "tbox_removals_nt"),
+                "abox": ("summary", "abox", "evidence"),
+                "shacl": ("summary", "shapes", "shape_removals_nt"),
+                "model": ("summary", "queries"),
+            }[kind]
+            proposal = {
+                field: (
+                    fixture.get(field, "")
+                    if field
+                    in {
+                        "tbox_removals_nt",
+                        "shape_removals_nt",
+                    }
+                    else fixture[field]
+                )
+                for field in fields
+            }
             if kind == "abox":
                 for evidence in proposal["evidence"]:
                     evidence["source_id"] = sources[0]["source_id"]

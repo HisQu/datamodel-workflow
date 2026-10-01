@@ -18,27 +18,44 @@ def test_thread_test_selection_uses_no_personal_connection() -> None:
     assert selected.connection_id == "installation"
     with pytest.raises(ValidationError) as rejected:
         CompletionSelection(provider="test", model="test", connection_id="private-key")
-    assert [(error["type"], error["loc"]) for error in rejected.value.errors()] == [("value_error", ())]
+    assert [(error["type"], error["loc"]) for error in rejected.value.errors()] == [
+        ("value_error", ())
+    ]
     assert selected.connection_id == "installation"
 
 
-@pytest.mark.parametrize(("provider", "model"), [
-    ("test", "gpt-5-mini"), ("openai", "test"), ("unknown", "x"),
-    ("openai", " bad "),
-])
-def test_unsupported_or_conflicting_modes_fail_explicitly(provider: str, model: str) -> None:
+@pytest.mark.parametrize(
+    ("provider", "model"),
+    [
+        ("test", "gpt-5-mini"),
+        ("openai", "test"),
+        ("unknown", "x"),
+        ("openai", " bad "),
+    ],
+)
+def test_unsupported_or_conflicting_modes_fail_explicitly(
+    provider: str, model: str
+) -> None:
     with pytest.raises(ValidationError):
         CompletionSelection.model_validate({"provider": provider, "model": model})
 
 
-@pytest.mark.parametrize(("provider", "model"), [
-    ("openai", "o4-mini"), ("openai", "future-model"),
-    ("google", "models/gemini-future"), ("kisski", "qwen3-omni-30b-a3b-instruct"),
-])
-def test_thread_selection_preserves_provider_and_raw_id(provider: str, model: str) -> None:
-    selected = CompletionSelection.model_validate({"provider": provider, "model": model})
+@pytest.mark.parametrize(
+    ("provider", "model"),
+    [
+        ("openai", "o4-mini"),
+        ("openai", "future-model"),
+        ("google", "models/gemini-future"),
+        ("kisski", "qwen3-omni-30b-a3b-instruct"),
+    ],
+)
+def test_thread_selection_preserves_provider_and_raw_id(
+    provider: str, model: str
+) -> None:
+    selected = CompletionSelection.model_validate(
+        {"provider": provider, "model": model}
+    )
     assert (selected.provider, selected.model) == (provider, model)
-
 
 
 def test_configured_mock_mode_preserves_existing_saved_selection_wire() -> None:
@@ -57,4 +74,9 @@ def test_api_model_temperature_support_is_not_inferred_from_provider() -> None:
 
     selected = CompletionSelection(provider="openai", model="future-model")
     assert selected.completion_mode == "api"
-    assert connection_capabilities(selected.provider, selected.completion_mode).supports_temperature is None
+    assert (
+        connection_capabilities(
+            selected.provider, selected.completion_mode
+        ).supports_temperature
+        is None
+    )

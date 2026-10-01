@@ -8,7 +8,10 @@ from pathlib import Path
 import pytest
 from fastapi import HTTPException
 
-from datamodel_workflow.diagnostics import capture_exception_diagnostic, exception_diagnostic
+from datamodel_workflow.diagnostics import (
+    capture_exception_diagnostic,
+    exception_diagnostic,
+)
 from datamodel_workflow.bounded_execution import SandboxFailure
 from datamodel_workflow.errors import IntegrityViolation
 from datamodel_workflow.routes.error_contracts import domain_errors, server_failure
@@ -33,10 +36,20 @@ def test_diagnostic_identifies_exact_raise_site_without_reading_source(monkeypat
     monkeypatch.setattr(linecache, "getline", forbidden)
     encoded = exception_diagnostic(error)
     diagnostic = json.loads(encoded)
-    assert diagnostic["exceptions"] == [{
-        "type": "ValueError", "relation": "error", "frames_omitted": 0,
-        "frames": [{"file": str(Path(__file__)), "line": line, "function": "_private_failure"}],
-    }]
+    assert diagnostic["exceptions"] == [
+        {
+            "type": "ValueError",
+            "relation": "error",
+            "frames_omitted": 0,
+            "frames": [
+                {
+                    "file": str(Path(__file__)),
+                    "line": line,
+                    "function": "_private_failure",
+                }
+            ],
+        }
+    ]
     assert not diagnostic["cycle"] and not diagnostic["chain_truncated"]
     assert "SOURCE-SECRET" not in encoded and "LOCAL-SECRET" not in encoded
 
@@ -52,7 +65,9 @@ def test_explicit_and_suppressed_context_types_survive_without_messages():
         encoded = exception_diagnostic(error)
     chain = json.loads(encoded)["exceptions"]
     assert [(item["type"], item["relation"]) for item in chain] == [
-        ("IntegrityViolation", "error"), ("RuntimeError", "context"), ("ValueError", "cause"),
+        ("IntegrityViolation", "error"),
+        ("RuntimeError", "context"),
+        ("ValueError", "cause"),
     ]
     assert chain[-1]["frames"][-1]["function"] == "_private_failure"
     assert "SECRET" not in encoded
@@ -72,7 +87,10 @@ def test_cycles_and_long_chains_are_bounded_without_formatting_exceptions():
     second.__context__ = first
     cyclic = json.loads(exception_diagnostic(first))
     assert cyclic["cycle"] and not cyclic["chain_truncated"]
-    assert [item["type"] for item in cyclic["exceptions"]] == ["UnformattableError", "RuntimeError"]
+    assert [item["type"] for item in cyclic["exceptions"]] == [
+        "UnformattableError",
+        "RuntimeError",
+    ]
     current = first
     for _ in range(20):
         replacement = UnformattableError("SECRET")
@@ -106,13 +124,17 @@ def test_parent_chain_and_worker_coordinates_survive_shared_formatter():
         encoded = exception_diagnostic(parent_error)
     diagnostic = json.loads(encoded)
     assert [(item["type"], item["relation"]) for item in diagnostic["exceptions"]] == [
-        ("IntegrityViolation", "error"), ("SandboxFailure", "cause"), ("ValueError", "worker"),
+        ("IntegrityViolation", "error"),
+        ("SandboxFailure", "cause"),
+        ("ValueError", "worker"),
     ]
     assert diagnostic["exceptions"][0]["frames"][-1]["function"] == (
         "test_parent_chain_and_worker_coordinates_survive_shared_formatter"
     )
     assert diagnostic["exceptions"][-1]["frames"][-1] == {
-        "file": str(Path(__file__)), "line": line, "function": "_private_failure",
+        "file": str(Path(__file__)),
+        "line": line,
+        "function": "_private_failure",
     }
     assert "SECRET" not in encoded and "PRIVATE-PARENT" not in encoded
 
@@ -121,15 +143,21 @@ def test_unrelated_diagnostic_attributes_are_not_trusted():
     error = RuntimeError("private fault")
     error.diagnostic = "private arbitrary diagnostic"
     encoded = exception_diagnostic(error)
-    assert [item["type"] for item in json.loads(encoded)["exceptions"]] == ["RuntimeError"]
+    assert [item["type"] for item in json.loads(encoded)["exceptions"]] == [
+        "RuntimeError"
+    ]
     assert "private" not in encoded
 
 
 @pytest.mark.parametrize("fresh_classifier", [False, True])
-def test_http_error_id_links_sanitized_log_to_original_raise_site(caplog, fresh_classifier):
+def test_http_error_id_links_sanitized_log_to_original_raise_site(
+    caplog, fresh_classifier
+):
     original, line = _private_failure()
     if fresh_classifier:
-        failure = server_failure(IntegrityViolation("CLASSIFIER-SECRET"), cause=original)
+        failure = server_failure(
+            IntegrityViolation("CLASSIFIER-SECRET"), cause=original
+        )
     else:
         with pytest.raises(HTTPException) as caught, domain_errors():
             raise original
@@ -139,7 +167,9 @@ def test_http_error_id_links_sanitized_log_to_original_raise_site(caplog, fresh_
     diagnostic = json.loads(caplog.records[-1].args[-1])
     frame = diagnostic["exceptions"][-1]["frames"][-1]
     assert (frame["file"], frame["line"], frame["function"]) == (
-        str(Path(__file__)), line, "_private_failure",
+        str(Path(__file__)),
+        line,
+        "_private_failure",
     )
     assert "SECRET" not in caplog.text + str(failure.detail)
     assert all(record.exc_info is None for record in caplog.records)

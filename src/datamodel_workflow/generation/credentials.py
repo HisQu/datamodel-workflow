@@ -10,6 +10,7 @@ from gta.completion import Credentials
 from ..application_settings import load_installation_provider_settings
 from ..runtime_settings import ProviderCredentialSettings
 
+
 def configured_provider_base_urls(
     environ: Mapping[str, str] | None = None,
 ) -> dict[ProviderType, str | None]:
@@ -24,11 +25,15 @@ def installation_credentials(
     settings = load_installation_provider_settings(environ=environ)
     result: dict[ProviderType, Credentials] = {}
     configured: tuple[tuple[ProviderType, ProviderCredentialSettings], ...] = (
-        ("kisski", settings.kisski), ("google", settings.google),
-        ("openai", settings.openai), ("anthropic", settings.anthropic),
+        ("kisski", settings.kisski),
+        ("google", settings.google),
+        ("openai", settings.openai),
+        ("anthropic", settings.anthropic),
     )
     for provider, credential in configured:
         if credential.api_key is not None:
-            result[provider] = Credentials(api_key=credential.api_key.get_secret_value(),
-                                           base_url=credential.base_url)
+            result[provider] = Credentials(
+                api_key=credential.api_key.get_secret_value(),
+                base_url=credential.base_url,
+            )
     return result

@@ -21,7 +21,9 @@ class SnapshotWebhookResponse(BaseModel):
 
 
 def create_github_webhook_router(
-    *, secret: str, repositories: frozenset[str],
+    *,
+    secret: str,
+    repositories: frozenset[str],
     source_factory: Callable[[], SnapshotSource],
 ) -> APIRouter:
     router = APIRouter()
@@ -33,7 +35,9 @@ def create_github_webhook_router(
         body = await request.body()
         if len(body) > 1_048_576:
             raise HTTPException(413, "Webhook payload is too large.")
-        expected = "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+        expected = (
+            "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+        )
         signature = request.headers.get("X-Hub-Signature-256", "")
         if not hmac.compare_digest(signature.encode(), expected.encode()):
             raise HTTPException(401, "Invalid GitHub webhook signature.")
@@ -62,7 +66,10 @@ def create_github_webhook_router(
         if not ref_name:
             raise HTTPException(400, "GitHub push ref is empty.")
         await asyncio.to_thread(
-            source_factory().invalidate, repository, ref_type=ref_type, ref_name=ref_name,
+            source_factory().invalidate,
+            repository,
+            ref_type=ref_type,
+            ref_name=ref_name,
         )
         return SnapshotWebhookResponse(success=True, invalidated=True)
 

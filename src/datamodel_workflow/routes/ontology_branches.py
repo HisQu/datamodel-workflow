@@ -8,7 +8,10 @@ import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .. import branch_storage
-from ..annotation_labels import carried_annotation_labels, extract_annotation_label_options
+from ..annotation_labels import (
+    carried_annotation_labels,
+    extract_annotation_label_options,
+)
 from ..api_models import (
     OntologyBranchCreateRequest,
     OntologyBranchImportRequest,
@@ -30,12 +33,19 @@ from ..i18n import tr as _tr
 
 from .ontology_publication import (
     OntologyReleasePublication,
-    require_legacy_publication, raw_ontology_contents_from_uploads,
-    process_ontology_file_set, prepare_ontology_file_release,
-    read_optional_release_file, publish_ontology_file_release,
+    require_legacy_publication,
+    raw_ontology_contents_from_uploads,
+    process_ontology_file_set,
+    prepare_ontology_file_release,
+    read_optional_release_file,
+    publish_ontology_file_release,
 )
-from .ontology_responses import (OntologyBranchesResponse, OntologyLabelOptionsResponse,
-    OntologyBranchCreatedResponse, OntologyBranchImportResponse)
+from .ontology_responses import (
+    OntologyBranchesResponse,
+    OntologyLabelOptionsResponse,
+    OntologyBranchCreatedResponse,
+    OntologyBranchImportResponse,
+)
 from .error_contracts import domain_errors, invalid_request
 
 
@@ -55,12 +65,21 @@ async def import_ontology_branch_examples(
             creator_id=str(current_user["_id"]),
             annotator_id=str(current_user["_id"]),
         )
-        return OntologyBranchImportResponse.model_validate({"success": True, **result.model_dump()})
+        return OntologyBranchImportResponse.model_validate(
+            {"success": True, **result.model_dump()}
+        )
     except InvalidRequest as exc:
-        raise HTTPException(status_code=400, detail=invalid_request(exc).detail) from None
+        raise HTTPException(
+            status_code=400, detail=invalid_request(exc).detail
+        ) from None
     except branch_storage.BranchValidationError:
-        raise HTTPException(status_code=400, detail={"code": "ontology.branch.invalid",
-            "message": "Select a valid ontology branch."}) from None
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "ontology.branch.invalid",
+                "message": "Select a valid ontology branch.",
+            },
+        ) from None
     except branch_storage.BranchNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from None
     except Exception:
@@ -71,21 +90,31 @@ async def import_ontology_branch_examples(
 def create_ontology_branches_router(source_settings: ApplicationSettings) -> APIRouter:
     router = APIRouter()
 
-    @router.get("/api/github_ontology/branches", response_model=OntologyBranchesResponse, response_model_exclude_unset=True)
+    @router.get(
+        "/api/github_ontology/branches",
+        response_model=OntologyBranchesResponse,
+        response_model_exclude_unset=True,
+    )
     async def get_ontology_branches(
         http_request: Request, current_user: dict[str, Any] = Depends(get_current_user)
     ) -> OntologyBranchesResponse:
         try:
             branches = await branch_storage.list_branches()
-            return OntologyBranchesResponse.model_validate({
-                "success": True,
-                "branches": [branch.model_dump() for branch in branches],
-            })
+            return OntologyBranchesResponse.model_validate(
+                {
+                    "success": True,
+                    "branches": [branch.model_dump() for branch in branches],
+                }
+            )
         except Exception:
             with domain_errors():
                 raise
 
-    @router.post("/api/github_ontology/annotation-label-options", response_model=OntologyLabelOptionsResponse, response_model_exclude_unset=True)
+    @router.post(
+        "/api/github_ontology/annotation-label-options",
+        response_model=OntologyLabelOptionsResponse,
+        response_model_exclude_unset=True,
+    )
     async def get_annotation_label_options(
         payload: OntologyLabelOptionsRequest,
         current_user: dict[str, Any] = Depends(get_current_user),
@@ -97,26 +126,49 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                 raw = raw_ontology_contents_from_uploads(payload.ontology_files)
                 processed = process_ontology_file_set(raw)
                 options = extract_annotation_label_options(processed)
-                commit_sha = get_head_commit_sha(ONTOLOGY_REPO_NAME, context.github_branch)
-                existing = read_optional_release_file(ANNOTATION_RELEVANT_LABELS_PATH, commit_sha)
-                return OntologyLabelOptionsResponse.model_validate({
-                    "success": True, "branch": context.branch_slug, "options": options,
-                    "selected_labels": carried_annotation_labels(options, existing or ""),
-                    "source": {
-                        "repo": f"{REPO_OWNER}/{ONTOLOGY_REPO_NAME}",
-                        "ref_type": "commit", "ref": commit_sha,
-                        "commit_sha": commit_sha, "path": ANNOTATION_RELEVANT_LABELS_PATH,
-                    },
-                })
+                commit_sha = get_head_commit_sha(
+                    ONTOLOGY_REPO_NAME, context.github_branch
+                )
+                existing = read_optional_release_file(
+                    ANNOTATION_RELEVANT_LABELS_PATH, commit_sha
+                )
+                return OntologyLabelOptionsResponse.model_validate(
+                    {
+                        "success": True,
+                        "branch": context.branch_slug,
+                        "options": options,
+                        "selected_labels": carried_annotation_labels(
+                            options, existing or ""
+                        ),
+                        "source": {
+                            "repo": f"{REPO_OWNER}/{ONTOLOGY_REPO_NAME}",
+                            "ref_type": "commit",
+                            "ref": commit_sha,
+                            "commit_sha": commit_sha,
+                            "path": ANNOTATION_RELEVANT_LABELS_PATH,
+                        },
+                    }
+                )
             except branch_storage.BranchValidationError:
-                raise InvalidRequest("Select a valid ontology branch.", code="ontology.branch.invalid") from None
+                raise InvalidRequest(
+                    "Select a valid ontology branch.", code="ontology.branch.invalid"
+                ) from None
             except branch_storage.BranchNotFoundError:
                 raise ResourceNotFound("Ontology branch was not found.") from None
             except requests.RequestException:
-                raise HTTPException(502, detail={"code": "github_source_unavailable",
-                    "message": "The GitHub source is unavailable; retry the request."}) from None
+                raise HTTPException(
+                    502,
+                    detail={
+                        "code": "github_source_unavailable",
+                        "message": "The GitHub source is unavailable; retry the request.",
+                    },
+                ) from None
 
-    @router.post("/api/github_ontology/branches", response_model=OntologyBranchCreatedResponse, response_model_exclude_unset=True)
+    @router.post(
+        "/api/github_ontology/branches",
+        response_model=OntologyBranchCreatedResponse,
+        response_model_exclude_unset=True,
+    )
     async def create_ontology_branch(
         payload: OntologyBranchCreateRequest,
         http_request: Request,
@@ -128,43 +180,69 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                 identity = payload.ontology_identity
                 branch_slug = identity.branch
                 if branch_slug == branch_storage.MAIN_BRANCH:
-                    raise HTTPException(409, detail="The main ontology branch already exists.")
+                    raise HTTPException(
+                        409, detail="The main ontology branch already exists."
+                    )
                 try:
                     await branch_storage.get_branch(branch_slug)
                 except branch_storage.BranchNotFoundError:
                     pass
                 else:
-                    raise HTTPException(409, detail=f"Ontology branch '{branch_slug}' already exists.")
+                    raise HTTPException(
+                        409, detail=f"Ontology branch '{branch_slug}' already exists."
+                    )
                 if get_tag_ref_sha(ONTOLOGY_REPO_NAME, identity.tag_name) is not None:
-                    raise HTTPException(409, detail="This ontology release already exists.")
+                    raise HTTPException(
+                        409, detail="This ontology release already exists."
+                    )
                 raw = raw_ontology_contents_from_uploads(payload.ontology_files)
-                expected_head = get_head_commit_sha(ONTOLOGY_REPO_NAME, branch_storage.MAIN_BRANCH)
+                expected_head = get_head_commit_sha(
+                    ONTOLOGY_REPO_NAME, branch_storage.MAIN_BRANCH
+                )
                 prepared = prepare_ontology_file_release(
-                    raw_contents=raw, annotation_labels=payload.annotation_labels,
+                    raw_contents=raw,
+                    annotation_labels=payload.annotation_labels,
                     expected_head=expected_head,
                 )
                 context = branch_storage.build_branch_context(branch_slug)
                 create_branch_at_commit(ONTOLOGY_REPO_NAME, branch_slug, expected_head)
                 response, _ = await publish_ontology_file_release(
                     publication=OntologyReleasePublication(
-                        version_identity=identity, prepared_release=prepared,
-                        changelog_entry=payload.changelog_entry, commit_prefix="[BRANCH]",
-                        branch_context=context, expected_head=expected_head, purpose="branch_creation",
+                        version_identity=identity,
+                        prepared_release=prepared,
+                        changelog_entry=payload.changelog_entry,
+                        commit_prefix="[BRANCH]",
+                        branch_context=context,
+                        expected_head=expected_head,
+                        purpose="branch_creation",
                     ),
-                    http_request=http_request, current_user=current_user,
+                    http_request=http_request,
+                    current_user=current_user,
                 )
                 record = await branch_storage.create_branch_record(
-                    branch_slug=branch_slug, branch_name=payload.branch_name,
-                    creator_id=str(current_user["_id"]), latest_version=identity.version,
+                    branch_slug=branch_slug,
+                    branch_name=payload.branch_name,
+                    creator_id=str(current_user["_id"]),
+                    latest_version=identity.version,
                 )
-                return OntologyBranchCreatedResponse.model_validate({**response, "branch": record.model_dump()})
+                return OntologyBranchCreatedResponse.model_validate(
+                    {**response, "branch": record.model_dump()}
+                )
             except branch_storage.BranchAlreadyExistsError as exc:
                 raise HTTPException(409, detail=invalid_request(exc).detail) from None
             except GitHubPublicationConflictError:
-                raise HTTPException(409, detail="The ontology branch changed; retry branch creation.") from None
+                raise HTTPException(
+                    409, detail="The ontology branch changed; retry branch creation."
+                ) from None
             except requests.RequestException:
-                raise HTTPException(502, detail=_tr(http_request, "common.internal_server_error")) from None
+                raise HTTPException(
+                    502, detail=_tr(http_request, "common.internal_server_error")
+                ) from None
 
-    router.post("/api/github_ontology/branches/import", response_model=OntologyBranchImportResponse, response_model_exclude_unset=True)(import_ontology_branch_examples)
+    router.post(
+        "/api/github_ontology/branches/import",
+        response_model=OntologyBranchImportResponse,
+        response_model_exclude_unset=True,
+    )(import_ontology_branch_examples)
 
     return router

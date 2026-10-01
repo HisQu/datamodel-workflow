@@ -9,7 +9,9 @@ from ..ontology_contracts import OntologyPrompts, OntologyPromptTokenReport
 from .annotation_responses import GitHubFileSource, SuccessResponse
 
 
-OntologyEntityType = Literal["classes", "objectProperties", "dataProperties", "annotationProperties"]
+OntologyEntityType = Literal[
+    "classes", "objectProperties", "dataProperties", "annotationProperties"
+]
 
 
 class LocalizedOntologyText(BaseModel):

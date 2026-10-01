@@ -17,19 +17,35 @@ from ..threads.acceptance.service import AcceptanceService
 
 
 def export_service(
-    database: Any, *, project_id: str, config: Callable[[], ExportConfig],
-    check_sources: CheckFrozenSources, environ: Mapping[str, str] | None = None,
+    database: Any,
+    *,
+    project_id: str,
+    config: Callable[[], ExportConfig],
+    check_sources: CheckFrozenSources,
+    environ: Mapping[str, str] | None = None,
 ) -> ExportService:
     """Only explicit configured token references are resolved at the I/O boundary."""
-    async def load_accepted(scope: ThreadScope, reference: AcceptedExtractionRef) -> AcceptedExtraction:
+
+    async def load_accepted(
+        scope: ThreadScope, reference: AcceptedExtractionRef
+    ) -> AcceptedExtraction:
         from ..threads.acceptance.extraction import load_accepted_extraction
+
         return await load_accepted_extraction(
-            AcceptanceService(database, check_sources=check_sources), scope, reference,
+            AcceptanceService(database, check_sources=check_sources),
+            scope,
+            reference,
         )
 
     def destination(destination_id: str, scope: ThreadScope) -> GraphStoreDestination:
-        target = next((target for target in config().destinations
-                       if target.destination_id == destination_id), None)
+        target = next(
+            (
+                target
+                for target in config().destinations
+                if target.destination_id == destination_id
+            ),
+            None,
+        )
         if target is None:
             raise ResourceNotFound("configured export destination not found")
         if scope.project_id != project_id or scope.owner_id not in target.writer_ids:
@@ -42,4 +58,6 @@ def export_service(
             headers["Authorization"] = "Bearer " + token.get_secret_value()
         return GraphStoreDestination(target.transport, headers=headers)
 
-    return ExportService(ExportRepository(database), load_accepted=load_accepted, destination=destination)
+    return ExportService(
+        ExportRepository(database), load_accepted=load_accepted, destination=destination
+    )

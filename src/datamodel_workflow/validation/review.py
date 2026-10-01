@@ -14,6 +14,7 @@ from .cq import readonly_query_details
 
 class CQReviewQuestion(BaseModel):
     """Exact query to assess for a new source; fixture answers confer no new oracle."""
+
     model_config = ConfigDict(frozen=True, extra="forbid")
     question_id: str
     question: str
@@ -23,7 +24,9 @@ class CQReviewQuestion(BaseModel):
     variables: tuple[str, ...]
 
 
-def query_details(query: str) -> tuple[Literal["ASK", "SELECT", "unsupported"], list[str]]:
+def query_details(
+    query: str,
+) -> tuple[Literal["ASK", "SELECT", "unsupported"], list[str]]:
     try:
         kind, variables = readonly_query_details(query)
     except (ParseException, ValueError, TypeError):
@@ -31,15 +34,27 @@ def query_details(query: str) -> tuple[Literal["ASK", "SELECT", "unsupported"], 
     return kind, list(variables)
 
 
-def question_view(question_id: str, question: str, scope: str, query: str) -> CQReviewQuestion:
+def question_view(
+    question_id: str, question: str, scope: str, query: str
+) -> CQReviewQuestion:
     kind, variables = query_details(query)
-    return CQReviewQuestion(question_id=question_id, question=question, scope=scope,
-                            query=query, query_kind=kind, variables=tuple(variables))
+    return CQReviewQuestion(
+        question_id=question_id,
+        question=question,
+        scope=scope,
+        query=query,
+        query_kind=kind,
+        variables=tuple(variables),
+    )
 
 
-def cq_review_questions(questions: tuple[CompetencyQuestion, ...]) -> list[CQReviewQuestion]:
-    return [question_view(cq.cq_id, cq.question, cq.scope, cq.query or "")
-            for cq in questions]
+def cq_review_questions(
+    questions: tuple[CompetencyQuestion, ...],
+) -> list[CQReviewQuestion]:
+    return [
+        question_view(cq.cq_id, cq.question, cq.scope, cq.query or "")
+        for cq in questions
+    ]
 
 
 class ReviewedCQ(BaseModel):
@@ -58,8 +73,15 @@ class ReviewedCQ(BaseModel):
 
 def reviewed_answers(items: list[ReviewedCQ]) -> dict[str, ExpectedAnswer]:
     if len({item.question_id for item in items}) != len(items):
-        raise InvalidRequest("duplicate reviewed CQ decision", code="validation.review.question_duplicate")
-    return {item.question_id: ExpectedAnswer(
-        reviewed_revision=item.reviewed_revision, ask=item.ask,
-        rows=tuple(item.rows) if item.rows is not None else None,
-    ) for item in items}
+        raise InvalidRequest(
+            "duplicate reviewed CQ decision",
+            code="validation.review.question_duplicate",
+        )
+    return {
+        item.question_id: ExpectedAnswer(
+            reviewed_revision=item.reviewed_revision,
+            ask=item.ask,
+            rows=tuple(item.rows) if item.rows is not None else None,
+        )
+        for item in items
+    }

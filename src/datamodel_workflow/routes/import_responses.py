@@ -9,7 +9,9 @@ from ..corpus.imports.inputs import ImportRecipe, MetadataValue
 from ..text_references import DocumentRef
 
 
-type ResponseTimestamp = Annotated[datetime, PlainSerializer(lambda value: value.isoformat(), return_type=str)]
+type ResponseTimestamp = Annotated[
+    datetime, PlainSerializer(lambda value: value.isoformat(), return_type=str)
+]
 
 
 class ImportConnection(BaseModel):
@@ -60,7 +62,15 @@ class ImportRow(BaseModel):
     document_id: str
     revision: str
     current_revision: str | None
-    status: Literal["added", "changed", "unchanged", "conflict", "unresolved_removal", "kept_absent", "excluded_absent"]
+    status: Literal[
+        "added",
+        "changed",
+        "unchanged",
+        "conflict",
+        "unresolved_removal",
+        "kept_absent",
+        "excluded_absent",
+    ]
     row_locator: str
     text_sha256: str | None = None
     base_revision: str | None = None

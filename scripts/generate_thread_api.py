@@ -44,44 +44,90 @@ def thread_schema() -> dict[str, object]:
         from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
         from datamodel_workflow.routes.thread_publishing import create_publishing_router
         from datamodel_workflow.routes.threads import create_thread_router
-        from datamodel_workflow.routes.thread_dependencies import ExtractionPreparations, ThreadPreparations, ThreadServices, ThreadSources
+        from datamodel_workflow.routes.thread_dependencies import (
+            ExtractionPreparations,
+            ThreadPreparations,
+            ThreadServices,
+            ThreadSources,
+        )
 
         app = FastAPI(title="Thread API", version="1")
-        app.include_router(create_thread_router(
-                               project_id="schema",
-                               export_service_factory=unavailable,
-                               services=ThreadServices(service_factory=unavailable, check_branch=unavailable, check_frozen_sources=unavailable),
-                               preparations=ThreadPreparations(annotation=unavailable, modelling=unavailable),
-                               extraction=ExtractionPreparations(candidate=unavailable, saved_candidate=unavailable, run=unavailable, released=unavailable, published=unavailable),
-                               sources=ThreadSources(load_documents=unavailable)
-                           ))
-        app.include_router(create_publishing_router(
-            scope=thread_scope_dependency(project_id="schema"),
-            service_factory=unavailable, check_branch=unavailable,
-            repository="schema", git=UnavailableGit(), operations_factory=unavailable_sync,
-            check_frozen_sources=unavailable,
-        ), prefix="/api/threads")
-        app.include_router(create_batch_router(
-                               project_id="schema",
-                               max_batch_documents=1,
-                               check_reprocessing_sources=unavailable,
-                               services=ThreadServices(service_factory=unavailable, check_branch=unavailable, check_frozen_sources=unavailable),
-                               preparations=ThreadPreparations(annotation=unavailable, modelling=unavailable),
-                               extraction=ExtractionPreparations(saved_candidate=unavailable, run=unavailable, released=unavailable)
-                           ))
+        app.include_router(
+            create_thread_router(
+                project_id="schema",
+                export_service_factory=unavailable,
+                services=ThreadServices(
+                    service_factory=unavailable,
+                    check_branch=unavailable,
+                    check_frozen_sources=unavailable,
+                ),
+                preparations=ThreadPreparations(
+                    annotation=unavailable, modelling=unavailable
+                ),
+                extraction=ExtractionPreparations(
+                    candidate=unavailable,
+                    saved_candidate=unavailable,
+                    run=unavailable,
+                    released=unavailable,
+                    published=unavailable,
+                ),
+                sources=ThreadSources(load_documents=unavailable),
+            )
+        )
+        app.include_router(
+            create_publishing_router(
+                scope=thread_scope_dependency(project_id="schema"),
+                service_factory=unavailable,
+                check_branch=unavailable,
+                repository="schema",
+                git=UnavailableGit(),
+                operations_factory=unavailable_sync,
+                check_frozen_sources=unavailable,
+            ),
+            prefix="/api/threads",
+        )
+        app.include_router(
+            create_batch_router(
+                project_id="schema",
+                max_batch_documents=1,
+                check_reprocessing_sources=unavailable,
+                services=ThreadServices(
+                    service_factory=unavailable,
+                    check_branch=unavailable,
+                    check_frozen_sources=unavailable,
+                ),
+                preparations=ThreadPreparations(
+                    annotation=unavailable, modelling=unavailable
+                ),
+                extraction=ExtractionPreparations(
+                    saved_candidate=unavailable, run=unavailable, released=unavailable
+                ),
+            )
+        )
         for route in app.routes:
             if isinstance(route, APIRoute) and route.response_model is None:
                 if route.response_class is not Response:
-                    raise AssertionError(f"Missing concrete response model: {route.path}")
-                binary = route.responses.get(200, {}).get("content", {}).get("application/zip", {}).get("schema")
+                    raise AssertionError(
+                        f"Missing concrete response model: {route.path}"
+                    )
+                binary = (
+                    route.responses.get(200, {})
+                    .get("content", {})
+                    .get("application/zip", {})
+                    .get("schema")
+                )
                 if binary != {"type": "string", "format": "binary"}:
-                    raise AssertionError(f"Missing binary response contract: {route.path}")
+                    raise AssertionError(
+                        f"Missing binary response contract: {route.path}"
+                    )
         return app.openapi()
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Fail if committed types drift")
+    parser.add_argument(
+        "--check", action="store_true", help="Fail if committed types drift"
+    )
     args = parser.parse_args()
     npm = shutil.which("npm")
     if npm is None:
@@ -90,15 +136,32 @@ def main() -> int:
         schema = Path(temporary) / "schema.json"
         generated = Path(temporary) / "api.generated.ts"
         schema.write_text(json.dumps(thread_schema(), sort_keys=True), encoding="utf-8")
-        subprocess.run([
-            npm, "exec", "--yes", f"--package={GENERATOR}", f"--package={COMPILER}",
-            "--", "openapi-typescript", str(schema), "--output", str(generated),
-            "--alphabetize", "--default-non-nullable", "false",
-        ], cwd=ROOT / "frontend", check=True)
+        subprocess.run(
+            [
+                npm,
+                "exec",
+                "--yes",
+                f"--package={GENERATOR}",
+                f"--package={COMPILER}",
+                "--",
+                "openapi-typescript",
+                str(schema),
+                "--output",
+                str(generated),
+                "--alphabetize",
+                "--default-non-nullable",
+                "false",
+            ],
+            cwd=ROOT / "frontend",
+            check=True,
+        )
         content = generated.read_text(encoding="utf-8")
     if args.check:
         if not OUTPUT.exists() or OUTPUT.read_text(encoding="utf-8") != content:
-            print("Thread API types drifted; run python scripts/generate_thread_api.py", file=sys.stderr)
+            print(
+                "Thread API types drifted; run python scripts/generate_thread_api.py",
+                file=sys.stderr,
+            )
             return 1
         print("Thread API types match mounted FastAPI contracts")
     else:

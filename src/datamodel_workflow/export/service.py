@@ -23,7 +23,9 @@ from .projection import accepted_export_package, export_questions
 
 class AcceptedLoader(Protocol):
     async def __call__(
-        self, scope: ThreadScope, reference: AcceptedExtractionRef,
+        self,
+        scope: ThreadScope,
+        reference: AcceptedExtractionRef,
     ) -> AcceptedExtraction: ...
 
 
@@ -36,7 +38,10 @@ class ExportDestination(Protocol):
     async def replace(self, graph: ExportGraph) -> None: ...
 
     async def check_cq(
-        self, cq: CompetencyQuestion, graph_iri: str, policy: ValidationPolicy,
+        self,
+        cq: CompetencyQuestion,
+        graph_iri: str,
+        policy: ValidationPolicy,
     ) -> CQResult: ...
 
 
@@ -45,7 +50,10 @@ DestinationResolver = Callable[[str, ThreadScope], ExportDestination]
 
 class ExportService:
     def __init__(
-        self, repository: ExportRepository, *, load_accepted: AcceptedLoader,
+        self,
+        repository: ExportRepository,
+        *,
+        load_accepted: AcceptedLoader,
         destination: DestinationResolver,
     ) -> None:
         self.repository = repository
@@ -53,26 +61,41 @@ class ExportService:
         self.destination = destination
 
     async def _accepted(
-        self, scope: ThreadScope, reference: AcceptedExtractionRef,
+        self,
+        scope: ThreadScope,
+        reference: AcceptedExtractionRef,
     ) -> AcceptedExtraction:
         accepted = await self.load_accepted(scope, reference)
-        if ((accepted.release.project_id, accepted.release.owner_id, accepted.release.branch)
-                != (scope.project_id, scope.owner_id, reference.branch)
-                or accepted.source != reference.source
-                or accepted.accepted_revision != reference.accepted_revision
-                or accepted.release.release_sha256 != reference.release_sha256):
-            raise IntegrityViolation("accepted export loader returned a different frozen selection")
+        if (
+            (
+                accepted.release.project_id,
+                accepted.release.owner_id,
+                accepted.release.branch,
+            )
+            != (scope.project_id, scope.owner_id, reference.branch)
+            or accepted.source != reference.source
+            or accepted.accepted_revision != reference.accepted_revision
+            or accepted.release.release_sha256 != reference.release_sha256
+        ):
+            raise IntegrityViolation(
+                "accepted export loader returned a different frozen selection"
+            )
         return accepted
 
     async def download(
-        self, scope: ThreadScope, reference: AcceptedExtractionRef,
+        self,
+        scope: ThreadScope,
+        reference: AcceptedExtractionRef,
     ) -> ExportPackage:
         return await self._package(await self._accepted(scope, reference))
 
     async def _package(self, accepted: AcceptedExtraction) -> ExportPackage:
         return await asyncio.to_thread(
-            run_bounded, accepted_export_package, (accepted,),
-            seconds=accepted.validation_contract.policy.max_seconds, label="accepted export serialization",
+            run_bounded,
+            accepted_export_package,
+            (accepted,),
+            seconds=accepted.validation_contract.policy.max_seconds,
+            label="accepted export serialization",
         )
 
     async def export(self, command: ExportCommand) -> ExportProgress:
@@ -84,32 +107,54 @@ class ExportService:
         finally:
             sink.close()
 
-    async def _export_to(self, command: ExportCommand, sink: ExportDestination) -> ExportProgress:
+    async def _export_to(
+        self, command: ExportCommand, sink: ExportDestination
+    ) -> ExportProgress:
         if command.mode != "immutable_graphs":
-            raise InvalidRequest("live dataset promotion is unavailable without atomic target revision enforcement", code="export.mode.live_promotion_unavailable")
+            raise InvalidRequest(
+                "live dataset promotion is unavailable without atomic target revision enforcement",
+                code="export.mode.live_promotion_unavailable",
+            )
         accepted = await self._accepted(command, command.selection)
         questions = export_questions(accepted)
         package = await self._package(accepted)
-        progress = await self.repository.prepare(command, package,
-                                                 destination_sha256=sink.configuration_sha256)
+        progress = await self.repository.prepare(
+            command, package, destination_sha256=sink.configuration_sha256
+        )
         if progress.state == "complete":
             return progress
         for graph in package.graphs:
             if graph.descriptor.graph_iri in progress.completed_graphs:
                 continue
             await sink.replace(graph)
-            await self.repository.graph_completed(command.operation_id, command, graph.descriptor.graph_iri)
-        view = next(graph.descriptor.graph_iri for graph in package.graphs
-                    if graph.descriptor.role == "cq-view")
-        results = tuple([await sink.check_cq(cq, view, accepted.validation_contract.policy)
-                         for cq in questions])
+            await self.repository.graph_completed(
+                command.operation_id, command, graph.descriptor.graph_iri
+            )
+        view = next(
+            graph.descriptor.graph_iri
+            for graph in package.graphs
+            if graph.descriptor.role == "cq-view"
+        )
+        results = tuple(
+            [
+                await sink.check_cq(cq, view, accepted.validation_contract.policy)
+                for cq in questions
+            ]
+        )
         result_facts = tuple(cq_result_facts(result) for result in results)
         await self.repository.record_cqs(command.operation_id, command, result_facts)
-        if any(result.execution.status != "passed" or result.comparison.status != "passed"
-               for result in results):
-            raise InvalidRequest("exported dataset questions did not match reviewed outcomes", code="export.cq.reviewed_outcome_mismatch")
+        if any(
+            result.execution.status != "passed" or result.comparison.status != "passed"
+            for result in results
+        ):
+            raise InvalidRequest(
+                "exported dataset questions did not match reviewed outcomes",
+                code="export.cq.reviewed_outcome_mismatch",
+            )
         return await self.repository.complete(
-            command.operation_id, command, graph_count=len(package.graphs),
+            command.operation_id,
+            command,
+            graph_count=len(package.graphs),
             cq_results=result_facts,
         )
 

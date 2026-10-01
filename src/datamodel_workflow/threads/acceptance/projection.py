@@ -20,7 +20,8 @@ def _fields(value: object, names: tuple[str, ...]) -> dict[str, Any]:
 
 
 def accepted_projection(
-    record: dict[str, Any] | None, task: str,
+    record: dict[str, Any] | None,
+    task: str,
 ) -> dict[str, Any] | None:
     if record is None:
         return None
@@ -29,30 +30,68 @@ def accepted_projection(
         return {
             **identity,
             **_fields(record, ("annotation_links", "ontology_links")),
-            "content": _fields(record.get("content"), ("draft", "report", "section_spans")),
-            "provenance": _fields(record.get("provenance"), (
-                "thread_id", "attempt_id", "draft_item_id", "draft_revision",
-                "operation_id", "intent_item_ids", "prompt", "cqs", "shapes",
-                "snapshot", "context_identity_sha256", "example_documents",
-                "example_selection_reason",
-            )),
+            "content": _fields(
+                record.get("content"), ("draft", "report", "section_spans")
+            ),
+            "provenance": _fields(
+                record.get("provenance"),
+                (
+                    "thread_id",
+                    "attempt_id",
+                    "draft_item_id",
+                    "draft_revision",
+                    "operation_id",
+                    "intent_item_ids",
+                    "prompt",
+                    "cqs",
+                    "shapes",
+                    "snapshot",
+                    "context_identity_sha256",
+                    "example_documents",
+                    "example_selection_reason",
+                ),
+            ),
         }
     if task == "extraction":
-        return {**identity, "content": _fields(record.get("content"), ("summary", "abox")),
-                "provenance": _fields(record.get("provenance"), (
-                    "thread_id", "attempt_id", "draft_item_id", "draft_revision", "operation_id",
-                    "review_item_id", "release_sha256", "output_sha256", "evidence_documents",
-                ))}
+        return {
+            **identity,
+            "content": _fields(record.get("content"), ("summary", "abox")),
+            "provenance": _fields(
+                record.get("provenance"),
+                (
+                    "thread_id",
+                    "attempt_id",
+                    "draft_item_id",
+                    "draft_revision",
+                    "operation_id",
+                    "review_item_id",
+                    "release_sha256",
+                    "output_sha256",
+                    "evidence_documents",
+                ),
+            ),
+        }
     if task not in {"datamodel", "cq"}:
         raise IntegrityViolation("unsupported accepted example task")
     allowed = (
-        "thread_id", "attempt_id", "draft_item_id", "draft_revision",
-        "operation_id", "snapshot", "review_item_id", "output_sha256",
+        "thread_id",
+        "attempt_id",
+        "draft_item_id",
+        "draft_revision",
+        "operation_id",
+        "snapshot",
+        "review_item_id",
+        "output_sha256",
         "evidence_documents",
     )
     return {
         **identity,
-        "content": _fields(record.get("content"), ("questions", "unresolved") if task == "cq" else ("explanation", "tbox", "abox")),
+        "content": _fields(
+            record.get("content"),
+            ("questions", "unresolved")
+            if task == "cq"
+            else ("explanation", "tbox", "abox"),
+        ),
         "provenance": _fields(record.get("provenance"), allowed),
     }
 
@@ -69,7 +108,9 @@ def visible_record(slot: MongoDocument | None) -> MongoDocument | None:
     return cast(MongoDocument | None, slot.get("current"))
 
 
-def record_difference(proposed: MongoDocument, current: MongoDocument | None) -> MongoDocument:
+def record_difference(
+    proposed: MongoDocument, current: MongoDocument | None
+) -> MongoDocument:
     old = (current or {}).get("content", {})
     new = proposed["content"]
     return {

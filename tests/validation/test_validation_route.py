@@ -89,11 +89,14 @@ def test_checker_bug_is_a_private_server_failure(monkeypatch, caplog):
         raise ValueError("private worker detail: credential-and-source-text")
 
     monkeypatch.setattr(validation_route, "run_check", fail)
-    response = TestClient(app).post("/api/validation/check", json={
-        "closure_sha256": "a" * 64,
-        "modules": [_payload("core.ttl", "")],
-        "abox": _payload("data.ttl", ""),
-    })
+    response = TestClient(app).post(
+        "/api/validation/check",
+        json={
+            "closure_sha256": "a" * 64,
+            "modules": [_payload("core.ttl", "")],
+            "abox": _payload("data.ttl", ""),
+        },
+    )
     assert response.status_code == 500
     assert response.json()["detail"]["code"] == "internal_error"
     assert response.json()["detail"]["error_id"] in caplog.text
@@ -102,41 +105,59 @@ def test_checker_bug_is_a_private_server_failure(monkeypatch, caplog):
 
 def _member(identifier: str, rdf: str) -> tuple[dict[str, object], DatasetMember]:
     source = document_reference(
-        project_id="rg", corpus_id="rg", document_id=identifier,
-        revision="source-v1", text=identifier,
+        project_id="rg",
+        corpus_id="rg",
+        document_id=identifier,
+        revision="source-v1",
+        text=identifier,
     )
     path = f"{identifier}.ttl"
     member = DatasetMember(
-        identifier, "rdf-v1", source,
+        identifier,
+        "rdf-v1",
+        source,
         RdfInput(path, rdf.encode("utf-8"), digest(rdf.encode("utf-8"))),
     )
     payload = {
-        "member_id": identifier, "revision": member.revision,
-        "source": source.model_dump(mode="json"), "rdf": _payload(path, rdf),
+        "member_id": identifier,
+        "revision": member.revision,
+        "source": source.model_dump(mode="json"),
+        "rdf": _payload(path, rdf),
     }
     return payload, member
 
 
 def _integration_payload() -> dict[str, object]:
     alice_payload, alice = _member(
-        "alice", """@prefix ex: <https://example.test/> .
+        "alice",
+        """@prefix ex: <https://example.test/> .
 ex:alice a ex:Person ; ex:name "Alice" .""",
     )
     bob_payload, _ = _member(
-        "bob", """@prefix ex: <https://example.test/> .
+        "bob",
+        """@prefix ex: <https://example.test/> .
 ex:bob a ex:Person .""",
     )
     return {
-        "project_id": "rg", "corpus_id": "rg",
+        "project_id": "rg",
+        "corpus_id": "rg",
         "contract": {
             "closure_sha256": "a" * 64,
-            "modules": [_payload("core.ttl", """@prefix ex: <https://example.test/> .
+            "modules": [
+                _payload(
+                    "core.ttl",
+                    """@prefix ex: <https://example.test/> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
-ex:Person a owl:Class . ex:name a owl:DatatypeProperty .""")],
-            "shapes": _payload("shapes.ttl", """@prefix ex: <https://example.test/> .
+ex:Person a owl:Class . ex:name a owl:DatatypeProperty .""",
+                )
+            ],
+            "shapes": _payload(
+                "shapes.ttl",
+                """@prefix ex: <https://example.test/> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;
-    sh:property [ sh:path ex:name ; sh:minCount 1 ] ."""),
+    sh:property [ sh:path ex:name ; sh:minCount 1 ] .""",
+            ),
         },
         "snapshot": {
             "revision": "local-ref-1",
@@ -152,7 +173,10 @@ def test_integration_route_checks_prospective_members_without_release_authority(
     app.include_router(create_validation_router())
     client = TestClient(app)
     payload = _integration_payload()
-    assert client.post("/api/validation/integration/check", json=payload).status_code == 401
+    assert (
+        client.post("/api/validation/integration/check", json=payload).status_code
+        == 401
+    )
 
     app.dependency_overrides[get_current_user] = lambda: {"_id": "reviewer"}
     response = client.post("/api/validation/integration/check", json=payload)
@@ -163,11 +187,18 @@ def test_integration_route_checks_prospective_members_without_release_authority(
     assert body["release_eligible"] is False
     assert body["report"]["shacl"]["status"] == "failed"
     assert body["report"]["blocking"] is True
-    assert body["composition"]["prior_manifest_sha256"] == payload["snapshot"]["manifest_sha256"]
-    assert {item["member_id"] for item in body["composition"]["members"]} == {"alice", "bob"}
+    assert (
+        body["composition"]["prior_manifest_sha256"]
+        == payload["snapshot"]["manifest_sha256"]
+    )
+    assert {item["member_id"] for item in body["composition"]["members"]} == {
+        "alice",
+        "bob",
+    }
     _, alice = _member("alice", payload["snapshot"]["members"][0]["rdf"]["content"])
-    assert next(item for item in body["composition"]["members"]
-                if item["member_id"] == "alice")["member_sha256"] == member_fingerprint(alice)
+    assert next(
+        item for item in body["composition"]["members"] if item["member_id"] == "alice"
+    )["member_sha256"] == member_fingerprint(alice)
     assert len(body["composition"]["abox"]["sha256"]) == 64
     assert body["check_sha256"] and "content" not in str(body["composition"])
 
@@ -181,44 +212,75 @@ def test_integration_route_rejects_hash_and_change_precondition_failures():
 
     changed = deepcopy(payload)
     changed["snapshot"]["members"][0]["rdf"]["sha256"] = "0" * 64
-    assert client.post("/api/validation/integration/check", json=changed).status_code == 422
+    assert (
+        client.post("/api/validation/integration/check", json=changed).status_code
+        == 422
+    )
 
     changed = deepcopy(payload)
     changed["snapshot"]["manifest_sha256"] = "0" * 64
-    assert client.post("/api/validation/integration/check", json=changed).status_code == 422
+    assert (
+        client.post("/api/validation/integration/check", json=changed).status_code
+        == 422
+    )
 
     for kind in ("replace", "remove"):
         changed = deepcopy(payload)
         old = changed["snapshot"]["members"][0]
-        changed["changes"] = [{
-            "kind": kind, "member_id": "alice", "expected_member_sha256": "0" * 64,
-            **({"member": old} if kind == "replace" else {}),
-        }]
-        assert client.post("/api/validation/integration/check", json=changed).status_code == 422
+        changed["changes"] = [
+            {
+                "kind": kind,
+                "member_id": "alice",
+                "expected_member_sha256": "0" * 64,
+                **({"member": old} if kind == "replace" else {}),
+            }
+        ]
+        assert (
+            client.post("/api/validation/integration/check", json=changed).status_code
+            == 422
+        )
 
     changed = deepcopy(payload)
     changed["changes"][0]["expected_member_sha256"] = "0" * 64
-    assert client.post("/api/validation/integration/check", json=changed).status_code == 422
+    assert (
+        client.post("/api/validation/integration/check", json=changed).status_code
+        == 422
+    )
 
     changed = deepcopy(payload)
     changed["changes"].append(deepcopy(changed["changes"][0]))
-    assert client.post("/api/validation/integration/check", json=changed).status_code == 422
+    assert (
+        client.post("/api/validation/integration/check", json=changed).status_code
+        == 422
+    )
 
     changed = deepcopy(payload)
     changed["contract"]["policy"] = {"scope": "document"}
-    assert client.post("/api/validation/integration/check", json=changed).status_code == 422
+    assert (
+        client.post("/api/validation/integration/check", json=changed).status_code
+        == 422
+    )
 
     changed = deepcopy(payload)
     changed["changes"][0]["member"]["source"]["project_id"] = "elsewhere"
-    assert client.post("/api/validation/integration/check", json=changed).status_code == 422
+    assert (
+        client.post("/api/validation/integration/check", json=changed).status_code
+        == 422
+    )
 
     changed = deepcopy(payload)
     changed["changes"][0]["member_id"] = "x" * 121
-    assert client.post("/api/validation/integration/check", json=changed).status_code == 422
+    assert (
+        client.post("/api/validation/integration/check", json=changed).status_code
+        == 422
+    )
 
     changed = deepcopy(payload)
     changed["changes"] = [deepcopy(changed["changes"][0]) for _ in range(501)]
-    assert client.post("/api/validation/integration/check", json=changed).status_code == 422
+    assert (
+        client.post("/api/validation/integration/check", json=changed).status_code
+        == 422
+    )
 
 
 def test_integration_route_applies_exact_replace_and_remove_metadata():
@@ -229,16 +291,22 @@ def test_integration_route_applies_exact_replace_and_remove_metadata():
     payload = _integration_payload()
     _, old = _member("alice", payload["snapshot"]["members"][0]["rdf"]["content"])
 
-    replacement, _ = _member("alice", """@prefix ex: <https://example.test/> .
-ex:alice a ex:Person ; ex:name "Alice revised" .""")
+    replacement, _ = _member(
+        "alice",
+        """@prefix ex: <https://example.test/> .
+ex:alice a ex:Person ; ex:name "Alice revised" .""",
+    )
     replacement["revision"] = "rdf-v2"
     for kind in ("replace", "remove"):
         changed = deepcopy(payload)
-        changed["changes"] = [{
-            "kind": kind, "member_id": "alice",
-            "expected_member_sha256": member_fingerprint(old),
-            **({"member": replacement} if kind == "replace" else {}),
-        }]
+        changed["changes"] = [
+            {
+                "kind": kind,
+                "member_id": "alice",
+                "expected_member_sha256": member_fingerprint(old),
+                **({"member": replacement} if kind == "replace" else {}),
+            }
+        ]
         response = client.post("/api/validation/integration/check", json=changed)
         assert response.status_code == 200, response.text
         body = response.json()
@@ -252,8 +320,11 @@ ex:alice a ex:Person ; ex:name "Alice revised" .""")
 def test_integration_route_capacity_guard_and_core_module_bound(monkeypatch):
     payload = _integration_payload()
     payload["contract"]["modules"] = [
-        _payload(f"module-{index}.ttl", f"<https://example.test/C{index}> a "
-                 "<http://www.w3.org/2002/07/owl#Class> .")
+        _payload(
+            f"module-{index}.ttl",
+            f"<https://example.test/C{index}> a "
+            "<http://www.w3.org/2002/07/owl#Class> .",
+        )
         for index in range(15)
     ]
     assert len(IntegrationCheckRequest.model_validate(payload).contract.modules) == 15
@@ -268,10 +339,17 @@ def test_integration_route_capacity_guard_and_core_module_bound(monkeypatch):
 
     with monkeypatch.context() as patcher:
         patcher.setattr(validation_route, "check_dataset", timeout)
-        response = client.post("/api/validation/integration/check", json=_integration_payload())
+        response = client.post(
+            "/api/validation/integration/check", json=_integration_payload()
+        )
         assert response.status_code == 503
         assert response.json()["detail"] == "validation timed out"
-    assert client.post("/api/validation/integration/check", json=_integration_payload()).status_code == 200
+    assert (
+        client.post(
+            "/api/validation/integration/check", json=_integration_payload()
+        ).status_code
+        == 200
+    )
 
 
 @pytest.mark.asyncio

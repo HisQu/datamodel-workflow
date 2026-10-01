@@ -12,13 +12,21 @@ from ..projects.context import DatamodelSnapshotRef
 from ..text_references import DocumentRef, ReferenceId, TextSha256
 
 Status = Literal[
-    "queued", "running", "needs_review", "needs_input", "failed",
-    "accepted", "discarded", "cancelled",
+    "queued",
+    "running",
+    "needs_review",
+    "needs_input",
+    "failed",
+    "accepted",
+    "discarded",
+    "cancelled",
 ]
 
 _TRANSITIONS: dict[str, frozenset[str]] = {
     "queued": frozenset({"running", "cancelled"}),
-    "running": frozenset({"queued", "needs_review", "needs_input", "failed", "cancelled"}),
+    "running": frozenset(
+        {"queued", "needs_review", "needs_input", "failed", "cancelled"}
+    ),
     "needs_review": frozenset({"queued", "needs_input", "discarded", "cancelled"}),
     "needs_input": frozenset({"queued", "discarded", "cancelled"}),
     "failed": frozenset({"queued", "discarded", "cancelled"}),
@@ -31,7 +39,10 @@ _TRANSITIONS: dict[str, frozenset[str]] = {
 def transition_status(current: Status, target: Status) -> Status:
     """The single lifecycle rule; acceptance has its own guarded command."""
     if target not in _TRANSITIONS[current]:
-        raise InvalidRequest(f"invalid thread transition: {current} -> {target}", code="thread.transition.invalid")
+        raise InvalidRequest(
+            f"invalid thread transition: {current} -> {target}",
+            code="thread.transition.invalid",
+        )
     return target
 
 
@@ -94,12 +105,20 @@ class Attempt(FrozenModel):
     intent_item_ids: tuple[ReferenceId, ...] = Field(min_length=1)
     documents: tuple[DocumentRef, ...] = Field(min_length=1)
     snapshot: DatamodelSnapshotRef
-    prompt: ArtifactRevision | None = Field(default=None, exclude_if=lambda value: value is None)
-    mapping_recipe: ArtifactRevision | None = Field(default=None, exclude_if=lambda value: value is None)
+    prompt: ArtifactRevision | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    mapping_recipe: ArtifactRevision | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     cqs: tuple[ArtifactRevision, ...] = ()
     shapes: tuple[ArtifactRevision, ...] = ()
-    connection_id: ReferenceId | None = Field(default=None, exclude_if=lambda value: value is None)
-    model_id: ReferenceId | None = Field(default=None, exclude_if=lambda value: value is None)
+    connection_id: ReferenceId | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    model_id: ReferenceId | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     context_identity_sha256: TextSha256 | None = None
     example_documents: tuple[DocumentRef, ...] = ()
     example_selection_reason: str | None = None
@@ -107,6 +126,7 @@ class Attempt(FrozenModel):
 
 class HumanDraftEdit(FrozenModel):
     """A recorded human edit of an exact draft revision and its evidence."""
+
     parent_draft_item_id: ReferenceId
     parent_draft_revision: int = Field(strict=True, ge=1)
     parent_output_sha256: TextSha256
@@ -129,7 +149,8 @@ class DraftMetadata(FrozenModel):
     ontology_links: tuple[ReferenceId, ...] = ()
     human_model_edit: HumanModelEdit | None = None
     human_annotation_edit: HumanAnnotationEdit | None = Field(
-        default=None, exclude_if=lambda value: value is None,
+        default=None,
+        exclude_if=lambda value: value is None,
     )
 
 

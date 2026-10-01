@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 from .annotation_responses import SuccessResponse
-from .ontology_responses import (OntologyMergeReviewResponse, OntologyMergeDebugResponse,
-    OntologyMergeConflictsResponse, OntologyMergeAppliedResponse)
+from .ontology_responses import (
+    OntologyMergeReviewResponse,
+    OntologyMergeDebugResponse,
+    OntologyMergeConflictsResponse,
+    OntologyMergeAppliedResponse,
+)
 from .error_contracts import domain_errors, server_failure
 
 import asyncio
@@ -36,7 +40,10 @@ from ..ontology_merge_review import (
 from ..i18n import tr as _tr
 
 
-from .ontology_review import build_generated_data_from_ontology_entry, persist_ontology_updates
+from .ontology_review import (
+    build_generated_data_from_ontology_entry,
+    persist_ontology_updates,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -67,14 +74,14 @@ async def review_ontology_merge(
                 )
 
             # Get TargetOntologyContext (contains version, entities and the graph)
-            generated_payload = build_generated_data_from_ontology_entry(
-                ontology_entry
-            )
+            generated_payload = build_generated_data_from_ontology_entry(ontology_entry)
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
                 request.target_ontology_version,
-                content_loader=lambda version: read_manifest_processed_ontology_contents(
-                    version, branch_slug=branch_context.branch_slug
+                content_loader=lambda version: (
+                    read_manifest_processed_ontology_contents(
+                        version, branch_slug=branch_context.branch_slug
+                    )
                 ),
             )
             data = await asyncio.to_thread(
@@ -86,7 +93,9 @@ async def review_ontology_merge(
                 target_context=target_context,
                 branch=branch_context.branch_slug,
             )
-            return OntologyMergeReviewResponse.model_validate({"success": True, "data": data})
+            return OntologyMergeReviewResponse.model_validate(
+                {"success": True, "data": data}
+            )
         except HTTPException:
             raise
         except requests.RequestException as exc:
@@ -216,8 +225,10 @@ async def write_ontology_merge_decisions_debug(
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
                 request.target_ontology_version,
-                content_loader=lambda version: read_manifest_processed_ontology_contents(
-                    version, branch_slug=branch_context.branch_slug
+                content_loader=lambda version: (
+                    read_manifest_processed_ontology_contents(
+                        version, branch_slug=branch_context.branch_slug
+                    )
                 ),
             )
             debug_path, normalized_decisions = await asyncio.to_thread(
@@ -231,11 +242,13 @@ async def write_ontology_merge_decisions_debug(
                 generated_tbox=str(ontology_entry.tbox or ""),
                 target_context=target_context,
             )
-            return OntologyMergeDebugResponse.model_validate({
-                "success": True,
-                "debug_path": debug_path,
-                "decisions": normalized_decisions,
-            })
+            return OntologyMergeDebugResponse.model_validate(
+                {
+                    "success": True,
+                    "debug_path": debug_path,
+                    "decisions": normalized_decisions,
+                }
+            )
         except HTTPException:
             raise
         except requests.RequestException as exc:
@@ -277,8 +290,10 @@ async def prepare_ontology_merge(
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
                 request.target_ontology_version,
-                content_loader=lambda version: read_manifest_processed_ontology_contents(
-                    version, branch_slug=branch_context.branch_slug
+                content_loader=lambda version: (
+                    read_manifest_processed_ontology_contents(
+                        version, branch_slug=branch_context.branch_slug
+                    )
                 ),
             )
 
@@ -296,7 +311,9 @@ async def prepare_ontology_merge(
                 target_context=target_context,
             )
             if merge_result.response["status"] == "conflicts":
-                return OntologyMergeConflictsResponse.model_validate(merge_result.response)
+                return OntologyMergeConflictsResponse.model_validate(
+                    merge_result.response
+                )
 
             edited_snippet_turtle = merge_result.edited_snippet_turtle
             if edited_snippet_turtle is None:
@@ -309,11 +326,13 @@ async def prepare_ontology_merge(
                     "The merge package did not return the edited ABox graph."
                 )
 
-            return OntologyMergeAppliedResponse.model_validate({
-                **merge_result.response,
-                "edited_snippet_tbox": edited_snippet_turtle,
-                "edited_snippet_abox": edited_abox_turtle,
-            })
+            return OntologyMergeAppliedResponse.model_validate(
+                {
+                    **merge_result.response,
+                    "edited_snippet_tbox": edited_snippet_turtle,
+                    "edited_snippet_abox": edited_abox_turtle,
+                }
+            )
         except HTTPException:
             raise
         except requests.RequestException as exc:
@@ -327,15 +346,27 @@ async def prepare_ontology_merge(
             ) from exc
 
 
-
 def create_ontology_merge_router() -> APIRouter:
     router = APIRouter()
-    router.post("/api/ontology/merge-review", response_model=OntologyMergeReviewResponse,
-                response_model_exclude_unset=True)(review_ontology_merge)
-    router.patch("/api/ontology/merge-review/tbox", response_model=SuccessResponse)(update_ontology_merge_review_tbox)
-    router.patch("/api/ontology/merge-review/abox", response_model=SuccessResponse)(update_ontology_merge_review_abox)
-    router.post("/api/ontology/merge-decisions/debug", response_model=OntologyMergeDebugResponse,
-                response_model_exclude_unset=True)(write_ontology_merge_decisions_debug)
-    router.post("/api/ontology/merge-prepare", response_model=OntologyMergeConflictsResponse | OntologyMergeAppliedResponse,
-                response_model_exclude_unset=True)(prepare_ontology_merge)
+    router.post(
+        "/api/ontology/merge-review",
+        response_model=OntologyMergeReviewResponse,
+        response_model_exclude_unset=True,
+    )(review_ontology_merge)
+    router.patch("/api/ontology/merge-review/tbox", response_model=SuccessResponse)(
+        update_ontology_merge_review_tbox
+    )
+    router.patch("/api/ontology/merge-review/abox", response_model=SuccessResponse)(
+        update_ontology_merge_review_abox
+    )
+    router.post(
+        "/api/ontology/merge-decisions/debug",
+        response_model=OntologyMergeDebugResponse,
+        response_model_exclude_unset=True,
+    )(write_ontology_merge_decisions_debug)
+    router.post(
+        "/api/ontology/merge-prepare",
+        response_model=OntologyMergeConflictsResponse | OntologyMergeAppliedResponse,
+        response_model_exclude_unset=True,
+    )(prepare_ontology_merge)
     return router

@@ -32,6 +32,7 @@ _MAX_JSON_BYTES = 256_000
 _MAX_RDF_TRIPLES = 100_000
 MAX_PROPOSED_QUESTIONS = 100
 
+
 class ProposedQuestion(FrozenModel):
     id: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,79}$")
     question: str = Field(min_length=1, max_length=2_000)
@@ -46,7 +47,8 @@ class ProposedQuestion(FrozenModel):
 
 
 def _validate_questions(
-    questions: tuple[ProposedQuestion, ...], unresolved: tuple[str, ...],
+    questions: tuple[ProposedQuestion, ...],
+    unresolved: tuple[str, ...],
 ) -> None:
     ids = [question.id for question in questions]
     if len(ids) != len(set(ids)):
@@ -59,7 +61,8 @@ class CQProposal(FrozenModel):
     """Independent proposed CQ artifact, with no executable or reviewed authority."""
 
     questions: tuple[ProposedQuestion, ...] = Field(
-        min_length=1, max_length=MAX_PROPOSED_QUESTIONS,
+        min_length=1,
+        max_length=MAX_PROPOSED_QUESTIONS,
     )
     unresolved: tuple[str, ...] = Field(default=(), max_length=100)
 
@@ -74,7 +77,8 @@ class PlanProposal(FrozenModel):
 
     summary: str = Field(min_length=1, max_length=20_000)
     questions: tuple[ProposedQuestion, ...] = Field(
-        min_length=1, max_length=MAX_PROPOSED_QUESTIONS,
+        min_length=1,
+        max_length=MAX_PROPOSED_QUESTIONS,
     )
     unresolved: tuple[str, ...] = Field(default=(), max_length=100)
 
@@ -215,14 +219,14 @@ def _load(raw: str, stage: str) -> tuple[str | None, tuple[AnnotationIssue, ...]
     document = fence.group("document") if fence is not None else raw
     try:
         value = json.loads(
-            document, object_pairs_hook=duplicate_free_json_object,
-            parse_constant=_reject_nonfinite, parse_float=_finite_float,
+            document,
+            object_pairs_hook=duplicate_free_json_object,
+            parse_constant=_reject_nonfinite,
+            parse_float=_finite_float,
         )
     except (ValueError, UnicodeError) as error:
         return None, (
-            AnnotationIssue(
-                code="invalid_json", location=stage, message=str(error)
-            ),
+            AnnotationIssue(code="invalid_json", location=stage, message=str(error)),
         )
     if not isinstance(value, dict):
         return None, (
@@ -247,7 +251,9 @@ def _parse_error(stage: str, error: ValidationError) -> tuple[AnnotationIssue, .
 
 
 def parse_proposal[Proposal: BaseModel](
-    raw: str, stage: str, schema: type[Proposal],
+    raw: str,
+    stage: str,
+    schema: type[Proposal],
 ) -> tuple[Proposal | None, tuple[AnnotationIssue, ...]]:
     """Bounded duplicate-free JSON, bare or in one complete JSON code fence."""
     document, issues = _load(raw, stage)
@@ -303,11 +309,15 @@ def validate_model_links(
 def _matches_object(term: RdfTerm, actual: object) -> bool:
     if term.kind == "uri":
         return isinstance(actual, URIRef) and str(actual) == term.value
-    if (term.kind != "literal" or (term.datatype and term.language)
-            or not isinstance(actual, RdfLiteral)):
+    if (
+        term.kind != "literal"
+        or (term.datatype and term.language)
+        or not isinstance(actual, RdfLiteral)
+    ):
         return False
     parsed = RdfTerm(
-        "literal", str(actual),
+        "literal",
+        str(actual),
         str(actual.datatype) if actual.datatype else None,
         actual.language,
     )
@@ -317,9 +327,7 @@ def _matches_object(term: RdfTerm, actual: object) -> bool:
 def _abox_graph(abox: str, max_triples: int = _MAX_RDF_TRIPLES) -> Graph:
     content = abox.encode("utf-8")
     return parse_rdf(
-        RdfInput(
-            path="proposed-abox.ttl", content=content, sha256=utf8_sha256(abox)
-        ),
+        RdfInput(path="proposed-abox.ttl", content=content, sha256=utf8_sha256(abox)),
         max_triples,
     )
 
@@ -332,19 +340,25 @@ def validate_evidence(
 ) -> EvidenceCheck:
     """Retain the modelling contract while sharing its ABox/source proof checker."""
     return validate_assertion_evidence(
-        model.abox, model.evidence, sources, required_assertions=required_assertions,
+        model.abox,
+        model.evidence,
+        sources,
+        required_assertions=required_assertions,
     )
 
 
 def _evidence_claim_issue(
-    claim: AssertionEvidence, sources: Mapping[str, SourceDocument],
-    abox: Graph, location: str,
+    claim: AssertionEvidence,
+    sources: Mapping[str, SourceDocument],
+    abox: Graph,
+    location: str,
 ) -> AnnotationIssue | None:
     """Check one exact source citation and its named ABox assertion together."""
     source = sources.get(claim.source_id)
     if source is None:
         return AnnotationIssue(
-            code="unknown_source", location=location,
+            code="unknown_source",
+            location=location,
             message="evidence source is not an authorized selected revision",
         )
     segment = next(
@@ -353,7 +367,8 @@ def _evidence_claim_issue(
     )
     if segment is None:
         return AnnotationIssue(
-            code="unknown_segment", location=location,
+            code="unknown_segment",
+            location=location,
             message="evidence segment is not in the selected source",
         )
     try:
@@ -368,10 +383,13 @@ def _evidence_claim_issue(
         )
     if not any(
         _matches_object(claim.object, actual)
-        for actual in abox.objects(URIRef(claim.subject_iri), URIRef(claim.predicate_iri))
+        for actual in abox.objects(
+            URIRef(claim.subject_iri), URIRef(claim.predicate_iri)
+        )
     ):
         return AnnotationIssue(
-            code="unmatched_assertion", location=location,
+            code="unmatched_assertion",
+            location=location,
             message="evidence does not identify a supported named ABox triple",
         )
     return None
@@ -421,12 +439,19 @@ def validate_assertion_evidence(
             continue
         if claim.basis != "unresolved":
             valid_claims.add(
-                (claim.subject_iri, claim.predicate_iri, comparable_rdf_term(claim.object))
+                (
+                    claim.subject_iri,
+                    claim.predicate_iri,
+                    comparable_rdf_term(claim.object),
+                )
             )
     if required_assertions is not None:
         for assertion in required_assertions:
-            key = (assertion.subject_iri, assertion.predicate_iri,
-                   comparable_rdf_term(assertion.object))
+            key = (
+                assertion.subject_iri,
+                assertion.predicate_iri,
+                comparable_rdf_term(assertion.object),
+            )
             if key not in valid_claims:
                 issues.append(
                     AnnotationIssue(

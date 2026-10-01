@@ -70,8 +70,10 @@ async def test_only_current_eligible_revisions_are_returned_in_one_read():
         ]
     )
     loaded = await accepted_current_texts(
-        RgCorpusSource(collection), (first, stale, foreign),
-        project_id="rg", corpus_id="rg",
+        RgCorpusSource(collection),
+        (first, stale, foreign),
+        project_id="rg",
+        corpus_id="rg",
     )
     assert loaded == {first: "Head\nPart"}
     assert len(collection.calls) == 1
@@ -83,28 +85,38 @@ async def test_duplicate_or_unrequested_raw_source_fails_closed():
     collection = Collection([{"id": "outside", "header": "x", "subentries": []}])
     with pytest.raises(IntegrityViolation) as failure:
         await accepted_current_texts(
-            RgCorpusSource(collection), (_doc("a", "x"),),
-            project_id="rg", corpus_id="rg",
+            RgCorpusSource(collection),
+            (_doc("a", "x"),),
+            project_id="rg",
+            corpus_id="rg",
         )
     assert failure.value.code == "integrity_violation"
 
 
 @pytest.mark.asyncio
 async def test_rg_batch_rejects_duplicate_and_null_fields():
-    duplicate = Collection([
-        {"id": "a", "header": "x", "subentries": []},
-        {"id": "a", "header": "x", "subentries": []},
-    ])
+    duplicate = Collection(
+        [
+            {"id": "a", "header": "x", "subentries": []},
+            {"id": "a", "header": "x", "subentries": []},
+        ]
+    )
     with pytest.raises(IntegrityViolation) as failure:
         await load_current_documents(
-            RgCorpusSource(duplicate), ["a"], project_id="rg", corpus_id="rg",
+            RgCorpusSource(duplicate),
+            ["a"],
+            project_id="rg",
+            corpus_id="rg",
             max_characters=1000,
         )
     assert failure.value.code == "integrity_violation"
     malformed = Collection([{"id": "a", "header": None, "subentries": None}])
     with pytest.raises(IntegrityViolation) as failure:
         await load_current_documents(
-            RgCorpusSource(malformed), ["a"], project_id="rg", corpus_id="rg",
+            RgCorpusSource(malformed),
+            ["a"],
+            project_id="rg",
+            corpus_id="rg",
             max_characters=1000,
         )
     assert failure.value.code == "integrity_violation"
@@ -115,13 +127,20 @@ async def test_non_rg_record_uses_supplied_revision_and_exact_unicode_sections()
     class AnnualReports:
         async def read_current_many(self, identifiers):
             assert identifiers == ["annual/2024:β"]
-            return {"annual/2024:β": SourceRecord(
-                "annual/2024:β", "upstream-release-7", ("Head\r\n🧾", "e\u0301 value"),
-            )}
+            return {
+                "annual/2024:β": SourceRecord(
+                    "annual/2024:β",
+                    "upstream-release-7",
+                    ("Head\r\n🧾", "e\u0301 value"),
+                )
+            }
 
     source = AnnualReports()
     loaded = await load_current_documents(
-        source, ["annual/2024:β"], project_id="finance", corpus_id="reports",
+        source,
+        ["annual/2024:β"],
+        project_id="finance",
+        corpus_id="reports",
         max_characters=1000,
     )
     reference, parts = loaded["annual/2024:β"]
@@ -129,29 +148,46 @@ async def test_non_rg_record_uses_supplied_revision_and_exact_unicode_sections()
     assert reference.text_sha256 == _hash("Head\r\n🧾\ne\u0301 value")
     assert parts == ("Head\r\n🧾", "e\u0301 value")
     assert await accepted_current_texts(
-        source, (reference,), project_id="finance", corpus_id="reports",
+        source,
+        (reference,),
+        project_id="finance",
+        corpus_id="reports",
     ) == {reference: "Head\r\n🧾\ne\u0301 value"}
     old = reference.model_copy(update={"revision": "upstream-release-6"})
-    assert await accepted_current_texts(
-        source, (old,), project_id="finance", corpus_id="reports",
-    ) == {}
+    assert (
+        await accepted_current_texts(
+            source,
+            (old,),
+            project_id="finance",
+            corpus_id="reports",
+        )
+        == {}
+    )
 
 
 @pytest.mark.asyncio
 async def test_source_ids_and_revisions_are_not_silently_trimmed():
     class InvalidSource:
         async def read_current_many(self, identifiers):
-            return {identifiers[0]: SourceRecord(identifiers[0], " version ", ("text",))}
+            return {
+                identifiers[0]: SourceRecord(identifiers[0], " version ", ("text",))
+            }
 
     with pytest.raises(IntegrityViolation) as failure:
         await load_current_documents(
-            InvalidSource(), ["annual/1"], project_id="finance", corpus_id="reports",
+            InvalidSource(),
+            ["annual/1"],
+            project_id="finance",
+            corpus_id="reports",
             max_characters=100,
         )
     assert failure.value.code == "integrity_violation"
     with pytest.raises(InvalidRequest) as failure:
         await load_current_documents(
-            InvalidSource(), [" annual/1"], project_id="finance", corpus_id="reports",
+            InvalidSource(),
+            [" annual/1"],
+            project_id="finance",
+            corpus_id="reports",
             max_characters=100,
         )
     assert failure.value.code == "corpus.source.invalid_id"
@@ -159,4 +195,5 @@ async def test_source_ids_and_revisions_are_not_silently_trimmed():
 
 def _hash(text):
     from datamodel_workflow.content_hash import utf8_sha256
+
     return utf8_sha256(text)

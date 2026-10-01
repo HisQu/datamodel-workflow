@@ -10,28 +10,44 @@ from pydantic import TypeAdapter, ValidationError
 from datamodel_workflow.extraction import candidate as candidates
 from datamodel_workflow.extraction.candidate import ExtractionContract
 from datamodel_workflow.extraction.config import ExtractionLimits
-from datamodel_workflow.extraction.prepared import PreparedExtractionRun, prepare_extraction
+from datamodel_workflow.extraction.prepared import (
+    PreparedExtractionRun,
+    prepare_extraction,
+)
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.validation import identity
-from tests.support.extraction import PROMPT, SOURCE, extraction_contract, extraction_source
+from tests.support.extraction import (
+    PROMPT,
+    SOURCE,
+    extraction_contract,
+    extraction_source,
+)
 
 
 def _candidate(kind: str) -> ExtractionContract:
     contract = extraction_contract()
     if kind == "mapping":
         return candidates.prepare_mapping_candidate(contract, "f" * 64)
-    return candidates.prepare_candidate(prompt_source=SOURCE, prompt_text=PROMPT, contract=contract)
+    return candidates.prepare_candidate(
+        prompt_source=SOURCE, prompt_text=PROMPT, contract=contract
+    )
 
 
 @pytest.mark.parametrize("kind", ["prompt", "mapping"])
-def test_recorded_candidate_uses_frozen_versions_after_engine_upgrade(monkeypatch, kind: str) -> None:
+def test_recorded_candidate_uses_frozen_versions_after_engine_upgrade(
+    monkeypatch, kind: str
+) -> None:
     candidate = _candidate(kind)
     codec = TypeAdapter(ExtractionContract)
     recorded = codec.dump_json(candidate)
     original_hash = candidate.candidate_sha256
     assert candidate.tool_versions == identity.tool_versions()
     assert candidate.contract_sha256 == identity.report_identity(candidate.contract)[0]
-    changed = {**identity.tool_versions(), "checker": "future-checker", "rdflib": "future-rdflib"}
+    changed = {
+        **identity.tool_versions(),
+        "checker": "future-checker",
+        "rdflib": "future-rdflib",
+    }
     monkeypatch.setattr(identity, "tool_versions", lambda: changed.copy())
     monkeypatch.setattr(candidates, "tool_versions", identity.tool_versions)
     monkeypatch.setattr(identity, "CHECKER_VERSION", "future-checker")
@@ -47,7 +63,9 @@ def test_recorded_candidate_uses_frozen_versions_after_engine_upgrade(monkeypatc
     with pytest.raises(IntegrityViolation) as rejected:
         candidates.verify_candidate(replace(restored, tool_versions=changed))
     assert rejected.value.code == "integrity_violation"
-    altered = replace(restored, contract=replace(restored.contract, unconstrained_terms={}))
+    altered = replace(
+        restored, contract=replace(restored.contract, unconstrained_terms={})
+    )
     with pytest.raises(IntegrityViolation) as rejected:
         candidates.verify_candidate(altered)
     assert rejected.value.code == "integrity_violation"
@@ -57,37 +75,51 @@ def test_recorded_candidate_uses_frozen_versions_after_engine_upgrade(monkeypatc
 def test_incomplete_candidate_versions_cannot_execute(kind: str) -> None:
     candidate = _candidate(kind)
     with pytest.raises(IntegrityViolation) as rejected:
-        candidates.verify_candidate(replace(candidate, tool_versions={"checker": "only-one"}))
+        candidates.verify_candidate(
+            replace(candidate, tool_versions={"checker": "only-one"})
+        )
     assert rejected.value.code == "integrity_violation"
 
 
 @pytest.mark.parametrize("kind", ["prompt", "mapping"])
 @pytest.mark.parametrize("defect", ["manifest", "questions", "content"])
-def test_frozen_candidate_rule_failure_is_an_integrity_violation(kind: str, defect: str) -> None:
+def test_frozen_candidate_rule_failure_is_an_integrity_violation(
+    kind: str, defect: str
+) -> None:
     candidate = _candidate(kind)
     candidates.verify_candidate(candidate)
     changes = {
         "manifest": {"manifest_json": None},
         "questions": {"cqs": ()},
-        "content": {"modules": (replace(candidate.contract.modules[0], content=b"changed"),)},
+        "content": {
+            "modules": (replace(candidate.contract.modules[0], content=b"changed"),)
+        },
     }
-    altered = replace(candidate, contract=replace(candidate.contract, **changes[defect]))
+    altered = replace(
+        candidate, contract=replace(candidate.contract, **changes[defect])
+    )
     with pytest.raises(IntegrityViolation) as rejected:
         candidates.verify_candidate(altered)
     assert rejected.value.code == "integrity_violation"
     candidates.verify_candidate(candidate)
 
 
-def test_current_prepared_history_preserves_exact_facts_without_current_prompt_parsers(monkeypatch) -> None:
+def test_current_prepared_history_preserves_exact_facts_without_current_prompt_parsers(
+    monkeypatch,
+) -> None:
     prepared = prepare_extraction(
-        _candidate("prompt"), source=extraction_source(), intent="Synthetic extraction.",
+        _candidate("prompt"),
+        source=extraction_source(),
+        intent="Synthetic extraction.",
         selection=CompletionSelection(provider="test", model="test"),
     )
     payload = prepared.model_dump(mode="json")
     original_input_sha256 = prepared.input_sha256
 
     def no_current_versions():
-        raise AssertionError("Frozen decoding must not consult current engine versions or prompt parsers")
+        raise AssertionError(
+            "Frozen decoding must not consult current engine versions or prompt parsers"
+        )
 
     monkeypatch.setattr(identity, "tool_versions", no_current_versions)
     monkeypatch.setattr(candidates, "tool_versions", no_current_versions)
@@ -98,27 +130,39 @@ def test_current_prepared_history_preserves_exact_facts_without_current_prompt_p
     candidates.verify_candidate(restored.candidate)
     assert restored.model_dump(mode="json") == payload
     assert restored.input_sha256 == original_input_sha256
-    assert restored.candidate.resolved_prompt_sha256 == prepared.candidate.resolved_prompt_sha256
+    assert (
+        restored.candidate.resolved_prompt_sha256
+        == prepared.candidate.resolved_prompt_sha256
+    )
 
 
 @pytest.mark.parametrize("field", ["tool_versions", "resolved_prompt_sha256"])
 def test_prepared_candidate_requires_recorded_identity_fields(field: str) -> None:
     prepared = prepare_extraction(
-        _candidate("prompt"), source=extraction_source(), intent="Synthetic extraction.",
+        _candidate("prompt"),
+        source=extraction_source(),
+        intent="Synthetic extraction.",
         selection=CompletionSelection(provider="test", model="test"),
     )
     payload = prepared.model_dump(mode="json")
     payload["candidate"].pop(field)
     with pytest.raises(ValidationError) as rejected:
         PreparedExtractionRun.model_validate_json(json.dumps(payload))
-    assert any(error["type"] == "missing" and error["loc"][-1] == field
-               for error in rejected.value.errors())
-    assert PreparedExtractionRun.model_validate_json(prepared.model_dump_json()) == prepared
+    assert any(
+        error["type"] == "missing" and error["loc"][-1] == field
+        for error in rejected.value.errors()
+    )
+    assert (
+        PreparedExtractionRun.model_validate_json(prepared.model_dump_json())
+        == prepared
+    )
 
 
 def test_prompt_prepared_candidate_requires_exact_frozen_messages() -> None:
     prepared = prepare_extraction(
-        _candidate("prompt"), source=extraction_source(), intent="Synthetic extraction.",
+        _candidate("prompt"),
+        source=extraction_source(),
+        intent="Synthetic extraction.",
         selection=CompletionSelection(provider="test", model="test"),
     )
     payload = prepared.model_dump(mode="json")
@@ -127,12 +171,17 @@ def test_prompt_prepared_candidate_requires_exact_frozen_messages() -> None:
     with pytest.raises(IntegrityViolation) as rejected:
         PreparedExtractionRun.model_validate_json(json.dumps(payload))
     assert rejected.value.code == "integrity_violation"
-    assert PreparedExtractionRun.model_validate_json(prepared.model_dump_json()) == prepared
+    assert (
+        PreparedExtractionRun.model_validate_json(prepared.model_dump_json())
+        == prepared
+    )
 
 
 def test_managed_output_preparation_requires_its_recorded_estimate() -> None:
     prepared = prepare_extraction(
-        _candidate("prompt"), source=extraction_source(), intent="Synthetic extraction.",
+        _candidate("prompt"),
+        source=extraction_source(),
+        intent="Synthetic extraction.",
         selection=CompletionSelection(provider="test", model="test"),
         limits=ExtractionLimits(max_output_tokens=None, estimated_output_tokens=2000),
     )

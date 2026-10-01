@@ -29,8 +29,12 @@ def main(argv: list[str] | None = None) -> int:
         value = load_validation_job(args.job)
         report = run_check(value)
     except InvalidRequest as exc:
-        print(json.dumps({"code": exc.code, "error": exc.public_message},
-                         ensure_ascii=False), file=sys.stderr)
+        print(
+            json.dumps(
+                {"code": exc.code, "error": exc.public_message}, ensure_ascii=False
+            ),
+            file=sys.stderr,
+        )
         return 2
     except (KeyError, TypeError, ValueError, OSError, json.JSONDecodeError) as exc:
         print(json.dumps({"error": str(exc)}, ensure_ascii=False), file=sys.stderr)

@@ -8,26 +8,45 @@ from ..corpus.visibility import CorpusUnavailable
 from ..threads.batches import BatchService
 from ..threads.models import ThreadScope
 from ..threads.prepared import CheckFrozenSources
-from ..threads.reprocessing import ReprocessingPreview, ReprocessingRequest, preview_reprocessing
+from ..threads.reprocessing import (
+    ReprocessingPreview,
+    ReprocessingRequest,
+    preview_reprocessing,
+)
 from .thread_contracts import thread_errors
 
 
 def create_reprocessing_router(
-    *, scope: Callable[..., ThreadScope], batch_service: Callable[[], Awaitable[BatchService]],
-    check_branch: Callable[[str], Awaitable[None]], check_sources: CheckFrozenSources,
+    *,
+    scope: Callable[..., ThreadScope],
+    batch_service: Callable[[], Awaitable[BatchService]],
+    check_branch: Callable[[str], Awaitable[None]],
+    check_sources: CheckFrozenSources,
 ) -> APIRouter:
     router = APIRouter()
 
     @router.post("/{batch_id}/reprocessing-preview", response_model=ReprocessingPreview)
-    async def preview(batch_id: str, body: ReprocessingRequest,
-                      owner: ThreadScope = Depends(scope)) -> ReprocessingPreview:
+    async def preview(
+        batch_id: str, body: ReprocessingRequest, owner: ThreadScope = Depends(scope)
+    ) -> ReprocessingPreview:
         with thread_errors():
             batch = await batch_service()
             try:
-                return await preview_reprocessing(batch, owner, body, batch_id=batch_id,
-                    check_sources=check_sources, check_branch=check_branch)
+                return await preview_reprocessing(
+                    batch,
+                    owner,
+                    body,
+                    batch_id=batch_id,
+                    check_sources=check_sources,
+                    check_branch=check_branch,
+                )
             except CorpusUnavailable:
-                raise HTTPException(503, detail={"code": "source_unavailable",
-                    "message": "Source publication is pending or unavailable; retry the preview."}) from None
+                raise HTTPException(
+                    503,
+                    detail={
+                        "code": "source_unavailable",
+                        "message": "Source publication is pending or unavailable; retry the preview.",
+                    },
+                ) from None
 
     return router

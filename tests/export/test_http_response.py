@@ -9,14 +9,19 @@ import pytest
 from urllib3.response import HTTPResponse
 
 from datamodel_workflow import http_response
-from datamodel_workflow.datamodel_snapshots.http_rdf import LinkedDataRetrievalError, _read_document
+from datamodel_workflow.datamodel_snapshots.http_rdf import (
+    LinkedDataRetrievalError,
+    _read_document,
+)
 
 
 @pytest.mark.parametrize("length", ["-1", "nonsense", "1.2"])
 def test_malformed_content_length_fails_before_body_read(length):
     response = Mock(headers={"Content-Length": length})
     with pytest.raises(http_response.ResponseReadError) as error:
-        http_response.read_http_response(response, deadline=time.monotonic() + 10, max_bytes=100)
+        http_response.read_http_response(
+            response, deadline=time.monotonic() + 10, max_bytes=100
+        )
     assert error.value.code == "invalid_length"
     response.read.assert_not_called()
     with pytest.raises(LinkedDataRetrievalError) as mapped_error:
@@ -29,11 +34,16 @@ def test_malformed_content_length_fails_before_body_read(length):
 def test_decoded_byte_limit_is_enforced_despite_small_compressed_body():
     compressed = gzip.compress(b"x" * 1000)
     assert len(compressed) < 100
-    response = HTTPResponse(body=BytesIO(compressed), preload_content=False,
-                            headers={"Content-Encoding": "gzip", "Content-Length": str(len(compressed))})
+    response = HTTPResponse(
+        body=BytesIO(compressed),
+        preload_content=False,
+        headers={"Content-Encoding": "gzip", "Content-Length": str(len(compressed))},
+    )
     try:
         with pytest.raises(http_response.ResponseReadError) as error:
-            http_response.read_http_response(response, deadline=time.monotonic() + 10, max_bytes=100)
+            http_response.read_http_response(
+                response, deadline=time.monotonic() + 10, max_bytes=100
+            )
         assert error.value.code == "byte_limit"
     finally:
         response.close()
@@ -51,9 +61,13 @@ def test_remaining_deadline_decreases_for_each_read(monkeypatch):
         return next(chunks)
 
     response.read.side_effect = read
-    status, _headers, body = http_response.read_http_response(response, deadline=110, max_bytes=10)
+    status, _headers, body = http_response.read_http_response(
+        response, deadline=110, max_bytes=10
+    )
     assert status == 200 and body == b"abcdef"
-    assert [call.args[0] for call in response.connection.sock.settimeout.call_args_list] == [10, 8, 6]
+    assert [
+        call.args[0] for call in response.connection.sock.settimeout.call_args_list
+    ] == [10, 8, 6]
 
 
 def test_expired_deadline_prevents_another_read(monkeypatch):

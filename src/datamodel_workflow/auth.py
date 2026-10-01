@@ -6,8 +6,14 @@ from datetime import timedelta
 from typing import Any
 from pymongo.asynchronous.collection import AsyncCollection
 from pymongo.errors import (
-    AutoReconnect, ConnectionFailure, DuplicateKeyError, InvalidOperation,
-    NetworkTimeout, OperationFailure, PyMongoError, ServerSelectionTimeoutError,
+    AutoReconnect,
+    ConnectionFailure,
+    DuplicateKeyError,
+    InvalidOperation,
+    NetworkTimeout,
+    OperationFailure,
+    PyMongoError,
+    ServerSelectionTimeoutError,
 )
 
 from fastapi import APIRouter, HTTPException, Depends, Header, Request, Response
@@ -22,14 +28,26 @@ import time
 import resend
 
 from MongoDBAPI.database_connector import get_collection
-from .auth_responses import AuthSuccess, AuthTokenRequestResult, TokenResponse as TokenOut
-from .application_settings import get_jwt_settings, load_auth_policy_settings, load_database_settings, load_mail_settings
+from .auth_responses import (
+    AuthSuccess,
+    AuthTokenRequestResult,
+    TokenResponse as TokenOut,
+)
+from .application_settings import (
+    get_jwt_settings,
+    load_auth_policy_settings,
+    load_database_settings,
+    load_mail_settings,
+)
 from .i18n import resolve_locale, t as _t
 from .profile_portrait import portrait_data_url
 from .routes.error_contracts import domain_errors
 
 TRANSIENT_AUTH_MONGO_ERRORS: tuple[type[Exception], ...] = (
-    AutoReconnect, ConnectionFailure, NetworkTimeout, ServerSelectionTimeoutError,
+    AutoReconnect,
+    ConnectionFailure,
+    NetworkTimeout,
+    ServerSelectionTimeoutError,
     InvalidOperation,
 )
 
@@ -64,7 +82,9 @@ def _now_utc() -> datetime.datetime:
     return datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
 
 
-async def _drop_index_if_exists(coll: AsyncCollection[dict[str, Any]], index_name: str) -> None:
+async def _drop_index_if_exists(
+    coll: AsyncCollection[dict[str, Any]], index_name: str
+) -> None:
     try:
         await coll.drop_index(index_name)
     except OperationFailure as exc:
@@ -73,12 +93,16 @@ async def _drop_index_if_exists(coll: AsyncCollection[dict[str, Any]], index_nam
         raise
 
 
-async def _ensure_expires_ttl_index(coll: AsyncCollection[dict[str, Any]], collection_name: str) -> None:
+async def _ensure_expires_ttl_index(
+    coll: AsyncCollection[dict[str, Any]], collection_name: str
+) -> None:
     index_name = "expires_at_1"
     try:
         index_info = await coll.index_information()
     except PyMongoError as exc:
-        logger.warning("Could not inspect indexes on %s: %s", collection_name, type(exc).__name__)
+        logger.warning(
+            "Could not inspect indexes on %s: %s", collection_name, type(exc).__name__
+        )
         return
 
     # Existing TTL index with expected shape.
@@ -157,7 +181,9 @@ def make_access_token(user_id: str) -> str:
         "exp": now + auth_policy_settings.access_ttl_seconds,
         "iss": auth_policy_settings.jwt_issuer,
     }
-    encoded: str = jwt.encode(payload, get_jwt_settings().secret.get_secret_value(), algorithm=JWT_ALG)
+    encoded: str = jwt.encode(
+        payload, get_jwt_settings().secret.get_secret_value(), algorithm=JWT_ALG
+    )
     return encoded
 
 
@@ -196,7 +222,8 @@ async def store_refresh_token(
         "user_id": user_id,
         "token_hash": token_hash_hex,
         "created_at": _now_utc(),
-        "expires_at": _now_utc() + timedelta(seconds=auth_policy_settings.refresh_ttl_seconds),
+        "expires_at": _now_utc()
+        + timedelta(seconds=auth_policy_settings.refresh_ttl_seconds),
         "revoked_at": None,
         "parent_id": parent_id,  # backtrace of token chain for revocation
     }
@@ -224,7 +251,9 @@ async def revoke_chain_for_user(user_id: str) -> None:
     )
 
 
-def set_refresh_cookies(response: Response, refresh_token: str, csrf_token: str) -> None:
+def set_refresh_cookies(
+    response: Response, refresh_token: str, csrf_token: str
+) -> None:
     same_site = auth_policy_settings.cookie_samesite
     response.set_cookie(
         key="refresh_token",
@@ -250,7 +279,9 @@ def set_refresh_cookies(response: Response, refresh_token: str, csrf_token: str)
 
 def clear_refresh_cookies(response: Response) -> None:
     for k in ("refresh_token", "csrf_refresh"):
-        response.delete_cookie(key=k, domain=auth_policy_settings.cookie_domain, path="/")
+        response.delete_cookie(
+            key=k, domain=auth_policy_settings.cookie_domain, path="/"
+        )
 
 
 async def _create_verification_token(user_id: str) -> str:
@@ -358,16 +389,22 @@ async def get_current_user(
     for attempt in range(1, 3):
         with domain_errors():
             try:
-                user = await users.find_one({"_id": ObjectId(user_id)}, {"portrait_data": 0})
+                user = await users.find_one(
+                    {"_id": ObjectId(user_id)}, {"portrait_data": 0}
+                )
                 break
             except TRANSIENT_AUTH_MONGO_ERRORS as exc:
                 if attempt >= 2:
-                    logger.error("Auth DB lookup failed after retry: %s", type(exc).__name__)
+                    logger.error(
+                        "Auth DB lookup failed after retry: %s", type(exc).__name__
+                    )
                     raise HTTPException(
                         status_code=503,
                         detail=_t("auth.db_temporarily_unavailable", locale),
                     ) from None
-                logger.warning("Transient auth DB failure, retrying once: %s", type(exc).__name__)
+                logger.warning(
+                    "Transient auth DB failure, retrying once: %s", type(exc).__name__
+                )
                 users = await get_collection(DB_NAME, USERS_COLLECTION)
                 if users is None:
                     raise HTTPException(
@@ -379,7 +416,9 @@ async def get_current_user(
     return user
 
 
-async def get_authorized_user(request: Request, user: dict[str, Any] = Depends(get_current_user)) -> dict[str, Any]:
+async def get_authorized_user(
+    request: Request, user: dict[str, Any] = Depends(get_current_user)
+) -> dict[str, Any]:
     """Like get_current_user but also checks permission_level >= 1"""
     locale = resolve_locale(request.headers.get("accept-language"))
     if user.get("permission_level", 0) < 1:
@@ -475,7 +514,9 @@ async def register(payload: RegisterIn, request: Request) -> UserOut:
         try:
             res = await users.insert_one(doc)
         except DuplicateKeyError:
-            raise HTTPException(409, detail=_t("auth.username_or_email_exists", locale)) from None
+            raise HTTPException(
+                409, detail=_t("auth.username_or_email_exists", locale)
+            ) from None
 
         # send verification email
         user_id = str(res.inserted_id)
@@ -498,7 +539,9 @@ async def login(payload: LoginIn, response: Response, request: Request) -> Token
     try:
         ph.verify(user["password_hash"], payload.password)
     except (VerificationError, InvalidHashError):
-        raise HTTPException(401, detail=_t("auth.invalid_credentials", locale)) from None
+        raise HTTPException(
+            401, detail=_t("auth.invalid_credentials", locale)
+        ) from None
 
     user_id = str(user["_id"])
 
@@ -541,7 +584,7 @@ async def refresh(
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     db_user = await users.find_one({"_id": ObjectId(user_id)})
 
-    if (not db_user):
+    if not db_user:
         resp = JSONResponse(
             status_code=403,
             content={"detail": _t("auth.account_not_authorized", locale)},
@@ -579,8 +622,14 @@ async def me(current: dict[str, Any] = Depends(get_current_user)) -> UserOut:
     return user_out(current, portrait.get("portrait_data") if portrait else None)
 
 
-@router.post("/verify-email/request", response_model=AuthTokenRequestResult, response_model_exclude_unset=True)
-async def verify_email_request(payload: VerifyEmailRequestIn, request: Request) -> AuthTokenRequestResult:
+@router.post(
+    "/verify-email/request",
+    response_model=AuthTokenRequestResult,
+    response_model_exclude_unset=True,
+)
+async def verify_email_request(
+    payload: VerifyEmailRequestIn, request: Request
+) -> AuthTokenRequestResult:
     locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     user = await users.find_one({"email_lc": norm(payload.email)})
@@ -594,12 +643,20 @@ async def verify_email_request(payload: VerifyEmailRequestIn, request: Request) 
     await _send_verification_email(user["email"], token, locale=locale)
     # In dev mode, return token for easy testing
     if not mail_settings.send_emails:
-        return AuthTokenRequestResult.model_validate({"success": True, "dev_token": token})
+        return AuthTokenRequestResult.model_validate(
+            {"success": True, "dev_token": token}
+        )
     return AuthTokenRequestResult.model_validate({"success": True})
 
 
-@router.post("/verify-email/confirm", response_model=AuthSuccess, response_model_exclude_unset=True)
-async def verify_email_confirm(payload: VerifyEmailConfirmIn, request: Request) -> AuthSuccess:
+@router.post(
+    "/verify-email/confirm",
+    response_model=AuthSuccess,
+    response_model_exclude_unset=True,
+)
+async def verify_email_confirm(
+    payload: VerifyEmailConfirmIn, request: Request
+) -> AuthSuccess:
     locale = resolve_locale(request.headers.get("accept-language"))
     coll = await get_collection(DB_NAME, VERIFICATION_TOKENS_COLLECTION)
     tok = await coll.find_one({"token": payload.token, "purpose": "email_verification"})
@@ -619,8 +676,14 @@ async def verify_email_confirm(payload: VerifyEmailConfirmIn, request: Request) 
     return AuthSuccess.model_validate({"success": True})
 
 
-@router.post("/password-reset/request", response_model=AuthTokenRequestResult, response_model_exclude_unset=True)
-async def password_reset_request(payload: PasswordResetRequestIn, request: Request) -> AuthTokenRequestResult:
+@router.post(
+    "/password-reset/request",
+    response_model=AuthTokenRequestResult,
+    response_model_exclude_unset=True,
+)
+async def password_reset_request(
+    payload: PasswordResetRequestIn, request: Request
+) -> AuthTokenRequestResult:
     locale = resolve_locale(request.headers.get("accept-language"))
     users = await get_collection(DB_NAME, USERS_COLLECTION)
     user = await users.find_one({"email_lc": norm(payload.email)})
@@ -631,11 +694,17 @@ async def password_reset_request(payload: PasswordResetRequestIn, request: Reque
     await _send_password_reset_email(user["email"], token, locale=locale)
     # In dev mode, return token for testing
     if not mail_settings.send_emails:
-        return AuthTokenRequestResult.model_validate({"success": True, "dev_token": token})
+        return AuthTokenRequestResult.model_validate(
+            {"success": True, "dev_token": token}
+        )
     return AuthTokenRequestResult.model_validate({"success": True})
 
 
-@router.post("/password-reset/confirm", response_model=AuthSuccess, response_model_exclude_unset=True)
+@router.post(
+    "/password-reset/confirm",
+    response_model=AuthSuccess,
+    response_model_exclude_unset=True,
+)
 async def password_reset_confirm(
     payload: PasswordResetConfirmIn, response: Response, request: Request
 ) -> AuthSuccess:

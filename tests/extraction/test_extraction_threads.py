@@ -48,10 +48,14 @@ POLICY = WorkerPolicy(poll_seconds=0.01)
 
 def _prepared():
     candidate = prepare_candidate(
-        prompt_source=SOURCE, prompt_text=PROMPT, contract=extraction_contract(),
+        prompt_source=SOURCE,
+        prompt_text=PROMPT,
+        contract=extraction_contract(),
     )
     return prepare_extraction(
-        candidate, source=extraction_source(), intent="Extract named people.",
+        candidate,
+        source=extraction_source(),
+        intent="Extract named people.",
         selection=CompletionSelection(provider="test", model="test"),
     )
 
@@ -65,27 +69,45 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
     acceptance = AcceptanceService(disposable_mongo)
     service = ThreadService(repository, acceptance, policy=POLICY)
     prepared = _prepared()
-    thread = await repository.create(ThreadCreate(
-        **SCOPE.model_dump(), thread_id="extract-one", task="extraction",
-        branch="main", documents=(prepared.source.document,),
-        initial_message=prepared.intent, initial_status="needs_input",
-    ))
+    thread = await repository.create(
+        ThreadCreate(
+            **SCOPE.model_dump(),
+            thread_id="extract-one",
+            task="extraction",
+            branch="main",
+            documents=(prepared.source.document,),
+            initial_message=prepared.intent,
+            initial_status="needs_input",
+        )
+    )
     queued = await service.run_prepared(
-        "extract-one", SCOPE, prepared, thread.revision,
+        "extract-one",
+        SCOPE,
+        prepared,
+        thread.revision,
     )
     stored = await repository.prepared_for(queued)
     assert stored == prepared
     assert stored.candidate.candidate_sha256 == prepared.candidate.candidate_sha256
     assert stored.source.document == prepared.source.document
-    attempt = await repository.items.find_one({
-        "thread_id": "extract-one", "item_id": queued.current_attempt_id,
-    })
+    attempt = await repository.items.find_one(
+        {
+            "thread_id": "extract-one",
+            "item_id": queued.current_attempt_id,
+        }
+    )
     assert attempt is not None
-    assert attempt["body"]["documents"] == [prepared.source.document.model_dump(mode="json")]
-    assert attempt["body"]["snapshot"]["closure_sha256"] == prepared.candidate.contract.closure_sha256
+    assert attempt["body"]["documents"] == [
+        prepared.source.document.model_dump(mode="json")
+    ]
+    assert (
+        attempt["body"]["snapshot"]["closure_sha256"]
+        == prepared.candidate.contract.closure_sha256
+    )
 
     worker = ThreadWorker(
-        ThreadQueue(repository), WorkflowExecutor(1),
+        ThreadQueue(repository),
+        WorkflowExecutor(1),
         policy=POLICY,
     )
     await worker.recover()
@@ -102,32 +124,46 @@ async def test_mongo_extraction_draft_is_frozen_retryable_and_never_annotation_a
 
     with pytest.raises(ThreadConflict):
         await service.edit(
-            "extract-one", SCOPE, draft=AnnotationDraft(header=(), subentries=()),
+            "extract-one",
+            SCOPE,
+            draft=AnnotationDraft(header=(), subentries=()),
             expected_revision=finished.revision,
         )
     with pytest.raises(ThreadConflict):
         await service.copy("extract-one", SCOPE, new_thread_id="copy", branch="main")
     with pytest.raises(AcceptanceConflict):
-        await acceptance.accept(AcceptCommand(
-            **SCOPE.model_dump(), operation_id="extract-accept",
-            thread_id="extract-one", draft_item_id=finished.current_draft.item_id,
-            draft_revision=1, expected_accepted_revision=0,
-            document=prepared.source.document,
-        ))
+        await acceptance.accept(
+            AcceptCommand(
+                **SCOPE.model_dump(),
+                operation_id="extract-accept",
+                thread_id="extract-one",
+                draft_item_id=finished.current_draft.item_id,
+                draft_revision=1,
+                expected_accepted_revision=0,
+                document=prepared.source.document,
+            )
+        )
     assert await disposable_mongo.accepted_results.count_documents({}) == 0
 
     with pytest.raises(ThreadConflict):
         await service.retry(
-            "extract-one", SCOPE, prepared.model_copy(update={"intent": "different"}),
+            "extract-one",
+            SCOPE,
+            prepared.model_copy(update={"intent": "different"}),
             finished.revision,
         )
     with pytest.raises(ResourceNotFound):
         await service.retry(
-            "extract-one", ThreadScope(project_id="test", owner_id="other"),
-            prepared, finished.revision,
+            "extract-one",
+            ThreadScope(project_id="test", owner_id="other"),
+            prepared,
+            finished.revision,
         )
     retried = await service.retry(
-        "extract-one", SCOPE, prepared, finished.revision,
+        "extract-one",
+        SCOPE,
+        prepared,
+        finished.revision,
     )
     assert retried.status == "queued"
     assert await repository.prepared_for(retried) == prepared
@@ -146,14 +182,22 @@ async def test_extraction_rate_limit_never_auto_replays_partially_spent_run() ->
     work["attempt_item_id"] = "attempt"
     work["token"] = "claim"
     claimed = thread_record(
-        thread_id="thread", project_id="test", owner_id="owner", task="extraction",
-        documents=(extraction_source().document,), status="running", current_attempt_id="attempt", work=work,
+        thread_id="thread",
+        project_id="test",
+        owner_id="owner",
+        task="extraction",
+        documents=(extraction_source().document,),
+        status="running",
+        current_attempt_id="attempt",
+        work=work,
     )
     queue = create_autospec(ThreadQueue, instance=True)
     queue.fail.return_value = True
     queue.checkpoints.return_value = ()
-    queue.repository = SimpleNamespace(get=AsyncMock(return_value=claimed),
-                                       prepared_for=AsyncMock(return_value=prepared))
+    queue.repository = SimpleNamespace(
+        get=AsyncMock(return_value=claimed),
+        prepared_for=AsyncMock(return_value=prepared),
+    )
     execute = AsyncMock(side_effect=rate_limited)
     worker = ThreadWorker(queue, execute, policy=POLICY)
     await worker._execute(claimed)

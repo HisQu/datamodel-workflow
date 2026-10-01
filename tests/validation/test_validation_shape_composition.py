@@ -17,28 +17,51 @@ def _rdf(path: str, text: str) -> RdfInput:
 
 
 def test_serializer_output_type_is_an_internal_invariant(monkeypatch) -> None:
-    monkeypatch.setattr(Graph, "serialize", lambda *_args, **_kwargs: b"unexpected output")
+    monkeypatch.setattr(
+        Graph, "serialize", lambda *_args, **_kwargs: b"unexpected output"
+    )
     with pytest.raises(IntegrityViolation) as rejected:
         canonical_rdf_input("canonical.nt", Graph())
     assert rejected.value.code == "integrity_violation"
 
 
 def test_combined_shapes_are_canonical_and_bounded() -> None:
-    first = _rdf("one.ttl", "<https://example.test/S1> a <http://www.w3.org/ns/shacl#NodeShape> .")
-    second = _rdf("two.ttl", "<https://example.test/S2> a <http://www.w3.org/ns/shacl#NodeShape> .")
-    combined = combined_rdf_input("combined.nt", (first, second), max_triples=2, format="nt")
+    first = _rdf(
+        "one.ttl",
+        "<https://example.test/S1> a <http://www.w3.org/ns/shacl#NodeShape> .",
+    )
+    second = _rdf(
+        "two.ttl",
+        "<https://example.test/S2> a <http://www.w3.org/ns/shacl#NodeShape> .",
+    )
+    combined = combined_rdf_input(
+        "combined.nt", (first, second), max_triples=2, format="nt"
+    )
     graph = parse_rdf(combined, 2)
     assert isinstance(graph, Graph) and len(graph) == 2
-    assert combined.content == combined_rdf_input(
-        "combined.nt", (second, first), max_triples=2, format="nt",
-    ).content
+    assert (
+        combined.content
+        == combined_rdf_input(
+            "combined.nt",
+            (second, first),
+            max_triples=2,
+            format="nt",
+        ).content
+    )
     before = (first, second, combined)
     assert len(graph) > 1
-    with pytest.raises(ValueError, match=r"^combined RDF source modules exceed triple limit$"):
+    with pytest.raises(
+        ValueError, match=r"^combined RDF source modules exceed triple limit$"
+    ):
         combined_rdf_input("combined.nt", (first, second), max_triples=1)
     assert digest(b"tampered") != first.sha256
     with pytest.raises(InvalidRequest) as rejected:
-        combined_rdf_input("combined.nt", (replace(first, content=b"tampered"),), max_triples=2)
+        combined_rdf_input(
+            "combined.nt", (replace(first, content=b"tampered"),), max_triples=2
+        )
     assert rejected.value.code == "rdf.input.content_hash_mismatch"
     assert (first, second, combined) == before
-    assert combined_rdf_input("combined.nt", (first, second), max_triples=2, format="nt") == combined
+    assert (
+        combined_rdf_input("combined.nt", (first, second), max_triples=2, format="nt")
+        == combined
+    )

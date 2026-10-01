@@ -11,7 +11,9 @@ from datamodel_workflow.runtime_settings import DatabaseSettings
 
 def test_snapshot_pool_uses_typed_database_and_closes_before_recreation(monkeypatch):
     snapshots.close_snapshot_source()
-    configured = DatabaseSettings(name="snapshot_fixture", uri=SecretStr("mongodb://fixture"))
+    configured = DatabaseSettings(
+        name="snapshot_fixture", uri=SecretStr("mongodb://fixture")
+    )
     loader = Mock(return_value=configured)
     first_client, next_client = MagicMock(), MagicMock()
     factory = Mock(side_effect=(first_client, next_client))

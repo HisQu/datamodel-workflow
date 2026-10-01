@@ -13,22 +13,39 @@ from copy import deepcopy
 import pytest
 import yaml
 from gta.completion import (
-    CompletionResponse, CompletionService, Message, MockAdapter, RetryPolicy, Usage,
+    CompletionResponse,
+    CompletionService,
+    Message,
+    MockAdapter,
+    RetryPolicy,
+    Usage,
 )
 from gta.completion.errors import RateLimitedError
 
 from datamodel_workflow.content_hash import json_sha256
-from datamodel_workflow.generation.modelling import SelectedCQs, prepare_modelling, run_modelling
+from datamodel_workflow.generation.modelling import (
+    SelectedCQs,
+    prepare_modelling,
+    run_modelling,
+)
 from datamodel_workflow.generation.modelling_output import (
-    ModellingOutput, encode_modelling_result, selected_artifact_proposal, selected_proposals,
+    ModellingOutput,
+    encode_modelling_result,
+    selected_artifact_proposal,
+    selected_proposals,
 )
 from datamodel_workflow.generation.prompts import bundled_artifact_stages_prompt
 from datamodel_workflow.generation.stages.assessments import AssessedArtifact
 from datamodel_workflow.generation.stages.modelling import CQProposal, PlanProposal
 from datamodel_workflow.generation.verification import VerificationArtifact, verify_abox
 from tests.support.modelling import (
-    SOURCE, artifact_response, assessment_recipe, assessment_response,
-    modelling_inputs, plan_response, verification_recipe,
+    SOURCE,
+    artifact_response,
+    assessment_recipe,
+    assessment_response,
+    modelling_inputs,
+    plan_response,
+    verification_recipe,
 )
 
 
@@ -41,14 +58,22 @@ def _response(value: str) -> CompletionResponse:
 
 def _parts(*, min_count: int = 1) -> tuple[str, ...]:
     shape = json.loads(artifact_response("shacl"))
-    shape["shapes"] = shape["shapes"].replace("sh:minCount 1", f"sh:minCount {min_count}")
-    return (plan_response(), artifact_response("tbox"), artifact_response("abox"),
-            json.dumps(shape))
+    shape["shapes"] = shape["shapes"].replace(
+        "sh:minCount 1", f"sh:minCount {min_count}"
+    )
+    return (
+        plan_response(),
+        artifact_response("tbox"),
+        artifact_response("abox"),
+        json.dumps(shape),
+    )
 
 
 @pytest.mark.asyncio
 async def test_verification_is_offline_reviewable_and_bound_to_exact_parts() -> None:
-    prepared = prepare_modelling(modelling_inputs(), prompt_yaml=verification_recipe(), source=SOURCE)
+    prepared = prepare_modelling(
+        modelling_inputs(), prompt_yaml=verification_recipe(), source=SOURCE
+    )
     adapter = MockAdapter([_response(value) for value in _parts()])
     result = await run_modelling(
         prepared,
@@ -56,7 +81,11 @@ async def test_verification_is_offline_reviewable_and_bound_to_exact_parts() -> 
     )
     assert result.status == "proposed", result.stages[-1].report
     assert [stage.stage_id for stage in result.stages] == [
-        "plan", "tbox", "abox", "shacl", "verify_abox",
+        "plan",
+        "tbox",
+        "abox",
+        "shacl",
+        "verify_abox",
     ]
     assert len(adapter.requests) == 4
     assert result.stages[-1].turns == ()
@@ -67,20 +96,33 @@ async def test_verification_is_offline_reviewable_and_bound_to_exact_parts() -> 
     assert output.selected_model_stage_id is None
     selected = selected_artifact_proposal(prepared, output)
     assert isinstance(selected, VerificationArtifact)
-    assert selected.tbox.sha256 == json_sha256(output.stages[1].proposal.model_dump(mode="json"))
-    assert selected.abox.sha256 == json_sha256(output.stages[2].proposal.model_dump(mode="json"))
-    assert selected.shacl.sha256 == json_sha256(output.stages[3].proposal.model_dump(mode="json"))
-    assert ModellingOutput.model_validate_json(output.model_dump_json()).stages[-1].proposal == selected
+    assert selected.tbox.sha256 == json_sha256(
+        output.stages[1].proposal.model_dump(mode="json")
+    )
+    assert selected.abox.sha256 == json_sha256(
+        output.stages[2].proposal.model_dump(mode="json")
+    )
+    assert selected.shacl.sha256 == json_sha256(
+        output.stages[3].proposal.model_dump(mode="json")
+    )
+    assert (
+        ModellingOutput.model_validate_json(output.model_dump_json())
+        .stages[-1]
+        .proposal
+        == selected
+    )
     frozen_state = output.model_dump_json()
     with pytest.raises(InvalidRequest) as failure:
         selected_proposals(prepared, output)
-    assert failure.value.code == ('modelling.model_output_required')
+    assert failure.value.code == ("modelling.model_output_required")
     assert output.model_dump_json() == frozen_state
 
 
 @pytest.mark.asyncio
 async def test_failed_conformance_is_data_for_cited_ai_review(monkeypatch) -> None:
-    prepared = prepare_modelling(modelling_inputs(), prompt_yaml=assessment_recipe(), source=SOURCE)
+    prepared = prepare_modelling(
+        modelling_inputs(), prompt_yaml=assessment_recipe(), source=SOURCE
+    )
     check_calls = 0
 
     def counted_verification(*args, **kwargs):
@@ -92,9 +134,15 @@ async def test_failed_conformance_is_data_for_cited_ai_review(monkeypatch) -> No
         "datamodel_workflow.generation.modelling_evaluation.verify_abox",
         counted_verification,
     )
-    adapter = MockAdapter([_response(value) for value in (
-        *_parts(min_count=2), assessment_response(),
-    )])
+    adapter = MockAdapter(
+        [
+            _response(value)
+            for value in (
+                *_parts(min_count=2),
+                assessment_response(),
+            )
+        ]
+    )
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
@@ -120,22 +168,42 @@ async def test_failed_conformance_is_data_for_cited_ai_review(monkeypatch) -> No
         verification.proposal.model_dump(mode="json"),
     )
     assert "failed" in str(adapter.requests[-1].messages)
-    assert ModellingOutput.model_validate_json(output.model_dump_json()).stages[-1].proposal == selected
+    assert (
+        ModellingOutput.model_validate_json(output.model_dump_json())
+        .stages[-1]
+        .proposal
+        == selected
+    )
     frozen_state = output.model_dump_json()
     with pytest.raises(InvalidRequest) as failure:
         selected_proposals(prepared, output)
-    assert failure.value.code == ('modelling.model_output_required')
+    assert failure.value.code == ("modelling.model_output_required")
     assert output.model_dump_json() == frozen_state
 
 
 @pytest.mark.asyncio
 async def test_bogus_ai_quote_uses_existing_feedback_and_budget() -> None:
     prepared = prepare_modelling(
-        modelling_inputs(execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'feedback_limit': 1}))), prompt_yaml=assessment_recipe(), source=SOURCE,
+        modelling_inputs(
+            execution=modelling_execution(
+                limits=RunLimits(
+                    **{**modelling_execution().limits.model_dump(), "feedback_limit": 1}
+                )
+            )
+        ),
+        prompt_yaml=assessment_recipe(),
+        source=SOURCE,
     )
-    adapter = MockAdapter([_response(value) for value in (
-        *_parts(), assessment_response(quote="Invented quotation"), assessment_response(),
-    )])
+    adapter = MockAdapter(
+        [
+            _response(value)
+            for value in (
+                *_parts(),
+                assessment_response(quote="Invented quotation"),
+                assessment_response(),
+            )
+        ]
+    )
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(adapter)),
@@ -143,11 +211,24 @@ async def test_bogus_ai_quote_uses_existing_feedback_and_budget() -> None:
     assert result.status == "proposed"
     assert len(adapter.requests) == 6
     assert [turn.report.valid for turn in result.stages[-1].turns] == [False, True]
-    assert result.stages[-1].turns[0].report.issues[0].code == "invalid_assessment_citation"
+    assert (
+        result.stages[-1].turns[0].report.issues[0].code
+        == "invalid_assessment_citation"
+    )
 
     budgeted = prepare_modelling(
-        modelling_inputs(execution=modelling_execution(limits=RunLimits(**{**modelling_execution().limits.model_dump(), 'max_total_provider_calls': 4}))),
-        prompt_yaml=assessment_recipe(), source=SOURCE,
+        modelling_inputs(
+            execution=modelling_execution(
+                limits=RunLimits(
+                    **{
+                        **modelling_execution().limits.model_dump(),
+                        "max_total_provider_calls": 4,
+                    }
+                )
+            )
+        ),
+        prompt_yaml=assessment_recipe(),
+        source=SOURCE,
     )
     budget_adapter = MockAdapter([_response(value) for value in _parts()])
     budget_result = await run_modelling(
@@ -155,7 +236,10 @@ async def test_bogus_ai_quote_uses_existing_feedback_and_budget() -> None:
         execution=ProviderExecution(CompletionService(budget_adapter)),
     )
     assert budget_result.status == "needs_review"
-    assert [stage.stage_id for stage in budget_result.stages][-2:] == ["verify_abox", "ai_review"]
+    assert [stage.stage_id for stage in budget_result.stages][-2:] == [
+        "verify_abox",
+        "ai_review",
+    ]
     assert budget_result.stages[-1].report.issues[0].code == "run_budget_exceeded"
     assert len(budget_adapter.requests) == 4
 
@@ -165,8 +249,10 @@ async def test_selected_cq_can_be_assessed_as_frozen_data_without_approval() -> 
     questions = PlanProposal.model_validate_json(plan_response()).questions
     cqs = CQProposal(questions=questions)
     selected = SelectedCQs(
-        thread_id="thread-1", decision_item_id="decision-1",
-        result_sha256=json_sha256(cqs.model_dump(mode="json")), proposal=cqs,
+        thread_id="thread-1",
+        decision_item_id="decision-1",
+        result_sha256=json_sha256(cqs.model_dump(mode="json")),
+        proposal=cqs,
     )
     recipe = yaml.safe_load(bundled_artifact_stages_prompt())
     ai = next(stage for stage in recipe["stages"] if stage["id"] == "ai_review")
@@ -174,9 +260,13 @@ async def test_selected_cq_can_be_assessed_as_frozen_data_without_approval() -> 
     ai["messages"][-1]["template"] += "\nBound questions: {input.cqs}"
     recipe["stages"] = [ai]
     prepared = prepare_modelling(
-        modelling_inputs(reuse=modelling_reuse(selected_cqs=selected)), prompt_yaml=yaml.safe_dump(recipe), source=SOURCE,
+        modelling_inputs(reuse=modelling_reuse(selected_cqs=selected)),
+        prompt_yaml=yaml.safe_dump(recipe),
+        source=SOURCE,
     )
-    cited = assessment_response(pointer="/questions/0/question", quote="Who petitioned?")
+    cited = assessment_response(
+        pointer="/questions/0/question", quote="Who petitioned?"
+    )
     result = await run_modelling(
         prepared,
         execution=ProviderExecution(CompletionService(MockAdapter([_response(cited)]))),
@@ -199,24 +289,34 @@ def test_ai_cannot_bind_verification_of_a_different_tbox() -> None:
     ai["inputs"].pop("abox")
     ai["inputs"]["tbox"] = alternate["id"]
     ai["messages"][-2]["template"] = ai["messages"][-2]["template"].replace(
-        "input.abox", "input.tbox",
+        "input.abox",
+        "input.tbox",
     )
     frozen_state = yaml.safe_dump(recipe, sort_keys=True)
     with pytest.raises(InvalidRequest) as failure:
-        prepare_modelling(modelling_inputs(), prompt_yaml=yaml.safe_dump(recipe), source=SOURCE)
-    assert failure.value.code == ('recipe.verification_target_mismatch')
+        prepare_modelling(
+            modelling_inputs(), prompt_yaml=yaml.safe_dump(recipe), source=SOURCE
+        )
+    assert failure.value.code == ("recipe.verification_target_mismatch")
     assert yaml.safe_dump(recipe, sort_keys=True) == frozen_state
 
 
 @pytest.mark.asyncio
 async def test_ai_provider_failure_keeps_completed_offline_report() -> None:
-    prepared = prepare_modelling(modelling_inputs(), prompt_yaml=assessment_recipe(), source=SOURCE)
-    adapter = MockAdapter([
-        *(_response(value) for value in _parts()), RateLimitedError(retry_after=60),
-    ])
+    prepared = prepare_modelling(
+        modelling_inputs(), prompt_yaml=assessment_recipe(), source=SOURCE
+    )
+    adapter = MockAdapter(
+        [
+            *(_response(value) for value in _parts()),
+            RateLimitedError(retry_after=60),
+        ]
+    )
     result = await run_modelling(
         prepared,
-        execution=ProviderExecution(CompletionService(adapter, policy=RetryPolicy(max_attempts=1))),
+        execution=ProviderExecution(
+            CompletionService(adapter, policy=RetryPolicy(max_attempts=1))
+        ),
     )
     assert result.status == "needs_review"
     assert isinstance(result.stages[-2].proposal, VerificationArtifact)

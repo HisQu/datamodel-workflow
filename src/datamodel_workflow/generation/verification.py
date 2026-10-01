@@ -16,12 +16,19 @@ from ..validation.models import ValidationReport as ContractReport
 from .candidate import candidate_shapes, candidate_tbox
 from .context import FrozenModel
 from .checking import DraftEditScope
-from .modelling_checks import CandidateSourceTree, candidate_validation_input, current_cqs_for_proposed_abox
+from .modelling_checks import (
+    CandidateSourceTree,
+    candidate_validation_input,
+    current_cqs_for_proposed_abox,
+)
 from .stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from .stages.assessments import ArtifactKind, ArtifactRef, artifact_ref
 
+
 class VerificationArtifact(FrozenModel):
-    scope: Literal["abox_against_selected_tbox_shacl"] = "abox_against_selected_tbox_shacl"
+    scope: Literal["abox_against_selected_tbox_shacl"] = (
+        "abox_against_selected_tbox_shacl"
+    )
     status: Literal["passed", "failed", "unassessed"]
     current_cq_comparison_status: Literal["unassessed"] = "unassessed"
     tbox: ArtifactRef
@@ -33,21 +40,33 @@ class VerificationArtifact(FrozenModel):
     @model_validator(mode="after")
     def exact_report_kind(self) -> Self:
         if (self.tbox.kind, self.abox.kind, self.shacl.kind) != (
-            "tbox", "abox", "shacl"
+            "tbox",
+            "abox",
+            "shacl",
         ):
-            raise ValueError("verification inputs must bind TBox, ABox and SHACL proposals")
-        if self.contract_report.input_hashes.get("@candidate_tree") != self.candidate_tree_sha256:
-            raise ValueError("verification report differs from its candidate source tree")
+            raise ValueError(
+                "verification inputs must bind TBox, ABox and SHACL proposals"
+            )
+        if (
+            self.contract_report.input_hashes.get("@candidate_tree")
+            != self.candidate_tree_sha256
+        ):
+            raise ValueError(
+                "verification report differs from its candidate source tree"
+            )
         return self
 
 
-def _status(report: ContractReport, applicable: bool) -> Literal[
-    "passed", "failed", "unassessed"
-]:
+def _status(
+    report: ContractReport, applicable: bool
+) -> Literal["passed", "failed", "unassessed"]:
     if report.blocking:
         return "failed"
-    if (not applicable or report.shape_syntax.status != "passed"
-            or report.shacl.status != "passed"):
+    if (
+        not applicable
+        or report.shape_syntax.status != "passed"
+        or report.shacl.status != "passed"
+    ):
         return "unassessed"
     return "passed"
 
@@ -64,49 +83,78 @@ class VerificationBindings(FrozenModel):
 
 
 def verify_abox(
-    tbox: TBoxProposal, abox: ABoxProposal, shacl: SHACLProposal, *,
-    bindings: VerificationBindings, base: ValidationInput,
-    edit: DraftEditScope, shape_modules: tuple[RdfInput, ...],
+    tbox: TBoxProposal,
+    abox: ABoxProposal,
+    shacl: SHACLProposal,
+    *,
+    bindings: VerificationBindings,
+    base: ValidationInput,
+    edit: DraftEditScope,
+    shape_modules: tuple[RdfInput, ...],
 ) -> VerificationArtifact:
     """A computed failing report is evidence, while malformed bindings are errors."""
     if base.manifest_json is None or base.policy.require_reviewed:
-        raise IntegrityViolation("draft verification needs a pinned base manifest and draft policy")
+        raise IntegrityViolation(
+            "draft verification needs a pinned base manifest and draft policy"
+        )
     references: list[ArtifactRef] = []
-    proposals: tuple[tuple[str, ArtifactKind, TBoxProposal | ABoxProposal | SHACLProposal,
-                          ArtifactRef | None], ...] = (
+    proposals: tuple[
+        tuple[
+            str,
+            ArtifactKind,
+            TBoxProposal | ABoxProposal | SHACLProposal,
+            ArtifactRef | None,
+        ],
+        ...,
+    ] = (
         (bindings.tbox_stage_id, "tbox", tbox, bindings.tbox_ref),
         (bindings.abox_stage_id, "abox", abox, bindings.abox_ref),
         (bindings.shacl_stage_id, "shacl", shacl, bindings.shacl_ref),
     )
     for producer_id, kind, payload, supplied in proposals:
         reference = artifact_ref(
-            supplied.producer_id if supplied is not None else producer_id, kind, payload,
+            supplied.producer_id if supplied is not None else producer_id,
+            kind,
+            payload,
             origin=supplied.origin if supplied is not None else None,
         )
         if supplied is not None and (
             supplied != reference
             or (supplied.origin is None and supplied.producer_id != producer_id)
         ):
-            raise IntegrityViolation("verification reference differs from its supplied proposal")
+            raise IntegrityViolation(
+                "verification reference differs from its supplied proposal"
+            )
         references.append(reference)
     ontology = run_bounded(
-        candidate_tbox, (tbox,), seconds=base.policy.max_seconds,
-        label="verification TBox candidate", kwargs={
-            "base_modules": base.modules, "target_module_path": edit.target_module_path,
+        candidate_tbox,
+        (tbox,),
+        seconds=base.policy.max_seconds,
+        label="verification TBox candidate",
+        kwargs={
+            "base_modules": base.modules,
+            "target_module_path": edit.target_module_path,
             "owned_namespaces": edit.owned_namespaces,
             "schema_term_mode": edit.schema_term_mode or "extend_owned",
             "max_triples": base.policy.max_triples,
         },
     )
     shapes = run_bounded(
-        candidate_shapes, (shacl,), seconds=base.policy.max_seconds,
-        label="verification SHACL candidate", kwargs={
-            "shape_modules": shape_modules, "target_shapes_path": edit.target_shapes_path,
-            "owned_namespaces": edit.owned_namespaces, "max_triples": base.policy.max_triples,
+        candidate_shapes,
+        (shacl,),
+        seconds=base.policy.max_seconds,
+        label="verification SHACL candidate",
+        kwargs={
+            "shape_modules": shape_modules,
+            "target_shapes_path": edit.target_shapes_path,
+            "owned_namespaces": edit.owned_namespaces,
+            "max_triples": base.policy.max_triples,
         },
     )
     proposed_abox = RdfInput(
-        "@verification/abox.ttl", abox.abox.encode("utf-8"), utf8_sha256(abox.abox),
+        "@verification/abox.ttl",
+        abox.abox.encode("utf-8"),
+        utf8_sha256(abox.abox),
     )
     owned_paths = [edit.target_module_path]
     if edit.target_shapes_path is not None and any(
@@ -114,15 +162,26 @@ def verify_abox(
     ):
         owned_paths.append(edit.target_shapes_path)
     check_input = candidate_validation_input(
-        base, CandidateSourceTree(ontology.modules, shapes.shape_modules, base.cq_catalogues, tuple(owned_paths)),
-        abox=proposed_abox, shapes=shapes.shapes,
-        cqs=current_cqs_for_proposed_abox(base), shapes_origin="draft-verification",
+        base,
+        CandidateSourceTree(
+            ontology.modules,
+            shapes.shape_modules,
+            base.cq_catalogues,
+            tuple(owned_paths),
+        ),
+        abox=proposed_abox,
+        shapes=shapes.shapes,
+        cqs=current_cqs_for_proposed_abox(base),
+        shapes_origin="draft-verification",
     )
     report, applicable = run_check_with_applicability(check_input)
     candidate_tree = check_input.candidate_tree_sha256
     assert candidate_tree is not None
     return VerificationArtifact(
         status=_status(report, applicable),
-        tbox=references[0], abox=references[1], shacl=references[2],
-        candidate_tree_sha256=candidate_tree, contract_report=report,
+        tbox=references[0],
+        abox=references[1],
+        shacl=references[2],
+        candidate_tree_sha256=candidate_tree,
+        contract_report=report,
     )

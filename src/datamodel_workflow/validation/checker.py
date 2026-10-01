@@ -14,8 +14,14 @@ from .cq import evaluate_cq
 from .derive import derive_shape_suggestions
 from .graph_policy import named_subclass_links
 from .identity import report_identity, tool_versions
-from .models import (RegressionResult, SectionResult, ValidationInput, ValidationReport,
-                     applicable_cqs, validated_policy)
+from .models import (
+    RegressionResult,
+    SectionResult,
+    ValidationInput,
+    ValidationReport,
+    applicable_cqs,
+    validated_policy,
+)
 from .rdf import (
     check_shape_union,
     coverage_result,
@@ -25,10 +31,13 @@ from .rdf import (
 from .shacl import check_shacl, check_shacl_evaluation
 
 
-def _reference_module_ids(manifest: SnapshotManifest, value: ValidationInput) -> set[str]:
+def _reference_module_ids(
+    manifest: SnapshotManifest, value: ValidationInput
+) -> set[str]:
     """Entrypoint modules plus explicitly edited candidate TBoxes."""
     return set(manifest.root_module_ids) | {
-        module.module_id for module in manifest.modules
+        module.module_id
+        for module in manifest.modules
         if module.tbox.path in value.candidate_owned_paths
     }
 
@@ -97,10 +106,7 @@ def _reviewed_sample_issues(value: ValidationInput) -> list[str]:
         if not fixture.fixture_id.strip() or not fixture.reviewed_revision.strip():
             issues.append("accepted example lacks identity or review revision")
         for cq_id, expected in fixture.expected_by_cq.items():
-            if (
-                cq_id not in cq_ids
-                or not expected.reviewed_revision
-            ):
+            if cq_id not in cq_ids or not expected.reviewed_revision:
                 issues.append(
                     f"{fixture.fixture_id}: invalid reviewed CQ expectation {cq_id}"
                 )
@@ -113,7 +119,9 @@ def _reviewed_sample_issues(value: ValidationInput) -> list[str]:
     return issues
 
 
-def _manifest_catalogue_issues(value: ValidationInput, manifest: SnapshotManifest) -> list[str]:
+def _manifest_catalogue_issues(
+    value: ValidationInput, manifest: SnapshotManifest
+) -> list[str]:
     issues: list[str] = []
     module_by_id = {module.module_id: module for module in manifest.modules}
     reference_ids = _reference_module_ids(manifest, value)
@@ -155,7 +163,9 @@ def _manifest_catalogue_issues(value: ValidationInput, manifest: SnapshotManifes
 
 
 def _catalogue(
-    value: ValidationInput, coverage: SectionResult, manifest: SnapshotManifest | None,
+    value: ValidationInput,
+    coverage: SectionResult,
+    manifest: SnapshotManifest | None,
 ) -> SectionResult:
     issues = list(coverage.issues)
     issues.extend(_cq_metadata_issues(value))
@@ -177,7 +187,10 @@ def _catalogue(
 
 
 def _check_regression_fixtures(
-    value: ValidationInput, tbox: Graph, shapes: Graph | None, schema_links: Graph,
+    value: ValidationInput,
+    tbox: Graph,
+    shapes: Graph | None,
+    schema_links: Graph,
 ) -> tuple[list[RegressionResult], set[str]]:
     """Check reviewed examples and retain their asserted schema references."""
     regressions: list[RegressionResult] = []
@@ -188,7 +201,9 @@ def _check_regression_fixtures(
             fixture_graph = parse_rdf(fixture.abox, policy.max_triples)
         except ValueError as exc:
             regressions.append(
-                RegressionResult(fixture.fixture_id, SectionResult("failed", str(exc)), ()),
+                RegressionResult(
+                    fixture.fixture_id, SectionResult("failed", str(exc)), ()
+                ),
             )
             continue
         references.update(data_schema_references(fixture_graph))
@@ -197,12 +212,15 @@ def _check_regression_fixtures(
         fixture_results = tuple(
             evaluate_cq(
                 replace(cq, expected=fixture.expected_by_cq.get(cq.cq_id)),
-                fixture_data, policy,
+                fixture_data,
+                policy,
             )[0]
             for cq in value.cqs
             if cq.cq_id in fixture.expected_by_cq
         )
-        regressions.append(RegressionResult(fixture.fixture_id, fixture_shacl, fixture_results))
+        regressions.append(
+            RegressionResult(fixture.fixture_id, fixture_shacl, fixture_results)
+        )
     return regressions, references
 
 
@@ -213,16 +231,25 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
     A caller supplies the resolved closure hash and every exact local artifact byte.
     """
     if value.policy.inference != "none":
-        raise InvalidRequest("only asserted-data inference='none' is supported", code="validation.policy.inference_unsupported")
+        raise InvalidRequest(
+            "only asserted-data inference='none' is supported",
+            code="validation.policy.inference_unsupported",
+        )
     validated_policy(value.policy)
     decode_cq_rows(tuple(asdict(cq) for cq in value.cqs))
     versions = tool_versions()
     report_sha256, hashes = report_identity(value, versions)
-    manifest = (SnapshotManifest.model_validate_json(value.manifest_json)
-                if value.manifest_json is not None else None)
+    manifest = (
+        SnapshotManifest.model_validate_json(value.manifest_json)
+        if value.manifest_json is not None
+        else None
+    )
     policy = value.policy
     if policy.max_seconds <= 0 or policy.max_results <= 0 or policy.max_triples <= 0:
-        raise InvalidRequest("validation limits must be positive", code="validation.policy.limits_not_positive")
+        raise InvalidRequest(
+            "validation limits must be positive",
+            code="validation.policy.limits_not_positive",
+        )
 
     robot = SectionResult(
         "unavailable" if policy.require_robot else "skipped",
@@ -234,9 +261,16 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
     if shape_union is not None and shape_union.status != "passed":
         skipped = SectionResult("skipped", "candidate SHACL source union failed")
         return ValidationReport(
-            report_sha256, hashes,
-            skipped, skipped, shape_union, skipped, skipped,
-            (), robot, tool_versions=versions,
+            report_sha256,
+            hashes,
+            skipped,
+            skipped,
+            shape_union,
+            skipped,
+            skipped,
+            (),
+            robot,
+            tool_versions=versions,
         ), False
     try:
         tbox, abox, shapes = load_graphs(value)
@@ -266,19 +300,25 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
     references: set[str] = set()
     for cq in value.cqs:
         current_expected = value.current_sample_expectations
-        checked_cq = (replace(cq, expected=current_expected.get(cq.cq_id))
-                      if current_expected is not None else cq)
+        checked_cq = (
+            replace(cq, expected=current_expected.get(cq.cq_id))
+            if current_expected is not None
+            else cq
+        )
         result, cq_refs = evaluate_cq(checked_cq, data, policy)
         cq_results.append(result)
         references.update(cq_refs)
-    regressions, regression_references = _check_regression_fixtures(value, tbox, shapes, schema_links)
+    regressions, regression_references = _check_regression_fixtures(
+        value, tbox, shapes, schema_links
+    )
     references.update(regression_references)
     coverage = coverage_result(value, tbox, shapes)
     reference_tbox: Graph | None = None
     if manifest is not None:
         reference_ids = _reference_module_ids(manifest, value)
         root_paths = {
-            module.tbox.path for module in manifest.modules
+            module.tbox.path
+            for module in manifest.modules
             if module.module_id in reference_ids
         }
         reference_tbox = Graph()
@@ -286,9 +326,17 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
             if module.path in root_paths:
                 reference_tbox += parse_rdf(module, policy.max_triples)
     vocabulary = vocabulary_result(
-        tbox, abox, shapes, references, reference_tbox=reference_tbox,
+        tbox,
+        abox,
+        shapes,
+        references,
+        reference_tbox=reference_tbox,
     )
-    if manifest is not None and vocabulary.status == "failed" and manifest.linked_data is not None:
+    if (
+        manifest is not None
+        and vocabulary.status == "failed"
+        and manifest.linked_data is not None
+    ):
         missing = set(vocabulary.issues)
         diagnostics = tuple(
             f"{item.iri}: Linked Data {item.status}: {item.detail}"
@@ -296,7 +344,8 @@ def _run_check(value: ValidationInput) -> tuple[ValidationReport, bool]:
             if item.kind == "term" and item.status != "resolved" and item.iri in missing
         )
         vocabulary = SectionResult(
-            "failed", "schema definitions absent from frozen closure",
+            "failed",
+            "schema definitions absent from frozen closure",
             vocabulary.issues + diagnostics,
         )
     return ValidationReport(
@@ -321,6 +370,8 @@ def run_check(value: ValidationInput) -> ValidationReport:
     return _run_check(value)[0]
 
 
-def run_check_with_applicability(value: ValidationInput) -> tuple[ValidationReport, bool]:
+def run_check_with_applicability(
+    value: ValidationInput,
+) -> tuple[ValidationReport, bool]:
     """Return the same report and current-ABox applicability from one checker run."""
     return _run_check(value)

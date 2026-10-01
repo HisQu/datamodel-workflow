@@ -32,7 +32,8 @@ def test_provider_profile_is_opt_in_allowlisted_and_backend_only(monkeypatch, tm
     )
     assert local_wp2.provider_profile_environment() == {}
     (runtime / "provider-source.json").write_text(
-        json.dumps({"env_file": str(source.resolve())}), encoding="utf-8",
+        json.dumps({"env_file": str(source.resolve())}),
+        encoding="utf-8",
     )
     backend = local_wp2.child_environment("isolated-jwt")
     frontend = local_wp2.frontend_environment()
@@ -47,7 +48,9 @@ def test_provider_profile_is_opt_in_allowlisted_and_backend_only(monkeypatch, tm
     assert not local_wp2.PROVIDER_VARIABLES.intersection(frontend)
 
 
-def test_local_connection_master_persists_without_reaching_frontend(monkeypatch, tmp_path):
+def test_local_connection_master_persists_without_reaching_frontend(
+    monkeypatch, tmp_path
+):
     runtime = tmp_path / "wp2"
     monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
     first = local_wp2.child_environment("jwt-one")
@@ -60,17 +63,25 @@ def test_local_connection_master_persists_without_reaching_frontend(monkeypatch,
     assert "DMW_CONNECTION_KEYRING" not in local_wp2.frontend_environment()
 
 
-def test_opt_in_provider_profile_can_supply_existing_connection_master(monkeypatch, tmp_path):
+def test_opt_in_provider_profile_can_supply_existing_connection_master(
+    monkeypatch, tmp_path
+):
     runtime = tmp_path / "wp2"
     runtime.mkdir()
     monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
-    keyring = json.dumps({"active": "v1", "keys": {
-        "v1": base64.b64encode(b"a" * 32).decode(),
-    }})
+    keyring = json.dumps(
+        {
+            "active": "v1",
+            "keys": {
+                "v1": base64.b64encode(b"a" * 32).decode(),
+            },
+        }
+    )
     source = tmp_path / "provider.env"
     source.write_text(f"DMW_CONNECTION_KEYRING='{keyring}'\n", encoding="utf-8")
     (runtime / "provider-source.json").write_text(
-        json.dumps({"env_file": str(source.resolve())}), encoding="utf-8",
+        json.dumps({"env_file": str(source.resolve())}),
+        encoding="utf-8",
     )
     backend = local_wp2.child_environment("jwt")
     assert backend["DMW_CONNECTION_KEYRING"] == keyring
@@ -96,7 +107,8 @@ def test_github_app_profile_is_opt_in_and_backend_only(monkeypatch, tmp_path):
     )
     assert local_wp2.github_app_profile_environment() == {}
     (runtime / "github-source.json").write_text(
-        json.dumps({"env_file": str(source.resolve())}), encoding="utf-8",
+        json.dumps({"env_file": str(source.resolve())}),
+        encoding="utf-8",
     )
 
     backend = local_wp2.child_environment("local-jwt")
@@ -112,7 +124,9 @@ def test_github_app_profile_is_opt_in_and_backend_only(monkeypatch, tmp_path):
     assert "literal$VALUE\\nsecond-line" not in frontend.values()
 
 
-def test_github_app_profile_resolves_relative_private_key_from_env_file(monkeypatch, tmp_path):
+def test_github_app_profile_resolves_relative_private_key_from_env_file(
+    monkeypatch, tmp_path
+):
     runtime = tmp_path / "wp2"
     runtime.mkdir()
     monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
@@ -127,7 +141,8 @@ def test_github_app_profile_resolves_relative_private_key_from_env_file(monkeypa
         encoding="utf-8",
     )
     (runtime / "github-source.json").write_text(
-        json.dumps({"env_file": str(source.resolve())}), encoding="utf-8",
+        json.dumps({"env_file": str(source.resolve())}),
+        encoding="utf-8",
     )
 
     backend = local_wp2.child_environment("local-jwt")
@@ -135,11 +150,16 @@ def test_github_app_profile_resolves_relative_private_key_from_env_file(monkeypa
     assert "GITHUB_APP_PRIVATE_KEY_PATH" not in local_wp2.frontend_environment()
 
 
-@pytest.mark.parametrize("profile", [
-    [], {"env_file": 123}, {"env_file": ""},
-    {"env_file": "relative.env"},
-    {"env_file": "C:/missing.env", "MONGO_URI": "mongodb://not-local"},
-])
+@pytest.mark.parametrize(
+    "profile",
+    [
+        [],
+        {"env_file": 123},
+        {"env_file": ""},
+        {"env_file": "relative.env"},
+        {"env_file": "C:/missing.env", "MONGO_URI": "mongodb://not-local"},
+    ],
+)
 def test_github_app_profile_rejects_bad_schema(monkeypatch, tmp_path, profile):
     runtime = tmp_path / "wp2"
     runtime.mkdir()
@@ -148,17 +168,36 @@ def test_github_app_profile_rejects_bad_schema(monkeypatch, tmp_path, profile):
     before = {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()}
     with pytest.raises(ValueError):
         local_wp2.child_environment("local-jwt")
-    assert {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()} == before
+    assert {
+        path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()
+    } == before
 
 
-@pytest.mark.parametrize("body", [
-    pytest.param("GITHUB_APP_ID=app-123\nGITHUB_APP_PRIVATE_KEY=test-key\n", id="missing-installation"),
-    pytest.param("GITHUB_APP_INSTALLATION_ID=installation-456\nGITHUB_APP_PRIVATE_KEY=test-key\n", id="missing-app"),
-    pytest.param("GITHUB_APP_ID=app-123\nGITHUB_APP_INSTALLATION_ID=installation-456\n", id="missing-key"),
-    pytest.param("GITHUB_APP_ID=app-123\nGITHUB_APP_PRIVATE_KEY_PATH=missing.pem\n", id="missing-key-file"),
-])
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param(
+            "GITHUB_APP_ID=app-123\nGITHUB_APP_PRIVATE_KEY=test-key\n",
+            id="missing-installation",
+        ),
+        pytest.param(
+            "GITHUB_APP_INSTALLATION_ID=installation-456\nGITHUB_APP_PRIVATE_KEY=test-key\n",
+            id="missing-app",
+        ),
+        pytest.param(
+            "GITHUB_APP_ID=app-123\nGITHUB_APP_INSTALLATION_ID=installation-456\n",
+            id="missing-key",
+        ),
+        pytest.param(
+            "GITHUB_APP_ID=app-123\nGITHUB_APP_PRIVATE_KEY_PATH=missing.pem\n",
+            id="missing-key-file",
+        ),
+    ],
+)
 def test_github_app_profile_requires_complete_existing_credentials(
-    monkeypatch, tmp_path, body,
+    monkeypatch,
+    tmp_path,
+    body,
 ):
     runtime = tmp_path / "wp2"
     runtime.mkdir()
@@ -166,19 +205,27 @@ def test_github_app_profile_requires_complete_existing_credentials(
     source = tmp_path / ".env"
     source.write_text(body, encoding="utf-8")
     (runtime / "github-source.json").write_text(
-        json.dumps({"env_file": str(source.resolve())}), encoding="utf-8",
+        json.dumps({"env_file": str(source.resolve())}),
+        encoding="utf-8",
     )
     before = {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()}
     with pytest.raises(ValueError):
         local_wp2.child_environment("local-jwt")
-    assert {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()} == before
+    assert {
+        path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()
+    } == before
 
 
-@pytest.mark.parametrize("profile", [
-    {"env_file": "relative.env"},
-    {"env_file": "C:/missing.env", "mongo_uri": "mongodb://remote"},
-])
-def test_provider_profile_rejects_non_absolute_or_extra_configuration(monkeypatch, tmp_path, profile):
+@pytest.mark.parametrize(
+    "profile",
+    [
+        {"env_file": "relative.env"},
+        {"env_file": "C:/missing.env", "mongo_uri": "mongodb://remote"},
+    ],
+)
+def test_provider_profile_rejects_non_absolute_or_extra_configuration(
+    monkeypatch, tmp_path, profile
+):
     runtime = tmp_path / "wp2"
     runtime.mkdir()
     monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
@@ -196,30 +243,43 @@ def test_corpus_source_profile_forwards_only_installed_backend_reference(
     source = tmp_path / "source.env"
     source.write_text(
         "MONGO_URI=mongodb://source.example/?token=literal$VALUE\n"
-        "JWT_SECRET=unrelated\n", encoding="utf-8",
+        "JWT_SECRET=unrelated\n",
+        encoding="utf-8",
     )
     (runtime / "project.yaml").write_text(
         "project:\n  corpus_imports:\n    connections:\n"
-        "    - uri_env: CORPUS_SOURCE_RG_URI\n", encoding="utf-8",
+        "    - uri_env: CORPUS_SOURCE_RG_URI\n",
+        encoding="utf-8",
     )
     assert local_wp2.corpus_source_profile_environment() == {}
-    (runtime / "corpus-source.json").write_text(json.dumps({
-        "env_file": str(source.resolve()),
-        "variables": {"CORPUS_SOURCE_RG_URI": "MONGO_URI"},
-    }), encoding="utf-8")
+    (runtime / "corpus-source.json").write_text(
+        json.dumps(
+            {
+                "env_file": str(source.resolve()),
+                "variables": {"CORPUS_SOURCE_RG_URI": "MONGO_URI"},
+            }
+        ),
+        encoding="utf-8",
+    )
     backend = local_wp2.child_environment("local-secret")
-    assert backend["CORPUS_SOURCE_RG_URI"] == "mongodb://source.example/?token=literal$VALUE"
+    assert (
+        backend["CORPUS_SOURCE_RG_URI"]
+        == "mongodb://source.example/?token=literal$VALUE"
+    )
     assert backend["MONGO_URI"] == local_wp2.LOCAL_MONGO_URI
     assert backend["MONGO_DB"] == local_wp2.LOCAL_MONGO_DB
     assert "CORPUS_SOURCE_RG_URI" not in local_wp2.frontend_environment()
     assert backend["JWT_SECRET"] == "local-secret"
 
 
-@pytest.mark.parametrize("variables", [
-    pytest.param({"MONGO_URI": "MONGO_URI"}, id="application-variable-override"),
-    pytest.param({"CORPUS_SOURCE_OTHER_URI": "MONGO_URI"}, id="uninstalled-source"),
-    pytest.param({"CORPUS_SOURCE_RG_URI": "ABSENT"}, id="absent-source-value"),
-])
+@pytest.mark.parametrize(
+    "variables",
+    [
+        pytest.param({"MONGO_URI": "MONGO_URI"}, id="application-variable-override"),
+        pytest.param({"CORPUS_SOURCE_OTHER_URI": "MONGO_URI"}, id="uninstalled-source"),
+        pytest.param({"CORPUS_SOURCE_RG_URI": "ABSENT"}, id="absent-source-value"),
+    ],
+)
 def test_corpus_source_profile_rejects_override_uninstalled_and_missing(
     monkeypatch, tmp_path, variables
 ):
@@ -230,19 +290,33 @@ def test_corpus_source_profile_rejects_override_uninstalled_and_missing(
     source.write_text("MONGO_URI=mongodb://source\n", encoding="utf-8")
     (runtime / "project.yaml").write_text(
         "project:\n  corpus_imports:\n    connections:\n"
-        "    - uri_env: CORPUS_SOURCE_RG_URI\n", encoding="utf-8",
+        "    - uri_env: CORPUS_SOURCE_RG_URI\n",
+        encoding="utf-8",
     )
-    (runtime / "corpus-source.json").write_text(json.dumps({
-        "env_file": str(source.resolve()), "variables": variables,
-    }), encoding="utf-8")
+    (runtime / "corpus-source.json").write_text(
+        json.dumps(
+            {
+                "env_file": str(source.resolve()),
+                "variables": variables,
+            }
+        ),
+        encoding="utf-8",
+    )
     (runtime / "connection-keyring.json").write_text(
-        json.dumps({"active": "local-v1", "keys": {"local-v1": base64.b64encode(b"x" * 32).decode()}}),
+        json.dumps(
+            {
+                "active": "local-v1",
+                "keys": {"local-v1": base64.b64encode(b"x" * 32).decode()},
+            }
+        ),
         encoding="utf-8",
     )
     before = {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()}
     with pytest.raises(ValueError) as caught:
         local_wp2.child_environment("local-secret")
-    assert {path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()} == before
+    assert {
+        path: path.read_bytes() for path in tmp_path.rglob("*") if path.is_file()
+    } == before
     assert "mongodb://source" not in str(caught.value)
 
 

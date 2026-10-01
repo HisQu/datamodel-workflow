@@ -61,8 +61,10 @@ core:Agent a owl:Class ; rdfs:label "Agent"@en .
 rg:Document a owl:Class ; rdfs:label "Document"@en .
 """
     guidelines = generate_annotation_guidelines(
-        ttl_content, "<https://example.org/core#Agent> https://example.org/rg/Document",
-        intro="Core annotation scope", outro="Core-specific decisions",
+        ttl_content,
+        "<https://example.org/core#Agent> https://example.org/rg/Document",
+        intro="Core annotation scope",
+        outro="Core-specific decisions",
     )
     assert "#### Label: Agent" in guidelines
     assert "#### Label: Document" in guidelines
@@ -86,7 +88,10 @@ core:Agent a owl:Class ; rdfs:label "Agent"@en ;
     <http://purl.obolibrary.org/obo/IAO_0000115> "Core description."@en .
 """
     guidelines = generate_annotation_guidelines(
-        ttl_content, "https://example.org/core#Agent", intro="Core", outro="End",
+        ttl_content,
+        "https://example.org/core#Agent",
+        intro="Core",
+        outro="End",
         definition_predicates=(
             "http://purl.obolibrary.org/obo/IAO_0000115",
             "http://www.w3.org/2004/02/skos/core#definition",
@@ -110,11 +115,14 @@ def test_generate_annotation_guidelines_rejects_unmarked_ontology_without_class_
     assert "#### Label: Person" in generate_annotation_guidelines(ttl_content, "Person")
 
 
-@pytest.mark.parametrize("options", [
-    {"intro": "Selected labels"},
-    {"outro": "Review uncertain spans"},
-    {"definition_predicates": ("https://example.org/definition",)},
-])
+@pytest.mark.parametrize(
+    "options",
+    [
+        {"intro": "Selected labels"},
+        {"outro": "Review uncertain spans"},
+        {"definition_predicates": ("https://example.org/definition",)},
+    ],
+)
 def test_custom_options_are_not_silently_ignored_without_selection(options):
     ttl_content = """
 @prefix : <http://hisqu.de/rg_ontology/ontology/> .
@@ -125,7 +133,9 @@ def test_custom_options_are_not_silently_ignored_without_selection(options):
         generate_annotation_guidelines(ttl_content, **options)
     assert failure.value.code == "annotation.guidelines.class_list_required"
     assert "#### Label: Person" in generate_annotation_guidelines(ttl_content)
-    assert "#### Label: Person" in generate_annotation_guidelines(ttl_content, "Person", **options)
+    assert "#### Label: Person" in generate_annotation_guidelines(
+        ttl_content, "Person", **options
+    )
 
 
 def test_generate_annotation_guidelines_preserves_legacy_marked_labels():
@@ -145,15 +155,16 @@ def test_generate_annotation_guidelines_preserves_legacy_marked_labels():
 def test_multifile_guidelines_preserve_selected_iri_and_authored_options(as_mapping):
     prefix = "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
     contents = {
-        "core": prefix + '@prefix : <https://example.org/core#> .\n'
-            ':Agent a owl:Class ; <https://example.org/definition> "Core agent."@en .',
-        "domain": prefix + '@prefix : <https://example.org/domain/> .\n'
-            ':Agent a owl:Class . :Document a owl:Class .',
+        "core": prefix + "@prefix : <https://example.org/core#> .\n"
+        ':Agent a owl:Class ; <https://example.org/definition> "Core agent."@en .',
+        "domain": prefix + "@prefix : <https://example.org/domain/> .\n"
+        ":Agent a owl:Class . :Document a owl:Class .",
     }
     guidelines = generate_annotation_guidelines(
         contents if as_mapping else list(contents.values()),
         "https://example.org/core#Agent https://example.org/domain/Document",
-        intro="Authored multi-file scope", outro="Authored decisions",
+        intro="Authored multi-file scope",
+        outro="Authored decisions",
         definition_predicates=("https://example.org/definition",),
     )
     assert "Class IRI:** `https://example.org/core#Agent`" in guidelines
@@ -166,12 +177,12 @@ def test_multifile_guidelines_preserve_selected_iri_and_authored_options(as_mapp
 
 def test_multifile_default_selection_uses_only_explicit_annotation_markings():
     contents = [
-        '@prefix : <http://hisqu.de/rg_ontology/ontology/> . '
-        '@prefix owl: <http://www.w3.org/2002/07/owl#> . '
-        ':Person a owl:Class ; :AnnotationLabel true .',
-        '@prefix : <http://hisqu.de/rg_ontology/ontology/> . '
-        '@prefix owl: <http://www.w3.org/2002/07/owl#> . '
-        ':Place a owl:Class .',
+        "@prefix : <http://hisqu.de/rg_ontology/ontology/> . "
+        "@prefix owl: <http://www.w3.org/2002/07/owl#> . "
+        ":Person a owl:Class ; :AnnotationLabel true .",
+        "@prefix : <http://hisqu.de/rg_ontology/ontology/> . "
+        "@prefix owl: <http://www.w3.org/2002/07/owl#> . "
+        ":Place a owl:Class .",
     ]
     guidelines = generate_annotation_guidelines(contents)
     assert "#### Label: Person" in guidelines

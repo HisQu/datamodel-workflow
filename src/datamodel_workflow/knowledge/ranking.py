@@ -145,11 +145,13 @@ def select_context(
     """
     if token_budget < 1:
         raise InvalidRequest(
-            "context budget must be positive", code="knowledge.context.budget_not_positive"
+            "context budget must be positive",
+            code="knowledge.context.budget_not_positive",
         )
     if full_detail_limit < 0:
         raise InvalidRequest(
-            "full detail limit must be nonnegative", code="knowledge.context.detail_limit_negative"
+            "full detail limit must be nonnegative",
+            code="knowledge.context.detail_limit_negative",
         )
     allowed = _allowed(index, annotation_only)
     full = tuple(

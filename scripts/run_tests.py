@@ -10,8 +10,12 @@ from pathlib import Path
 def main() -> int:
     return subprocess.call(
         [
-            sys.executable, "-m", "pytest",
-            "-m", "not integration", *sys.argv[1:],
+            sys.executable,
+            "-m",
+            "pytest",
+            "-m",
+            "not integration",
+            *sys.argv[1:],
         ],
         cwd=Path(__file__).resolve().parents[1],
     )

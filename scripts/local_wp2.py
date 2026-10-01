@@ -54,16 +54,27 @@ SYSTEM_VARIABLES = {
     "LANG",
     "LC_ALL",
 }
-PROVIDER_VARIABLES = frozenset({
-    "OPENAI_API_KEY", "GOOGLE_API_KEY", "GEMINI_API_KEY", "ANTHROPIC_API_KEY",
-    "KISSKI_API_KEY", "OPENAI_API_KEY_KISSKI", "KISSKI_BASE_URL",
-    "OPENAI_BASE_URL_KISSKI",
-    "DMW_CONNECTION_KEYRING",
-})
-GITHUB_APP_VARIABLES = frozenset({
-    "GITHUB_APP_ID", "GITHUB_APP_INSTALLATION_ID",
-    "GITHUB_APP_PRIVATE_KEY", "GITHUB_APP_PRIVATE_KEY_PATH",
-})
+PROVIDER_VARIABLES = frozenset(
+    {
+        "OPENAI_API_KEY",
+        "GOOGLE_API_KEY",
+        "GEMINI_API_KEY",
+        "ANTHROPIC_API_KEY",
+        "KISSKI_API_KEY",
+        "OPENAI_API_KEY_KISSKI",
+        "KISSKI_BASE_URL",
+        "OPENAI_BASE_URL_KISSKI",
+        "DMW_CONNECTION_KEYRING",
+    }
+)
+GITHUB_APP_VARIABLES = frozenset(
+    {
+        "GITHUB_APP_ID",
+        "GITHUB_APP_INSTALLATION_ID",
+        "GITHUB_APP_PRIVATE_KEY",
+        "GITHUB_APP_PRIVATE_KEY_PATH",
+    }
+)
 SOURCE_TARGET = re.compile(r"CORPUS_SOURCE_[A-Z0-9_]+\Z")
 SOURCE_VARIABLE = re.compile(r"[A-Z][A-Z0-9_]*\Z")
 
@@ -95,7 +106,9 @@ def command_lock(runtime: Path | None = None) -> Iterator[None]:
 
 
 def read_state() -> dict[str, Any]:
-    value: dict[str, Any] = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+    value: dict[str, Any] = (
+        json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+    )
     return value
 
 
@@ -191,9 +204,13 @@ def prepare_runtime() -> str:
         profile.write_text(
             yaml.safe_dump(
                 load_application_settings(
-                    overrides={"snapshot_catalog": json.loads((
-                        ROOT / "docs" / "workpackage4" / "core-catalog.json"
-                    ).read_text(encoding="utf-8"))},
+                    overrides={
+                        "snapshot_catalog": json.loads(
+                            (
+                                ROOT / "docs" / "workpackage4" / "core-catalog.json"
+                            ).read_text(encoding="utf-8")
+                        )
+                    },
                     config_files=[],
                 ).model_dump(mode="json")
             ),
@@ -226,7 +243,9 @@ def runtime_environment(runtime: Path | None = None) -> dict[str, str]:
     return env
 
 
-def _env_file_profile(name: str, label: str) -> tuple[Path, dict[str, str | None]] | None:
+def _env_file_profile(
+    name: str, label: str
+) -> tuple[Path, dict[str, str | None]] | None:
     """Read an opt-in env file without expanding values or inheriting process secrets."""
     profile_path = RUNTIME / name
     if not profile_path.exists():
@@ -250,7 +269,8 @@ def provider_profile_environment() -> dict[str, str]:
         return {}
     _, values = loaded
     return {
-        key: value for key, value in values.items()
+        key: value
+        for key, value in values.items()
         if key in PROVIDER_VARIABLES and isinstance(value, str) and value.strip()
     }
 
@@ -262,7 +282,8 @@ def github_app_profile_environment() -> dict[str, str]:
         return {}
     source, values = loaded
     selected = {
-        key: value for key, value in values.items()
+        key: value
+        for key, value in values.items()
         if key in GITHUB_APP_VARIABLES and isinstance(value, str) and value.strip()
     }
     key_path = selected.get("GITHUB_APP_PRIVATE_KEY_PATH")
@@ -274,10 +295,14 @@ def github_app_profile_environment() -> dict[str, str]:
         if not resolved.is_file():
             raise ValueError("GitHub App private key path must be an existing file.")
         selected["GITHUB_APP_PRIVATE_KEY_PATH"] = str(resolved)
-    if (not selected.get("GITHUB_APP_ID")
-            or not selected.get("GITHUB_APP_INSTALLATION_ID")
-            or not (selected.get("GITHUB_APP_PRIVATE_KEY") or key_path)):
-        raise ValueError("GitHub App env_file requires app ID, installation ID, and a private key or key path.")
+    if (
+        not selected.get("GITHUB_APP_ID")
+        or not selected.get("GITHUB_APP_INSTALLATION_ID")
+        or not (selected.get("GITHUB_APP_PRIVATE_KEY") or key_path)
+    ):
+        raise ValueError(
+            "GitHub App env_file requires app ID, installation ID, and a private key or key path."
+        )
     return selected
 
 
@@ -287,9 +312,12 @@ def local_connection_keyring(runtime: Path | None = None) -> str:
     path = runtime / "connection-keyring.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     if not path.exists():
-        keyring = {"active": "local-v1", "keys": {
-            "local-v1": base64.b64encode(secrets.token_bytes(32)).decode("ascii"),
-        }}
+        keyring = {
+            "active": "local-v1",
+            "keys": {
+                "local-v1": base64.b64encode(secrets.token_bytes(32)).decode("ascii"),
+            },
+        }
         with path.open("x", encoding="utf-8") as stream:
             os.chmod(path, 0o600)
             stream.write(json.dumps(keyring))
@@ -306,19 +334,35 @@ def corpus_source_profile_environment() -> dict[str, str]:
         raise ValueError("Corpus source profile requires env_file and variables only.")
     source_value = profile["env_file"]
     if not isinstance(source_value, str):
-        raise TypeError("Corpus source env_file must be an existing absolute file path.")
+        raise TypeError(
+            "Corpus source env_file must be an existing absolute file path."
+        )
     source = Path(source_value)
     variables = profile["variables"]
     if not source.is_absolute() or not source.is_file():
-        raise ValueError("Corpus source env_file must be an existing absolute file path.")
-    if (not isinstance(variables, dict) or not variables or len(variables) > 20
-            or any(not isinstance(target, str) or not SOURCE_TARGET.fullmatch(target)
-                   or not isinstance(name, str) or not SOURCE_VARIABLE.fullmatch(name)
-                   for target, name in variables.items())):
-        raise ValueError("Corpus source variables must map installed source names to env names.")
+        raise ValueError(
+            "Corpus source env_file must be an existing absolute file path."
+        )
+    if (
+        not isinstance(variables, dict)
+        or not variables
+        or len(variables) > 20
+        or any(
+            not isinstance(target, str)
+            or not SOURCE_TARGET.fullmatch(target)
+            or not isinstance(name, str)
+            or not SOURCE_VARIABLE.fullmatch(name)
+            for target, name in variables.items()
+        )
+    ):
+        raise ValueError(
+            "Corpus source variables must map installed source names to env names."
+        )
     project_path = RUNTIME / "project.yaml"
     if not project_path.is_file():
-        raise ValueError("Corpus source profile requires a local project configuration.")
+        raise ValueError(
+            "Corpus source profile requires a local project configuration."
+        )
     project = yaml.safe_load(project_path.read_text(encoding="utf-8"))
     if not isinstance(project, dict) or not isinstance(project.get("project"), dict):
         raise TypeError("Corpus source project configuration is invalid.")
@@ -327,11 +371,14 @@ def corpus_source_profile_environment() -> dict[str, str]:
     if not isinstance(connections, list):
         raise TypeError("Corpus source connections are invalid.")
     installed = {
-        connection.get("uri_env") for connection in connections
+        connection.get("uri_env")
+        for connection in connections
         if isinstance(connection, dict) and isinstance(connection.get("uri_env"), str)
     }
     if not set(variables).issubset(installed):
-        raise ValueError("Corpus source profile target is not installed in project configuration.")
+        raise ValueError(
+            "Corpus source profile target is not installed in project configuration."
+        )
     source_values = dotenv_values(source, interpolate=False)
     result: dict[str, str] = {}
     for target, name in variables.items():
@@ -418,13 +465,19 @@ def frontend_environment() -> dict[str, str]:
 
 
 def launch(
-    label: str, command: list[str], cwd: Path, env: dict[str, str],
-    *, runtime: Path | None = None,
+    label: str,
+    command: list[str],
+    cwd: Path,
+    env: dict[str, str],
+    *,
+    runtime: Path | None = None,
 ) -> dict[str, Any]:
     runtime = RUNTIME if runtime is None else runtime
     creationflags = 0
     if sys.platform == "win32":
-        creationflags = subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
+        creationflags = (
+            subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP
+        )
     with (
         (runtime / "logs" / f"{label}.out.log").open("a", encoding="utf-8") as stdout,
         (runtime / "logs" / f"{label}.err.log").open("a", encoding="utf-8") as stderr,
@@ -443,8 +496,12 @@ def launch(
 
 
 def await_ready(
-    label: str, record: dict[str, Any], url: str, seconds: int = 150,
-    *, runtime: Path | None = None,
+    label: str,
+    record: dict[str, Any],
+    url: str,
+    seconds: int = 150,
+    *,
+    runtime: Path | None = None,
 ) -> None:
     runtime = RUNTIME if runtime is None else runtime
     deadline = time.monotonic() + seconds
@@ -492,7 +549,9 @@ def status() -> None:
         running = record is not None and owned_process(record) is not None
         detail = ""
         if port := PORTS.get(label):
-            detail = f"; port {port}: {'listening' if _port_is_open(port) else 'closed'}"
+            detail = (
+                f"; port {port}: {'listening' if _port_is_open(port) else 'closed'}"
+            )
         print(f"{label}: {'running' if running else 'stopped'}{detail}")
     if (RUNTIME / "empty.env").exists():
         print(compose("ps", "--all").stdout.strip())
@@ -573,8 +632,13 @@ def start() -> None:
         await_ready("backend", state["backend"], API + "/openapi.json")
         state["worker"] = launch(
             "worker",
-            [str(python), "-m", "datamodel_workflow.worker",
-             "--lock-file", str(RUNTIME / "worker.lock")],
+            [
+                str(python),
+                "-m",
+                "datamodel_workflow.worker",
+                "--lock-file",
+                str(RUNTIME / "worker.lock"),
+            ],
             ROOT,
             env,
         )
@@ -588,7 +652,9 @@ def start() -> None:
         save_state(state)
         await_ready("frontend", state["frontend"], UI)
         if owned_process(state["worker"]) is None:
-            raise RuntimeError(f"Worker exited. See {RUNTIME / 'logs' / 'worker.err.log'}.")
+            raise RuntimeError(
+                f"Worker exited. See {RUNTIME / 'logs' / 'worker.err.log'}."
+            )
     except BaseException:
         for label in reversed(SERVICES):
             if record := state.get(label):

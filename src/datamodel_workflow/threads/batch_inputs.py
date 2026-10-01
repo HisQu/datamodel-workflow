@@ -37,9 +37,6 @@ class BatchPreparationRequest(BaseModel):
     member_inputs: dict[ReferenceId, BatchMemberInputs] = Field(default_factory=dict)
 
 
-
-
-
 class BatchStartRequest(BatchPreparationRequest):
     batch_id: str = Field(min_length=1, max_length=105, pattern=r"^[a-zA-Z0-9_-]+$")
     expected_prepared_sha256: TextSha256 | None = None

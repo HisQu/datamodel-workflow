@@ -13,18 +13,28 @@ from datamodel_workflow.datamodel_snapshots.content_cache import (
     SnapshotIntegrityError,
 )
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
-from datamodel_workflow.datamodel_snapshots.models import ModuleSource, PinnedSource, git_blob_sha
+from datamodel_workflow.datamodel_snapshots.models import (
+    ModuleSource,
+    PinnedSource,
+    git_blob_sha,
+)
 from datamodel_workflow.datamodel_snapshots.builder import build_snapshot
 from datamodel_workflow.errors import IntegrityViolation
 from datamodel_workflow.datamodel_snapshots.resolver import SnapshotResolver
-from datamodel_workflow.datamodel_snapshots.models import ArtifactRequest, ModuleRequest, SourceRequest
+from datamodel_workflow.datamodel_snapshots.models import (
+    ArtifactRequest,
+    ModuleRequest,
+    SourceRequest,
+)
 from datamodel_workflow.datamodel_snapshots.source import SnapshotSource
 from tests.support.snapshots import Collection
 
 A, B = "a" * 40, "b" * 40
 REPO = "HisQu/Repo"
 IRI = "https://example.org/a"
-TTL = f"@prefix owl: <http://www.w3.org/2002/07/owl#> . <{IRI}> a owl:Ontology .".encode()
+TTL = (
+    f"@prefix owl: <http://www.w3.org/2002/07/owl#> . <{IRI}> a owl:Ontology .".encode()
+)
 
 
 class Response:
@@ -41,15 +51,24 @@ class Response:
 
 
 def test_pinned_closure_and_artifact_survive_branch_movement_offline():
-    store = MongoSnapshotCache(refs=Collection(), blobs=Collection(), manifests=Collection())
+    store = MongoSnapshotCache(
+        refs=Collection(), blobs=Collection(), manifests=Collection()
+    )
     heads = [A, B]
+
     def request(url: str, headers: Mapping[str, str]) -> Response:
         if "/git/ref/" in url:
             return Response({"object": {"sha": heads.pop(0), "type": "commit"}})
         content = TTL if "a.ttl" in url else b"shape-v1"
-        return Response({"type": "file", "encoding": "base64",
-                         "content": base64.b64encode(content).decode(),
-                         "sha": git_blob_sha(content)})
+        return Response(
+            {
+                "type": "file",
+                "encoding": "base64",
+                "content": base64.b64encode(content).decode(),
+                "sha": git_blob_sha(content),
+            }
+        )
+
     resolver = SnapshotResolver(SnapshotSource(store, request))
     ref = SourceRequest(REPO, "branch", "main", "a.ttl")
     shape = SourceRequest(REPO, "branch", "main", "a.shape.ttl")
@@ -71,16 +90,22 @@ def test_pinned_closure_and_artifact_survive_branch_movement_offline():
     assert resolver.load(first.closure_sha256).manifest == first.build.manifest
 
 
-@pytest.mark.parametrize("invalid", [
-    b"<broken",
-    b"<https://example.org/other> a <http://www.w3.org/2002/07/owl#Ontology> .",
-])
+@pytest.mark.parametrize(
+    "invalid",
+    [
+        b"<broken",
+        b"<https://example.org/other> a <http://www.w3.org/2002/07/owl#Ontology> .",
+    ],
+)
 def test_frozen_replay_reclassifies_invalid_rdf_as_integrity(invalid):
-    store = MongoSnapshotCache(refs=Collection(), blobs=Collection(), manifests=Collection())
+    store = MongoSnapshotCache(
+        refs=Collection(), blobs=Collection(), manifests=Collection()
+    )
     own = PinnedSource(repository=REPO, commit_sha=A, path="a.ttl", content=TTL)
-    baseline = build_snapshot(root_module_ids=("a",), modules=(
-        ModuleSource(module_id="a", ontology_iri=IRI, tbox=own),
-    ))
+    baseline = build_snapshot(
+        root_module_ids=("a",),
+        modules=(ModuleSource(module_id="a", ontology_iri=IRI, tbox=own),),
+    )
     store.put_source(own)
     store.put_manifest(baseline.manifest)
 
@@ -92,13 +117,18 @@ def test_frozen_replay_reclassifies_invalid_rdf_as_integrity(invalid):
     damaged = own.model_copy(update={"commit_sha": B, "content": invalid})
     store.put_source(damaged)
     metadata = baseline.manifest.modules[0]
-    damaged_source = metadata.tbox.model_copy(update={
-        "commit_sha": B, "sha256": hashlib.sha256(invalid).hexdigest(),
-        "blob_sha": git_blob_sha(invalid),
-    })
-    manifest = baseline.manifest.model_copy(update={
-        "modules": (metadata.model_copy(update={"tbox": damaged_source}),),
-    })
+    damaged_source = metadata.tbox.model_copy(
+        update={
+            "commit_sha": B,
+            "sha256": hashlib.sha256(invalid).hexdigest(),
+            "blob_sha": git_blob_sha(invalid),
+        }
+    )
+    manifest = baseline.manifest.model_copy(
+        update={
+            "modules": (metadata.model_copy(update={"tbox": damaged_source}),),
+        }
+    )
     store.put_manifest(manifest)
     with pytest.raises(IntegrityViolation) as failure:
         resolver.load(manifest.closure_sha256)
@@ -109,27 +139,40 @@ def test_frozen_replay_reclassifies_invalid_rdf_as_integrity(invalid):
 def test_explicit_declaration_policy_survives_offline_replay_and_remains_scoped():
     secondary = "https://example.org/second-header"
     content = TTL + f" <{secondary}> a owl:Ontology .".encode()
-    store = MongoSnapshotCache(refs=Collection(), blobs=Collection(), manifests=Collection())
+    store = MongoSnapshotCache(
+        refs=Collection(), blobs=Collection(), manifests=Collection()
+    )
 
     def request(url: str, headers: Mapping[str, str]) -> Response:
         if "/git/ref/" in url:
             return Response({"object": {"sha": A, "type": "commit"}})
-        return Response({"type": "file", "encoding": "base64",
-                         "content": base64.b64encode(content).decode(),
-                         "sha": git_blob_sha(content)})
+        return Response(
+            {
+                "type": "file",
+                "encoding": "base64",
+                "content": base64.b64encode(content).decode(),
+                "sha": git_blob_sha(content),
+            }
+        )
 
     resolver = SnapshotResolver(SnapshotSource(store, request))
     ref = SourceRequest(REPO, "branch", "main", "a.ttl")
     module = ModuleRequest("a", IRI, ref, ontology_declarations=(secondary, IRI))
     catalog = SnapshotCatalog(root_module_ids=("a",), modules=(module,))
-    result = resolver.resolve(root_module_ids=catalog.root_module_ids, modules=catalog.modules)
+    result = resolver.resolve(
+        root_module_ids=catalog.root_module_ids, modules=catalog.modules
+    )
     assert catalog.allows_manifest(result.build.manifest)
-    legacy_catalog = SnapshotCatalog(root_module_ids=("a",), modules=(ModuleRequest("a", IRI, ref),))
+    legacy_catalog = SnapshotCatalog(
+        root_module_ids=("a",), modules=(ModuleRequest("a", IRI, ref),)
+    )
     assert not legacy_catalog.allows_manifest(result.build.manifest)
 
     def offline(url: str, headers: Mapping[str, str]) -> Response:
         pytest.fail("historical snapshot must not read the network")
 
-    historical = SnapshotResolver(SnapshotSource(store, offline)).load(result.closure_sha256)
+    historical = SnapshotResolver(SnapshotSource(store, offline)).load(
+        result.closure_sha256
+    )
     assert historical is not None
     assert historical.manifest == result.build.manifest

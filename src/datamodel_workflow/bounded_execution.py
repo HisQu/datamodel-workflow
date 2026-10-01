@@ -21,7 +21,11 @@ from typing import BinaryIO, NoReturn, cast
 from .sandbox_config import SandboxPolicy
 from .sandbox_imports import forbid_lazy_imports, preload_offline_tools
 
-from .diagnostics import CapturedDiagnostic, DiagnosticCarrier, capture_exception_diagnostic
+from .diagnostics import (
+    CapturedDiagnostic,
+    DiagnosticCarrier,
+    capture_exception_diagnostic,
+)
 from .errors import IntegrityViolation, InvalidRequest, ResourceNotFound
 
 # Process.start() polls the global child registry.  A concurrent close must not
@@ -65,8 +69,14 @@ def _remote_failure(error: Exception) -> _RemoteFailure:
     type_name = type(error).__name__
     diagnostic = capture_exception_diagnostic(error)
     if isinstance(error, InvalidRequest):
-        return _RemoteFailure("request", type_name, error.public_message[:10_000],
-                              type(error), error.code, error.issues)
+        return _RemoteFailure(
+            "request",
+            type_name,
+            error.public_message[:10_000],
+            type(error),
+            error.code,
+            error.issues,
+        )
     if isinstance(error, IntegrityViolation):
         return _RemoteFailure("integrity", type_name, "", diagnostic=diagnostic)
     if isinstance(error, ResourceNotFound):
@@ -77,8 +87,14 @@ def _remote_failure(error: Exception) -> _RemoteFailure:
 
 
 def _raise_remote_failure(failure: _RemoteFailure) -> NoReturn:
-    if failure.kind == "request" and failure.request_type is not None and failure.code is not None:
-        raise failure.request_type(failure.message, code=failure.code, issues=failure.issues)
+    if (
+        failure.kind == "request"
+        and failure.request_type is not None
+        and failure.code is not None
+    ):
+        raise failure.request_type(
+            failure.message, code=failure.code, issues=failure.issues
+        )
     if failure.kind == "integrity":
         raise SandboxIntegrityViolation(failure.diagnostic)
     if failure.kind == "missing":
@@ -100,9 +116,19 @@ def _disable_network() -> None:
     and wrapping entry point are denied too. This is an offline-tool boundary,
     not an OS sandbox capable of containing arbitrary malicious Python code.
     """
-    for name in ("socket", "SocketType", "create_connection", "create_server",
-                 "socketpair", "fromfd", "fromshare", "getaddrinfo", "gethostbyname",
-                 "gethostbyname_ex", "gethostbyaddr"):
+    for name in (
+        "socket",
+        "SocketType",
+        "create_connection",
+        "create_server",
+        "socketpair",
+        "fromfd",
+        "fromshare",
+        "getaddrinfo",
+        "gethostbyname",
+        "gethostbyname_ex",
+        "gethostbyaddr",
+    ):
         if hasattr(socket, name):
             setattr(socket, name, _reject_network)
     setattr(ssl, "SSLSocket", _reject_network)  # noqa: B010
@@ -142,7 +168,9 @@ def _publish(path: Path, value: object, limit: int) -> None:
     temporary = path.with_suffix(".pending")
     try:
         with temporary.open("wb") as stream:
-            pickle.dump(value, _LimitedWriter(stream, limit), protocol=pickle.HIGHEST_PROTOCOL)
+            pickle.dump(
+                value, _LimitedWriter(stream, limit), protocol=pickle.HIGHEST_PROTOCOL
+            )
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
@@ -158,8 +186,10 @@ def _load(path: Path, limit: int) -> object:
 def _execute_request(request: Path, limit: int) -> tuple[bool, object]:
     """Keep task arguments out of the persistent worker loop's locals."""
     try:
-        function, args, kwargs = cast(tuple[Callable[..., object], tuple[object, ...],
-                                           Mapping[str, object]], _load(request, limit))
+        function, args, kwargs = cast(
+            tuple[Callable[..., object], tuple[object, ...], Mapping[str, object]],
+            _load(request, limit),
+        )
         return True, function(*args, **kwargs)
     except Exception as error:
         return False, _remote_failure(error)
@@ -167,7 +197,9 @@ def _execute_request(request: Path, limit: int) -> tuple[bool, object]:
         request.unlink(missing_ok=True)
 
 
-def _worker(directory: str, limit: int, extra_module: str | None, connection: _ConnectionBase) -> None:
+def _worker(
+    directory: str, limit: int, extra_module: str | None, connection: _ConnectionBase
+) -> None:
     root = Path(directory)
     try:
         preload_offline_tools(extra_module)
@@ -245,10 +277,17 @@ class _SandboxPool:
         self.leased = 0
         self.closed = False
 
-    def acquire(self, deadline: float, seconds: float, label: str,
-                function: Callable[..., object]) -> _Worker:
+    def acquire(
+        self,
+        deadline: float,
+        seconds: float,
+        label: str,
+        function: Callable[..., object],
+    ) -> _Worker:
         with self.condition:
-            while not self.closed and not self.idle and self.leased >= self.policy.workers:
+            while (
+                not self.closed and not self.idle and self.leased >= self.policy.workers
+            ):
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     raise TimeoutError(f"{label} exceeded {seconds:g} seconds")
@@ -268,12 +307,21 @@ class _SandboxPool:
             module = function.__module__
             extra = module if module.startswith(("test_", "tests.")) else None
             process = multiprocessing.get_context("spawn").Process(
-                target=_worker, args=(directory.name, self.policy.max_transport_bytes, extra, connections[1]), daemon=True,
+                target=_worker,
+                args=(
+                    directory.name,
+                    self.policy.max_transport_bytes,
+                    extra,
+                    connections[1],
+                ),
+                daemon=True,
             )
             with _process_lifecycle:
                 process.start()
             connections[1].close()
-            worker = _Worker(process, directory, self.policy.max_transport_bytes, connections[0])
+            worker = _Worker(
+                process, directory, self.policy.max_transport_bytes, connections[0]
+            )
             _await_signal(worker, deadline, seconds, label)
             return worker
         except BaseException:
@@ -291,7 +339,11 @@ class _SandboxPool:
 
     def release(self, worker: _Worker, healthy: bool) -> None:
         with self.condition:
-            reuse = healthy and not self.closed and worker.tasks < self.policy.max_tasks_per_worker
+            reuse = (
+                healthy
+                and not self.closed
+                and worker.tasks < self.policy.max_tasks_per_worker
+            )
         try:
             if not reuse:
                 worker.stop()
@@ -379,7 +431,11 @@ def run_bounded[T](
     healthy = False
     try:
         response = worker.root / f"response-{worker.tasks}"
-        _publish(worker.root / f"request-{worker.tasks}", (function, args, kwargs or {}), pool.policy.max_transport_bytes)
+        _publish(
+            worker.root / f"request-{worker.tasks}",
+            (function, args, kwargs or {}),
+            pool.policy.max_transport_bytes,
+        )
         # One outstanding lease sends one atomic byte, never a payload through
         # the pipe. The child cannot read the file before publication returns.
         worker.connection.send_bytes(_PUBLICATION_COMPLETED)

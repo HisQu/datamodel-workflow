@@ -21,13 +21,22 @@ from ..validation import RdfInput, ValidationInput
 from ..validation.identity import report_identity
 from .checking import DraftEditScope, EvidenceRequirements
 from .context import (
-    AnnotationDraft, CompletionSelection, FrozenModel, SourceSection, ValidationReport,
+    AnnotationDraft,
+    CompletionSelection,
+    FrozenModel,
+    SourceSection,
+    ValidationReport,
     WorkflowContextChoice,
 )
 from .examples import EXAMPLE_TASKS, AcceptedExampleGroup, ExampleTask
 from .limits import (
-    DEFAULT_RUN_LIMITS, MAX_ACCEPTED_EXAMPLES, ModellingEstimatedTokens,
-    OutputChoice, PositiveTokenCount, RunLimits, WorkflowFeedbackLimit,
+    DEFAULT_RUN_LIMITS,
+    MAX_ACCEPTED_EXAMPLES,
+    ModellingEstimatedTokens,
+    OutputChoice,
+    PositiveTokenCount,
+    RunLimits,
+    WorkflowFeedbackLimit,
 )
 from .prompts import PromptSource, PromptStage, ResolvedPromptSet, placeholders
 from .saved_artifacts import SelectedSavedArtifact
@@ -42,7 +51,14 @@ _MODELLING_FEEDBACK = TypeAdapter(WorkflowFeedbackLimit)
 _MODELLING_ESTIMATED_TOKENS = TypeAdapter(ModellingEstimatedTokens)
 _MODELLING_REQUEST_BUDGET = TypeAdapter(PositiveTokenCount)
 
-ArtifactProposal = PlanProposal | TBoxProposal | ABoxProposal | SHACLProposal | VerificationArtifact | AssessedArtifact
+ArtifactProposal = (
+    PlanProposal
+    | TBoxProposal
+    | ABoxProposal
+    | SHACLProposal
+    | VerificationArtifact
+    | AssessedArtifact
+)
 StageProposal = CQProposal | ModelProposal | ArtifactProposal
 
 
@@ -54,11 +70,17 @@ class ModellingEvidenceInputs(Protocol):
 
 
 def require_evidence_scope(
-    references: Iterable[DocumentRef], *, project_id: str, corpus_id: str, label: str,
+    references: Iterable[DocumentRef],
+    *,
+    project_id: str,
+    corpus_id: str,
+    label: str,
 ) -> None:
     """Check one shared scope invariant; current access remains the caller's authority."""
-    if any((reference.project_id, reference.corpus_id) != (project_id, corpus_id)
-           for reference in references):
+    if any(
+        (reference.project_id, reference.corpus_id) != (project_id, corpus_id)
+        for reference in references
+    ):
         raise ValueError(f"{label} evidence is outside the prepared corpus")
 
 
@@ -87,12 +109,18 @@ class PriorModellingProposal(FrozenModel):
     cqs: CQProposal | None = Field(default=None, exclude_if=lambda value: value is None)
     plan: PlanProposal | None = None
     model: ModelProposal | None = None
-    artifact_kind: Literal["plan", "tbox", "abox", "shacl", "verification", "assessment"] | None = Field(
-        default=None, exclude_if=lambda value: value is None,
+    artifact_kind: (
+        Literal["plan", "tbox", "abox", "shacl", "verification", "assessment"] | None
+    ) = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
     )
-    artifact: ArtifactProposal | None = Field(default=None, exclude_if=lambda value: value is None)
+    artifact: ArtifactProposal | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     evidence_documents: tuple[DocumentRef, ...] = Field(
-        default=(), exclude_if=lambda value: not value,
+        default=(),
+        exclude_if=lambda value: not value,
     )
 
     @property
@@ -110,12 +138,19 @@ class PriorModellingProposal(FrozenModel):
             raise ValueError("prior modelling evidence documents must be distinct")
         kinds = {
             "plan": PlanProposal,
-            "tbox": TBoxProposal, "abox": ABoxProposal, "shacl": SHACLProposal,
-            "verification": VerificationArtifact, "assessment": AssessedArtifact,
+            "tbox": TBoxProposal,
+            "abox": ABoxProposal,
+            "shacl": SHACLProposal,
+            "verification": VerificationArtifact,
+            "assessment": AssessedArtifact,
         }
         if (self.artifact_kind is None) != (self.artifact is None):
-            raise ValueError("prior artifact kind and proposal must be supplied together")
-        if self.artifact_kind is not None and not isinstance(self.artifact, kinds[self.artifact_kind]):
+            raise ValueError(
+                "prior artifact kind and proposal must be supplied together"
+            )
+        if self.artifact_kind is not None and not isinstance(
+            self.artifact, kinds[self.artifact_kind]
+        ):
             raise ValueError("prior artifact differs from its selected kind")
         return self
 
@@ -128,7 +163,8 @@ class SelectedCQs(FrozenModel):
     result_sha256: TextSha256
     proposal: CQProposal
     evidence_documents: tuple[DocumentRef, ...] = Field(
-        default=(), exclude_if=lambda value: not value,
+        default=(),
+        exclude_if=lambda value: not value,
     )
 
     @model_validator(mode="after")
@@ -156,12 +192,19 @@ class SelectedSourceAnnotation(FrozenModel):
     def exact_content(self) -> Self:
         if not self.report.valid or self.report.issues:
             raise ValueError("selected source annotation needs a valid accepted report")
-        if json_sha256({
-            "draft": self.draft.model_dump(mode="json"),
-            "report": self.report.model_dump(mode="json"),
-            "section_spans": [list(span) for span in self.section_spans],
-        }) != self.content_sha256:
-            raise ValueError("selected source annotation differs from accepted content hash")
+        if (
+            json_sha256(
+                {
+                    "draft": self.draft.model_dump(mode="json"),
+                    "report": self.report.model_dump(mode="json"),
+                    "section_spans": [list(span) for span in self.section_spans],
+                }
+            )
+            != self.content_sha256
+        ):
+            raise ValueError(
+                "selected source annotation differs from accepted content hash"
+            )
         return self
 
 
@@ -179,10 +222,13 @@ class ModellingEvidence(FrozenModel):
 
     sources: tuple[SourceDocument, ...] = Field(min_length=1, max_length=20)
     reference_materials: tuple[SourceDocument, ...] = Field(
-        default=(), max_length=20, exclude_if=lambda value: not value,
+        default=(),
+        max_length=20,
+        exclude_if=lambda value: not value,
     )
     corpus_search_policy: CorpusSearchPolicy | None = Field(
-        default=None, exclude_if=lambda value: value is None,
+        default=None,
+        exclude_if=lambda value: value is None,
     )
     annotation_sources: tuple[AnnotationSourceInput, ...] = ()
 
@@ -191,16 +237,20 @@ class ModellingReuse(FrozenModel):
     """Exact selected questions, accepted annotations, saved artifacts and examples."""
 
     example_groups: tuple[AcceptedExampleGroup, ...] = Field(
-        default=(), exclude_if=lambda value: not value,
+        default=(),
+        exclude_if=lambda value: not value,
     )
     selected_cqs: SelectedCQs | None = Field(
-        default=None, exclude_if=lambda value: value is None,
+        default=None,
+        exclude_if=lambda value: value is None,
     )
     selected_annotations: tuple[SelectedSourceAnnotation, ...] = Field(
-        default=(), exclude_if=lambda value: not value,
+        default=(),
+        exclude_if=lambda value: not value,
     )
     selected_artifacts: tuple[SelectedSavedArtifact, ...] = Field(
-        default=(), exclude_if=lambda value: not value,
+        default=(),
+        exclude_if=lambda value: not value,
     )
 
 
@@ -209,7 +259,8 @@ class ModellingContext(FrozenModel):
 
     knowledge_config: KnowledgeConfig | None = None
     context_choice: WorkflowContextChoice | None = Field(
-        default=None, exclude_if=lambda value: value is None,
+        default=None,
+        exclude_if=lambda value: value is None,
     )
     guidelines: str = ""
     context_text: str = Field(min_length=1)
@@ -220,7 +271,9 @@ class ModellingInstruction(FrozenModel):
     """Current intent, explicit correction and selected evidence requirements."""
 
     intent: str = Field(min_length=1, max_length=MAX_MODELLING_INSTRUCTION_CHARACTERS)
-    correction: str | None = Field(default=None, max_length=MAX_MODELLING_INSTRUCTION_CHARACTERS)
+    correction: str | None = Field(
+        default=None, max_length=MAX_MODELLING_INSTRUCTION_CHARACTERS
+    )
     prior_proposal: PriorModellingProposal | None = None
     evidence: EvidenceRequirements = EvidenceRequirements()
 
@@ -251,7 +304,9 @@ class ModellingExecution(FrozenModel):
     @model_validator(mode="after")
     def modelling_limits(self) -> Self:
         _MODELLING_FEEDBACK.validate_python(self.limits.feedback_limit)
-        _MODELLING_ESTIMATED_TOKENS.validate_python(self.limits.max_total_estimated_tokens)
+        _MODELLING_ESTIMATED_TOKENS.validate_python(
+            self.limits.max_total_estimated_tokens
+        )
         _MODELLING_REQUEST_BUDGET.validate_python(self.limits.request_token_budget)
         if self.limits.max_provider_calls_per_stage < 2:
             raise ValueError("modelling requires at least two provider calls per stage")
@@ -286,69 +341,101 @@ def _validate_sources(inputs: ModellingInput) -> None:
     cited_sources = (*inputs.evidence.sources, *inputs.evidence.reference_materials)
     if len({item.source_id for item in cited_sources}) != len(cited_sources):
         raise ValueError("prepared source IDs must be unique")
-    if any(item.document.project_id != inputs.scope.project_id for item in cited_sources):
+    if any(
+        item.document.project_id != inputs.scope.project_id for item in cited_sources
+    ):
         raise ValueError("all selected sources must belong to the authorized project")
     if len({item.document for item in cited_sources}) != len(cited_sources):
         raise ValueError("the same source revision cannot be selected twice")
-    if any(item.document.corpus_id != inputs.evidence.sources[0].document.corpus_id
-           for item in cited_sources):
+    if any(
+        item.document.corpus_id != inputs.evidence.sources[0].document.corpus_id
+        for item in cited_sources
+    ):
         raise ValueError("reference materials must belong to the selected corpus")
     if sum(len(item.text) for item in cited_sources) > MAX_MODELLING_SOURCE_CHARACTERS:
-        raise ValueError(f"selected source text exceeds {MAX_MODELLING_SOURCE_CHARACTERS} characters")
+        raise ValueError(
+            f"selected source text exceeds {MAX_MODELLING_SOURCE_CHARACTERS} characters"
+        )
 
 
 def _validate_selected_evidence(inputs: ModellingInput) -> None:
     if inputs.reuse.selected_cqs is not None:
         require_evidence_scope(
-            inputs.reuse.selected_cqs.evidence_documents, project_id=inputs.scope.project_id,
-            corpus_id=inputs.evidence.sources[0].document.corpus_id, label="selected CQ",
+            inputs.reuse.selected_cqs.evidence_documents,
+            project_id=inputs.scope.project_id,
+            corpus_id=inputs.evidence.sources[0].document.corpus_id,
+            label="selected CQ",
         )
     if inputs.reuse.selected_annotations and (
-        len(inputs.reuse.selected_annotations) != len(inputs.evidence.sources) or any(
+        len(inputs.reuse.selected_annotations) != len(inputs.evidence.sources)
+        or any(
             (annotation.source_id, annotation.document, annotation.snapshot_sha256)
             != (source.source_id, source.document, inputs.scope.snapshot.closure_sha256)
-            for annotation, source in zip(inputs.reuse.selected_annotations, inputs.evidence.sources, strict=True)
+            for annotation, source in zip(
+                inputs.reuse.selected_annotations, inputs.evidence.sources, strict=True
+            )
         )
     ):
         raise ValueError("selected annotations must match every exact primary source")
-    if len({item.alias for item in inputs.reuse.selected_artifacts}) != len(inputs.reuse.selected_artifacts):
+    if len({item.alias for item in inputs.reuse.selected_artifacts}) != len(
+        inputs.reuse.selected_artifacts
+    ):
         raise ValueError("selected saved artifact aliases must be distinct")
     require_evidence_scope(
-        (reference for item in inputs.reuse.selected_artifacts for reference in item.evidence_documents),
-        project_id=inputs.scope.project_id, corpus_id=inputs.evidence.sources[0].document.corpus_id,
+        (
+            reference
+            for item in inputs.reuse.selected_artifacts
+            for reference in item.evidence_documents
+        ),
+        project_id=inputs.scope.project_id,
+        corpus_id=inputs.evidence.sources[0].document.corpus_id,
         label="selected saved artifact",
     )
     if inputs.instruction.prior_proposal is not None:
         require_evidence_scope(
-            inputs.instruction.prior_proposal.evidence_documents, project_id=inputs.scope.project_id,
-            corpus_id=inputs.evidence.sources[0].document.corpus_id, label="prior modelling",
+            inputs.instruction.prior_proposal.evidence_documents,
+            project_id=inputs.scope.project_id,
+            corpus_id=inputs.evidence.sources[0].document.corpus_id,
+            label="prior modelling",
         )
 
 
 def _validate_example_groups(inputs: ModellingInput) -> None:
-    if len({group.task for group in inputs.reuse.example_groups}) != len(inputs.reuse.example_groups):
+    if len({group.task for group in inputs.reuse.example_groups}) != len(
+        inputs.reuse.example_groups
+    ):
         raise ValueError("each accepted example task needs one group")
-    if (sum(len(group.examples) for group in inputs.reuse.example_groups) > MAX_ACCEPTED_EXAMPLES
-            or sum(group.requested_count or 0 for group in inputs.reuse.example_groups)
-            > MAX_ACCEPTED_EXAMPLES):
+    if (
+        sum(len(group.examples) for group in inputs.reuse.example_groups)
+        > MAX_ACCEPTED_EXAMPLES
+        or sum(group.requested_count or 0 for group in inputs.reuse.example_groups)
+        > MAX_ACCEPTED_EXAMPLES
+    ):
         raise ValueError("accepted example groups exceed the run limit")
 
 
 def _validate_example_records(inputs: ModellingInput) -> None:
-    for example in (example for group in inputs.reuse.example_groups
-                    for example in group.examples):
+    for example in (
+        example for group in inputs.reuse.example_groups for example in group.examples
+    ):
         require_evidence_scope(
-            example.evidence_documents, project_id=inputs.scope.project_id,
-            corpus_id=inputs.evidence.sources[0].document.corpus_id, label="accepted example",
+            example.evidence_documents,
+            project_id=inputs.scope.project_id,
+            corpus_id=inputs.evidence.sources[0].document.corpus_id,
+            label="accepted example",
         )
-        if (example.document.project_id != inputs.scope.project_id
-                or example.snapshot_sha256 != inputs.scope.snapshot.closure_sha256):
+        if (
+            example.document.project_id != inputs.scope.project_id
+            or example.snapshot_sha256 != inputs.scope.snapshot.closure_sha256
+        ):
             raise ValueError("accepted example is outside prepared project or snapshot")
         require_document_text(example.document, example.source_text)
         try:
             json.dumps(example.accepted_output, ensure_ascii=False)
         except (TypeError, ValueError) as error:
-            raise ValueError("accepted example output must be JSON serializable") from error
+            raise ValueError(
+                "accepted example output must be JSON serializable"
+            ) from error
 
 
 def _validate_annotation_sections(inputs: ModellingInput) -> None:
@@ -356,20 +443,37 @@ def _validate_annotation_sections(inputs: ModellingInput) -> None:
         if {item.source_id for item in inputs.evidence.annotation_sources} != {
             item.source_id for item in inputs.evidence.sources
         } or len(inputs.evidence.annotation_sources) != len(inputs.evidence.sources):
-            raise ValueError("annotation sections must match every selected source exactly")
+            raise ValueError(
+                "annotation sections must match every selected source exactly"
+            )
         for item in inputs.evidence.annotation_sources:
-            source = next(source for source in inputs.evidence.sources if source.source_id == item.source_id)
-            if "\n".join(section.text for section in (item.header, *item.subentries)) != source.text:
+            source = next(
+                source
+                for source in inputs.evidence.sources
+                if source.source_id == item.source_id
+            )
+            if (
+                "\n".join(section.text for section in (item.header, *item.subentries))
+                != source.text
+            ):
                 raise ValueError("annotation sections must recompose exact source text")
             offset = 0
             for section in (item.header, *item.subentries):
-                if section.start != offset or source.text[section.start:section.end] != section.text:
-                    raise ValueError("annotation section offsets differ from exact source")
+                if (
+                    section.start != offset
+                    or source.text[section.start : section.end] != section.text
+                ):
+                    raise ValueError(
+                        "annotation section offsets differ from exact source"
+                    )
                 offset = section.end + 1
 
 
 def _validate_base(inputs: ModellingInput) -> SnapshotManifest:
-    if inputs.instruction.correction is not None and not inputs.instruction.correction.strip():
+    if (
+        inputs.instruction.correction is not None
+        and not inputs.instruction.correction.strip()
+    ):
         raise ValueError("correction must contain text")
     if inputs.target.base.closure_sha256 != inputs.scope.snapshot.closure_sha256:
         raise ValueError("base artifacts differ from the selected snapshot")
@@ -379,9 +483,11 @@ def _validate_base(inputs: ModellingInput) -> SnapshotManifest:
     if inputs.target.base.manifest_json is None:
         raise ValueError("modelling preparation requires the verified base manifest")
     manifest = SnapshotManifest.model_validate_json(inputs.target.base.manifest_json)
-    if not any(module.module_id == inputs.target.target_module_id
-               and module.tbox.path == inputs.target.edit.target_module_path
-               for module in manifest.modules):
+    if not any(
+        module.module_id == inputs.target.target_module_id
+        and module.tbox.path == inputs.target.edit.target_module_path
+        for module in manifest.modules
+    ):
         raise ValueError("writable module ID/path differs from the selected closure")
     if any(not value.strip() for value in inputs.target.edit.owned_namespaces):
         raise ValueError("owned namespaces cannot be empty")
@@ -393,13 +499,19 @@ def _validate_shape_inputs(inputs: ModellingInput, manifest: SnapshotManifest) -
         verify_file(shape_input)
     expected_shapes = {
         (artifact.source.path, artifact.source.sha256)
-        for module in manifest.modules for artifact in module.artifacts
+        for module in manifest.modules
+        for artifact in module.artifacts
         if artifact.role == "shapes"
     }
     actual_shapes = {(item.path, item.sha256) for item in inputs.target.shape_modules}
-    if actual_shapes != expected_shapes or len(actual_shapes) != len(inputs.target.shape_modules):
+    if actual_shapes != expected_shapes or len(actual_shapes) != len(
+        inputs.target.shape_modules
+    ):
         raise ValueError("shape inputs must match every pinned shape artifact exactly")
-    if inputs.target.base.shapes is not None and inputs.target.base.shapes not in inputs.target.shape_modules:
+    if (
+        inputs.target.base.shapes is not None
+        and inputs.target.base.shapes not in inputs.target.shape_modules
+    ):
         raise ValueError("candidate must retain the pinned base shapes")
 
 
@@ -409,10 +521,14 @@ def _validate_target_paths(inputs: ModellingInput, manifest: SnapshotManifest) -
     }
     if inputs.target.edit.target_shapes_path in protected_paths:
         raise ValueError("shape target must not replace an ontology or CQ catalogue")
-    target = next(module for module in manifest.modules
-                  if module.module_id == inputs.target.target_module_id)
-    pinned_cqs = [artifact.source.path for artifact in target.artifacts
-                  if artifact.role == "cqs"]
+    target = next(
+        module
+        for module in manifest.modules
+        if module.module_id == inputs.target.target_module_id
+    )
+    pinned_cqs = [
+        artifact.source.path for artifact in target.artifacts if artifact.role == "cqs"
+    ]
     pinned_path = pinned_cqs[0] if len(pinned_cqs) == 1 else None
     if len(pinned_cqs) > 1:
         raise ValueError("target module has multiple CQ catalogue sources")
@@ -420,22 +536,31 @@ def _validate_target_paths(inputs: ModellingInput, manifest: SnapshotManifest) -
     if cq_path is None:
         raise ValueError("new target CQ catalogue needs an explicit owned path")
     if pinned_path is not None:
-        if cq_path != pinned_path or inputs.target.target_module_id not in inputs.target.base.cq_catalogues:
+        if (
+            cq_path != pinned_path
+            or inputs.target.target_module_id not in inputs.target.base.cq_catalogues
+        ):
             raise ValueError("target CQ path differs from pinned catalogue")
-    elif (cq_path.startswith("@") or cq_path in protected_paths
-          or cq_path in {item.path for item in inputs.target.shape_modules}):
+    elif (
+        cq_path.startswith("@")
+        or cq_path in protected_paths
+        or cq_path in {item.path for item in inputs.target.shape_modules}
+    ):
         raise ValueError("new target CQ path conflicts with pinned sources")
     if cq_path == inputs.target.edit.target_shapes_path:
         raise ValueError("target CQ and shape paths must differ")
 
 
 def evidence_sources(
-    inputs: ModellingEvidenceInputs, discovered: tuple[SourceDocument, ...] = (),
+    inputs: ModellingEvidenceInputs,
+    discovered: tuple[SourceDocument, ...] = (),
 ) -> tuple[SourceDocument, ...]:
     """Offer exact primary and reference text to citation checks, never target selection."""
     from .search import merge_evidence_sources
 
-    return merge_evidence_sources((*inputs.evidence.sources, *inputs.evidence.reference_materials), discovered)
+    return merge_evidence_sources(
+        (*inputs.evidence.sources, *inputs.evidence.reference_materials), discovered
+    )
 
 
 class ResolvedAnnotationFormat(FrozenModel):
@@ -453,7 +578,9 @@ class ResolvedStageInputs(FrozenModel):
     stage_id: str
     source_id: str | None
     values: dict[str, str]
-    annotation_format: ResolvedAnnotationFormat | None = Field(default=None, exclude_if=lambda value: value is None)
+    annotation_format: ResolvedAnnotationFormat | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class ResolvedPromptInputs(FrozenModel):
@@ -484,25 +611,44 @@ class ResolvedModellingWorkflow(FrozenModel):
     @model_validator(mode="after")
     def exact_stage_identities(self) -> Self:
         stage_ids = tuple(stage.id for stage in self.stages)
-        if len(set(stage_ids)) != len(stage_ids) or set(self.proposal_kinds) != set(stage_ids):
-            raise ValueError("resolved workflow needs distinct stages and one proposal kind per stage")
-        if tuple(dict.fromkeys(stage_id for stage_id, _ in self.execution_units)) != stage_ids:
-            raise ValueError("resolved execution units differ from the recorded stage order")
+        if len(set(stage_ids)) != len(stage_ids) or set(self.proposal_kinds) != set(
+            stage_ids
+        ):
+            raise ValueError(
+                "resolved workflow needs distinct stages and one proposal kind per stage"
+            )
+        if (
+            tuple(dict.fromkeys(stage_id for stage_id, _ in self.execution_units))
+            != stage_ids
+        ):
+            raise ValueError(
+                "resolved execution units differ from the recorded stage order"
+            )
         _validate_frozen_prompt_inputs(self)
         return self
 
 
 def _validate_frozen_unit_markers(
-    stage: PromptStage, frozen: ResolvedPromptInputs, unit: ResolvedStageInputs,
+    stage: PromptStage,
+    frozen: ResolvedPromptInputs,
+    unit: ResolvedStageInputs,
 ) -> None:
-    expected = ({"allowed_labels", "category_names"}
-                if stage.parser == "annotation" else
-                set() if stage.parser == "verify_abox" else {"proposal_schema"})
+    expected = (
+        {"allowed_labels", "category_names"}
+        if stage.parser == "annotation"
+        else set()
+        if stage.parser == "verify_abox"
+        else {"proposal_schema"}
+    )
     if set(unit.values) != expected:
         raise ValueError("frozen stage input values differ from the execution mode")
     if (unit.annotation_format is not None) != (stage.parser == "annotation"):
         raise ValueError("frozen annotation formatting differs from the execution mode")
-    markers = (marker for message in stage.messages for marker in placeholders(message.template))
+    markers = (
+        marker
+        for message in stage.messages
+        for marker in placeholders(message.template)
+    )
     for source, count in markers:
         if source.startswith("input."):
             if source[6:] not in stage.inputs or count is not None:
@@ -513,20 +659,42 @@ def _validate_frozen_unit_markers(
                 raise ValueError("frozen prompt has no recorded example group")
             if source not in frozen.example_fallbacks:
                 raise ValueError("frozen prompt has no recorded empty-example text")
-        elif (source not in frozen.common_values and source not in unit.values
-              and not (stage.parser == "annotation" and source in {"document.header", "document.subentries"})):
+        elif (
+            source not in frozen.common_values
+            and source not in unit.values
+            and not (
+                stage.parser == "annotation"
+                and source in {"document.header", "document.subentries"}
+            )
+        ):
             raise ValueError("frozen prompt has an unresolved static marker")
 
 
 def _validate_frozen_prompt_inputs(workflow: ResolvedModellingWorkflow) -> None:
     frozen = workflow.rendered_inputs
-    expected = {"intent", "sources", "guidelines", "datamodel.relevant", "workflow_context"}
+    expected = {
+        "intent",
+        "sources",
+        "guidelines",
+        "datamodel.relevant",
+        "workflow_context",
+    }
     expected.update(f"material.{alias}" for alias in workflow.prompt_set.materials)
-    if set(frozen.common_values) != expected or not set(frozen.example_groups) <= set(EXAMPLE_TASKS):
-        raise ValueError("frozen prompt inputs have unsupported common values or example groups")
-    if not set(frozen.example_fallbacks) <= {"examples", *(f"examples.{task}" for task in EXAMPLE_TASKS)}:
+    if set(frozen.common_values) != expected or not set(frozen.example_groups) <= set(
+        EXAMPLE_TASKS
+    ):
+        raise ValueError(
+            "frozen prompt inputs have unsupported common values or example groups"
+        )
+    if not set(frozen.example_fallbacks) <= {
+        "examples",
+        *(f"examples.{task}" for task in EXAMPLE_TASKS),
+    }:
         raise ValueError("frozen prompt inputs have unsupported empty-example markers")
-    if tuple((unit.stage_id, unit.source_id) for unit in frozen.units) != workflow.execution_units:
+    if (
+        tuple((unit.stage_id, unit.source_id) for unit in frozen.units)
+        != workflow.execution_units
+    ):
         raise ValueError("frozen input units differ from the recorded execution units")
     stages = {stage.id: stage for stage in workflow.stages}
     for unit in frozen.units:
@@ -560,15 +728,19 @@ class PreparedModellingRun(FrozenModel):
 
     @model_validator(mode="after")
     def recorded_output_reservation(self) -> Self:
-        OutputChoice(max_output_tokens=self.inputs.execution.limits.max_output_tokens,
-                     estimated_output_tokens=self.inputs.execution.limits.estimated_output_tokens)
+        OutputChoice(
+            max_output_tokens=self.inputs.execution.limits.max_output_tokens,
+            estimated_output_tokens=self.inputs.execution.limits.estimated_output_tokens,
+        )
         return self
 
 
 def require_prepared_identity(prepared: PreparedModellingRun) -> None:
     """Verify that declared hashes still identify the exact frozen inputs and prompt."""
-    if (utf8_sha256(prepared.inputs.model_dump_json()) != prepared.input_sha256
-            or utf8_sha256(prepared.prompt_yaml) != prepared.prompt_sha256):
+    if (
+        utf8_sha256(prepared.inputs.model_dump_json()) != prepared.input_sha256
+        or utf8_sha256(prepared.prompt_yaml) != prepared.prompt_sha256
+    ):
         raise IntegrityViolation("prepared modelling inputs changed after preparation")
     require_recorded_workflow_identity(prepared)
 
@@ -579,15 +751,21 @@ def require_recorded_workflow_identity(prepared: ModellingEvidenceRun) -> None:
     units = tuple(
         (stage.id, source.source_id if stage.parser == "annotation" else None)
         for stage in workflow.stages
-        for source in (prepared.inputs.evidence.sources if stage.parser == "annotation"
-                       else prepared.inputs.evidence.sources[:1])
+        for source in (
+            prepared.inputs.evidence.sources
+            if stage.parser == "annotation"
+            else prepared.inputs.evidence.sources[:1]
+        )
     )
-    if (json_sha256(workflow.model_dump(mode="json")) != prepared.resolved_workflow_sha256
-            or workflow.prompt_sha256 != prepared.prompt_sha256
-            or workflow.prompt_source_sha256 != json_sha256(
-                prepared.prompt_source.model_dump(mode="json"))
-            or workflow.input_sha256 != prepared.input_sha256
-            or workflow.execution_units != units):
+    if (
+        json_sha256(workflow.model_dump(mode="json"))
+        != prepared.resolved_workflow_sha256
+        or workflow.prompt_sha256 != prepared.prompt_sha256
+        or workflow.prompt_source_sha256
+        != json_sha256(prepared.prompt_source.model_dump(mode="json"))
+        or workflow.input_sha256 != prepared.input_sha256
+        or workflow.execution_units != units
+    ):
         raise IntegrityViolation("resolved workflow differs from the frozen attempt")
 
 

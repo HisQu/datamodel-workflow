@@ -34,7 +34,11 @@ def comparable_rdf_term(term: RdfTerm) -> RdfTerm:
     Preserve the original term in reports and drafts. Other datatype, lexical,
     and language distinctions remain exact.
     """
-    if term.kind == "literal" and term.datatype == _XSD_STRING and term.language is None:
+    if (
+        term.kind == "literal"
+        and term.datatype == _XSD_STRING
+        and term.language is None
+    ):
         return RdfTerm("literal", term.value)
     return term
 
@@ -98,8 +102,9 @@ def validated_policy(raw: object) -> ValidationPolicy:
     else:
         raise ValueError("invalid validation policy: expected an object")
     try:
-        _POLICY.validate_json(json.dumps(values, allow_nan=False),
-                              strict=True, extra="forbid")
+        _POLICY.validate_json(
+            json.dumps(values, allow_nan=False), strict=True, extra="forbid"
+        )
     except (TypeError, ValueError) as error:
         raise ValueError(f"invalid validation policy: {error}") from error
     # Pydantic turns an accepted integer timeout into a float. The original

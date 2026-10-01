@@ -81,12 +81,17 @@ def _readonly_query(query: str) -> tuple[str, CompValue]:
         raise ValueError(f"forbidden query feature: {', '.join(sorted(found))}")
     prologue = translatePrologue(parsed[0], None)
     for node in nodes:
-        if node.name == "pname" and prologue.namespace_manager.store.namespace(node.prefix or "") is None:
+        if (
+            node.name == "pname"
+            and prologue.namespace_manager.store.namespace(node.prefix or "") is None
+        ):
             raise ValueError(f"undeclared SPARQL prefix: {node.prefix or '<default>'}")
     return operation, translateQuery(parsed).algebra
 
 
-def readonly_query_details(query: str) -> tuple[TypingLiteral["ASK", "SELECT"], tuple[str, ...]]:
+def readonly_query_details(
+    query: str,
+) -> tuple[TypingLiteral["ASK", "SELECT"], tuple[str, ...]]:
     """Describe a CQ only when the checker will permit its query syntax."""
     operation, algebra = _readonly_query(query)
     if operation == "AskQuery":
@@ -119,8 +124,12 @@ def _evaluate_query(
     for row in result:
         if len(rows) >= max_results:
             raise ValueError(f"SELECT result exceeds {max_results} rows")
-        rows.append({str(key): _term(term)
-                     for key, term in cast(ResultRow, row).asdict().items()})
+        rows.append(
+            {
+                str(key): _term(term)
+                for key, term in cast(ResultRow, row).asdict().items()
+            }
+        )
     return None, rows, sorted(references)
 
 

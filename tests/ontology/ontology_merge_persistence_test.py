@@ -9,7 +9,9 @@ from datamodel_workflow.errors import InvalidRequest
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("field", ["tbox", "abox"])
-async def test_persist_ontology_updates_writes_graph_and_loads_result(monkeypatch, field):
+async def test_persist_ontology_updates_writes_graph_and_loads_result(
+    monkeypatch, field
+):
     persisted = SimpleNamespace(mongo_id="ontology-id", **{field: "edited turtle"})
     update_ontology = AsyncMock(return_value=True)
     get_ontology = AsyncMock(return_value=persisted)
@@ -63,7 +65,9 @@ async def test_persist_ontology_updates_rejects_version_changes():
 
 
 @pytest.mark.asyncio
-async def test_publish_creates_a_new_ontology_version_without_updating_source(monkeypatch):
+async def test_publish_creates_a_new_ontology_version_without_updating_source(
+    monkeypatch,
+):
     source = SimpleNamespace(
         mongo_id="source-id",
         regest_id="10100004",

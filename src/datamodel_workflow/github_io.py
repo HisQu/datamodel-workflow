@@ -70,7 +70,9 @@ class GitHubAppAuth:
     ) -> None:
         self.app_id = app_id
         self.installation_id = installation_id
-        self.private_key = SecretStr(private_key) if isinstance(private_key, str) else private_key
+        self.private_key = (
+            SecretStr(private_key) if isinstance(private_key, str) else private_key
+        )
         self.private_key_path = private_key_path
         self.api_url = api_url
         self._installation_token: str | None = None
@@ -182,18 +184,26 @@ def get_github_read_headers() -> dict[str, str]:
     Read credentials are never used by mutation helpers, even if the supplied
     token itself has broader permissions at GitHub.
     """
-    if (github_settings.read_token or github_settings.public_reads) and not is_github_auth_configured():
+    if (
+        github_settings.read_token or github_settings.public_reads
+    ) and not is_github_auth_configured():
         headers = {"Accept": "application/vnd.github+json"}
         if github_settings.read_token:
-            headers["Authorization"] = f"Bearer {github_settings.read_token.get_secret_value()}"
+            headers["Authorization"] = (
+                f"Bearer {github_settings.read_token.get_secret_value()}"
+            )
         return headers
     return get_github_write_headers()
 
 
-def _read_github(url: str, *, params: Mapping[str, str | int] | None = None) -> requests.Response:
+def _read_github(
+    url: str, *, params: Mapping[str, str | int] | None = None
+) -> requests.Response:
     """Read mutable metadata fresh; immutable source caching belongs to SnapshotSource."""
     return session.get(
-        url, headers=get_github_read_headers(), params=params,
+        url,
+        headers=get_github_read_headers(),
+        params=params,
         timeout=(5, 30),
     )
 
@@ -201,7 +211,10 @@ def _read_github(url: str, *, params: Mapping[str, str | int] | None = None) -> 
 def _get_file_sha(repo_name: str, file_path: str, branch: str = "main") -> str | None:
     try:
         return read_github_file_at_ref(
-            repo_name, file_path, ref_type="branch", ref_name=branch,
+            repo_name,
+            file_path,
+            ref_type="branch",
+            ref_name=branch,
         )[2]
     except requests.HTTPError as error:
         if error.response is not None and error.response.status_code == 404:
@@ -220,7 +233,10 @@ def put_github_file(
 ) -> dict[str, object]:
     target_branch = str(branch or "").strip()
     if not target_branch:
-        raise InvalidRequest("GitHub writes require an explicit target branch.", code="github.write.branch_required")
+        raise InvalidRequest(
+            "GitHub writes require an explicit target branch.",
+            code="github.write.branch_required",
+        )
     response = requests.put(
         f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/contents/{file_path}",
         headers=get_github_write_headers(),
@@ -240,12 +256,19 @@ def put_github_file(
 
 
 def git_request(
-    repo_name: str, method: str, path: str, *, json: dict[str, Any] | None = None,
+    repo_name: str,
+    method: str,
+    path: str,
+    *,
+    json: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Fresh Git database requests use the application's mutation credentials."""
     response = requests.request(
-        method, f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/{path.lstrip('/')}",
-        headers=get_github_write_headers(), timeout=30, json=json,
+        method,
+        f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/git/{path.lstrip('/')}",
+        headers=get_github_write_headers(),
+        timeout=30,
+        json=json,
     )
     response.raise_for_status()
     payload = response.json()
@@ -255,44 +278,84 @@ def git_request(
 
 
 def commit_files(
-    repo_name: str, files: Mapping[str, bytes], *, base_tree: str,
-    parent_commit: str, message: str, commit_time: str | None = None,
+    repo_name: str,
+    files: Mapping[str, bytes],
+    *,
+    base_tree: str,
+    parent_commit: str,
+    message: str,
+    commit_time: str | None = None,
 ) -> str:
     """Create one immutable commit; its branch remains unchanged until advance."""
     if not files or not base_tree or not parent_commit:
-        raise InvalidRequest("Git publication requires files and a pinned parent tree.", code="github.publication.commit_inputs_required")
+        raise InvalidRequest(
+            "Git publication requires files and a pinned parent tree.",
+            code="github.publication.commit_inputs_required",
+        )
     entries = []
     for path, content in sorted(files.items()):
         if not path or path.startswith("/") or ".." in path.split("/"):
-            raise InvalidRequest(f"Invalid publication path: {path}", code="github.publication.invalid_path")
-        blob = git_request(repo_name, "POST", "blobs", json={
-            "content": base64.b64encode(content).decode("ascii"), "encoding": "base64",
-        })
-        entries.append({"path": path, "mode": "100644", "type": "blob", "sha": blob["sha"]})
-    tree = git_request(repo_name, "POST", "trees", json={"base_tree": base_tree, "tree": entries})
+            raise InvalidRequest(
+                f"Invalid publication path: {path}",
+                code="github.publication.invalid_path",
+            )
+        blob = git_request(
+            repo_name,
+            "POST",
+            "blobs",
+            json={
+                "content": base64.b64encode(content).decode("ascii"),
+                "encoding": "base64",
+            },
+        )
+        entries.append(
+            {"path": path, "mode": "100644", "type": "blob", "sha": blob["sha"]}
+        )
+    tree = git_request(
+        repo_name, "POST", "trees", json={"base_tree": base_tree, "tree": entries}
+    )
     actor = {**COMMITTER, **({"date": commit_time} if commit_time else {})}
-    commit = git_request(repo_name, "POST", "commits", json={
-        "message": message, "tree": tree["sha"], "parents": [parent_commit],
-        "author": actor, "committer": actor,
-    })
+    commit = git_request(
+        repo_name,
+        "POST",
+        "commits",
+        json={
+            "message": message,
+            "tree": tree["sha"],
+            "parents": [parent_commit],
+            "author": actor,
+            "committer": actor,
+        },
+    )
     return str(commit["sha"])
 
 
 def advance_branch(repo_name: str, branch: str, commit: str) -> None:
     """Fast-forward only; a concurrent sibling of the pinned parent is rejected."""
     if not branch.strip():
-        raise InvalidRequest("GitHub writes require an explicit target branch.", code="github.write.branch_required")
+        raise InvalidRequest(
+            "GitHub writes require an explicit target branch.",
+            code="github.write.branch_required",
+        )
     try:
-        git_request(repo_name, "PATCH", f"refs/heads/{quote(branch, safe='/')}",
-                    json={"sha": commit, "force": False})
+        git_request(
+            repo_name,
+            "PATCH",
+            f"refs/heads/{quote(branch, safe='/')}",
+            json={"sha": commit, "force": False},
+        )
     except requests.HTTPError as error:
         if error.response is not None and error.response.status_code in (409, 422):
-            raise GitHubPublicationConflictError("Publication branch changed or cannot be advanced.") from error
+            raise GitHubPublicationConflictError(
+                "Publication branch changed or cannot be advanced."
+            ) from error
         raise
     invalidate_snapshot_refs(repo_name, branch=branch)
 
 
-def list_github_release_tags(repo_name: str, branch_slug: str = "main") -> list[dict[str, str]]:
+def list_github_release_tags(
+    repo_name: str, branch_slug: str = "main"
+) -> list[dict[str, str]]:
     url = f"{GITHUB_API_URL}/repos/{REPO_OWNER}/{repo_name}/tags"
     tags = []
     page = 1
@@ -326,7 +389,10 @@ def _get_file_from_branch(
     repo_name: str, file_path: str, branch: str = "main"
 ) -> tuple[str, str]:
     content, _, blob_sha = read_github_file_at_ref(
-        repo_name, file_path, ref_type="branch", ref_name=branch,
+        repo_name,
+        file_path,
+        ref_type="branch",
+        ref_name=branch,
     )
     return content, blob_sha
 
@@ -334,12 +400,16 @@ def _get_file_from_branch(
 def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, str]:
     try:
         content, _, blob_sha = read_github_file_at_ref(
-            repo_name, file_path, ref_type="tag", ref_name=tag,
+            repo_name,
+            file_path,
+            ref_type="tag",
+            ref_name=tag,
         )
     except requests.HTTPError as error:
         if error.response is not None and error.response.status_code == 404:
             raise GitHubFileNotFoundError(
-                "Requested file is unavailable at this release.", response=error.response,
+                "Requested file is unavailable at this release.",
+                response=error.response,
             ) from error
         raise
     return content, blob_sha
@@ -353,11 +423,17 @@ def read_github_file_at_ref(
     ref_name: str,
 ) -> tuple[str, str, str]:
     if ref_type not in {"branch", "tag", "commit"}:
-        raise InvalidRequest(f"Unsupported GitHub ref type: {ref_type}", code="github.ref.unsupported_type")
+        raise InvalidRequest(
+            f"Unsupported GitHub ref type: {ref_type}",
+            code="github.ref.unsupported_type",
+        )
 
     try:
         resolved = get_snapshot_source().resolve_file(
-            f"{REPO_OWNER}/{repo_name}", ref_type, ref_name, file_path,
+            f"{REPO_OWNER}/{repo_name}",
+            ref_type,
+            ref_name,
+            file_path,
         )
         if resolved.ref_moved:
             raise MovedReleaseTagError(
@@ -365,8 +441,14 @@ def read_github_file_at_ref(
             )
         source = resolved.source
         if source.expected_blob_sha is None:
-            raise SnapshotIntegrityError("Verified source is missing its Git blob hash.")
-        return source.content.decode("utf-8"), source.commit_sha, source.expected_blob_sha
+            raise SnapshotIntegrityError(
+                "Verified source is missing its Git blob hash."
+            )
+        return (
+            source.content.decode("utf-8"),
+            source.commit_sha,
+            source.expected_blob_sha,
+        )
     except MovedReleaseTagError:
         raise
     except (SnapshotSourceError, SnapshotIntegrityError) as error:
@@ -382,17 +464,27 @@ def invalidate_snapshot_refs(
     """Invalidate mutable snapshot refs after writes; file blobs stay content-addressed."""
     try:
         source = get_snapshot_source()
-        source.invalidate(f"{REPO_OWNER}/{repo_name}", ref_type="branch", ref_name=branch)
+        source.invalidate(
+            f"{REPO_OWNER}/{repo_name}", ref_type="branch", ref_name=branch
+        )
         if tag_name:
-            source.invalidate(f"{REPO_OWNER}/{repo_name}", ref_type="tag", ref_name=tag_name)
+            source.invalidate(
+                f"{REPO_OWNER}/{repo_name}", ref_type="tag", ref_name=tag_name
+            )
     except (SnapshotSourceError, SnapshotIntegrityError, PyMongoError) as error:
         logger.warning("Could not invalidate cache (%s)", type(error).__name__)
 
 
 def get_head_commit_sha(repo_name: str, branch: str = "main") -> str:
-    return get_snapshot_source().resolve_ref(
-        f"{REPO_OWNER}/{repo_name}", "branch", branch,
-    ).commit_sha
+    return (
+        get_snapshot_source()
+        .resolve_ref(
+            f"{REPO_OWNER}/{repo_name}",
+            "branch",
+            branch,
+        )
+        .commit_sha
+    )
 
 
 def get_tag_ref(repo_name: str, tag_name: str) -> dict[str, Any] | None:
@@ -425,7 +517,12 @@ def create_branch_ref(
 
 def create_branch_at_commit(repo_name: str, branch_name: str, commit_sha: str) -> None:
     """Create a branch from the exact base used to prepare its release."""
-    git_request(repo_name, "POST", "refs", json={"ref": f"refs/heads/{branch_name}", "sha": commit_sha})
+    git_request(
+        repo_name,
+        "POST",
+        "refs",
+        json={"ref": f"refs/heads/{branch_name}", "sha": commit_sha},
+    )
     invalidate_snapshot_refs(repo_name, branch=branch_name)
 
 
@@ -439,7 +536,12 @@ def delete_branch_ref(repo_name: str, branch_name: str) -> None:
 
 def create_tag_ref(repo_name: str, tag_name: str, commit_sha: str) -> None:
     try:
-        git_request(repo_name, "POST", "refs", json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha})
+        git_request(
+            repo_name,
+            "POST",
+            "refs",
+            json={"ref": f"refs/tags/{tag_name}", "sha": commit_sha},
+        )
     except requests.HTTPError as error:
         if error.response is None or error.response.status_code != 422:
             raise
@@ -447,7 +549,9 @@ def create_tag_ref(repo_name: str, tag_name: str, commit_sha: str) -> None:
         if existing != commit_sha:
             if existing is None:
                 raise
-            raise GitHubPublicationConflictError("Release tag already points to another object.") from error
+            raise GitHubPublicationConflictError(
+                "Release tag already points to another object."
+            ) from error
     invalidate_snapshot_refs(repo_name, tag_name=tag_name)
 
 

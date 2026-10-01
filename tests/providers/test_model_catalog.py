@@ -30,11 +30,13 @@ def catalogue(monkeypatch):
 
 def test_credentials_capture_is_explicit_and_does_not_mutate_environment():
     before = dict(os.environ)
-    credentials = installation_credentials({
-        "OPENAI_API_KEY_KISSKI": "legacy-test-key",
-        "OPENAI_BASE_URL_KISSKI": "https://example.invalid/v1",
-        "GEMINI_API_KEY": "google-test-key",
-    })
+    credentials = installation_credentials(
+        {
+            "OPENAI_API_KEY_KISSKI": "legacy-test-key",
+            "OPENAI_BASE_URL_KISSKI": "https://example.invalid/v1",
+            "GEMINI_API_KEY": "google-test-key",
+        }
+    )
     assert credentials["kisski"].api_key == "legacy-test-key"
     assert credentials["kisski"].base_url == "https://example.invalid/v1"
     assert credentials["google"].api_key == "google-test-key"
@@ -43,12 +45,18 @@ def test_credentials_capture_is_explicit_and_does_not_mutate_environment():
 
 
 def test_installation_alias_priority_preserves_exact_selected_credentials():
-    credentials = installation_credentials({
-        "KISSKI_API_KEY": " primary-kisski ", "OPENAI_API_KEY_KISSKI": "fallback-kisski",
-        "KISSKI_BASE_URL": "https://primary.invalid/v1", "OPENAI_BASE_URL_KISSKI": "https://fallback.invalid/v1",
-        "GOOGLE_API_KEY": "  ", "GEMINI_API_KEY": "fallback-google",
-        "OPENAI_API_KEY": "primary-openai", "ANTHROPIC_API_KEY": "primary-anthropic",
-    })
+    credentials = installation_credentials(
+        {
+            "KISSKI_API_KEY": " primary-kisski ",
+            "OPENAI_API_KEY_KISSKI": "fallback-kisski",
+            "KISSKI_BASE_URL": "https://primary.invalid/v1",
+            "OPENAI_BASE_URL_KISSKI": "https://fallback.invalid/v1",
+            "GOOGLE_API_KEY": "  ",
+            "GEMINI_API_KEY": "fallback-google",
+            "OPENAI_API_KEY": "primary-openai",
+            "ANTHROPIC_API_KEY": "primary-anthropic",
+        }
+    )
     assert list(credentials) == ["kisski", "google", "openai", "anthropic"]
     assert credentials["kisski"].api_key == " primary-kisski "
     assert credentials["kisski"].base_url == "https://primary.invalid/v1"
@@ -58,7 +66,9 @@ def test_installation_alias_priority_preserves_exact_selected_credentials():
 
 
 @pytest.mark.asyncio
-async def test_installation_environment_keys_cannot_expose_billable_models(monkeypatch, catalogue):
+async def test_installation_environment_keys_cannot_expose_billable_models(
+    monkeypatch, catalogue
+):
     monkeypatch.setenv("KISSKI_API_KEY", "kisski-test-key")
     monkeypatch.setenv("OPENAI_API_KEY", "openai-test-key")
     result = await model_catalog.build_model_catalog(use_case="ontology")
@@ -68,8 +78,12 @@ async def test_installation_environment_keys_cannot_expose_billable_models(monke
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("use_case,label", [("ner", "annotations"), ("ontology", "ontology")])
-async def test_no_connections_preserves_explicit_free_test_mode(catalogue, use_case, label):
+@pytest.mark.parametrize(
+    "use_case,label", [("ner", "annotations"), ("ontology", "ontology")]
+)
+async def test_no_connections_preserves_explicit_free_test_mode(
+    catalogue, use_case, label
+):
     result = await model_catalog.build_model_catalog(use_case=use_case)
     assert catalogue == []
     assert len(result["models"]) == 1
@@ -78,7 +92,9 @@ async def test_no_connections_preserves_explicit_free_test_mode(catalogue, use_c
 
 
 @pytest.mark.asyncio
-async def test_installation_default_stays_synthetic_when_env_default_is_configured(monkeypatch, catalogue):
+async def test_installation_default_stays_synthetic_when_env_default_is_configured(
+    monkeypatch, catalogue
+):
     monkeypatch.setenv("KISSKI_API_KEY", "key")
     result = await model_catalog.build_model_catalog(use_case="ontology")
     assert (result["default_provider"], result["default_model"]) == ("test", "test")
@@ -89,7 +105,9 @@ async def test_installation_default_stays_synthetic_when_env_default_is_configur
 
 
 @pytest.mark.asyncio
-async def test_installation_anthropic_key_does_not_expose_models(monkeypatch, catalogue):
+async def test_installation_anthropic_key_does_not_expose_models(
+    monkeypatch, catalogue
+):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "anthropic-test-key")
     general = await model_catalog.build_model_catalog()
     assert general["models"] == []
@@ -99,22 +117,37 @@ async def test_installation_anthropic_key_does_not_expose_models(monkeypatch, ca
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("use_case", ["ner", "ontology"])
-async def test_owned_anthropic_connection_is_discovered_for_workflows(catalogue, use_case):
+async def test_owned_anthropic_connection_is_discovered_for_workflows(
+    catalogue, use_case
+):
     class OwnerConnections:
         async def metadata(self, owner_id, connection_id):
             assert (owner_id, connection_id) == ("alice", "anthropic-one")
-            return SimpleNamespace(id=connection_id, provider="anthropic", label="Research key", status="active")
+            return SimpleNamespace(
+                id=connection_id,
+                provider="anthropic",
+                label="Research key",
+                status="active",
+            )
 
         async def credentials(self, owner_id, connection_id, provider):
-            assert (owner_id, connection_id, provider) == ("alice", "anthropic-one", "anthropic")
+            assert (owner_id, connection_id, provider) == (
+                "alice",
+                "anthropic-one",
+                "anthropic",
+            )
             return Credentials(api_key="owned-key")
 
     result = await model_catalog.build_model_catalog(
-        use_case=use_case, owner_id="alice", connection_id="anthropic-one",
+        use_case=use_case,
+        owner_id="alice",
+        connection_id="anthropic-one",
         personal_connections=OwnerConnections(),
     )
 
-    assert [(entry["provider"], entry["provider_model_id"]) for entry in result["models"]] == [
+    assert [
+        (entry["provider"], entry["provider_model_id"]) for entry in result["models"]
+    ] == [
         ("anthropic", "same-new-id"),
     ]
     assert result["provider_status"]["anthropic"] == {"status": "available"}
@@ -123,7 +156,8 @@ async def test_owned_anthropic_connection_is_discovered_for_workflows(catalogue,
 
 @pytest.mark.asyncio
 async def test_personal_catalogue_discovers_only_selected_connection(
-    monkeypatch, catalogue,
+    monkeypatch,
+    catalogue,
 ):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     monkeypatch.delenv("KISSKI_API_KEY", raising=False)
@@ -137,16 +171,24 @@ async def test_personal_catalogue_discovers_only_selected_connection(
             assert owner_id == "alice"
             if connection_id == "revoked":
                 return SimpleNamespace(status="revoked")
-            return SimpleNamespace(id="first", provider="openai", label="Project key", status="active")
+            return SimpleNamespace(
+                id="first", provider="openai", label="Project key", status="active"
+            )
 
     installation = await model_catalog.build_model_catalog(use_case="ner")
-    assert all(item["connection_id"] == "installation" for item in installation["models"])
+    assert all(
+        item["connection_id"] == "installation" for item in installation["models"]
+    )
     result = await model_catalog.build_model_catalog(
-        use_case="ner", connection_id="first", owner_id="alice",
+        use_case="ner",
+        connection_id="first",
+        owner_id="alice",
         personal_connections=OwnerConnections(),
     )
     personal = [item for item in result["models"] if item["connection_id"] == "first"]
-    assert [(item["provider_model_id"], item["connection_label"]) for item in personal] == [
+    assert [
+        (item["provider_model_id"], item["connection_label"]) for item in personal
+    ] == [
         ("same-new-id", "Project key"),
     ]
     assert result["connection_status"]["first"] == {"status": "available"}
@@ -155,7 +197,9 @@ async def test_personal_catalogue_discovers_only_selected_connection(
     assert catalogue == [("openai", "personal-secret", False, True)]
     with pytest.raises(ConnectionUnavailable) as failure:
         await model_catalog.build_model_catalog(
-            use_case="ner", connection_id="revoked", owner_id="alice",
+            use_case="ner",
+            connection_id="revoked",
+            owner_id="alice",
             personal_connections=OwnerConnections(),
         )
     assert failure.value.code == "connection.unavailable"
@@ -164,7 +208,8 @@ async def test_personal_catalogue_discovers_only_selected_connection(
 
 @pytest.mark.asyncio
 async def test_personal_catalogue_drops_connection_revoked_during_discovery(
-    monkeypatch, catalogue,
+    monkeypatch,
+    catalogue,
 ):
     class RevokedDuringDiscovery:
         async def credentials(self, owner_id, connection_id, provider):
@@ -172,34 +217,57 @@ async def test_personal_catalogue_drops_connection_revoked_during_discovery(
 
         async def metadata(self, owner_id, connection_id):
             self.calls += 1
-            return SimpleNamespace(id=connection_id, provider="openai", label="Old",
-                                   status="active" if self.calls == 1 else "revoked")
+            return SimpleNamespace(
+                id=connection_id,
+                provider="openai",
+                label="Old",
+                status="active" if self.calls == 1 else "revoked",
+            )
 
         calls = 0
 
     with pytest.raises(ConnectionUnavailable) as failure:
         await model_catalog.build_model_catalog(
-            use_case="ontology", connection_id="formerly-active", owner_id="alice",
+            use_case="ontology",
+            connection_id="formerly-active",
+            owner_id="alice",
             personal_connections=RevokedDuringDiscovery(),
         )
     assert failure.value.code == "connection.unavailable"
 
 
-@pytest.mark.parametrize("query", [
-    "?connection_id=personal", "?connection_mode=local&connection_id=device",
-])
+@pytest.mark.parametrize(
+    "query",
+    [
+        "?connection_id=personal",
+        "?connection_mode=local&connection_id=device",
+    ],
+)
 def test_personal_catalogue_requires_authorized_account(monkeypatch, query):
     app = FastAPI()
-    app.include_router(create_model_catalog_router(connections=AsyncMock(), runners=AsyncMock()))
-    app.dependency_overrides[get_current_user] = lambda: {"_id": "unapproved", "permission_level": 0}
+    app.include_router(
+        create_model_catalog_router(connections=AsyncMock(), runners=AsyncMock())
+    )
+    app.dependency_overrides[get_current_user] = lambda: {
+        "_id": "unapproved",
+        "permission_level": 0,
+    }
     called = []
 
     async def catalog(**kwargs):
         called.append(kwargs)
-        return {"use_case": kwargs["use_case"], "default_model": None, "default_provider": None,
-                "models": [], "provider_status": {}, "connection_status": {}}
+        return {
+            "use_case": kwargs["use_case"],
+            "default_model": None,
+            "default_provider": None,
+            "models": [],
+            "provider_status": {},
+            "connection_status": {},
+        }
 
-    monkeypatch.setattr("datamodel_workflow.routes.model_catalog.build_model_catalog", catalog)
+    monkeypatch.setattr(
+        "datamodel_workflow.routes.model_catalog.build_model_catalog", catalog
+    )
     with TestClient(app) as client:
         denied = client.get("/api/models/catalog" + query)
         assert denied.status_code == 403
@@ -209,16 +277,24 @@ def test_personal_catalogue_requires_authorized_account(monkeypatch, query):
         assert len(called) == 1
 
 
-@pytest.mark.parametrize("failure", [KeyError("private missing field"), ValueError("private SDK response")])
-def test_unexpected_catalogue_failures_are_safe_server_errors(monkeypatch, caplog, failure):
+@pytest.mark.parametrize(
+    "failure", [KeyError("private missing field"), ValueError("private SDK response")]
+)
+def test_unexpected_catalogue_failures_are_safe_server_errors(
+    monkeypatch, caplog, failure
+):
     app = FastAPI()
-    app.include_router(create_model_catalog_router(connections=AsyncMock(), runners=AsyncMock()))
+    app.include_router(
+        create_model_catalog_router(connections=AsyncMock(), runners=AsyncMock())
+    )
     app.dependency_overrides[get_current_user] = lambda: {"_id": "reader"}
 
     async def catalogue(**_kwargs):
         raise failure
 
-    monkeypatch.setattr("datamodel_workflow.routes.model_catalog.build_model_catalog", catalogue)
+    monkeypatch.setattr(
+        "datamodel_workflow.routes.model_catalog.build_model_catalog", catalogue
+    )
     with TestClient(app) as client:
         response = client.get("/api/models/catalog")
     assert response.status_code == 500
@@ -229,50 +305,95 @@ def test_unexpected_catalogue_failures_are_safe_server_errors(monkeypatch, caplo
 
 @pytest.mark.asyncio
 async def test_local_catalogue_preserves_discovered_identifiers_and_device_readiness():
-    runners = SimpleNamespace(catalogue=AsyncMock(return_value={
-        "label": "My laptop", "reported_providers": [
-            {"provider": "anthropic", "ready": True, "models": [
-                {"id": "sdk-offered-model", "label": "Claude from this device"},
-            ]},
-            {"provider": "google", "ready": False, "models": [{"id": "unverified"}]},
-        ],
-    }))
+    runners = SimpleNamespace(
+        catalogue=AsyncMock(
+            return_value={
+                "label": "My laptop",
+                "reported_providers": [
+                    {
+                        "provider": "anthropic",
+                        "ready": True,
+                        "models": [
+                            {
+                                "id": "sdk-offered-model",
+                                "label": "Claude from this device",
+                            },
+                        ],
+                    },
+                    {
+                        "provider": "google",
+                        "ready": False,
+                        "models": [{"id": "unverified"}],
+                    },
+                ],
+            }
+        )
+    )
     result = await model_catalog.build_local_model_catalog(
-        use_case="ontology", owner_id="owner", device_id="device", runners=runners,
+        use_case="ontology",
+        owner_id="owner",
+        device_id="device",
+        runners=runners,
     )
     runners.catalogue.assert_awaited_once_with("owner", "device")
     assert result["default_model"] is None
     assert len(result["models"]) == 1
     model = result["models"][0]
-    assert (model["provider"], model["provider_model_id"], model["connection_id"],
-            model["connection_mode"]) == ("anthropic", "sdk-offered-model", "device", "local")
+    assert (
+        model["provider"],
+        model["provider_model_id"],
+        model["connection_id"],
+        model["connection_mode"],
+    ) == ("anthropic", "sdk-offered-model", "device", "local")
     assert model["display_name"] == "Claude from this device"
     assert model["context_window_tokens"] is None
 
 
 @pytest.mark.asyncio
 async def test_local_catalogue_does_not_fall_back_to_installation_when_offline():
-    runners = SimpleNamespace(catalogue=AsyncMock(return_value={
-        "label": "Offline laptop", "reported_providers": [
-            {"provider": "anthropic", "ready": False, "models": [{"id": "known-model"}]},
-        ],
-    }))
+    runners = SimpleNamespace(
+        catalogue=AsyncMock(
+            return_value={
+                "label": "Offline laptop",
+                "reported_providers": [
+                    {
+                        "provider": "anthropic",
+                        "ready": False,
+                        "models": [{"id": "known-model"}],
+                    },
+                ],
+            }
+        )
+    )
     result = await model_catalog.build_local_model_catalog(
-        use_case="ontology", owner_id="owner", device_id="device", runners=runners,
+        use_case="ontology",
+        owner_id="owner",
+        device_id="device",
+        runners=runners,
     )
     assert result["models"] == []
     assert result["connection_status"]["device"]["status"] == "unavailable"
 
 
 @pytest.mark.asyncio
-async def test_explicit_installation_policy_discovers_only_injected_credentials(catalogue):
+async def test_explicit_installation_policy_discovers_only_injected_credentials(
+    catalogue,
+):
     from datamodel_workflow.connections.usage_models import ConnectionRoutingPolicy
+
     result = await model_catalog.build_model_catalog(
-        use_case="ontology", routing_policy=ConnectionRoutingPolicy(allowed_routes=("installation",)),
-        installation_credentials={"openai": Credentials(api_key="explicit-instance-fixture")})
+        use_case="ontology",
+        routing_policy=ConnectionRoutingPolicy(allowed_routes=("installation",)),
+        installation_credentials={
+            "openai": Credentials(api_key="explicit-instance-fixture")
+        },
+    )
     entries = [item for item in result["models"] if item["provider"] != "test"]
     assert len(entries) == 1
-    assert (entries[0]["provider"], entries[0]["connection_id"]) == ("openai", "installation")
+    assert (entries[0]["provider"], entries[0]["connection_id"]) == (
+        "openai",
+        "installation",
+    )
     assert catalogue == [("openai", "explicit-instance-fixture", False, True)]
     assert result["default_model"] == "test"
 
@@ -280,15 +401,25 @@ async def test_explicit_installation_policy_discovers_only_injected_credentials(
 @pytest.mark.asyncio
 async def test_route_policy_rejects_discovery_before_secret_or_local_access(catalogue):
     from datamodel_workflow.connections.usage_models import ConnectionRoutingPolicy
+
     policy = ConnectionRoutingPolicy(allowed_routes=())
     with pytest.raises(ConnectionUnavailable) as failure:
-        await model_catalog.build_model_catalog(connection_id="personal", owner_id="alice",
-                                                 personal_connections=AsyncMock(), routing_policy=policy)
+        await model_catalog.build_model_catalog(
+            connection_id="personal",
+            owner_id="alice",
+            personal_connections=AsyncMock(),
+            routing_policy=policy,
+        )
     assert failure.value.code == "connection.route.not_permitted"
     runners = AsyncMock()
     with pytest.raises(ConnectionUnavailable) as failure:
-        await model_catalog.build_local_model_catalog(use_case="ontology", owner_id="alice",
-                                                      device_id="device", runners=runners, routing_policy=policy)
+        await model_catalog.build_local_model_catalog(
+            use_case="ontology",
+            owner_id="alice",
+            device_id="device",
+            runners=runners,
+            routing_policy=policy,
+        )
     assert failure.value.code == "connection.route.not_permitted"
     assert catalogue == []
     runners.catalogue.assert_not_called()
@@ -296,40 +427,70 @@ async def test_route_policy_rejects_discovery_before_secret_or_local_access(cata
 
 def test_installation_discovery_requires_authorized_account_when_enabled(monkeypatch):
     from datamodel_workflow.connections.usage_models import ConnectionRoutingPolicy
+
     app = FastAPI()
-    app.include_router(create_model_catalog_router(
-        connections=AsyncMock(), runners=AsyncMock(),
-        routing_policy=ConnectionRoutingPolicy(allowed_routes=("installation",)),
-        installation_credentials={"openai": Credentials(api_key="dummy")},
-    ))
-    app.dependency_overrides[get_current_user] = lambda: {"_id": "unapproved", "permission_level": 0}
+    app.include_router(
+        create_model_catalog_router(
+            connections=AsyncMock(),
+            runners=AsyncMock(),
+            routing_policy=ConnectionRoutingPolicy(allowed_routes=("installation",)),
+            installation_credentials={"openai": Credentials(api_key="dummy")},
+        )
+    )
+    app.dependency_overrides[get_current_user] = lambda: {
+        "_id": "unapproved",
+        "permission_level": 0,
+    }
     called = []
+
     async def catalog(**kwargs):
         called.append(kwargs)
-        return {"use_case": kwargs["use_case"], "default_model": None, "default_provider": None,
-                "models": [], "provider_status": {}, "connection_status": {}}
-    monkeypatch.setattr("datamodel_workflow.routes.model_catalog.build_model_catalog", catalog)
+        return {
+            "use_case": kwargs["use_case"],
+            "default_model": None,
+            "default_provider": None,
+            "models": [],
+            "provider_status": {},
+            "connection_status": {},
+        }
+
+    monkeypatch.setattr(
+        "datamodel_workflow.routes.model_catalog.build_model_catalog", catalog
+    )
     with TestClient(app) as client:
         assert client.get("/api/models/catalog").status_code == 403
     assert called == []
 
 
 @pytest.mark.asyncio
-async def test_bootstrap_keeps_settings_separate_from_installed_catalogue_and_worker_key(monkeypatch, catalogue):
+async def test_bootstrap_keeps_settings_separate_from_installed_catalogue_and_worker_key(
+    monkeypatch, catalogue
+):
     from pathlib import Path
     from datamodel_workflow import env as runtime_env
     from datamodel_workflow.runtime import generation as generation_runtime
     from datamodel_workflow.generation.context import CompletionSelection
     from datamodel_workflow.threads.worker import ExecutionContext
-    for name in ("KISSKI_API_KEY", "OPENAI_API_KEY_KISSKI", "GOOGLE_API_KEY", "GEMINI_API_KEY",
-                 "OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+
+    for name in (
+        "KISSKI_API_KEY",
+        "OPENAI_API_KEY_KISSKI",
+        "GOOGLE_API_KEY",
+        "GEMINI_API_KEY",
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+    ):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("DMW_PROJECT__CONNECTION_POLICY__ALLOWED_ROUTES", '["installation"]')
+    monkeypatch.setenv(
+        "DMW_PROJECT__CONNECTION_POLICY__ALLOWED_ROUTES", '["installation"]'
+    )
     monkeypatch.setenv("OPENAI_API_KEY", "before-bootstrap-fixture")
+
     def dotenv(path: Path, *, override: bool):
         if override:
             monkeypatch.setenv("OPENAI_API_KEY", "initialized-runtime-fixture")
         return True
+
     monkeypatch.setattr(runtime_env, "load_dotenv", dotenv)
     settings_environment = runtime_env.capture_application_environment()
     assert "OPENAI_API_KEY" not in settings_environment
@@ -339,18 +500,37 @@ async def test_bootstrap_keeps_settings_separate_from_installed_catalogue_and_wo
     assert "initialized-runtime-fixture" not in settings.model_dump_json()
     assert "before-bootstrap-fixture" not in settings.model_dump_json()
     result = await model_catalog.build_model_catalog(
-        use_case="ontology", routing_policy=settings.project.connection_policy, installation_credentials=captured)
+        use_case="ontology",
+        routing_policy=settings.project.connection_policy,
+        installation_credentials=captured,
+    )
     assert any(entry["provider"] == "openai" for entry in result["models"])
     assert catalogue == [("openai", "initialized-runtime-fixture", False, True)]
     monkeypatch.setenv("OPENAI_API_KEY", "later-env-fixture")
     transport = object()
     monkeypatch.setattr(generation_runtime, "OpenAIAdapter", lambda: transport)
-    executor = generation_runtime.WorkflowExecutor(1, project=settings.project,
-        installation_credentials=captured, connection_usage=object())
-    context = ExecutionContext(owner_id="alice", thread_id="thread", attempt_id="attempt",
-                               claim_token="claim", project_id=settings.project.project_id)
-    prepared = SimpleNamespace(estimated_output_tokens=None, selection=CompletionSelection(provider="openai", model="fixture",
-                               connection_id="installation", connection_mode="api"))
+    executor = generation_runtime.WorkflowExecutor(
+        1,
+        project=settings.project,
+        installation_credentials=captured,
+        connection_usage=object(),
+    )
+    context = ExecutionContext(
+        owner_id="alice",
+        thread_id="thread",
+        attempt_id="attempt",
+        claim_token="claim",
+        project_id=settings.project.project_id,
+    )
+    prepared = SimpleNamespace(
+        estimated_output_tokens=None,
+        selection=CompletionSelection(
+            provider="openai",
+            model="fixture",
+            connection_id="installation",
+            connection_mode="api",
+        ),
+    )
     adapter, credential, _ = await executor._completion_adapter(prepared, context)
     assert adapter.adapter is transport
     assert credential is captured["openai"]

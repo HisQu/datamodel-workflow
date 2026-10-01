@@ -41,10 +41,16 @@ def request(
 
 
 def collection(*ids: str, unresolved: list[str] | None = None) -> CQQuestionCollection:
-    return CQQuestionCollection.model_validate_json(json.dumps({
-        "questions": [cq_question(identifier, f"{identifier}?") for identifier in ids],
-        "unresolved": unresolved or [],
-    }))
+    return CQQuestionCollection.model_validate_json(
+        json.dumps(
+            {
+                "questions": [
+                    cq_question(identifier, f"{identifier}?") for identifier in ids
+                ],
+                "unresolved": unresolved or [],
+            }
+        )
+    )
 
 
 def test_single_source_transform_preserves_untouched_order_and_qualified_links() -> (
@@ -202,18 +208,23 @@ def test_author_requires_single_intent_with_no_selected_question() -> None:
                 ],
             }
         )
-    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [("value_error", ())]
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [
+        ("value_error", ())
+    ]
 
 
 def test_authoring_rejects_singular_source_contract() -> None:
     with pytest.raises(ValidationError) as failure:
-        CQDecisionRequest.model_validate({
-            "operation_id": "old",
-            "source": {"kind": "decision", "item_id": "prior"},
-            "source_question_ids": ["q1"],
-            "action": "keep", "results": [cq_question("q1", "Original?")],
-            "reason": "Keep it.",
-        })
+        CQDecisionRequest.model_validate(
+            {
+                "operation_id": "old",
+                "source": {"kind": "decision", "item_id": "prior"},
+                "source_question_ids": ["q1"],
+                "action": "keep",
+                "results": [cq_question("q1", "Original?")],
+                "reason": "Keep it.",
+            }
+        )
     assert {(error["loc"], error["type"]) for error in failure.value.errors()} == {
         (("source_selections",), "missing"),
         (("source",), "extra_forbidden"),
@@ -225,13 +236,19 @@ def test_request_rejects_duplicate_sources_and_only_merge_can_combine() -> None:
     result = [cq_question("joined", "Joint?")]
     with pytest.raises(ValidationError) as failure:
         request("merge", [selection("same", "a"), selection("same", "b")], result)
-    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [("value_error", ())]
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [
+        ("value_error", ())
+    ]
     with pytest.raises(ValidationError) as failure:
         request("defer", [selection("one", "a"), selection("two", "b")], [])
-    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [("value_error", ())]
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [
+        ("value_error", ())
+    ]
     with pytest.raises(ValidationError) as failure:
         request("merge", [selection("one", "a"), selection("two")], result)
-    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [("value_error", ())]
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [
+        ("value_error", ())
+    ]
 
 
 def test_request_bounds_aggregate_selections_ids_and_results() -> None:
@@ -244,7 +261,9 @@ def test_request_bounds_aggregate_selections_ids_and_results() -> None:
             ],
             [cq_question("joined", "Joint?")],
         )
-    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [("value_error", ())]
+    assert [(error["type"], error["loc"]) for error in failure.value.errors()] == [
+        ("value_error", ())
+    ]
     with pytest.raises(ValidationError):
         request(
             "merge",

@@ -50,7 +50,10 @@ class ThreadService:
         schedule: bool = True,
     ) -> ThreadRecord:
         if request.documents != (prepared.document,) or request.task != "annotation":
-            raise InvalidRequest("annotation input must match the thread's exact document", code="thread.annotation.source_mismatch")
+            raise InvalidRequest(
+                "annotation input must match the thread's exact document",
+                code="thread.annotation.source_mismatch",
+            )
         thread = await self.repository.create(request)
         if thread.work:
             existing = await self.repository.prepared_for(thread)
@@ -74,11 +77,12 @@ class ThreadService:
     ) -> ThreadRecord:
         thread = await self.repository.get(thread_id, scope)
         if thread.current_draft:
-            raise ThreadConflict("resolve the current draft before a new attempt", thread)
+            raise ThreadConflict(
+                "resolve the current draft before a new attempt", thread
+            )
         if thread.work and not may_reselect_after_connection_failure(thread):
             raise ThreadConflict("this thread already has a prepared attempt", thread)
-        if any(doc not in thread.documents
-               for doc in prepared_documents(prepared)):
+        if any(doc not in thread.documents for doc in prepared_documents(prepared)):
             raise ThreadConflict(
                 "prepared input does not match this annotation thread", thread
             )
@@ -93,16 +97,28 @@ class ThreadService:
             item.item_id for item in messages if item.type == "user_message"
         )
         return await self._enqueue_prepared(
-            thread, scope, prepared, expected_revision, intent_ids, schedule=schedule,
+            thread,
+            scope,
+            prepared,
+            expected_revision,
+            intent_ids,
+            schedule=schedule,
         )
 
     async def retry(
-        self, thread_id: str, scope: ThreadScope, prepared: PreparedWork,
-        expected_revision: int, *, schedule: bool = True,
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        prepared: PreparedWork,
+        expected_revision: int,
+        *,
+        schedule: bool = True,
     ) -> ThreadRecord:
         thread = await self.repository.get(thread_id, scope)
         if thread.pending_stage_review is not None:
-            raise ThreadConflict("decide the pending stage review before retrying", thread)
+            raise ThreadConflict(
+                "decide the pending stage review before retrying", thread
+            )
         if not thread.work:
             raise ThreadConflict("thread has no prepared attempt to retry", thread)
         pinned = await self.repository.prepared_for(thread)
@@ -110,24 +126,36 @@ class ThreadService:
             raise ThreadConflict("retry must use the frozen prepared run", thread)
         previous = await self._prior_attempt(thread)
         return await self._enqueue_prepared(
-            thread, scope, prepared, expected_revision,
-            previous.body.intent_item_ids, schedule=schedule,
+            thread,
+            scope,
+            prepared,
+            expected_revision,
+            previous.body.intent_item_ids,
+            schedule=schedule,
         )
 
     async def _prior_attempt(self, thread: ThreadRecord) -> AttemptItem:
         previous = await self.repository.item_for(thread, thread.require_attempt_id())
         if previous is None or previous.type != "attempt":
-            raise IntegrityViolation('frozen attempt audit is missing')
+            raise IntegrityViolation("frozen attempt audit is missing")
         return previous
 
     async def _enqueue_prepared(
-        self, thread: ThreadRecord, scope: ThreadScope, prepared: PreparedWork,
-        expected_revision: int, intent_ids: tuple[str, ...], *, schedule: bool,
+        self,
+        thread: ThreadRecord,
+        scope: ThreadScope,
+        prepared: PreparedWork,
+        expected_revision: int,
+        intent_ids: tuple[str, ...],
+        *,
+        schedule: bool,
     ) -> ThreadRecord:
         thread_id = thread.thread_id
         task = (
-            "datamodel" if isinstance(prepared, PreparedModellingRun)
-            else "extraction" if isinstance(prepared, PreparedExtractionRun)
+            "datamodel"
+            if isinstance(prepared, PreparedModellingRun)
+            else "extraction"
+            if isinstance(prepared, PreparedExtractionRun)
             else "annotation"
         )
         if thread.task != task:
@@ -140,13 +168,13 @@ class ThreadService:
             raise ThreadConflict("this thread already has a queued attempt", thread)
         attempt = make_attempt(prepared, intent_ids)
         await self.queue.enqueue(
-                  thread_id,
-                  scope,
-                  attempt,
-                  prepared,
-                  expected_revision,
-                  schedule=QueueSchedule(policy=self.policy, ready=schedule)
-              )
+            thread_id,
+            scope,
+            attempt,
+            prepared,
+            expected_revision,
+            schedule=QueueSchedule(policy=self.policy, ready=schedule),
+        )
         return await self.repository.get(thread_id, scope)
 
     async def edit(
@@ -167,9 +195,12 @@ class ThreadService:
         if not isinstance(prepared, PreparedRun):
             raise ThreadConflict("this draft cannot be edited as an annotation", thread)
         parent = await self.repository.item_for(thread, thread.current_draft.item_id)
-        if (parent is None or parent.type != "draft"
-                or parent.body.attempt_id != thread.require_attempt_id()
-                or parent.body.revision != thread.current_draft.revision):
+        if (
+            parent is None
+            or parent.type != "draft"
+            or parent.body.attempt_id != thread.require_attempt_id()
+            or parent.body.revision != thread.current_draft.revision
+        ):
             raise IntegrityViolation("annotation edit has no matching parent draft")
         checked, report = validate_annotation(
             draft,
@@ -195,8 +226,11 @@ class ThreadService:
                 human_annotation_edit=HumanAnnotationEdit(
                     parent_draft_item_id=thread.current_draft.item_id,
                     parent_draft_revision=thread.current_draft.revision,
-                    parent_output_sha256=json_sha256(parent.body.content.model_dump(mode="json", exclude_unset=True)),
-                    editor_id=scope.owner_id, evidence_documents=(prepared.document,),
+                    parent_output_sha256=json_sha256(
+                        parent.body.content.model_dump(mode="json", exclude_unset=True)
+                    ),
+                    editor_id=scope.owner_id,
+                    evidence_documents=(prepared.document,),
                 ),
             ),
             expected_revision,
@@ -218,7 +252,9 @@ class ThreadService:
         expected_revision: int,
     ) -> ThreadRecord:
         if action not in {"cancel", "reject"}:
-            raise InvalidRequest("unsupported thread action", code="thread.action.unsupported")
+            raise InvalidRequest(
+                "unsupported thread action", code="thread.action.unsupported"
+            )
         thread = await self.repository.get(thread_id, scope)
         if thread.continuation_pending is not None:
             raise ThreadConflict(
@@ -248,8 +284,10 @@ class ThreadService:
         original = await self.repository.item_for(source, current.item_id)
         if original is None or original.type != "draft":
             raise ThreadConflict("draft audit is incomplete; recover it first", source)
-        if (original.body.revision != current.revision
-                or original.body.attempt_id != source.require_attempt_id()):
+        if (
+            original.body.revision != current.revision
+            or original.body.attempt_id != source.require_attempt_id()
+        ):
             raise IntegrityViolation("annotation copy has no matching source draft")
         prepared = await self.repository.prepared_for(source)
         if not isinstance(prepared, PreparedRun):
@@ -271,7 +309,9 @@ class ThreadService:
         # The attempt is never runnable, including a crash before the draft reservation.
         copied_content = original.body.content
         if not isinstance(copied_content, AnnotationOutput):
-            raise IntegrityViolation("annotation copy source has another workflow output")
+            raise IntegrityViolation(
+                "annotation copy source has another workflow output"
+            )
         reviewable = copied_content.report.valid
         await self.repository.add_draft(
             new_thread_id,
@@ -279,7 +319,10 @@ class ThreadService:
             Draft(
                 attempt_id=copied.require_attempt_id(),
                 revision=1,
-                content={**copied_content.model_dump(mode="json", exclude_unset=True), "copied_from": thread_id},
+                content={
+                    **copied_content.model_dump(mode="json", exclude_unset=True),
+                    "copied_from": thread_id,
+                },
             ),
             copied.revision,
             review_status="needs_review" if reviewable else "needs_input",

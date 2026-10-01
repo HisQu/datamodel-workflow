@@ -14,14 +14,22 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from ..auth import get_authorized_user
 from ..corpus.config import CorpusPolicy
-from ..generation.context import AnnotationDraft, CompletionSelection, WorkflowContextChoice
+from ..generation.context import (
+    AnnotationDraft,
+    CompletionSelection,
+    WorkflowContextChoice,
+)
 from ..generation.prompts import PersonalPromptChoice
 from ..generation.limits import OutputChoice
 from ..text_references import ReferenceId
 from ..threads.models import ModellingDraftRef, ThreadScope, Status
 from ..threads.discovery import (
-    HISTORY_PAGE_SIZE, HISTORY_PAGE_LIMIT, HISTORY_SEARCH_LENGTH,
-    HistoryPage, HistoryFilters, RecipeIdentity,
+    HISTORY_PAGE_SIZE,
+    HISTORY_PAGE_LIMIT,
+    HISTORY_SEARCH_LENGTH,
+    HistoryPage,
+    HistoryFilters,
+    RecipeIdentity,
 )
 from ..threads.acceptance.service import AcceptedRevisionConflict
 from ..threads.repository import ThreadConflict, ThreadRevisionConflict
@@ -30,19 +38,23 @@ from .thread_responses import public_thread as public_thread
 
 
 def thread_scope_dependency(
-    *, project_id: str,
+    *,
+    project_id: str,
     corpus_policy: CorpusPolicy | Callable[[str], bool] | None = None,
 ) -> Callable[..., ThreadScope]:
     """Authorize the whole thread HTTP boundary before any route source I/O."""
 
-    def scope(user: Annotated[dict[str, Any], Depends(get_authorized_user)]) -> ThreadScope:
+    def scope(
+        user: Annotated[dict[str, Any], Depends(get_authorized_user)],
+    ) -> ThreadScope:
         if not user.get("_id"):
             raise HTTPException(401, "Authentication required")
         owner_id = str(user["_id"])
-        if (corpus_policy is not None and not (
-            corpus_policy(owner_id) if callable(corpus_policy)
+        if corpus_policy is not None and not (
+            corpus_policy(owner_id)
+            if callable(corpus_policy)
             else corpus_policy.allows_read(owner_id)
-        )):
+        ):
             raise HTTPException(403, "Corpus read access denied")
         return ThreadScope(project_id=project_id, owner_id=owner_id)
 
@@ -55,6 +67,7 @@ class RequestModel(BaseModel):
 
 class HistoryListingQuery(BaseModel):
     """Flat public query fields translated to frozen private discovery criteria."""
+
     model_config = ConfigDict(frozen=True)
     after: str = ""
     limit: int = Field(default=HISTORY_PAGE_SIZE, ge=1, le=HISTORY_PAGE_LIMIT)
@@ -72,9 +85,14 @@ class HistoryListingQuery(BaseModel):
 
     def filters(self) -> HistoryFilters:
         return HistoryFilters(
-            branch=self.branch, task=self.task, document_id=self.document_id,
-            status=self.status, q=self.q, corpus_id=self.corpus_id,
-            created_after=self.created_after, created_before=self.created_before,
+            branch=self.branch,
+            task=self.task,
+            document_id=self.document_id,
+            status=self.status,
+            q=self.q,
+            corpus_id=self.corpus_id,
+            created_after=self.created_after,
+            created_before=self.created_before,
         )
 
 
@@ -84,7 +102,9 @@ class ThreadListingQuery(HistoryListingQuery):
     recipe_path: str | None = Field(default=None, min_length=1, max_length=1024)
 
     def recipe(self) -> RecipeIdentity:
-        return RecipeIdentity(self.recipe_repository, self.recipe_commit_sha, self.recipe_path)
+        return RecipeIdentity(
+            self.recipe_repository, self.recipe_commit_sha, self.recipe_path
+        )
 
 
 class StartAnnotation(RequestModel):
@@ -151,7 +171,9 @@ class RunAnnotation(RevisionRequest):
     output_choice: OutputChoice | None = None
     personal_prompt: PersonalPromptChoice | None = None
     context_choice: WorkflowContextChoice | None = None
-    expected_prepared_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    expected_prepared_sha256: str | None = Field(
+        default=None, pattern=r"^[0-9a-f]{64}$"
+    )
 
 
 class AddMessage(RevisionRequest):
@@ -188,18 +210,26 @@ def thread_errors() -> Iterator[None]:
         try:
             yield
         except AcceptedRevisionConflict as error:
-            raise HTTPException(409, detail={
-                "code": "accepted_revision_conflict",
-                "message": "Accepted example changed; refresh its revision and retry.",
-                "current": {"kind": "accepted_slot", **error.state.model_dump(mode="json")},
-            }) from None
+            raise HTTPException(
+                409,
+                detail={
+                    "code": "accepted_revision_conflict",
+                    "message": "Accepted example changed; refresh its revision and retry.",
+                    "current": {
+                        "kind": "accepted_slot",
+                        **error.state.model_dump(mode="json"),
+                    },
+                },
+            ) from None
         except ThreadConflict as error:
             with domain_errors():
                 current = jsonable_encoder(public_thread(error.current))
             raise HTTPException(
                 409,
                 detail={
-                    "code": "stale_revision" if isinstance(error, ThreadRevisionConflict) else "state_conflict",
+                    "code": "stale_revision"
+                    if isinstance(error, ThreadRevisionConflict)
+                    else "state_conflict",
                     "message": "Thread state changed; refresh and retry.",
                     "current": current,
                 },

@@ -20,11 +20,17 @@ def decode_cq_rows(raw: object) -> tuple[CompetencyQuestion, ...]:
     return _QUESTIONS.validate_json(json.dumps(raw), strict=True, extra="forbid")
 
 
-def _payload(module_id: str, questions: tuple[CompetencyQuestion, ...]) -> dict[str, object]:
+def _payload(
+    module_id: str, questions: tuple[CompetencyQuestion, ...]
+) -> dict[str, object]:
     return {
         "schema_version": 1,
         "module_id": module_id,
-        "cqs": [asdict(question) for question in questions if question.module_id == module_id],
+        "cqs": [
+            asdict(question)
+            for question in questions
+            if question.module_id == module_id
+        ],
     }
 
 
@@ -50,7 +56,9 @@ def _read(content: bytes, module_id: str) -> dict[str, object]:
     return raw
 
 
-def parse_cq_catalogue(content: bytes, module_id: str) -> tuple[CompetencyQuestion, ...]:
+def parse_cq_catalogue(
+    content: bytes, module_id: str
+) -> tuple[CompetencyQuestion, ...]:
     """Decode a pinned catalogue with exact envelope and module ownership."""
     try:
         raw = _read(content, module_id)
@@ -63,32 +71,46 @@ def parse_cq_catalogue(content: bytes, module_id: str) -> tuple[CompetencyQuesti
 
 
 def encode_cq_catalogue(
-    module_id: str, questions: tuple[CompetencyQuestion, ...], path: str,
+    module_id: str,
+    questions: tuple[CompetencyQuestion, ...],
+    path: str,
 ) -> ContentInput:
     """Serialize the reviewed module records as one exact Git source."""
     content = json.dumps(
-        _payload(module_id, questions), ensure_ascii=False,
-        sort_keys=True, separators=(",", ":"),
+        _payload(module_id, questions),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
     ).encode("utf-8")
     return ContentInput(path, content, digest(content))
 
 
 def candidate_cq_catalogue(
-    base: ValidationInput, module_id: str, target_path: str | None,
+    base: ValidationInput,
+    module_id: str,
+    target_path: str | None,
     proposals: tuple[CompetencyQuestion, ...],
 ) -> ContentInput:
     """Materialize proposed CQs at the pinned or explicit new owned source path."""
     pinned = base.cq_catalogues.get(module_id)
     if pinned is not None and target_path is not None and target_path != pinned.path:
-        raise InvalidRequest("target CQ path differs from pinned catalogue", code="validation.catalogue.target_path_mismatch")
+        raise InvalidRequest(
+            "target CQ path differs from pinned catalogue",
+            code="validation.catalogue.target_path_mismatch",
+        )
     path = pinned.path if pinned is not None else target_path
     if path is None:
-        raise InvalidRequest("new target CQ catalogue needs an explicit owned path", code="validation.catalogue.target_path_required")
+        raise InvalidRequest(
+            "new target CQ catalogue needs an explicit owned path",
+            code="validation.catalogue.target_path_required",
+        )
     return encode_cq_catalogue(module_id, (*base.cqs, *proposals), path)
 
 
 def pinned_cq_catalogue_issue(
-    module_id: str, source: ContentInput, questions: tuple[CompetencyQuestion, ...],
+    module_id: str,
+    source: ContentInput,
+    questions: tuple[CompetencyQuestion, ...],
 ) -> str | None:
     """Check the full submitted records against a pinned module file."""
     try:

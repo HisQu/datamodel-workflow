@@ -75,28 +75,40 @@ def catalogue_menu(catalogue: PinnedCQCatalogue) -> dict[str, Any]:
         questions: list[dict[str, Any]] = []
         for question in module.questions:
             source = CatalogueCQSource(
-                kind="catalogue", closure_sha256=catalogue.closure_sha256,
-                module_id=module.module_id, cq_id=question.cq_id,
+                kind="catalogue",
+                closure_sha256=catalogue.closure_sha256,
+                module_id=module.module_id,
+                cq_id=question.cq_id,
             )
-            questions.append({
-                "source": source.model_dump(mode="json"),
-                "proposal": _proposal(module.module_id, question).model_dump(mode="json"),
-                "catalogue_question": _question_row(question),
-            })
-        modules.append({
-            "module_id": module.module_id,
-            "source": module.source.model_dump(mode="json"),
-            "questions": questions,
-        })
+            questions.append(
+                {
+                    "source": source.model_dump(mode="json"),
+                    "proposal": _proposal(module.module_id, question).model_dump(
+                        mode="json"
+                    ),
+                    "catalogue_question": _question_row(question),
+                }
+            )
+        modules.append(
+            {
+                "module_id": module.module_id,
+                "source": module.source.model_dump(mode="json"),
+                "questions": questions,
+            }
+        )
     return {"closure_sha256": catalogue.closure_sha256, "modules": modules}
 
 
 def catalogue_snapshot(
-    catalogue: PinnedCQCatalogue, source: CatalogueCQSource,
+    catalogue: PinnedCQCatalogue,
+    source: CatalogueCQSource,
 ) -> ResolvedCatalogueCQSource:
     """Freeze one complete original row and its one-question local proposal."""
     if catalogue.closure_sha256 != source.closure_sha256:
-        raise InvalidRequest("pinned CQ closure differs from the selected closure", code="cq.catalogue.closure_mismatch")
+        raise InvalidRequest(
+            "pinned CQ closure differs from the selected closure",
+            code="cq.catalogue.closure_mismatch",
+        )
     _checked_modules(catalogue)
     module = next(
         (item for item in catalogue.modules if item.module_id == source.module_id), None
@@ -106,10 +118,16 @@ def catalogue_snapshot(
     question = next((q for q in module.questions if q.cq_id == source.cq_id), None)
     if question is None:
         raise ResourceNotFound("selected pinned CQ was not found in its module")
-    collection = CQQuestionCollection(questions=(_proposal(module.module_id, question),))
+    collection = CQQuestionCollection(
+        questions=(_proposal(module.module_id, question),)
+    )
     return ResolvedCatalogueCQSource(
-        kind="catalogue", closure_sha256=source.closure_sha256,
-        module_id=source.module_id, cq_id=source.cq_id,
-        catalogue_source=module.source, catalogue_question=question,
-        collection=collection, source_sha256=json_sha256(collection.model_dump(mode="json")),
+        kind="catalogue",
+        closure_sha256=source.closure_sha256,
+        module_id=source.module_id,
+        cq_id=source.cq_id,
+        catalogue_source=module.source,
+        catalogue_question=question,
+        collection=collection,
+        source_sha256=json_sha256(collection.model_dump(mode="json")),
     )

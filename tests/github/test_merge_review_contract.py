@@ -148,7 +148,9 @@ def test_build_merge_review_includes_snippet_viewer_model_for_broad_tbox():
         version="1.0.0",
         target_ontology_version="1.0.0",
         generated_data={"tbox": snippet},
-        target_context=_target_context(':Target a owl:Class ; rdfs:label "Target"@en .'),
+        target_context=_target_context(
+            ':Target a owl:Class ; rdfs:label "Target"@en .'
+        ),
         branch="feature_foo",
     )
 
@@ -165,8 +167,7 @@ def test_build_merge_review_includes_snippet_viewer_model_for_broad_tbox():
     }
 
     classes = {
-        entity["iri"]: entity
-        for entity in viewer_model["entitiesByType"]["classes"]
+        entity["iri"]: entity for entity in viewer_model["entitiesByType"]["classes"]
     }
     object_properties = {
         entity["iri"]: entity
@@ -334,7 +335,9 @@ def test_generated_abox_validation_accepts_valid_turtle_and_rejects_invalid():
     validate_generated_abox(PREFIXES + ":instance a :Source .")
 
     with pytest.raises(MergeReviewError) as failure:
-        validate_generated_abox("@prefix : <https://hisqu.de/rgo#> . :instance a :Source")
+        validate_generated_abox(
+            "@prefix : <https://hisqu.de/rgo#> . :instance a :Source"
+        )
     assert failure.value.code == "ontology.merge.turtle.syntax"
 
 
@@ -350,7 +353,6 @@ def test_target_context_has_caller_owned_graphs_and_loader_errors_propagate():
     assert first is not second
     assert first.graph is not second.graph
     assert calls == ["2.0.0", "2.0.0"]
-
 
     def failing_loader(_version: str) -> str:
         raise RuntimeError("fetch failed")
@@ -474,9 +476,10 @@ def test_debug_decisions_accept_compact_iris_and_document_aliases(tmp_path):
     )
 
     normalized_by_source = {item["source_iri"]: item for item in normalized}
-    assert normalized_by_source["https://hisqu.de/rgo#MandateFactoid"][
-        "target_document"
-    ] == "rgo_core"
+    assert (
+        normalized_by_source["https://hisqu.de/rgo#MandateFactoid"]["target_document"]
+        == "rgo_core"
+    )
     merge = normalized_by_source["https://hisqu.de/rgo#Benefice_Generated"]
     assert merge["target_iri"] == "https://hisqu.de/rgo#Benefice"
     assert merge["fields"] == {
@@ -749,12 +752,16 @@ def test_artifact_paths_across_windows_drives(monkeypatch):
         lambda path: ntpath.relpath(str(path), r"D:\checkout"),
     )
 
-    assert ontology_merge_review._artifact_path(
-        PureWindowsPath(r"D:\checkout\debug_output\decisions.json")
-    ) == r"debug_output\decisions.json"
-    assert ontology_merge_review._artifact_path(
-        PureWindowsPath(r"C:\temp\decisions.json")
-    ) == r"C:\temp\decisions.json"
+    assert (
+        ontology_merge_review._artifact_path(
+            PureWindowsPath(r"D:\checkout\debug_output\decisions.json")
+        )
+        == r"debug_output\decisions.json"
+    )
+    assert (
+        ontology_merge_review._artifact_path(PureWindowsPath(r"C:\temp\decisions.json"))
+        == r"C:\temp\decisions.json"
+    )
 
     failure = ValueError("unrelated path error")
 
@@ -805,60 +812,131 @@ def test_target_context_loader_errors_propagate():
 
 
 def test_owned_fco_module_is_a_valid_add_destination(tmp_path):
-    target = get_target_ontology_context("1.0.0", content_loader=lambda _: {
-        "rgo_core": PREFIXES + ':Target a owl:Class ; rdfs:label "Target" .',
-        "fco": PREFIXES + 'fco:Existing a owl:Class ; rdfs:label "Existing" .',
-    })
+    target = get_target_ontology_context(
+        "1.0.0",
+        content_loader=lambda _: {
+            "rgo_core": PREFIXES + ':Target a owl:Class ; rdfs:label "Target" .',
+            "fco": PREFIXES + 'fco:Existing a owl:Class ; rdfs:label "Existing" .',
+        },
+    )
     result = evaluate_and_apply_merge(
-        regest_id="owned", version="1", target_context=target,
-        generated_tbox=PREFIXES + 'fco:New a owl:Class ; rdfs:label "New" .', generated_abox="",
-        decisions=[{"operation": "add", "source_iri": "fco:New", "target_document": "fco.ttl"}],
+        regest_id="owned",
+        version="1",
+        target_context=target,
+        generated_tbox=PREFIXES + 'fco:New a owl:Class ; rdfs:label "New" .',
+        generated_abox="",
+        decisions=[
+            {"operation": "add", "source_iri": "fco:New", "target_document": "fco.ttl"}
+        ],
         output_dir=tmp_path,
     )
     assert result.response["can_apply"] is True
     files = result.response["merged_ontology_files"]
-    assert "https://hisqu.de/fco#New" in {str(subject) for subject in Graph().parse(data=files["fco"], format="turtle").subjects()}
-    assert "https://hisqu.de/fco#New" not in {str(subject) for subject in Graph().parse(data=files["rgo_core"], format="turtle").subjects()}
+    assert "https://hisqu.de/fco#New" in {
+        str(subject)
+        for subject in Graph().parse(data=files["fco"], format="turtle").subjects()
+    }
+    assert "https://hisqu.de/fco#New" not in {
+        str(subject)
+        for subject in Graph().parse(data=files["rgo_core"], format="turtle").subjects()
+    }
 
 
 @pytest.mark.parametrize("operation", ["add", "merge"])
 def test_readonly_import_is_context_without_write_authority(tmp_path, operation):
-    target = get_target_ontology_context("1.0.0", owned_document_ids=("rgo_core",), content_loader=lambda _: {
-        "rgo_core": PREFIXES + ':Target a owl:Class ; rdfs:label "Target" .',
-        "external": PREFIXES + 'fco:Imported a owl:Class ; rdfs:label "Imported" .',
-    })
+    target = get_target_ontology_context(
+        "1.0.0",
+        owned_document_ids=("rgo_core",),
+        content_loader=lambda _: {
+            "rgo_core": PREFIXES + ':Target a owl:Class ; rdfs:label "Target" .',
+            "external": PREFIXES + 'fco:Imported a owl:Class ; rdfs:label "Imported" .',
+        },
+    )
     imported_before = set(target.document.part_by_id()["external"].graph)
-    review = build_merge_review(regest_id="readonly", version="1", target_ontology_version="1.0.0",
-        generated_data={"tbox": PREFIXES + ':Source a owl:Class ; rdfs:label "Source" .'}, target_context=target)
+    review = build_merge_review(
+        regest_id="readonly",
+        version="1",
+        target_ontology_version="1.0.0",
+        generated_data={
+            "tbox": PREFIXES + ':Source a owl:Class ; rdfs:label "Source" .'
+        },
+        target_context=target,
+    )
     assert [document["id"] for document in review["target_documents"]] == ["rgo_core"]
-    assert all(candidate["entity"]["iri"] != "https://hisqu.de/fco#Imported"
-               for row in review["rows"] for candidate in row["candidates"])
-    decision = {"operation": operation, "source_iri": "rgo:Source", "target_document": "external", "target_iri": "fco:Imported", "fields": {}}
+    assert all(
+        candidate["entity"]["iri"] != "https://hisqu.de/fco#Imported"
+        for row in review["rows"]
+        for candidate in row["candidates"]
+    )
+    decision = {
+        "operation": operation,
+        "source_iri": "rgo:Source",
+        "target_document": "external",
+        "target_iri": "fco:Imported",
+        "fields": {},
+    }
     with pytest.raises(MergeReviewError) as failure:
-        evaluate_and_apply_merge(regest_id="readonly", version="1", target_context=target,
-            generated_tbox=PREFIXES + ':Source a owl:Class ; rdfs:label "Source" .', generated_abox="",
-            decisions=[decision], output_dir=tmp_path)
-    assert failure.value.code == ("ontology.merge.add.target_document_unknown" if operation == "add" else "ontology.merge.target.unknown")
+        evaluate_and_apply_merge(
+            regest_id="readonly",
+            version="1",
+            target_context=target,
+            generated_tbox=PREFIXES + ':Source a owl:Class ; rdfs:label "Source" .',
+            generated_abox="",
+            decisions=[decision],
+            output_dir=tmp_path,
+        )
+    assert failure.value.code == (
+        "ontology.merge.add.target_document_unknown"
+        if operation == "add"
+        else "ontology.merge.target.unknown"
+    )
     assert set(target.document.part_by_id()["external"].graph) == imported_before
     assert list(tmp_path.iterdir()) == []
 
 
 def test_same_version_different_branch_bytes_do_not_share_mutable_graphs():
-    first = get_target_ontology_context("1.0.0", cache_key="first:1.0.0", content_loader=lambda _: PREFIXES + ':First a owl:Class .')
-    second = get_target_ontology_context("1.0.0", cache_key="second:1.0.0", content_loader=lambda _: PREFIXES + ':Second a owl:Class .')
-    assert {entity.iri for entity in first.entities.entities} != {entity.iri for entity in second.entities.entities}
+    first = get_target_ontology_context(
+        "1.0.0",
+        cache_key="first:1.0.0",
+        content_loader=lambda _: PREFIXES + ":First a owl:Class .",
+    )
+    second = get_target_ontology_context(
+        "1.0.0",
+        cache_key="second:1.0.0",
+        content_loader=lambda _: PREFIXES + ":Second a owl:Class .",
+    )
+    assert {entity.iri for entity in first.entities.entities} != {
+        entity.iri for entity in second.entities.entities
+    }
     first.graph.remove((None, None, None))
     assert len(second.graph) > 0
 
 
 def test_add_cannot_redefine_imported_entity_in_owned_destination(tmp_path):
-    target = get_target_ontology_context("1", owned_document_ids=("owned",), content_loader=lambda _: {
-        "owned": PREFIXES + ':Owned a owl:Class ; rdfs:label "Owned" .',
-        "imported": PREFIXES + 'fco:Imported a owl:Class ; rdfs:label "Imported" .',
-    })
+    target = get_target_ontology_context(
+        "1",
+        owned_document_ids=("owned",),
+        content_loader=lambda _: {
+            "owned": PREFIXES + ':Owned a owl:Class ; rdfs:label "Owned" .',
+            "imported": PREFIXES + 'fco:Imported a owl:Class ; rdfs:label "Imported" .',
+        },
+    )
     with pytest.raises(MergeReviewError) as failure:
-        evaluate_and_apply_merge(regest_id="readonly", version="1", target_context=target,
-            generated_tbox=PREFIXES + 'fco:Imported a owl:Class ; rdfs:label "Changed" .', generated_abox="",
-            decisions=[{"operation": "add", "source_iri": "fco:Imported", "target_document": "owned"}], output_dir=tmp_path)
+        evaluate_and_apply_merge(
+            regest_id="readonly",
+            version="1",
+            target_context=target,
+            generated_tbox=PREFIXES
+            + 'fco:Imported a owl:Class ; rdfs:label "Changed" .',
+            generated_abox="",
+            decisions=[
+                {
+                    "operation": "add",
+                    "source_iri": "fco:Imported",
+                    "target_document": "owned",
+                }
+            ],
+            output_dir=tmp_path,
+        )
     assert failure.value.code == "ontology.merge.add.readonly_definition"
     assert list(tmp_path.iterdir()) == []

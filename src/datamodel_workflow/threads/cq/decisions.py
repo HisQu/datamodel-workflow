@@ -36,7 +36,9 @@ class LoadedCQDecision:
 
     @property
     def selected_cqs(self) -> SelectedCQs:
-        return selected_cqs_from_item(self.item, evidence_documents=self.evidence_documents)
+        return selected_cqs_from_item(
+            self.item, evidence_documents=self.evidence_documents
+        )
 
 
 def _same_operation(item: ThreadItemRecord | None, request: CQDecisionRequest) -> bool:
@@ -48,8 +50,12 @@ def _same_operation(item: ThreadItemRecord | None, request: CQDecisionRequest) -
 
 
 async def save_cq_decision(
-    service: ThreadService, thread_id: str, scope: ThreadScope,
-    *, expected_revision: int, request: CQDecisionRequest,
+    service: ThreadService,
+    thread_id: str,
+    scope: ThreadScope,
+    *,
+    expected_revision: int,
+    request: CQDecisionRequest,
     check_frozen_sources: CheckFrozenSources | None = None,
     catalogue_reader: CatalogueReader | None = None,
 ) -> CQDecisionItem:
@@ -68,21 +74,36 @@ async def save_cq_decision(
     if thread.task != "datamodel":
         raise ThreadConflict("thread is not a modelling thread", thread)
     sources = await resolve_cq_sources(
-        service, thread_id, scope, thread.branch, request.source_selections,
-        check_frozen_sources, catalogue_reader,
+        service,
+        thread_id,
+        scope,
+        thread.branch,
+        request.source_selections,
+        check_frozen_sources,
+        catalogue_reader,
     )
-    result, links = transform_questions([source.collection for source in sources], request)
+    result, links = transform_questions(
+        [source.collection for source in sources], request
+    )
     body = CQDecisionBody(
-        request=request, sources=sources, links=links, result=result,
-        result_sha256=json_sha256(result.model_dump(mode="json")), actor_id=scope.owner_id,
+        request=request,
+        sources=sources,
+        links=links,
+        result=result,
+        result_sha256=json_sha256(result.model_dump(mode="json")),
+        actor_id=scope.owner_id,
     )
     try:
         saved = await repository.record_item(
             thread_id,
             scope,
-            item=AuditItem(item_id=request.operation_id, kind="cq_decision", body=body.model_dump(mode="json")),
+            item=AuditItem(
+                item_id=request.operation_id,
+                kind="cq_decision",
+                body=body.model_dump(mode="json"),
+            ),
             expected_revision=expected_revision,
-            required={"task": "datamodel", "accept_operation_id": None}
+            required={"task": "datamodel", "accept_operation_id": None},
         )
         if saved.type != "cq_decision":
             raise IntegrityViolation("saved CQ operation has an unexpected item type")
@@ -96,7 +117,9 @@ async def save_cq_decision(
 
 
 def selected_cqs_from_item(
-    item: ThreadItemRecord, *, evidence_documents: tuple[DocumentRef, ...] = (),
+    item: ThreadItemRecord,
+    *,
+    evidence_documents: tuple[DocumentRef, ...] = (),
 ) -> SelectedCQs:
     """Freeze an already scoped decision result for explicit use by a new attempt."""
     with stored_data_errors():
@@ -105,17 +128,26 @@ def selected_cqs_from_item(
         body = item.body
         if json_sha256(body.result.model_dump(mode="json")) != body.result_sha256:
             raise IntegrityViolation("saved CQ decision result differs from its hash")
-        proposal = CQProposal(questions=body.result.questions, unresolved=body.result.unresolved)
+        proposal = CQProposal(
+            questions=body.result.questions, unresolved=body.result.unresolved
+        )
         return SelectedCQs(
-            thread_id=item.thread_id, decision_item_id=item.item_id,
-            result_sha256=body.result_sha256, proposal=proposal,
+            thread_id=item.thread_id,
+            decision_item_id=item.item_id,
+            result_sha256=body.result_sha256,
+            proposal=proposal,
             evidence_documents=evidence_documents,
         )
 
 
 async def load_cq_decision_item(
-    service: ThreadService, thread_id: str, scope: ThreadScope, item_id: str,
-    *, branch: str, expected_revision: int | None = None,
+    service: ThreadService,
+    thread_id: str,
+    scope: ThreadScope,
+    item_id: str,
+    *,
+    branch: str,
+    expected_revision: int | None = None,
     check_frozen_sources: CheckFrozenSources | None = None,
     catalogue_reader: CatalogueReader | None = None,
 ) -> LoadedCQDecision:
@@ -131,7 +163,12 @@ async def load_cq_decision_item(
     if item is None or item.type != "cq_decision":
         raise ResourceNotFound("selected CQ decision not found in this thread")
     references = await require_cq_decision_lineage(
-        service, thread_id, scope, branch, item, check_frozen_sources,
+        service,
+        thread_id,
+        scope,
+        branch,
+        item,
+        check_frozen_sources,
         catalogue_reader,
     )
     return LoadedCQDecision(item, references)

@@ -43,15 +43,28 @@ _TOOLS = {
     "term_neighbors": ("Bounded graph neighbors of one known term.", "iri"),
     "term_search": ("Search known terms by name or definition.", "query"),
     "term_contracts": ("Prepared CQ and SHACL summaries involving one term.", "iri"),
-    "similar_examples": ("Already authorized accepted examples selected for this run.", None),
-    "source_reference": ("One exact prepared source or pre-resolved reference.", "reference"),
-    "corpus_search": ("Search current managed corpus sources for exact citable evidence.", "query"),
+    "similar_examples": (
+        "Already authorized accepted examples selected for this run.",
+        None,
+    ),
+    "source_reference": (
+        "One exact prepared source or pre-resolved reference.",
+        "reference",
+    ),
+    "corpus_search": (
+        "Search current managed corpus sources for exact citable evidence.",
+        "query",
+    ),
 }
 
 
-def available_tool_names(*, search_policy: CorpusSearchPolicy | None = None) -> tuple[str, ...]:
+def available_tool_names(
+    *, search_policy: CorpusSearchPolicy | None = None
+) -> tuple[str, ...]:
     """Tools offered for this installation; saved recipe parsing stays permissive."""
-    return tuple(name for name in _TOOLS if name != "corpus_search" or search_policy is not None)
+    return tuple(
+        name for name in _TOOLS if name != "corpus_search" or search_policy is not None
+    )
 
 
 def validate_tool_names(enabled: tuple[str, ...]) -> None:
@@ -61,7 +74,9 @@ def validate_tool_names(enabled: tuple[str, ...]) -> None:
 
 
 def tool_definitions(
-    enabled: tuple[str, ...], *, search_policy: CorpusSearchPolicy | None = None,
+    enabled: tuple[str, ...],
+    *,
+    search_policy: CorpusSearchPolicy | None = None,
 ) -> tuple[ToolDefinition, ...]:
     """Advertise tools under this attempt's frozen installed search policy."""
     validate_tool_names(enabled)
@@ -72,23 +87,47 @@ def tool_definitions(
         if name == "corpus_search":
             if search_policy is None:
                 raise ToolContextError("corpus search needs frozen installed policy")
-            properties["query"] = {"type": "string", "minLength": 1,
-                                   "maxLength": search_policy.max_query_characters}
-            properties["limit"] = {"type": "integer", "minimum": 1,
-                                   "maximum": search_policy.max_results}
+            properties["query"] = {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": search_policy.max_query_characters,
+            }
+            properties["limit"] = {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": search_policy.max_results,
+            }
         elif required:
-            properties[required] = {"type": "string", "minLength": 1, "maxLength": MAX_TOOL_QUERY_CHARACTERS}
-        if name in {"term_neighbors", "term_search", "term_contracts", "similar_examples"}:
-            properties["limit"] = {"type": "integer", "minimum": 1,
-                                   "maximum": 3 if name == "similar_examples" else 10}
+            properties[required] = {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": MAX_TOOL_QUERY_CHARACTERS,
+            }
+        if name in {
+            "term_neighbors",
+            "term_search",
+            "term_contracts",
+            "similar_examples",
+        }:
+            properties["limit"] = {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3 if name == "similar_examples" else 10,
+            }
         if name == "similar_examples":
             properties["task"] = {"type": "string", "enum": list(EXAMPLE_TASKS)}
-        definitions.append(ToolDefinition(
-            name=name, description=description,
-            parameters={"type": "object", "properties": properties,
-                        "required": [required] if required else [],
-                        "additionalProperties": False},
-        ))
+        definitions.append(
+            ToolDefinition(
+                name=name,
+                description=description,
+                parameters={
+                    "type": "object",
+                    "properties": properties,
+                    "required": [required] if required else [],
+                    "additionalProperties": False,
+                },
+            )
+        )
     return tuple(definitions)
 
 
@@ -103,14 +142,22 @@ class RequestToolContext:
     enabled_tools: tuple[str, ...]
     sources: tuple[SourceDocument, ...] = ()
     example_groups: tuple[AcceptedExampleGroup, ...] = ()
-    cqs_by_term: Mapping[str, tuple[CompetencyQuestion, ...]] = field(default_factory=dict)
+    cqs_by_term: Mapping[str, tuple[CompetencyQuestion, ...]] = field(
+        default_factory=dict
+    )
     shapes_by_term: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
     resolved_references: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         validate_tool_names(self.enabled_tools)
-        if not self.project_id or not self.branch or self.index.closure_sha256 != self.snapshot_sha256:
-            raise ToolContextError("request tool context has an invalid scope or snapshot")
+        if (
+            not self.project_id
+            or not self.branch
+            or self.index.closure_sha256 != self.snapshot_sha256
+        ):
+            raise ToolContextError(
+                "request tool context has an invalid scope or snapshot"
+            )
         source_ids = {source.source_id for source in self.sources}
         if len(source_ids) != len(self.sources):
             raise ToolContextError("duplicate prepared source ID")
@@ -120,43 +167,71 @@ class RequestToolContext:
             try:
                 require_document_text(source.document, source.text)
             except (ValueError, InvalidRequest) as error:
-                raise ToolContextError("prepared source text does not match its revision") from error
+                raise ToolContextError(
+                    "prepared source text does not match its revision"
+                ) from error
         for alias, source_id in self.resolved_references.items():
             if not alias or source_id not in source_ids:
                 raise ToolContextError("resolved reference is not a prepared source")
         self._validate_examples()
-        if set(self.cqs_by_term) - self.index.terms.keys() or set(self.shapes_by_term) - self.index.terms.keys():
+        if (
+            set(self.cqs_by_term) - self.index.terms.keys()
+            or set(self.shapes_by_term) - self.index.terms.keys()
+        ):
             raise ToolContextError("contract lookup references an unknown pinned term")
 
     def _validate_examples(self) -> None:
         """Check each frozen example and its evidence against this pinned scope."""
-        if len({group.task for group in self.example_groups}) != len(self.example_groups):
+        if len({group.task for group in self.example_groups}) != len(
+            self.example_groups
+        ):
             raise ToolContextError("request example tasks must be unique")
-        for example in (example for group in self.example_groups for example in group.examples):
-            if (example.document.project_id != self.project_id
-                    or example.snapshot_sha256 != self.snapshot_sha256):
+        for example in (
+            example for group in self.example_groups for example in group.examples
+        ):
+            if (
+                example.document.project_id != self.project_id
+                or example.snapshot_sha256 != self.snapshot_sha256
+            ):
                 raise ToolContextError("accepted example is outside pinned scope")
             try:
                 require_document_text(example.document, example.source_text)
                 json.dumps(example.accepted_output, ensure_ascii=False, sort_keys=True)
             except (TypeError, ValueError, InvalidRequest) as error:
-                raise ToolContextError("accepted example is not valid pinned JSON/text") from error
-            if any((reference.project_id, reference.corpus_id) !=
-                   (self.project_id, example.document.corpus_id)
-                   for reference in example.evidence_documents):
-                raise ToolContextError("accepted example evidence is outside pinned scope")
+                raise ToolContextError(
+                    "accepted example is not valid pinned JSON/text"
+                ) from error
+            if any(
+                (reference.project_id, reference.corpus_id)
+                != (self.project_id, example.document.corpus_id)
+                for reference in example.evidence_documents
+            ):
+                raise ToolContextError(
+                    "accepted example evidence is outside pinned scope"
+                )
 
 
-def _args(arguments: Mapping[str, Any], required: str | None, *, limit: bool,
-          max_limit: int = 10) -> tuple[str | None, int]:
+def _args(
+    arguments: Mapping[str, Any],
+    required: str | None,
+    *,
+    limit: bool,
+    max_limit: int = 10,
+) -> tuple[str | None, int]:
     allowed = {required} if required else set()
     if limit:
         allowed.add("limit")
     if set(arguments) - allowed or (required and required not in arguments):
         raise ToolInputError("unexpected or missing request tool argument")
     value = arguments.get(required) if required else None
-    if required and (not isinstance(value, str) or not value.strip() or len(value) > MAX_TOOL_QUERY_CHARACTERS):
-        raise ToolInputError(f"{required} must be a nonempty string of at most {MAX_TOOL_QUERY_CHARACTERS} characters")
+    if required and (
+        not isinstance(value, str)
+        or not value.strip()
+        or len(value) > MAX_TOOL_QUERY_CHARACTERS
+    ):
+        raise ToolInputError(
+            f"{required} must be a nonempty string of at most {MAX_TOOL_QUERY_CHARACTERS} characters"
+        )
     count = arguments.get("limit", min(5, max_limit))
     if type(count) is not int or not 1 <= count <= max_limit:
         raise ToolInputError(f"limit must be an integer between 1 and {max_limit}")
@@ -164,8 +239,11 @@ def _args(arguments: Mapping[str, Any], required: str | None, *, limit: bool,
 
 
 def _clip(value: str, size: int) -> dict[str, Any]:
-    return {"text": value[:size], "truncated": len(value) > size,
-            "total_characters": len(value)}
+    return {
+        "text": value[:size],
+        "truncated": len(value) > size,
+        "total_characters": len(value),
+    }
 
 
 def _term(context: RequestToolContext, iri: str) -> Term:
@@ -176,7 +254,8 @@ def _term(context: RequestToolContext, iri: str) -> Term:
 
 
 def _similar_examples(
-    arguments: Mapping[str, Any], context: RequestToolContext,
+    arguments: Mapping[str, Any],
+    context: RequestToolContext,
 ) -> dict[str, Any]:
     """Select one frozen task group and return its deterministic bounded ranking."""
     requested_task: ExampleTask | None = None
@@ -190,29 +269,47 @@ def _similar_examples(
     groups = context.example_groups
     if requested_task is None:
         if len(groups) != 1:
-            raise ToolInputError("example task is required when the frozen group is ambiguous")
+            raise ToolInputError(
+                "example task is required when the frozen group is ambiguous"
+            )
         group = groups[0]
     else:
-        selected_group = next((item for item in groups if item.task == requested_task), None)
+        selected_group = next(
+            (item for item in groups if item.task == requested_task), None
+        )
         if selected_group is None:
             raise ToolInputError("example task is absent from this frozen run")
         group = selected_group
     ranked_examples = sorted(
-        group.examples, key=lambda item: (-item.score, item.document.document_id),
+        group.examples,
+        key=lambda item: (-item.score, item.document.document_id),
     )
-    return {"task": group.task,
-            "reason": group.selection_reason, "examples": [{
-        "document": example.document.model_dump(mode="json"),
-        "score": example.score,
-        "source": _clip(example.source_text, 2000),
-        "accepted_output": _clip(json.dumps(example.accepted_output, ensure_ascii=False, sort_keys=True), 3000),
-        "explanation": _clip(example.explanation or "", 1000),
-    } for example in ranked_examples[:limit]],
-        "omitted": max(0, len(ranked_examples) - limit)}
+    return {
+        "task": group.task,
+        "reason": group.selection_reason,
+        "examples": [
+            {
+                "document": example.document.model_dump(mode="json"),
+                "score": example.score,
+                "source": _clip(example.source_text, 2000),
+                "accepted_output": _clip(
+                    json.dumps(
+                        example.accepted_output, ensure_ascii=False, sort_keys=True
+                    ),
+                    3000,
+                ),
+                "explanation": _clip(example.explanation or "", 1000),
+            }
+            for example in ranked_examples[:limit]
+        ],
+        "omitted": max(0, len(ranked_examples) - limit),
+    }
 
 
 def execute_request_tool(
-    name: str, arguments: Mapping[str, Any], context: RequestToolContext,
+    name: str,
+    arguments: Mapping[str, Any],
+    context: RequestToolContext,
 ) -> dict[str, Any]:
     """Return stable JSON data; callers handle tool transport and budget policy."""
     if name not in context.enabled_tools or name not in _TOOLS:
@@ -224,59 +321,101 @@ def execute_request_tool(
     _, required = _TOOLS[name]
     if name == "similar_examples":
         return _similar_examples(arguments, context)
-    value, limit = _args(arguments, required, limit=name in {
-        "term_neighbors", "term_search", "term_contracts",
-    })
+    value, limit = _args(
+        arguments,
+        required,
+        limit=name
+        in {
+            "term_neighbors",
+            "term_search",
+            "term_contracts",
+        },
+    )
     if name == "term_details":
         assert value is not None
         term = _term(context, value)
         relations = context.index.relations.get(value, ())
         return {
-            "iri": value, "label": term.label, "kind": term.kind,
-            "module_id": term.module_id, "owned": term.owned,
+            "iri": value,
+            "label": term.label,
+            "kind": term.kind,
+            "module_id": term.module_id,
+            "owned": term.owned,
             "definition": _clip(term.definition or "", 4000),
             "examples": [_clip(example, 1000) for example in term.examples[:5]],
             "examples_omitted": max(0, len(term.examples) - 5),
-            "relations": [{"predicate": predicate, "target_iri": target}
-                          for target, predicate in relations[:20]],
+            "relations": [
+                {"predicate": predicate, "target_iri": target}
+                for target, predicate in relations[:20]
+            ],
             "relations_omitted": max(0, len(relations) - 20),
         }
     if name == "term_neighbors":
         assert value is not None
         _term(context, value)
         neighbors = context.index.neighbors.get(value, ())
-        return {"iri": value, "neighbors": [
-            {"iri": target, "label": context.index.terms[target].label,
-             "predicate": predicate} for target, predicate in neighbors[:limit]
-        ], "omitted": max(0, len(neighbors) - limit)}
+        return {
+            "iri": value,
+            "neighbors": [
+                {
+                    "iri": target,
+                    "label": context.index.terms[target].label,
+                    "predicate": predicate,
+                }
+                for target, predicate in neighbors[:limit]
+            ],
+            "omitted": max(0, len(neighbors) - limit),
+        }
     if name == "term_search":
         assert value is not None
         ranked = rank_terms(context.index, value)
-        return {"query": value, "terms": [
-            {"iri": item.term.iri, "label": item.term.label,
-             "kind": item.term.kind, "reason": item.reason}
-            for item in ranked[:limit]
-        ], "omitted": max(0, len(ranked) - limit)}
+        return {
+            "query": value,
+            "terms": [
+                {
+                    "iri": item.term.iri,
+                    "label": item.term.label,
+                    "kind": item.term.kind,
+                    "reason": item.reason,
+                }
+                for item in ranked[:limit]
+            ],
+            "omitted": max(0, len(ranked) - limit),
+        }
     if name == "term_contracts":
         assert value is not None
         _term(context, value)
         cqs = context.cqs_by_term.get(value, ())
         shapes = context.shapes_by_term.get(value, ())
-        return {"iri": value, "cqs": [
-            {"id": cq.cq_id, "question": _clip(cq.question, 1000),
-             "revision": cq.revision, "reviewed": cq.reviewed_revision is not None}
-            for cq in cqs[:limit]
-        ], "cqs_omitted": max(0, len(cqs) - limit),
+        return {
+            "iri": value,
+            "cqs": [
+                {
+                    "id": cq.cq_id,
+                    "question": _clip(cq.question, 1000),
+                    "revision": cq.revision,
+                    "reviewed": cq.reviewed_revision is not None,
+                }
+                for cq in cqs[:limit]
+            ],
+            "cqs_omitted": max(0, len(cqs) - limit),
             "shapes": [_clip(shape, 2000) for shape in shapes[:limit]],
-            "shapes_omitted": max(0, len(shapes) - limit)}
+            "shapes_omitted": max(0, len(shapes) - limit),
+        }
     assert name == "source_reference" and value is not None
     source_id = context.resolved_references.get(value, value)
-    source = next((item for item in context.sources if item.source_id == source_id), None)
+    source = next(
+        (item for item in context.sources if item.source_id == source_id), None
+    )
     if source is None:
         raise ToolInputError("reference is not among prepared authorized sources")
-    return {"source_id": source.source_id,
-            "document": source.document.model_dump(mode="json"),
-            "text": _clip(source.text, 6000),
-            "segments": [{"id": segment.segment_id, "start": segment.start,
-                          "end": segment.end} for segment in source.segments[:20]],
-            "segments_omitted": max(0, len(source.segments) - 20)}
+    return {
+        "source_id": source.source_id,
+        "document": source.document.model_dump(mode="json"),
+        "text": _clip(source.text, 6000),
+        "segments": [
+            {"id": segment.segment_id, "start": segment.start, "end": segment.end}
+            for segment in source.segments[:20]
+        ],
+        "segments_omitted": max(0, len(source.segments) - 20),
+    }

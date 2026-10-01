@@ -73,7 +73,12 @@ def source_configuration(checkout: Path) -> SourceConfiguration:
         if path.is_file():
             values.update(dotenv_values(path, interpolate=False))
     uri, database = values.get("MONGO_URI"), values.get("MONGO_DB")
-    if not isinstance(uri, str) or not uri or not isinstance(database, str) or not database:
+    if (
+        not isinstance(uri, str)
+        or not uri
+        or not isinstance(database, str)
+        or not database
+    ):
         raise ValueError("Source files must define MONGO_URI and MONGO_DB.")
     require("${" not in uri, "Source MONGO_URI must be an explicit connection string.")
     require(
@@ -96,7 +101,9 @@ def validate_destination(uri: str, database: str) -> None:
     )
 
 
-def source_collections(database: Database[Document], config: SourceConfiguration) -> dict[str, str]:
+def source_collections(
+    database: Database[Document], config: SourceConfiguration
+) -> dict[str, str]:
     branch = database[config.branch_registry].find_one({"branch_slug": "main"})
     if not branch:
         raise ValueError("The source database has no main branch registry record.")

@@ -17,8 +17,9 @@ from ..projects.context import RefType, SourcePath, StableId
 from ..text_references import TextSha256
 
 Sha1 = Annotated[str, Field(pattern=r"^[0-9a-f]{40}$", strict=True)]
-ArtifactRole = Literal["shapes", "cqs", "cq_fixtures", "guidelines", "labels", "build_provenance"]
-
+ArtifactRole = Literal[
+    "shapes", "cqs", "cq_fixtures", "guidelines", "labels", "build_provenance"
+]
 
 
 @dataclass(frozen=True)
@@ -63,7 +64,8 @@ class SnapshotModel(BaseModel):
 
 
 def validate_ontology_declarations(
-    ontology_iri: str, declarations: tuple[str, ...] | None,
+    ontology_iri: str,
+    declarations: tuple[str, ...] | None,
 ) -> tuple[str, ...] | None:
     """Explicit file headers, not aliases or an assertion of ontology equivalence."""
     if declarations is None:
@@ -71,7 +73,9 @@ def validate_ontology_declarations(
     if not declarations or len(set(declarations)) != len(declarations):
         raise ValueError("ontology declarations must be nonempty and distinct")
     if ontology_iri not in declarations:
-        raise ValueError("ontology declarations must include the configured ontology IRI")
+        raise ValueError(
+            "ontology declarations must include the configured ontology IRI"
+        )
     for declaration in declarations:
         validated_ontology_iri(declaration)
     return tuple(sorted(declarations))
@@ -83,17 +87,25 @@ def git_blob_sha(content: bytes) -> str:
 
 
 def derived_result_sha256(
-    closure_sha256: str, *, builder_version: str, config_sha256: str,
+    closure_sha256: str,
+    *,
+    builder_version: str,
+    config_sha256: str,
     input_hashes: Mapping[str, str],
 ) -> str:
     """Address a derived result by its complete caller-declared input hashes."""
     hashes = {"closure": closure_sha256, "config": config_sha256, **input_hashes}
     if not builder_version or builder_version != builder_version.strip():
         raise ValueError("builder_version must be nonempty and trimmed")
-    if any(not key or key in {"closure", "config", "builder_version"} for key in input_hashes):
+    if any(
+        not key or key in {"closure", "config", "builder_version"}
+        for key in input_hashes
+    ):
         raise ValueError("input_hashes contains a missing or reserved name")
-    if any(not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
-           for value in hashes.values()):
+    if any(
+        not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None
+        for value in hashes.values()
+    ):
         raise ValueError("all derived result input hashes must be lowercase SHA-256")
     return json_sha256({"builder_version": builder_version, "input_hashes": hashes})
 
@@ -226,17 +238,23 @@ class SnapshotManifest(SnapshotModel):
             for item in self.linked_data.documents:
                 prior = sources.setdefault(item.final_url, item.canonical_sha256)
                 if prior != item.canonical_sha256:
-                    raise IntegrityViolation(f"Conflicting linked source identity: {item.final_url}")
+                    raise IntegrityViolation(
+                        f"Conflicting linked source identity: {item.final_url}"
+                    )
         return sources
 
     @property
     def ontology_source_hashes(self) -> dict[str, str]:
         """TBox source identities; linked URLs are read-only, not owned paths."""
         sources: dict[str, str] = {}
+
         def add(path: str, sha256: str) -> None:
             prior = sources.setdefault(path, sha256)
             if prior != sha256:
-                raise IntegrityViolation(f"Conflicting ontology source identity: {path}")
+                raise IntegrityViolation(
+                    f"Conflicting ontology source identity: {path}"
+                )
+
         for module in self.modules:
             add(module.tbox.path, module.tbox.sha256)
         for path, sha256 in self.linked_source_hashes.items():

@@ -37,12 +37,18 @@ class RecipeApplicability(BaseModel):
 
 
 def require_applicable_sources(
-    applicability: RecipeApplicability | None, documents: Iterable[DocumentRef],
+    applicability: RecipeApplicability | None,
+    documents: Iterable[DocumentRef],
 ) -> None:
     """Check each selected primary source before preparation can become executable."""
     if applicability is None:
         return
     allowed = {(item.project_id, item.corpus_id) for item in applicability.corpora}
     selected = tuple(documents)
-    if not selected or any((item.project_id, item.corpus_id) not in allowed for item in selected):
-        raise InvalidRequest("The selected sources are outside this recipe's corpus applicability.", code='recipe.corpus_not_applicable')
+    if not selected or any(
+        (item.project_id, item.corpus_id) not in allowed for item in selected
+    ):
+        raise InvalidRequest(
+            "The selected sources are outside this recipe's corpus applicability.",
+            code="recipe.corpus_not_applicable",
+        )

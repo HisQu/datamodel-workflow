@@ -13,8 +13,12 @@ MAX_IMPORT_RECORDS = 500
 
 def _source_name(value: str, label: str) -> str:
     valid_id(value, label, maximum=120)
-    if (value.startswith("system.") or "$" in value or "\x00" in value
-            or any(character.isspace() for character in value)):
+    if (
+        value.startswith("system.")
+        or "$" in value
+        or "\x00" in value
+        or any(character.isspace() for character in value)
+    ):
         raise ValueError(f"{label} contains an unsupported character")
     return value
 
@@ -45,8 +49,11 @@ class MongoSourceConfig(BaseModel):
         _source_name(self.collection, "collection")
         if self.recipe.format != "json" or self.recipe.id_field is None:
             raise ValueError("Mongo sources require a JSON record recipe")
-        for field in (self.recipe.id_field, *self.recipe.text_fields,
-                      *self.recipe.metadata_fields):
+        for field in (
+            self.recipe.id_field,
+            *self.recipe.text_fields,
+            *self.recipe.metadata_fields,
+        ):
             _field_name(field)
         return self
 
@@ -68,7 +75,9 @@ class ScanPolicy(BaseModel):
     @model_validator(mode="after")
     def timeout_fits_lease(self) -> "ScanPolicy":
         if self.page_timeout_seconds >= self.lease_seconds:
-            raise ValueError("source scan page timeout must be shorter than its claim lease")
+            raise ValueError(
+                "source scan page timeout must be shorter than its claim lease"
+            )
         return self
 
 
@@ -76,20 +85,32 @@ class CorpusImportConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     enabled: bool = True
-    limits: ImportLimits = Field(default_factory=lambda: ImportLimits(
-        max_bytes=MAX_IMPORT_BYTES, max_records=MAX_IMPORT_RECORDS,
-    ))
+    limits: ImportLimits = Field(
+        default_factory=lambda: ImportLimits(
+            max_bytes=MAX_IMPORT_BYTES,
+            max_records=MAX_IMPORT_RECORDS,
+        )
+    )
     connections: tuple[MongoConnection, ...] = ()
     scans: ScanPolicy = Field(default_factory=ScanPolicy)
 
     @model_validator(mode="after")
     def bounded_connections(self) -> "CorpusImportConfig":
-        if self.limits.max_bytes > MAX_IMPORT_BYTES or self.limits.max_records > MAX_IMPORT_RECORDS:
+        if (
+            self.limits.max_bytes > MAX_IMPORT_BYTES
+            or self.limits.max_records > MAX_IMPORT_RECORDS
+        ):
             raise ValueError("reviewed imports support at most 4 MiB and 500 records")
-        if len({connection.source_id for connection in self.connections}) != len(self.connections):
+        if len({connection.source_id for connection in self.connections}) != len(
+            self.connections
+        ):
             raise ValueError("import connection IDs must be unique")
         for connection in self.connections:
-            if any(value > getattr(self.limits, name)
-                   for name, value in connection.limits.model_dump().items()):
-                raise ValueError("connection limits must fit the installed import budget")
+            if any(
+                value > getattr(self.limits, name)
+                for name, value in connection.limits.model_dump().items()
+            ):
+                raise ValueError(
+                    "connection limits must fit the installed import budget"
+                )
         return self

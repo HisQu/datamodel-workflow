@@ -7,7 +7,10 @@ import json
 def canonical_json(value: object) -> str:
     """Encode explicit JSON facts consistently for storage, projection and hashing."""
     return json.dumps(
-        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+        value,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
     )
 
 

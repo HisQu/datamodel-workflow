@@ -31,7 +31,8 @@ def test_validation_context_is_serialized_before_handler_runs() -> None:
 
     with TestClient(test_app) as client:
         response = client.post(
-            "/test/validation-context", json={"value": "probe"},
+            "/test/validation-context",
+            json={"value": "probe"},
         )
 
     assert response.status_code == 422

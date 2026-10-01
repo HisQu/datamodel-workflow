@@ -7,7 +7,10 @@ from unittest.mock import AsyncMock, MagicMock, Mock
 import pytest
 from pymongo.errors import ConnectionFailure
 
-from datamodel_workflow.application_settings import ApplicationSettings, get_jwt_settings
+from datamodel_workflow.application_settings import (
+    ApplicationSettings,
+    get_jwt_settings,
+)
 from datamodel_workflow.corpus.visibility import CorpusUnavailable, CorpusVisibility
 from datamodel_workflow.mongo_topology import MongoDeploymentError, require_transactions
 
@@ -45,7 +48,9 @@ async def test_shared_requirement_accepts_mongo5_and_newer_replica_sets(wire_ver
 @pytest.mark.asyncio
 async def test_connection_failure_has_only_sanitized_deployment_message():
     configured = database({})
-    configured.command.side_effect = ConnectionFailure("mongodb://private-user:secret@private-host")
+    configured.command.side_effect = ConnectionFailure(
+        "mongodb://private-user:secret@private-host"
+    )
     with pytest.raises(MongoDeploymentError) as failure:
         await require_transactions(configured)
     assert str(failure.value) == (
@@ -85,7 +90,9 @@ async def test_corpus_accepts_supported_replica_topology():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("hello", UNSUPPORTED)
-async def test_api_startup_rejects_topology_before_indexes_or_branch_write(monkeypatch, hello):
+async def test_api_startup_rejects_topology_before_indexes_or_branch_write(
+    monkeypatch, hello
+):
     from datamodel_workflow import app as application
 
     get_jwt_settings.cache_clear()
@@ -109,7 +116,9 @@ async def test_api_startup_rejects_topology_before_indexes_or_branch_write(monke
         indexes.assert_not_awaited()
         main_branch.assert_not_awaited()
         close.assert_awaited_once()
-        application.configure_sandbox.assert_called_once_with(application.application_settings.sandbox)
+        application.configure_sandbox.assert_called_once_with(
+            application.application_settings.sandbox
+        )
         application.close_sandbox.assert_called_once()
     finally:
         get_jwt_settings.cache_clear()
@@ -123,7 +132,9 @@ def worker_dependencies(monkeypatch, hello):
 
     from datamodel_workflow.sandbox_config import SandboxPolicy
 
-    settings = ApplicationSettings(sandbox=SandboxPolicy(workers=3, max_tasks_per_worker=7))
+    settings = ApplicationSettings(
+        sandbox=SandboxPolicy(workers=3, max_tasks_per_worker=7)
+    )
     configure_pool = Mock()
     monkeypatch.setattr(bounded_execution, "configure_sandbox", configure_pool)
     monkeypatch.setattr(bounded_execution, "close_sandbox", Mock())
@@ -142,7 +153,9 @@ def worker_dependencies(monkeypatch, hello):
         configure_pool.assert_called_once_with(settings.sandbox)
         return configured
 
-    monkeypatch.setattr(database_connector, "get_db", AsyncMock(side_effect=get_database))
+    monkeypatch.setattr(
+        database_connector, "get_db", AsyncMock(side_effect=get_database)
+    )
     close = AsyncMock()
     monkeypatch.setattr(database_connector, "close_mongo_client", close)
     monkeypatch.setattr(snapshots, "close_snapshot_source", Mock())
@@ -154,7 +167,9 @@ def worker_dependencies(monkeypatch, hello):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("hello", UNSUPPORTED)
-async def test_worker_startup_rejects_before_storage_setup_recovery_or_claim(monkeypatch, tmp_path, hello):
+async def test_worker_startup_rejects_before_storage_setup_recovery_or_claim(
+    monkeypatch, tmp_path, hello
+):
     from datamodel_workflow.worker import run_worker
     from datamodel_workflow import bounded_execution
 
@@ -169,7 +184,9 @@ async def test_worker_startup_rejects_before_storage_setup_recovery_or_claim(mon
 
 
 @pytest.mark.asyncio
-async def test_worker_checks_configured_database_then_initializes_and_runs(monkeypatch, tmp_path):
+async def test_worker_checks_configured_database_then_initializes_and_runs(
+    monkeypatch, tmp_path
+):
     from MongoDBAPI import database_connector
     from datamodel_workflow.worker import run_worker
     from datamodel_workflow import bounded_execution
@@ -179,11 +196,13 @@ async def test_worker_checks_configured_database_then_initializes_and_runs(monke
     from datamodel_workflow.projects import corpus_sources
 
     configured, service_factory, close = worker_dependencies(
-        monkeypatch, {"setName": "rs0", "maxWireVersion": 13},
+        monkeypatch,
+        {"setName": "rs0", "maxWireVersion": 13},
     )
     service = SimpleNamespace(
         repository=SimpleNamespace(threads=SimpleNamespace(database=configured)),
-        queue=object(), acceptance=object(),
+        queue=object(),
+        acceptance=object(),
     )
 
     async def checked_service(_settings, *, database):
@@ -195,19 +214,31 @@ async def test_worker_checks_configured_database_then_initializes_and_runs(monke
     indexes = AsyncMock()
     indexed = SimpleNamespace(ensure_indexes=indexes)
     monkeypatch.setattr(batches, "BatchService", Mock(return_value=indexed))
-    monkeypatch.setattr(corpus_sources, "installed_corpus_source", Mock(
-        return_value=SimpleNamespace(repository=indexed),
-    ))
+    monkeypatch.setattr(
+        corpus_sources,
+        "installed_corpus_source",
+        Mock(
+            return_value=SimpleNamespace(repository=indexed),
+        ),
+    )
     monkeypatch.setattr(usage, "ConnectionUsageService", Mock(return_value=indexed))
-    monkeypatch.setattr(runners, "build_runner_service", Mock(
-        return_value=SimpleNamespace(ensure_indexes=indexes, dispatch=object()),
-    ))
+    monkeypatch.setattr(
+        runners,
+        "build_runner_service",
+        Mock(
+            return_value=SimpleNamespace(ensure_indexes=indexes, dispatch=object()),
+        ),
+    )
     monkeypatch.setattr(generation, "WorkflowExecutor", Mock())
     recovery = AsyncMock()
     source = object()
-    monkeypatch.setattr(worker, "ThreadWorker", Mock(
-        return_value=SimpleNamespace(recover=recovery, source=lambda: source),
-    ))
+    monkeypatch.setattr(
+        worker,
+        "ThreadWorker",
+        Mock(
+            return_value=SimpleNamespace(recover=recovery, source=lambda: source),
+        ),
+    )
     schedule = AsyncMock()
     scheduler = Mock(return_value=SimpleNamespace(run=schedule))
     monkeypatch.setattr(work_scheduler, "WorkScheduler", scheduler)

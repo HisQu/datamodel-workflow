@@ -14,11 +14,17 @@ from .provider_responses import ConnectionPage, ConnectionTestResult
 
 from ..auth import get_authorized_user
 from ..connections.models import (
-    ConnectionKeyUnavailable, ConnectionMetadata, ConnectionUnavailable, CreateConnection,
+    ConnectionKeyUnavailable,
+    ConnectionMetadata,
+    ConnectionUnavailable,
+    CreateConnection,
 )
 from ..connections.service import ConnectionService
 from ..connections.usage import (
-    ConnectionUsageService, UsagePolicyConflict, UsagePolicyUpdate, UsageSummary,
+    ConnectionUsageService,
+    UsagePolicyConflict,
+    UsagePolicyUpdate,
+    UsageSummary,
 )
 from ..generation.credentials import configured_provider_base_urls
 
@@ -30,7 +36,8 @@ def create_connections_router(
 
     async def service() -> ConnectionService:
         return ConnectionService(
-            await collection_factory(), provider_base_urls=configured_provider_base_urls(),
+            await collection_factory(),
+            provider_base_urls=configured_provider_base_urls(),
         )
 
     async def usage_service() -> ConnectionUsageService:
@@ -45,11 +52,21 @@ def create_connections_router(
         connections: ConnectionService = Depends(service),
     ) -> ConnectionPage:
         items, next_cursor = await connections.list_page(
-            str(user["_id"]), after=after, limit=limit, status=status,
+            str(user["_id"]),
+            after=after,
+            limit=limit,
+            status=status,
         )
-        return ConnectionPage.model_validate({"items": items, "next_cursor": next_cursor})
+        return ConnectionPage.model_validate(
+            {"items": items, "next_cursor": next_cursor}
+        )
 
-    @router.post("", status_code=201, response_model=ConnectionMetadata, response_model_exclude_unset=True)
+    @router.post(
+        "",
+        status_code=201,
+        response_model=ConnectionMetadata,
+        response_model_exclude_unset=True,
+    )
     async def create_connection(
         body: CreateConnection,
         user: dict[str, Any] = Depends(get_authorized_user),
@@ -69,7 +86,11 @@ def create_connections_router(
         if not await connections.revoke(str(user["_id"]), connection_id):
             raise HTTPException(404, "Connection not found")
 
-    @router.post("/{connection_id}/test", response_model=ConnectionTestResult, response_model_exclude_unset=True)
+    @router.post(
+        "/{connection_id}/test",
+        response_model=ConnectionTestResult,
+        response_model_exclude_unset=True,
+    )
     async def test_connection(
         connection_id: str,
         user: dict[str, Any] = Depends(get_authorized_user),
@@ -80,10 +101,13 @@ def create_connections_router(
         if metadata is None or metadata.status != "active":
             raise HTTPException(404, "Connection not found")
         try:
-            credentials = await connections.credentials(owner_id, connection_id, metadata.provider)
+            credentials = await connections.credentials(
+                owner_id, connection_id, metadata.provider
+            )
             models = await list_registered_model_capabilities(
                 credentials_by_provider={metadata.provider: credentials},
-                prefer_live=True, text_generation_only=True,
+                prefer_live=True,
+                text_generation_only=True,
             )
         except ConnectionUnavailable as error:
             raise HTTPException(404, "Connection not found") from error
@@ -94,13 +118,19 @@ def create_connections_router(
         current = await connections.metadata(owner_id, connection_id)
         if current is None or current.status != "active":
             raise HTTPException(404, "Connection not found")
-        return ConnectionTestResult.model_validate({
-            "status": "unavailable" if models is None else "available",
-            "model_count": None if models is None else len(models),
-            "checked_at": datetime.now(UTC),
-        })
+        return ConnectionTestResult.model_validate(
+            {
+                "status": "unavailable" if models is None else "available",
+                "model_count": None if models is None else len(models),
+                "checked_at": datetime.now(UTC),
+            }
+        )
 
-    @router.get("/{connection_id}/usage", response_model=UsageSummary, response_model_exclude_unset=True)
+    @router.get(
+        "/{connection_id}/usage",
+        response_model=UsageSummary,
+        response_model_exclude_unset=True,
+    )
     async def connection_usage(
         connection_id: str,
         user: dict[str, Any] = Depends(get_authorized_user),
@@ -111,7 +141,11 @@ def create_connections_router(
         except ConnectionUnavailable as error:
             raise HTTPException(404, "Connection not found") from error
 
-    @router.put("/{connection_id}/usage-policy", response_model=UsageSummary, response_model_exclude_unset=True)
+    @router.put(
+        "/{connection_id}/usage-policy",
+        response_model=UsageSummary,
+        response_model_exclude_unset=True,
+    )
     async def update_usage_policy(
         connection_id: str,
         body: UsagePolicyUpdate,
@@ -123,6 +157,8 @@ def create_connections_router(
         except ConnectionUnavailable as error:
             raise HTTPException(404, "Connection not found") from error
         except UsagePolicyConflict as error:
-            raise HTTPException(409, {"code": error.code, "message": error.public_message}) from error
+            raise HTTPException(
+                409, {"code": error.code, "message": error.public_message}
+            ) from error
 
     return router

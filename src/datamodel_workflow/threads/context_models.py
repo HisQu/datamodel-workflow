@@ -12,13 +12,21 @@ from ..generation.modelling_inputs import ArtifactProposal
 from ..generation.modelling_output import CQChange
 from ..generation.saved_artifacts import SavedArtifactOrigin
 from ..generation.stages.modelling import (
-    AssertionEvidence, CQProposal, ModelProposal, PlanProposal, ProposedQuestion,
+    AssertionEvidence,
+    CQProposal,
+    ModelProposal,
+    PlanProposal,
+    ProposedQuestion,
 )
 from ..text_references import DocumentRef, ReferenceId, TextSha256
 from ..validation.models import CheckStatus, CompetencyQuestion
 from .cq.contracts import (
-    CatalogueCQSource, DecisionCQSource, DraftCQSource, IntentCQSource,
-    SavedArtifactCQSource, ThreadDecisionCQSource,
+    CatalogueCQSource,
+    DecisionCQSource,
+    DraftCQSource,
+    IntentCQSource,
+    SavedArtifactCQSource,
+    ThreadDecisionCQSource,
 )
 from .models import Attempt, ModellingDraftRef
 
@@ -89,8 +97,12 @@ class ResolvedThreadDecisionCQSource(ThreadDecisionCQSource):
 
 
 CQResolvedSource = Annotated[
-    ResolvedDraftCQSource | ResolvedArtifactCQSource | ResolvedIntentCQSource
-    | ResolvedCatalogueCQSource | ResolvedDecisionCQSource | ResolvedThreadDecisionCQSource,
+    ResolvedDraftCQSource
+    | ResolvedArtifactCQSource
+    | ResolvedIntentCQSource
+    | ResolvedCatalogueCQSource
+    | ResolvedDecisionCQSource
+    | ResolvedThreadDecisionCQSource,
     Field(discriminator="kind"),
 ]
 
@@ -113,7 +125,9 @@ class CarriedDraft(FrozenModel):
     plan: PlanProposal | None = None
     model: ModelProposal | None = None
     cqs: CQProposal | None = None
-    artifact_kind: Literal["plan", "tbox", "abox", "shacl", "verification", "assessment"] | None = None
+    artifact_kind: (
+        Literal["plan", "tbox", "abox", "shacl", "verification", "assessment"] | None
+    ) = None
     artifact: ArtifactProposal | None = None
     review: Literal["reviewed", "changes_requested"] | None = None
 

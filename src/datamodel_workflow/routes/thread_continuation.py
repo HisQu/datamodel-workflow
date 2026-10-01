@@ -1,6 +1,5 @@
 """Scoped compaction and continuation commands over the existing thread audit."""
 
-
 from __future__ import annotations
 
 from ..threads.repository import AuditItem
@@ -70,7 +69,11 @@ def create_continuation_router(
             await check_branch(thread.branch)
             return ContinuationPreview.model_validate(context)
 
-    @router.post("/{thread_id}/compact", response_model=PublicThreadView, response_model_exclude_unset=True)
+    @router.post(
+        "/{thread_id}/compact",
+        response_model=PublicThreadView,
+        response_model_exclude_unset=True,
+    )
     async def compact(
         thread_id: str, body: CompactThread, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
@@ -90,18 +93,27 @@ def create_continuation_router(
                     "finish the current attempt before compaction", thread
                 )
             await service.repository.record_item(
-            thread_id,
-            owner,
-            item=AuditItem(item_id=body.operation_id, kind="compaction", body={
-                    "context": context.model_dump(mode="json"),
-                    "through_sequence": thread.next_sequence - 1,
-                }),
-            expected_revision=body.expected_revision,
-            required={"status": thread.status, "accept_operation_id": None}
-        )
+                thread_id,
+                owner,
+                item=AuditItem(
+                    item_id=body.operation_id,
+                    kind="compaction",
+                    body={
+                        "context": context.model_dump(mode="json"),
+                        "through_sequence": thread.next_sequence - 1,
+                    },
+                ),
+                expected_revision=body.expected_revision,
+                required={"status": thread.status, "accept_operation_id": None},
+            )
             return public_thread(await service.repository.get(thread_id, owner))
 
-    @router.post("/{thread_id}/continue-in-new-thread", status_code=201, response_model=PublicThreadView, response_model_exclude_unset=True)
+    @router.post(
+        "/{thread_id}/continue-in-new-thread",
+        status_code=201,
+        response_model=PublicThreadView,
+        response_model_exclude_unset=True,
+    )
     async def continue_new(
         thread_id: str, body: ContinueInNewThread, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
@@ -114,27 +126,48 @@ def create_continuation_router(
                     "new-thread continuation needs a modelling thread", source
                 )
             if body.new_thread_id == thread_id:
-                raise InvalidRequest("new thread ID must differ from source", code="thread.continuation.id_collision")
+                raise InvalidRequest(
+                    "new thread ID must differ from source",
+                    code="thread.continuation.id_collision",
+                )
             request = ThreadCreate(
-                **owner.model_dump(), thread_id=body.new_thread_id,
-                task="datamodel", branch=source.branch,
+                **owner.model_dump(),
+                thread_id=body.new_thread_id,
+                task="datamodel",
+                branch=source.branch,
                 documents=context.source_refs,
                 initial_message=context.original_intent.text,
                 initial_status="queued",
             )
-            return public_thread(await fork_thread(
-                service, source, owner, source_revision=body.expected_revision,
-                new_thread_id=body.new_thread_id, request=request, context=context,
-            ))
+            return public_thread(
+                await fork_thread(
+                    service,
+                    source,
+                    owner,
+                    source_revision=body.expected_revision,
+                    new_thread_id=body.new_thread_id,
+                    request=request,
+                    context=context,
+                )
+            )
 
-    @router.post("/{thread_id}/modelling-exception", status_code=201, response_model=PublicThreadView, response_model_exclude_unset=True)
+    @router.post(
+        "/{thread_id}/modelling-exception",
+        status_code=201,
+        response_model=PublicThreadView,
+        response_model_exclude_unset=True,
+    )
     async def modelling_exception(
-        thread_id: str, body: ModellingException,
+        thread_id: str,
+        body: ModellingException,
         owner: ThreadScope = Depends(scope),
     ) -> PublicThreadView:
         with thread_errors():
             if body.new_thread_id == thread_id:
-                raise InvalidRequest("new thread ID must differ from source", code="thread.continuation.id_collision")
+                raise InvalidRequest(
+                    "new thread ID must differ from source",
+                    code="thread.continuation.id_collision",
+                )
             service = await service_factory()
             repository = service.repository
             await repository.recover_item(thread_id, owner)
@@ -157,15 +190,26 @@ def create_continuation_router(
                 if source.revision != body.expected_revision:
                     raise ThreadConflict("stale thread revision", source)
                 request, context = await extraction_exception_context(
-                    repository, source, owner, new_thread_id=body.new_thread_id,
+                    repository,
+                    source,
+                    owner,
+                    new_thread_id=body.new_thread_id,
                     draft_item_id=body.draft_item_id,
                     draft_revision=body.draft_revision,
-                    evidence_index=body.evidence_index, reason=body.reason,
+                    evidence_index=body.evidence_index,
+                    reason=body.reason,
                 )
-            return public_thread(await fork_thread(
-                service, source, owner, source_revision=body.expected_revision,
-                new_thread_id=body.new_thread_id, request=request, context=context,
-                exception_identity=identity,
-            ))
+            return public_thread(
+                await fork_thread(
+                    service,
+                    source,
+                    owner,
+                    source_revision=body.expected_revision,
+                    new_thread_id=body.new_thread_id,
+                    request=request,
+                    context=context,
+                    exception_identity=identity,
+                )
+            )
 
     return router

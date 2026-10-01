@@ -112,7 +112,11 @@ def infer_regest_annotation_spans(
         spanned_subentries.extend(result.spanned)
         omitted_subentries.extend(result.omitted)
 
-    return header_result.spanned, spanned_subentries, [
-        *header_result.omitted,
-        *omitted_subentries,
-    ]
+    return (
+        header_result.spanned,
+        spanned_subentries,
+        [
+            *header_result.omitted,
+            *omitted_subentries,
+        ],
+    )

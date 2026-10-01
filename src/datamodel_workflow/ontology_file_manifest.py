@@ -18,6 +18,7 @@ class OntologyManifestError(InvalidRequest):
 
 class OntologyFileManifestEntry(BaseModel):
     """A configured file in the retained RG Git publication interface."""
+
     model_config = ConfigDict(frozen=True, extra="forbid", strict=True)
     id: StableId
     label: str
@@ -38,9 +39,13 @@ def ontology_file_manifest() -> tuple[OntologyFileManifestEntry, ...]:
         raise IntegrityViolation("Ontology file manifest must define files.")
 
     try:
-        entries = tuple(OntologyFileManifestEntry.model_validate(item) for item in raw_entries)
+        entries = tuple(
+            OntologyFileManifestEntry.model_validate(item) for item in raw_entries
+        )
     except ValidationError:
-        raise IntegrityViolation("Ontology file manifest contains invalid file fields.") from None
+        raise IntegrityViolation(
+            "Ontology file manifest contains invalid file fields."
+        ) from None
     _validate_manifest(entries)
     return entries
 
@@ -70,18 +75,23 @@ def validate_complete_file_ids(uploaded_ids: Iterable[str]) -> None:
     expected_ids = ontology_file_ids()
     ids = tuple(uploaded_ids)
     if len(ids) != len(set(ids)):
-        raise OntologyManifestError("Ontology file IDs must be unique.", code="ontology.manifest.file_ids_duplicate")
+        raise OntologyManifestError(
+            "Ontology file IDs must be unique.",
+            code="ontology.manifest.file_ids_duplicate",
+        )
     provided_ids = set(ids)
     unknown_ids = sorted(provided_ids - expected_ids)
     missing_ids = sorted(expected_ids - provided_ids)
     if unknown_ids:
         raise OntologyManifestError(
-            "Unknown ontology file id(s): " + ", ".join(unknown_ids)
-        , code="ontology.manifest.file_ids_unknown")
+            "Unknown ontology file id(s): " + ", ".join(unknown_ids),
+            code="ontology.manifest.file_ids_unknown",
+        )
     if missing_ids:
         raise OntologyManifestError(
-            "Missing ontology file id(s): " + ", ".join(missing_ids)
-        , code="ontology.manifest.file_ids_missing")
+            "Missing ontology file id(s): " + ", ".join(missing_ids),
+            code="ontology.manifest.file_ids_missing",
+        )
 
 
 def _validate_manifest(entries: tuple[OntologyFileManifestEntry, ...]) -> None:

@@ -12,26 +12,51 @@ from datamodel_workflow import branch_storage
 from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
-from datamodel_workflow.projects.context import ActorRef, DatamodelSelector, DatamodelSnapshotRef, RunContext
+from datamodel_workflow.projects.context import (
+    ActorRef,
+    DatamodelSelector,
+    DatamodelSnapshotRef,
+    RunContext,
+)
 from datamodel_workflow.routes.ontology_branches import create_ontology_branches_router
-from datamodel_workflow.services.ontology_files import configuration_sha256, read_ontology_files
+from datamodel_workflow.services.ontology_files import (
+    configuration_sha256,
+    read_ontology_files,
+)
 
 
 def test_source_read_requires_selector_before_fetch_and_pins_both_files():
     settings = ApplicationSettings()
     selector = DatamodelSelector(ref_type="branch", ref_name="main")
-    context = RunContext(project_id="rg", actor=ActorRef(user_id="reader"),
-                         configuration_sha256=configuration_sha256(settings),
-                         operation="ontology:read", datamodel=selector)
-    fetch = Mock(return_value=("<urn:Class> <urn:predicate> <urn:object> .", "a" * 40, "b" * 40))
+    context = RunContext(
+        project_id="rg",
+        actor=ActorRef(user_id="reader"),
+        configuration_sha256=configuration_sha256(settings),
+        operation="ontology:read",
+        datamodel=selector,
+    )
+    fetch = Mock(
+        return_value=("<urn:Class> <urn:predicate> <urn:object> .", "a" * 40, "b" * 40)
+    )
     snapshot = DatamodelSnapshotRef(commit_sha="a" * 40, closure_sha256="c" * 64)
     with pytest.raises(InvalidRequest) as failure:
-        read_ontology_files(settings=settings, context=context.model_copy(update={"datamodel": snapshot}),
-                            fetch_file=fetch)
+        read_ontology_files(
+            settings=settings,
+            context=context.model_copy(update={"datamodel": snapshot}),
+            fetch_file=fetch,
+        )
     assert failure.value.code == "ontology.source.selector_required"
     fetch.assert_not_called()
-    assert read_ontology_files(settings=settings, context=context, fetch_file=fetch)["success"] is True
-    assert fetch.call_args_list[1].kwargs == {"ref_type": "commit", "ref_name": "a" * 40}
+    assert (
+        read_ontology_files(settings=settings, context=context, fetch_file=fetch)[
+            "success"
+        ]
+        is True
+    )
+    assert fetch.call_args_list[1].kwargs == {
+        "ref_type": "commit",
+        "ref_name": "a" * 40,
+    }
     fetch.side_effect = [("raw", "a" * 40, "b" * 40), ("processed", "c" * 40, "d" * 40)]
     with pytest.raises(IntegrityViolation) as failure:
         read_ontology_files(settings=settings, context=context, fetch_file=fetch)
@@ -40,45 +65,80 @@ def test_source_read_requires_selector_before_fetch_and_pins_both_files():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("existing", ["main", "review"])
-async def test_existing_branch_has_one_semantic_code_and_valid_creation_neighbor(monkeypatch, existing):
-    insert = AsyncMock(side_effect=DuplicateKeyError("duplicate") if existing == "review" else None)
+async def test_existing_branch_has_one_semantic_code_and_valid_creation_neighbor(
+    monkeypatch, existing
+):
+    insert = AsyncMock(
+        side_effect=DuplicateKeyError("duplicate") if existing == "review" else None
+    )
     monkeypatch.setattr(branch_storage, "ensure_branch_registry_indexes", AsyncMock())
-    monkeypatch.setattr(branch_storage, "ensure_branch_collections", AsyncMock(
-        side_effect=branch_storage.build_branch_context,
-    ))
-    monkeypatch.setattr(branch_storage, "_registry_collection", AsyncMock(
-        return_value=SimpleNamespace(insert_one=insert),
-    ))
+    monkeypatch.setattr(
+        branch_storage,
+        "ensure_branch_collections",
+        AsyncMock(
+            side_effect=branch_storage.build_branch_context,
+        ),
+    )
+    monkeypatch.setattr(
+        branch_storage,
+        "_registry_collection",
+        AsyncMock(
+            return_value=SimpleNamespace(insert_one=insert),
+        ),
+    )
     with pytest.raises(branch_storage.BranchAlreadyExistsError) as failure:
-        await branch_storage.create_branch_record(branch_slug=existing, branch_name=None, creator_id="editor")
+        await branch_storage.create_branch_record(
+            branch_slug=existing, branch_name=None, creator_id="editor"
+        )
     assert failure.value.code == "ontology.branch.already_exists"
     if existing == "main":
         insert.assert_not_awaited()
     insert.side_effect = None
-    assert (await branch_storage.create_branch_record(
-        branch_slug="other", branch_name=None, creator_id="editor",
-    )).branch_slug == "other"
+    assert (
+        await branch_storage.create_branch_record(
+            branch_slug="other",
+            branch_name=None,
+            creator_id="editor",
+        )
+    ).branch_slug == "other"
 
 
 def test_branch_import_rejects_same_branch_with_original_status_and_code(monkeypatch):
     resolve = AsyncMock(side_effect=branch_storage.build_branch_context)
     monkeypatch.setattr(branch_storage, "resolve_branch_context", resolve)
-    monkeypatch.setattr(branch_storage, "get_branch", AsyncMock(return_value=SimpleNamespace(latest_version="1.0.0")))
-    monkeypatch.setattr(branch_storage, "list_annotated_regest_ids", AsyncMock(return_value=[]))
+    monkeypatch.setattr(
+        branch_storage,
+        "get_branch",
+        AsyncMock(return_value=SimpleNamespace(latest_version="1.0.0")),
+    )
+    monkeypatch.setattr(
+        branch_storage, "list_annotated_regest_ids", AsyncMock(return_value=[])
+    )
     app = FastAPI()
     app.include_router(create_ontology_branches_router(ApplicationSettings()))
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "editor"}
     with TestClient(app) as client:
-        response = client.post("/api/github_ontology/branches/import", json={
-            "source_branch": "main", "target_branch": "main", "import_all": True,
-        })
+        response = client.post(
+            "/api/github_ontology/branches/import",
+            json={
+                "source_branch": "main",
+                "target_branch": "main",
+                "import_all": True,
+            },
+        )
         assert response.status_code == 400
         assert response.json()["detail"] == {
-            "code": "ontology.branch.import_same_branch", "message": "Source and target branch must be different.",
+            "code": "ontology.branch.import_same_branch",
+            "message": "Source and target branch must be different.",
         }
         resolve.assert_not_awaited()
-        accepted = client.post("/api/github_ontology/branches/import", json={
-            "source_branch": "main", "target_branch": "other", "import_all": True,
-        })
+        accepted = client.post(
+            "/api/github_ontology/branches/import",
+            json={
+                "source_branch": "main",
+                "target_branch": "other",
+                "import_all": True,
+            },
+        )
     assert accepted.status_code == 200
     assert accepted.json()["requested_count"] == 0

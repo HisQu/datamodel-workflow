@@ -8,8 +8,9 @@ from typing import Any, ClassVar
 class InvalidRequest(RuntimeError):
     """An intentional rejection of a caller's otherwise well-formed command."""
 
-    def __init__(self, public_message: str, *, code: str,
-                 issues: tuple[dict[str, Any], ...] = ()) -> None:
+    def __init__(
+        self, public_message: str, *, code: str, issues: tuple[dict[str, Any], ...] = ()
+    ) -> None:
         super().__init__(public_message)
         self.code = code
         self.public_message = public_message
@@ -38,4 +39,6 @@ def stored_data_errors() -> Iterator[None]:
     try:
         yield
     except (ValueError, KeyError, TypeError, InvalidRequest, ResourceNotFound) as error:
-        raise IntegrityViolation(f"Stored data could not be verified ({type(error).__name__})") from None
+        raise IntegrityViolation(
+            f"Stored data could not be verified ({type(error).__name__})"
+        ) from None

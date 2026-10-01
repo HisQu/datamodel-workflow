@@ -15,13 +15,29 @@ from ..corpus.models import CorpusReadAccessDenied
 logger = logging.getLogger(__name__)
 
 
-def server_failure(error: Exception, *, cause: Exception | None = None) -> HTTPException:
-    code = IntegrityViolation.code if isinstance(error, IntegrityViolation) else "internal_error"
+def server_failure(
+    error: Exception, *, cause: Exception | None = None
+) -> HTTPException:
+    code = (
+        IntegrityViolation.code
+        if isinstance(error, IntegrityViolation)
+        else "internal_error"
+    )
     error_id = uuid4().hex
-    logger.error("Request failed: code=%s error_id=%s diagnostic=%s",
-                 code, error_id, exception_diagnostic(error, cause=cause))
-    return HTTPException(500, detail={"code": code, "message": "The request could not be completed.",
-                                      "error_id": error_id})
+    logger.error(
+        "Request failed: code=%s error_id=%s diagnostic=%s",
+        code,
+        error_id,
+        exception_diagnostic(error, cause=cause),
+    )
+    return HTTPException(
+        500,
+        detail={
+            "code": code,
+            "message": "The request could not be completed.",
+            "error_id": error_id,
+        },
+    )
 
 
 def invalid_request(error: InvalidRequest) -> HTTPException:
@@ -38,11 +54,21 @@ def domain_errors() -> Iterator[None]:
     except InvalidRequest as error:
         raise invalid_request(error) from None
     except ResourceNotFound:
-        raise HTTPException(404, detail={"code": ResourceNotFound.code,
-                                         "message": "Requested resource was not found."}) from None
+        raise HTTPException(
+            404,
+            detail={
+                "code": ResourceNotFound.code,
+                "message": "Requested resource was not found.",
+            },
+        ) from None
     except CorpusReadAccessDenied:
-        raise HTTPException(403, detail={"code": "corpus_read_denied",
-                                         "message": "Corpus read access denied."}) from None
+        raise HTTPException(
+            403,
+            detail={
+                "code": "corpus_read_denied",
+                "message": "Corpus read access denied.",
+            },
+        ) from None
     except HTTPException:
         raise
     except Exception as error:
@@ -55,9 +81,12 @@ def request_data_errors(message: str, *, code: str) -> Iterator[None]:
     try:
         yield
     except ValidationError as error:
-        issues = tuple({"loc": list(issue["loc"]), "type": issue["type"]}
-                       for issue in error.errors(include_url=False, include_context=False,
-                                                 include_input=False))
+        issues = tuple(
+            {"loc": list(issue["loc"]), "type": issue["type"]}
+            for issue in error.errors(
+                include_url=False, include_context=False, include_input=False
+            )
+        )
         raise InvalidRequest(message, code=code, issues=issues) from None
     except (ValueError, TypeError):
         raise InvalidRequest(message, code=code) from None

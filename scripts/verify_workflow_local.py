@@ -81,30 +81,55 @@ def integration_example() -> dict[str, Any]:
     for member_id, name in (("report/a", "Anna"), ("report/b", "Anne")):
         text = f"The recorded name is {name}."
         source = document_reference(
-            project_id="synthetic", corpus_id="reports", document_id=member_id,
-            revision="source:1", text=text,
+            project_id="synthetic",
+            corpus_id="reports",
+            document_id=member_id,
+            revision="source:1",
+            text=text,
         )
-        graph = rdf(member_id + ".ttl", '<https://example.test/anna> a '
-                    f'<https://example.test/Person> ; <https://example.test/name> "{name}" .')
-        member = DatasetMember(member_id, "artifact:1", source,
-                               RdfInput(graph["path"], graph["content"].encode(), graph["sha256"]))
+        graph = rdf(
+            member_id + ".ttl",
+            "<https://example.test/anna> a "
+            f'<https://example.test/Person> ; <https://example.test/name> "{name}" .',
+        )
+        member = DatasetMember(
+            member_id,
+            "artifact:1",
+            source,
+            RdfInput(graph["path"], graph["content"].encode(), graph["sha256"]),
+        )
         members.append(member)
-        payloads.append({"member_id": member_id, "revision": member.revision,
-                         "source": source.model_dump(mode="json"), "rdf": graph})
+        payloads.append(
+            {
+                "member_id": member_id,
+                "revision": member.revision,
+                "source": source.model_dump(mode="json"),
+                "rdf": graph,
+            }
+        )
     contract = candidate()
     del contract["abox"]
     contract["cqs"] = []
     contract["policy"] = {"scope": "corpus", "require_shapes": True}
-    contract["shapes"] = rdf("shapes.ttl", contract["shapes"]["content"].replace(
-        "sh:minCount 1", "sh:minCount 1 ; sh:maxCount 1",
-    ))
+    contract["shapes"] = rdf(
+        "shapes.ttl",
+        contract["shapes"]["content"].replace(
+            "sh:minCount 1",
+            "sh:minCount 1 ; sh:maxCount 1",
+        ),
+    )
     return {
-        "project_id": "synthetic", "corpus_id": "reports", "contract": contract,
-        "snapshot": {"revision": "local-example:1",
-                     "manifest_sha256": dataset_manifest_sha256(members[:1]),
-                     "members": payloads[:1]},
-        "changes": [{"kind": "add", "member_id": members[1].member_id,
-                     "member": payloads[1]}],
+        "project_id": "synthetic",
+        "corpus_id": "reports",
+        "contract": contract,
+        "snapshot": {
+            "revision": "local-example:1",
+            "manifest_sha256": dataset_manifest_sha256(members[:1]),
+            "members": payloads[:1],
+        },
+        "changes": [
+            {"kind": "add", "member_id": members[1].member_id, "member": payloads[1]}
+        ],
     }
 
 
@@ -113,41 +138,69 @@ def verify_integration(session: requests.Session) -> None:
     first = value["snapshot"]["members"][0]
     second = value["changes"][0]["member"]
     for member in (first, second):
-        individual = request(session, "POST", "/api/validation/check",
-                             json={**value["contract"], "abox": member["rdf"]})
-        require(individual["report"]["shacl"]["status"] == "passed",
-                "Each fictional record should pass its own SHACL check.")
+        individual = request(
+            session,
+            "POST",
+            "/api/validation/check",
+            json={**value["contract"], "abox": member["rdf"]},
+        )
+        require(
+            individual["report"]["shacl"]["status"] == "passed",
+            "Each fictional record should pass its own SHACL check.",
+        )
 
     def check() -> dict[str, Any]:
         result: dict[str, Any] = request(
-            session, "POST", "/api/validation/integration/check", json=value,
+            session,
+            "POST",
+            "/api/validation/integration/check",
+            json=value,
         )
-        require(result["release_eligible"] is False
-                and result["source_trust"] == "client_supplied_unverified",
-                "Draft integration must not confer publication authority.")
+        require(
+            result["release_eligible"] is False
+            and result["source_trust"] == "client_supplied_unverified",
+            "Draft integration must not confer publication authority.",
+        )
         return result
 
     combined = check()
-    require(combined["report"]["shacl"]["status"] == "failed",
-            "Together the two conflicting names must fail the single-name shape.")
-    require(check()["check_sha256"] == combined["check_sha256"],
-            "Identical integration checks must have the same identity.")
-    print("PASS: individually valid records fail the combined SHACL check; replay is stable")
+    require(
+        combined["report"]["shacl"]["status"] == "failed",
+        "Together the two conflicting names must fail the single-name shape.",
+    )
+    require(
+        check()["check_sha256"] == combined["check_sha256"],
+        "Identical integration checks must have the same identity.",
+    )
+    print(
+        "PASS: individually valid records fail the combined SHACL check; replay is stable"
+    )
 
     # Removing a member from the supplied reference dataset is a preview only.
     value["snapshot"] = {
-        "revision": "local-example:2", "manifest_sha256": combined["composition"]["manifest_sha256"],
+        "revision": "local-example:2",
+        "manifest_sha256": combined["composition"]["manifest_sha256"],
         "members": [first, second],
     }
-    expected = next(member["member_sha256"] for member in combined["composition"]["members"]
-                    if member["member_id"] == "report/b")
-    value["changes"] = [{"kind": "remove", "member_id": "report/b",
-                         "expected_member_sha256": expected}]
-    require(check()["report"]["shacl"]["status"] == "passed",
-            "Previewing removal of the conflicting member should pass.")
+    expected = next(
+        member["member_sha256"]
+        for member in combined["composition"]["members"]
+        if member["member_id"] == "report/b"
+    )
+    value["changes"] = [
+        {"kind": "remove", "member_id": "report/b", "expected_member_sha256": expected}
+    ]
+    require(
+        check()["report"]["shacl"]["status"] == "passed",
+        "Previewing removal of the conflicting member should pass.",
+    )
     value["changes"][0]["expected_member_sha256"] = "0" * 64
-    request(session, "POST", "/api/validation/integration/check", expected=422, json=value)
-    print("PASS: removal preview resolves conflict; stale member fingerprint is rejected")
+    request(
+        session, "POST", "/api/validation/integration/check", expected=422, json=value
+    )
+    print(
+        "PASS: removal preview resolves conflict; stale member fingerprint is rejected"
+    )
 
 
 def verify(session: requests.Session) -> None:
@@ -189,7 +242,7 @@ def verify(session: requests.Session) -> None:
     value["cqs"][0]["expected"]["ask"] = True
     value["abox"] = rdf(
         "regest.ttl",
-        '@prefix ex: <https://example.test/> . ex:anna a ex:Person ; '
+        "@prefix ex: <https://example.test/> . ex:anna a ex:Person ; "
         'ex:name "Anna" ; ex:inventedProperty "not declared" .',
     )
     report = check()
@@ -211,8 +264,13 @@ def verify(session: requests.Session) -> None:
     print("PASS: explicit missing-data constraint is enforced")
 
     ontology = value["modules"][0]["content"]
-    value["modules"] = [rdf("example.ttl", ontology + '\n'
-        'ex:anna a owl:NamedIndividual, ex:Person ; ex:name "Ontology example" .')]
+    value["modules"] = [
+        rdf(
+            "example.ttl",
+            ontology + "\n"
+            'ex:anna a owl:NamedIndividual, ex:Person ; ex:name "Ontology example" .',
+        )
+    ]
     report = check()
     require(
         report["blocking"] and report["shacl"]["status"] == "failed",
@@ -220,11 +278,18 @@ def verify(session: requests.Session) -> None:
     )
     print("PASS: ontology examples cannot conceal missing source data")
 
-    value["modules"] = [rdf("example.ttl", ontology + '\n'
-        'ex:Petitioner a owl:Class ; '
-        '<http://www.w3.org/2000/01/rdf-schema#subClassOf> ex:Person .')]
-    value["abox"] = rdf("regest.ttl",
-        '<https://example.test/anna> a <https://example.test/Petitioner> .')
+    value["modules"] = [
+        rdf(
+            "example.ttl",
+            ontology + "\n"
+            "ex:Petitioner a owl:Class ; "
+            "<http://www.w3.org/2000/01/rdf-schema#subClassOf> ex:Person .",
+        )
+    ]
+    value["abox"] = rdf(
+        "regest.ttl",
+        "<https://example.test/anna> a <https://example.test/Petitioner> .",
+    )
     report = check()
     require(
         report["blocking"] and report["shacl"]["status"] == "failed",
@@ -232,8 +297,11 @@ def verify(session: requests.Session) -> None:
     )
     print("PASS: subclass data still receives parent-class SHACL checks")
 
-    value["shapes"] = rdf("shapes.ttl", value["shapes"]["content"] + '\n'
-        'ex:Policy sh:entailment <http://www.w3.org/ns/entailment/RDFS> .')
+    value["shapes"] = rdf(
+        "shapes.ttl",
+        value["shapes"]["content"] + "\n"
+        "ex:Policy sh:entailment <http://www.w3.org/ns/entailment/RDFS> .",
+    )
     report = check()
     require(
         report["blocking"] and report["shape_syntax"]["status"] == "failed",

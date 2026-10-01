@@ -16,7 +16,10 @@ from datamodel_workflow.datamodel_snapshots.models import (
     git_blob_sha,
 )
 from datamodel_workflow.knowledge import KnowledgeConfig, ModuleOwnership
-from datamodel_workflow.knowledge.loading import full_context_from_snapshot, knowledge_from_frozen_inputs
+from datamodel_workflow.knowledge.loading import (
+    full_context_from_snapshot,
+    knowledge_from_frozen_inputs,
+)
 from datamodel_workflow.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.rdf import RdfInput
 
@@ -89,34 +92,69 @@ def test_fails_on_missing_ownership_or_unapproved_truncation() -> None:
         full_context_from_snapshot(resolver, build, wrong, token_budget=1000)
     assert rejected.value.code == "integrity_violation"
     assert config.model_dump_json() == config_bytes
-    assert full_context_from_snapshot(resolver, build, config, token_budget=1000) == accepted
+    assert (
+        full_context_from_snapshot(resolver, build, config, token_budget=1000)
+        == accepted
+    )
 
 
 def test_ranked_context_uses_research_terms_from_generic_corpus() -> None:
     resolver, build, config = _setup()
     context = full_context_from_snapshot(
-        resolver, build, config, token_budget=1000,
-        mode="ranked", query_text="Which Event does this report describe?",
+        resolver,
+        build,
+        config,
+        token_budget=1000,
+        mode="ranked",
+        query_text="Which Event does this report describe?",
     )
     assert context.mode == "ranked"
     assert "Event" in context.text
     assert context.terms[0].reason == "label match"
     with pytest.raises(InvalidRequest) as rejected:
         full_context_from_snapshot(
-            resolver, build, config, token_budget=1000,
-            mode="ranked", query_text="unrelated terminology",
+            resolver,
+            build,
+            config,
+            token_budget=1000,
+            mode="ranked",
+            query_text="unrelated terminology",
         )
     assert rejected.value.code == "knowledge.context.empty"
-    assert full_context_from_snapshot(resolver, build, config, token_budget=1000, mode="ranked", query_text="Which Event does this report describe?") == context
+    assert (
+        full_context_from_snapshot(
+            resolver,
+            build,
+            config,
+            token_budget=1000,
+            mode="ranked",
+            query_text="Which Event does this report describe?",
+        )
+        == context
+    )
 
 
-@pytest.mark.parametrize("damage", ["duplicate_path", "missing_source", "content_hash", "extra_source", "invalid_turtle", "invalid_utf8"])
+@pytest.mark.parametrize(
+    "damage",
+    [
+        "duplicate_path",
+        "missing_source",
+        "content_hash",
+        "extra_source",
+        "invalid_turtle",
+        "invalid_utf8",
+    ],
+)
 def test_frozen_source_corruption_is_an_integrity_failure(damage):
     resolver, build, config = _setup()
     manifest = build.manifest
     module = manifest.modules[0]
-    source = RdfInput(module.tbox.path, resolver.read_manifest_source(module.tbox), module.tbox.sha256)
-    accepted = knowledge_from_frozen_inputs(manifest, (source,), config, token_budget=1000)
+    source = RdfInput(
+        module.tbox.path, resolver.read_manifest_source(module.tbox), module.tbox.sha256
+    )
+    accepted = knowledge_from_frozen_inputs(
+        manifest, (source,), config, token_budget=1000
+    )
     damaged_manifest, sources = manifest, (source,)
     if damage == "duplicate_path":
         sources = (source, source)
@@ -129,13 +167,20 @@ def test_frozen_source_corruption_is_an_integrity_failure(damage):
     else:
         content = b"not Turtle {" if damage == "invalid_turtle" else b"\xff"
         changed = replace(source, content=content, sha256=sha256(content).hexdigest())
-        changed_module = module.model_copy(update={"tbox": module.tbox.model_copy(update={"sha256": changed.sha256})})
+        changed_module = module.model_copy(
+            update={"tbox": module.tbox.model_copy(update={"sha256": changed.sha256})}
+        )
         damaged_manifest = manifest.model_copy(update={"modules": (changed_module,)})
         sources = (changed,)
     with pytest.raises(IntegrityViolation) as rejected:
-        knowledge_from_frozen_inputs(damaged_manifest, sources, config, token_budget=1000)
+        knowledge_from_frozen_inputs(
+            damaged_manifest, sources, config, token_budget=1000
+        )
     assert rejected.value.code == "integrity_violation"
-    assert knowledge_from_frozen_inputs(manifest, (source,), config, token_budget=1000) == accepted
+    assert (
+        knowledge_from_frozen_inputs(manifest, (source,), config, token_budget=1000)
+        == accepted
+    )
 
 
 def test_full_context_with_no_owned_terms_is_an_integrity_failure():
@@ -145,7 +190,10 @@ def test_full_context_with_no_owned_terms_is_an_integrity_failure():
     with pytest.raises(IntegrityViolation) as rejected:
         full_context_from_snapshot(resolver, build, empty_ownership, token_budget=1000)
     assert rejected.value.code == "integrity_violation"
-    assert full_context_from_snapshot(resolver, build, config, token_budget=1000) == accepted
+    assert (
+        full_context_from_snapshot(resolver, build, config, token_budget=1000)
+        == accepted
+    )
 
 
 def test_frozen_parser_runtime_failure_remains_an_internal_fault(monkeypatch):
@@ -161,4 +209,7 @@ def test_frozen_parser_runtime_failure_remains_an_internal_fault(monkeypatch):
         with pytest.raises(RuntimeError) as rejected:
             full_context_from_snapshot(resolver, build, config, token_budget=1000)
         assert rejected.value is failure
-    assert full_context_from_snapshot(resolver, build, config, token_budget=1000) == accepted
+    assert (
+        full_context_from_snapshot(resolver, build, config, token_budget=1000)
+        == accepted
+    )

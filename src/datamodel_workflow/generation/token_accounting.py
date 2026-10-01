@@ -1,34 +1,57 @@
 """Shared pure request estimates for execution and durable transport reservations."""
+
 from __future__ import annotations
 import json
 from gta.completion import Message, ToolDefinition, estimate_tokens
 from ..errors import InvalidRequest
 
+
 def estimated_request_tokens(
-    messages: tuple[Message, ...], definitions: tuple[ToolDefinition, ...] = (),
+    messages: tuple[Message, ...],
+    definitions: tuple[ToolDefinition, ...] = (),
 ) -> int:
     """Estimate the same initial prompt and tool definition envelope used by run_stage."""
     definitions_message = (
-        Message(role="system", content=json.dumps(
-            [definition.to_dict() for definition in definitions],
-            ensure_ascii=False, sort_keys=True,
-        )) if definitions else None
+        Message(
+            role="system",
+            content=json.dumps(
+                [definition.to_dict() for definition in definitions],
+                ensure_ascii=False,
+                sort_keys=True,
+            ),
+        )
+        if definitions
+        else None
     )
-    budget_messages = (*messages, definitions_message) if definitions_message else messages
+    budget_messages = (
+        (*messages, definitions_message) if definitions_message else messages
+    )
     return estimate_tokens(budget_messages).tokens
 
 
-def output_reservation_tokens(max_output_tokens: int | None, estimated_output_tokens: int | None) -> int:
+def output_reservation_tokens(
+    max_output_tokens: int | None, estimated_output_tokens: int | None
+) -> int:
     """A provider ceiling or an explicitly frozen estimate; never invent missing history."""
-    value = max_output_tokens if max_output_tokens is not None else estimated_output_tokens
+    value = (
+        max_output_tokens if max_output_tokens is not None else estimated_output_tokens
+    )
     if type(value) is not int or value <= 0:
-        raise InvalidRequest("Prepare this uncapped run again with a positive output token estimate.", code='generation.output_estimate_required')
+        raise InvalidRequest(
+            "Prepare this uncapped run again with a positive output token estimate.",
+            code="generation.output_estimate_required",
+        )
     return value
 
 
 def reserved_request_tokens(
-    messages: tuple[Message, ...], definitions: tuple[ToolDefinition, ...],
-    max_output_tokens: int | None, *, estimated_output_tokens: int | None = None,
+    messages: tuple[Message, ...],
+    definitions: tuple[ToolDefinition, ...],
+    max_output_tokens: int | None,
+    *,
+    estimated_output_tokens: int | None = None,
 ) -> int:
     """One provider reservation, shared by live execution and checkpoint audit."""
-    return estimated_request_tokens(messages, definitions) + output_reservation_tokens(max_output_tokens, estimated_output_tokens)
+    return estimated_request_tokens(messages, definitions) + output_reservation_tokens(
+        max_output_tokens, estimated_output_tokens
+    )

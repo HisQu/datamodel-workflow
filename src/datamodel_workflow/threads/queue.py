@@ -21,7 +21,11 @@ from .records import ThreadRecord
 from .prepared import PreparedWork
 from .preparation_storage import StoredPreparedWork
 from .repository import (
-    DraftCompletion, MongoDocument, ThreadConflict, ThreadRepository, ThreadRevisionConflict,
+    DraftCompletion,
+    MongoDocument,
+    ThreadConflict,
+    ThreadRepository,
+    ThreadRevisionConflict,
 )
 
 
@@ -33,8 +37,13 @@ def scope_of(thread: ThreadRecord) -> ThreadScope:
     return ThreadScope(project_id=thread.project_id, owner_id=thread.owner_id)
 
 
-def queued_work(prepared: PreparedWork | StoredPreparedWork, policy: WorkerPolicy, at: datetime,
-                *, ready: bool = True) -> MongoDocument:
+def queued_work(
+    prepared: PreparedWork | StoredPreparedWork,
+    policy: WorkerPolicy,
+    at: datetime,
+    *,
+    ready: bool = True,
+) -> MongoDocument:
     return {
         "prepared": prepared,
         "not_before": at,
@@ -48,6 +57,7 @@ def queued_work(prepared: PreparedWork | StoredPreparedWork, policy: WorkerPolic
 @dataclass(frozen=True)
 class QueueSchedule:
     """Scheduling policy and initial readiness for one frozen attempt."""
+
     policy: WorkerPolicy
     at: datetime | None = None
     ready: bool = True
@@ -60,17 +70,24 @@ class ThreadQueue:
         self.repository = repository
 
     async def require_executable_release(
-        self, claimed: ThreadRecord, prepared: PreparedWork,
+        self,
+        claimed: ThreadRecord,
+        prepared: PreparedWork,
     ) -> None:
         """Check released work against its scoped authority before dispatch."""
         if not isinstance(prepared, PreparedExtractionRun) or prepared.release is None:
             return
         from .extraction_releases import ExtractionReleases
+
         release = await ExtractionReleases(self.repository.threads.database).get(
-            scope_of(claimed), prepared.release.release_sha256, branch=claimed.branch,
+            scope_of(claimed),
+            prepared.release.release_sha256,
+            branch=claimed.branch,
         )
         if prepared.release != release_reference(release):
-            raise IntegrityViolation("queued extraction differs from its exact release authority")
+            raise IntegrityViolation(
+                "queued extraction differs from its exact release authority"
+            )
         require_current_provenance_mapping(release)
 
     async def ensure_indexes(self) -> None:
@@ -137,17 +154,25 @@ class ThreadQueue:
             token = uuid4().hex
             try:
                 await self.repository.record_item(
-            candidate.thread_id,
-            scope,
-            item=AuditItem(item_id=token, kind="status", body={"from": "queued", "to": "running", "attempt_token": token}),
-            expected_revision=candidate.revision,
-            changes={"status": "running", "work.token": token},
-            required={
+                    candidate.thread_id,
+                    scope,
+                    item=AuditItem(
+                        item_id=token,
+                        kind="status",
+                        body={
+                            "from": "queued",
+                            "to": "running",
+                            "attempt_token": token,
+                        },
+                    ),
+                    expected_revision=candidate.revision,
+                    changes={"status": "running", "work.token": token},
+                    required={
                         "status": "queued",
                         "current_attempt_id": candidate.current_attempt_id,
                         "accept_operation_id": None,
-                    }
-        )
+                    },
+                )
                 return await self.repository.get(candidate.thread_id, scope)
             except ThreadConflict:
                 continue
@@ -174,13 +199,18 @@ class ThreadQueue:
                 draft,
                 current.revision,
                 item_id=f"{token}:draft",
-                completion=DraftCompletion(token, "needs_review" if valid else "needs_input"),
+                completion=DraftCompletion(
+                    token, "needs_review" if valid else "needs_input"
+                ),
             )
 
         return await self._commit_claimed_outcome(claimed, record)
 
     async def checkpoints(
-        self, thread_id: str, scope: ThreadScope, attempt_id: str,
+        self,
+        thread_id: str,
+        scope: ThreadScope,
+        attempt_id: str,
     ) -> tuple[ModellingCheckpoint, ...]:
         """Load the exact saved prefix for one attempt, never another run's stages."""
         thread = await self.repository.get(thread_id, scope)
@@ -192,17 +222,26 @@ class ThreadQueue:
         if len(leaves) != len(rows):
             raise IntegrityViolation("checkpoint prefix contains another audit kind")
         head = thread.require_work().checkpoint_head
-        if bool(leaves) != bool(head) or (head and (
-            rows[-1].item_id != head.item_id
-            or leaves[-1].checkpoint_sha256 != head.checkpoint_sha256
-            or leaves[-1].ordinal != head.ordinal
-        )):
-            raise IntegrityViolation('checkpoint chain differs from the current attempt')
+        if bool(leaves) != bool(head) or (
+            head
+            and (
+                rows[-1].item_id != head.item_id
+                or leaves[-1].checkpoint_sha256 != head.checkpoint_sha256
+                or leaves[-1].ordinal != head.ordinal
+            )
+        ):
+            raise IntegrityViolation(
+                "checkpoint chain differs from the current attempt"
+            )
         return leaves
 
     async def checkpoint(
-        self, claimed: ThreadRecord, leaf: ModellingCheckpoint, *,
-        pause_after: bool, active_seconds_used: float,
+        self,
+        claimed: ThreadRecord,
+        leaf: ModellingCheckpoint,
+        *,
+        pause_after: bool,
+        active_seconds_used: float,
     ) -> bool:
         """Append one valid leaf; a review gate and its leaf share the audited CAS."""
         token = claimed.require_claim_token()
@@ -210,48 +249,71 @@ class ThreadQueue:
         attempt = await self.repository.item_for(claimed, attempt_id)
         if attempt is None or attempt.type != "attempt":
             raise IntegrityViolation("checkpoint has no frozen attempt audit")
-        if (leaf.run_id != attempt_id or leaf.input_sha256 != attempt.body.input_sha256
-                or leaf.prompt_sha256 != attempt.body.prompt_sha256
-                or active_seconds_used < 0):
+        if (
+            leaf.run_id != attempt_id
+            or leaf.input_sha256 != attempt.body.input_sha256
+            or leaf.prompt_sha256 != attempt.body.prompt_sha256
+            or active_seconds_used < 0
+        ):
             raise IntegrityViolation("checkpoint differs from the frozen attempt")
         item_id = f"{attempt_id}:checkpoint:{leaf.ordinal}"
 
         async def record(current: ThreadRecord) -> None:
             previous = current.require_work().checkpoint_head
-            if (leaf.ordinal != (previous.ordinal + 1 if previous else 0)
-                    or leaf.previous_checkpoint_sha256 != (
-                        previous.checkpoint_sha256 if previous else None
-                    ) or active_seconds_used < current.require_work().active_seconds_used):
-                raise ThreadConflict("checkpoint does not extend the current prefix", current)
-            head = {"item_id": item_id, "checkpoint_sha256": leaf.checkpoint_sha256,
-                    "ordinal": leaf.ordinal}
+            if (
+                leaf.ordinal != (previous.ordinal + 1 if previous else 0)
+                or leaf.previous_checkpoint_sha256
+                != (previous.checkpoint_sha256 if previous else None)
+                or active_seconds_used < current.require_work().active_seconds_used
+            ):
+                raise ThreadConflict(
+                    "checkpoint does not extend the current prefix", current
+                )
+            head = {
+                "item_id": item_id,
+                "checkpoint_sha256": leaf.checkpoint_sha256,
+                "ordinal": leaf.ordinal,
+            }
             changes: MongoDocument = {
                 "work.checkpoint_head": head,
                 "work.active_seconds_used": active_seconds_used,
             }
             if pause_after:
-                changes.update({
-                    "status": "needs_review", "work.token": None,
-                    "work.paused_claim_token": token, "current_draft": None,
-                    "pending_stage_review": {
-                        "attempt_id": attempt_id, "stage_id": leaf.stage.stage_id,
-                        "checkpoint_item_id": item_id,
-                        "checkpoint_sha256": leaf.checkpoint_sha256,
-                    },
-                })
+                changes.update(
+                    {
+                        "status": "needs_review",
+                        "work.token": None,
+                        "work.paused_claim_token": token,
+                        "current_draft": None,
+                        "pending_stage_review": {
+                            "attempt_id": attempt_id,
+                            "stage_id": leaf.stage.stage_id,
+                            "checkpoint_item_id": item_id,
+                            "checkpoint_sha256": leaf.checkpoint_sha256,
+                        },
+                    }
+                )
             await self.repository.record_item(
-            current.thread_id,
-            scope_of(current),
-            item=AuditItem(item_id=item_id, kind="stage_checkpoint", body=leaf.model_dump(mode="json")),
-            expected_revision=current.revision,
-            changes=changes,
-            required={
-                    "status": "running", "current_attempt_id": attempt_id,
-                    "work.token": token, "work.checkpoint_head": (
-                        previous.model_dump(mode="json") if previous else None),
-                    "pending_stage_review": None, "accept_operation_id": None,
-                }
-        )
+                current.thread_id,
+                scope_of(current),
+                item=AuditItem(
+                    item_id=item_id,
+                    kind="stage_checkpoint",
+                    body=leaf.model_dump(mode="json"),
+                ),
+                expected_revision=current.revision,
+                changes=changes,
+                required={
+                    "status": "running",
+                    "current_attempt_id": attempt_id,
+                    "work.token": token,
+                    "work.checkpoint_head": (
+                        previous.model_dump(mode="json") if previous else None
+                    ),
+                    "pending_stage_review": None,
+                    "accept_operation_id": None,
+                },
+            )
 
         return await self._commit_claimed_outcome(claimed, record)
 
@@ -295,7 +357,8 @@ class ThreadQueue:
         if (
             current.status != "running"
             or current.current_attempt_id != claimed.current_attempt_id
-            or (current.work.token if current.work else None) != claimed.require_work().token
+            or (current.work.token if current.work else None)
+            != claimed.require_work().token
             or current.accept_operation_id is not None
         ):
             return None
@@ -340,18 +403,18 @@ class ThreadQueue:
         async def record(current: ThreadRecord) -> None:
             transition_status(current.status, status)
             await self.repository.record_item(
-            current.thread_id,
-            scope_of(current),
-            item=AuditItem(item_id=item_id, kind="status", body=body),
-            expected_revision=current.revision,
-            changes=update,
-            required={
+                current.thread_id,
+                scope_of(current),
+                item=AuditItem(item_id=item_id, kind="status", body=body),
+                expected_revision=current.revision,
+                changes=update,
+                required={
                     "status": "running",
                     "work.token": claimed.require_work().token,
                     "current_attempt_id": claimed.current_attempt_id,
                     "accept_operation_id": None,
-                }
-        )
+                },
+            )
 
         return await self._commit_claimed_outcome(claimed, record)
 
@@ -377,6 +440,8 @@ class ThreadQueue:
                 return count
             for row in rows:
                 count += int(
-                    await self.fail(await self.repository.decode_thread(row), "worker_interrupted")
+                    await self.fail(
+                        await self.repository.decode_thread(row), "worker_interrupted"
+                    )
                 )
             after = rows[-1]["_id"]

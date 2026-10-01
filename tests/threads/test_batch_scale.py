@@ -12,7 +12,11 @@ from gta.completion.errors import RateLimitedError
 from gta.completion.mock import MockAdapter
 
 from datamodel_workflow.connections.usage import ConnectionUsageService
-from datamodel_workflow.connections.usage_models import ResourceUsagePolicy, UsageContext, UsagePolicy
+from datamodel_workflow.connections.usage_models import (
+    ResourceUsagePolicy,
+    UsageContext,
+    UsagePolicy,
+)
 from datamodel_workflow.projects.config import ProjectConfig
 from datamodel_workflow.runners.dispatch import RemoteOutcomeUnknown
 from datamodel_workflow.runtime import generation as generation_runtime
@@ -28,7 +32,9 @@ pytest_plugins = ("tests.support.mongo", "tests.support.batches")
 @pytest.mark.integration
 @pytest.mark.asyncio
 @pytest.mark.parametrize("batch_env", [{"max_batch_documents": 200}], indirect=True)
-async def test_large_batch_finishes_without_replaying_failures_or_completed_sources(batch_env, monkeypatch):
+async def test_large_batch_finishes_without_replaying_failures_or_completed_sources(
+    batch_env, monkeypatch
+):
     env = batch_env
     document_ids = [f"source{number:03d}" for number in range(200)]
     body = request("cohort", document_ids)
@@ -69,7 +75,9 @@ async def test_large_batch_finishes_without_replaying_failures_or_completed_sour
     first = (await env.client.get("/api/thread-batches/cohort")).json()
     assert peak == policy.concurrency and active == 0
     assert Counter(item["status"] for item in first["items"]) == {
-        "needs_review": 197, "failed": 2, "queued": 1,
+        "needs_review": 197,
+        "failed": 2,
+        "queued": 1,
     }
     assert calls == Counter(document_ids)
     deferred = await env.repository.get("cohort_012", scope())
@@ -81,7 +89,8 @@ async def test_large_batch_finishes_without_replaying_failures_or_completed_sour
     completed = (await env.client.get("/api/thread-batches/cohort")).json()
     assert completed["finished"] == 200
     assert Counter(item["status"] for item in completed["items"]) == {
-        "needs_review": 198, "failed": 2,
+        "needs_review": 198,
+        "failed": 2,
     }
     assert calls == Counter([*document_ids, "source012"])
     assert await env.repository.items.count_documents({"type": "draft"}) == 198
@@ -94,17 +103,26 @@ async def test_large_batch_finishes_without_replaying_failures_or_completed_sour
     assert calls == Counter([*document_ids, "source012"])
     assert env.prepared_calls == document_ids
     assert await env.repository.threads.count_documents({}) == 200
-    assert (await env.client.get("/api/thread-batches/cohort",
-                                 headers={"x-test-owner": "bob"})).status_code == 404
+    assert (
+        await env.client.get(
+            "/api/thread-batches/cohort", headers={"x-test-owner": "bob"}
+        )
+    ).status_code == 404
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
 @pytest.mark.parametrize("batch_env", [{"max_batch_documents": 200}], indirect=True)
-async def test_large_extraction_batch_accounts_for_every_source_under_shared_call_limit(batch_env, monkeypatch):
+async def test_large_extraction_batch_accounts_for_every_source_under_shared_call_limit(
+    batch_env, monkeypatch
+):
     env = batch_env
-    allowance = UsagePolicy(max_calls=8, max_estimated_tokens=1_000_000, max_output_tokens=4096)
-    meter = ConnectionUsageService(env.db, resource_policy=ResourceUsagePolicy(batch=allowance))
+    allowance = UsagePolicy(
+        max_calls=8, max_estimated_tokens=1_000_000, max_output_tokens=4096
+    )
+    meter = ConnectionUsageService(
+        env.db, resource_policy=ResourceUsagePolicy(batch=allowance)
+    )
     await meter.ensure_indexes()
     calls = []
 
@@ -114,42 +132,86 @@ async def test_large_extraction_batch_accounts_for_every_source_under_shared_cal
             return await super().complete(request, credentials)
 
     def transport():
-        return Transport([CompletionResponse(
-            message=Message(role="assistant", content='{"summary":"No assertions","abox":"","evidence":[]}'),
-            usage=Usage(input_tokens=10, output_tokens=5),
-        )])
+        return Transport(
+            [
+                CompletionResponse(
+                    message=Message(
+                        role="assistant",
+                        content='{"summary":"No assertions","abox":"","evidence":[]}',
+                    ),
+                    usage=Usage(input_tokens=10, output_tokens=5),
+                )
+            ]
+        )
 
     monkeypatch.setattr(generation_runtime, "OpenAIAdapter", transport)
     document_ids = [f"source{number:03d}" for number in range(200)]
     body = {
-        **request("budgeted", document_ids), "task": "extraction",
+        **request("budgeted", document_ids),
+        "task": "extraction",
         "model_draft": env.draft.model_dump(mode="json"),
         "candidate_sha256": env.candidate.candidate_sha256,
-        "selection": {"provider": "openai", "model": "fixture", "connection_id": "installation"},
+        "selection": {
+            "provider": "openai",
+            "model": "fixture",
+            "connection_id": "installation",
+        },
     }
     started = await env.client.post("/api/thread-batches", json=body)
     assert started.status_code == 202, started.text
     executor = WorkflowExecutor(
-        4, connection_usage=meter,
+        4,
+        connection_usage=meter,
         project=ProjectConfig(connection_policy={"allowed_routes": ["installation"]}),
-        installation_credentials={"openai": Credentials(api_key="synthetic-offline-key")},
+        installation_credentials={
+            "openai": Credentials(api_key="synthetic-offline-key")
+        },
     )
-    worker = ThreadWorker(env.service.queue, executor, policy=WorkerPolicy(concurrency=4, poll_seconds=0.01))
+    worker = ThreadWorker(
+        env.service.queue,
+        executor,
+        policy=WorkerPolicy(concurrency=4, poll_seconds=0.01),
+    )
     await worker.run(stop=asyncio.Event(), until_idle=True)
     result = (await env.client.get("/api/thread-batches/budgeted")).json()
     assert result["finished"] == 200
     assert len(calls) == allowance.max_calls
-    assert Counter(item["status"] for item in result["items"]) == {"needs_input": 192, "needs_review": 8}
-    assert await env.repository.items.count_documents({"type": "draft"}) == allowance.max_calls
-    assert await env.repository.items.count_documents({
-        "type": "status", "body.reason": "connection_usage_limit_exceeded",
-    }) == 200 - allowance.max_calls
-    batch_scope = meter.resource_scopes("alice", UsageContext(
-        project_id="rg", thread_id="budgeted_000", batch_id="budgeted",
-    ))[-1]
+    assert Counter(item["status"] for item in result["items"]) == {
+        "needs_input": 192,
+        "needs_review": 8,
+    }
+    assert (
+        await env.repository.items.count_documents({"type": "draft"})
+        == allowance.max_calls
+    )
+    assert (
+        await env.repository.items.count_documents(
+            {
+                "type": "status",
+                "body.reason": "connection_usage_limit_exceeded",
+            }
+        )
+        == 200 - allowance.max_calls
+    )
+    batch_scope = meter.resource_scopes(
+        "alice",
+        UsageContext(
+            project_id="rg",
+            thread_id="budgeted_000",
+            batch_id="budgeted",
+        ),
+    )[-1]
     summary = await meter.resource_summary(batch_scope)
-    assert (summary.reserved_calls, summary.completed_calls, summary.pending_calls) == (8, 8, 0)
-    assert (summary.reported_input_tokens, summary.reported_output_tokens, summary.guard_tokens) == (80, 40, 120)
+    assert (summary.reserved_calls, summary.completed_calls, summary.pending_calls) == (
+        8,
+        8,
+        0,
+    )
+    assert (
+        summary.reported_input_tokens,
+        summary.reported_output_tokens,
+        summary.guard_tokens,
+    ) == (80, 40, 120)
     assert await env.db.accepted_results.count_documents({}) == 0
 
     assert (await env.client.post("/api/thread-batches", json=body)).json() == result

@@ -22,8 +22,12 @@ from rdflib.namespace import OWL, RDF
 from rdflib.term import Node
 
 from ..rdf import (
-    canonical_rdf_input, combined_rdf_input, declared_terms,
-    is_schema_axiom_predicate, parse_rdf, verify_file,
+    canonical_rdf_input,
+    combined_rdf_input,
+    declared_terms,
+    is_schema_axiom_predicate,
+    parse_rdf,
+    verify_file,
 )
 from ..validation.models import RdfInput
 from .stages.artifacts import SHACLProposal, TBoxProposal
@@ -39,22 +43,36 @@ CANDIDATE_TARGET_DOCUMENT_ID = "candidate-target"
 def candidate_patch_plan(additions: set[Triple], removals: set[Triple]) -> PatchPlan:
     """Bind live and restored candidate triples to their single logical target."""
     return PatchPlan(
-        staged_additions_by_document={CANDIDATE_TARGET_DOCUMENT_ID: additions} if additions else {},
-        staged_removals_by_document={CANDIDATE_TARGET_DOCUMENT_ID: removals} if removals else {},
+        staged_additions_by_document={CANDIDATE_TARGET_DOCUMENT_ID: additions}
+        if additions
+        else {},
+        staged_removals_by_document={CANDIDATE_TARGET_DOCUMENT_ID: removals}
+        if removals
+        else {},
     )
 
 
 def _apply_target_patch(patch: PatchPlan, target: Graph) -> Graph:
     """Apply an owned candidate patch to a copy of the selected graph only."""
-    changed_documents = set(patch.staged_additions_by_document) | set(patch.staged_removals_by_document)
+    changed_documents = set(patch.staged_additions_by_document) | set(
+        patch.staged_removals_by_document
+    )
     if not changed_documents <= {CANDIDATE_TARGET_DOCUMENT_ID}:
-        raise IntegrityViolation("candidate patch must address only its selected target")
-    document = OntologyDocument.from_parts((OntologyDocumentPart(
-        document_id=CANDIDATE_TARGET_DOCUMENT_ID, graph=target,
-    ),))
-    result_graphs: dict[str, Graph] = apply_patch(target_document=document, patch_plan=patch).graphs
+        raise IntegrityViolation(
+            "candidate patch must address only its selected target"
+        )
+    document = OntologyDocument.from_parts(
+        (
+            OntologyDocumentPart(
+                document_id=CANDIDATE_TARGET_DOCUMENT_ID,
+                graph=target,
+            ),
+        )
+    )
+    result_graphs: dict[str, Graph] = apply_patch(
+        target_document=document, patch_plan=patch
+    ).graphs
     return result_graphs[CANDIDATE_TARGET_DOCUMENT_ID]
-
 
 
 @dataclass(frozen=True)
@@ -96,7 +114,10 @@ def _verified_graph(value: RdfInput, max_triples: int = _MAX_TRIPLES) -> Graph:
 
 
 def _parse_proposal(
-    path: str, content: str, *, format: Literal["turtle", "nt"],
+    path: str,
+    content: str,
+    *,
+    format: Literal["turtle", "nt"],
     max_triples: int = _MAX_TRIPLES,
 ) -> Graph:
     if not content.strip():
@@ -114,7 +135,10 @@ def _parse_proposal(
 
 
 def _source_index(
-    sources: tuple[RdfInput, ...], target_path: str, *, allow_new: bool,
+    sources: tuple[RdfInput, ...],
+    target_path: str,
+    *,
+    allow_new: bool,
     max_triples: int = _MAX_TRIPLES,
 ) -> tuple[Graph, tuple[Graph, ...], int | None]:
     paths = [source.path for source in sources]
@@ -166,18 +190,30 @@ def _same_blank_branch(
 
 
 def _owned_removals(
-    target: Graph, snippet: Graph, removals: Graph, other_subjects: set[URIRef],
+    target: Graph,
+    snippet: Graph,
+    removals: Graph,
+    other_subjects: set[URIRef],
 ) -> set[Triple]:
     """Accept only explicit stable triples owned by this writable source."""
     staged_removals: set[Triple] = set()
     for triple in removals:
         subject, _, obj = triple
         if isinstance(subject, BNode) or isinstance(obj, BNode):
-            raise InvalidRequest("blank-node removal needs an explicit stable mapping", code='candidate.blank_node_removal')
+            raise InvalidRequest(
+                "blank-node removal needs an explicit stable mapping",
+                code="candidate.blank_node_removal",
+            )
         if triple not in target or subject in other_subjects:
-            raise InvalidRequest("removal is absent from or not owned by the selected source", code='candidate.removal_not_owned')
+            raise InvalidRequest(
+                "removal is absent from or not owned by the selected source",
+                code="candidate.removal_not_owned",
+            )
         if triple in snippet:
-            raise InvalidRequest("a triple cannot be both proposed and removed", code='candidate.proposed_removal_overlap')
+            raise InvalidRequest(
+                "a triple cannot be both proposed and removed",
+                code="candidate.proposed_removal_overlap",
+            )
         staged_removals.add(triple)
 
     return staged_removals
@@ -207,7 +243,9 @@ def _plan(
         if not isinstance(subject, URIRef):
             continue
         if not isinstance(predicate, URIRef):
-            raise InvalidRequest("RDF predicate must be an IRI", code='candidate.predicate_not_iri')
+            raise InvalidRequest(
+                "RDF predicate must be an IRI", code="candidate.predicate_not_iri"
+            )
         triple = (subject, predicate, obj)
         branch: set[Triple] = {triple}
         if isinstance(obj, BNode):
@@ -226,12 +264,18 @@ def _plan(
                 else any(triple in graph for graph in others)
             )
             if not unchanged:
-                raise InvalidRequest(f"non-target module term changed: {subject}", code='candidate.non_target_term_changed')
+                raise InvalidRequest(
+                    f"non-target module term changed: {subject}",
+                    code="candidate.non_target_term_changed",
+                )
             continue
         if subject not in target_subjects and not str(subject).startswith(
             owned_namespaces
         ):
-            raise InvalidRequest(f"new term is outside owned namespaces: {subject}", code='candidate.term_not_owned')
+            raise InvalidRequest(
+                f"new term is outside owned namespaces: {subject}",
+                code="candidate.term_not_owned",
+            )
         unchanged = (
             _same_blank_branch(snippet, target, subject, predicate, obj)
             if isinstance(obj, BNode)
@@ -246,15 +290,24 @@ def _plan(
         if isinstance(triple[0], BNode) and triple not in covered_blank_triples
     }
     if orphaned:
-        raise InvalidRequest("unanchored blank-node proposal has no owned named subject", code='candidate.unanchored_blank_node')
+        raise InvalidRequest(
+            "unanchored blank-node proposal has no owned named subject",
+            code="candidate.unanchored_blank_node",
+        )
     if staged_additions & staged_removals:
-        raise InvalidRequest("a triple cannot be both added and removed", code='candidate.addition_removal_overlap')
+        raise InvalidRequest(
+            "a triple cannot be both added and removed",
+            code="candidate.addition_removal_overlap",
+        )
     if any(
         predicate in {OWL.imports, OWL.versionIRI}
         or (predicate == RDF.type and obj == OWL.Ontology)
         for _, predicate, obj in staged_additions | staged_removals
     ):
-        raise InvalidRequest("ontology identity/import declarations require snapshot review", code='candidate.ontology_identity_change')
+        raise InvalidRequest(
+            "ontology identity/import declarations require snapshot review",
+            code="candidate.ontology_identity_change",
+        )
     return candidate_patch_plan(staged_additions, staged_removals)
 
 
@@ -262,14 +315,20 @@ def _patch_nt(triples: set[Triple]) -> str:
     graph = Graph()
     for triple in triples:
         graph.add(triple)
-    return canonical_rdf_input("@candidate/patch.nt", graph, format="nt").content.decode("utf-8")
+    return canonical_rdf_input(
+        "@candidate/patch.nt", graph, format="nt"
+    ).content.decode("utf-8")
 
 
-def _combined_shapes(sources: tuple[RdfInput, ...], max_triples: int = _MAX_TRIPLES) -> RdfInput | None:
+def _combined_shapes(
+    sources: tuple[RdfInput, ...], max_triples: int = _MAX_TRIPLES
+) -> RdfInput | None:
     if not sources:
         return None
     return combined_rdf_input(
-        "candidate-combined-shapes.ttl", sources, max_triples=max_triples,
+        "candidate-combined-shapes.ttl",
+        sources,
+        max_triples=max_triples,
     )
 
 
@@ -286,35 +345,53 @@ def candidate_tbox(
     if not owned_namespaces or any(
         not namespace.endswith(("/", "#")) for namespace in owned_namespaces
     ):
-        raise InvalidRequest("owned namespaces must be explicit IRI prefixes", code='candidate.owned_namespace_invalid')
+        raise InvalidRequest(
+            "owned namespaces must be explicit IRI prefixes",
+            code="candidate.owned_namespace_invalid",
+        )
     target, others, index = _source_index(
-        base_modules, target_module_path, allow_new=False, max_triples=max_triples,
+        base_modules,
+        target_module_path,
+        allow_new=False,
+        max_triples=max_triples,
     )
     assert index is not None
-    snippet = _parse_proposal("proposed-tbox.ttl", proposal.tbox, format="turtle",
-                              max_triples=max_triples)
+    snippet = _parse_proposal(
+        "proposed-tbox.ttl", proposal.tbox, format="turtle", max_triples=max_triples
+    )
     removals = _parse_proposal(
-        "proposed-tbox-removals.nt", proposal.tbox_removals_nt, format="nt",
+        "proposed-tbox-removals.nt",
+        proposal.tbox_removals_nt,
+        format="nt",
         max_triples=max_triples,
     )
     tbox_patch = _plan(target, others, snippet, removals, owned_namespaces)
-    candidate_graph = _apply_target_patch(tbox_patch, target) if tbox_patch.has_changes() else target
+    candidate_graph = (
+        _apply_target_patch(tbox_patch, target) if tbox_patch.has_changes() else target
+    )
     if schema_term_mode == "existing_only":
-        base_terms = set().union(*(declared_terms(graph) for graph in (target, *others)))
+        base_terms = set().union(
+            *(declared_terms(graph) for graph in (target, *others))
+        )
         new_terms = declared_terms(candidate_graph) - base_terms
         # A class/property can appear as the subject of a schema axiom without
         # an rdf:type declaration. Do not let that evade the pinned vocabulary.
         new_terms.update(
-            str(subject) for subject, predicate, obj in tbox_patch.all_staged_additions()
-            if isinstance(subject, URIRef) and str(subject) not in base_terms
-            and (is_schema_axiom_predicate(predicate)
-                 or (predicate == RDF.type and obj == OWL.Restriction))
+            str(subject)
+            for subject, predicate, obj in tbox_patch.all_staged_additions()
+            if isinstance(subject, URIRef)
+            and str(subject) not in base_terms
+            and (
+                is_schema_axiom_predicate(predicate)
+                or (predicate == RDF.type and obj == OWL.Restriction)
+            )
         )
         if new_terms:
             raise InvalidRequest(
                 "existing-only schema policy forbids new schema term: "
-                + ", ".join(sorted(new_terms))
-            , code='candidate.schema_extension_forbidden')
+                + ", ".join(sorted(new_terms)),
+                code="candidate.schema_extension_forbidden",
+            )
     candidate_modules = list(base_modules)
     if tbox_patch.has_changes():
         candidate_modules[index] = canonical_rdf_input(
@@ -324,56 +401,90 @@ def candidate_tbox(
         )
 
     return TBoxCandidate(
-        tuple(candidate_modules), tbox_patch,
-        _patch_nt(tbox_patch.all_staged_additions()), _patch_nt(tbox_patch.all_staged_removals()),
+        tuple(candidate_modules),
+        tbox_patch,
+        _patch_nt(tbox_patch.all_staged_additions()),
+        _patch_nt(tbox_patch.all_staged_removals()),
     )
 
 
 def candidate_shapes(
-    proposal: SHACLProposal, *, shape_modules: tuple[RdfInput, ...],
-    target_shapes_path: str | None, owned_namespaces: tuple[str, ...],
+    proposal: SHACLProposal,
+    *,
+    shape_modules: tuple[RdfInput, ...],
+    target_shapes_path: str | None,
+    owned_namespaces: tuple[str, ...],
     max_triples: int = _MAX_TRIPLES,
 ) -> ShapeCandidate:
     """Build an owned shape patch; the combined graph is derived checker input."""
     if not owned_namespaces or any(
         not namespace.endswith(("/", "#")) for namespace in owned_namespaces
     ):
-        raise InvalidRequest("owned namespaces must be explicit IRI prefixes", code='candidate.owned_namespace_invalid')
+        raise InvalidRequest(
+            "owned namespaces must be explicit IRI prefixes",
+            code="candidate.owned_namespace_invalid",
+        )
     if target_shapes_path is None:
         if proposal.shapes.strip() or proposal.shape_removals_nt.strip():
-            raise InvalidRequest("shape changes need an explicit writable shape path", code='candidate.shape_target_required')
+            raise InvalidRequest(
+                "shape changes need an explicit writable shape path",
+                code="candidate.shape_target_required",
+            )
         for source in shape_modules:
             _verified_graph(source, max_triples)
-        return ShapeCandidate(shape_modules, _combined_shapes(shape_modules, max_triples),
-                              PatchPlan(), "", "")
+        return ShapeCandidate(
+            shape_modules,
+            _combined_shapes(shape_modules, max_triples),
+            PatchPlan(),
+            "",
+            "",
+        )
     shape_target, shape_others, shape_index = _source_index(
-        shape_modules, target_shapes_path, allow_new=True, max_triples=max_triples,
+        shape_modules,
+        target_shapes_path,
+        allow_new=True,
+        max_triples=max_triples,
     )
     shape_snippet = _parse_proposal(
-        "proposed-shapes.ttl", proposal.shapes, format="turtle", max_triples=max_triples,
+        "proposed-shapes.ttl",
+        proposal.shapes,
+        format="turtle",
+        max_triples=max_triples,
     )
     shape_removals = _parse_proposal(
-        "proposed-shape-removals.nt", proposal.shape_removals_nt, format="nt",
+        "proposed-shape-removals.nt",
+        proposal.shape_removals_nt,
+        format="nt",
         max_triples=max_triples,
     )
     shape_patch = _plan(
-        shape_target, shape_others, shape_snippet, shape_removals, owned_namespaces,
+        shape_target,
+        shape_others,
+        shape_snippet,
+        shape_removals,
+        owned_namespaces,
     )
     candidate_shape_list = list(shape_modules)
     if shape_index is None:
         if shape_patch.has_changes():
-            candidate_shape_list.append(canonical_rdf_input(
-                target_shapes_path, _apply_target_patch(shape_patch, shape_target),
-            ))
+            candidate_shape_list.append(
+                canonical_rdf_input(
+                    target_shapes_path,
+                    _apply_target_patch(shape_patch, shape_target),
+                )
+            )
     elif shape_patch.has_changes():
         candidate_shape_list[shape_index] = canonical_rdf_input(
-            target_shapes_path, _apply_target_patch(shape_patch, shape_target),
+            target_shapes_path,
+            _apply_target_patch(shape_patch, shape_target),
             format=shape_modules[shape_index].format,
         )
     candidate_shape_modules = tuple(candidate_shape_list)
     return ShapeCandidate(
-        candidate_shape_modules, _combined_shapes(candidate_shape_modules, max_triples),
-        shape_patch, _patch_nt(shape_patch.all_staged_additions()),
+        candidate_shape_modules,
+        _combined_shapes(candidate_shape_modules, max_triples),
+        shape_patch,
+        _patch_nt(shape_patch.all_staged_additions()),
         _patch_nt(shape_patch.all_staged_removals()),
     )
 
@@ -391,22 +502,37 @@ def candidate_artifacts(
 ) -> CandidateArtifacts:
     """Compose exact owned RDF patches without mutating pinned input bytes."""
     tbox = candidate_tbox(
-        TBoxProposal(summary=model.summary, tbox=model.tbox,
-                     tbox_removals_nt=model.tbox_removals_nt),
-        base_modules=base_modules, target_module_path=target_module_path,
-        owned_namespaces=owned_namespaces, schema_term_mode=schema_term_mode,
+        TBoxProposal(
+            summary=model.summary,
+            tbox=model.tbox,
+            tbox_removals_nt=model.tbox_removals_nt,
+        ),
+        base_modules=base_modules,
+        target_module_path=target_module_path,
+        owned_namespaces=owned_namespaces,
+        schema_term_mode=schema_term_mode,
         max_triples=max_triples,
     )
     shapes = candidate_shapes(
-        SHACLProposal(summary=model.summary, shapes=model.shapes,
-                      shape_removals_nt=model.shape_removals_nt),
-        shape_modules=shape_modules, target_shapes_path=target_shapes_path,
-        owned_namespaces=owned_namespaces, max_triples=max_triples,
+        SHACLProposal(
+            summary=model.summary,
+            shapes=model.shapes,
+            shape_removals_nt=model.shape_removals_nt,
+        ),
+        shape_modules=shape_modules,
+        target_shapes_path=target_shapes_path,
+        owned_namespaces=owned_namespaces,
+        max_triples=max_triples,
     )
 
     return CandidateArtifacts(
-        modules=tbox.modules, shape_modules=shapes.shape_modules, shapes=shapes.shapes,
-        tbox_patch=tbox.patch, shape_patch=shapes.patch,
-        tbox_additions_nt=tbox.additions_nt, tbox_removals_nt=tbox.removals_nt,
-        shape_additions_nt=shapes.additions_nt, shape_removals_nt=shapes.removals_nt,
+        modules=tbox.modules,
+        shape_modules=shapes.shape_modules,
+        shapes=shapes.shapes,
+        tbox_patch=tbox.patch,
+        shape_patch=shapes.patch,
+        tbox_additions_nt=tbox.additions_nt,
+        tbox_removals_nt=tbox.removals_nt,
+        shape_additions_nt=shapes.additions_nt,
+        shape_removals_nt=shapes.removals_nt,
     )

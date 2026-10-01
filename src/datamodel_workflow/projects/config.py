@@ -6,7 +6,11 @@ from typing import Annotated
 from urllib.parse import urlsplit
 
 from pydantic import (
-    AfterValidator, BaseModel, ConfigDict, Field, StringConstraints,
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
     field_validator,
 )
 
@@ -22,17 +26,15 @@ from ..corpus.config import CorpusPolicy
 from ..corpus.imports.config import CorpusImportConfig
 
 
-
 def _repository_name(value: str) -> str:
     if value in {".", ".."}:
         raise ValueError("must be a repository name under the HisQu owner")
     return value
 
 
-
-
 RepositoryName = Annotated[
-    str, StringConstraints(pattern=r"^[A-Za-z0-9_.-]+$"),
+    str,
+    StringConstraints(pattern=r"^[A-Za-z0-9_.-]+$"),
     AfterValidator(_repository_name),
 ]
 
@@ -95,7 +97,9 @@ class ProjectConfig(BaseModel):
     corpus_id: StableId = "rg"
     corpus_adapter: str = "rg"
     corpus_policy: CorpusPolicy = Field(default_factory=CorpusPolicy)
-    connection_policy: ConnectionRoutingPolicy = Field(default_factory=ConnectionRoutingPolicy)
+    connection_policy: ConnectionRoutingPolicy = Field(
+        default_factory=ConnectionRoutingPolicy
+    )
     usage_limits: ResourceUsagePolicy = Field(default_factory=ResourceUsagePolicy)
     corpus_imports: CorpusImportConfig = Field(default_factory=CorpusImportConfig)
     datamodel_source: DatamodelSourceConfig = Field(

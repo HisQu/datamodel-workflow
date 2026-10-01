@@ -23,7 +23,11 @@ from datamodel_workflow.datamodel_snapshots.models import (
     PinnedSource,
     git_blob_sha,
 )
-from datamodel_workflow.datamodel_snapshots.models import ArtifactRequest, ModuleRequest, SourceRequest
+from datamodel_workflow.datamodel_snapshots.models import (
+    ArtifactRequest,
+    ModuleRequest,
+    SourceRequest,
+)
 from datamodel_workflow.generation.context import CompletionSelection
 from datamodel_workflow.generation.examples import document_vector_id
 from datamodel_workflow.generation.prompts import bundled_annotation_prompt
@@ -79,16 +83,19 @@ class Accepted:
                 "content": {
                     "section_spans": [[0, 7]],
                     "draft": {
-                        "header": [{"type": "Person", "value": "Abardus",
-                                    "start": 0, "end": 7}],
+                        "header": [
+                            {"type": "Person", "value": "Abardus", "start": 0, "end": 7}
+                        ],
                         "subentries": [],
                     },
                     "report": {"valid": True, "issues": []},
                 },
                 "provenance": {
                     "snapshot": {"closure_sha256": self.closure},
-                    "thread_id": "accepted-thread", "attempt_id": "accepted-attempt",
-                    "draft_item_id": "accepted-draft", "draft_revision": 3,
+                    "thread_id": "accepted-thread",
+                    "attempt_id": "accepted-attempt",
+                    "draft_item_id": "accepted-draft",
+                    "draft_revision": 3,
                     "operation_id": "accepted-operation",
                 },
             }
@@ -106,7 +113,9 @@ def _pinned(path, content):
     )
 
 
-def configure_annotation_runtime(tmp_path, monkeypatch, *, guidelines=True, knowledge_path="core.ttl"):
+def configure_annotation_runtime(
+    tmp_path, monkeypatch, *, guidelines=True, knowledge_path="core.ttl"
+):
     turtle = (
         f"@prefix m: <{IRI}> .\n"
         "@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
@@ -188,9 +197,12 @@ def configure_annotation_runtime(tmp_path, monkeypatch, *, guidelines=True, know
             document_vector_id(query): (1.0, 0.0),
             document_vector_id(candidate): (0.8, 0.6),
         },
-        references={document_vector_id(document): index_document(
-            source_document(document, (text,)),
-        ).reference() for document, text in ((query, "Target"), (candidate, "Abardus"))},
+        references={
+            document_vector_id(document): index_document(
+                source_document(document, (text,)),
+            ).reference()
+            for document, text in ((query, "Target"), (candidate, "Abardus"))
+        },
     )
     settings = ApplicationSettings(
         snapshot_catalog=catalog,
@@ -206,7 +218,9 @@ def configure_annotation_runtime(tmp_path, monkeypatch, *, guidelines=True, know
     files = {"core.ttl": tbox, "labels.md": guideline}
 
     resolver = cached_resolver(files.values())
-    monkeypatch.setattr(resolver, "resolve", lambda **kwargs: SimpleNamespace(build=build))
+    monkeypatch.setattr(
+        resolver, "resolve", lambda **kwargs: SimpleNamespace(build=build)
+    )
     monkeypatch.setattr(runtime, "SnapshotResolver", lambda source: resolver)
     monkeypatch.setattr(runtime, "get_snapshot_source", lambda: None)
     monkeypatch.setattr(
@@ -227,10 +241,12 @@ def configure_annotation_runtime(tmp_path, monkeypatch, *, guidelines=True, know
     monkeypatch.setattr(CorpusService, "read_current_many", fixture_sources)
 
     monkeypatch.setattr(database_connector, "get_db", database)
-    collection = Collection([
-        {"id": "target", "header": "Target", "subentries": []},
-        {"id": "accepted", "header": "Abardus", "subentries": []},
-    ])
+    collection = Collection(
+        [
+            {"id": "target", "header": "Target", "subentries": []},
+            {"id": "accepted", "header": "Abardus", "subentries": []},
+        ]
+    )
     accepted = Accepted(candidate, build.closure_sha256)
     monkeypatch.setattr(workflow_inputs, "AcceptanceService", lambda db: accepted)
     body = StartAnnotation(
@@ -242,5 +258,3 @@ def configure_annotation_runtime(tmp_path, monkeypatch, *, guidelines=True, know
     )
     scope = ThreadScope(project_id="rg", owner_id="one")
     return settings, body, scope, accepted, collection
-
-

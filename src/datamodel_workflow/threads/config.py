@@ -10,8 +10,13 @@ from ..corpus.config import CorpusSearchPolicy
 from ..datamodel_snapshots.models import SourceRequest
 from ..extraction.config import ExtractionConfig
 from ..generation.limits import (
-    DEFAULT_MAX_OUTPUT_TOKENS, DEFAULT_RUN_LIMITS, MAX_ACCEPTED_EXAMPLES, ModellingEstimatedTokens, PositiveTokenCount,
-    TotalProviderCalls, WorkflowFeedbackLimit,
+    DEFAULT_MAX_OUTPUT_TOKENS,
+    DEFAULT_RUN_LIMITS,
+    MAX_ACCEPTED_EXAMPLES,
+    ModellingEstimatedTokens,
+    PositiveTokenCount,
+    TotalProviderCalls,
+    WorkflowFeedbackLimit,
 )
 from ..knowledge.config import KnowledgeConfig
 from ..projects.context import SourcePath, StableId
@@ -39,12 +44,17 @@ class ModellingConfig(BaseModel):
     prompt_source: SourceRequest
     interpretation_allowed: bool = False
     corpus_search: CorpusSearchPolicy | None = Field(
-        default=None, exclude_if=lambda value: value is None,
+        default=None,
+        exclude_if=lambda value: value is None,
     )
     # Current accepted projection contains reviewed annotations, not approved model bundles.
     example_task: Literal["annotation"] | None = None
-    max_total_provider_calls: TotalProviderCalls = DEFAULT_RUN_LIMITS.max_total_provider_calls
-    max_total_estimated_tokens: ModellingEstimatedTokens = DEFAULT_RUN_LIMITS.max_total_estimated_tokens
+    max_total_provider_calls: TotalProviderCalls = (
+        DEFAULT_RUN_LIMITS.max_total_provider_calls
+    )
+    max_total_estimated_tokens: ModellingEstimatedTokens = (
+        DEFAULT_RUN_LIMITS.max_total_estimated_tokens
+    )
 
 
 class WorkflowConfig(BaseModel):
@@ -55,7 +65,9 @@ class WorkflowConfig(BaseModel):
     worker: WorkerPolicy = Field(default_factory=WorkerPolicy)
     max_batch_documents: int = Field(default=20, ge=1, le=200)
     max_source_characters: int = Field(default=100000, ge=1, le=1000000)
-    max_output_tokens: PositiveTokenCount | None = Field(default=DEFAULT_MAX_OUTPUT_TOKENS, le=32000)
+    max_output_tokens: PositiveTokenCount | None = Field(
+        default=DEFAULT_MAX_OUTPUT_TOKENS, le=32000
+    )
     estimated_output_tokens: PositiveTokenCount = DEFAULT_MAX_OUTPUT_TOKENS
     feedback_limit: WorkflowFeedbackLimit = DEFAULT_RUN_LIMITS.feedback_limit
     context_token_budget: int = Field(default=12000, ge=256, le=128000)
@@ -66,14 +78,19 @@ class WorkflowConfig(BaseModel):
     modelling: ModellingConfig | None = None
     extraction: ExtractionConfig | None = None
     publication_repository: str | None = Field(
-        default=None, pattern=r"^HisQu/[A-Za-z0-9_][A-Za-z0-9_.-]*$",
+        default=None,
+        pattern=r"^HisQu/[A-Za-z0-9_][A-Za-z0-9_.-]*$",
     )
     max_examples: int = Field(default=5, ge=1, le=MAX_ACCEPTED_EXAMPLES)
     example_candidate_limit: int = Field(default=1000, ge=1, le=10000)
 
     @model_validator(mode="after")
     def extraction_fits_worker(self) -> WorkflowConfig:
-        if (self.extraction is not None
-                and self.extraction.deadline_seconds > self.worker.run_timeout_seconds):
-            raise ValueError("extraction provider deadline exceeds the worker run timeout")
+        if (
+            self.extraction is not None
+            and self.extraction.deadline_seconds > self.worker.run_timeout_seconds
+        ):
+            raise ValueError(
+                "extraction provider deadline exceeds the worker run timeout"
+            )
         return self

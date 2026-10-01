@@ -8,7 +8,13 @@ from dataclasses import dataclass
 
 from ..datamodel_snapshots.models import git_blob_sha
 from ..errors import IntegrityViolation, InvalidRequest
-from .prompts import PromptSet, PromptSource, parse_prompt_set, personal_prompt_path, resolve_prompt_blocks
+from .prompts import (
+    PromptSet,
+    PromptSource,
+    parse_prompt_set,
+    personal_prompt_path,
+    resolve_prompt_blocks,
+)
 
 
 @dataclass(frozen=True)
@@ -34,16 +40,23 @@ def _personal_prompt_cursor(cursor: str, owner_id: str) -> tuple[str, str]:
     """Decode a continuation bound to an exact commit and valid owner-local set ID."""
     commit_sha, separator, after = cursor.partition(":")
     if separator != ":" or re.fullmatch(r"[0-9a-f]{40}", commit_sha) is None:
-        raise InvalidRequest("invalid personal prompt cursor", code='prompt.cursor_invalid')
+        raise InvalidRequest(
+            "invalid personal prompt cursor", code="prompt.cursor_invalid"
+        )
     try:
         personal_prompt_path(owner_id, after)
     except InvalidRequest:
-        raise InvalidRequest("invalid personal prompt cursor", code='prompt.cursor_invalid') from None
+        raise InvalidRequest(
+            "invalid personal prompt cursor", code="prompt.cursor_invalid"
+        ) from None
     return commit_sha, after
 
 
 def list_personal_branch(
-    repository: str, branch: str, owner_id: str, cursor: str | None = None,
+    repository: str,
+    branch: str,
+    owner_id: str,
+    cursor: str | None = None,
     limit: int = 50,
 ) -> PersonalPromptPage:
     """Page this owner's Git directory with file reads pinned to one commit."""
@@ -53,7 +66,10 @@ def list_personal_branch(
     directory = personal_prompt_path(owner_id, "catalogue").rsplit("/", 1)[0]
     source = get_snapshot_source()
     if not 1 <= limit <= 100:
-        raise InvalidRequest("personal prompt page size must be between 1 and 100", code='prompt.page_size_out_of_range')
+        raise InvalidRequest(
+            "personal prompt page size must be between 1 and 100",
+            code="prompt.page_size_out_of_range",
+        )
     after = ""
     if cursor is None:
         commit_sha = source.resolve_ref(repository, "branch", branch).commit_sha
@@ -72,7 +88,10 @@ def list_personal_branch(
         if set_id <= after:
             continue
         if entry.path != path:
-            raise SnapshotSourceError("personal prompt listing has an unexpected path", code="snapshot.source.directory_path_mismatch")
+            raise SnapshotSourceError(
+                "personal prompt listing has an unexpected path",
+                code="snapshot.source.directory_path_mismatch",
+            )
         candidates.append((set_id, path, entry.blob_sha))
     candidates.sort(key=lambda item: item[0])
     listed: list[tuple[str, BranchPrompt]] = []
@@ -80,14 +99,24 @@ def list_personal_branch(
     for set_id, path, blob_sha in page:
         pinned = source.read_pinned_file(repository, commit_sha, path)
         if pinned.expected_blob_sha != blob_sha:
-            raise SnapshotSourceError("personal prompt listing differs from pinned bytes", code="snapshot.source.pinned_bytes_mismatch")
+            raise SnapshotSourceError(
+                "personal prompt listing differs from pinned bytes",
+                code="snapshot.source.pinned_bytes_mismatch",
+            )
         try:
             content = pinned.content.decode("utf-8")
         except UnicodeDecodeError:
             continue
-        listed.append((set_id, BranchPrompt(
-            commit_sha, content, pinned.expected_blob_sha,
-        )))
+        listed.append(
+            (
+                set_id,
+                BranchPrompt(
+                    commit_sha,
+                    content,
+                    pinned.expected_blob_sha,
+                ),
+            )
+        )
     next_cursor = f"{commit_sha}:{page[-1][0]}" if len(candidates) > limit else None
     return PersonalPromptPage(tuple(listed), next_cursor)
 
@@ -150,7 +179,9 @@ def read_pinned_prompt(source: PromptSource) -> str:
     from ..runtime.snapshots import get_snapshot_source
 
     pinned = get_snapshot_source().read_pinned_file(
-        source.repository, source.commit_sha, source.path,
+        source.repository,
+        source.commit_sha,
+        source.path,
     )
     return pinned.content.decode("utf-8")
 
@@ -160,12 +191,17 @@ def prompt_last_changed_at(source: PromptSource) -> str | None:
     from ..runtime.snapshots import get_snapshot_source
 
     return get_snapshot_source().last_pinned_file_change(
-        source.repository, source.commit_sha, source.path,
+        source.repository,
+        source.commit_sha,
+        source.path,
     )
 
 
 async def save_personal_prompt(
-    *, actor_id: str, source: PromptSource, content: str,
+    *,
+    actor_id: str,
+    source: PromptSource,
+    content: str,
     writer: Callable[[PromptSource, str], Awaitable[None]],
 ) -> PromptSet:
     """Enforce edit ownership before the injected Git/cache writer is invoked."""
@@ -173,7 +209,10 @@ async def save_personal_prompt(
         raise PermissionError("only the personal prompt owner may edit this file")
     prompt_set = parse_prompt_set(content)
     if source.path != personal_prompt_path(actor_id, prompt_set.id):
-        raise InvalidRequest("personal prompt path must match its owner and set ID", code='prompt.personal_path_mismatch')
+        raise InvalidRequest(
+            "personal prompt path must match its owner and set ID",
+            code="prompt.personal_path_mismatch",
+        )
     resolve_prompt_blocks(prompt_set, source, reader=read_pinned_prompt)
     await writer(source, content)
     return prompt_set

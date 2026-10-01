@@ -10,7 +10,12 @@ from ..generation.context import FrozenModel
 from ..generation.modelling_checkpoint import ModellingCheckpoint
 from ..text_references import DocumentRef, ReferenceId, TextSha256
 from ..validation.review import ReviewedCQ
-from .context_models import CarryContext, CQDecisionLink, CQQuestionCollection, CQResolvedSource
+from .context_models import (
+    CarryContext,
+    CQDecisionLink,
+    CQQuestionCollection,
+    CQResolvedSource,
+)
 from .cq.contracts import CQDecisionRequest
 from .item_outputs import DraftContent
 from .models import AcceptedScope, Attempt, DraftMetadata, Status
@@ -49,9 +54,13 @@ class AttemptBody(Attempt):
             if self.kind != prepared.kind or self.input_sha256 != prepared.input_sha256:
                 raise ValueError("attempt metadata differs from its frozen preparation")
             if prepared.kind == "extraction":
-                if (self.candidate_sha256 != prepared.candidate.candidate_sha256
-                        or self.source_document != prepared.source.document):
-                    raise ValueError("extraction metadata differs from its frozen preparation")
+                if (
+                    self.candidate_sha256 != prepared.candidate.candidate_sha256
+                    or self.source_document != prepared.source.document
+                ):
+                    raise ValueError(
+                        "extraction metadata differs from its frozen preparation"
+                    )
             elif self.prompt_sha256 != prepared.prompt_sha256:
                 raise ValueError("prompt metadata differs from its frozen preparation")
         return self
@@ -91,7 +100,9 @@ class CQReviewBody(ModelReviewBody):
 
 
 class ArtifactReviewBody(ModelReviewBody):
-    artifact_kind: Literal["plan", "tbox", "abox", "shacl", "verification", "assessment"]
+    artifact_kind: Literal[
+        "plan", "tbox", "abox", "shacl", "verification", "assessment"
+    ]
     artifact_stage_id: ReferenceId | None = None
     proposal_sha256: TextSha256 | None = None
 
@@ -109,8 +120,12 @@ class ExtractionReviewBody(FrozenModel):
     reviewer_id: ReferenceId
     authority: Literal["draft"]
     release_authorized: Literal[False]
-    current_sample_cqs: tuple[ReviewedCQAnswer, ...] | None = Field(default=None, exclude_if=lambda value: value is None)
-    assessment_sha256: TextSha256 | None = Field(default=None, exclude_if=lambda value: value is None)
+    current_sample_cqs: tuple[ReviewedCQAnswer, ...] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    assessment_sha256: TextSha256 | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class StageReviewRequest(FrozenModel):

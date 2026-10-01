@@ -54,22 +54,34 @@ async def test_resolve_tag_ontology_identity_builds_scoped_ref(monkeypatch):
     assert identity.ref.commit_sha == "a" * 40
 
 
-
 @pytest.mark.asyncio
-@pytest.mark.parametrize("changes,code", [
-    ({"ontology_identity": None}, "ontology.identity.selection_required"),
-    ({"branch": "other"}, "ontology.identity.branch_conflict"),
-    ({"branch_context": SimpleNamespace(branch_slug="other", github_branch="other")},
-     "ontology.identity.context_conflict"),
-])
-async def test_identity_guards_identify_conflict_before_source_read(monkeypatch, changes, code):
+@pytest.mark.parametrize(
+    "changes,code",
+    [
+        ({"ontology_identity": None}, "ontology.identity.selection_required"),
+        ({"branch": "other"}, "ontology.identity.branch_conflict"),
+        (
+            {
+                "branch_context": SimpleNamespace(
+                    branch_slug="other", github_branch="other"
+                )
+            },
+            "ontology.identity.context_conflict",
+        ),
+    ],
+)
+async def test_identity_guards_identify_conflict_before_source_read(
+    monkeypatch, changes, code
+):
     fetched = Mock(return_value=("TTL", "a" * 40, "b" * 40))
     monkeypatch.setattr(ontology_identity, "read_github_file_at_ref", fetched)
     baseline = {
         "ontology_identity": OntologyVersionIdentity(branch="main", version="1.2.3"),
         "branch_context": SimpleNamespace(branch_slug="main", github_branch="main"),
     }
-    assert (await ontology_identity.resolve_tag_ontology_identity(**baseline)).version == "1.2.3"
+    assert (
+        await ontology_identity.resolve_tag_ontology_identity(**baseline)
+    ).version == "1.2.3"
     fetched.reset_mock()
     with pytest.raises(InvalidRequest) as failure:
         await ontology_identity.resolve_tag_ontology_identity(**{**baseline, **changes})

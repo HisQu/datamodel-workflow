@@ -55,11 +55,15 @@ from ..generation.context import (
 from ..generation.examples import ExampleSelection
 from ..generation.limits import resolve_output_choice
 from ..generation.engine import (
-    parse_annotation_guidelines, prepare_annotation, run_annotation,
+    parse_annotation_guidelines,
+    prepare_annotation,
+    run_annotation,
     validate_annotation_example,
 )
 from ..generation.modelling import (
-    PreparedModellingRun, remaining_modelling_requires_provider, run_modelling,
+    PreparedModellingRun,
+    remaining_modelling_requires_provider,
+    run_modelling,
 )
 from ..generation.modelling_output import encode_modelling_result
 from ..generation.modelling_inputs import prepared_workflow
@@ -78,13 +82,20 @@ from ..threads.prepared import PreparedWork, prepared_evidence_documents
 from ..threads.repository import MongoDocument, ThreadRepository
 from ..threads.service import ThreadService
 from ..threads.worker import ExecutionContext, PausedRun
-from .inputs import (CurrentCorpusAccess, WorkflowExampleRequest, load_thread_document,
-                     load_workflow_examples, source_document)
+from .inputs import (
+    CurrentCorpusAccess,
+    WorkflowExampleRequest,
+    load_thread_document,
+    load_workflow_examples,
+    source_document,
+)
 from .extraction import extraction_reasons, saved_extraction_reasons
 
 
 async def thread_service(
-    settings: ApplicationSettings, *, database: AsyncDatabase[MongoDocument] | None = None,
+    settings: ApplicationSettings,
+    *,
+    database: AsyncDatabase[MongoDocument] | None = None,
 ) -> ThreadService:
     from MongoDBAPI.database_connector import get_db
 
@@ -93,7 +104,8 @@ async def thread_service(
     corpus_access = CurrentCorpusAccess(settings, database)
 
     async def check_sources(
-        _repository: ThreadRepository, scope: ThreadScope,
+        _repository: ThreadRepository,
+        scope: ThreadScope,
         references: tuple[DocumentRef, ...],
     ) -> None:
         await corpus_access.require_frozen_sources(scope.owner_id, references)
@@ -135,18 +147,36 @@ def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
             modelling_reasons.append("modelling_prompt_unpinned")
         catalog = settings.snapshot_catalog
         knowledge = settings.workflow.knowledge
-        target = next(
-            (item for item in catalog.modules if item.module_id == modelling.target_module_id),
-            None,
-        ) if catalog is not None else None
-        owner = next(
-            (item for item in knowledge.modules if item.module_id == modelling.target_module_id),
-            None,
-        ) if knowledge is not None else None
-        if (target is None or owner is None
-                or (target.ontology_iri, target.tbox.repository, target.tbox.path) != (
-                    owner.ontology_iri, owner.repository, owner.path
-                )):
+        target = (
+            next(
+                (
+                    item
+                    for item in catalog.modules
+                    if item.module_id == modelling.target_module_id
+                ),
+                None,
+            )
+            if catalog is not None
+            else None
+        )
+        owner = (
+            next(
+                (
+                    item
+                    for item in knowledge.modules
+                    if item.module_id == modelling.target_module_id
+                ),
+                None,
+            )
+            if knowledge is not None
+            else None
+        )
+        if (
+            target is None
+            or owner is None
+            or (target.ontology_iri, target.tbox.repository, target.tbox.path)
+            != (owner.ontology_iri, owner.repository, owner.path)
+        ):
             modelling_reasons.append("modelling_target_unconfigured")
     modelling_ready = not modelling_reasons
     pilot_reasons = extraction_reasons(settings)
@@ -164,19 +194,28 @@ def thread_capabilities(settings: ApplicationSettings) -> dict[str, object]:
         "saved_extraction_reasons": saved_reasons,
         "publication_ready": settings.workflow.publication_repository is not None,
         "publication_reason": (
-            None if settings.workflow.publication_repository is not None
+            None
+            if settings.workflow.publication_repository is not None
             else "publication_repository_unconfigured"
         ),
         "reasons": reasons,
-        "stages": {"intent": True, "annotation": ready, "datamodel": modelling_ready,
-                   "extraction": not pilot_reasons},
+        "stages": {
+            "intent": True,
+            "annotation": ready,
+            "datamodel": modelling_ready,
+            "extraction": not pilot_reasons,
+        },
         "context_options": {
             "knowledge_modes": ["full", "ranked"],
             "default_knowledge_mode": "full",
             "max_example_count": settings.workflow.max_examples,
             "default_example_count": None,
-            "interpretation_allowed": bool(modelling and modelling.interpretation_allowed),
-            "default_interpretation_allowed": bool(modelling and modelling.interpretation_allowed),
+            "interpretation_allowed": bool(
+                modelling and modelling.interpretation_allowed
+            ),
+            "default_interpretation_allowed": bool(
+                modelling and modelling.interpretation_allowed
+            ),
             "schema_term_modes": ["extend_owned", "existing_only"],
             "default_schema_term_mode": "extend_owned",
         },
@@ -187,14 +226,17 @@ class AccessCheckedAdapter:
     """Authorize each actual provider dispatch, including GTA retries."""
 
     def __init__(
-        self, adapter: CompletionAdapter,
+        self,
+        adapter: CompletionAdapter,
         before_sensitive_use: Callable[[], Awaitable[None]],
     ) -> None:
         self.adapter = adapter
         self.before_sensitive_use = before_sensitive_use
 
     async def complete(
-        self, request: CompletionRequest, credentials: Credentials | None = None,
+        self,
+        request: CompletionRequest,
+        credentials: Credentials | None = None,
     ) -> CompletionResponse:
         await self.before_sensitive_use()
         return await self.adapter.complete(request, credentials)
@@ -204,36 +246,53 @@ class AccessCheckedAdapter:
 
 
 async def _annotation_examples(
-    document: DocumentRef, text: str, body: StartAnnotation, scope: ThreadScope,
-    settings: ApplicationSettings, snapshot_sha256: str, allowed_labels: tuple[str, ...],
+    document: DocumentRef,
+    text: str,
+    body: StartAnnotation,
+    scope: ThreadScope,
+    settings: ApplicationSettings,
+    snapshot_sha256: str,
+    allowed_labels: tuple[str, ...],
     context_choice: WorkflowContextChoice | None,
 ) -> ExampleSelection:
     """Honor the selected example count and retain the accepted-example receipt."""
     if context_choice is not None and context_choice.example_count == 0:
         return ExampleSelection((), "disabled_by_context_choice")
-    return (await load_workflow_examples(
-        queries=((document, text),),
-        branch=body.branch,
-        snapshot_sha256=snapshot_sha256,
-        scope=scope,
-        settings=settings,
-        requests=(WorkflowExampleRequest(
-            "annotation", context_choice.example_count if context_choice
-            and context_choice.example_count is not None else settings.workflow.max_examples,
-            lambda example: validate_annotation_example(example, allowed_labels),
-        ),),
-    ))["annotation"]
+    return (
+        await load_workflow_examples(
+            queries=((document, text),),
+            branch=body.branch,
+            snapshot_sha256=snapshot_sha256,
+            scope=scope,
+            settings=settings,
+            requests=(
+                WorkflowExampleRequest(
+                    "annotation",
+                    context_choice.example_count
+                    if context_choice and context_choice.example_count is not None
+                    else settings.workflow.max_examples,
+                    lambda example: validate_annotation_example(
+                        example, allowed_labels
+                    ),
+                ),
+            ),
+        )
+    )["annotation"]
 
 
 async def prepare_request(
-    body: StartAnnotation, scope: ThreadScope, settings: ApplicationSettings,
+    body: StartAnnotation,
+    scope: ThreadScope,
+    settings: ApplicationSettings,
     context_choice: WorkflowContextChoice | None = None,
 ) -> PreparedRun:
     """Only server-loaded documents, prompt bytes and complete configured snapshots enter a run."""
     require_selection_route(body.selection, settings.project.connection_policy)
-    output = resolve_output_choice(body.output_choice,
-                                  max_output_tokens=settings.workflow.max_output_tokens,
-                                  estimated_output_tokens=settings.workflow.estimated_output_tokens)
+    output = resolve_output_choice(
+        body.output_choice,
+        max_output_tokens=settings.workflow.max_output_tokens,
+        estimated_output_tokens=settings.workflow.estimated_output_tokens,
+    )
     catalog = settings.snapshot_catalog
     prompt = settings.workflow.prompt_source
     if catalog is None:
@@ -251,12 +310,23 @@ async def prepare_request(
         )
     if context_choice is not None:
         if context_choice.interpretation_allowed is not None:
-            raise InvalidRequest("annotation has no interpretation policy choice", code="annotation.interpretation_policy_missing")
+            raise InvalidRequest(
+                "annotation has no interpretation policy choice",
+                code="annotation.interpretation_policy_missing",
+            )
         if context_choice.schema_term_mode is not None:
-            raise InvalidRequest("annotation has no schema term policy choice", code="annotation.schema_policy_missing")
-        if (context_choice.example_count is not None
-                and context_choice.example_count > settings.workflow.max_examples):
-            raise InvalidRequest("example count exceeds installed workflow limit", code="annotation.examples.limit")
+            raise InvalidRequest(
+                "annotation has no schema term policy choice",
+                code="annotation.schema_policy_missing",
+            )
+        if (
+            context_choice.example_count is not None
+            and context_choice.example_count > settings.workflow.max_examples
+        ):
+            raise InvalidRequest(
+                "example count exceeds installed workflow limit",
+                code="annotation.examples.limit",
+            )
     document, texts = await load_thread_document(body.document_id, scope, settings)
     text = "\n".join(texts)
     sections: list[SourceSection] = []
@@ -299,12 +369,23 @@ async def prepare_request(
         settings.workflow.knowledge,
         token_budget=settings.workflow.context_token_budget,
         mode=context_choice.knowledge_mode if context_choice else "full",
-        query_text=(body.intent + "\n" + text) if context_choice and context_choice.knowledge_mode == "ranked" else "",
+        query_text=(body.intent + "\n" + text)
+        if context_choice and context_choice.knowledge_mode == "ranked"
+        else "",
     )
     with stored_data_errors():
-        allowed_labels, _categories = parse_annotation_guidelines("\n\n".join(guidelines))
+        allowed_labels, _categories = parse_annotation_guidelines(
+            "\n\n".join(guidelines)
+        )
     examples = await _annotation_examples(
-        document, text, body, scope, settings, build.closure_sha256, allowed_labels, context_choice,
+        document,
+        text,
+        body,
+        scope,
+        settings,
+        build.closure_sha256,
+        allowed_labels,
+        context_choice,
     )
     inputs = AnnotationInput(
         document=document,
@@ -345,8 +426,12 @@ def _mock_completion_adapter(prepared: PreparedWork) -> MockAdapter:
             for number in range(1, len(prepared.subentries) + 1)
         )
         responses = 1
-    return MockAdapter([CompletionResponse(message=Message(role="assistant", content=output))
-                        for _ in range(responses)])
+    return MockAdapter(
+        [
+            CompletionResponse(message=Message(role="assistant", content=output))
+            for _ in range(responses)
+        ]
+    )
 
 
 class WorkflowExecutor:
@@ -372,115 +457,192 @@ class WorkflowExecutor:
         self.installation_credentials = installation_credentials or {}
 
     async def _completion_adapter(
-        self, prepared: PreparedWork, context: ExecutionContext,
+        self,
+        prepared: PreparedWork,
+        context: ExecutionContext,
     ) -> tuple[CompletionAdapter, Credentials | None, RetryPolicy]:
         """Resolve one explicitly permitted route and meter every actual transport."""
-        selection = (prepared.inputs.execution.selection
-                     if isinstance(prepared, PreparedModellingRun) else prepared.selection)
+        selection = (
+            prepared.inputs.execution.selection
+            if isinstance(prepared, PreparedModellingRun)
+            else prepared.selection
+        )
         if selection is None:
-            raise InvalidRequest("Deterministic mapping does not select a provider.", code="extraction.mapping.provider_forbidden")
+            raise InvalidRequest(
+                "Deterministic mapping does not select a provider.",
+                code="extraction.mapping.provider_forbidden",
+            )
         if selection.completion_mode == "mock":
             return _mock_completion_adapter(prepared), None, RetryPolicy()
         route = require_selection_route(selection, self.project.connection_policy)
         if context.project_id != self.project.project_id:
-            raise ConnectionUnavailable("connection_route_not_permitted", code="connection.route.not_permitted")
+            raise ConnectionUnavailable(
+                "connection_route_not_permitted", code="connection.route.not_permitted"
+            )
         if self.connection_usage is None:
             raise IntegrityViolation("connection_usage_unavailable")
         if route == "local":
             if self.runner_dispatch is None:
                 raise RunnerNotReady("runner_dispatch_unavailable")
             adapter: CompletionAdapter = RemoteCompletionAdapter(
-                self.runner_dispatch, context=context, device_id=selection.connection_id,
+                self.runner_dispatch,
+                context=context,
+                device_id=selection.connection_id,
             )
             credentials = None
-            retry = RetryPolicy(max_attempts=1,
-                                timeout_seconds=self.runner_dispatch.policy.completion_deadline_seconds)
+            retry = RetryPolicy(
+                max_attempts=1,
+                timeout_seconds=self.runner_dispatch.policy.completion_deadline_seconds,
+            )
         else:
             adapter, credentials = await self._api_adapter(selection, context)
             retry = RetryPolicy()
-        return MeteredAdapter(
-            adapter, self.connection_usage, context.owner_id, selection.connection_id,
-            estimated_output_tokens=(prepared.inputs.execution.limits.estimated_output_tokens
-                                     if isinstance(prepared, PreparedModellingRun)
-                                     else prepared.estimated_output_tokens),
-            context=UsageContext(project_id=context.project_id, thread_id=context.thread_id,
-                                 batch_id=context.batch_id, attempt_id=context.attempt_id,
-                                 batch_work=context.batch_work),
-        ), credentials, retry
+        return (
+            MeteredAdapter(
+                adapter,
+                self.connection_usage,
+                context.owner_id,
+                selection.connection_id,
+                estimated_output_tokens=(
+                    prepared.inputs.execution.limits.estimated_output_tokens
+                    if isinstance(prepared, PreparedModellingRun)
+                    else prepared.estimated_output_tokens
+                ),
+                context=UsageContext(
+                    project_id=context.project_id,
+                    thread_id=context.thread_id,
+                    batch_id=context.batch_id,
+                    attempt_id=context.attempt_id,
+                    batch_work=context.batch_work,
+                ),
+            ),
+            credentials,
+            retry,
+        )
 
     async def _api_adapter(
-        self, selection: CompletionSelection, context: ExecutionContext,
+        self,
+        selection: CompletionSelection,
+        context: ExecutionContext,
     ) -> tuple[CompletionAdapter, Credentials]:
         factories: dict[Provider, Callable[[], CompletionAdapter]] = {
-            "openai": OpenAIAdapter, "google": GeminiAdapter,
-            "kisski": KISSKIAdapter, "anthropic": AnthropicAdapter,
+            "openai": OpenAIAdapter,
+            "google": GeminiAdapter,
+            "kisski": KISSKIAdapter,
+            "anthropic": AnthropicAdapter,
         }
-        configured = next(((provider, factory) for provider, factory in factories.items()
-                           if provider == selection.provider), None)
+        configured = next(
+            (
+                (provider, factory)
+                for provider, factory in factories.items()
+                if provider == selection.provider
+            ),
+            None,
+        )
         if configured is None:
-            raise ConnectionUnavailable("connection_provider_unavailable", code="connection.provider.unavailable")
+            raise ConnectionUnavailable(
+                "connection_provider_unavailable",
+                code="connection.provider.unavailable",
+            )
         provider, factory = configured
         if selection.connection_id == "installation":
             credentials = self.installation_credentials.get(provider)
             if credentials is None:
-                raise ConnectionUnavailable("installation_connection_unavailable", code="connection.installation.unavailable")
+                raise ConnectionUnavailable(
+                    "installation_connection_unavailable",
+                    code="connection.installation.unavailable",
+                )
         else:
             if self.connections is None:
-                raise ConnectionUnavailable("connection_unavailable", code="connection.unavailable")
-            credentials = await self.connections.credentials(context.owner_id, selection.connection_id, provider)
+                raise ConnectionUnavailable(
+                    "connection_unavailable", code="connection.unavailable"
+                )
+            credentials = await self.connections.credentials(
+                context.owner_id, selection.connection_id, provider
+            )
         return factory(), credentials
 
     async def __call__(
-        self, prepared: PreparedWork, context: ExecutionContext,
+        self,
+        prepared: PreparedWork,
+        context: ExecutionContext,
     ) -> tuple[MongoDocument, bool] | PausedRun:
         needs_provider = (
-            prepared.mapping_recipe is None if isinstance(prepared, PreparedExtractionRun)
+            prepared.mapping_recipe is None
+            if isinstance(prepared, PreparedExtractionRun)
             else not isinstance(prepared, PreparedModellingRun)
             or remaining_modelling_requires_provider(prepared, resume=context.resume)
         )
-        search_policy = (prepared.inputs.evidence.corpus_search_policy
-                         if isinstance(prepared, PreparedModellingRun) else None)
+        search_policy = (
+            prepared.inputs.evidence.corpus_search_policy
+            if isinstance(prepared, PreparedModellingRun)
+            else None
+        )
         if search_policy is not None and self.corpus_access is None:
             raise CorpusReadAccessDenied("current corpus search access is unavailable")
         discovered: set[DocumentRef] = set()
         before_sensitive_use: Callable[[], Awaitable[None]] | None = None
         if self.corpus_access is not None:
             references = prepared_evidence_documents(prepared)
-            await self.corpus_access.require_frozen_sources(context.owner_id, references)
+            await self.corpus_access.require_frozen_sources(
+                context.owner_id, references
+            )
 
             async def require_current_access() -> None:
                 assert self.corpus_access is not None
                 await self.corpus_access.require_frozen_sources(
                     context.owner_id,
-                    (*references, *sorted(discovered, key=lambda item: item.model_dump_json())),
+                    (
+                        *references,
+                        *sorted(discovered, key=lambda item: item.model_dump_json()),
+                    ),
                 )
 
             before_sensitive_use = require_current_access
         corpus_search: Callable[[str, int], Awaitable[SearchReceipt]] | None = None
-        if isinstance(prepared, PreparedModellingRun) and search_policy is not None and needs_provider:
+        if (
+            isinstance(prepared, PreparedModellingRun)
+            and search_policy is not None
+            and needs_provider
+        ):
             assert self.corpus_access is not None
             search_access = self.corpus_access
             search_scope = prepared.inputs.evidence.sources[0].document
-            if (prepared.inputs.scope.project_id != search_access.installed.project_id
-                    or search_scope.corpus_id != search_access.installed.corpus_id):
-                raise CorpusReadAccessDenied("corpus search scope differs from installed source")
+            if (
+                prepared.inputs.scope.project_id != search_access.installed.project_id
+                or search_scope.corpus_id != search_access.installed.corpus_id
+            ):
+                raise CorpusReadAccessDenied(
+                    "corpus search scope differs from installed source"
+                )
 
             async def search_current(query: str, limit: int) -> SearchReceipt:
                 page = await search_access.search_current(
-                    context.owner_id, query, limit=limit, policy=search_policy,
+                    context.owner_id,
+                    query,
+                    limit=limit,
+                    policy=search_policy,
                 )
                 return SearchReceipt(
                     project_id=search_scope.project_id,
                     corpus_id=search_scope.corpus_id,
-                    query=query, normalized_query=search_policy.normalized_query(query),
-                    limit=limit, visibility_version=page.visibility_version,
+                    query=query,
+                    normalized_query=search_policy.normalized_query(query),
+                    limit=limit,
+                    visibility_version=page.visibility_version,
                     candidate_count=page.candidate_count,
-                    candidate_cap=page.candidate_cap, incomplete=page.incomplete,
+                    candidate_cap=page.candidate_cap,
+                    incomplete=page.incomplete,
                     omission_reasons=page.omission_reasons,
-                    hits=tuple(SearchHit(
-                        source=source_document(hit.source.document, hit.source.sections),
-                        score=hit.score,
-                    ) for hit in page.hits),
+                    hits=tuple(
+                        SearchHit(
+                            source=source_document(
+                                hit.source.document, hit.source.sections
+                            ),
+                            score=hit.score,
+                        )
+                        for hit in page.hits
+                    ),
                 )
 
             corpus_search = search_current
@@ -488,39 +650,70 @@ class WorkflowExecutor:
         adapter: CompletionAdapter | None = None
         retry_policy = RetryPolicy()
         if needs_provider:
-            adapter, credentials, retry_policy = await self._completion_adapter(prepared, context)
+            adapter, credentials, retry_policy = await self._completion_adapter(
+                prepared, context
+            )
         if adapter is not None and before_sensitive_use is not None:
             adapter = AccessCheckedAdapter(adapter, before_sensitive_use)
         async with AsyncExitStack() as stack:
-            service = (await stack.enter_async_context(CompletionService(
-                adapter, limiter=self.limiter, policy=retry_policy,
-            )) if adapter is not None else None)
+            service = (
+                await stack.enter_async_context(
+                    CompletionService(
+                        adapter,
+                        limiter=self.limiter,
+                        policy=retry_policy,
+                    )
+                )
+                if adapter is not None
+                else None
+            )
             if isinstance(prepared, PreparedExtractionRun):
                 if prepared.mapping_recipe is not None:
                     extraction_result = await check_extraction_proposal(
-                        prepared, map_source(prepared.mapping_recipe, prepared.source),
+                        prepared,
+                        map_source(prepared.mapping_recipe, prepared.source),
                     )
                 else:
                     assert service is not None
                     extraction_result = await run_extraction(
-                        prepared, service=service, credentials=credentials,
+                        prepared,
+                        service=service,
+                        credentials=credentials,
                     )
-                extraction_output = encode_extraction_result(prepared, extraction_result)
-                return extraction_output.model_dump(mode="json"), extraction_output.report.valid
+                extraction_output = encode_extraction_result(
+                    prepared, extraction_result
+                )
+                return extraction_output.model_dump(
+                    mode="json"
+                ), extraction_output.report.valid
             if isinstance(prepared, PreparedModellingRun):
-                has_gate = any(stage.review_after for stage in prepared_workflow(prepared).stages)
+                has_gate = any(
+                    stage.review_after for stage in prepared_workflow(prepared).stages
+                )
                 result = await run_modelling(
                     prepared,
-                    execution=ProviderExecution(service, credentials=credentials, before_sensitive_use=before_sensitive_use),
+                    execution=ProviderExecution(
+                        service,
+                        credentials=credentials,
+                        before_sensitive_use=before_sensitive_use,
+                    ),
                     tool_context=rebuild_modelling_tool_context(prepared),
                     corpus_search=corpus_search,
                     on_discovered=discovered.update,
-                    checkpoint=CheckpointPersistence(run_id=context.attempt_id, resume=context.resume, on_checkpoint=context.on_checkpoint if has_gate or context.resume else None),
+                    checkpoint=CheckpointPersistence(
+                        run_id=context.attempt_id,
+                        resume=context.resume,
+                        on_checkpoint=context.on_checkpoint
+                        if has_gate or context.resume
+                        else None,
+                    ),
                 )
                 if result.status == "paused":
                     return PausedRun()
                 durable = encode_modelling_result(prepared, result)
                 return durable.model_dump(mode="json"), durable.report.valid
             assert service is not None
-            annotation = await run_annotation(prepared, service=service, credentials=credentials)
+            annotation = await run_annotation(
+                prepared, service=service, credentials=credentials
+            )
             return annotation.model_dump(mode="json"), annotation.report.valid

@@ -50,8 +50,12 @@ class CatalogueCQSource(FrozenModel):
 
 
 CQSource = (
-    DraftCQSource | SavedArtifactCQSource | DecisionCQSource | ThreadDecisionCQSource
-    | IntentCQSource | CatalogueCQSource
+    DraftCQSource
+    | SavedArtifactCQSource
+    | DecisionCQSource
+    | ThreadDecisionCQSource
+    | IntentCQSource
+    | CatalogueCQSource
 )
 
 

@@ -19,9 +19,17 @@ class Collection:
         self.data: dict[str, dict] = {}
 
     def find_one(self, selector: dict) -> dict | None:
-        return next((deepcopy(value) for value in self.data.values()
-                     if all((k not in value) if v == {"$exists": False} else value.get(k) == v
-                            for k, v in selector.items())), None)
+        return next(
+            (
+                deepcopy(value)
+                for value in self.data.values()
+                if all(
+                    (k not in value) if v == {"$exists": False} else value.get(k) == v
+                    for k, v in selector.items()
+                )
+            ),
+            None,
+        )
 
     def insert_one(self, document: dict) -> None:
         if document["_id"] in self.data:
@@ -46,7 +54,9 @@ class Collection:
 
 
 def cache() -> MongoSnapshotCache:
-    return MongoSnapshotCache(refs=Collection(), blobs=Collection(), manifests=Collection())
+    return MongoSnapshotCache(
+        refs=Collection(), blobs=Collection(), manifests=Collection()
+    )
 
 
 def cached_resolver(sources):
@@ -65,18 +75,26 @@ def cached_resolver(sources):
 
 
 def pinned(content: bytes = b"hello") -> PinnedSource:
-    return PinnedSource(repository="HisQu/Repo", commit_sha="a" * 40,
-                        path="core/a.ttl", content=content)
+    return PinnedSource(
+        repository="HisQu/Repo", commit_sha="a" * 40, path="core/a.ttl", content=content
+    )
 
 
 def catalog() -> SnapshotCatalog:
-    return SnapshotCatalog.model_validate({
-        "root_module_ids": ["a"],
-        "modules": [{
-            "module_id": "a", "ontology_iri": "https://example.org/a",
-            "tbox": {"repository": "HisQu/Repo", "ref_type": "branch",
-                     "ref_name": "main", "path": "core/a.ttl"},
-        }],
-    })
-
-
+    return SnapshotCatalog.model_validate(
+        {
+            "root_module_ids": ["a"],
+            "modules": [
+                {
+                    "module_id": "a",
+                    "ontology_iri": "https://example.org/a",
+                    "tbox": {
+                        "repository": "HisQu/Repo",
+                        "ref_type": "branch",
+                        "ref_name": "main",
+                        "path": "core/a.ttl",
+                    },
+                }
+            ],
+        }
+    )

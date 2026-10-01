@@ -18,7 +18,10 @@ from .routes.thread_modelling import RunModel
 
 def _request_file(path: str, contract: type[Any]) -> dict[str, Any]:
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
-    return cast(dict[str, Any], contract.model_validate(payload).model_dump(mode="json", exclude_none=True))
+    return cast(
+        dict[str, Any],
+        contract.model_validate(payload).model_dump(mode="json", exclude_none=True),
+    )
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -34,7 +37,9 @@ def _parser() -> argparse.ArgumentParser:
         if action != "create":
             command.add_argument("--thread-id", required=True)
         if action != "status":
-            command.add_argument("--request", required=True, help="Exact JSON API request body")
+            command.add_argument(
+                "--request", required=True, help="Exact JSON API request body"
+            )
     batch = commands.add_parser("batch")
     batch_commands = batch.add_subparsers(dest="action", required=True)
     for action in ("preview", "start", "status"):
@@ -42,9 +47,13 @@ def _parser() -> argparse.ArgumentParser:
         if action == "status":
             command.add_argument("--batch-id", required=True)
         else:
-            command.add_argument("--request", required=True, help="Exact JSON API request body")
+            command.add_argument(
+                "--request", required=True, help="Exact JSON API request body"
+            )
     models = commands.add_parser("models")
-    models.add_argument("--use-case", default="general", choices=("general", "ontology", "ner"))
+    models.add_argument(
+        "--use-case", default="general", choices=("general", "ontology", "ner")
+    )
     models.add_argument("--connection-id", default="installation")
     models.add_argument("--connection-mode", choices=("api", "local"), default="api")
     return parser
@@ -52,25 +61,39 @@ def _parser() -> argparse.ArgumentParser:
 
 def _execute_command(client: api.WorkflowHTTPClient, args: argparse.Namespace) -> Any:
     if args.command == "models":
-        query = urlencode({"use_case": args.use_case, "connection_id": args.connection_id,
-                           "connection_mode": args.connection_mode})
+        query = urlencode(
+            {
+                "use_case": args.use_case,
+                "connection_id": args.connection_id,
+                "connection_mode": args.connection_mode,
+            }
+        )
         return client.request("GET", f"/api/models/catalog?{query}")
     if args.command == "thread":
         if args.action == "create":
-            return client.request("POST", "/api/threads/intents",
-                                  body=_request_file(args.request, StartIntent))
+            return client.request(
+                "POST",
+                "/api/threads/intents",
+                body=_request_file(args.request, StartIntent),
+            )
         path = f"/api/threads/{quote(args.thread_id, safe='')}"
         if args.action == "status":
             return client.request("GET", path)
         endpoint = "model-preview" if args.action == "preview" else "model"
-        return client.request("POST", f"{path}/{endpoint}",
-                              body=_request_file(args.request, RunModel))
+        return client.request(
+            "POST", f"{path}/{endpoint}", body=_request_file(args.request, RunModel)
+        )
     if args.action == "status":
-        return client.request("GET", f"/api/thread-batches/{quote(args.batch_id, safe='')}")
+        return client.request(
+            "GET", f"/api/thread-batches/{quote(args.batch_id, safe='')}"
+        )
     contract = BatchRequest if args.action == "preview" else StartBatch
     endpoint = "/preview" if args.action == "preview" else ""
-    return client.request("POST", f"/api/thread-batches{endpoint}",
-                          body=_request_file(args.request, contract))
+    return client.request(
+        "POST",
+        f"/api/thread-batches{endpoint}",
+        body=_request_file(args.request, contract),
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -79,14 +102,27 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("--login is required")
     try:
         client = api.workflow_client_from_cli(
-            base_url=args.base_url, login=args.login, timeout_seconds=args.timeout_seconds,
+            base_url=args.base_url,
+            login=args.login,
+            timeout_seconds=args.timeout_seconds,
         )
         result = _execute_command(client, args)
     except api.WorkflowHTTPError as error:
-        print(json.dumps({"http_status": error.status_code, "error": error.body},
-                         indent=2, sort_keys=True))
+        print(
+            json.dumps(
+                {"http_status": error.status_code, "error": error.body},
+                indent=2,
+                sort_keys=True,
+            )
+        )
         return 1
-    except (OSError, ValueError, KeyError, TypeError, requests.RequestException) as error:
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        requests.RequestException,
+    ) as error:
         print(json.dumps({"error": str(error)}, indent=2))
         return 1
     print(json.dumps(result, indent=2, sort_keys=True, default=str))
@@ -95,9 +131,19 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     if args.command != "models" and args.action == "status" and outcome == "unknown":
         return 1
-    return 2 if outcome == "review_needed" else 1 if outcome in {
-        "failed", "cancelled", "discarded", "mixed_terminal",
-    } else 0
+    return (
+        2
+        if outcome == "review_needed"
+        else 1
+        if outcome
+        in {
+            "failed",
+            "cancelled",
+            "discarded",
+            "mixed_terminal",
+        }
+        else 0
+    )
 
 
 if __name__ == "__main__":

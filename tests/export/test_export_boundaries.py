@@ -7,9 +7,12 @@ import sys
 import pytest
 
 
-@pytest.mark.parametrize("module", ["export.config", "export.serialization", "export.projection", "http_response"])
+@pytest.mark.parametrize(
+    "module",
+    ["export.config", "export.serialization", "export.projection", "http_response"],
+)
 def test_export_functional_boundaries(module):
-    script = '''
+    script = """
 import gta
 import importlib
 import importlib.abc
@@ -24,7 +27,12 @@ importlib.import_module('datamodel_workflow.' + MODULE)
 for name in ('runtime', 'application_settings', 'threads.repository', 'threads.acceptance', 'projects.config'):
     prefix = 'datamodel_workflow.' + name
     assert not any(key == prefix or key.startswith(prefix + '.') for key in sys.modules), prefix
-'''
-    result = subprocess.run([sys.executable, "-c", "MODULE=" + repr(module) + "\n" + script],
-                            cwd=Path(__file__).resolve().parents[2], capture_output=True, text=True, timeout=30)
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", "MODULE=" + repr(module) + "\n" + script],
+        cwd=Path(__file__).resolve().parents[2],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
     assert result.returncode == 0, result.stderr

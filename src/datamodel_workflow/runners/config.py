@@ -20,7 +20,9 @@ class RunnerPolicy(BaseModel):
     completion_deadline_seconds: int = Field(default=120, gt=0)
     payload_retention_seconds: int = Field(default=3600, gt=0)
     dispatch_poll_seconds: float = Field(default=0.2, gt=0)
-    enabled_completion_providers: frozenset[Literal["openai", "google", "anthropic"]] = frozenset()
+    enabled_completion_providers: frozenset[
+        Literal["openai", "google", "anthropic"]
+    ] = frozenset()
 
     @model_validator(mode="after")
     def retain_beyond_deadline(self) -> RunnerPolicy:

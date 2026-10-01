@@ -14,10 +14,19 @@ from pathlib import Path
 import pytest
 
 from datamodel_workflow import bounded_execution
-from datamodel_workflow.bounded_execution import (SandboxFailure, SandboxIntegrityViolation, run_bounded,
-                                                  close_sandbox, configure_sandbox)
+from datamodel_workflow.bounded_execution import (
+    SandboxFailure,
+    SandboxIntegrityViolation,
+    run_bounded,
+    close_sandbox,
+    configure_sandbox,
+)
 from datamodel_workflow.sandbox_config import SandboxPolicy
-from datamodel_workflow.errors import IntegrityViolation, InvalidRequest, ResourceNotFound
+from datamodel_workflow.errors import (
+    IntegrityViolation,
+    InvalidRequest,
+    ResourceNotFound,
+)
 from datamodel_workflow.diagnostics import exception_diagnostic
 from datamodel_workflow.extraction.release import UnsupportedProvenanceMapping
 from datamodel_workflow.routes.error_contracts import server_failure
@@ -37,11 +46,16 @@ def _open_socket() -> None:
 
 def _domain_failure(kind: str) -> None:
     if kind == "request":
-        raise InvalidRequest("Select a matching source.", code="source.revision_mismatch",
-                             issues=({"loc": ["source"], "type": "revision_mismatch"},))
+        raise InvalidRequest(
+            "Select a matching source.",
+            code="source.revision_mismatch",
+            issues=({"loc": ["source"], "type": "revision_mismatch"},),
+        )
     if kind == "mapping":
-        raise UnsupportedProvenanceMapping("Prepare a current mapping.",
-                                           code="extraction.provenance_mapping_unsupported")
+        raise UnsupportedProvenanceMapping(
+            "Prepare a current mapping.",
+            code="extraction.provenance_mapping_unsupported",
+        )
     if kind == "integrity":
         raise IntegrityViolation("frozen source identity changed")
     if kind == "missing":
@@ -97,6 +111,7 @@ def _large_reply() -> bytes:
 
 def _network_before_function() -> tuple[bool, ...]:
     import ssl
+
     denied = []
     for factory in (socket.socket, socket.SocketType, ssl.SSLSocket):
         try:
@@ -155,7 +170,10 @@ def test_bounded_call_denies_network_and_stops_on_timeout():
     with pytest.raises(SandboxFailure) as network_failure:
         run_bounded(_open_socket, (), seconds=5, label="socket")
     assert network_failure.value.diagnostic.exceptions[0]["type"] == "RuntimeError"
-    assert run_bounded(_network_failure_type, (), seconds=5, label="network policy") == "RuntimeError"
+    assert (
+        run_bounded(_network_failure_type, (), seconds=5, label="network policy")
+        == "RuntimeError"
+    )
     start = time.monotonic()
     with pytest.raises(TimeoutError):
         run_bounded(_wait, (), seconds=0.05, label="sleep")
@@ -164,11 +182,19 @@ def test_bounded_call_denies_network_and_stops_on_timeout():
     assert socket.socket is socket_factory
 
 
-@pytest.mark.parametrize("kind,error_type", [
-    ("request", InvalidRequest), ("mapping", UnsupportedProvenanceMapping),
-    ("integrity", SandboxIntegrityViolation), ("missing", ResourceNotFound), ("internal", SandboxFailure),
-])
-def test_bounded_failure_preserves_domain_contract_and_internal_faults(kind, error_type):
+@pytest.mark.parametrize(
+    "kind,error_type",
+    [
+        ("request", InvalidRequest),
+        ("mapping", UnsupportedProvenanceMapping),
+        ("integrity", SandboxIntegrityViolation),
+        ("missing", ResourceNotFound),
+        ("internal", SandboxFailure),
+    ],
+)
+def test_bounded_failure_preserves_domain_contract_and_internal_faults(
+    kind, error_type
+):
     children = multiprocessing.active_children()
     with pytest.raises(error_type) as failure:
         run_bounded(_domain_failure, (kind,), seconds=5, label="domain contract")
@@ -176,16 +202,24 @@ def test_bounded_failure_preserves_domain_contract_and_internal_faults(kind, err
     if kind == "request":
         assert failure.value.code == "source.revision_mismatch"
         assert failure.value.public_message == "Select a matching source."
-        assert failure.value.issues == ({"loc": ["source"], "type": "revision_mismatch"},)
+        assert failure.value.issues == (
+            {"loc": ["source"], "type": "revision_mismatch"},
+        )
     elif kind == "mapping":
         assert failure.value.code == "extraction.provenance_mapping_unsupported"
     elif kind in {"internal", "integrity"}:
         diagnostic = json.loads(exception_diagnostic(failure.value))
         expected_type = "RuntimeError" if kind == "internal" else "IntegrityViolation"
         assert diagnostic["exceptions"][1]["type"] == expected_type
-        assert diagnostic["exceptions"][1]["frames"][-1]["function"] == "_domain_failure"
-        assert "unexpected checker fault" not in str(failure.value) + json.dumps(diagnostic)
-        assert "frozen source identity changed" not in str(failure.value) + json.dumps(diagnostic)
+        assert (
+            diagnostic["exceptions"][1]["frames"][-1]["function"] == "_domain_failure"
+        )
+        assert "unexpected checker fault" not in str(failure.value) + json.dumps(
+            diagnostic
+        )
+        assert "frozen source identity changed" not in str(failure.value) + json.dumps(
+            diagnostic
+        )
     _assert_children_reaped(children)
 
 
@@ -198,13 +232,21 @@ def test_worker_fault_http_log_retains_original_frames_without_private_values(ca
     assert response.detail["error_id"] in caplog.text
     diagnostic = json.loads(caplog.records[-1].args[-1])
     assert [(item["type"], item["relation"]) for item in diagnostic["exceptions"]] == [
-        ("SandboxFailure", "error"), ("RuntimeError", "worker"), ("ValueError", "cause"),
+        ("SandboxFailure", "error"),
+        ("RuntimeError", "worker"),
+        ("ValueError", "cause"),
     ]
     frame = diagnostic["exceptions"][1]["frames"][-1]
-    assert frame == {"file": str(Path(__file__)), "line": _chained_worker_fault.__code__.co_firstlineno + 4,
-                     "function": "_chained_worker_fault"}
+    assert frame == {
+        "file": str(Path(__file__)),
+        "line": _chained_worker_fault.__code__.co_firstlineno + 4,
+        "function": "_chained_worker_fault",
+    }
     rendered = caplog.text + str(response.detail) + str(failure.value)
-    assert "private source text" not in rendered and "private checker values" not in rendered
+    assert (
+        "private source text" not in rendered
+        and "private checker values" not in rendered
+    )
 
 
 def test_start_failure_closes_process_handle_and_removes_mailbox(monkeypatch):
@@ -231,11 +273,14 @@ def test_start_failure_closes_process_handle_and_removes_mailbox(monkeypatch):
 
     class FailedContext:
         process = FailedProcess()
+
         def Process(self, **_kwargs):
             return self.process
 
     context = FailedContext()
-    monkeypatch.setattr(bounded_execution.multiprocessing, "get_context", lambda _method: context)
+    monkeypatch.setattr(
+        bounded_execution.multiprocessing, "get_context", lambda _method: context
+    )
     with pytest.raises(OSError) as rejected:
         run_bounded(_sum, (2, 3), seconds=5, label="arithmetic")
     assert rejected.value is failure
@@ -248,9 +293,16 @@ def test_concurrent_calls_start_work_before_either_finishes(tmp_path):
     release = tmp_path / "release"
     children = multiprocessing.active_children()
     with ThreadPoolExecutor(max_workers=2) as executor:
-        calls = [executor.submit(run_bounded, _released_value, (str(signal), str(release), value),
-                                 seconds=10, label="concurrent work")
-                 for value, signal in enumerate(entered)]
+        calls = [
+            executor.submit(
+                run_bounded,
+                _released_value,
+                (str(signal), str(release), value),
+                seconds=10,
+                label="concurrent work",
+            )
+            for value, signal in enumerate(entered)
+        ]
         try:
             for signal in entered:
                 _wait_for_file(signal, 10)
@@ -283,8 +335,13 @@ def test_start_poll_cannot_outlive_another_calls_process_handle(monkeypatch, tmp
         original_start(process)
 
     def os_wait(handle, milliseconds):
-        if (threading.current_thread().name.endswith("_1") and not polling.is_set() and captured
-                and handle == captured[0].sentinel and milliseconds == 0):
+        if (
+            threading.current_thread().name.endswith("_1")
+            and not polling.is_set()
+            and captured
+            and handle == captured[0].sentinel
+            and milliseconds == 0
+        ):
             polling.set()
             assert resume_poll.wait(10)
         return original_wait(handle, milliseconds)
@@ -303,11 +360,18 @@ def test_start_poll_cannot_outlive_another_calls_process_handle(monkeypatch, tmp
     monkeypatch.setattr(windows_spawn._winapi, "WaitForSingleObject", os_wait)
     monkeypatch.setattr(bounded_execution, "_stop_process", stop)
     with ThreadPoolExecutor(max_workers=2) as executor:
-        first = executor.submit(run_bounded, _released_value, (str(entered), str(release_child), 5),
-                                seconds=15, label="first work")
+        first = executor.submit(
+            run_bounded,
+            _released_value,
+            (str(entered), str(release_child), 5),
+            seconds=15,
+            label="first work",
+        )
         try:
             _wait_for_file(entered, 10)
-            second = executor.submit(run_bounded, _sum, (3, 4), seconds=15, label="second work")
+            second = executor.submit(
+                run_bounded, _sum, (3, 4), seconds=15, label="second work"
+            )
             assert polling.wait(10)
             release_child.touch()
             assert stopping.wait(5)
@@ -339,8 +403,13 @@ def test_waiting_call_has_bounded_deadline(tmp_path):
     configure_sandbox(SandboxPolicy(workers=1))
     entered, release = tmp_path / "entered", tmp_path / "release"
     with ThreadPoolExecutor(max_workers=1) as executor:
-        active = executor.submit(run_bounded, _released_value, (str(entered), str(release), 7),
-                                 seconds=10, label="active")
+        active = executor.submit(
+            run_bounded,
+            _released_value,
+            (str(entered), str(release), 7),
+            seconds=10,
+            label="active",
+        )
         try:
             _wait_for_file(entered, 10)
             started = time.monotonic()
@@ -368,8 +437,13 @@ def test_transport_size_is_bounded_and_bad_lease_is_replaced():
 def test_close_waits_for_active_lease_and_reaps_it(tmp_path):
     entered, release = tmp_path / "entered", tmp_path / "release"
     with ThreadPoolExecutor(max_workers=2) as executor:
-        active = executor.submit(run_bounded, _released_value, (str(entered), str(release), 7),
-                                 seconds=10, label="active")
+        active = executor.submit(
+            run_bounded,
+            _released_value,
+            (str(entered), str(release), 7),
+            seconds=10,
+            label="active",
+        )
         _wait_for_file(entered, 10)
         closing = executor.submit(close_sandbox)
         try:
@@ -388,8 +462,12 @@ def test_close_waits_for_active_lease_and_reaps_it(tmp_path):
 
 
 def test_network_is_disabled_before_request_unpickling():
-    assert run_bounded(_identity, (_NetworkOnUnpickle(),), seconds=10,
-                       label="request unpickle") == "RuntimeError"
+    assert (
+        run_bounded(
+            _identity, (_NetworkOnUnpickle(),), seconds=10, label="request unpickle"
+        )
+        == "RuntimeError"
+    )
 
 
 def test_large_reply_completes_without_blocking_pipe_transport():
@@ -409,8 +487,9 @@ def test_cpu_timeout_kills_worker_and_abrupt_exit_is_replaced():
 
 
 def test_preloaded_ssl_and_socket_alias_are_denied():
-    assert run_bounded(_network_before_function, (), seconds=10,
-                       label="TLS denial") == (True, True, True)
+    assert run_bounded(
+        _network_before_function, (), seconds=10, label="TLS denial"
+    ) == (True, True, True)
 
 
 def test_startup_failure_uses_worker_transport_policy(monkeypatch):
@@ -418,20 +497,26 @@ def test_startup_failure_uses_worker_transport_policy(monkeypatch):
         sentinel = object()
 
     with bounded_execution.tempfile.TemporaryDirectory() as directory:
+
         class Directory:
             name = directory
 
         process = ExitedProcess()
+
         class FailureNotification:
             def recv_bytes(self, _limit):
                 return bounded_execution._STARTUP_FAILED
 
         connection = FailureNotification()
         worker = bounded_execution._Worker(process, Directory(), 1024, connection)
-        bounded_execution._publish(worker.root / "startup_failure",
-                                   bounded_execution._remote_failure(RuntimeError("private startup")),
-                                   1024)
-        monkeypatch.setattr(bounded_execution, "wait", lambda *_args, **_kwargs: [connection])
+        bounded_execution._publish(
+            worker.root / "startup_failure",
+            bounded_execution._remote_failure(RuntimeError("private startup")),
+            1024,
+        )
+        monkeypatch.setattr(
+            bounded_execution, "wait", lambda *_args, **_kwargs: [connection]
+        )
         observed = []
         original_load = bounded_execution._load
 
@@ -443,7 +528,9 @@ def test_startup_failure_uses_worker_transport_policy(monkeypatch):
         with pytest.raises(SandboxFailure) as failure:
             bounded_execution._await_signal(worker, time.monotonic() + 1, 1, "startup")
         assert observed == [1024]
-        assert "private startup" not in str(failure.value) + exception_diagnostic(failure.value)
+        assert "private startup" not in str(failure.value) + exception_diagnostic(
+            failure.value
+        )
 
 
 def test_retained_previous_reply_cannot_complete_or_block_next_lease(monkeypatch):
@@ -469,24 +556,39 @@ def _retain_native_delete_pending(path):
     from ctypes import wintypes
 
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
-    kernel.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD,
-                                   wintypes.LPVOID, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE]
+    kernel.CreateFileW.argtypes = [
+        wintypes.LPCWSTR,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+        wintypes.DWORD,
+        wintypes.HANDLE,
+    ]
     kernel.CreateFileW.restype = wintypes.HANDLE
-    kernel.SetFileInformationByHandle.argtypes = [wintypes.HANDLE, ctypes.c_int,
-                                                  wintypes.LPVOID, wintypes.DWORD]
+    kernel.SetFileInformationByHandle.argtypes = [
+        wintypes.HANDLE,
+        ctypes.c_int,
+        wintypes.LPVOID,
+        wintypes.DWORD,
+    ]
     kernel.SetFileInformationByHandle.restype = wintypes.BOOL
     kernel.CloseHandle.argtypes = [wintypes.HANDLE]
     kernel.CloseHandle.restype = wintypes.BOOL
     handle = kernel.CreateFileW(str(path), 0x80010000, 7, None, 3, 0, None)
     assert handle != wintypes.HANDLE(-1).value
     delete = wintypes.BOOL(True)
-    if not kernel.SetFileInformationByHandle(handle, 4, ctypes.byref(delete), ctypes.sizeof(delete)):
+    if not kernel.SetFileInformationByHandle(
+        handle, 4, ctypes.byref(delete), ctypes.sizeof(delete)
+    ):
         kernel.CloseHandle(handle)
         pytest.fail("could not establish native delete-pending fixture")
     return lambda: kernel.CloseHandle(handle)
 
 
-@pytest.mark.skipif(sys.platform != "win32", reason="Windows retained delete-pending name")
+@pytest.mark.skipif(
+    sys.platform != "win32", reason="Windows retained delete-pending name"
+)
 def test_delete_pending_old_reply_does_not_block_new_worker_progress(monkeypatch):
     configure_sandbox(SandboxPolicy(workers=1))
     original_unlink = Path.unlink
@@ -524,7 +626,9 @@ def _observe_request_reads(path: str) -> None:
     bounded_execution._load = observed_load
 
 
-def test_child_waits_for_publisher_return_before_reading_visible_request(monkeypatch, tmp_path):
+def test_child_waits_for_publisher_return_before_reading_visible_request(
+    monkeypatch, tmp_path
+):
     configure_sandbox(SandboxPolicy(workers=1))
     observed = tmp_path / "request-read"
     run_bounded(_observe_request_reads, (str(observed),), seconds=10, label="observe")
@@ -533,7 +637,9 @@ def test_child_waits_for_publisher_return_before_reading_visible_request(monkeyp
     def delayed_publish(path, value, limit):
         if path.name.startswith("request"):
             path.write_bytes(b"visible but not published")
-            release = _retain_native_delete_pending(path) if sys.platform == "win32" else None
+            release = (
+                _retain_native_delete_pending(path) if sys.platform == "win32" else None
+            )
             try:
                 if release is not None:
                     with pytest.raises(PermissionError):
@@ -553,10 +659,14 @@ def test_child_waits_for_publisher_return_before_reading_visible_request(monkeyp
 def test_notifications_match_concurrent_leases_and_recycled_workers():
     configure_sandbox(SandboxPolicy(workers=2, max_tasks_per_worker=3))
     with ThreadPoolExecutor(max_workers=4) as callers:
-        replies = list(callers.map(
-            lambda value: run_bounded(_identity, (value,), seconds=20, label="concurrent"),
-            range(12),
-        ))
+        replies = list(
+            callers.map(
+                lambda value: run_bounded(
+                    _identity, (value,), seconds=20, label="concurrent"
+                ),
+                range(12),
+            )
+        )
     assert replies == list(range(12))
 
 

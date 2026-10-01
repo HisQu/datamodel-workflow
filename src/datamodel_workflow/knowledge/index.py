@@ -60,8 +60,10 @@ def _literal(graph: Graph, subject: URIRef, predicates: tuple[str, ...]) -> str 
 
 
 def _closure_and_ownership(
-    module_graphs: Mapping[str, Graph], modules: Mapping[str, ModuleOwnership],
-    declaration_predicates: set[str], term_types: set[str],
+    module_graphs: Mapping[str, Graph],
+    modules: Mapping[str, ModuleOwnership],
+    declaration_predicates: set[str],
+    term_types: set[str],
 ) -> tuple[Graph, dict[str, ModuleOwnership]]:
     """Merge the closure while attributing declarations only to their exact own source."""
     declared_by: dict[str, ModuleOwnership] = {}
@@ -80,12 +82,10 @@ def _closure_and_ownership(
             ):
                 continue
             predicate_iri = str(predicate)
-            declaration = (
-                predicate_iri
-                in declaration_predicates
-                or (predicate == RDF.type
+            declaration = predicate_iri in declaration_predicates or (
+                predicate == RDF.type
                 and isinstance(obj, URIRef)
-                and str(obj) in term_types)
+                and str(obj) in term_types
             )
             if declaration:
                 prior = declared_by.setdefault(iri, module)
@@ -120,7 +120,8 @@ def build_index(
     adjacency: dict[str, set[tuple[str, str]]] = {}
     directed: dict[str, set[tuple[str, str]]] = {}
     graph, declared_by = _closure_and_ownership(
-        module_graphs, modules,
+        module_graphs,
+        modules,
         label_predicates | definition_predicates | example_predicates | edge_predicates,
         term_types,
     )

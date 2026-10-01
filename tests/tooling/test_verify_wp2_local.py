@@ -33,24 +33,37 @@ class ScenarioSession:
         try:
             return self.responses[(path, kind)]
         except KeyError as error:
-            raise AssertionError(f"Unexpected verifier route: {path}, {kind}") from error
+            raise AssertionError(
+                f"Unexpected verifier route: {path}, {kind}"
+            ) from error
 
 
 def _raw_source_responses() -> dict[tuple[str, str | None], Response]:
     return {
-        ("/api/regests/random", None): Response({
-            "success": True, "id": "10300001", "type": "raw",
-            "total_regests": 1, "data": {"full_text": "Source text."},
-        }),
-        ("/api/regests/metadata", "raw"): Response({
-            "total": 1, "items": [{"id": "10300001", "version": None}],
-        }),
+        ("/api/regests/random", None): Response(
+            {
+                "success": True,
+                "id": "10300001",
+                "type": "raw",
+                "total_regests": 1,
+                "data": {"full_text": "Source text."},
+            }
+        ),
+        ("/api/regests/metadata", "raw"): Response(
+            {
+                "total": 1,
+                "items": [{"id": "10300001", "version": None}],
+            }
+        ),
         ("/api/regests/metadata", "annotated"): Response({"total": 0, "items": []}),
         ("/api/regests/metadata", "ontology"): Response({"total": 0, "items": []}),
-        ("/api/regest/10300001", "raw"): Response({
-            "success": True, "type": "raw",
-            "data": {"id": "10300001", "full_text": "Source text."},
-        }),
+        ("/api/regest/10300001", "raw"): Response(
+            {
+                "success": True,
+                "type": "raw",
+                "data": {"id": "10300001", "full_text": "Source text."},
+            }
+        ),
     }
 
 
@@ -85,7 +98,9 @@ def test_source_verification_accepts_exact_utf8_hashes_without_mutation(source_p
 
 
 @pytest.mark.parametrize("missing", ["ttl_raw", "ttl_processed"])
-def test_source_verification_rejects_missing_files_without_mutation(source_payload, missing):
+def test_source_verification_rejects_missing_files_without_mutation(
+    source_payload, missing
+):
     source_payload["files"][missing] = None
     before = deepcopy(source_payload)
     with pytest.raises(RuntimeError):
@@ -117,7 +132,8 @@ def test_corpus_verification_requires_raw_fixture_and_accepts_empty_result_filte
 
     report = verify_wp2_local.verify_corpus(ScenarioSession(_raw_source_responses()))
     assert report == {
-        "seeded": True, "regests": 1,
+        "seeded": True,
+        "regests": 1,
         "filter_counts": {"raw": 1, "annotated": 0, "ontology": 0},
         "examples": {"raw": {"id": "10300001", "version": None}},
     }
@@ -129,21 +145,39 @@ def test_corpus_verification_opens_current_annotation_and_ontology_results(
     monkeypatch.setattr(verify_wp2_local, "RUNTIME", tmp_path)
     _seed_manifest(tmp_path / "seed-report.json", ["10300001"])
     responses = _raw_source_responses()
-    responses.update({
-        ("/api/regests/metadata", "annotated"): Response({
-            "total": 1, "items": [{"id": "10300001", "version": "2.0"}],
-        }),
-        ("/api/regests/metadata", "ontology"): Response({
-            "total": 1, "items": [{"id": "10300001", "version": "1.0"}],
-        }),
-        ("/api/regest/10300001/2.0", "annotated"): Response({
-            "success": True, "type": "annotated", "data": {"full_text": "Annotated."},
-        }),
-        ("/api/regest/10300001/1.0", "ontology"): Response({
-            "success": True, "type": "ontology",
-            "data": {"full_text": "Ontology source.", "ontology": {"tbox": "<ontology>"}},
-        }),
-    })
+    responses.update(
+        {
+            ("/api/regests/metadata", "annotated"): Response(
+                {
+                    "total": 1,
+                    "items": [{"id": "10300001", "version": "2.0"}],
+                }
+            ),
+            ("/api/regests/metadata", "ontology"): Response(
+                {
+                    "total": 1,
+                    "items": [{"id": "10300001", "version": "1.0"}],
+                }
+            ),
+            ("/api/regest/10300001/2.0", "annotated"): Response(
+                {
+                    "success": True,
+                    "type": "annotated",
+                    "data": {"full_text": "Annotated."},
+                }
+            ),
+            ("/api/regest/10300001/1.0", "ontology"): Response(
+                {
+                    "success": True,
+                    "type": "ontology",
+                    "data": {
+                        "full_text": "Ontology source.",
+                        "ontology": {"tbox": "<ontology>"},
+                    },
+                }
+            ),
+        }
+    )
 
     report = verify_wp2_local.verify_corpus(ScenarioSession(responses))
     assert report["filter_counts"] == {"raw": 1, "annotated": 1, "ontology": 1}
@@ -161,7 +195,8 @@ def test_corpus_verification_fails_when_seeded_source_cannot_be_opened(
     _seed_manifest(tmp_path / "seed-report.json", ["10300001"])
     responses = _raw_source_responses()
     responses[("/api/regest/10300001", "raw")] = Response(
-        {"detail": "Not found"}, status_code=404,
+        {"detail": "Not found"},
+        status_code=404,
     )
 
     with pytest.raises(RuntimeError, match="expected HTTP 200, got 404"):

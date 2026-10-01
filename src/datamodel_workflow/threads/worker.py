@@ -35,11 +35,17 @@ logger = logging.getLogger(__name__)
 
 
 def _log_failure(message: str, claimed: ThreadRecord, error: Exception) -> None:
-    identity = json.dumps({
-        "thread_id": claimed.thread_id,
-        "attempt_id": claimed.current_attempt_id,
-    }, separators=(",", ":"))
-    logger.warning("%s: identity=%s diagnostic=%s", message, identity, exception_diagnostic(error))
+    identity = json.dumps(
+        {
+            "thread_id": claimed.thread_id,
+            "attempt_id": claimed.current_attempt_id,
+        },
+        separators=(",", ":"),
+    )
+    logger.warning(
+        "%s: identity=%s diagnostic=%s", message, identity, exception_diagnostic(error)
+    )
+
 
 @dataclass(frozen=True, slots=True)
 class ExecutionContext:
@@ -59,11 +65,16 @@ class PausedRun:
     """A committed stage gate, distinct from a terminal reviewable draft."""
 
 
-Execute = Callable[[PreparedWork, ExecutionContext], Awaitable[tuple[MongoDocument, bool] | PausedRun]]
+Execute = Callable[
+    [PreparedWork, ExecutionContext], Awaitable[tuple[MongoDocument, bool] | PausedRun]
+]
 
 
 def _needs_input_reason(
-    error: ConnectionUnavailable | CorpusReadAccessDenied | UsageLimitExceeded | RunnerNotReady,
+    error: ConnectionUnavailable
+    | CorpusReadAccessDenied
+    | UsageLimitExceeded
+    | RunnerNotReady,
 ) -> str:
     """Translate dispatch prerequisites into the existing owner-actionable queue reasons."""
     if isinstance(error, ConnectionUnavailable):
@@ -135,23 +146,38 @@ class ThreadWorker:
                 return
             for operation in operations:
                 try:
-                    await self.acceptance.recover(operation["_id"], ThreadScope(project_id=operation["project_id"], owner_id=operation["owner_id"]))
+                    await self.acceptance.recover(
+                        operation["_id"],
+                        ThreadScope(
+                            project_id=operation["project_id"],
+                            owner_id=operation["owner_id"],
+                        ),
+                    )
                 except AcceptanceConflict:
                     continue
             after = operations[-1]["_id"]
 
     async def _execution_context(
-        self, claimed: ThreadRecord,
+        self,
+        claimed: ThreadRecord,
     ) -> tuple[PreparedWork, ExecutionContext, float] | None:
         """Restore verified progress and freeze the active-time checkpoint callback."""
         try:
             prepared = await self.queue.repository.prepared_for(claimed)
             if claimed.task == "extraction":
                 await self.queue.require_executable_release(claimed, prepared)
-            resume = (await self.queue.checkpoints(
-                claimed.thread_id, scope_of(claimed), claimed.require_attempt_id(),
-            ) if (claimed.task == "datamodel"
-                  and claimed.require_work().checkpoint_head) else ())
+            resume = (
+                await self.queue.checkpoints(
+                    claimed.thread_id,
+                    scope_of(claimed),
+                    claimed.require_attempt_id(),
+                )
+                if (
+                    claimed.task == "datamodel"
+                    and claimed.require_work().checkpoint_head
+                )
+                else ()
+            )
         except UnsupportedProvenanceMapping:
             await self.queue.fail(claimed, "provenance_mapping_requires_republish")
             return None
@@ -168,23 +194,35 @@ class ThreadWorker:
 
         async def checkpoint(leaf: ModellingCheckpoint, pause_after: bool) -> None:
             if not await self.queue.checkpoint(
-                claimed, leaf, pause_after=pause_after,
+                claimed,
+                leaf,
+                pause_after=pause_after,
                 active_seconds_used=active_before + monotonic() - started,
             ):
                 raise RuntimeError("worker claim changed before checkpoint persistence")
 
-        return prepared, ExecutionContext(
-            owner_id=claimed.owner_id, thread_id=claimed.thread_id,
-            attempt_id=claimed.require_attempt_id(),
-            claim_token=claimed.require_claim_token(),
-            resume=resume, on_checkpoint=checkpoint,
-            project_id=claimed.project_id, batch_id=claimed.batch_id,
-            batch_work=claimed.lane == "batch",
-        ), remaining
+        return (
+            prepared,
+            ExecutionContext(
+                owner_id=claimed.owner_id,
+                thread_id=claimed.thread_id,
+                attempt_id=claimed.require_attempt_id(),
+                claim_token=claimed.require_claim_token(),
+                resume=resume,
+                on_checkpoint=checkpoint,
+                project_id=claimed.project_id,
+                batch_id=claimed.batch_id,
+                batch_work=claimed.lane == "batch",
+            ),
+            remaining,
+        )
 
     async def _cancelled_execution(
-        self, claimed: ThreadRecord, cancelled_by_owner: asyncio.Event,
-        monitor_failed: asyncio.Event, error: asyncio.CancelledError,
+        self,
+        claimed: ThreadRecord,
+        cancelled_by_owner: asyncio.Event,
+        monitor_failed: asyncio.Event,
+        error: asyncio.CancelledError,
     ) -> None:
         if cancelled_by_owner.is_set():
             return
@@ -195,13 +233,17 @@ class ThreadWorker:
         await self.queue.fail(claimed, "worker_interrupted")
         raise error
 
-    async def _rate_limited_execution(self, claimed: ThreadRecord, error: RateLimitedError) -> None:
+    async def _rate_limited_execution(
+        self, claimed: ThreadRecord, error: RateLimitedError
+    ) -> None:
         """Defer replayable annotation work, but never rebill a staged model run."""
         if claimed.task in {"datamodel", "extraction"}:
             # Earlier stages may have spent tokens; replaying the whole run would bill twice.
             await self.queue.fail(claimed, "rate_limited_model_run")
         else:
-            await self.queue.defer(claimed, policy=self.policy, retry_after=error.retry_after)
+            await self.queue.defer(
+                claimed, policy=self.policy, retry_after=error.retry_after
+            )
 
     async def _execute(self, claimed: ThreadRecord) -> None:
         prepared_context = await self._execution_context(claimed)
@@ -210,9 +252,12 @@ class ThreadWorker:
         prepared, context, remaining = prepared_context
         cancelled_by_owner = asyncio.Event()
         monitor_failed = asyncio.Event()
-        execution = asyncio.ensure_future(self.execute(
-            prepared, context,
-        ))
+        execution = asyncio.ensure_future(
+            self.execute(
+                prepared,
+                context,
+            )
+        )
         monitor = asyncio.create_task(
             self._watch_claim(claimed, execution, cancelled_by_owner, monitor_failed)
         )
@@ -223,14 +268,21 @@ class ThreadWorker:
             )
         except RateLimitedError as error:
             await self._rate_limited_execution(claimed, error)
-        except (ConnectionUnavailable, CorpusReadAccessDenied, UsageLimitExceeded, RunnerNotReady) as error:
+        except (
+            ConnectionUnavailable,
+            CorpusReadAccessDenied,
+            UsageLimitExceeded,
+            RunnerNotReady,
+        ) as error:
             await self.queue.needs_input(claimed, _needs_input_reason(error))
         except RemoteOutcomeUnknown:
             await self.queue.fail(claimed, "remote_outcome_unknown")
         except ConnectionKeyUnavailable:
             await self.queue.fail(claimed, "connection_key_unavailable")
         except asyncio.CancelledError as error:
-            await self._cancelled_execution(claimed, cancelled_by_owner, monitor_failed, error)
+            await self._cancelled_execution(
+                claimed, cancelled_by_owner, monitor_failed, error
+            )
         except TimeoutError:
             await self.queue.fail(claimed, "generation_timeout")
         except Exception as error:
@@ -256,21 +308,28 @@ class ThreadWorker:
         while not execution.done():
             await asyncio.sleep(self.policy.poll_seconds)
             try:
-                current = await self.queue.repository.get(claimed.thread_id, scope_of(claimed))
+                current = await self.queue.repository.get(
+                    claimed.thread_id, scope_of(claimed)
+                )
             except Exception as error:
                 _log_failure("Claim monitor failed", claimed, error)
                 monitor_failed.set()
                 execution.cancel()
                 return
-            if (current.status != "running"
-                    or current.current_attempt_id != claimed.current_attempt_id
-                    or (current.work.token if current.work else None) != claimed.require_work().token):
-                if (current.status == "needs_review"
-                        and current.pending_stage_review is not None
-                        and current.pending_stage_review.attempt_id
-                        == claimed.current_attempt_id
-                        and (current.work.paused_claim_token if current.work else None)
-                        == claimed.require_work().token):
+            if (
+                current.status != "running"
+                or current.current_attempt_id != claimed.current_attempt_id
+                or (current.work.token if current.work else None)
+                != claimed.require_work().token
+            ):
+                if (
+                    current.status == "needs_review"
+                    and current.pending_stage_review is not None
+                    and current.pending_stage_review.attempt_id
+                    == claimed.current_attempt_id
+                    and (current.work.paused_claim_token if current.work else None)
+                    == claimed.require_work().token
+                ):
                     return
                 cancelled_by_owner.set()
                 execution.cancel()
@@ -282,14 +341,20 @@ class ThreadWorker:
         )
         if claimed is None:
             return None
-        self._interactive = self._interactive + 1 if claimed.lane == "interactive" else 0
+        self._interactive = (
+            self._interactive + 1 if claimed.lane == "interactive" else 0
+        )
         return self._execute(claimed)
 
     def source(self) -> WorkSource:
         return WorkSource("threads", self.claim_work, self.policy.concurrency)
 
     async def run(self, *, stop: asyncio.Event, until_idle: bool = False) -> None:
-        await WorkScheduler((self.source(),), concurrency=self.policy.concurrency,
-                            poll_seconds=self.policy.poll_seconds).run(
-            stop=stop, until_idle=until_idle,
+        await WorkScheduler(
+            (self.source(),),
+            concurrency=self.policy.concurrency,
+            poll_seconds=self.policy.poll_seconds,
+        ).run(
+            stop=stop,
+            until_idle=until_idle,
         )

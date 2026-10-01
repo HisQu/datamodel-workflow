@@ -12,10 +12,19 @@ from pydantic import ValidationError
 from ...content_hash import json_sha256, utf8_sha256
 from ...generation.stages.modelling import CQProposal, PlanProposal
 from ...text_references import DocumentRef
-from ..modelling_drafts import draft_evidence_documents, load_saved_modelling_draft, verified_reusable_stage
+from ..modelling_drafts import (
+    draft_evidence_documents,
+    load_saved_modelling_draft,
+    verified_reusable_stage,
+)
 from ..context_models import (
-    CQQuestionCollection, CQResolvedSource, ResolvedDraftCQSource, ResolvedArtifactCQSource,
-    ResolvedIntentCQSource, ResolvedCatalogueCQSource, ResolvedDecisionCQSource,
+    CQQuestionCollection,
+    CQResolvedSource,
+    ResolvedDraftCQSource,
+    ResolvedArtifactCQSource,
+    ResolvedIntentCQSource,
+    ResolvedCatalogueCQSource,
+    ResolvedDecisionCQSource,
     ResolvedThreadDecisionCQSource,
 )
 from ..models import ModellingDraftRef, ThreadScope
@@ -25,8 +34,14 @@ from ..records import CQDecisionItem, ThreadRecord
 from ..saved_artifacts import load_saved_artifact
 from .catalogue import CatalogueReader, PinnedCQCatalogue, catalogue_snapshot
 from .contracts import (
-    CQSource, CQSourceSelection, CatalogueCQSource,
-    DecisionCQSource, DraftCQSource, SavedArtifactCQSource, IntentCQSource, ThreadDecisionCQSource,
+    CQSource,
+    CQSourceSelection,
+    CatalogueCQSource,
+    DecisionCQSource,
+    DraftCQSource,
+    SavedArtifactCQSource,
+    IntentCQSource,
+    ThreadDecisionCQSource,
 )
 
 if TYPE_CHECKING:
@@ -36,29 +51,46 @@ if TYPE_CHECKING:
 def source_selector(snapshot: CQResolvedSource) -> CQSource:
     """Recover only the typed identity used to select an immutable snapshot."""
     if isinstance(snapshot, ResolvedDraftCQSource):
-        return DraftCQSource(kind="draft", item_id=snapshot.item_id,
-                             revision=snapshot.revision, stage_id=snapshot.stage_id)
+        return DraftCQSource(
+            kind="draft",
+            item_id=snapshot.item_id,
+            revision=snapshot.revision,
+            stage_id=snapshot.stage_id,
+        )
     if isinstance(snapshot, ResolvedArtifactCQSource):
         return SavedArtifactCQSource(kind="saved_artifact", selector=snapshot.selector)
     if isinstance(snapshot, ResolvedIntentCQSource):
         return IntentCQSource(kind="intent", item_id=snapshot.item_id)
     if isinstance(snapshot, ResolvedCatalogueCQSource):
-        return CatalogueCQSource(kind="catalogue", closure_sha256=snapshot.closure_sha256,
-                                 module_id=snapshot.module_id, cq_id=snapshot.cq_id)
+        return CatalogueCQSource(
+            kind="catalogue",
+            closure_sha256=snapshot.closure_sha256,
+            module_id=snapshot.module_id,
+            cq_id=snapshot.cq_id,
+        )
     if isinstance(snapshot, ResolvedThreadDecisionCQSource):
-        return ThreadDecisionCQSource(kind="thread_decision", thread_id=snapshot.thread_id,
-                                      item_id=snapshot.item_id)
+        return ThreadDecisionCQSource(
+            kind="thread_decision",
+            thread_id=snapshot.thread_id,
+            item_id=snapshot.item_id,
+        )
     return DecisionCQSource(kind="decision", item_id=snapshot.item_id)
 
 
 def _question_collection(proposal: CQProposal | PlanProposal) -> CQQuestionCollection:
     """Keep question semantics while excluding model plans and executable queries."""
-    return CQQuestionCollection(questions=proposal.questions, unresolved=proposal.unresolved)
+    return CQQuestionCollection(
+        questions=proposal.questions, unresolved=proposal.unresolved
+    )
 
 
 class _SourceResolver:
     def __init__(
-        self, service: ThreadService, thread_id: str, scope: ThreadScope, branch: str,
+        self,
+        service: ThreadService,
+        thread_id: str,
+        scope: ThreadScope,
+        branch: str,
         check_frozen_sources: CheckFrozenSources | None,
         catalogue_reader: CatalogueReader | None,
     ) -> None:
@@ -71,7 +103,13 @@ class _SourceResolver:
         self.authorized: dict[str, ThreadRecord] = {}
         self.items: dict[tuple[str, str], CQDecisionItem] = {}
         self.leaves: dict[
-            tuple[str, DraftCQSource | SavedArtifactCQSource | IntentCQSource | CatalogueCQSource],
+            tuple[
+                str,
+                DraftCQSource
+                | SavedArtifactCQSource
+                | IntentCQSource
+                | CatalogueCQSource,
+            ],
             tuple[CQResolvedSource, tuple[DocumentRef, ...]],
         ] = {}
         self.catalogues: dict[tuple[str, str], PinnedCQCatalogue] = {}
@@ -85,17 +123,23 @@ class _SourceResolver:
             await self.service.repository.recover_item(thread_id, self.scope)
         thread = await self.service.repository.get(thread_id, self.scope)
         if thread.task != "datamodel" or thread.branch != self.branch:
-            raise ThreadConflict("selected CQ source differs from task or branch", thread)
+            raise ThreadConflict(
+                "selected CQ source differs from task or branch", thread
+            )
         self.authorized[thread_id] = thread
         return thread
 
     @staticmethod
     def decision_identity(
-        source: DecisionCQSource | ThreadDecisionCQSource, child_thread_id: str,
+        source: DecisionCQSource | ThreadDecisionCQSource,
+        child_thread_id: str,
     ) -> tuple[str, str]:
         if isinstance(source, ThreadDecisionCQSource):
             if source.thread_id == child_thread_id:
-                raise InvalidRequest("use the local decision source for this thread", code="cq.source.local_decision_required")
+                raise InvalidRequest(
+                    "use the local decision source for this thread",
+                    code="cq.source.local_decision_required",
+                )
             return source.thread_id, source.item_id
         return child_thread_id, source.item_id
 
@@ -107,7 +151,9 @@ class _SourceResolver:
             if item is None or item.type != "cq_decision":
                 raise ResourceNotFound("selected CQ decision not found in its thread")
             if item.thread_id != thread_id:
-                raise IntegrityViolation("saved CQ decision is outside the selected thread")
+                raise IntegrityViolation(
+                    "saved CQ decision is outside the selected thread"
+                )
             self.items[identity] = item
         return self.items[identity]
 
@@ -115,31 +161,48 @@ class _SourceResolver:
         self.references.update(dict.fromkeys(references))
 
     async def draft(
-        self, source: DraftCQSource, thread_id: str,
+        self,
+        source: DraftCQSource,
+        thread_id: str,
     ) -> tuple[CQResolvedSource, tuple[DocumentRef, ...]]:
         key = (thread_id, source)
         if key in self.leaves:
             return self.leaves[key]
         await self.authorized_thread(thread_id)
         loaded = await load_saved_modelling_draft(
-            self.service.repository, self.scope, ModellingDraftRef(
-                model_thread_id=thread_id, draft_item_id=source.item_id,
+            self.service.repository,
+            self.scope,
+            ModellingDraftRef(
+                model_thread_id=thread_id,
+                draft_item_id=source.item_id,
                 draft_revision=source.revision,
-            ), self.branch, check_frozen_sources=self.check_frozen_sources,
+            ),
+            self.branch,
+            check_frozen_sources=self.check_frozen_sources,
         )
         prepared, output = loaded.prepared, loaded.output
-        stage = verified_reusable_stage(prepared, output, source.stage_id, expected_kinds={"cq", "plan"}).stage
+        stage = verified_reusable_stage(
+            prepared, output, source.stage_id, expected_kinds={"cq", "plan"}
+        ).stage
         if not isinstance(stage.proposal, (CQProposal, PlanProposal)):
-            raise InvalidRequest("select a valid CQ or plan stage from this saved draft", code="cq.source.stage_invalid")
+            raise InvalidRequest(
+                "select a valid CQ or plan stage from this saved draft",
+                code="cq.source.stage_invalid",
+            )
         proposal = stage.proposal
         collection = _question_collection(proposal)
         if stage.proposal_kind not in {"cq", "plan"}:
             raise IntegrityViolation("verified question stage has an unexpected kind")
         snapshot = ResolvedDraftCQSource(
-            kind="draft", item_id=source.item_id, revision=source.revision, stage_id=source.stage_id,
-            collection=collection, source_sha256=json_sha256(collection.model_dump(mode="json")),
+            kind="draft",
+            item_id=source.item_id,
+            revision=source.revision,
+            stage_id=source.stage_id,
+            collection=collection,
+            source_sha256=json_sha256(collection.model_dump(mode="json")),
             attempt_item_id=loaded.draft.body.attempt_id,
-            input_sha256=output.input_sha256, prompt_sha256=output.prompt_sha256,
+            input_sha256=output.input_sha256,
+            prompt_sha256=output.prompt_sha256,
             proposal_kind=stage.proposal_kind,
         )
         result = (snapshot, draft_evidence_documents(prepared, output))
@@ -147,7 +210,8 @@ class _SourceResolver:
         return result
 
     async def artifact(
-        self, source: SavedArtifactCQSource,
+        self,
+        source: SavedArtifactCQSource,
     ) -> tuple[CQResolvedSource, tuple[DocumentRef, ...]]:
         """Project questions from the shared verified producer without inheriting approval."""
         key = (source.selector.thread_id, source)
@@ -155,20 +219,31 @@ class _SourceResolver:
             return self.leaves[key]
         await self.authorized_thread(source.selector.thread_id)
         loaded = await load_saved_artifact(
-            self.service.repository, self.scope, branch=self.branch,
-            selector=source.selector, expected_kinds=frozenset({"cqs", "plan"}),
+            self.service.repository,
+            self.scope,
+            branch=self.branch,
+            selector=source.selector,
+            expected_kinds=frozenset({"cqs", "plan"}),
             check_frozen_sources=self.check_frozen_sources,
         )
         proposal = loaded.proposal
         if not isinstance(proposal, (CQProposal, PlanProposal)):
-            raise IntegrityViolation("verified question artifact has an unexpected proposal type")
+            raise IntegrityViolation(
+                "verified question artifact has an unexpected proposal type"
+            )
         collection = _question_collection(proposal)
         if loaded.kind not in {"cqs", "plan"}:
-            raise IntegrityViolation("verified question artifact has an unexpected kind")
+            raise IntegrityViolation(
+                "verified question artifact has an unexpected kind"
+            )
         snapshot = ResolvedArtifactCQSource(
-            kind="saved_artifact", selector=source.selector, collection=collection,
-            source_sha256=json_sha256(collection.model_dump(mode="json")), origin=loaded.origin,
-            input_sha256=loaded.prepared.input_sha256, prompt_sha256=loaded.prepared.prompt_sha256,
+            kind="saved_artifact",
+            selector=source.selector,
+            collection=collection,
+            source_sha256=json_sha256(collection.model_dump(mode="json")),
+            origin=loaded.origin,
+            input_sha256=loaded.prepared.input_sha256,
+            prompt_sha256=loaded.prepared.prompt_sha256,
             proposal_kind=loaded.kind,
         )
         result = (snapshot, loaded.evidence_documents)
@@ -176,28 +251,37 @@ class _SourceResolver:
         return result
 
     async def intent(
-        self, source: IntentCQSource, thread_id: str,
+        self,
+        source: IntentCQSource,
+        thread_id: str,
     ) -> tuple[CQResolvedSource, tuple[DocumentRef, ...]]:
         key = (thread_id, source)
         if key in self.leaves:
             return self.leaves[key]
         thread = await self.authorized_thread(thread_id)
         if source.item_id != f"{thread_id}:initial":
-            raise InvalidRequest("select the saved initial intent", code="cq.source.intent_invalid")
+            raise InvalidRequest(
+                "select the saved initial intent", code="cq.source.intent_invalid"
+            )
         item = await self.service.repository.item_for(thread, source.item_id)
         if item is None or item.type != "user_message":
             raise ResourceNotFound("saved initial intent not found in this thread")
         text = item.body.text
         snapshot = ResolvedIntentCQSource(
-            kind="intent", item_id=source.item_id, collection=CQQuestionCollection(),
-            source_sha256=utf8_sha256(text), intent_text=text, intent_sequence=item.sequence,
+            kind="intent",
+            item_id=source.item_id,
+            collection=CQQuestionCollection(),
+            source_sha256=utf8_sha256(text),
+            intent_text=text,
+            intent_sequence=item.sequence,
         )
         result: tuple[CQResolvedSource, tuple[DocumentRef, ...]] = (snapshot, ())
         self.leaves[key] = result
         return result
 
     async def catalogue(
-        self, source: CatalogueCQSource,
+        self,
+        source: CatalogueCQSource,
     ) -> tuple[CQResolvedSource, tuple[DocumentRef, ...]]:
         key = (self.thread_id, source)
         if key in self.leaves:
@@ -207,16 +291,19 @@ class _SourceResolver:
         catalogue_key = (source.closure_sha256, source.module_id)
         if catalogue_key not in self.catalogues:
             self.catalogues[catalogue_key] = await self.catalogue_reader(
-                source.closure_sha256, (source.module_id,),
+                source.closure_sha256,
+                (source.module_id,),
             )
         result: tuple[CQResolvedSource, tuple[DocumentRef, ...]] = (
-            catalogue_snapshot(self.catalogues[catalogue_key], source), (),
+            catalogue_snapshot(self.catalogues[catalogue_key], source),
+            (),
         )
         self.leaves[key] = result
         return result
 
     async def selected(
-        self, source: CQSource,
+        self,
+        source: CQSource,
     ) -> CQResolvedSource:
         if isinstance(source, DraftCQSource):
             snapshot, references = await self.draft(source, self.thread_id)
@@ -239,23 +326,32 @@ class _SourceResolver:
 
     @staticmethod
     def _decision_snapshot(
-        source: DecisionCQSource | ThreadDecisionCQSource, item: CQDecisionItem,
+        source: DecisionCQSource | ThreadDecisionCQSource,
+        item: CQDecisionItem,
     ) -> ResolvedDecisionCQSource | ResolvedThreadDecisionCQSource:
         collection = item.body.result
         digest = json_sha256(collection.model_dump(mode="json"))
         if isinstance(source, ThreadDecisionCQSource):
             return ResolvedThreadDecisionCQSource(
-                kind="thread_decision", thread_id=source.thread_id, item_id=source.item_id,
-                collection=collection, source_sha256=digest,
+                kind="thread_decision",
+                thread_id=source.thread_id,
+                item_id=source.item_id,
+                collection=collection,
+                source_sha256=digest,
                 source_decision_sha256=item.body.result_sha256,
             )
         return ResolvedDecisionCQSource(
-            kind="decision", item_id=source.item_id, collection=collection,
-            source_sha256=digest, source_decision_sha256=item.body.result_sha256,
+            kind="decision",
+            item_id=source.item_id,
+            collection=collection,
+            source_sha256=digest,
+            source_decision_sha256=item.body.result_sha256,
         )
 
     async def _check_snapshot(
-        self, snapshot: CQResolvedSource, child: CQDecisionItem,
+        self,
+        snapshot: CQResolvedSource,
+        child: CQDecisionItem,
     ) -> CQDecisionItem | None:
         try:
             source = source_selector(snapshot)
@@ -263,10 +359,17 @@ class _SourceResolver:
             parent = None
             expected: CQResolvedSource
             if isinstance(source, (DecisionCQSource, ThreadDecisionCQSource)):
-                source_thread_id, item_id = self.decision_identity(source, child_thread_id)
+                source_thread_id, item_id = self.decision_identity(
+                    source, child_thread_id
+                )
                 parent = await self.decision(source_thread_id, item_id)
-                if source_thread_id == child_thread_id and parent.sequence >= child.sequence:
-                    raise IntegrityViolation("saved CQ decision source must predate its decision")
+                if (
+                    source_thread_id == child_thread_id
+                    and parent.sequence >= child.sequence
+                ):
+                    raise IntegrityViolation(
+                        "saved CQ decision source must predate its decision"
+                    )
                 expected = self._decision_snapshot(source, parent)
             elif isinstance(source, DraftCQSource):
                 expected, references = await self.draft(source, child_thread_id)
@@ -279,10 +382,14 @@ class _SourceResolver:
             else:
                 expected, _ = await self.catalogue(source)
             if snapshot != expected:
-                raise IntegrityViolation("saved CQ decision source differs from its lineage")
+                raise IntegrityViolation(
+                    "saved CQ decision source differs from its lineage"
+                )
             return parent
         except (ValidationError, InvalidRequest, ResourceNotFound):
-            raise IntegrityViolation("saved CQ decision source could not be verified") from None
+            raise IntegrityViolation(
+                "saved CQ decision source could not be verified"
+            ) from None
 
     @staticmethod
     def _node_sources(item: CQDecisionItem) -> tuple[CQResolvedSource, ...]:
@@ -294,9 +401,13 @@ class _SourceResolver:
         request = body.request
         if len(sources) != len(request.source_selections) or any(
             source_selector(snapshot) != selection.source
-            for snapshot, selection in zip(sources, request.source_selections, strict=True)
+            for snapshot, selection in zip(
+                sources, request.source_selections, strict=True
+            )
         ):
-            raise IntegrityViolation("saved CQ decision sources differ from its recorded request")
+            raise IntegrityViolation(
+                "saved CQ decision sources differ from its recorded request"
+            )
         return sources
 
     async def lineage(self, item: CQDecisionItem) -> None:
@@ -331,14 +442,22 @@ class _SourceResolver:
 
 
 async def resolve_cq_sources(
-    service: ThreadService, thread_id: str, scope: ThreadScope, branch: str,
+    service: ThreadService,
+    thread_id: str,
+    scope: ThreadScope,
+    branch: str,
     selections: tuple[CQSourceSelection, ...],
     check_frozen_sources: CheckFrozenSources | None,
     catalogue_reader: CatalogueReader | None = None,
 ) -> tuple[CQResolvedSource, ...]:
     """Resolve ordered new-decision sources and recheck their shared ancestry."""
     resolver = _SourceResolver(
-        service, thread_id, scope, branch, check_frozen_sources, catalogue_reader,
+        service,
+        thread_id,
+        scope,
+        branch,
+        check_frozen_sources,
+        catalogue_reader,
     )
     await resolver.authorized_thread(thread_id)
     snapshots: list[CQResolvedSource] = []
@@ -348,13 +467,22 @@ async def resolve_cq_sources(
 
 
 async def require_cq_decision_lineage(
-    service: ThreadService, thread_id: str, scope: ThreadScope, branch: str,
-    item: CQDecisionItem, check_frozen_sources: CheckFrozenSources | None,
+    service: ThreadService,
+    thread_id: str,
+    scope: ThreadScope,
+    branch: str,
+    item: CQDecisionItem,
+    check_frozen_sources: CheckFrozenSources | None,
     catalogue_reader: CatalogueReader | None = None,
 ) -> tuple[DocumentRef, ...]:
     """Recheck each exact source reachable from a saved decision before reuse."""
     resolver = _SourceResolver(
-        service, thread_id, scope, branch, check_frozen_sources, catalogue_reader,
+        service,
+        thread_id,
+        scope,
+        branch,
+        check_frozen_sources,
+        catalogue_reader,
     )
     await resolver.authorized_thread(thread_id)
     if item.thread_id != thread_id or item.type != "cq_decision":

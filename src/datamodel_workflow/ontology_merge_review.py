@@ -21,7 +21,10 @@ from ontology_merging.matching import (
     CandidateMatcherConfig,
 )
 from ontology_merging.model import (
-    OntologyEntitySet, OntologyDocument, OntologyDocumentPart, OperationScope,
+    OntologyEntitySet,
+    OntologyDocument,
+    OntologyDocumentPart,
+    OperationScope,
 )
 from ontology_merging.normalization import TextNormalizer
 from ontology_merging.ontology_io import extract_document_entities
@@ -37,22 +40,30 @@ from .ontology_file_manifest import manifest_by_id
 from .errors import IntegrityViolation
 from .services.ontology_viewer import build_ontology_viewer_model_from_graph
 from .ontology_merge.models import (
-    MergeReviewError as MergeReviewError, TargetOntologyContext as TargetOntologyContext,
+    MergeReviewError as MergeReviewError,
+    TargetOntologyContext as TargetOntologyContext,
     MergeApplyResult as MergeApplyResult,
 )
 from .ontology_merge.decisions import (
-    parse_and_validate_decisions as parse_and_validate_decisions, reviewable_ontology_entities,
+    parse_and_validate_decisions as parse_and_validate_decisions,
+    reviewable_ontology_entities,
     ontology_namespace_prefixes,
 )
 from .ontology_merge.serialization import (
-    merge_entity_payload, serialize_ontology_graph, merge_patch_payload, merge_conflict_payload,
-    merge_field_comparison_payload, merge_suggestion_payload,
+    merge_entity_payload,
+    serialize_ontology_graph,
+    merge_patch_payload,
+    merge_conflict_payload,
+    merge_field_comparison_payload,
+    merge_suggestion_payload,
     merge_similarity_payload,
 )
 
 
 def get_target_ontology_context(
-    version: str, *, content_loader: Callable[[str], dict[str, str] | str],
+    version: str,
+    *,
+    content_loader: Callable[[str], dict[str, str] | str],
     cache_key: str | None = None,
     operation_scope: OperationScope | None = None,
     owned_document_ids: tuple[str, ...] | None = None,
@@ -60,19 +71,38 @@ def get_target_ontology_context(
     """Build caller-owned graphs; byte caches belong to the source reader."""
     normalized_version = version.strip().lstrip("v")
     if not normalized_version:
-        raise MergeReviewError("target_ontology_version is required.", code="ontology.merge.target.version_required")
+        raise MergeReviewError(
+            "target_ontology_version is required.",
+            code="ontology.merge.target.version_required",
+        )
     loaded_content = content_loader(normalized_version)
-    contents = {"target": loaded_content} if isinstance(loaded_content, str) else dict(loaded_content)
-    document = _build_ontology_document(contents, label=f"target ontology v{normalized_version}")
-    scope = operation_scope or OperationScope()
-    owners = document.document_ids() if owned_document_ids is None else owned_document_ids
-    if not owners:
-        raise MergeReviewError("At least one writable target document is required.", code="ontology.merge.target.documents_required")
-    return TargetOntologyContext(
-        version=normalized_version, document=document, graph=document.combined_graph,
-        entities=extract_document_entities(document, operation_scope=scope),
-        default_document_id=owners[0], operation_scope=scope, owned_document_ids=owners,
+    contents = (
+        {"target": loaded_content}
+        if isinstance(loaded_content, str)
+        else dict(loaded_content)
     )
+    document = _build_ontology_document(
+        contents, label=f"target ontology v{normalized_version}"
+    )
+    scope = operation_scope or OperationScope()
+    owners = (
+        document.document_ids() if owned_document_ids is None else owned_document_ids
+    )
+    if not owners:
+        raise MergeReviewError(
+            "At least one writable target document is required.",
+            code="ontology.merge.target.documents_required",
+        )
+    return TargetOntologyContext(
+        version=normalized_version,
+        document=document,
+        graph=document.combined_graph,
+        entities=extract_document_entities(document, operation_scope=scope),
+        default_document_id=owners[0],
+        operation_scope=scope,
+        owned_document_ids=owners,
+    )
+
 
 def _artifact_path(path: PurePath) -> str:
     """Keep relative paths on the current drive and usable paths across drives."""
@@ -88,6 +118,7 @@ def _artifact_path(path: PurePath) -> str:
         ):
             return str(path)
         raise
+
 
 def build_merge_review(
     *,
@@ -108,8 +139,9 @@ def build_merge_review(
     normalized_target_version = target_ontology_version.strip().lstrip("v")
     if normalized_target_version != target_context.version:
         raise MergeReviewError(
-            "Loaded target ontology version does not match target_ontology_version."
-        , code="ontology.merge.target.version_mismatch")
+            "Loaded target ontology version does not match target_ontology_version.",
+            code="ontology.merge.target.version_mismatch",
+        )
 
     snippet_ttl = str(generated_data.get("tbox") or "")
     snippet_document = _build_ontology_document(
@@ -227,6 +259,7 @@ def build_merge_review(
         "broad_snippet_entity_count": len(broad_snippet_entities.entities),
     }
 
+
 def validate_and_write_debug_decisions(
     *,
     regest_id: str,
@@ -254,13 +287,16 @@ def validate_and_write_debug_decisions(
     )
     return _artifact_path(output_path), normalized
 
+
 def validate_generated_tbox(tbox: str) -> None:
     """Validate edited generated TBox content with the review parser."""
     _parse_turtle(tbox, label="generated TBox")
 
+
 def validate_generated_abox(abox: str) -> None:
     """Validate edited generated ABox content with the review parser."""
     _parse_turtle(abox, label="generated ABox")
+
 
 def evaluate_and_apply_merge(
     *,
@@ -296,9 +332,13 @@ def evaluate_and_apply_merge(
         decisions=user_decisions,
         operation_scope=target_context.operation_scope,
     )
-    changed_documents = set(workflow_result.patch_plan.staged_additions_by_document) | set(workflow_result.patch_plan.staged_removals_by_document)
+    changed_documents = set(
+        workflow_result.patch_plan.staged_additions_by_document
+    ) | set(workflow_result.patch_plan.staged_removals_by_document)
     if not changed_documents <= set(target_context.writable_document_ids()):
-        raise IntegrityViolation("Merge patch would modify a read-only ontology document.")
+        raise IntegrityViolation(
+            "Merge patch would modify a read-only ontology document."
+        )
     patch_summary = merge_patch_payload(workflow_result.patch_plan)
     conflicts = [
         merge_conflict_payload(conflict)
@@ -350,10 +390,12 @@ def evaluate_and_apply_merge(
         f"{_safe_filename_part(version)}_{artifact_id}.ttl"
     )
     # DEBUG, can be commented out if not needed
-    merged_graph = OntologyDocument.from_parts(tuple(
-        OntologyDocumentPart(document_id=document_id, graph=graph)
-        for document_id, graph in application_result.graphs.items()
-    )).combined_graph
+    merged_graph = OntologyDocument.from_parts(
+        tuple(
+            OntologyDocumentPart(document_id=document_id, graph=graph)
+            for document_id, graph in application_result.graphs.items()
+        )
+    ).combined_graph
     write_graph(graph=merged_graph, path=merged_path)
     merged_ontology_files = {
         document_id: serialize_ontology_graph(graph)
@@ -386,6 +428,7 @@ def evaluate_and_apply_merge(
         edited_snippet_turtle=workflow_result.edited_snippet_turtle(),
         edited_abox_turtle=edited_abox_turtle,
     )
+
 
 def _write_decision_json(
     *,
@@ -428,6 +471,7 @@ def _target_documents_to_json(
         )
     return documents
 
+
 def _declared_prefixes(content: str) -> set[str]:
     declared: set[str] = set()
     for line in (content or "").splitlines():
@@ -436,6 +480,7 @@ def _declared_prefixes(content: str) -> set[str]:
         if match:
             declared.add(match.group(1) or "")
     return declared
+
 
 def _repair_missing_prefixes(content: str, *, base_graph: Graph | None = None) -> str:
     declared = _declared_prefixes(content)
@@ -457,6 +502,7 @@ def _repair_missing_prefixes(content: str, *, base_graph: Graph | None = None) -
     ]
     return "\n".join(prefix_lines) + "\n\n" + content.strip()
 
+
 def _parse_turtle(
     content: str, *, label: str, base_graph: Graph | None = None
 ) -> Graph:
@@ -472,19 +518,34 @@ def _parse_turtle(
                 return Graph().parse(data=repaired, format="turtle")
             except (SyntaxError, ValueError, ParserError, IndexError):
                 pass
-        raise MergeReviewError(f"Invalid Turtle in {label}: {exc}", code="ontology.merge.turtle.syntax") from exc
+        raise MergeReviewError(
+            f"Invalid Turtle in {label}: {exc}", code="ontology.merge.turtle.syntax"
+        ) from exc
+
 
 def _build_ontology_document(
-    documents: dict[str, str], *, label: str, base_graph: Graph | None = None,
+    documents: dict[str, str],
+    *,
+    label: str,
+    base_graph: Graph | None = None,
 ) -> OntologyDocument:
     if not documents:
-        raise MergeReviewError(f"{label} has no ontology files.", code="ontology.merge.documents.required")
-    return OntologyDocument.from_parts(tuple(
-        OntologyDocumentPart(document_id=document_id, graph=_parse_turtle(
-            content, label=f"{label} ({document_id})", base_graph=base_graph,
-        )) for document_id, content in documents.items()
-    ))
-
+        raise MergeReviewError(
+            f"{label} has no ontology files.", code="ontology.merge.documents.required"
+        )
+    return OntologyDocument.from_parts(
+        tuple(
+            OntologyDocumentPart(
+                document_id=document_id,
+                graph=_parse_turtle(
+                    content,
+                    label=f"{label} ({document_id})",
+                    base_graph=base_graph,
+                ),
+            )
+            for document_id, content in documents.items()
+        )
+    )
 
 
 def _transform_generated_abox(
@@ -506,6 +567,7 @@ def _transform_generated_abox(
         sorted(abox_result.dropped_subjects),
         False,
     )
+
 
 def _safe_filename_part(value: str) -> str:
     normalized = re.sub(r"[^A-Za-z0-9_.-]+", "_", value.strip())

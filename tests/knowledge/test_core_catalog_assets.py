@@ -17,15 +17,26 @@ def test_hico_conversion_matches_pinned_catalog_and_provenance():
         (ROOT / "docs/workpackage4/core-catalog.json").read_text(encoding="utf-8")
     )
     assert set(catalog.root_module_ids) == {
-        "fco", "fco_extraction", "rgo_core", "rgo_bibliography", "rgo_events", "rgo_geo",
+        "fco",
+        "fco_extraction",
+        "rgo_core",
+        "rgo_bibliography",
+        "rgo_events",
+        "rgo_geo",
     }
-    assert all(module.tbox.ref_type == "commit" and module.tbox.ref_name != "0" * 40
-               for module in catalog.modules)
+    assert all(
+        module.tbox.ref_type == "commit" and module.tbox.ref_name != "0" * 40
+        for module in catalog.modules
+    )
     hico = next(module for module in catalog.modules if module.module_id == "hico")
-    provenance = next(artifact.source for artifact in hico.artifacts
-                      if artifact.role == "build_provenance")
+    provenance = next(
+        artifact.source
+        for artifact in hico.artifacts
+        if artifact.role == "build_provenance"
+    )
     assert (hico.tbox.repository, hico.tbox.ref_name) == (
-        provenance.repository, provenance.ref_name,
+        provenance.repository,
+        provenance.ref_name,
     )
     evidence = json.loads((ROOT / provenance.path).read_text(encoding="utf-8"))
     content = (ROOT / hico.tbox.path).read_bytes()

@@ -17,7 +17,12 @@ from ..generation.context import SourceSection
 from ..generation.stages.modelling import PlanProposal, ModelProposal, CQProposal
 from ..generation.modelling_inputs import ArtifactProposal
 from ..generation.modelling_output import CQChange
-from ..threads.context_models import CarriedMessage, CarriedQuestion, CarriedLineage, ExtractionExceptionContext
+from ..threads.context_models import (
+    CarriedMessage,
+    CarriedQuestion,
+    CarriedLineage,
+    ExtractionExceptionContext,
+)
 from ..threads.models import AcceptedScope
 from ..threads.run_preview import SelectedAnnotationPreview, SelectedArtifactPreview
 from ..generation.context import PreparedRun
@@ -28,14 +33,22 @@ from ..threads.repository import ThreadRepository
 from ..threads.models import Status
 from gta.completion import ToolCall, Usage
 from ..generation.context import AnnotationDraft, ValidationReport as GenerationReport
-from ..generation.modelling_output import DurableCandidate, DurableRound, AssistantSummary
+from ..generation.modelling_output import (
+    DurableCandidate,
+    DurableRound,
+    AssistantSummary,
+)
 from ..generation.stages.artifacts import ABoxProposal, SHACLProposal, TBoxProposal
 from ..generation.stages.assessments import AssessedArtifact
 from ..generation.verification import VerificationArtifact
 from ..extraction.models import ExtractionProposal
 from ..validation.models import ValidationReport as ContractReport
 from ..threads.item_bodies import StageReviewRequest
-from ..threads.context_models import CQDecisionLink, CQQuestionCollection, CQResolvedSource
+from ..threads.context_models import (
+    CQDecisionLink,
+    CQQuestionCollection,
+    CQResolvedSource,
+)
 from ..threads.cq.contracts import CQDecisionRequest
 from ..threads.models import ArtifactRevision, HumanModelEdit, HumanAnnotationEdit
 from ..validation.review import ReviewedCQ
@@ -43,7 +56,9 @@ from ..threads.records import ThreadItemRecord, ThreadRecord
 
 
 class PublicReference(BaseModel):
-    model_config = ConfigDict(frozen=True, extra="ignore", from_attributes=True, populate_by_name=True)
+    model_config = ConfigDict(
+        frozen=True, extra="ignore", from_attributes=True, populate_by_name=True
+    )
 
     @classmethod
     def from_wire(cls, value: object) -> Self:
@@ -55,8 +70,10 @@ class PublicReference(BaseModel):
 class UserMessageView(PublicReference):
     text: str
 
+
 class DocumentsView(PublicReference):
     documents: tuple[DocumentRef, ...]
+
 
 class AttemptView(PublicReference):
     prepared: PreparationDisplay | None = None
@@ -79,11 +96,13 @@ class AttemptView(PublicReference):
     candidate_sha256: TextSha256 | None = None
     source_document: DocumentRef | None = None
 
+
 class TranscriptMessageView(PublicReference):
     role: Literal["system", "developer", "user", "assistant", "tool"]
     content: str | None = None
     tool_calls: tuple[ToolCall, ...] = ()
     tool_call_id: str | None = None
+
 
 class GenerationTurnView(PublicReference):
     messages: tuple[TranscriptMessageView, ...]
@@ -92,16 +111,42 @@ class GenerationTurnView(PublicReference):
     usage: Usage
     report: GenerationReport
 
+
 class StageView(PublicReference):
     stage_id: str
     source_id: str | None
-    proposal_kind: Literal["annotation", "cq", "plan", "model", "tbox", "abox", "shacl", "verification", "assessment"] | None
-    proposal: AnnotationDraft | CQProposal | PlanProposal | ModelProposal | TBoxProposal | ABoxProposal | SHACLProposal | VerificationArtifact | AssessedArtifact | None
+    proposal_kind: (
+        Literal[
+            "annotation",
+            "cq",
+            "plan",
+            "model",
+            "tbox",
+            "abox",
+            "shacl",
+            "verification",
+            "assessment",
+        ]
+        | None
+    )
+    proposal: (
+        AnnotationDraft
+        | CQProposal
+        | PlanProposal
+        | ModelProposal
+        | TBoxProposal
+        | ABoxProposal
+        | SHACLProposal
+        | VerificationArtifact
+        | AssessedArtifact
+        | None
+    )
     report: GenerationReport
     transcript: tuple[TranscriptMessageView, ...]
     usage_by_call: tuple[Usage, ...]
     rounds: tuple[DurableRound, ...]
     candidate: DurableCandidate | None
+
 
 class AnnotationOutputView(PublicReference):
     draft: AnnotationDraft | None
@@ -111,8 +156,18 @@ class AnnotationOutputView(PublicReference):
     turns: tuple[GenerationTurnView, ...] = ()
     copied_from: str | None = None
 
+
 class ModellingOutputView(PublicReference):
-    kind: Literal["datamodel", "cqs", "plan", "tbox", "abox", "shacl", "verification", "assessment"]
+    kind: Literal[
+        "datamodel",
+        "cqs",
+        "plan",
+        "tbox",
+        "abox",
+        "shacl",
+        "verification",
+        "assessment",
+    ]
     schema_version: Literal[1]
     status: Literal["proposed", "needs_review"]
     input_sha256: str
@@ -126,6 +181,7 @@ class ModellingOutputView(PublicReference):
     assistant_messages: tuple[AssistantSummary, ...]
     cq_changes: tuple[CQChange, ...] = ()
 
+
 class ExtractionOutputView(PublicReference):
     kind: Literal["extraction"]
     schema_version: Literal[1]
@@ -138,6 +194,7 @@ class ExtractionOutputView(PublicReference):
     unassessed_cqs: tuple[str, ...]
     interpretation_present: bool
     turns: tuple[GenerationTurnView, ...]
+
 
 class CheckpointView(PublicReference):
     schema_version: Literal[1]
@@ -155,7 +212,9 @@ class CheckpointView(PublicReference):
     estimated_tokens_used: int
     checkpoint_sha256: TextSha256
 
+
 PublicDraftContent = AnnotationOutputView | ModellingOutputView | ExtractionOutputView
+
 
 class DraftView(PublicReference):
     attempt_id: ReferenceId
@@ -166,16 +225,19 @@ class DraftView(PublicReference):
     human_annotation_edit: HumanAnnotationEdit | None = None
     content: PublicDraftContent
 
+
 class StatusView(PublicReference):
     from_status: Status = Field(alias="from")
     to: Status
     reason: str | None = None
+
 
 class AcceptedView(PublicReference):
     operation_id: ReferenceId
     scope: AcceptedScope
     accepted_revision: int
     draft_item_id: ReferenceId
+
 
 class ModelReviewView(PublicReference):
     draft_item_id: ReferenceId
@@ -186,14 +248,19 @@ class ModelReviewView(PublicReference):
     reviewer_id: ReferenceId
     output_sha256: TextSha256
 
+
 class CQReviewView(ModelReviewView):
     cq_stage_id: ReferenceId | None = None
     cq_sha256: TextSha256 | None = None
 
+
 class ArtifactReviewView(ModelReviewView):
-    artifact_kind: Literal["plan", "tbox", "abox", "shacl", "verification", "assessment"]
+    artifact_kind: Literal[
+        "plan", "tbox", "abox", "shacl", "verification", "assessment"
+    ]
     artifact_stage_id: ReferenceId | None = None
     proposal_sha256: TextSha256 | None = None
+
 
 class ExtractionReviewView(PublicReference):
     draft_item_id: ReferenceId
@@ -207,9 +274,11 @@ class ExtractionReviewView(PublicReference):
     current_sample_cqs: tuple[ReviewedCQ, ...] | None = None
     assessment_sha256: TextSha256 | None = None
 
+
 class StageReviewView(PublicReference):
     request: StageReviewRequest
     reviewer_id: ReferenceId
+
 
 class CQDecisionView(PublicReference):
     request: CQDecisionRequest
@@ -219,8 +288,11 @@ class CQDecisionView(PublicReference):
     links: tuple[CQDecisionLink, ...]
     actor_id: ReferenceId
 
+
 class PublicItemEnvelope(PublicReference):
-    model_config = ConfigDict(frozen=True, extra="ignore", from_attributes=True, populate_by_name=True)
+    model_config = ConfigDict(
+        frozen=True, extra="ignore", from_attributes=True, populate_by_name=True
+    )
     storage_id: str = Field(alias="_id")
     item_id: ReferenceId
     thread_id: ReferenceId
@@ -231,90 +303,133 @@ class PublicItemEnvelope(PublicReference):
     def timestamp(self, value: datetime | None) -> str | None:
         return value.isoformat() if value is not None else None
 
+
 class CarryForwardView(PublicReference):
     source_thread_id: ReferenceId
     source_revision: int
     context: ContinuationPreview
 
+
 class CompactionView(PublicReference):
     context: ContinuationPreview
+
 
 class PublicUserMessageItem(PublicItemEnvelope):
     type: Literal["user_message"]
     body: UserMessageView
 
+
 class PublicDocumentsItem(PublicItemEnvelope):
     type: Literal["documents"]
     body: DocumentsView
+
 
 class PublicAttemptItem(PublicItemEnvelope):
     type: Literal["attempt"]
     body: AttemptView
 
+
 class PublicDraftItem(PublicItemEnvelope):
     type: Literal["draft"]
     body: DraftView
+
 
 class PublicStatusItem(PublicItemEnvelope):
     type: Literal["status"]
     body: StatusView
 
+
 class PublicAcceptedItem(PublicItemEnvelope):
     type: Literal["accepted"]
     body: AcceptedView
+
 
 class PublicModelReviewItem(PublicItemEnvelope):
     type: Literal["model_review"]
     body: ModelReviewView
 
+
 class PublicCQReviewItem(PublicItemEnvelope):
     type: Literal["cq_review"]
     body: CQReviewView
+
 
 class PublicArtifactReviewItem(PublicItemEnvelope):
     type: Literal["artifact_review"]
     body: ArtifactReviewView
 
+
 class PublicExtractionReviewItem(PublicItemEnvelope):
     type: Literal["extraction_review"]
     body: ExtractionReviewView
+
 
 class PublicStageCheckpointItem(PublicItemEnvelope):
     type: Literal["stage_checkpoint"]
     body: CheckpointView
 
+
 class PublicStageReviewItem(PublicItemEnvelope):
     type: Literal["stage_review"]
     body: StageReviewView
+
 
 class PublicCQDecisionItem(PublicItemEnvelope):
     type: Literal["cq_decision"]
     body: CQDecisionView
 
+
 class PublicCarryForwardItem(PublicItemEnvelope):
     type: Literal["carry_forward"]
     body: CarryForwardView
+
 
 class PublicCompactionItem(PublicItemEnvelope):
     type: Literal["compaction"]
     body: CompactionView
 
+
 PublicItem = Annotated[
-    PublicUserMessageItem | PublicDocumentsItem | PublicAttemptItem | PublicDraftItem | PublicStatusItem | PublicAcceptedItem | PublicModelReviewItem | PublicCQReviewItem | PublicArtifactReviewItem | PublicExtractionReviewItem | PublicStageCheckpointItem | PublicStageReviewItem | PublicCQDecisionItem | PublicCarryForwardItem | PublicCompactionItem,
+    PublicUserMessageItem
+    | PublicDocumentsItem
+    | PublicAttemptItem
+    | PublicDraftItem
+    | PublicStatusItem
+    | PublicAcceptedItem
+    | PublicModelReviewItem
+    | PublicCQReviewItem
+    | PublicArtifactReviewItem
+    | PublicExtractionReviewItem
+    | PublicStageCheckpointItem
+    | PublicStageReviewItem
+    | PublicCQDecisionItem
+    | PublicCarryForwardItem
+    | PublicCompactionItem,
     Field(discriminator="type"),
 ]
+
 
 class PublicThreadItemView(RootModel[PublicItem]):
     """Discriminated public item; storage additions are omitted by each projection."""
 
-def public_item(item: ThreadItemRecord, prepared: PreparedWork | None = None) -> PublicThreadItemView:
+
+def public_item(
+    item: ThreadItemRecord, prepared: PreparedWork | None = None
+) -> PublicThreadItemView:
     """Project the known envelope and the declared body for its audit kind."""
     with stored_data_errors():
         view = PublicThreadItemView.model_validate(item)
         if isinstance(view.root, PublicAttemptItem):
-            body = view.root.body.model_copy(update={"prepared": preparation_display(prepared) if prepared is not None else None})
+            body = view.root.body.model_copy(
+                update={
+                    "prepared": preparation_display(prepared)
+                    if prepared is not None
+                    else None
+                }
+            )
             return PublicThreadItemView(view.root.model_copy(update={"body": body}))
         return view
+
 
 class PublicCarriedDraft(PublicReference):
     thread_id: str
@@ -323,9 +438,12 @@ class PublicCarriedDraft(PublicReference):
     plan: PlanProposal | None = None
     model: ModelProposal | None = None
     cqs: CQProposal | None = None
-    artifact_kind: Literal["plan", "tbox", "abox", "shacl", "verification", "assessment"] | None = None
+    artifact_kind: (
+        Literal["plan", "tbox", "abox", "shacl", "verification", "assessment"] | None
+    ) = None
     artifact: ArtifactProposal | None = None
     review: Literal["reviewed", "changes_requested"] | None = None
+
 
 class ContinuationPreview(PublicReference):
     schema_version: Literal[1]
@@ -341,9 +459,11 @@ class ContinuationPreview(PublicReference):
     lineage: tuple[CarriedLineage, ...] = ()
     extraction_exception: ExtractionExceptionContext | None = None
 
+
 class PreparationSource(PublicReference):
     source_id: str
     document: DocumentRef
+
 
 class ModellingInputsDisplay(PublicReference):
     intent: str
@@ -351,6 +471,7 @@ class ModellingInputsDisplay(PublicReference):
     selected_cqs: SelectedCQs | None = None
     selected_annotations: tuple[SelectedAnnotationPreview, ...] = ()
     selected_artifacts: tuple[SelectedArtifactPreview, ...] = ()
+
 
 class PreparationDisplay(PublicReference):
     document: DocumentRef | None = None
@@ -361,27 +482,48 @@ class PreparationDisplay(PublicReference):
     snapshot: DatamodelSnapshotRef | None = None
     allowed_labels: tuple[str, ...] = ()
 
+
 def preparation_display(prepared: PreparedWork) -> PreparationDisplay:
     """Select only review display inputs from the verified frozen preparation."""
     if isinstance(prepared, PreparedRun):
-        return PreparationDisplay(document=prepared.document, header=prepared.header,
-            subentries=prepared.subentries, snapshot=prepared.snapshot,
-            allowed_labels=prepared.allowed_labels)
+        return PreparationDisplay(
+            document=prepared.document,
+            header=prepared.header,
+            subentries=prepared.subentries,
+            snapshot=prepared.snapshot,
+            allowed_labels=prepared.allowed_labels,
+        )
     if isinstance(prepared, PreparedModellingRun):
         inputs = prepared.inputs
-        return PreparationDisplay(snapshot=inputs.scope.snapshot, inputs=ModellingInputsDisplay(
-            intent=inputs.instruction.intent,
-            sources=tuple(PreparationSource.model_validate(source) for source in inputs.evidence.sources),
-            selected_cqs=inputs.reuse.selected_cqs,
-            selected_annotations=tuple(SelectedAnnotationPreview.model_validate(row) for row in inputs.reuse.selected_annotations),
-            selected_artifacts=tuple(SelectedArtifactPreview.model_validate(row) for row in inputs.reuse.selected_artifacts),
-        ))
+        return PreparationDisplay(
+            snapshot=inputs.scope.snapshot,
+            inputs=ModellingInputsDisplay(
+                intent=inputs.instruction.intent,
+                sources=tuple(
+                    PreparationSource.model_validate(source)
+                    for source in inputs.evidence.sources
+                ),
+                selected_cqs=inputs.reuse.selected_cqs,
+                selected_annotations=tuple(
+                    SelectedAnnotationPreview.model_validate(row)
+                    for row in inputs.reuse.selected_annotations
+                ),
+                selected_artifacts=tuple(
+                    SelectedArtifactPreview.model_validate(row)
+                    for row in inputs.reuse.selected_artifacts
+                ),
+            ),
+        )
     if isinstance(prepared, PreparedExtractionRun):
-        return PreparationDisplay(source=PreparationSource.model_validate(prepared.source))
+        return PreparationDisplay(
+            source=PreparationSource.model_validate(prepared.source)
+        )
     raise AssertionError("unhandled frozen preparation")
 
-async def public_items(repository: ThreadRepository, thread: ThreadRecord,
-                       items: list[ThreadItemRecord]) -> list[PublicThreadItemView]:
+
+async def public_items(
+    repository: ThreadRepository, thread: ThreadRecord, items: list[ThreadItemRecord]
+) -> list[PublicThreadItemView]:
     """Hydrate each displayed attempt once through the authorized repository loader."""
     preparations: dict[str, PreparedWork] = {}
     result: list[PublicThreadItemView] = []
@@ -390,12 +532,21 @@ async def public_items(repository: ThreadRepository, thread: ThreadRecord,
         if item.type == "attempt" and item.body.prepared is not None:
             attempt_id = item.body.attempt_id
             if attempt_id not in preparations:
-                preparations[attempt_id] = await repository.prepared_for(thread, attempt_id)
+                preparations[attempt_id] = await repository.prepared_for(
+                    thread, attempt_id
+                )
             prepared = preparations[attempt_id]
         result.append(public_item(item, prepared))
     return result
 
 
-for _projection in (AttemptView, CarryForwardView, CompactionView, PublicAttemptItem,
-                    PublicCarryForwardItem, PublicCompactionItem, PublicThreadItemView):
+for _projection in (
+    AttemptView,
+    CarryForwardView,
+    CompactionView,
+    PublicAttemptItem,
+    PublicCarryForwardItem,
+    PublicCompactionItem,
+    PublicThreadItemView,
+):
     _projection.model_rebuild()

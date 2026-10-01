@@ -129,15 +129,17 @@ async def _reject_ontology_impl(
             ),
         )
 
-    return SuccessMessageResponse.model_validate({
-        "success": True,
-        "message": _tr(
-            http_request,
-            "ontology.rejected_deleted",
-            regest_id=request.regest_id,
-            version=request.version,
-        ),
-    })
+    return SuccessMessageResponse.model_validate(
+        {
+            "success": True,
+            "message": _tr(
+                http_request,
+                "ontology.rejected_deleted",
+                regest_id=request.regest_id,
+                version=request.version,
+            ),
+        }
+    )
 
 
 async def persist_ontology_updates(
@@ -150,7 +152,8 @@ async def persist_ontology_updates(
     """Persist ontology updates and verify the expected field values."""
     if "version" in updates:
         raise InvalidRequest(
-            "Ontology versions are immutable; insert a new ontology document instead.", code="ontology.version.immutable"
+            "Ontology versions are immutable; insert a new ontology document instead.",
+            code="ontology.version.immutable",
         )
     persisted_updates = dict(updates)
     updated = await branch_storage.update_ontology(
@@ -201,9 +204,7 @@ async def review_ontology(
                 ),
             )
 
-        generated_payload = build_generated_data_from_ontology_entry(
-            ontology_entry
-        )
+        generated_payload = build_generated_data_from_ontology_entry(ontology_entry)
 
         # Return shared contract shape used by progress terminal payload.
         return OntologyReviewResponse(success=True, data=generated_payload)
@@ -222,7 +223,9 @@ async def reject_ontology(
 ) -> SuccessMessageResponse:
     """Reject generated ontology (allowed for permission_level >= 1)."""
     try:
-        return SuccessMessageResponse.model_validate(await _reject_ontology_impl(request, http_request))
+        return SuccessMessageResponse.model_validate(
+            await _reject_ontology_impl(request, http_request)
+        )
     except HTTPException:
         raise
     except Exception:
@@ -237,7 +240,9 @@ async def delete_ontology(
 ) -> SuccessMessageResponse:
     """Delete ontology entry (allowed for root users only)."""
     try:
-        return SuccessMessageResponse.model_validate(await _reject_ontology_impl(request, http_request))
+        return SuccessMessageResponse.model_validate(
+            await _reject_ontology_impl(request, http_request)
+        )
     except HTTPException:
         raise
     except Exception:
@@ -256,12 +261,10 @@ async def accept_ontology(
         annotation_version = (request.annotation_version or "").strip()
         annotation = None
         if annotation_version:
-            annotation = (
-                await branch_storage.get_annotated_regest_by_id_and_version(
-                    branch_context,
-                    request.regest_id,
-                    annotation_version,
-                )
+            annotation = await branch_storage.get_annotated_regest_by_id_and_version(
+                branch_context,
+                request.regest_id,
+                annotation_version,
             )
             if not annotation:
                 logger.warning(
@@ -314,15 +317,17 @@ async def accept_ontology(
                     annotation_updates,
                 )
 
-        return SuccessMessageResponse.model_validate({
-            "success": True,
-            "message": _tr(
-                http_request,
-                "ontology.accepted_saved",
-                regest_id=request.regest_id,
-                version=request.version,
-            ),
-        })
+        return SuccessMessageResponse.model_validate(
+            {
+                "success": True,
+                "message": _tr(
+                    http_request,
+                    "ontology.accepted_saved",
+                    regest_id=request.regest_id,
+                    version=request.version,
+                ),
+            }
+        )
 
     except HTTPException:
         raise
@@ -331,14 +336,22 @@ async def accept_ontology(
             raise
 
 
-
 def create_ontology_review_router() -> APIRouter:
     router = APIRouter()
-    router.post("/api/ontology/review", response_model=OntologyReviewResponse)(review_ontology)
-    router.post("/api/ontology/reject", response_model=SuccessMessageResponse)(reject_ontology)
-    router.post("/api/ontology/delete", response_model=SuccessMessageResponse)(delete_ontology)
-    router.post("/api/ontology/accept", response_model=SuccessMessageResponse)(accept_ontology)
+    router.post("/api/ontology/review", response_model=OntologyReviewResponse)(
+        review_ontology
+    )
+    router.post("/api/ontology/reject", response_model=SuccessMessageResponse)(
+        reject_ontology
+    )
+    router.post("/api/ontology/delete", response_model=SuccessMessageResponse)(
+        delete_ontology
+    )
+    router.post("/api/ontology/accept", response_model=SuccessMessageResponse)(
+        accept_ontology
+    )
     return router
+
 
 def _build_published_ontology_create(
     *,
@@ -367,6 +380,7 @@ def _build_published_ontology_create(
     if annotations is not None:
         payload["annotations"] = annotations
     return OntologyCreate.model_validate(payload)
+
 
 async def create_published_ontology_version(
     *,

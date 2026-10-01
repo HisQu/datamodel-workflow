@@ -17,8 +17,9 @@ BODY = b"@prefix owl: <http://www.w3.org/2002/07/owl#> .\n"
 
 
 class Response:
-    def __init__(self, status: int, payload: Any | None = None,
-                 etag: str | None = None) -> None:
+    def __init__(
+        self, status: int, payload: Any | None = None, etag: str | None = None
+    ) -> None:
         self.status_code = status
         self.payload = payload if payload is not None else {}
         self.headers = {"ETag": etag} if etag else {}
@@ -36,11 +37,15 @@ def ref(sha: str, etag: str = '"v1"') -> Response:
 
 
 def file(content: bytes = BODY, *, sha: str | None = None) -> Response:
-    return Response(200, {
-        "type": "file", "encoding": "base64",
-        "content": base64.b64encode(content).decode() + "\n",
-        "sha": sha or git_blob_sha(content),
-    })
+    return Response(
+        200,
+        {
+            "type": "file",
+            "encoding": "base64",
+            "content": base64.b64encode(content).decode() + "\n",
+            "sha": sha or git_blob_sha(content),
+        },
+    )
 
 
 class FakeGet:
@@ -54,5 +59,3 @@ class FakeGet:
         if isinstance(answer, Exception):
             raise answer
         return answer
-
-

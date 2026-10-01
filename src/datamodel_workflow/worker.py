@@ -31,10 +31,17 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     from .mongo_topology import require_transactions
 
     from .runtime.generation import WorkflowExecutor, thread_service
-    from .connections.service import COLLECTION as CONNECTIONS_COLLECTION, ConnectionService
+    from .connections.service import (
+        COLLECTION as CONNECTIONS_COLLECTION,
+        ConnectionService,
+    )
     from .connections.usage import ConnectionUsageService
     from .runtime.runners import build_runner_service
-    from .generation.credentials import configured_provider_base_urls, installation_credentials
+    from .generation.credentials import (
+        configured_provider_base_urls,
+        installation_credentials,
+    )
+
     installed_provider_credentials = installation_credentials()
     from .runtime.snapshots import close_snapshot_source
     from .threads.worker import ThreadWorker, singleton_lock
@@ -55,14 +62,19 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
             database = await database_connector.get_db(load_database_settings().name)
             await require_transactions(database)
             service = await thread_service(settings, database=database)
-            batches = BatchService(service, max_batch_documents=settings.workflow.max_batch_documents)
+            batches = BatchService(
+                service, max_batch_documents=settings.workflow.max_batch_documents
+            )
             await batches.ensure_indexes()
             corpus = installed_corpus_source(
-                settings.project, service.repository.threads.database,
+                settings.project,
+                service.repository.threads.database,
             )
             await corpus.repository.ensure_indexes()
-            usage = ConnectionUsageService(service.repository.threads.database,
-                                           resource_policy=settings.project.usage_limits)
+            usage = ConnectionUsageService(
+                service.repository.threads.database,
+                resource_policy=settings.project.usage_limits,
+            )
             await usage.ensure_indexes()
             runner_service = build_runner_service(
                 service.repository.threads.database,
@@ -73,7 +85,9 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
                 service.queue,
                 WorkflowExecutor(
                     settings.workflow.worker.concurrency,
-                    corpus_access=CurrentCorpusAccess(settings, service.repository.threads.database),
+                    corpus_access=CurrentCorpusAccess(
+                        settings, service.repository.threads.database
+                    ),
                     connections=ConnectionService(
                         service.repository.threads.database[CONNECTIONS_COLLECTION],
                         provider_base_urls=configured_provider_base_urls(),
@@ -97,7 +111,8 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
                 await scans.ensure_indexes()
                 sources.append(ScanWorker(scans, corpus, imports_config.scans).source())
             await WorkScheduler(
-                tuple(sources), concurrency=settings.workflow.worker.concurrency,
+                tuple(sources),
+                concurrency=settings.workflow.worker.concurrency,
                 poll_seconds=settings.workflow.worker.poll_seconds,
             ).run(stop=stop, until_idle=until_idle)
         finally:

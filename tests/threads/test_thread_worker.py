@@ -15,13 +15,19 @@ from datamodel_workflow.threads.models import (
 from datamodel_workflow.threads.config import WorkerPolicy
 from datamodel_workflow.threads.queue import ThreadQueue, now_utc
 from datamodel_workflow.threads.repository import (
-    AuditItem, ThreadConflict, ThreadRepository, ThreadRevisionConflict,
+    AuditItem,
+    ThreadConflict,
+    ThreadRepository,
+    ThreadRevisionConflict,
 )
 from datamodel_workflow.threads.worker import ThreadWorker, singleton_lock
 from datamodel_workflow.threads.prepared import make_attempt
 from tests.support.annotation import prepared_annotation
 from datamodel_workflow.threads.cq.contracts import CQDecisionRequest
-from datamodel_workflow.threads.context_models import CQQuestionCollection, ResolvedIntentCQSource
+from datamodel_workflow.threads.context_models import (
+    CQQuestionCollection,
+    ResolvedIntentCQSource,
+)
 from datamodel_workflow.threads.item_bodies import CQDecisionBody
 from datamodel_workflow.content_hash import json_sha256, utf8_sha256
 from datamodel_workflow.text_references import document_reference
@@ -32,33 +38,62 @@ SCOPE = ThreadScope(project_id="rg", owner_id="reviewer")
 
 
 def _output(*, valid=True):
-    return {"draft": {"header": [], "subentries": []},
-            "report": {"valid": valid, "issues": []}, "section_spans": [[0, 4]]}
+    return {
+        "draft": {"header": [], "subentries": []},
+        "report": {"valid": valid, "issues": []},
+        "section_spans": [[0, 4]],
+    }
 
 
 def _cq_decision(thread_id, *, operation_id="decision-op"):
-    request = CQDecisionRequest.model_validate({
-        "operation_id": operation_id,
-        "source_selections": [{"source": {"kind": "intent", "item_id": thread_id + ":initial"},
-                               "source_question_ids": []}],
-        "action": "author", "results": [{"id": "q1", "question": "Who?",
-            "rationale": "Research question", "scope": "document"}],
-        "reason": "Record research question",
-    })
+    request = CQDecisionRequest.model_validate(
+        {
+            "operation_id": operation_id,
+            "source_selections": [
+                {
+                    "source": {"kind": "intent", "item_id": thread_id + ":initial"},
+                    "source_question_ids": [],
+                }
+            ],
+            "action": "author",
+            "results": [
+                {
+                    "id": "q1",
+                    "question": "Who?",
+                    "rationale": "Research question",
+                    "scope": "document",
+                }
+            ],
+            "reason": "Record research question",
+        }
+    )
     collection = CQQuestionCollection(questions=request.results)
-    source = ResolvedIntentCQSource(kind="intent", item_id=thread_id + ":initial",
-        collection=CQQuestionCollection(), source_sha256=utf8_sha256("Annotate"),
-        intent_text="Annotate", intent_sequence=1)
-    return CQDecisionBody(request=request, sources=(source,), result=collection,
-        result_sha256=json_sha256(collection.model_dump(mode="json")), links=(),
-        actor_id=SCOPE.owner_id).model_dump(mode="json")
+    source = ResolvedIntentCQSource(
+        kind="intent",
+        item_id=thread_id + ":initial",
+        collection=CQQuestionCollection(),
+        source_sha256=utf8_sha256("Annotate"),
+        intent_text="Annotate",
+        intent_sequence=1,
+    )
+    return CQDecisionBody(
+        request=request,
+        sources=(source,),
+        result=collection,
+        result_sha256=json_sha256(collection.model_dump(mode="json")),
+        links=(),
+        actor_id=SCOPE.owner_id,
+    ).model_dump(mode="json")
 
 
 async def enqueue(database, key, lane="interactive", branch="main"):
     repository = ThreadRepository(database)
     run = prepared_annotation()
     document = document_reference(
-        project_id="rg", corpus_id="rg", document_id=key, revision="1",
+        project_id="rg",
+        corpus_id="rg",
+        document_id=key,
+        revision="1",
         text=run.header.text + "\n" + run.subentries[0].text,
     )
     run = run.model_copy(update={"document": document})
@@ -74,13 +109,15 @@ async def enqueue(database, key, lane="interactive", branch="main"):
         )
     )
     await ThreadQueue(repository).enqueue(
-              key,
-              SCOPE,
-              make_attempt(run, (key + ":initial",)).model_copy(update={"attempt_id": key + "-attempt"}),
-              run,
-              thread.revision,
-              schedule=QueueSchedule(policy=POLICY)
-          )
+        key,
+        SCOPE,
+        make_attempt(run, (key + ":initial",)).model_copy(
+            update={"attempt_id": key + "-attempt"}
+        ),
+        run,
+        thread.revision,
+        schedule=QueueSchedule(policy=POLICY),
+    )
     return repository
 
 
@@ -165,13 +202,20 @@ async def test_cancel_rejects_late_completion_and_cannot_accept(disposable_mongo
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_completion_survives_multiple_audit_appends(disposable_mongo, monkeypatch):
+async def test_completion_survives_multiple_audit_appends(
+    disposable_mongo, monkeypatch
+):
     repository = await enqueue(disposable_mongo, "audit-race")
     queue = ThreadQueue(repository)
     claimed = await queue.claim()
     original_record = repository.record_item
-    competing = [("user_message", {"text": "Additional context"}),
-                 ("cq_decision", _cq_decision(claimed.thread_id, operation_id="concurrent-cq_decision"))]
+    competing = [
+        ("user_message", {"text": "Additional context"}),
+        (
+            "cq_decision",
+            _cq_decision(claimed.thread_id, operation_id="concurrent-cq_decision"),
+        ),
+    ]
     draft_ids = []
 
     async def interleave(*args, **kwargs):
@@ -181,7 +225,8 @@ async def test_completion_survives_multiple_audit_appends(disposable_mongo, monk
                 kind, body = competing.pop(0)
                 current = await repository.get(claimed.thread_id, SCOPE)
                 await original_record(
-                    claimed.thread_id, SCOPE,
+                    claimed.thread_id,
+                    SCOPE,
                     item=AuditItem(item_id=f"concurrent-{kind}", kind=kind, body=body),
                     expected_revision=current.revision,
                 )
@@ -196,16 +241,21 @@ async def test_completion_survives_multiple_audit_appends(disposable_mongo, monk
     drafts = [item for item in items if item.type == "draft"]
     assert len(drafts) == 1
     assert drafts[0].item_id == draft_ids[0]
-    assert drafts[0].body.content.model_dump(mode="json", exclude_unset=True) == _output()
+    assert (
+        drafts[0].body.content.model_dump(mode="json", exclude_unset=True) == _output()
+    )
     assert [item.type for item in items[-3:]] == [
-        "user_message", "cq_decision", "draft",
+        "user_message",
+        "cq_decision",
+        "draft",
     ]
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
 async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
-    disposable_mongo, monkeypatch,
+    disposable_mongo,
+    monkeypatch,
 ):
     repository = await enqueue(disposable_mongo, "lost-claim")
     queue = ThreadQueue(repository)
@@ -219,17 +269,30 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
             cancelled = True
             current = await repository.get(claimed.thread_id, SCOPE)
             await original_record(
-                claimed.thread_id, SCOPE,
-                item=AuditItem(item_id="owner-cancel", kind="status",
-                               body={"from": "running", "to": "cancelled", "reason": "owner_cancel"}),
-                expected_revision=current.revision, changes={"status": "cancelled"},
+                claimed.thread_id,
+                SCOPE,
+                item=AuditItem(
+                    item_id="owner-cancel",
+                    kind="status",
+                    body={
+                        "from": "running",
+                        "to": "cancelled",
+                        "reason": "owner_cancel",
+                    },
+                ),
+                expected_revision=current.revision,
+                changes={"status": "cancelled"},
             )
         return await original_record(*args, **kwargs)
 
     monkeypatch.setattr(repository, "record_item", cancel_before_draft)
     assert not await queue.finish(claimed, _output(), valid=True)
-    assert await repository.items.count_documents({"thread_id": claimed.thread_id,
-                                                   "type": "draft"}) == 0
+    assert (
+        await repository.items.count_documents(
+            {"thread_id": claimed.thread_id, "type": "draft"}
+        )
+        == 0
+    )
 
     replacement = await enqueue(disposable_mongo, "replaced-claim")
     replacement_queue = ThreadQueue(replacement)
@@ -239,14 +302,23 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
 
     async def replace_before_status(*args, **kwargs):
         nonlocal replaced
-        if kwargs["item"].kind == "status" and kwargs["item"].body.get("reason") == "failed" and not replaced:
+        if (
+            kwargs["item"].kind == "status"
+            and kwargs["item"].body.get("reason") == "failed"
+            and not replaced
+        ):
             replaced = True
             current = await replacement.get(first.thread_id, SCOPE)
             await original_replacement_record(
-                first.thread_id, SCOPE,
-                item=AuditItem(item_id="replacement-claim", kind="status",
-                               body={"from": "running", "to": "running", "reason": "replace"}),
-                expected_revision=current.revision, changes={"work.token": "new-token"},
+                first.thread_id,
+                SCOPE,
+                item=AuditItem(
+                    item_id="replacement-claim",
+                    kind="status",
+                    body={"from": "running", "to": "running", "reason": "replace"},
+                ),
+                expected_revision=current.revision,
+                changes={"work.token": "new-token"},
             )
         return await original_replacement_record(*args, **kwargs)
 
@@ -259,7 +331,7 @@ async def test_outcome_retry_rejects_lost_claim_and_propagates_collision(
 
     monkeypatch.setattr(replacement, "record_item", collision)
     current = await replacement.get(first.thread_id, SCOPE)
-    injected_failure = ThreadConflict('audit item identity collision')
+    injected_failure = ThreadConflict("audit item identity collision")
     with pytest.raises(ThreadConflict) as failure:
         await replacement_queue.fail(current, "failed")
     assert failure.value is injected_failure
@@ -307,7 +379,9 @@ async def test_rate_limit_defers_without_busy_loop_and_honours_deadline(
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_rate_limit_outcome_survives_concurrent_cq_audit(disposable_mongo, monkeypatch):
+async def test_rate_limit_outcome_survives_concurrent_cq_audit(
+    disposable_mongo, monkeypatch
+):
     repository = await enqueue(disposable_mongo, "limited-audit")
     queue = ThreadQueue(repository)
     claimed = await queue.claim()
@@ -315,14 +389,23 @@ async def test_rate_limit_outcome_survives_concurrent_cq_audit(disposable_mongo,
     status_ids = []
 
     async def interleave(*args, **kwargs):
-        if kwargs["item"].kind == "status" and kwargs["item"].body.get("reason") == "rate_limited":
+        if (
+            kwargs["item"].kind == "status"
+            and kwargs["item"].body.get("reason") == "rate_limited"
+        ):
             status_ids.append(kwargs["item"].item_id)
             if len(status_ids) == 1:
                 current = await repository.get(claimed.thread_id, SCOPE)
                 await original_record(
-                    claimed.thread_id, SCOPE,
-                    item=AuditItem(item_id="concurrent-cq", kind="cq_decision",
-                                   body=_cq_decision(claimed.thread_id, operation_id="concurrent-cq")),
+                    claimed.thread_id,
+                    SCOPE,
+                    item=AuditItem(
+                        item_id="concurrent-cq",
+                        kind="cq_decision",
+                        body=_cq_decision(
+                            claimed.thread_id, operation_id="concurrent-cq"
+                        ),
+                    ),
                     expected_revision=current.revision,
                 )
         return await original_record(*args, **kwargs)
@@ -351,7 +434,9 @@ async def test_atomic_claims_and_validation_needed_state(disposable_mongo):
     assert thread.status == "needs_input"
     items = await repository.items_for("one", SCOPE)
     assert items[-1].type == "draft"
-    assert items[-1].body.content.model_dump(mode="json", exclude_unset=True) == _output(valid=False)
+    assert items[-1].body.content.model_dump(
+        mode="json", exclude_unset=True
+    ) == _output(valid=False)
 
 
 @pytest.mark.integration
@@ -360,9 +445,7 @@ async def test_recovery_finishes_accepted_write_without_generation(disposable_mo
     from datamodel_workflow.threads.models import AcceptCommand
     from tests.support.threads import create_reviewable
 
-    scope, document, draft = await create_reviewable(
-        ThreadRepository(disposable_mongo)
-    )
+    scope, document, draft = await create_reviewable(ThreadRepository(disposable_mongo))
     acceptance = AcceptanceService(disposable_mongo)
     command = AcceptCommand(
         **scope.model_dump(),
@@ -378,7 +461,7 @@ async def test_recovery_finishes_accepted_write_without_generation(disposable_mo
         if step == "prepared":
             raise injected_failure
 
-    injected_failure = RuntimeError('crash')
+    injected_failure = RuntimeError("crash")
     with pytest.raises(RuntimeError) as failure:
         await acceptance.accept(command, after_step=crash)
     assert failure.value is injected_failure

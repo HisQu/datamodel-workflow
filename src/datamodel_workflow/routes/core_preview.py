@@ -21,16 +21,23 @@ from ..errors import IntegrityViolation
 from .snapshot_responses import CorePreviewResponse
 from .error_contracts import domain_errors, server_failure
 from ..services.core_preview import (
-    CorePreviewNotFound, read_core_preview,
+    CorePreviewNotFound,
+    read_core_preview,
 )
 
 
 def create_core_preview_router(
-    *, settings: ApplicationSettings, source_factory: Callable[[], SnapshotSource],
+    *,
+    settings: ApplicationSettings,
+    source_factory: Callable[[], SnapshotSource],
 ) -> APIRouter:
     router = APIRouter()
 
-    @router.get("/api/datamodel/core-preview", response_model=CorePreviewResponse, response_model_exclude_unset=True)
+    @router.get(
+        "/api/datamodel/core-preview",
+        response_model=CorePreviewResponse,
+        response_model_exclude_unset=True,
+    )
     async def get_core_preview(
         project_id: str | None = None,
         module_id: str = Query(default="combined", min_length=1),
@@ -43,29 +50,57 @@ def create_core_preview_router(
             raise HTTPException(status_code=403, detail="Project access denied.")
         catalog = settings.snapshot_catalog
         if catalog is None:
-            return TypeAdapter(CorePreviewResponse).validate_python({"success": True, "enabled": False})
+            return TypeAdapter(CorePreviewResponse).validate_python(
+                {"success": True, "enabled": False}
+            )
         try:
-            return TypeAdapter(CorePreviewResponse).validate_python(await asyncio.to_thread(
-                read_core_preview, catalog=catalog,
-                knowledge=settings.workflow.knowledge,
-                resolver=SnapshotResolver(source_factory()),
-                module_id=module_id, closure_sha256=closure_sha256,
-            ))
+            return TypeAdapter(CorePreviewResponse).validate_python(
+                await asyncio.to_thread(
+                    read_core_preview,
+                    catalog=catalog,
+                    knowledge=settings.workflow.knowledge,
+                    resolver=SnapshotResolver(source_factory()),
+                    module_id=module_id,
+                    closure_sha256=closure_sha256,
+                )
+            )
         except CorePreviewNotFound as error:
-            raise HTTPException(status_code=404, detail="Requested ontology view was not found.") from error
+            raise HTTPException(
+                status_code=404, detail="Requested ontology view was not found."
+            ) from error
         except SnapshotBuildError as error:
-            raise HTTPException(status_code=409, detail={"code": error.code,
-                "message": "The configured ontology cannot be displayed."}) from error
+            raise HTTPException(
+                status_code=409,
+                detail={
+                    "code": error.code,
+                    "message": "The configured ontology cannot be displayed.",
+                },
+            ) from error
         except SnapshotIntegrityError as error:
-            raise server_failure(IntegrityViolation("Snapshot cache integrity check failed."), cause=error) from error
+            raise server_failure(
+                IntegrityViolation("Snapshot cache integrity check failed."),
+                cause=error,
+            ) from error
         except SnapshotSourceError as error:
-            raise HTTPException(status_code=502, detail={"code": error.code,
-                "message": "The ontology source could not be read."}) from error
+            raise HTTPException(
+                status_code=502,
+                detail={
+                    "code": error.code,
+                    "message": "The ontology source could not be read.",
+                },
+            ) from error
         except requests.RequestException as error:
-            raise HTTPException(status_code=502, detail={"code": "snapshot.source.unavailable",
-                "message": "The ontology source could not be read."}) from error
+            raise HTTPException(
+                status_code=502,
+                detail={
+                    "code": "snapshot.source.unavailable",
+                    "message": "The ontology source could not be read.",
+                },
+            ) from error
         except (PyMongoError, TimeoutError) as error:
-            raise HTTPException(status_code=503, detail="Snapshot source unavailable.") from error
+            raise HTTPException(
+                status_code=503, detail="Snapshot source unavailable."
+            ) from error
         except Exception:
             with domain_errors():
                 raise

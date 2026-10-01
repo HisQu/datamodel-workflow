@@ -92,10 +92,14 @@ def _input(
 
 
 def test_direct_checker_rejects_malformed_cq_before_evaluation() -> None:
-    cq = _cq("known", f"ASK {{ ?s a <{EX}Person> }}", ExpectedAnswer("review:1", ask=True))
+    cq = _cq(
+        "known", f"ASK {{ ?s a <{EX}Person> }}", ExpectedAnswer("review:1", ask=True)
+    )
     with pytest.raises(ValidationError) as rejected:
         run_check(_input(replace(cq, ordered="false")))
-    assert [(error["type"], error["loc"]) for error in rejected.value.errors()] == [("bool_type", (0, "ordered"))]
+    assert [(error["type"], error["loc"]) for error in rejected.value.errors()] == [
+        ("bool_type", (0, "ordered"))
+    ]
     assert cq.ordered is False
 
 
@@ -104,7 +108,13 @@ def test_candidate_shape_union_is_checked_once_before_other_graphs() -> None:
         _input(), candidate_shape_modules=(_rdf("source-shapes.ttl", SHAPES),)
     )
     assert run_check(value).shape_syntax.status == "passed"
-    different = replace(value, shapes=_rdf("shapes.ttl", SHAPES + "\n<https://example.test/extra> a <https://example.test/Extra> ."))
+    different = replace(
+        value,
+        shapes=_rdf(
+            "shapes.ttl",
+            SHAPES + "\n<https://example.test/extra> a <https://example.test/Extra> .",
+        ),
+    )
     report = run_check(different)
     assert report.shape_syntax.status == "failed"
     assert "combined SHACL differs" in report.shape_syntax.detail
@@ -119,14 +129,20 @@ def test_candidate_shape_union_obeys_triple_limit_and_actual_timeout() -> None:
     value = replace(
         _input(), candidate_shape_modules=(_rdf("source-shapes.ttl", SHAPES),)
     )
-    limited = run_check(replace(
-        value, policy=ValidationPolicy(max_triples=1),
-    ))
+    limited = run_check(
+        replace(
+            value,
+            policy=ValidationPolicy(max_triples=1),
+        )
+    )
     assert limited.shape_syntax.status == "failed"
     assert "exceeds 1 triples" in limited.shape_syntax.detail
-    timed_out = run_check(replace(
-        value, policy=ValidationPolicy(max_seconds=0.001),
-    ))
+    timed_out = run_check(
+        replace(
+            value,
+            policy=ValidationPolicy(max_seconds=0.001),
+        )
+    )
     assert timed_out.shape_syntax.status == "failed"
     assert "exceeded 0.001 seconds" in timed_out.shape_syntax.detail
 
@@ -142,7 +158,11 @@ def test_candidate_shape_union_timeout_fails_closed_before_graph_loading(
         raise TimeoutError("candidate SHACL source union exceeded 30 seconds")
 
     monkeypatch.setattr(rdf, "run_bounded", timeout)
-    monkeypatch.setattr(checker, "load_graphs", lambda _value: pytest.fail("loaded graphs before bounded proof"))
+    monkeypatch.setattr(
+        checker,
+        "load_graphs",
+        lambda _value: pytest.fail("loaded graphs before bounded proof"),
+    )
     report = run_check(value)
     assert report.shape_syntax.status == "failed"
     assert "exceeded 30 seconds" in report.shape_syntax.detail
@@ -183,21 +203,35 @@ def test_wrong_nonempty_answer_fails_and_unreviewed_is_unassessed():
 
 
 def test_current_sample_reviews_replace_base_answers_but_not_regression_answers():
-    ask = _cq("has-person", f"ASK {{ ?s a <{EX}Person> }}",
-              ExpectedAnswer("base:1", ask=True))
-    select = _cq("names", f"SELECT ?name WHERE {{ ?s <{EX}name> ?name }}",
-                 ExpectedAnswer("base:1", rows=({"name": RdfTerm("literal", "Alice")},)))
+    ask = _cq(
+        "has-person", f"ASK {{ ?s a <{EX}Person> }}", ExpectedAnswer("base:1", ask=True)
+    )
+    select = _cq(
+        "names",
+        f"SELECT ?name WHERE {{ ?s <{EX}name> ?name }}",
+        ExpectedAnswer("base:1", rows=({"name": RdfTerm("literal", "Alice")},)),
+    )
     outside = replace(_cq("corpus", "ASK { ?s ?p ?o }", None), scope="corpus")
-    inapplicable = replace(_cq("retired", "ASK { ?s ?p ?o }", None),
-                           not_applicable_reason="sample no longer has this category",
-                           applicability_review_revision="scope:1")
-    fixture = RegressionFixture("base-example", _rdf("base-example.ttl", ABOX), "fixture:1", {
-        "has-person": ExpectedAnswer("base:1", ask=True),
-        "names": ExpectedAnswer("base:1", rows=({"name": RdfTerm("literal", "Alice")},)),
-    })
-    value = replace(_input(ask, select, outside, inapplicable,
-                           abox=f"@prefix ex: <{EX}> .\n"),
-                    accepted_examples=(fixture,))
+    inapplicable = replace(
+        _cq("retired", "ASK { ?s ?p ?o }", None),
+        not_applicable_reason="sample no longer has this category",
+        applicability_review_revision="scope:1",
+    )
+    fixture = RegressionFixture(
+        "base-example",
+        _rdf("base-example.ttl", ABOX),
+        "fixture:1",
+        {
+            "has-person": ExpectedAnswer("base:1", ask=True),
+            "names": ExpectedAnswer(
+                "base:1", rows=({"name": RdfTerm("literal", "Alice")},)
+            ),
+        },
+    )
+    value = replace(
+        _input(ask, select, outside, inapplicable, abox=f"@prefix ex: <{EX}> .\n"),
+        accepted_examples=(fixture,),
+    )
     reviews = {
         "has-person": ExpectedAnswer("current:1", ask=False),
         "names": ExpectedAnswer("current:1", rows=()),
@@ -206,49 +240,85 @@ def test_current_sample_reviews_replace_base_answers_but_not_regression_answers(
     report = run_check(correct)
     assert report.catalogue.status == "passed"
     assert [cq.comparison.status for cq in report.cqs] == [
-        "passed", "passed", "skipped", "skipped",
+        "passed",
+        "passed",
+        "skipped",
+        "skipped",
     ]
     assert [cq.comparison.status for cq in report.regressions[0].cqs] == [
-        "passed", "passed",
+        "passed",
+        "passed",
     ]
     assert value.current_sample_expectations is None
-    assert "current_sample_expectations" not in TypeAdapter(ValidationInput).dump_python(value)
+    assert "current_sample_expectations" not in TypeAdapter(
+        ValidationInput
+    ).dump_python(value)
     assert report.report_sha256 != run_check(value).report_sha256
-    assert identity.report_identity(correct)[0] != identity.report_identity(replace(
-        correct, current_sample_expectations={
-            **reviews,
-            "has-person": ExpectedAnswer("current:2", ask=False),
-        }))[0]
+    assert (
+        identity.report_identity(correct)[0]
+        != identity.report_identity(
+            replace(
+                correct,
+                current_sample_expectations={
+                    **reviews,
+                    "has-person": ExpectedAnswer("current:2", ask=False),
+                },
+            )
+        )[0]
+    )
 
-    wrong = run_check(replace(correct, current_sample_expectations={
-        "has-person": ExpectedAnswer("current:1", ask=True),
-        "names": ExpectedAnswer("current:1", rows=({"name": RdfTerm("literal", "Alice")},)),
-    }))
+    wrong = run_check(
+        replace(
+            correct,
+            current_sample_expectations={
+                "has-person": ExpectedAnswer("current:1", ask=True),
+                "names": ExpectedAnswer(
+                    "current:1", rows=({"name": RdfTerm("literal", "Alice")},)
+                ),
+            },
+        )
+    )
     assert [cq.comparison.status for cq in wrong.cqs[:2]] == ["failed", "failed"]
-    missing = run_check(replace(correct, current_sample_expectations={
-        "has-person": ExpectedAnswer("current:1", ask=False),
-    }))
+    missing = run_check(
+        replace(
+            correct,
+            current_sample_expectations={
+                "has-person": ExpectedAnswer("current:1", ask=False),
+            },
+        )
+    )
     assert missing.catalogue.status == "passed"
     assert missing.cqs[1].comparison.status == "skipped"
     assert not missing.blocking
-    extra = run_check(replace(correct, current_sample_expectations={
-        **reviews,
-        "retired": ExpectedAnswer("current:1", ask=False),
-    }))
+    extra = run_check(
+        replace(
+            correct,
+            current_sample_expectations={
+                **reviews,
+                "retired": ExpectedAnswer("current:1", ask=False),
+            },
+        )
+    )
     assert extra.catalogue.status == "failed"
 
 
 def test_reviewed_string_answer_accepts_explicit_xsd_string_only():
     query = f"SELECT ?name WHERE {{ ?s <{EX}name> ?name }}"
-    typed = RdfTerm("literal", "Alice", datatype="http://www.w3.org/2001/XMLSchema#string")
+    typed = RdfTerm(
+        "literal", "Alice", datatype="http://www.w3.org/2001/XMLSchema#string"
+    )
     expected = _cq("name", query, ExpectedAnswer("review:1", rows=({"name": typed},)))
     report = run_check(_input(expected))
     assert report.cqs[0].comparison.status == "passed"
     assert report.cqs[0].observed_rows == ({"name": RdfTerm("literal", "Alice")},)
     assert expected.expected.rows == ({"name": typed},)
-    plain_expected = replace(expected, expected=ExpectedAnswer(
-        "review:1", rows=({"name": RdfTerm("literal", "Alice")},),
-    ))
+    plain_expected = replace(
+        expected,
+        expected=ExpectedAnswer(
+            "review:1",
+            rows=({"name": RdfTerm("literal", "Alice")},),
+        ),
+    )
     assert compare_answer(plain_expected, None, ({"name": typed},)).status == "passed"
 
     for distinct in (
@@ -256,9 +326,13 @@ def test_reviewed_string_answer_accepts_explicit_xsd_string_only():
         RdfTerm("literal", "Alice", datatype="http://www.w3.org/2001/XMLSchema#token"),
         RdfTerm("literal", "alice"),
     ):
-        changed = replace(expected, expected=ExpectedAnswer(
-            "review:1", rows=({"name": distinct},),
-        ))
+        changed = replace(
+            expected,
+            expected=ExpectedAnswer(
+                "review:1",
+                rows=({"name": distinct},),
+            ),
+        )
         assert run_check(_input(changed)).cqs[0].comparison.status == "failed"
 
 
@@ -297,7 +371,9 @@ def test_malformed_query_returns_feedback_through_sandbox(query: str) -> None:
 
 
 @pytest.mark.parametrize("adapter", ["parseQuery", "translateQuery"])
-def test_query_parser_runtime_fault_is_not_correction_feedback(monkeypatch, adapter: str) -> None:
+def test_query_parser_runtime_fault_is_not_correction_feedback(
+    monkeypatch, adapter: str
+) -> None:
     from datamodel_workflow.validation import cq
 
     def fault(_query: str) -> None:
@@ -308,17 +384,31 @@ def test_query_parser_runtime_fault_is_not_correction_feedback(monkeypatch, adap
         cq.readonly_query_details("ASK { ?s ?p ?o }")
 
 
-def test_undeclared_query_prefix_returns_feedback_without_hiding_translation_faults() -> None:
+def test_undeclared_query_prefix_returns_feedback_without_hiding_translation_faults() -> (
+    None
+):
     query = "ASK { ?s missing:friend ?o }"
     report = run_check(_input(_cq("missing-prefix", query, None)))
     assert report.cqs[0].execution.status == "failed"
-    assert report.cqs[0].execution.detail == "ValueError: undeclared SPARQL prefix: missing"
+    assert (
+        report.cqs[0].execution.detail
+        == "ValueError: undeclared SPARQL prefix: missing"
+    )
     corrected = f"PREFIX missing: <{EX}> {query}"
-    assert run_check(_input(_cq("declared", corrected, None))).cqs[0].execution.status == "passed"
+    assert (
+        run_check(_input(_cq("declared", corrected, None))).cqs[0].execution.status
+        == "passed"
+    )
     builtin = "ASK { ?s rdf:type ?o }"
-    assert run_check(_input(_cq("builtin", builtin, None))).cqs[0].execution.status == "passed"
+    assert (
+        run_check(_input(_cq("builtin", builtin, None))).cqs[0].execution.status
+        == "passed"
+    )
     default_prefix = f"PREFIX : <{EX}> ASK {{ ?s :friend ?o }}"
-    assert run_check(_input(_cq("default", default_prefix, None))).cqs[0].execution.status == "passed"
+    assert (
+        run_check(_input(_cq("default", default_prefix, None))).cqs[0].execution.status
+        == "passed"
+    )
 
 
 def test_rdf_parser_runtime_fault_is_not_correction_feedback(monkeypatch) -> None:
@@ -332,8 +422,13 @@ def test_rdf_parser_runtime_fault_is_not_correction_feedback(monkeypatch) -> Non
         parse_rdf(_rdf("source.ttl", TBOX), 100)
 
 
-@pytest.mark.parametrize("format, content", [("turtle", b"not Turtle!!!"), ("nt", b"not N-Triples"), ("turtle", b"\xff")])
-def test_known_rdf_syntax_failures_stay_parser_errors(format: str, content: bytes) -> None:
+@pytest.mark.parametrize(
+    "format, content",
+    [("turtle", b"not Turtle!!!"), ("nt", b"not N-Triples"), ("turtle", b"\xff")],
+)
+def test_known_rdf_syntax_failures_stay_parser_errors(
+    format: str, content: bytes
+) -> None:
     from datamodel_workflow.rdf import parse_rdf
 
     with pytest.raises(ValueError, match=r"^invalid RDF in source"):
@@ -341,11 +436,18 @@ def test_known_rdf_syntax_failures_stay_parser_errors(format: str, content: byte
 
 
 def test_abox_schema_positions_are_checked_but_new_individuals_are_allowed():
-    valid = run_check(_input(abox=ABOX + f'\n<https://people.test/new> <{EX}friend> <https://people.test/other> .'))
+    valid = run_check(
+        _input(
+            abox=ABOX
+            + f"\n<https://people.test/new> <{EX}friend> <https://people.test/other> ."
+        )
+    )
     assert valid.vocabulary.status == "passed"
     assert valid.tool_versions["checker"] == "wp10-checker-8"
 
-    unknown_predicate = run_check(_input(abox=ABOX + '\nex:alice ex:invented <https://people.test/new> .'))
+    unknown_predicate = run_check(
+        _input(abox=ABOX + "\nex:alice ex:invented <https://people.test/new> .")
+    )
     assert unknown_predicate.vocabulary.status == "failed"
     assert EX + "invented" in unknown_predicate.vocabulary.issues
     unknown_class = run_check(_input(abox=ABOX + "\nex:alice a ex:InventedClass ."))
@@ -368,9 +470,12 @@ def test_named_tbox_links_and_schema_lists_require_declarations():
         "ex:Person owl:hasKey (ex:Missing) .",
     )
     for statement in links:
-        report = run_check(replace(
-            _input(), modules=(_rdf("core.ttl", TBOX + "\n" + statement),),
-        ))
+        report = run_check(
+            replace(
+                _input(),
+                modules=(_rdf("core.ttl", TBOX + "\n" + statement),),
+            )
+        )
         assert report.vocabulary.status == "failed", statement
         assert EX + "Missing" in report.vocabulary.issues, statement
 
@@ -383,15 +488,19 @@ def test_owl_individual_enumerations_and_annotation_values_are_not_schema_refs()
         "ex:Person rdfs:subClassOf [ a owl:Restriction ;"
         " owl:onProperty ex:friend ; owl:hasValue ex:UndeclaredIndividual ] ."
     )
-    report = run_check(replace(
-        _input(), modules=(_rdf("core.ttl", TBOX + "\n" + annotations),),
-    ))
+    report = run_check(
+        replace(
+            _input(),
+            modules=(_rdf("core.ttl", TBOX + "\n" + annotations),),
+        )
+    )
     assert report.vocabulary.status == "passed"
 
 
 def test_accepted_regression_abox_cannot_hide_undeclared_schema_terms():
     fixture = RegressionFixture(
-        "accepted-unknown", _rdf("accepted-unknown.ttl", ABOX + "\nex:alice ex:invented ex:bob ."),
+        "accepted-unknown",
+        _rdf("accepted-unknown.ttl", ABOX + "\nex:alice ex:invented ex:bob ."),
         "review:1",
     )
     report = run_check(replace(_input(), accepted_examples=(fixture,)))
@@ -420,10 +529,21 @@ def test_malformed_shapes_and_missing_required_shapes_are_not_success():
     assert ill_typed.shape_syntax.status == "failed"
 
 
-@pytest.mark.parametrize("constraint", ['sh:path <urn:p>; sh:minCount "bad"', 'sh:path <urn:p>; sh:nodeKind <urn:Bad>', 'sh:minCount 1'])
-def test_invalid_property_shape_returns_feedback_through_sandbox(constraint: str) -> None:
-    shapes = ("@prefix sh: <http://www.w3.org/ns/shacl#> . "
-              f"<urn:S> a sh:PropertyShape; sh:targetNode <urn:x>; {constraint} .")
+@pytest.mark.parametrize(
+    "constraint",
+    [
+        'sh:path <urn:p>; sh:minCount "bad"',
+        "sh:path <urn:p>; sh:nodeKind <urn:Bad>",
+        "sh:minCount 1",
+    ],
+)
+def test_invalid_property_shape_returns_feedback_through_sandbox(
+    constraint: str,
+) -> None:
+    shapes = (
+        "@prefix sh: <http://www.w3.org/ns/shacl#> . "
+        f"<urn:S> a sh:PropertyShape; sh:targetNode <urn:x>; {constraint} ."
+    )
     report = run_check(_input(shapes=shapes))
     assert report.shape_syntax.status == "failed"
     assert report.shape_syntax.detail.startswith("ValueError: invalid SHACL graph:")
@@ -443,8 +563,7 @@ def test_shacl_runtime_fault_is_not_correction_feedback(monkeypatch) -> None:
 
 def test_shacl_cannot_use_ontology_only_instance_values_or_targets():
     ontology = (
-        TBOX
-        + "ex:bob a owl:NamedIndividual, ex:Person ; ex:name ex:ontologyValue .\n"
+        TBOX + "ex:bob a owl:NamedIndividual, ex:Person ; ex:name ex:ontologyValue .\n"
     )
     candidate = replace(
         _input(abox="@prefix ex: <https://example.test/> . ex:bob a ex:Person ."),
@@ -461,21 +580,24 @@ def test_shacl_cannot_use_ontology_only_instance_values_or_targets():
 
 def test_cqs_exclude_ontology_examples_from_candidate_and_regression_data():
     ontology = (
-        TBOX
-        + "ex:bob a owl:NamedIndividual, ex:Person ; ex:friend ex:alice ; "
+        TBOX + "ex:bob a owl:NamedIndividual, ex:Person ; ex:friend ex:alice ; "
         'ex:name "Ontology example" .\n'
         + "ex:Child a owl:Class ; rdfs:subClassOf ex:Person .\n"
     )
     friend = _cq(
-        "friend", f"ASK {{ ?s <{EX}friend> ?o }}",
+        "friend",
+        f"ASK {{ ?s <{EX}friend> ?o }}",
         ExpectedAnswer("review:1", ask=False),
     )
     person = _cq(
-        "person", f"ASK {{ ?s a <{EX}Person> }}",
+        "person",
+        f"ASK {{ ?s a <{EX}Person> }}",
         ExpectedAnswer("review:1", ask=False),
     )
     fixture = RegressionFixture(
-        "empty", _rdf("empty.ttl", ""), "review:1",
+        "empty",
+        _rdf("empty.ttl", ""),
+        "review:1",
         {
             "friend": ExpectedAnswer("review:1", ask=False),
             "person": ExpectedAnswer("review:1", ask=False),
@@ -492,10 +614,16 @@ def test_cqs_exclude_ontology_examples_from_candidate_and_regression_data():
     assert [item.observed_ask for item in report.regressions[0].cqs] == [False, False]
     assert all(item.comparison.status == "passed" for item in report.regressions[0].cqs)
 
-    source = replace(value, abox=_rdf("example.ttl", (
-        f"@prefix ex: <{EX}> . ex:alice a ex:Person ; ex:friend ex:bob ; "
-        'ex:name "Source" .'
-    )))
+    source = replace(
+        value,
+        abox=_rdf(
+            "example.ttl",
+            (
+                f"@prefix ex: <{EX}> . ex:alice a ex:Person ; ex:friend ex:bob ; "
+                'ex:name "Source" .'
+            ),
+        ),
+    )
     source_report = run_check(source)
     assert [item.observed_ask for item in source_report.cqs] == [True, True]
 
@@ -508,9 +636,9 @@ def test_cq_retains_explicit_named_subclass_link_without_importing_examples():
     )
     cq = _cq("hierarchy", query, ExpectedAnswer("review:1", ask=True))
     candidate = replace(
-        _input(cq, abox=(
-            f"@prefix ex: <{EX}> . ex:alice a ex:Child ; ex:name \"Alice\" ."
-        )),
+        _input(
+            cq, abox=(f'@prefix ex: <{EX}> . ex:alice a ex:Child ; ex:name "Alice" .')
+        ),
         modules=(_rdf("core.ttl", ontology),),
     )
     report = run_check(candidate)
@@ -532,7 +660,8 @@ def test_shacl_uses_only_explicit_named_subclasses_for_class_matching():
     )
     with_child_value = replace(
         _input(
-            abox=ABOX + 'ex:alice ex:friend ex:bob . ex:bob a ex:Child ; ex:name "Bob" .',
+            abox=ABOX
+            + 'ex:alice ex:friend ex:bob . ex:bob a ex:Child ; ex:name "Bob" .',
             shapes=class_shape,
         ),
         modules=(_rdf("core.ttl", ontology),),
@@ -542,8 +671,7 @@ def test_shacl_uses_only_explicit_named_subclasses_for_class_matching():
 
 def test_declared_entailment_cannot_be_silently_ignored():
     shapes = SHAPES + (
-        "<urn:shape-graph> sh:entailment "
-        "<http://www.w3.org/ns/entailment/RDFS> ."
+        "<urn:shape-graph> sh:entailment <http://www.w3.org/ns/entailment/RDFS> ."
     )
     report = run_check(_input(shapes=shapes))
     assert report.shape_syntax.status == "failed"
@@ -575,9 +703,13 @@ def test_pyshacl_validation_failure_is_not_a_data_violation(monkeypatch):
             "Validation Failure",
         ),
     )
-    with pytest.raises(ValueError, match=r"^ValidationFailure: validation could not complete$"):
+    with pytest.raises(
+        ValueError, match=r"^ValidationFailure: validation could not complete$"
+    ):
         shacl._validate_shacl_graphs("", "", "")
-    monkeypatch.setattr("pyshacl.validate", lambda *_args, **_kwargs: (False, Graph(), "data violation"))
+    monkeypatch.setattr(
+        "pyshacl.validate", lambda *_args, **_kwargs: (False, Graph(), "data violation")
+    )
     assert shacl._validate_shacl_graphs("", "", "") == (False, "data violation", False)
 
 
@@ -869,14 +1001,19 @@ def test_strict_cq_records_must_equal_exact_pinned_catalogue_bytes():
         cq_catalogues={"core": catalogue},
     )
     assert run_check(strict).catalogue.status == "passed"
-    assessed = replace(strict, current_sample_expectations={"known": ExpectedAnswer("current:1", ask=False)})
+    assessed = replace(
+        strict,
+        current_sample_expectations={"known": ExpectedAnswer("current:1", ask=False)},
+    )
     assert not run_check(assessed).blocking
     missing = run_check(replace(assessed, current_sample_expectations={}))
     assert missing.catalogue.status == "failed"
     assert "known: missing reviewed current-sample outcome" in missing.catalogue.issues
     assert missing.cqs[0].comparison.status == "failed"
     assert missing.blocking
-    exploratory = run_check(replace(strict, policy=ValidationPolicy(), current_sample_expectations={}))
+    exploratory = run_check(
+        replace(strict, policy=ValidationPolicy(), current_sample_expectations={})
+    )
     assert exploratory.catalogue.status == "passed"
     assert exploratory.cqs[0].execution.status == "passed"
     assert exploratory.cqs[0].observed_ask is False
@@ -923,5 +1060,12 @@ def test_cli_and_callable_return_same_receipt(tmp_path: Path):
 
 
 def test_report_identity_golden_survives_validation_phase_refactors():
-    versions = {"checker": "golden-checker", "rdflib": "golden-rdf", "pyshacl": "golden-shacl"}
-    assert identity.report_identity(_input(), versions)[0] == "e63003c9c218afef75c1e95952cec32018c98d1e96d93a0878684e88fc3f32a5"
+    versions = {
+        "checker": "golden-checker",
+        "rdflib": "golden-rdf",
+        "pyshacl": "golden-shacl",
+    }
+    assert (
+        identity.report_identity(_input(), versions)[0]
+        == "e63003c9c218afef75c1e95952cec32018c98d1e96d93a0878684e88fc3f32a5"
+    )

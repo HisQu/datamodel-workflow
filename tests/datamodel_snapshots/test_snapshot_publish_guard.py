@@ -11,7 +11,10 @@ from datamodel_workflow import github_io
 from datamodel_workflow.api_models import OntologyUploadRequest
 from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.auth import get_authorized_user
-from datamodel_workflow.datamodel_snapshots.source import ResolvedRef, StaleSnapshotError
+from datamodel_workflow.datamodel_snapshots.source import (
+    ResolvedRef,
+    StaleSnapshotError,
+)
 from datamodel_workflow.ontology_file_manifest import ontology_file_manifest
 from datamodel_workflow.routes import ontology_publication as ontology
 from datamodel_workflow.routes import ontology_branches
@@ -21,8 +24,10 @@ from tests.support.snapshots import catalog
 
 HEAD = "a" * 40
 CREATED = "c" * 40
-TTL = ('<https://example.org/Person> a <http://www.w3.org/2002/07/owl#Class> ; '
-       '<http://www.w3.org/2000/01/rdf-schema#label> "Person"@en .')
+TTL = (
+    "<https://example.org/Person> a <http://www.w3.org/2002/07/owl#Class> ; "
+    '<http://www.w3.org/2000/01/rdf-schema#label> "Person"@en .'
+)
 
 
 def uploads():
@@ -31,13 +36,23 @@ def uploads():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("failure", ["resolve", "recheck", None])
-async def test_publish_requires_verified_head_before_branch_advance(monkeypatch, failure):
+async def test_publish_requires_verified_head_before_branch_advance(
+    monkeypatch, failure
+):
     base = ResolvedRef("HisQu/Ontology-Development", "branch", "main", HEAD, "verified")
-    resolve = Mock(side_effect=[
-        StaleSnapshotError("fixture", code="snapshot.source.freshness_unverified") if failure == "resolve" else base,
-        StaleSnapshotError("fixture", code="snapshot.source.freshness_unverified") if failure == "recheck" else base,
-    ])
-    monkeypatch.setattr(github_io, "get_snapshot_source", lambda: SimpleNamespace(resolve_ref=resolve))
+    resolve = Mock(
+        side_effect=[
+            StaleSnapshotError("fixture", code="snapshot.source.freshness_unverified")
+            if failure == "resolve"
+            else base,
+            StaleSnapshotError("fixture", code="snapshot.source.freshness_unverified")
+            if failure == "recheck"
+            else base,
+        ]
+    )
+    monkeypatch.setattr(
+        github_io, "get_snapshot_source", lambda: SimpleNamespace(resolve_ref=resolve)
+    )
     reads = []
 
     def read(repo, path, *, ref_type, ref_name):
@@ -46,7 +61,9 @@ async def test_publish_requires_verified_head_before_branch_advance(monkeypatch,
 
     monkeypatch.setattr(ontology, "read_github_file_at_ref", read)
     monkeypatch.setattr(ontology, "get_tag_ref_sha", lambda *_: None)
-    monkeypatch.setattr(ontology, "git_request", Mock(return_value={"tree": {"sha": "tree"}}))
+    monkeypatch.setattr(
+        ontology, "git_request", Mock(return_value={"tree": {"sha": "tree"}})
+    )
     commit = Mock(return_value=CREATED)
     advance = Mock()
     tag = Mock()
@@ -54,15 +71,23 @@ async def test_publish_requires_verified_head_before_branch_advance(monkeypatch,
     monkeypatch.setattr(ontology, "commit_files", commit)
     monkeypatch.setattr(ontology, "advance_branch", advance)
     monkeypatch.setattr(ontology, "create_tag_ref", tag)
-    monkeypatch.setattr(ontology.branch_storage, "update_branch_latest_version", metadata)
-    payload = OntologyUploadRequest.model_validate({
-        "version": "9.9.9", "branch": "main", "changelog_entry": "fixture",
-        "ontology_files": uploads(), "annotation_labels": ["Person"],
-    })
+    monkeypatch.setattr(
+        ontology.branch_storage, "update_branch_latest_version", metadata
+    )
+    payload = OntologyUploadRequest.model_validate(
+        {
+            "version": "9.9.9",
+            "branch": "main",
+            "changelog_entry": "fixture",
+            "ontology_files": uploads(),
+            "annotation_labels": ["Person"],
+        }
+    )
 
     async def publish():
         return await ontology._upload_ontology_files_to_github(
-            payload=payload, http_request=Request({"type": "http", "headers": []}),
+            payload=payload,
+            http_request=Request({"type": "http", "headers": []}),
             current_user={"_id": "fixture"},
             branch_context=ontology.branch_storage.build_branch_context("main"),
         )
@@ -87,31 +112,52 @@ async def test_publish_requires_verified_head_before_branch_advance(monkeypatch,
         assert len(commit.call_args.args[1]) == 16
 
 
-@pytest.mark.parametrize("configuration", ["publication_repository", "snapshot_catalog"])
-@pytest.mark.parametrize("path", [
-    "/api/github_ontology/upload",
-    "/api/github_ontology/branches",
-    "/api/ontology/merge-publish",
-])
-def test_thread_publication_configuration_closes_legacy_bypasses(monkeypatch, path, configuration):
-    settings = (ApplicationSettings(snapshot_catalog=catalog()) if configuration == "snapshot_catalog"
-                else ApplicationSettings(workflow={"publication_repository": "HisQu/fixture"}))
+@pytest.mark.parametrize(
+    "configuration", ["publication_repository", "snapshot_catalog"]
+)
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/github_ontology/upload",
+        "/api/github_ontology/branches",
+        "/api/ontology/merge-publish",
+    ],
+)
+def test_thread_publication_configuration_closes_legacy_bypasses(
+    monkeypatch, path, configuration
+):
+    settings = (
+        ApplicationSettings(snapshot_catalog=catalog())
+        if configuration == "snapshot_catalog"
+        else ApplicationSettings(workflow={"publication_repository": "HisQu/fixture"})
+    )
     # An unconfigured legacy adapter is still available; this is a settings guard.
     ontology.require_legacy_publication(ApplicationSettings())
-    payload = {"ontology_files": uploads(), "annotation_labels": ["Person"],
-               "changelog_entry": "fixture"}
+    payload = {
+        "ontology_files": uploads(),
+        "annotation_labels": ["Person"],
+        "changelog_entry": "fixture",
+    }
     if path.endswith("branches"):
         payload.update({"branch_slug": "draft"})
     elif path.endswith("merge-publish"):
-        payload.update({"regest_id": "1", "version": "0.1.0",
-                        "ontology_identity": {"branch": "main", "version": "1.0.0"},
-                        "tbox": TTL, "abox": TTL})
+        payload.update(
+            {
+                "regest_id": "1",
+                "version": "0.1.0",
+                "ontology_identity": {"branch": "main", "version": "1.0.0"},
+                "tbox": TTL,
+                "abox": TTL,
+            }
+        )
     else:
         payload.update({"version": "1.0.0"})
     app = FastAPI()
     app.include_router(create_ontology_router(settings=settings))
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "reviewer"}
-    write = Mock(side_effect=AssertionError("legacy publication bypassed release review"))
+    write = Mock(
+        side_effect=AssertionError("legacy publication bypassed release review")
+    )
     for symbol in ("commit_files", "advance_branch", "create_tag_ref"):
         monkeypatch.setattr(ontology, symbol, write)
     monkeypatch.setattr(ontology_branches, "create_branch_at_commit", write)

@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from .auth_responses import TokenResponse
 from .application_settings import load_cli_password
 
+
 class WorkflowHTTPError(RuntimeError):
     def __init__(self, status_code: int, body: Any) -> None:
         self.status_code = status_code
@@ -18,8 +19,9 @@ class WorkflowHTTPError(RuntimeError):
 class WorkflowHTTPClient:
     """Authenticated transport for the existing thread and batch HTTP contracts."""
 
-    def __init__(self, *, base_url: str, login: str, password: str,
-                 timeout_seconds: float = 30.0) -> None:
+    def __init__(
+        self, *, base_url: str, login: str, password: str, timeout_seconds: float = 30.0
+    ) -> None:
         self.base_url = base_url.rstrip("/")
         self.login = login
         self.password = password
@@ -39,7 +41,9 @@ class WorkflowHTTPClient:
         try:
             token = TokenResponse.model_validate(body)
         except ValidationError:
-            raise WorkflowHTTPError(502, {"detail": "Authentication response lacks access_token"}) from None
+            raise WorkflowHTTPError(
+                502, {"detail": "Authentication response lacks access_token"}
+            ) from None
         self._token = token.access_token
         return self._token
 
@@ -50,11 +54,15 @@ class WorkflowHTTPClient:
         except ValueError:
             return {"detail": response.text}
 
-    def request(self, method: str, path: str, *, body: dict[str, Any] | None = None) -> Any:
+    def request(
+        self, method: str, path: str, *, body: dict[str, Any] | None = None
+    ) -> Any:
         for attempt in range(2):
             token = self._token or self._authenticate()
             response = requests.request(
-                method, f"{self.base_url}{path}", json=body,
+                method,
+                f"{self.base_url}{path}",
+                json=body,
                 headers={"Authorization": f"Bearer {token}"},
                 timeout=self.timeout_seconds,
                 allow_redirects=False,
@@ -69,15 +77,22 @@ class WorkflowHTTPClient:
         raise AssertionError("unreachable authentication retry")
 
 
-def workflow_client_from_cli(*, base_url: str, login: str,
-                             timeout_seconds: float) -> WorkflowHTTPClient:
+def workflow_client_from_cli(
+    *, base_url: str, login: str, timeout_seconds: float
+) -> WorkflowHTTPClient:
     """Use only the current process credential or an interactive prompt."""
     import getpass
 
     secret = load_cli_password()
-    password = secret.get_secret_value() if secret is not None else getpass.getpass("DMW password: ")
+    password = (
+        secret.get_secret_value()
+        if secret is not None
+        else getpass.getpass("DMW password: ")
+    )
     return WorkflowHTTPClient(
-        base_url=base_url, login=login, password=password,
+        base_url=base_url,
+        login=login,
+        password=password,
         timeout_seconds=timeout_seconds,
     )
 

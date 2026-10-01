@@ -5,9 +5,15 @@ from datamodel_workflow.errors import InvalidRequest
 
 from datamodel_workflow.corpus.imports.capture import capture_installed_mongo_page
 from datamodel_workflow.corpus.imports.config import MongoConnection
-from datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe, parse_import_bytes
+from datamodel_workflow.corpus.imports.inputs import (
+    ImportLimits,
+    ImportRecipe,
+    parse_import_bytes,
+)
 from datamodel_workflow.corpus.imports.mongo_source import (
-    MongoReadError, MongoReadResult, MongoSourceDescriptor,
+    MongoReadError,
+    MongoReadResult,
+    MongoSourceDescriptor,
 )
 from datamodel_workflow.corpus.imports.service import ImportService
 from datamodel_workflow.projects.config import ProjectConfig
@@ -18,16 +24,24 @@ pytest_plugins = ("tests.support.mongo",)
 
 def _connection() -> MongoConnection:
     return MongoConnection(
-        source_id="archive", label="Archive", uri_env="CORPUS_SOURCE_ARCHIVE_URI",
-        database="source", collection="records",
-        recipe=ImportRecipe(version=1, format="json", id_field="id", text_fields=("text",)),
-        limits=ImportLimits(max_bytes=10000, max_records=2), max_time_ms=1000,
+        source_id="archive",
+        label="Archive",
+        uri_env="CORPUS_SOURCE_ARCHIVE_URI",
+        database="source",
+        collection="records",
+        recipe=ImportRecipe(
+            version=1, format="json", id_field="id", text_fields=("text",)
+        ),
+        limits=ImportLimits(max_bytes=10000, max_records=2),
+        max_time_ms=1000,
     )
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_capture_reconciles_staged_page_before_read_and_rejects_config_change(disposable_mongo):
+async def test_capture_reconciles_staged_page_before_read_and_rejects_config_change(
+    disposable_mongo,
+):
     corpus = installed_corpus_source(ProjectConfig(), disposable_mongo)
     imports = ImportService(corpus.repository, ImportLimits())
     await imports.ensure_indexes()
@@ -38,13 +52,22 @@ async def test_capture_reconciles_staged_page_before_read_and_rejects_config_cha
         calls.append(after)
         raw = b'[{"id":"a","text":"First"}]'
         parsed = parse_import_bytes(raw, selection.recipe, selection.limits)
-        return MongoReadResult(raw, parsed.records, None,
-                               MongoSourceDescriptor("archive", "source", "records"))
+        return MongoReadResult(
+            raw,
+            parsed.records,
+            None,
+            MongoSourceDescriptor("archive", "source", "records"),
+        )
 
     async def capture(selection: MongoConnection):
         return await capture_installed_mongo_page(
-            corpus, imports, selection, owner_id="owner", operation_id="page-one",
-            after_id=None, reader=read,
+            corpus,
+            imports,
+            selection,
+            owner_id="owner",
+            operation_id="page-one",
+            after_id=None,
+            reader=read,
         )
 
     first = await capture(connection)
@@ -70,19 +93,34 @@ async def test_capture_reports_empty_terminal_without_staging(disposable_mongo):
     async def empty(_selection: MongoConnection, _after: str | None) -> MongoReadResult:
         return MongoReadResult(b"[]", (), None, descriptor)
 
-    assert await capture_installed_mongo_page(
-        corpus, imports, _connection(), owner_id="owner", operation_id="empty",
-        after_id="a", reader=empty,
-    ) is None
+    assert (
+        await capture_installed_mongo_page(
+            corpus,
+            imports,
+            _connection(),
+            owner_id="owner",
+            operation_id="empty",
+            after_id="a",
+            reader=empty,
+        )
+        is None
+    )
     assert await disposable_mongo.corpus_import_manifests.count_documents({}) == 0
 
-    async def impossible(_selection: MongoConnection, _after: str | None) -> MongoReadResult:
+    async def impossible(
+        _selection: MongoConnection, _after: str | None
+    ) -> MongoReadResult:
         return MongoReadResult(b"[]", (), "b", descriptor)
 
     with pytest.raises(MongoReadError) as failure:
         await capture_installed_mongo_page(
-            corpus, imports, _connection(), owner_id="owner", operation_id="invalid",
-            after_id="a", reader=impossible,
+            corpus,
+            imports,
+            _connection(),
+            owner_id="owner",
+            operation_id="invalid",
+            after_id="a",
+            reader=impossible,
         )
     assert failure.value.kind == "invalid_source"
     assert await disposable_mongo.corpus_import_manifests.count_documents({}) == 0

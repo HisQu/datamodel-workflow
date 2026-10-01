@@ -54,6 +54,7 @@ def test_actual_composition_captures_initialized_installation_key(component):
     """Invoke real bootstrap; stop at credential capture before any runtime I/O."""
     import subprocess
     from tests.conftest import _SYSTEM_VARIABLES
+
     code = r"""
 import asyncio
 import importlib
@@ -90,9 +91,18 @@ with patch.object(env, "load_dotenv", dotenv), patch.object(credentials, "instal
         raise AssertionError("actual composition did not capture installation credentials")
 """
     # No user's provider/settings variables or dotenv files enter this child.
-    child_env = {key.upper(): value for key, value in os.environ.items()
-                 if key.upper() in _SYSTEM_VARIABLES}
+    child_env = {
+        key.upper(): value
+        for key, value in os.environ.items()
+        if key.upper() in _SYSTEM_VARIABLES
+    }
     child_env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2] / "src")
-    result = subprocess.run([sys.executable, "-c", code, component], env=child_env,
-                            capture_output=True, text=True, timeout=30, check=False)
+    result = subprocess.run(
+        [sys.executable, "-c", code, component],
+        env=child_env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=False,
+    )
     assert result.returncode == 0, result.stderr

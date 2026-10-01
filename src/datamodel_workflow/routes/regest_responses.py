@@ -5,7 +5,11 @@ from typing import Literal
 from MongoDBAPI.provenance import GenerationDependency
 from pydantic import BaseModel, Field, JsonValue
 
-from .annotation_responses import AnnotationEntityView, SubentryAnnotationEntityView, SuccessResponse
+from .annotation_responses import (
+    AnnotationEntityView,
+    SubentryAnnotationEntityView,
+    SuccessResponse,
+)
 
 
 class RegestTextSegment(BaseModel):

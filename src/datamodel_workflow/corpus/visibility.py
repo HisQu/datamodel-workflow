@@ -34,30 +34,39 @@ class CorpusVisibility:
         try:
             await require_transactions(self.database)
         except MongoDeploymentError:
-            raise CorpusUnavailable("corpus publication requires a MongoDB 5+ replica set") from None
+            raise CorpusUnavailable(
+                "corpus publication requires a MongoDB 5+ replica set"
+            ) from None
 
     async def version(self, scope: CorpusScope, *, session: Any = None) -> int:
         row = await self.collection.find_one({"_id": scope_key(scope)}, session=session)
         return int(row["version"]) if row else 0
 
-    async def advance(self, scope: CorpusScope, *, expected_version: int | None,
-                      session: Any) -> int:
+    async def advance(
+        self, scope: CorpusScope, *, expected_version: int | None, session: Any
+    ) -> int:
         """Advance inside the caller's transaction; the absent row means version zero."""
         current = await self.version(scope, session=session)
         if expected_version is not None and current != expected_version:
             raise SourceConflict("corpus visibility changed; review again", None)
         if current == 0:
             try:
-                await self.collection.insert_one({
-                    "_id": scope_key(scope), "project_id": scope.project_id,
-                    "corpus_id": scope.corpus_id, "version": 1,
-                }, session=session)
+                await self.collection.insert_one(
+                    {
+                        "_id": scope_key(scope),
+                        "project_id": scope.project_id,
+                        "corpus_id": scope.corpus_id,
+                        "version": 1,
+                    },
+                    session=session,
+                )
             except DuplicateKeyError as error:
                 raise _VisibilityRace from error
             return 1
         result = await self.collection.update_one(
             {"_id": scope_key(scope), "version": current},
-            {"$inc": {"version": 1}}, session=session,
+            {"$inc": {"version": 1}},
+            session=session,
         )
         if result.modified_count != 1:
             raise SourceConflict("corpus visibility changed; review again", None)
@@ -69,12 +78,15 @@ class CorpusVisibility:
         async with asyncio.timeout(TRANSACTION_TIMEOUT_SECONDS):
             async with self.database.client.start_session() as session:
                 return await session.with_transaction(
-                    mutation, read_concern=ReadConcern("snapshot"),
-                    write_concern=WriteConcern("majority"), max_commit_time_ms=10_000,
+                    mutation,
+                    read_concern=ReadConcern("snapshot"),
+                    write_concern=WriteConcern("majority"),
+                    max_commit_time_ms=10_000,
                 )
 
-    async def commit(self, scope: CorpusScope,
-                     mutation: Callable[[Any], Awaitable[bool]]) -> bool:
+    async def commit(
+        self, scope: CorpusScope, mutation: Callable[[Any], Awaitable[bool]]
+    ) -> bool:
         """Commit a head mutation and its fence together; retry safe Mongo races."""
         await self.require_transactions()
 

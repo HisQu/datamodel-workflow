@@ -23,7 +23,9 @@ from ..validation.models import RdfTerm
 
 
 def _absolute_iri(value: str) -> str:
-    if not urlsplit(value).scheme or any(char.isspace() or char in '<>"{}|\\^`' for char in value):
+    if not urlsplit(value).scheme or any(
+        char.isspace() or char in '<>"{}|\\^`' for char in value
+    ):
         raise ValueError("mapping terms must be absolute IRIs")
     return value
 
@@ -57,7 +59,9 @@ class MappingRecipe(FrozenModel):
     version: Literal[1] = 1
     recipe_id: str = Field(min_length=1, max_length=200)
     revision: str = Field(min_length=1, max_length=200)
-    applicability: RecipeApplicability | None = Field(default=None, exclude_if=lambda value: value is None)
+    applicability: RecipeApplicability | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
     subject_namespace: str = Field(min_length=1, max_length=2000)
     class_iri: str = Field(min_length=1, max_length=2000)
     class_evidence_segment_id: str = Field(min_length=1, max_length=200)
@@ -83,9 +87,11 @@ class MappingRecipe(FrozenModel):
 
 
 def _mapping_issue(segment_id: str, kind: str, *, code: str) -> InvalidRequest:
-    return InvalidRequest("The source field does not satisfy its mapping rule.", code=code, issues=(
-        {"loc": ["fields", segment_id], "type": kind},
-    ))
+    return InvalidRequest(
+        "The source field does not satisfy its mapping rule.",
+        code=code,
+        issues=({"loc": ["fields", segment_id], "type": kind},),
+    )
 
 
 def _literal(value: str, field: MappingField) -> RdfLiteral:
@@ -93,7 +99,9 @@ def _literal(value: str, field: MappingField) -> RdfLiteral:
     if field.datatype == "integer":
         valid = re.fullmatch(r"[+-]?[0-9]+", value) is not None
     elif field.datatype == "decimal":
-        valid = re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)", value) is not None
+        valid = (
+            re.fullmatch(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)", value) is not None
+        )
     elif field.datatype == "boolean":
         valid = value in {"true", "false", "0", "1"}
     elif field.datatype == "date":
@@ -103,21 +111,35 @@ def _literal(value: str, field: MappingField) -> RdfLiteral:
         except ValueError:
             valid = False
     if not valid:
-        raise _mapping_issue(field.segment_id, "mapping_invalid_lexical", code="corpus.mapping.literal_lexical")
+        raise _mapping_issue(
+            field.segment_id,
+            "mapping_invalid_lexical",
+            code="corpus.mapping.literal_lexical",
+        )
     if field.language is not None:
         return RdfLiteral(value, lang=field.language, normalize=False)
     return RdfLiteral(value, datatype=URIRef(str(XSD) + field.datatype))
 
 
 def _evidence(
-    source: SourceDocument, segment: SegmentRef, subject: str, predicate: str,
-    term: RdfTerm, rationale: str,
+    source: SourceDocument,
+    segment: SegmentRef,
+    subject: str,
+    predicate: str,
+    term: RdfTerm,
+    rationale: str,
 ) -> AssertionEvidence:
     return AssertionEvidence(
-        subject_iri=subject, predicate_iri=predicate, object=term,
-        source_id=source.source_id, segment_id=segment.segment_id,
-        start=segment.start, end=segment.end, quote=segment_text(segment, source.text),
-        basis="interpretation", rationale=rationale,
+        subject_iri=subject,
+        predicate_iri=predicate,
+        object=term,
+        source_id=source.source_id,
+        segment_id=segment.segment_id,
+        start=segment.start,
+        end=segment.end,
+        quote=segment_text(segment, source.text),
+        basis="interpretation",
+        rationale=rationale,
     )
 
 
@@ -128,21 +150,43 @@ def map_source(recipe: MappingRecipe, source: SourceDocument) -> ExtractionPropo
     segments = {segment.segment_id: segment for segment in source.segments}
     class_segment = segments.get(recipe.class_evidence_segment_id)
     if class_segment is None:
-        raise _mapping_issue(recipe.class_evidence_segment_id, "mapping_missing_class_evidence", code="corpus.mapping.class_evidence_required")
+        raise _mapping_issue(
+            recipe.class_evidence_segment_id,
+            "mapping_missing_class_evidence",
+            code="corpus.mapping.class_evidence_required",
+        )
     reference = source.document
-    subject = recipe.subject_namespace + json_sha256((reference.project_id, reference.corpus_id, reference.document_id))
+    subject = recipe.subject_namespace + json_sha256(
+        (reference.project_id, reference.corpus_id, reference.document_id)
+    )
     graph = Graph()
     graph.add((URIRef(subject), RDF.type, URIRef(recipe.class_iri)))
-    evidence = [_evidence(source, class_segment, subject, str(RDF.type),
-                          RdfTerm("uri", recipe.class_iri), recipe.class_rationale)]
+    evidence = [
+        _evidence(
+            source,
+            class_segment,
+            subject,
+            str(RDF.type),
+            RdfTerm("uri", recipe.class_iri),
+            recipe.class_rationale,
+        )
+    ]
     for field in recipe.fields:
         segment = segments.get(field.segment_id)
         original = segment_text(segment, source.text) if segment is not None else None
-        value = original.strip() if original is not None and field.transform == "trim" else original
+        value = (
+            original.strip()
+            if original is not None and field.transform == "trim"
+            else original
+        )
         if value is None or value in field.null_values:
             if field.missing == "omit":
                 continue
-            raise _mapping_issue(field.segment_id, "mapping_missing_value", code="corpus.mapping.field_required")
+            raise _mapping_issue(
+                field.segment_id,
+                "mapping_missing_value",
+                code="corpus.mapping.field_required",
+            )
         assert segment is not None
         literal = _literal(value, field)
         graph.add((URIRef(subject), URIRef(field.predicate_iri), literal))
@@ -151,8 +195,24 @@ def map_source(recipe: MappingRecipe, source: SourceDocument) -> ExtractionPropo
             rationale += " Declared trim normalization; the original field remains in the source quote."
         if str(literal) != value:
             rationale += f" Declared {field.datatype} conversion; the original lexical value remains in the source quote."
-        evidence.append(_evidence(source, segment, subject, field.predicate_iri,
-            RdfTerm("literal", str(literal), str(literal.datatype) if literal.datatype else None, literal.language), rationale))
+        evidence.append(
+            _evidence(
+                source,
+                segment,
+                subject,
+                field.predicate_iri,
+                RdfTerm(
+                    "literal",
+                    str(literal),
+                    str(literal.datatype) if literal.datatype else None,
+                    literal.language,
+                ),
+                rationale,
+            )
+        )
     rdf = canonical_rdf_input("mapped-record.nt", graph, format="nt")
-    return ExtractionProposal(summary=f"Mapped by {recipe.recipe_id} revision {recipe.revision} ({recipe.sha256}).",
-                              abox=rdf.content.decode("utf-8"), evidence=tuple(evidence))
+    return ExtractionProposal(
+        summary=f"Mapped by {recipe.recipe_id} revision {recipe.revision} ({recipe.sha256}).",
+        abox=rdf.content.decode("utf-8"),
+        evidence=tuple(evidence),
+    )

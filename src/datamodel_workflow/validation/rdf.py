@@ -31,7 +31,8 @@ def load_graphs(value: ValidationInput) -> tuple[Graph, Graph, Graph | None]:
 
 
 def _shape_union_matches(
-    modules: tuple[RdfInput, ...], shapes: RdfInput,
+    modules: tuple[RdfInput, ...],
+    shapes: RdfInput,
     max_triples: int,
 ) -> bool:
     """Parse candidate shape sources in isolation before ordinary graph loading."""
@@ -59,16 +60,25 @@ def check_shape_union(value: ValidationInput) -> SectionResult | None:
     except (TimeoutError, ValueError) as error:
         return SectionResult("failed", str(error))
     if proof:
-        return SectionResult("passed", "combined SHACL matches candidate source modules")
-    return SectionResult("failed", "combined SHACL differs from pinned shape source modules")
+        return SectionResult(
+            "passed", "combined SHACL matches candidate source modules"
+        )
+    return SectionResult(
+        "failed", "combined SHACL differs from pinned shape source modules"
+    )
 
 
 def vocabulary_result(
-    tbox: Graph, abox: Graph, shapes: Graph | None,
-    cq_references: Iterable[str], *, reference_tbox: Graph | None = None,
+    tbox: Graph,
+    abox: Graph,
+    shapes: Graph | None,
+    cq_references: Iterable[str],
+    *,
+    reference_tbox: Graph | None = None,
 ) -> SectionResult:
     references = set(cq_references) | schema_references(
-        tbox if reference_tbox is None else reference_tbox, abox,
+        tbox if reference_tbox is None else reference_tbox,
+        abox,
     )
     notes: tuple[str, ...] = ()
     if shapes is not None:
@@ -79,11 +89,15 @@ def vocabulary_result(
         return SectionResult(
             "failed", "schema references absent from candidate closure", missing + notes
         )
-    return SectionResult("passed", "schema references resolve in candidate closure", notes)
+    return SectionResult(
+        "passed", "schema references resolve in candidate closure", notes
+    )
 
 
 def coverage_result(
-    value: ValidationInput, tbox: Graph, shapes: Graph | None,
+    value: ValidationInput,
+    tbox: Graph,
+    shapes: Graph | None,
 ) -> SectionResult:
     if not value.owned_terms:
         return SectionResult("skipped", "no owned-term inventory supplied")
@@ -92,11 +106,17 @@ def coverage_result(
     targets: set[str] = set()
     if shapes is not None:
         targets, _ = shape_references(shapes)
-    missing = tuple(sorted(
-        term for term in value.owned_terms
-        if term not in targets and not value.unconstrained_terms.get(term, "").strip()
-    ))
+    missing = tuple(
+        sorted(
+            term
+            for term in value.owned_terms
+            if term not in targets
+            and not value.unconstrained_terms.get(term, "").strip()
+        )
+    )
     issues = tuple(f"owned term undeclared: {term}" for term in unknown) + tuple(
         f"owned term lacks shape or explicit exemption: {term}" for term in missing
     )
-    return SectionResult("failed" if issues else "passed", "owned-term coverage checked", issues)
+    return SectionResult(
+        "failed" if issues else "passed", "owned-term coverage checked", issues
+    )

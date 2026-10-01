@@ -26,8 +26,10 @@ def frozen_blob_document(content: bytes) -> dict[str, Any]:
     sha256 = hashlib.sha256(content).hexdigest()
     document = {"_id": f"frozen:{sha256}", "sha256": sha256, "content": content}
     if len(BSON.encode(document)) > MONGO_DOCUMENT_BUDGET:
-        raise InvalidRequest("Immutable bytes exceed the MongoDB document storage budget",
-                             code="snapshot.storage.document_limit")
+        raise InvalidRequest(
+            "Immutable bytes exceed the MongoDB document storage budget",
+            code="snapshot.storage.document_limit",
+        )
     return document
 
 
@@ -36,8 +38,11 @@ def frozen_blob_content(document: dict[str, Any] | None, sha256: str) -> bytes |
     if document is None:
         return None
     content = document.get("content")
-    if (not isinstance(content, bytes) or document.get("sha256") != sha256
-            or hashlib.sha256(content).hexdigest() != sha256):
+    if (
+        not isinstance(content, bytes)
+        or document.get("sha256") != sha256
+        or hashlib.sha256(content).hexdigest() != sha256
+    ):
         raise SnapshotIntegrityError("Stored frozen blob hash mismatch")
     return content
 
@@ -52,7 +57,9 @@ class AsyncSnapshotBlobs:
         await self.database["dmw_snapshot_blobs"].create_index("sha256")
 
     async def get_blob(self, sha256: str) -> bytes | None:
-        document = await self.database["dmw_snapshot_blobs"].find_one({"sha256": sha256})
+        document = await self.database["dmw_snapshot_blobs"].find_one(
+            {"sha256": sha256}
+        )
         return frozen_blob_content(document, sha256)
 
     async def put_blob(self, content: bytes) -> str:
@@ -67,7 +74,9 @@ class AsyncSnapshotBlobs:
             await self.database["dmw_snapshot_blobs"].insert_one(document)
         except DuplicateKeyError:
             if await self.get_blob(sha256) != content:
-                raise SnapshotIntegrityError("Conflicting immutable frozen bytes") from None
+                raise SnapshotIntegrityError(
+                    "Conflicting immutable frozen bytes"
+                ) from None
         return sha256
 
 
@@ -102,31 +111,47 @@ class MongoSnapshotCache:
             self.blobs.insert_one(document)
         except DuplicateKeyError:
             if self.get_blob(sha256) != content:
-                raise SnapshotIntegrityError("Conflicting immutable frozen bytes") from None
+                raise SnapshotIntegrityError(
+                    "Conflicting immutable frozen bytes"
+                ) from None
         return sha256
 
-    def get_ref(self, repository: str, ref_type: str, ref_name: str) -> dict[str, Any] | None:
+    def get_ref(
+        self, repository: str, ref_type: str, ref_name: str
+    ) -> dict[str, Any] | None:
         document: dict[str, Any] | None = self.refs.find_one(
             {"_id": _ref_key(repository, ref_type, ref_name)}
         )
         return document
 
-    def ensure_ref(self, repository: str, ref_type: str, ref_name: str) -> dict[str, Any]:
+    def ensure_ref(
+        self, repository: str, ref_type: str, ref_name: str
+    ) -> dict[str, Any]:
         """Create a generation marker before HTTP so an invalidation cannot be lost."""
         key = _ref_key(repository, ref_type, ref_name)
         with contextlib.suppress(DuplicateKeyError):
-            self.refs.insert_one({
-                "_id": key, "repository": repository, "generation": 0,
-                "invalidated": False,
-            })
+            self.refs.insert_one(
+                {
+                    "_id": key,
+                    "repository": repository,
+                    "generation": 0,
+                    "invalidated": False,
+                }
+            )
         document = self.get_ref(repository, ref_type, ref_name)
         if document is None:
             raise SnapshotIntegrityError("Git ref marker disappeared")
         return document
 
     def put_ref(
-        self, repository: str, ref_type: str, ref_name: str, *,
-        commit_sha: str, etag: str | None, generation: int,
+        self,
+        repository: str,
+        ref_type: str,
+        ref_name: str,
+        *,
+        commit_sha: str,
+        etag: str | None,
+        generation: int,
     ) -> bool:
         """Only publish a lookup if no invalidation raced with its HTTP request."""
         key = _ref_key(repository, ref_type, ref_name)
@@ -134,19 +159,29 @@ class MongoSnapshotCache:
         values = {"commit_sha": commit_sha, "etag": etag, "invalidated": False}
         if generation == 0 and prior is None:
             try:
-                self.refs.insert_one({
-                    "_id": key, "repository": repository, "generation": 0,
-                    "first_commit_sha": commit_sha, **values,
-                })
+                self.refs.insert_one(
+                    {
+                        "_id": key,
+                        "repository": repository,
+                        "generation": 0,
+                        "first_commit_sha": commit_sha,
+                        **values,
+                    }
+                )
                 return True
             except DuplicateKeyError:
                 return False
         if prior is not None and "first_commit_sha" not in prior:
             result = self.refs.update_one(
-                {"_id": key, "generation": generation,
-                 "first_commit_sha": {"$exists": False}},
-                {"$set": {"first_commit_sha": commit_sha, **values},
-                 "$inc": {"generation": 1}},
+                {
+                    "_id": key,
+                    "generation": generation,
+                    "first_commit_sha": {"$exists": False},
+                },
+                {
+                    "$set": {"first_commit_sha": commit_sha, **values},
+                    "$inc": {"generation": 1},
+                },
             )
             if result.matched_count:
                 return True
@@ -157,7 +192,10 @@ class MongoSnapshotCache:
         return bool(result.matched_count)
 
     def invalidate(
-        self, repository: str, *, ref_type: str | None = None,
+        self,
+        repository: str,
+        *,
+        ref_type: str | None = None,
         ref_name: str | None = None,
     ) -> None:
         """Webhook/local-write invalidation. Repeated deliveries are harmless."""
@@ -173,35 +211,55 @@ class MongoSnapshotCache:
 
     def put_source(self, source: PinnedSource) -> None:
         blob_sha = git_blob_sha(source.content)
-        if source.expected_blob_sha is not None and source.expected_blob_sha != blob_sha:
+        if (
+            source.expected_blob_sha is not None
+            and source.expected_blob_sha != blob_sha
+        ):
             raise SnapshotIntegrityError(f"Git blob hash mismatch for {source.path}")
         document = {
             "_id": _blob_key(source.repository, source.commit_sha, source.path),
-            "repository": source.repository, "commit_sha": source.commit_sha,
-            "path": source.path, "content": source.content,
-            "sha256": hashlib.sha256(source.content).hexdigest(), "blob_sha": blob_sha,
+            "repository": source.repository,
+            "commit_sha": source.commit_sha,
+            "path": source.path,
+            "content": source.content,
+            "sha256": hashlib.sha256(source.content).hexdigest(),
+            "blob_sha": blob_sha,
         }
         try:
             self.blobs.insert_one(document)
         except DuplicateKeyError:
             stored = self.get_source(source.repository, source.commit_sha, source.path)
             if stored is None or stored.content != source.content:
-                raise SnapshotIntegrityError(f"Conflicting immutable bytes for {source.path}") from None
+                raise SnapshotIntegrityError(
+                    f"Conflicting immutable bytes for {source.path}"
+                ) from None
 
-    def get_source(self, repository: str, commit_sha: str, path: str) -> PinnedSource | None:
+    def get_source(
+        self, repository: str, commit_sha: str, path: str
+    ) -> PinnedSource | None:
         document = self.blobs.find_one({"_id": _blob_key(repository, commit_sha, path)})
         if document is None:
             return None
         content = document["content"]
         if not isinstance(content, bytes):
             raise SnapshotIntegrityError(f"Stored source is not bytes: {path}")
-        if hashlib.sha256(content).hexdigest() != document["sha256"] or git_blob_sha(content) != document["blob_sha"]:
+        if (
+            hashlib.sha256(content).hexdigest() != document["sha256"]
+            or git_blob_sha(content) != document["blob_sha"]
+        ):
             raise SnapshotIntegrityError(f"Stored source hash mismatch: {path}")
-        if (document["repository"], document["commit_sha"], document["path"]) != (repository, commit_sha, path):
+        if (document["repository"], document["commit_sha"], document["path"]) != (
+            repository,
+            commit_sha,
+            path,
+        ):
             raise SnapshotIntegrityError(f"Stored source address mismatch: {path}")
         return PinnedSource(
-            repository=repository, commit_sha=commit_sha, path=path,
-            content=content, expected_blob_sha=document["blob_sha"],
+            repository=repository,
+            commit_sha=commit_sha,
+            path=path,
+            content=content,
+            expected_blob_sha=document["blob_sha"],
         )
 
     def put_linked_blob(self, content: bytes) -> str:
@@ -220,8 +278,11 @@ class MongoSnapshotCache:
         if document is None:
             return None
         content = document.get("content")
-        if (not isinstance(content, bytes) or document.get("sha256") != sha256
-                or hashlib.sha256(content).hexdigest() != sha256):
+        if (
+            not isinstance(content, bytes)
+            or document.get("sha256") != sha256
+            or hashlib.sha256(content).hexdigest() != sha256
+        ):
             raise SnapshotIntegrityError("Stored linked-data hash mismatch")
         return content
 
@@ -232,24 +293,38 @@ class MongoSnapshotCache:
 
     def put_recent_discovery(self, key: str, closure_sha256: str) -> None:
         with contextlib.suppress(DuplicateKeyError):
-            self.refs.insert_one({"_id": f"linked-discovery:{key}",
-                                  "closure_sha256": closure_sha256})
+            self.refs.insert_one(
+                {"_id": f"linked-discovery:{key}", "closure_sha256": closure_sha256}
+            )
 
     def put_manifest(self, manifest: SnapshotManifest) -> None:
         """Publish manifest only after every referenced source was stored."""
         for module in manifest.modules:
-            for item in (module.tbox, *(artifact.source for artifact in module.artifacts)):
+            for item in (
+                module.tbox,
+                *(artifact.source for artifact in module.artifacts),
+            ):
                 stored = self.get_source(item.repository, item.commit_sha, item.path)
-                if stored is None or hashlib.sha256(stored.content).hexdigest() != item.sha256 or stored.expected_blob_sha != item.blob_sha:
-                    raise SnapshotIntegrityError(f"Missing or invalid manifest source: {item.path}")
+                if (
+                    stored is None
+                    or hashlib.sha256(stored.content).hexdigest() != item.sha256
+                    or stored.expected_blob_sha != item.blob_sha
+                ):
+                    raise SnapshotIntegrityError(
+                        f"Missing or invalid manifest source: {item.path}"
+                    )
         if manifest.linked_data is not None:
             for document in manifest.linked_data.documents:
                 for sha256 in (document.raw_sha256, document.canonical_sha256):
                     if self.get_linked_blob(sha256) is None:
-                        raise SnapshotIntegrityError(f"Missing linked-data blob: {document.final_url}")
+                        raise SnapshotIntegrityError(
+                            f"Missing linked-data blob: {document.final_url}"
+                        )
         payload = manifest.model_dump_json()
         try:
-            self.manifests.insert_one({"_id": manifest.closure_sha256, "manifest": payload})
+            self.manifests.insert_one(
+                {"_id": manifest.closure_sha256, "manifest": payload}
+            )
         except DuplicateKeyError:
             if self.get_manifest(manifest.closure_sha256) != manifest:
                 raise SnapshotIntegrityError("Conflicting immutable manifest") from None

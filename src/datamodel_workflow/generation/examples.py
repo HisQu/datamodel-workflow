@@ -34,10 +34,12 @@ class Example:
     score: float
     explanation: str | None = None
     accepted: AcceptedExampleRevision | None = Field(
-        default=None, exclude_if=lambda value: value is None,
+        default=None,
+        exclude_if=lambda value: value is None,
     )
     evidence_documents: tuple[DocumentRef, ...] = Field(
-        default=(), exclude_if=lambda value: not value,
+        default=(),
+        exclude_if=lambda value: not value,
     )
 
 
@@ -75,8 +77,10 @@ class AcceptedExampleGroup(BaseModel):
 
     @model_validator(mode="after")
     def within_requested_count(self) -> Self:
-        if (self.requested_count is not None
-                and len(self.examples) > self.requested_count):
+        if (
+            self.requested_count is not None
+            and len(self.examples) > self.requested_count
+        ):
             raise ValueError("accepted examples exceed the requested task count")
         return self
 
@@ -154,11 +158,19 @@ def _accepted_revision(record: Mapping[str, Any]) -> AcceptedExampleRevision:
     provenance = record.get("provenance")
     if not isinstance(provenance, Mapping):
         raise IntegrityViolation("accepted record has no producer provenance")
-    fields = ("thread_id", "attempt_id", "draft_item_id", "draft_revision", "operation_id")
-    return AcceptedExampleRevision.model_validate({
-        "revision": record.get("revision"),
-        **{field: provenance.get(field) for field in fields},
-    })
+    fields = (
+        "thread_id",
+        "attempt_id",
+        "draft_item_id",
+        "draft_revision",
+        "operation_id",
+    )
+    return AcceptedExampleRevision.model_validate(
+        {
+            "revision": record.get("revision"),
+            **{field: provenance.get(field) for field in fields},
+        }
+    )
 
 
 def document_vector_id(document: DocumentRef) -> str:
@@ -179,12 +191,16 @@ def load_document_index(path: str | Path, revision: str) -> ExampleRanker:
     for reference in index.references.values():
         mapped = reference.document
         document = DocumentRef(
-            project_id=mapped.project_id, corpus_id=mapped.corpus_id,
-            document_id=mapped.document_id, revision=mapped.revision,
+            project_id=mapped.project_id,
+            corpus_id=mapped.corpus_id,
+            document_id=mapped.document_id,
+            revision=mapped.revision,
             text_sha256=mapped.text_sha256,
         )
         if mapped.document_key != document_vector_id(document):
-            raise IntegrityViolation("example index document key differs from its exact source mapping")
+            raise IntegrityViolation(
+                "example index document key differs from its exact source mapping"
+            )
     return cast(ExampleRanker, index)
 
 
@@ -195,9 +211,15 @@ def validate_model_example(example: Example) -> None:
         not isinstance(output[field], str) or not output[field].strip()
         for field in ("explanation", "tbox", "abox")
     ):
-        raise InvalidRequest("accepted model example needs explanation, TBox and ABox", code='examples.model_content_invalid')
+        raise InvalidRequest(
+            "accepted model example needs explanation, TBox and ABox",
+            code="examples.model_content_invalid",
+        )
     if example.accepted is None:
-        raise InvalidRequest("accepted model example needs a shared revision", code='examples.model_revision_required')
+        raise InvalidRequest(
+            "accepted model example needs a shared revision",
+            code="examples.model_revision_required",
+        )
 
 
 def format_model_example(index: int, example: Example) -> str:
@@ -219,8 +241,14 @@ def validate_cq_example(example: Example) -> None:
     """Reviewed proposed questions carry no executable query or expected answer."""
     from .stages.modelling import CQProposal
 
-    if set(example.accepted_output) != {"questions", "unresolved"} or example.accepted is None:
-        raise InvalidRequest("accepted CQ example needs reviewed questions and a shared revision", code='examples.cq_content_or_revision_invalid')
+    if (
+        set(example.accepted_output) != {"questions", "unresolved"}
+        or example.accepted is None
+    ):
+        raise InvalidRequest(
+            "accepted CQ example needs reviewed questions and a shared revision",
+            code="examples.cq_content_or_revision_invalid",
+        )
     CQProposal.model_validate_json(json.dumps(dict(example.accepted_output)))
 
 
@@ -240,44 +268,72 @@ def format_example(task: ExampleTask, index: int, example: Example) -> str:
         from .engine import format_annotation_example
 
         return format_annotation_example(index, example)
-    return {"datamodel": format_model_example, "cq": format_cq_example}[task](index, example)
+    return {"datamodel": format_model_example, "cq": format_cq_example}[task](
+        index, example
+    )
 
 
-def _example_evidence(record: Mapping[str, Any], primary: DocumentRef) -> tuple[DocumentRef, ...]:
+def _example_evidence(
+    record: Mapping[str, Any], primary: DocumentRef
+) -> tuple[DocumentRef, ...]:
     provenance = record.get("provenance")
-    raw = provenance.get("evidence_documents") if isinstance(provenance, Mapping) else None
+    raw = (
+        provenance.get("evidence_documents")
+        if isinstance(provenance, Mapping)
+        else None
+    )
     if not isinstance(raw, (list, tuple)) or not raw:
-        raise InvalidRequest("accepted research example has no exact evidence closure", code='examples.evidence_required')
+        raise InvalidRequest(
+            "accepted research example has no exact evidence closure",
+            code="examples.evidence_required",
+        )
     references = tuple(DocumentRef.model_validate(value) for value in raw)
     if primary not in references:
-        raise InvalidRequest("accepted research example omits its primary source", code='examples.primary_evidence_required')
-    if any((ref.project_id, ref.corpus_id) != (primary.project_id, primary.corpus_id)
-           for ref in references):
-        raise InvalidRequest("accepted research example evidence is outside the source corpus", code='examples.evidence_corpus_mismatch')
+        raise InvalidRequest(
+            "accepted research example omits its primary source",
+            code="examples.primary_evidence_required",
+        )
+    if any(
+        (ref.project_id, ref.corpus_id) != (primary.project_id, primary.corpus_id)
+        for ref in references
+    ):
+        raise InvalidRequest(
+            "accepted research example evidence is outside the source corpus",
+            code="examples.evidence_corpus_mismatch",
+        )
     return tuple(dict.fromkeys(ref for ref in references if ref != primary))
 
 
 async def _visible_example_evidence(
-    selected: Sequence[tuple[RankedHit, DocumentRef]], records: Sequence[dict[str, Any] | None],
-    task: ExampleTask, check_evidence: EvidenceChecker | None,
+    selected: Sequence[tuple[RankedHit, DocumentRef]],
+    records: Sequence[dict[str, Any] | None],
+    task: ExampleTask,
+    check_evidence: EvidenceChecker | None,
 ) -> tuple[dict[int, tuple[DocumentRef, ...]], dict[int, str], set[DocumentRef]]:
     evidence: dict[int, tuple[DocumentRef, ...]] = {}
     incompatible: dict[int, str] = {}
     if task in {"datamodel", "cq"}:
-        for index, ((_, document), record) in enumerate(zip(selected, records, strict=True)):
+        for index, ((_, document), record) in enumerate(
+            zip(selected, records, strict=True)
+        ):
             if not isinstance(record, Mapping):
                 continue
             try:
                 evidence[index] = _example_evidence(record, document)
             except (TypeError, ValueError, InvalidRequest) as error:
                 incompatible[index] = str(error)
-        references = tuple(dict.fromkeys(
-            reference for values in evidence.values() for reference in values
-        ))
+        references = tuple(
+            dict.fromkeys(
+                reference for values in evidence.values() for reference in values
+            )
+        )
         visible_evidence: set[DocumentRef] = set()
         if references:
             if check_evidence is None:
-                raise InvalidRequest("research examples require current evidence access", code='examples.evidence_access_required')
+                raise InvalidRequest(
+                    "research examples require current evidence access",
+                    code="examples.evidence_access_required",
+                )
             visible_evidence = await check_evidence(references)
     else:
         visible_evidence = set()
@@ -285,7 +341,10 @@ async def _visible_example_evidence(
 
 
 def _accepted_content(
-    record: dict[str, Any], document: DocumentRef, task: ExampleTask, snapshot_sha256: str,
+    record: dict[str, Any],
+    document: DocumentRef,
+    task: ExampleTask,
+    snapshot_sha256: str,
 ) -> tuple[dict[str, Any] | None, str | None]:
     provenance = record.get("provenance") or {}
     snapshot = provenance.get("snapshot") if isinstance(provenance, dict) else None
@@ -297,7 +356,8 @@ def _accepted_content(
     content = record.get("content")
     expected_fields = {
         "annotation": {"draft", "report", "section_spans"},
-        "datamodel": {"explanation", "tbox", "abox"}, "cq": {"questions", "unresolved"},
+        "datamodel": {"explanation", "tbox", "abox"},
+        "cq": {"questions", "unresolved"},
     }[task]
     if not isinstance(content, dict) or set(content) != expected_fields:
         return None, f"accepted {task} output unavailable: {document.document_id}"
@@ -305,7 +365,9 @@ def _accepted_content(
 
 
 async def _current_example_text(
-    document: DocumentRef, current_texts: Mapping[DocumentRef, str] | None, text_loader: TextLoader | None,
+    document: DocumentRef,
+    current_texts: Mapping[DocumentRef, str] | None,
+    text_loader: TextLoader | None,
 ) -> str | None:
     if current_texts is not None:
         return current_texts.get(document)
@@ -323,23 +385,34 @@ def require_example_query_text(document: DocumentRef, text: str) -> None:
 
 def _validate_selection_request(
     request: ExampleSelectionRequest,
-    current_loader: CurrentLoader | None, current_documents: Sequence[DocumentRef] | None,
+    current_loader: CurrentLoader | None,
+    current_documents: Sequence[DocumentRef] | None,
     text_loader: TextLoader | None,
 ) -> None:
     if not 1 <= request.max_examples <= MAX_ACCEPTED_EXAMPLES:
-        raise InvalidRequest(f"max_examples must be between 1 and {MAX_ACCEPTED_EXAMPLES}", code='examples.requested_count_out_of_range')
+        raise InvalidRequest(
+            f"max_examples must be between 1 and {MAX_ACCEPTED_EXAMPLES}",
+            code="examples.requested_count_out_of_range",
+        )
     if not 1 <= request.candidate_limit <= 10000:
-        raise InvalidRequest("candidate_limit must be between 1 and 10000", code='examples.candidate_limit_out_of_range')
+        raise InvalidRequest(
+            "candidate_limit must be between 1 and 10000",
+            code="examples.candidate_limit_out_of_range",
+        )
     if (current_loader is None) == (current_documents is None or text_loader is None):
         raise InvalidRequest(
-            "supply either a current batch loader or current refs/text loader"
-        , code='examples.current_loader_selection_invalid')
+            "supply either a current batch loader or current refs/text loader",
+            code="examples.current_loader_selection_invalid",
+        )
     require_example_query_text(request.query, request.query_text)
 
 
 def _validated_example(
-    selected: RankedAcceptedExample, *, snapshot_sha256: str,
-    task: ExampleTask, validate_example: ExampleValidator | None,
+    selected: RankedAcceptedExample,
+    *,
+    snapshot_sha256: str,
+    task: ExampleTask,
+    validate_example: ExampleValidator | None,
 ) -> tuple[Example | None, str | None]:
     if not document_text_matches(selected.document, selected.text):
         return None, f"source text revision changed: {selected.document.document_id}"
@@ -362,7 +435,10 @@ def _validated_example(
         if validate_example is not None:
             validate_example(example)
     except (TypeError, ValueError, InvalidRequest) as exc:
-        return None, f"accepted example incompatible: {selected.document.document_id}: {exc}"
+        return (
+            None,
+            f"accepted example incompatible: {selected.document.document_id}: {exc}",
+        )
     return example, None
 
 
@@ -379,7 +455,10 @@ async def select_examples(
 ) -> ExampleSelection:
     """Rank one authorized accepted set, then load only selected records/texts."""
     _validate_selection_request(
-        request, current_loader, current_documents, text_loader,
+        request,
+        current_loader,
+        current_documents,
+        text_loader,
     )
     eligible = await accepted.eligible_document_refs(
         project_id=request.query.project_id,
@@ -390,7 +469,9 @@ async def select_examples(
         limit=request.candidate_limit,
     )
     if not eligible:
-        return ExampleSelection((), "no_accepted_examples", requested_count=request.max_examples)
+        return ExampleSelection(
+            (), "no_accepted_examples", requested_count=request.max_examples
+        )
     current_texts = (
         await current_loader(eligible) if current_loader is not None else None
     )
@@ -403,9 +484,13 @@ async def select_examples(
         if document in authorized and document != request.query
     }
     if not candidates:
-        return ExampleSelection((), "no_current_accepted_examples", requested_count=request.max_examples)
+        return ExampleSelection(
+            (), "no_current_accepted_examples", requested_count=request.max_examples
+        )
     if ranker is None:
-        return ExampleSelection((), "missing_index", requested_count=request.max_examples)
+        return ExampleSelection(
+            (), "missing_index", requested_count=request.max_examples
+        )
     ranked = await asyncio.to_thread(
         ranker.similar,
         document_vector_id(request.query),
@@ -414,10 +499,14 @@ async def select_examples(
         request.max_examples,
     )
     if not ranked.hits:
-        return ExampleSelection((), ranked.reason or "no_candidate_vectors", requested_count=request.max_examples)
+        return ExampleSelection(
+            (),
+            ranked.reason or "no_candidate_vectors",
+            requested_count=request.max_examples,
+        )
     selected = [
         (hit, candidates[hit.document_id])
-        for hit in ranked.hits[:request.max_examples]
+        for hit in ranked.hits[: request.max_examples]
         if hit.document_id in candidates
     ]
     scopes = [
@@ -434,33 +523,48 @@ async def select_examples(
     if len(records) != len(selected):
         raise IntegrityViolation("accepted store returned an incomplete batch")
     evidence, incompatible, visible_evidence = await _visible_example_evidence(
-        selected, records, request.task, check_evidence,
+        selected,
+        records,
+        request.task,
+        check_evidence,
     )
     examples: list[Example] = []
     warnings: list[str] = []
-    for index, ((hit, document), record) in enumerate(zip(selected, records, strict=True)):
+    for index, ((hit, document), record) in enumerate(
+        zip(selected, records, strict=True)
+    ):
         if not isinstance(record, dict):
             warnings.append(f"accepted record unavailable: {document.document_id}")
             continue
         if index in incompatible:
-            warnings.append(f"accepted example incompatible: {document.document_id}: {incompatible[index]}")
+            warnings.append(
+                f"accepted example incompatible: {document.document_id}: {incompatible[index]}"
+            )
             continue
-        content, warning = _accepted_content(record, document, request.task, request.snapshot_sha256)
+        content, warning = _accepted_content(
+            record, document, request.task, request.snapshot_sha256
+        )
         if warning is not None:
             warnings.append(warning)
             continue
         assert content is not None
         auxiliary = evidence.get(index, ())
         if any(reference not in visible_evidence for reference in auxiliary):
-            warnings.append(f"accepted example evidence unavailable: {document.document_id}")
+            warnings.append(
+                f"accepted example evidence unavailable: {document.document_id}"
+            )
             continue
         text = await _current_example_text(document, current_texts, text_loader)
         if text is None:
             warnings.append(f"source text unavailable: {document.document_id}")
             continue
         example, warning = _validated_example(
-            RankedAcceptedExample(record, document, text, content, auxiliary, hit.score),
-            snapshot_sha256=request.snapshot_sha256, task=request.task, validate_example=validate_example,
+            RankedAcceptedExample(
+                record, document, text, content, auxiliary, hit.score
+            ),
+            snapshot_sha256=request.snapshot_sha256,
+            task=request.task,
+            validate_example=validate_example,
         )
         if warning is not None:
             warnings.append(warning)

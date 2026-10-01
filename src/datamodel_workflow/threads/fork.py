@@ -16,7 +16,9 @@ from .repository import ThreadConflict
 from .service import ThreadService
 
 
-def _carry_context(target: ThreadRecord, carried: ThreadItemRecord | None) -> CarryContext:
+def _carry_context(
+    target: ThreadRecord, carried: ThreadItemRecord | None
+) -> CarryContext:
     """Read recorded carry context, or its reserved pre-completion value."""
     if carried is not None and carried.type != "carry_forward":
         raise IntegrityViolation("linked thread carry item has an unexpected type")
@@ -27,8 +29,13 @@ def _carry_context(target: ThreadRecord, carried: ThreadItemRecord | None) -> Ca
 
 
 async def fork_thread(
-    service: ThreadService, source: ThreadRecord, scope: ThreadScope, *,
-    source_revision: int, new_thread_id: str, request: ThreadCreate | None,
+    service: ThreadService,
+    source: ThreadRecord,
+    scope: ThreadScope,
+    *,
+    source_revision: int,
+    new_thread_id: str,
+    request: ThreadCreate | None,
     context: CarryContext | None,
     exception_identity: dict[str, object] | None = None,
 ) -> ThreadRecord:
@@ -37,18 +44,25 @@ async def fork_thread(
     carry_id = f"{new_thread_id}:carry"
     origin = {"thread_id": source.thread_id, "revision": source_revision}
 
-    async def existing_context() -> tuple[ThreadRecord | None, CarryContext | None, bool]:
-        if await repository.threads.find_one(repository._scope(new_thread_id, scope)) is None:
+    async def existing_context() -> tuple[
+        ThreadRecord | None, CarryContext | None, bool
+    ]:
+        if (
+            await repository.threads.find_one(repository._scope(new_thread_id, scope))
+            is None
+        ):
             return None, None, False
         await repository.recover_item(new_thread_id, scope)
         target = await repository.get(new_thread_id, scope)
-        if target.continuation_source != ContinuationPointer(thread_id=source.thread_id, revision=source_revision):
+        if target.continuation_source != ContinuationPointer(
+            thread_id=source.thread_id, revision=source_revision
+        ):
             raise ThreadConflict("new thread ID belongs to another source", target)
         carried = await repository.item_for(target, carry_id)
         saved = _carry_context(target, carried)
         if exception_identity is not None and any(
-            saved.extraction_exception is None or
-            saved.extraction_exception.model_dump(mode="json").get(key) != value
+            saved.extraction_exception is None
+            or saved.extraction_exception.model_dump(mode="json").get(key) != value
             for key, value in exception_identity.items()
         ):
             raise ThreadConflict("new thread ID belongs to another exception", target)
@@ -74,7 +88,8 @@ async def fork_thread(
         if request is None or context is None:
             raise IntegrityViolation("linked thread context is missing")
         await repository.create(
-            request, continuation=(source.thread_id, source_revision, context),
+            request,
+            continuation=(source.thread_id, source_revision, context),
         )
         # Another request may have won insertion. Validate its exact saved identity.
         target, saved, carried = await existing_context()
@@ -86,11 +101,18 @@ async def fork_thread(
         await repository.record_item(
             new_thread_id,
             scope,
-            item=AuditItem(item_id=carry_id, kind="carry_forward", body=CarryForwardBody(source_thread_id=source.thread_id, source_revision=source_revision,
-                                  context=saved).model_dump(mode="json")),
+            item=AuditItem(
+                item_id=carry_id,
+                kind="carry_forward",
+                body=CarryForwardBody(
+                    source_thread_id=source.thread_id,
+                    source_revision=source_revision,
+                    context=saved,
+                ).model_dump(mode="json"),
+            ),
             expected_revision=target.revision,
             changes={"status": "needs_input"},
-            required={"status": "queued", "continuation_source": origin}
+            required={"status": "queued", "continuation_source": origin},
         )
     except ThreadConflict:
         # A concurrent identical request can reserve the same item first.

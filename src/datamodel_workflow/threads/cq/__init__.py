@@ -5,7 +5,11 @@ from typing import TYPE_CHECKING
 from .contracts import CQDecisionRequest, SavedArtifactCQSource, ThreadDecisionCQSource
 
 if TYPE_CHECKING:
-    from .decisions import load_cq_decision_item, save_cq_decision, selected_cqs_from_item
+    from .decisions import (
+        load_cq_decision_item,
+        save_cq_decision,
+        selected_cqs_from_item,
+    )
 
 
 def __getattr__(name: str) -> object:
@@ -16,7 +20,12 @@ def __getattr__(name: str) -> object:
         return getattr(decisions, name)
     raise AttributeError(name)
 
+
 __all__ = [
-    "CQDecisionRequest", "SavedArtifactCQSource", "ThreadDecisionCQSource", "load_cq_decision_item",
-    "save_cq_decision", "selected_cqs_from_item",
+    "CQDecisionRequest",
+    "SavedArtifactCQSource",
+    "ThreadDecisionCQSource",
+    "load_cq_decision_item",
+    "save_cq_decision",
+    "selected_cqs_from_item",
 ]

@@ -57,7 +57,9 @@ def _embedded(content: str, marker: str) -> Any:
     return value
 
 
-def catalogue_reply(request: JsonObject, index: int, fixtures: Path) -> tuple[JsonObject, str]:
+def catalogue_reply(
+    request: JsonObject, index: int, fixtures: Path
+) -> tuple[JsonObject, str]:
     """Use the existing provider transport, typed plan/model replies and source fence."""
     if request.get("tools"):
         raise ValueError("Catalogue handoff fixture does not use provider tools")
@@ -66,7 +68,9 @@ def catalogue_reply(request: JsonObject, index: int, fixtures: Path) -> tuple[Js
     if marker not in content:
         raise ValueError("Catalogue handoff stage marker or order changed")
     source_id = exact_primary_source(
-        content, CATALOGUE_SOURCE["id"], CATALOGUE_SOURCE["header"],
+        content,
+        CATALOGUE_SOURCE["id"],
+        CATALOGUE_SOURCE["header"],
     )
     reply: JsonObject
     if kind == "plan":
@@ -74,22 +78,32 @@ def catalogue_reply(request: JsonObject, index: int, fixtures: Path) -> tuple[Js
             raise ValueError("Catalogue handoff omitted the pinned plan directive")
         selected = _embedded(content, "Selected CQ decision:")
         questions = selected.get("questions") if isinstance(selected, dict) else None
-        if (not isinstance(questions, list) or len(questions) != 1
-                or questions[0].get("id") != LOCAL_ID
-                or questions[0].get("question") != LOCAL_QUESTION
-                or questions[0].get("scope") != "document"):
+        if (
+            not isinstance(questions, list)
+            or len(questions) != 1
+            or questions[0].get("id") != LOCAL_ID
+            or questions[0].get("question") != LOCAL_QUESTION
+            or questions[0].get("scope") != "document"
+        ):
             raise ValueError("Catalogue handoff plan omitted the reworded local CQ")
         reply = {"summary": PLAN_SUMMARY, "questions": questions, "unresolved": []}
     else:
         plan = _embedded(content, "Proposed interpretation and questions:")
         questions = plan.get("questions") if isinstance(plan, dict) else None
-        if (not isinstance(questions, list) or len(questions) != 1
-                or questions[0].get("id") != LOCAL_ID
-                or questions[0].get("question") != LOCAL_QUESTION
-                or plan.get("summary") != PLAN_SUMMARY):
+        if (
+            not isinstance(questions, list)
+            or len(questions) != 1
+            or questions[0].get("id") != LOCAL_ID
+            or questions[0].get("question") != LOCAL_QUESTION
+            or plan.get("summary") != PLAN_SUMMARY
+        ):
             raise ValueError("Catalogue model omitted the bound selected-CQ plan")
-        reply = json.loads((fixtures / "model_initial.json").read_text(encoding="utf-8"))
-        reply["summary"] = "Fictional petition model proposal; grant and possession remain unasserted."
+        reply = json.loads(
+            (fixtures / "model_initial.json").read_text(encoding="utf-8")
+        )
+        reply["summary"] = (
+            "Fictional petition model proposal; grant and possession remain unasserted."
+        )
         reply["abox"] = reply["abox"].replace("own:alice", "own:nikolaus")
         evidence = reply["evidence"][0]
         evidence["object"]["value"] = "https://example.test/model#nikolaus"
@@ -97,8 +111,13 @@ def catalogue_reply(request: JsonObject, index: int, fixtures: Path) -> tuple[Js
         evidence["quote"] = "Nikolaus Velde"
         evidence["start"] = CATALOGUE_SOURCE["header"].index("Nikolaus Velde")
         evidence["end"] = evidence["start"] + len(evidence["quote"])
-        reply["queries"] = [{
-            "question_id": LOCAL_ID,
-            "query": "SELECT ?petitioner WHERE { ?p <https://example.test/model#petitioner> ?petitioner }",
-        }]
-    return {"role": "assistant", "content": json.dumps(reply, ensure_ascii=False)}, "stop"
+        reply["queries"] = [
+            {
+                "question_id": LOCAL_ID,
+                "query": "SELECT ?petitioner WHERE { ?p <https://example.test/model#petitioner> ?petitioner }",
+            }
+        ]
+    return {
+        "role": "assistant",
+        "content": json.dumps(reply, ensure_ascii=False),
+    }, "stop"

@@ -18,7 +18,9 @@ from tests.support.export import rdf
 def response(status=204, content=b""):
     result = requests.Response()
     result.status_code = status
-    result.raw = HTTPResponse(body=BytesIO(content), preload_content=False, status=status)
+    result.raw = HTTPResponse(
+        body=BytesIO(content), preload_content=False, status=status
+    )
     return result
 
 
@@ -26,10 +28,19 @@ def response(status=204, content=b""):
 async def test_write_headers_are_explicit_no_redirects_and_injected_session_is_not_closed():
     session = Mock(spec=requests.Session)
     session.put.return_value = response()
-    sink = GraphStoreDestination(GraphStoreConfig("instance-1", "https://store.test/data", "https://store.test/query"),
-                                 session=session, headers={"Authorization": "Bearer synthetic-secret"})
-    graph = immutable_graph("data", rdf("fixture.ttl", '<urn:test:s> <urn:test:p> "exact" .'),
-                            identity={"release": "r1"}, max_triples=100)
+    sink = GraphStoreDestination(
+        GraphStoreConfig(
+            "instance-1", "https://store.test/data", "https://store.test/query"
+        ),
+        session=session,
+        headers={"Authorization": "Bearer synthetic-secret"},
+    )
+    graph = immutable_graph(
+        "data",
+        rdf("fixture.ttl", '<urn:test:s> <urn:test:p> "exact" .'),
+        identity={"release": "r1"},
+        max_triples=100,
+    )
     await sink.replace(graph)
     _args, values = session.put.call_args
     assert values["allow_redirects"] is False
@@ -44,37 +55,67 @@ async def test_write_headers_are_explicit_no_redirects_and_injected_session_is_n
 async def test_redirect_is_rejected_without_following_credentials():
     session = Mock(spec=requests.Session)
     session.put.return_value = response(status=307)
-    sink = GraphStoreDestination(GraphStoreConfig("instance-1", "https://store.test/data", "https://store.test/query"),
-                                 session=session, headers={"Authorization": "Bearer synthetic-secret"})
-    graph = immutable_graph("data", rdf("fixture.ttl", '<urn:test:s> <urn:test:p> "exact" .'),
-                            identity={"release": "r1"}, max_triples=100)
+    sink = GraphStoreDestination(
+        GraphStoreConfig(
+            "instance-1", "https://store.test/data", "https://store.test/query"
+        ),
+        session=session,
+        headers={"Authorization": "Bearer synthetic-secret"},
+    )
+    graph = immutable_graph(
+        "data",
+        rdf("fixture.ttl", '<urn:test:s> <urn:test:p> "exact" .'),
+        identity={"release": "r1"},
+        max_triples=100,
+    )
     with pytest.raises(InvalidRequest) as failure:
         await sink.replace(graph)
     assert failure.value.code == "export.graph_store.write_redirect"
     assert session.put.call_count == 1
     assert session.put.call_args.args == ("https://store.test/data",)
     assert session.put.call_args.kwargs["allow_redirects"] is False
-    assert session.put.call_args.kwargs["params"] == {"graph": graph.descriptor.graph_iri}
+    assert session.put.call_args.kwargs["params"] == {
+        "graph": graph.descriptor.graph_iri
+    }
     session.post.assert_not_called()
 
 
 @pytest.mark.asyncio
 async def test_bounded_release_query_rejects_service_before_http():
     session = Mock(spec=requests.Session)
-    sink = GraphStoreDestination(GraphStoreConfig("instance-1", "https://store.test/data", "https://store.test/query"),
-                                 session=session)
-    cq = CompetencyQuestion("unsafe", "Untrusted recipe text", "fixture", "r1", "machines", "corpus",
-                            'ASK { SERVICE <https://external.test/sparql> { ?s ?p ?o } }')
-    result = await sink.check_cq(cq, "urn:dmw:test:checked-graph", ValidationPolicy(max_seconds=20))
+    sink = GraphStoreDestination(
+        GraphStoreConfig(
+            "instance-1", "https://store.test/data", "https://store.test/query"
+        ),
+        session=session,
+    )
+    cq = CompetencyQuestion(
+        "unsafe",
+        "Untrusted recipe text",
+        "fixture",
+        "r1",
+        "machines",
+        "corpus",
+        "ASK { SERVICE <https://external.test/sparql> { ?s ?p ?o } }",
+    )
+    result = await sink.check_cq(
+        cq, "urn:dmw:test:checked-graph", ValidationPolicy(max_seconds=20)
+    )
     assert result.execution.status == "unavailable"
     session.post.assert_not_called()
 
 
 def test_destination_identity_pins_endpoint_but_not_rotated_credentials():
-    config = GraphStoreConfig("instance-1", "https://store.test/data", "https://store.test/query")
+    config = GraphStoreConfig(
+        "instance-1", "https://store.test/data", "https://store.test/query"
+    )
     first = GraphStoreDestination(config, headers={"Authorization": "Bearer first"})
     rotated = GraphStoreDestination(config, headers={"Authorization": "Bearer rotated"})
-    moved = GraphStoreDestination(GraphStoreConfig("instance-2", "https://new.test/data", "https://new.test/query"))
+    moved = GraphStoreDestination(
+        GraphStoreConfig(
+            "instance-2", "https://new.test/data", "https://new.test/query"
+        )
+    )
     try:
         assert first.configuration_sha256 == rotated.configuration_sha256
         assert first.configuration_sha256 != moved.configuration_sha256

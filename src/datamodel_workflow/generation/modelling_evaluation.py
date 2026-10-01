@@ -13,23 +13,44 @@ from .artifact_checks import check_artifact
 from .context import AnnotationDraft, AnnotationIssue, ValidationReport
 from .modelling_checks import CandidateCheck, check_candidate
 from .modelling_inputs import (
-    AnnotationSourceInput, ModellingInput, StageProposal, evidence_sources,
+    AnnotationSourceInput,
+    ModellingInput,
+    StageProposal,
+    evidence_sources,
 )
 from .prompts import PromptStage
 from .saved_artifacts import (
-    SelectedSavedArtifact, bound_artifact_ref, bound_proposal, matches_verification_input,
+    SelectedSavedArtifact,
+    bound_artifact_ref,
+    bound_proposal,
+    matches_verification_input,
 )
 from .stages.annotate import parse_annotation, validate_annotation
 from .stages.artifacts import (
-    ABoxProposal, SHACLProposal, TBoxProposal, compose_model_proposal,
-    parse_abox, parse_model_completion, parse_shacl, parse_tbox,
+    ABoxProposal,
+    SHACLProposal,
+    TBoxProposal,
+    compose_model_proposal,
+    parse_abox,
+    parse_model_completion,
+    parse_shacl,
+    parse_tbox,
 )
 from .stages.assessments import (
-    ArtifactKind, ArtifactRef, AssessedArtifact, parse_assessment,
+    ArtifactKind,
+    ArtifactRef,
+    AssessedArtifact,
+    parse_assessment,
     validate_assessment_citations,
 )
 from .stages.modelling import (
-    CQProposal, ModelProposal, PlanProposal, SourceDocument, parse_cqs, parse_model, parse_plan,
+    CQProposal,
+    ModelProposal,
+    PlanProposal,
+    SourceDocument,
+    parse_cqs,
+    parse_model,
+    parse_plan,
 )
 from .verification import VerificationArtifact, verify_abox
 
@@ -37,23 +58,33 @@ StageArtifacts = dict[str, StageProposal | list[dict[str, object]]]
 
 
 async def evaluate_annotation(
-    raw: str, sections: AnnotationSourceInput,
+    raw: str,
+    sections: AnnotationSourceInput,
 ) -> tuple[AnnotationDraft, ValidationReport]:
     draft, issues = parse_annotation(raw, subentry_count=len(sections.subentries))
     return validate_annotation(
-        draft, header_text=sections.header.text,
+        draft,
+        header_text=sections.header.text,
         subentry_texts=tuple(item.text for item in sections.subentries),
-        allowed_labels=sections.allowed_labels, parse_issues=issues,
+        allowed_labels=sections.allowed_labels,
+        parse_issues=issues,
     )
 
 
 async def run_verification(
-    stage: PromptStage, inputs: ModellingInput, artifacts: StageArtifacts,
+    stage: PromptStage,
+    inputs: ModellingInput,
+    artifacts: StageArtifacts,
 ) -> tuple[VerificationArtifact | None, ValidationReport]:
     """A computed conformance failure is a valid report; execution errors are not."""
-    tbox, abox, shacl = (artifacts[stage.inputs[port]] for port in ("tbox", "abox", "shacl"))
-    if not (isinstance(tbox, TBoxProposal) and isinstance(abox, ABoxProposal)
-            and isinstance(shacl, SHACLProposal)):
+    tbox, abox, shacl = (
+        artifacts[stage.inputs[port]] for port in ("tbox", "abox", "shacl")
+    )
+    if not (
+        isinstance(tbox, TBoxProposal)
+        and isinstance(abox, ABoxProposal)
+        and isinstance(shacl, SHACLProposal)
+    ):
         raise IntegrityViolation("verification bindings have unexpected proposal types")
     try:
         proposal = await asyncio.to_thread(
@@ -64,24 +95,63 @@ async def run_verification(
             base=inputs.target.base,
             shape_modules=inputs.target.shape_modules,
             edit=inputs.target.edit,
-            bindings=VerificationBindings(tbox_stage_id=stage.inputs["tbox"], abox_stage_id=stage.inputs["abox"], shacl_stage_id=stage.inputs["shacl"], tbox_ref=bound_artifact_ref(inputs.reuse.selected_artifacts, stage.inputs["tbox"], "tbox", tbox), abox_ref=bound_artifact_ref(inputs.reuse.selected_artifacts, stage.inputs["abox"], "abox", abox), shacl_ref=bound_artifact_ref(inputs.reuse.selected_artifacts, stage.inputs["shacl"], "shacl", shacl)),
+            bindings=VerificationBindings(
+                tbox_stage_id=stage.inputs["tbox"],
+                abox_stage_id=stage.inputs["abox"],
+                shacl_stage_id=stage.inputs["shacl"],
+                tbox_ref=bound_artifact_ref(
+                    inputs.reuse.selected_artifacts, stage.inputs["tbox"], "tbox", tbox
+                ),
+                abox_ref=bound_artifact_ref(
+                    inputs.reuse.selected_artifacts, stage.inputs["abox"], "abox", abox
+                ),
+                shacl_ref=bound_artifact_ref(
+                    inputs.reuse.selected_artifacts,
+                    stage.inputs["shacl"],
+                    "shacl",
+                    shacl,
+                ),
+            ),
         )
     except (ValueError, InvalidRequest, TimeoutError) as error:
-        return None, ValidationReport(valid=False, issues=(AnnotationIssue(
-            code=(error.code if isinstance(error, InvalidRequest) else
-                  "verification_timeout" if isinstance(error, TimeoutError) else "verification_failed"),
-            location=stage.id, message=str(error),
-        ),))
+        return None, ValidationReport(
+            valid=False,
+            issues=(
+                AnnotationIssue(
+                    code=(
+                        error.code
+                        if isinstance(error, InvalidRequest)
+                        else "verification_timeout"
+                        if isinstance(error, TimeoutError)
+                        else "verification_failed"
+                    ),
+                    location=stage.id,
+                    message=str(error),
+                ),
+            ),
+        )
     return proposal, ValidationReport(valid=True)
 
 
 def assessment_inputs(
-    stage: PromptStage, artifacts: StageArtifacts,
+    stage: PromptStage,
+    artifacts: StageArtifacts,
     selected_artifacts: tuple[SelectedSavedArtifact, ...] = (),
-) -> tuple[ArtifactRef, dict[str, object] | list[object], ArtifactRef | None, dict[str, object] | None]:
+) -> tuple[
+    ArtifactRef,
+    dict[str, object] | list[object],
+    ArtifactRef | None,
+    dict[str, object] | None,
+]:
     """Bind an AI finding to one exact target and, when present, its own report."""
     target_ports: tuple[ArtifactKind, ...] = (
-        "annotations", "cqs", "plan", "tbox", "abox", "shacl", "model",
+        "annotations",
+        "cqs",
+        "plan",
+        "tbox",
+        "abox",
+        "shacl",
+        "model",
     )
     targets = tuple(port for port in target_ports if port in stage.inputs)
     if len(targets) != 1:
@@ -89,49 +159,79 @@ def assessment_inputs(
     target_kind = targets[0]
     target_id = stage.inputs[target_kind]
     target = artifacts[target_id]
-    target_payload = (cast(list[object], target) if isinstance(target, list)
-                      else target.model_dump(mode="json"))
+    target_payload = (
+        cast(list[object], target)
+        if isinstance(target, list)
+        else target.model_dump(mode="json")
+    )
     target_ref = bound_artifact_ref(selected_artifacts, target_id, target_kind, target)
     verification_id = stage.inputs.get("verification")
     verification = artifacts[verification_id] if verification_id is not None else None
     if verification is not None and not isinstance(verification, VerificationArtifact):
-        raise IntegrityViolation("AI assessment verification binding has unexpected type")
-    verification_ref = (bound_artifact_ref(selected_artifacts, verification_id,
-                                          "verification", verification)
-                        if verification_id is not None and verification is not None else None)
-    if (isinstance(verification, VerificationArtifact)
-            and target_kind in {"tbox", "abox", "shacl"}
-            and verification_ref is not None
-            and not matches_verification_input(getattr(verification, target_kind),
-                                               target_ref, verification_ref)):
-        raise InvalidRequest("AI assessment target differs from its bound verification input", code='modelling.assessment_verification_target_mismatch')
-    verification_payload = (verification.model_dump(mode="json")
-                            if isinstance(verification, VerificationArtifact) else None)
+        raise IntegrityViolation(
+            "AI assessment verification binding has unexpected type"
+        )
+    verification_ref = (
+        bound_artifact_ref(
+            selected_artifacts, verification_id, "verification", verification
+        )
+        if verification_id is not None and verification is not None
+        else None
+    )
+    if (
+        isinstance(verification, VerificationArtifact)
+        and target_kind in {"tbox", "abox", "shacl"}
+        and verification_ref is not None
+        and not matches_verification_input(
+            getattr(verification, target_kind), target_ref, verification_ref
+        )
+    ):
+        raise InvalidRequest(
+            "AI assessment target differs from its bound verification input",
+            code="modelling.assessment_verification_target_mismatch",
+        )
+    verification_payload = (
+        verification.model_dump(mode="json")
+        if isinstance(verification, VerificationArtifact)
+        else None
+    )
     return target_ref, target_payload, verification_ref, verification_payload
 
 
 def _evaluate_assessment(
-    raw: str, stage: PromptStage, artifacts: StageArtifacts,
+    raw: str,
+    stage: PromptStage,
+    artifacts: StageArtifacts,
     selected_artifacts: tuple[SelectedSavedArtifact, ...] = (),
 ) -> tuple[AssessedArtifact | None, ValidationReport]:
     proposal, issues = parse_assessment(raw)
     if proposal is None or issues:
         return None, ValidationReport(valid=False, issues=issues)
-    target_ref, target_payload, verification_ref, verification_payload = assessment_inputs(
-        stage, artifacts, selected_artifacts,
+    target_ref, target_payload, verification_ref, verification_payload = (
+        assessment_inputs(
+            stage,
+            artifacts,
+            selected_artifacts,
+        )
     )
     issues = validate_assessment_citations(
-        proposal, artifact_payload=target_payload, verification_payload=verification_payload,
+        proposal,
+        artifact_payload=target_payload,
+        verification_payload=verification_payload,
     )
     if issues:
         return None, ValidationReport(valid=False, issues=issues)
     return AssessedArtifact(
-        target=target_ref, verification=verification_ref, assessment=proposal,
+        target=target_ref,
+        verification=verification_ref,
+        assessment=proposal,
     ), ValidationReport(valid=True)
 
 
 async def _evaluate_partial(
-    raw: str, stage: PromptStage, inputs: ModellingInput,
+    raw: str,
+    stage: PromptStage,
+    inputs: ModellingInput,
     discovered: tuple[SourceDocument, ...] = (),
 ) -> tuple[TBoxProposal | ABoxProposal | SHACLProposal | None, ValidationReport]:
     parsers = {"tbox": parse_tbox, "abox": parse_abox, "shacl": parse_shacl}
@@ -151,7 +251,9 @@ async def _evaluate_partial(
 
 
 async def _evaluate_model(
-    raw: str, stage: PromptStage, inputs: ModellingInput,
+    raw: str,
+    stage: PromptStage,
+    inputs: ModellingInput,
     artifacts: StageArtifacts,
     discovered: tuple[SourceDocument, ...] = (),
 ) -> tuple[ModelProposal | None, ValidationReport, CandidateCheck | None]:
@@ -159,17 +261,26 @@ async def _evaluate_model(
         completion, issues = parse_model_completion(raw)
         if completion is None or issues:
             return None, ValidationReport(valid=False, issues=issues), None
-        tbox, abox, shacl = (artifacts[stage.inputs[port]] for port in ("tbox", "abox", "shacl"))
-        if not (isinstance(tbox, TBoxProposal) and isinstance(abox, ABoxProposal)
-                and isinstance(shacl, SHACLProposal)):
-            raise IntegrityViolation("model component bindings have unexpected proposal types")
+        tbox, abox, shacl = (
+            artifacts[stage.inputs[port]] for port in ("tbox", "abox", "shacl")
+        )
+        if not (
+            isinstance(tbox, TBoxProposal)
+            and isinstance(abox, ABoxProposal)
+            and isinstance(shacl, SHACLProposal)
+        ):
+            raise IntegrityViolation(
+                "model component bindings have unexpected proposal types"
+            )
         model = compose_model_proposal(completion, tbox=tbox, abox=abox, shacl=shacl)
     else:
         parsed_model, issues = parse_model(raw)
         if parsed_model is None or issues:
             return parsed_model, ValidationReport(valid=False, issues=issues), None
         model = parsed_model
-    bound_plan = bound_proposal(inputs.reuse.selected_artifacts, stage.inputs["plan"], artifacts)
+    bound_plan = bound_proposal(
+        inputs.reuse.selected_artifacts, stage.inputs["plan"], artifacts
+    )
     if not isinstance(bound_plan, PlanProposal):
         raise IntegrityViolation("model stage cannot run without a parsed plan")
     candidate = await asyncio.to_thread(
@@ -187,7 +298,9 @@ async def _evaluate_model(
 
 
 async def evaluate_provider(
-    raw: str, stage: PromptStage, inputs: ModellingInput,
+    raw: str,
+    stage: PromptStage,
+    inputs: ModellingInput,
     artifacts: StageArtifacts,
     discovered: tuple[SourceDocument, ...] = (),
 ) -> tuple[StageProposal | None, ValidationReport, CandidateCheck | None]:
@@ -198,18 +311,27 @@ async def evaluate_provider(
     if stage.parser == "plan":
         plan_proposal, issues = parse_plan(raw)
         selected = artifacts.get(stage.inputs["cqs"]) if "cqs" in stage.inputs else None
-        if plan_proposal is not None and isinstance(selected, CQProposal) and plan_proposal.questions != selected.questions:
-            issues = (*issues, AnnotationIssue(
-                code="cq_questions_changed", location="questions",
-                message="plan must preserve the bound CQ questions exactly; revise them in a CQ stage",
-            ))
+        if (
+            plan_proposal is not None
+            and isinstance(selected, CQProposal)
+            and plan_proposal.questions != selected.questions
+        ):
+            issues = (
+                *issues,
+                AnnotationIssue(
+                    code="cq_questions_changed",
+                    location="questions",
+                    message="plan must preserve the bound CQ questions exactly; revise them in a CQ stage",
+                ),
+            )
         return plan_proposal, ValidationReport(valid=not issues, issues=issues), None
     if stage.parser in {"tbox", "abox", "shacl"}:
         partial, report = await _evaluate_partial(raw, stage, inputs, discovered)
         return partial, report, None
     if stage.parser == "ai_review":
-        assessment, report = _evaluate_assessment(raw, stage, artifacts,
-                                                  inputs.reuse.selected_artifacts)
+        assessment, report = _evaluate_assessment(
+            raw, stage, artifacts, inputs.reuse.selected_artifacts
+        )
         return assessment, report, None
     if stage.parser == "model":
         return await _evaluate_model(raw, stage, inputs, artifacts, discovered)

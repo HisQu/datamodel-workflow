@@ -12,23 +12,45 @@ class OntologyPrompts(BaseModel):
 
 
 class ContextFallbackReport(BaseModel):
-    did_fallback: bool | None = Field(default=None, exclude_if=lambda value: value is None)
-    applied: list[str] | None = Field(default=None, exclude_if=lambda value: value is None)
-    dropped: list[str] | None = Field(default=None, exclude_if=lambda value: value is None)
-    reference_original_tokens: int | None = Field(default=None, exclude_if=lambda value: value is None)
-    reference_final_tokens: int | None = Field(default=None, exclude_if=lambda value: value is None)
-    examples_original_tokens: int | None = Field(default=None, exclude_if=lambda value: value is None)
-    examples_final_tokens: int | None = Field(default=None, exclude_if=lambda value: value is None)
-    final_context_tokens: int | None = Field(default=None, exclude_if=lambda value: value is None)
-    limit_tokens: int | None = Field(default=None, exclude_if=lambda value: value is None)
+    did_fallback: bool | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    applied: list[str] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    dropped: list[str] | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    reference_original_tokens: int | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    reference_final_tokens: int | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    examples_original_tokens: int | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    examples_final_tokens: int | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    final_context_tokens: int | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
+    limit_tokens: int | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class PromptStageTokenReport(BaseModel):
-    contextFallback: ContextFallbackReport | None = Field(default=None, exclude_if=lambda value: value is None)
+    contextFallback: ContextFallbackReport | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class OntologyPromptTokenReport(BaseModel):
-    stage1: PromptStageTokenReport | None = Field(default=None, exclude_if=lambda value: value is None)
+    stage1: PromptStageTokenReport | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 class OntologyGeneratedData(BaseModel):

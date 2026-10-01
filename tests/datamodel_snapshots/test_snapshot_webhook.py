@@ -15,26 +15,45 @@ from datamodel_workflow.routes.github_webhook import create_github_webhook_route
 def client(secret="fixture-secret"):
     calls = []
     app = FastAPI()
-    app.include_router(create_github_webhook_router(
-        secret=secret, repositories=frozenset({"HisQu/ontology"}),
-        source_factory=lambda: SimpleNamespace(invalidate=lambda *args, **kwargs: calls.append((args, kwargs))),
-    ))
+    app.include_router(
+        create_github_webhook_router(
+            secret=secret,
+            repositories=frozenset({"HisQu/ontology"}),
+            source_factory=lambda: SimpleNamespace(
+                invalidate=lambda *args, **kwargs: calls.append((args, kwargs))
+            ),
+        )
+    )
     return TestClient(app), calls
 
 
-def push(api, *, repository="HisQu/ontology", ref="refs/heads/feature/a", secret="fixture-secret"):
+def push(
+    api,
+    *,
+    repository="HisQu/ontology",
+    ref="refs/heads/feature/a",
+    secret="fixture-secret",
+):
     body = json.dumps({"repository": {"full_name": repository}, "ref": ref}).encode()
     signature = hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
-    return api.post("/api/github/snapshot-webhook", content=body, headers={
-        "X-Hub-Signature-256": "sha256=" + signature, "X-GitHub-Event": "push",
-        "Content-Type": "application/json",
-    })
+    return api.post(
+        "/api/github/snapshot-webhook",
+        content=body,
+        headers={
+            "X-Hub-Signature-256": "sha256=" + signature,
+            "X-GitHub-Event": "push",
+            "Content-Type": "application/json",
+        },
+    )
 
 
-@pytest.mark.parametrize("ref,kind,name", [
-    ("refs/heads/feature/a", "branch", "feature/a"),
-    ("refs/tags/main_v1.0.0", "tag", "main_v1.0.0"),
-])
+@pytest.mark.parametrize(
+    "ref,kind,name",
+    [
+        ("refs/heads/feature/a", "branch", "feature/a"),
+        ("refs/tags/main_v1.0.0", "tag", "main_v1.0.0"),
+    ],
+)
 def test_signed_push_and_duplicate_only_invalidate_selected_ref(ref, kind, name):
     api, calls = client()
     for _ in range(2):
@@ -44,12 +63,15 @@ def test_signed_push_and_duplicate_only_invalidate_selected_ref(ref, kind, name)
     assert calls == [(("HisQu/ontology",), {"ref_type": kind, "ref_name": name})] * 2
 
 
-@pytest.mark.parametrize("options,status", [
-    ({"secret": "wrong"}, 401),
-    ({"repository": "HisQu/other"}, 403),
-    ({"ref": "refs/pull/1"}, 400),
-    ({"ref": "refs/heads/"}, 400),
-])
+@pytest.mark.parametrize(
+    "options,status",
+    [
+        ({"secret": "wrong"}, 401),
+        ({"repository": "HisQu/other"}, 403),
+        ({"ref": "refs/pull/1"}, 400),
+        ({"ref": "refs/heads/"}, 400),
+    ],
+)
 def test_invalid_push_does_not_reach_cache(options, status):
     api, calls = client()
     assert push(api, **options).status_code == status

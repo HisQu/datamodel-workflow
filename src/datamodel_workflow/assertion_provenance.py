@@ -14,7 +14,10 @@ from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 
 from .generation.stages.modelling import (
-    AssertionEvidence, EvidenceCheck, SourceDocument, validate_assertion_evidence,
+    AssertionEvidence,
+    EvidenceCheck,
+    SourceDocument,
+    validate_assertion_evidence,
 )
 from .provenance import document, entity, identity_iri
 
@@ -34,30 +37,46 @@ class RecordedAssertionArtifact:
 
 
 def _verified_claim(
-    graph: Graph, artifact: RecordedAssertionArtifact,
-    claim: AssertionEvidence, assertion: URIRef, source: SourceDocument,
+    graph: Graph,
+    artifact: RecordedAssertionArtifact,
+    claim: AssertionEvidence,
+    assertion: URIRef,
+    source: SourceDocument,
 ) -> None:
     reference = document(graph, artifact.project_id, source.document)
     graph.add((assertion, RDF.type, RDF.Statement))
     graph.add((assertion, RDF.subject, URIRef(claim.subject_iri)))
     graph.add((assertion, RDF.predicate, URIRef(claim.predicate_iri)))
     term = claim.object
-    obj = (URIRef(term.value) if term.kind == "uri" else
-           Literal(term.value, lang=term.language,
-                   datatype=URIRef(term.datatype) if term.datatype else None))
+    obj = (
+        URIRef(term.value)
+        if term.kind == "uri"
+        else Literal(
+            term.value,
+            lang=term.language,
+            datatype=URIRef(term.datatype) if term.datatype else None,
+        )
+    )
     graph.add((assertion, RDF.object, obj))
     graph.add((assertion, PROV.wasDerivedFrom, reference))
     graph.add((artifact.action, PROV.used, reference))
 
-    identity = (str(assertion), source.document.model_dump(mode="json"),
-                claim.segment_id, claim.start, claim.end)
+    identity = (
+        str(assertion),
+        source.document.model_dump(mode="json"),
+        claim.segment_id,
+        claim.start,
+        claim.end,
+    )
     target = identity_iri(artifact.project_id, "source-passage", identity)
     selector = identity_iri(artifact.project_id, "text-position", identity)
     graph.add((target, RDF.type, OA.SpecificResource))
     graph.add((target, OA.hasSource, reference))
     graph.add((target, OA.hasSelector, selector))
     graph.add((selector, RDF.type, OA.TextPositionSelector))
-    graph.add((selector, OA.start, Literal(claim.start, datatype=XSD.nonNegativeInteger)))
+    graph.add(
+        (selector, OA.start, Literal(claim.start, datatype=XSD.nonNegativeInteger))
+    )
     graph.add((selector, OA.end, Literal(claim.end, datatype=XSD.nonNegativeInteger)))
 
     annotation = identity_iri(artifact.project_id, "assertion-annotation", identity)
@@ -68,7 +87,8 @@ def _verified_claim(
 
 
 def emit_assertion_provenance(
-    graph: Graph, artifact: RecordedAssertionArtifact,
+    graph: Graph,
+    artifact: RecordedAssertionArtifact,
 ) -> EvidenceCheck:
     """Project each recorded claim; only validated support gets source selectors.
 
@@ -77,25 +97,49 @@ def emit_assertion_provenance(
     Position selectors use the source contract's half-open Unicode code points.
     No additional quote, rationale, guessed passage or language tag is fabricated.
     """
-    sources = tuple(source for source in artifact.sources
-                    if source.document.project_id == artifact.project_id)
+    sources = tuple(
+        source
+        for source in artifact.sources
+        if source.document.project_id == artifact.project_id
+    )
     check = validate_assertion_evidence(artifact.abox, artifact.evidence, sources)
     invalid = {issue.location for issue in check.issues}
-    global_failure = bool(invalid - {f"evidence.{index}" for index in range(len(artifact.evidence))})
+    global_failure = bool(
+        invalid - {f"evidence.{index}" for index in range(len(artifact.evidence))}
+    )
     by_id = {source.source_id: source for source in sources}
     for index, claim in enumerate(artifact.evidence):
-        verified = (not global_failure and f"evidence.{index}" not in invalid
-                    and claim.basis != "unresolved")
-        assertion = entity(graph, artifact.project_id, "assertion-evidence", (
-            str(artifact.output), claim.model_dump(mode="json"),
-            by_id[claim.source_id].document.model_dump(mode="json") if verified else None,
-        ))
+        verified = (
+            not global_failure
+            and f"evidence.{index}" not in invalid
+            and claim.basis != "unresolved"
+        )
+        assertion = entity(
+            graph,
+            artifact.project_id,
+            "assertion-evidence",
+            (
+                str(artifact.output),
+                claim.model_dump(mode="json"),
+                by_id[claim.source_id].document.model_dump(mode="json")
+                if verified
+                else None,
+            ),
+        )
         graph.add((assertion, PROV.wasGeneratedBy, artifact.action))
         graph.add((assertion, PROV.wasDerivedFrom, artifact.output))
         graph.add((assertion, DCTERMS.type, Literal(claim.basis)))
-        graph.add((assertion, DCTERMS.type, Literal(
-            "verified-source-evidence" if verified else "unverified-source-evidence",
-        )))
+        graph.add(
+            (
+                assertion,
+                DCTERMS.type,
+                Literal(
+                    "verified-source-evidence"
+                    if verified
+                    else "unverified-source-evidence",
+                ),
+            )
+        )
         if verified:
             _verified_claim(graph, artifact, claim, assertion, by_id[claim.source_id])
     return check

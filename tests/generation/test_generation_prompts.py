@@ -121,21 +121,40 @@ def test_placeholder_parser_preserves_repeated_safe_values():
 
 
 def test_v2_task_qualified_examples_bind_both_pools_and_preserve_legacy_annotation():
-    prompt = PromptSet.model_validate({
-        "schema_version": 2, "id": "mixed_examples", "stages": [{
-            "id": "plan", "parser": "plan", "validator": "plan",
-            "messages": [{"role": "user", "template": (
-                "{examples} {examples.annotation:1} {examples.datamodel:2}"
-            )}],
-        }],
-    })
+    prompt = PromptSet.model_validate(
+        {
+            "schema_version": 2,
+            "id": "mixed_examples",
+            "stages": [
+                {
+                    "id": "plan",
+                    "parser": "plan",
+                    "validator": "plan",
+                    "messages": [
+                        {
+                            "role": "user",
+                            "template": (
+                                "{examples} {examples.annotation:1} {examples.datamodel:2}"
+                            ),
+                        }
+                    ],
+                }
+            ],
+        }
+    )
     assert example_markers(prompt) == {
-        "annotation": (None, 1), "datamodel": (2,),
+        "annotation": (None, 1),
+        "datamodel": (2,),
     }
     rendered = render_messages(
-        prompt, "plan", {}, examples=("legacy annotation",),
-        example_groups={"annotation": ("typed annotation",),
-                        "datamodel": ("model one", "model two")},
+        prompt,
+        "plan",
+        {},
+        examples=("legacy annotation",),
+        example_groups={
+            "annotation": ("typed annotation",),
+            "datamodel": ("model one", "model two"),
+        },
     )[0][1]
     assert rendered == "legacy annotation typed annotation model one\n\nmodel two"
 
@@ -143,66 +162,115 @@ def test_v2_task_qualified_examples_bind_both_pools_and_preserve_legacy_annotati
 @pytest.mark.parametrize("marker", ["{examples.datamodel}", "{examples.unknown:1}"])
 def test_typed_example_marker_needs_known_task_and_explicit_v2_count(marker):
     with pytest.raises(ValueError):
-        PromptSet.model_validate({
-            "schema_version": 2, "id": "bad_examples", "stages": [{
-                "id": "plan", "parser": "plan", "validator": "plan",
-                "messages": [{"role": "user", "template": marker}],
-            }],
-        })
+        PromptSet.model_validate(
+            {
+                "schema_version": 2,
+                "id": "bad_examples",
+                "stages": [
+                    {
+                        "id": "plan",
+                        "parser": "plan",
+                        "validator": "plan",
+                        "messages": [{"role": "user", "template": marker}],
+                    }
+                ],
+            }
+        )
 
 
 def test_named_block_expands_before_typed_binding_and_existing_render():
-    prompt = PromptSet.model_validate({
-        "schema_version": 2, "id": "blocks", "blocks": {
-            "context": "Intent: {intent}; decision: {input.cqs}"
-        },
-        "stages": [{
-            "id": "cq", "parser": "cq", "validator": "cq",
-            "inputs": {"cqs": "prepared.cqs"},
-            "messages": [
-                {"role": "system", "template": "{block.context}"},
-                {"role": "user", "template": 'JSON {{"ok": true}} {examples:2}'},
+    prompt = PromptSet.model_validate(
+        {
+            "schema_version": 2,
+            "id": "blocks",
+            "blocks": {"context": "Intent: {intent}; decision: {input.cqs}"},
+            "stages": [
+                {
+                    "id": "cq",
+                    "parser": "cq",
+                    "validator": "cq",
+                    "inputs": {"cqs": "prepared.cqs"},
+                    "messages": [
+                        {"role": "system", "template": "{block.context}"},
+                        {
+                            "role": "user",
+                            "template": 'JSON {{"ok": true}} {examples:2}',
+                        },
+                    ],
+                }
             ],
-        }],
-    })
+        }
+    )
     assert stage_placeholders(prompt, "cq") == (
-        ("intent", None), ("input.cqs", None), ("examples", 2),
+        ("intent", None),
+        ("input.cqs", None),
+        ("examples", 2),
     )
     assert expanded_stage_messages(prompt, "cq")[0].template == (
         "Intent: {intent}; decision: {input.cqs}"
     )
     assert render_messages(
-        prompt, "cq", {"intent": "People", "input.cqs": "Q1"},
+        prompt,
+        "cq",
+        {"intent": "People", "input.cqs": "Q1"},
         examples=("first", "second", "third"),
-    ) == (("system", "Intent: People; decision: Q1"),
-          ("user", 'JSON {"ok": true} first\n\nsecond'))
+    ) == (
+        ("system", "Intent: People; decision: Q1"),
+        ("user", 'JSON {"ok": true} first\n\nsecond'),
+    )
 
 
-@pytest.mark.parametrize("blocks,message", [
-    ({"context": "{intent}"}, "{block.context:2}"),
-    ({"context": "{unknown}"}, "{intent}"),
-    ({"context": "{block.other}"}, "{intent}"),
-    ({"context": "{examples:21}"}, "{intent}"),
-    ({"context": "{unsafe.call()}"}, "{intent}"),
-])
+@pytest.mark.parametrize(
+    "blocks,message",
+    [
+        ({"context": "{intent}"}, "{block.context:2}"),
+        ({"context": "{unknown}"}, "{intent}"),
+        ({"context": "{block.other}"}, "{intent}"),
+        ({"context": "{examples:21}"}, "{intent}"),
+        ({"context": "{unsafe.call()}"}, "{intent}"),
+    ],
+)
 def test_reject_counted_block_and_invalid_unused_block(blocks, message):
     with pytest.raises(ValueError):
-        PromptSet.model_validate({
-            "schema_version": 2, "id": "blocks", "blocks": blocks,
-            "stages": [{"id": "cq", "parser": "cq", "validator": "cq",
-                        "messages": [{"role": "user", "template": message}]}],
-        })
+        PromptSet.model_validate(
+            {
+                "schema_version": 2,
+                "id": "blocks",
+                "blocks": blocks,
+                "stages": [
+                    {
+                        "id": "cq",
+                        "parser": "cq",
+                        "validator": "cq",
+                        "messages": [{"role": "user", "template": message}],
+                    }
+                ],
+            }
+        )
 
 
 def test_repeated_block_expansion_is_bounded_before_rendering():
     with pytest.raises(ValidationError) as failure:
-        PromptSet.model_validate({
-            "schema_version": 2, "id": "blocks",
-            "blocks": {"context": "A" * 100},
-            "stages": [{"id": "cq", "parser": "cq", "validator": "cq",
-                        "messages": [{"role": "user", "template": "{block.context}" * 1500}]}],
-        })
-    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {('value_error', ())}
+        PromptSet.model_validate(
+            {
+                "schema_version": 2,
+                "id": "blocks",
+                "blocks": {"context": "A" * 100},
+                "stages": [
+                    {
+                        "id": "cq",
+                        "parser": "cq",
+                        "validator": "cq",
+                        "messages": [
+                            {"role": "user", "template": "{block.context}" * 1500}
+                        ],
+                    }
+                ],
+            }
+        )
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {
+        ("value_error", ())
+    }
 
 
 def test_pinned_git_prompt_uses_exact_commit_and_verified_bytes(monkeypatch):
@@ -286,8 +354,11 @@ def test_personal_git_write_returns_exact_new_commit_and_blob(monkeypatch):
     monkeypatch.setattr("datamodel_workflow.github_io.put_github_file", put_unverified)
     with pytest.raises(IntegrityViolation) as failure:
         write_personal_branch(
-            "HisQu/Prompts", "prompt-edits",
-            personal_prompt_path("alice", "rg_annotation_v1"), content, None,
+            "HisQu/Prompts",
+            "prompt-edits",
+            personal_prompt_path("alice", "rg_annotation_v1"),
+            content,
+            None,
         )
     assert failure.value.code == "integrity_violation"
     assert len(calls) == 2
@@ -333,9 +404,20 @@ def test_shared_github_writer_uses_bounded_timeout_and_blob_cas(monkeypatch):
 
 def test_missing_inline_block_is_a_recipe_validation_error() -> None:
     with pytest.raises(ValidationError) as failure:
-        PromptSet.model_validate({
-            "schema_version": 2, "id": "missing_block",
-            "stages": [{"id": "cq", "parser": "cq", "validator": "cq",
-                        "messages": [{"role": "user", "template": "{block.absent}"}]}],
-        })
-    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {("value_error", ())}
+        PromptSet.model_validate(
+            {
+                "schema_version": 2,
+                "id": "missing_block",
+                "stages": [
+                    {
+                        "id": "cq",
+                        "parser": "cq",
+                        "validator": "cq",
+                        "messages": [{"role": "user", "template": "{block.absent}"}],
+                    }
+                ],
+            }
+        )
+    assert {(error["type"], error["loc"]) for error in failure.value.errors()} == {
+        ("value_error", ())
+    }

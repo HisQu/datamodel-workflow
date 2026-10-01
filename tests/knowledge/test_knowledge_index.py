@@ -176,7 +176,11 @@ def test_shared_namespace_uses_declaring_source_and_rejects_conflicts() -> None:
     events.add((EX.Annotation, RDFS.label, Literal("Other annotation")))
     before_terms = dict(index.terms)
     before_graphs = (set(core), set(events))
-    assert (EX.Annotation, RDFS.label, None) in core and (EX.Annotation, RDFS.label, None) in events
+    assert (EX.Annotation, RDFS.label, None) in core and (
+        EX.Annotation,
+        RDFS.label,
+        None,
+    ) in events
     with pytest.raises(IntegrityViolation) as rejected:
         build_index({"core": core, "events": events}, config=config, closure_sha256=SHA)
     assert rejected.value.code == "integrity_violation"
@@ -184,21 +188,30 @@ def test_shared_namespace_uses_declaring_source_and_rejects_conflicts() -> None:
     assert (set(core), set(events)) == before_graphs
 
 
-@pytest.mark.parametrize("field,value,code", [
-    ("token_budget", 0, "knowledge.context.budget_not_positive"),
-    ("full_detail_limit", -1, "knowledge.context.detail_limit_negative"),
-])
+@pytest.mark.parametrize(
+    "field,value,code",
+    [
+        ("token_budget", 0, "knowledge.context.budget_not_positive"),
+        ("full_detail_limit", -1, "knowledge.context.detail_limit_negative"),
+    ],
+)
 def test_context_limits_reject_only_the_changed_choice(field, value, code):
     index = build_index({"core": _graph()}, config=_config(), closure_sha256=SHA)
     limits = {"token_budget": 1000, "full_detail_limit": 0}
     accepted = select_context(index, "annotation", token_counter=_count, **limits)
     with pytest.raises(InvalidRequest) as rejected:
-        select_context(index, "annotation", token_counter=_count, **{**limits, field: value})
+        select_context(
+            index, "annotation", token_counter=_count, **{**limits, field: value}
+        )
     assert rejected.value.code == code
-    assert select_context(index, "annotation", token_counter=_count, **limits) == accepted
+    assert (
+        select_context(index, "annotation", token_counter=_count, **limits) == accepted
+    )
 
 
-@pytest.mark.parametrize("damage", ["closure_hash", "missing_graph", "annotation_classes"])
+@pytest.mark.parametrize(
+    "damage", ["closure_hash", "missing_graph", "annotation_classes"]
+)
 def test_invalid_frozen_index_contract_is_an_integrity_failure(damage):
     graph, config = _graph(), _config()
     accepted = build_index({"core": graph}, config=config, closure_sha256=SHA)
@@ -208,10 +221,17 @@ def test_invalid_frozen_index_contract_is_an_integrity_failure(damage):
         elif damage == "missing_graph":
             build_index({}, config=config, closure_sha256=SHA)
         else:
-            missing = build_index({"core": graph}, config=config.model_copy(update={"annotation_class_iris": ()}), closure_sha256=SHA)
+            missing = build_index(
+                {"core": graph},
+                config=config.model_copy(update={"annotation_class_iris": ()}),
+                closure_sha256=SHA,
+            )
             rank_terms(missing, "annotation", annotation_only=True)
     assert rejected.value.code == "integrity_violation"
-    assert build_index({"core": graph}, config=config, closure_sha256=SHA).identity_sha256 == accepted.identity_sha256
+    assert (
+        build_index({"core": graph}, config=config, closure_sha256=SHA).identity_sha256
+        == accepted.identity_sha256
+    )
 
 
 def test_import_graph_contributes_labels_without_own_authority() -> None:
@@ -237,4 +257,6 @@ def test_knowledge_source_paths_are_explicit_and_relative() -> None:
             path="../core.ttl",
             owned_namespaces=(str(EX),),
         )
-    assert [(error["type"], error["loc"]) for error in rejected.value.errors()] == [("value_error", ())]
+    assert [(error["type"], error["loc"]) for error in rejected.value.errors()] == [
+        ("value_error", ())
+    ]

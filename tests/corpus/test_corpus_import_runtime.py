@@ -7,20 +7,34 @@ import pytest
 from datamodel_workflow.corpus.imports import runtime
 from datamodel_workflow.corpus.imports.config import MongoConnection
 from datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe
-from datamodel_workflow.corpus.imports.mongo_source import MongoReadError, MongoReadResult, MongoSourceDescriptor
+from datamodel_workflow.corpus.imports.mongo_source import (
+    MongoReadError,
+    MongoReadResult,
+    MongoSourceDescriptor,
+)
 
 
 @pytest.mark.asyncio
 async def test_named_source_uri_is_required_and_rotates_per_read(monkeypatch):
-    connection = MongoConnection(source_id="archive", label="Archive", uri_env="CORPUS_SOURCE_ARCHIVE_URI",
-        database="source", collection="records", max_time_ms=1000,
-        recipe=ImportRecipe(version=1, format="json", id_field="id", text_fields=("text",)),
-        limits=ImportLimits(max_bytes=10000, max_records=2))
+    connection = MongoConnection(
+        source_id="archive",
+        label="Archive",
+        uri_env="CORPUS_SOURCE_ARCHIVE_URI",
+        database="source",
+        collection="records",
+        max_time_ms=1000,
+        recipe=ImportRecipe(
+            version=1, format="json", id_field="id", text_fields=("text",)
+        ),
+        limits=ImportLimits(max_bytes=10000, max_records=2),
+    )
     client = MagicMock()
     client.__aenter__ = AsyncMock(return_value=client)
     client.__aexit__ = AsyncMock(return_value=None)
     factory = Mock(return_value=client)
-    result = MongoReadResult(b"[]", (), None, MongoSourceDescriptor("archive", "source", "records"))
+    result = MongoReadResult(
+        b"[]", (), None, MongoSourceDescriptor("archive", "source", "records")
+    )
     page = AsyncMock(return_value=result)
     monkeypatch.setattr(runtime, "AsyncMongoClient", factory)
     monkeypatch.setattr(runtime, "read_mongo_page", page)
@@ -29,7 +43,10 @@ async def test_named_source_uri_is_required_and_rotates_per_read(monkeypatch):
         await runtime.read_installed_mongo(connection, None)
     assert missing.value.kind == "unavailable"
     factory.assert_not_called()
-    for uri in ("mongodb://synthetic-first.invalid", "mongodb://synthetic-rotated.invalid"):
+    for uri in (
+        "mongodb://synthetic-first.invalid",
+        "mongodb://synthetic-rotated.invalid",
+    ):
         monkeypatch.setenv(connection.uri_env, uri)
         assert await runtime.read_installed_mongo(connection, "record-1") is result
         assert factory.call_args.args == (uri,)

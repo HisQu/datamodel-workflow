@@ -17,7 +17,12 @@ from datamodel_workflow.validation.models import CompetencyQuestion, ExpectedAns
 
 def test_catalogue_round_trip_and_changed_expectation() -> None:
     question = CompetencyQuestion(
-        "q1", "Is someone present?", "reviewer", "r1", "core", "document",
+        "q1",
+        "Is someone present?",
+        "reviewer",
+        "r1",
+        "core",
+        "document",
         "ASK { ?s a <https://example.test/Person> }",
         expected=ExpectedAnswer("review:1", ask=True),
     )
@@ -30,11 +35,14 @@ def test_catalogue_round_trip_and_changed_expectation() -> None:
     )
 
 
-@pytest.mark.parametrize("content", [
-    b'{"schema_version":1,"module_id":"core","cqs":[],"cqs":[]}',
-    b'{"schema_version":true,"module_id":"core","cqs":[]}',
-    b'{"schema_version":1,"module_id":"other","cqs":[]}',
-])
+@pytest.mark.parametrize(
+    "content",
+    [
+        b'{"schema_version":1,"module_id":"core","cqs":[],"cqs":[]}',
+        b'{"schema_version":true,"module_id":"core","cqs":[]}',
+        b'{"schema_version":1,"module_id":"other","cqs":[]}',
+    ],
+)
 def test_catalogue_rejects_invalid_envelope(content: bytes) -> None:
     valid = b'{"schema_version":1,"module_id":"core","cqs":[]}'
     assert parse_cq_catalogue(valid, "core") == ()
@@ -45,32 +53,56 @@ def test_catalogue_rejects_invalid_envelope(content: bytes) -> None:
     assert parse_cq_catalogue(valid, "core") == ()
 
 
-@pytest.mark.parametrize(("field", "value"), [
-    ("ordered", "false"),
-    ("scope", "unsupported"),
-    ("cq_id", 17),
-    ("unknown", True),
-])
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("ordered", "false"),
+        ("scope", "unsupported"),
+        ("cq_id", 17),
+        ("unknown", True),
+    ],
+)
 def test_catalogue_rejects_malformed_question_rows(field: str, value: object) -> None:
-    question = CompetencyQuestion("q1", "Present?", "reviewer", "r1", "core", "document")
-    payload = json.loads(encode_cq_catalogue("core", (question,), "core-cqs.json").content)
+    question = CompetencyQuestion(
+        "q1", "Present?", "reviewer", "r1", "core", "document"
+    )
+    payload = json.loads(
+        encode_cq_catalogue("core", (question,), "core-cqs.json").content
+    )
     payload["cqs"][0][field] = value
     with pytest.raises(ValueError) as rejected:
         parse_cq_catalogue(json.dumps(payload).encode("utf-8"), "core")
     cause = rejected.value.__cause__
     assert isinstance(cause, ValidationError)
-    expected_type = {"ordered": "bool_type", "scope": "literal_error", "cq_id": "string_type", "unknown": "unexpected_keyword_argument"}[field]
-    assert [(error["type"], error["loc"]) for error in cause.errors()] == [(expected_type, (0, field))]
+    expected_type = {
+        "ordered": "bool_type",
+        "scope": "literal_error",
+        "cq_id": "string_type",
+        "unknown": "unexpected_keyword_argument",
+    }[field]
+    assert [(error["type"], error["loc"]) for error in cause.errors()] == [
+        (expected_type, (0, field))
+    ]
     assert question.ordered is False
 
 
-@pytest.mark.parametrize("field,value", [
-    ("schema_version", True),
-    ("ask", 1),
-])
-def test_pinned_comparison_rejects_json_type_substitution(field: str, value: object) -> None:
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("schema_version", True),
+        ("ask", 1),
+    ],
+)
+def test_pinned_comparison_rejects_json_type_substitution(
+    field: str, value: object
+) -> None:
     question = CompetencyQuestion(
-        "q1", "Present?", "reviewer", "r1", "core", "document",
+        "q1",
+        "Present?",
+        "reviewer",
+        "r1",
+        "core",
+        "document",
         expected=ExpectedAnswer("review:1", ask=True),
     )
     source = encode_cq_catalogue("core", (question,), "core-cqs.json")
@@ -87,15 +119,25 @@ def test_pinned_comparison_rejects_json_type_substitution(field: str, value: obj
 def test_catalogue_issue_order_keeps_coverage_metadata_policy_and_samples():
     from datamodel_workflow.rdf import RdfInput
     from datamodel_workflow.validation.checker import _catalogue
-    from datamodel_workflow.validation.models import SectionResult, ValidationInput, ValidationPolicy
+    from datamodel_workflow.validation.models import (
+        SectionResult,
+        ValidationInput,
+        ValidationPolicy,
+    )
 
     empty = RdfInput("empty.ttl", b"", digest(b""))
     question = CompetencyQuestion("q1", "", "reviewer", "r1", "core", "document")
     value = ValidationInput(
-        "a" * 64, (), empty, cqs=(question,), policy=ValidationPolicy(require_reviewed=True),
+        "a" * 64,
+        (),
+        empty,
+        cqs=(question,),
+        policy=ValidationPolicy(require_reviewed=True),
         current_sample_expectations={"extra": ExpectedAnswer("")},
     )
-    result = _catalogue(value, SectionResult("failed", "coverage", ("coverage first",)), None)
+    result = _catalogue(
+        value, SectionResult("failed", "coverage", ("coverage first",)), None
+    )
     assert result.issues == (
         "coverage first",
         "q1: missing identity, origin or revision",

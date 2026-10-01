@@ -8,7 +8,9 @@ from pydantic import PlainSerializer, BaseModel
 from ..connections.models import ConnectionMetadata
 
 
-type ResponseTimestamp = Annotated[datetime, PlainSerializer(lambda value: value.isoformat(), return_type=str)]
+type ResponseTimestamp = Annotated[
+    datetime, PlainSerializer(lambda value: value.isoformat(), return_type=str)
+]
 
 
 class ConnectionPage(BaseModel):

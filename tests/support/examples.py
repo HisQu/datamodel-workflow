@@ -24,13 +24,20 @@ def annotation_record(label: str, snapshot: str = SNAPSHOT, text: str = "accepte
         "revision": 1,
         "content": {
             "section_spans": [[0, len(text)]],
-            "draft": {"header": [{"type": label, "value": text,
-                                  "start": 0, "end": len(text)}], "subentries": []},
+            "draft": {
+                "header": [
+                    {"type": label, "value": text, "start": 0, "end": len(text)}
+                ],
+                "subentries": [],
+            },
             "report": {"valid": True, "issues": []},
         },
         "provenance": {
             "snapshot": {"closure_sha256": snapshot},
-            "thread_id": "thread", "attempt_id": "attempt", "draft_item_id": "draft",
-            "draft_revision": 1, "operation_id": "accept",
+            "thread_id": "thread",
+            "attempt_id": "attempt",
+            "draft_item_id": "draft",
+            "draft_revision": 1,
+            "operation_id": "accept",
         },
     }

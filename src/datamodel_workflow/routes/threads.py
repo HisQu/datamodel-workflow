@@ -1,6 +1,5 @@
 """Explicit thread API for the separately owned inbox frontend and local Swagger checks."""
 
-
 from __future__ import annotations
 
 from ..connections.usage import ConnectionUsageService
@@ -16,17 +15,29 @@ from ..corpus.models import CorpusReadAccessDenied
 from ..generation.context import PreparedRun
 from ..generation.modelling_inputs import PreparedModellingRun
 from ..threads.models import (
-    AcceptCommand, AcceptedScope, ThreadCreate, ThreadScope,
+    AcceptCommand,
+    AcceptedScope,
+    ThreadCreate,
+    ThreadScope,
 )
 from ..threads.modelling_drafts import reviewed_cq_output, reviewed_model_output
 from ..threads.modelling_drafts import load_saved_modelling_draft
 from ..threads.records import ThreadRecord, may_reselect_after_connection_failure
 from ..threads.repository import ThreadConflict, ThreadIntentIdentity
-from ..threads.run_preview import WorkflowPreview, prepared_input_sha256, prepared_preview
+from ..threads.run_preview import (
+    WorkflowPreview,
+    prepared_input_sha256,
+    prepared_preview,
+)
 from ..threads.service import ThreadService
 from ..export.service import ExportService
 from .thread_continuation import create_continuation_router
-from .thread_dependencies import ThreadServices, ThreadPreparations, ThreadSources, ExtractionPreparations
+from .thread_dependencies import (
+    ThreadServices,
+    ThreadPreparations,
+    ThreadSources,
+    ExtractionPreparations,
+)
 from .thread_contracts import (
     AcceptDraft,
     AddMessage,
@@ -51,8 +62,14 @@ from .thread_extraction import (
 from .extraction_releases import create_extraction_release_router
 from .extraction_acceptance import create_extraction_acceptance_router
 from .thread_responses import (
-    AcceptanceReceipt, AnnotationPreparationView, PublicThreadView, PublicThreadItemView,
-    ShareExampleView, ThreadCapabilities, ThreadEventsView, public_items,
+    AcceptanceReceipt,
+    AnnotationPreparationView,
+    PublicThreadView,
+    PublicThreadItemView,
+    ShareExampleView,
+    ThreadCapabilities,
+    ThreadEventsView,
+    public_items,
 )
 
 
@@ -62,13 +79,17 @@ def _require_annotation_turn(thread: ThreadRecord, expected_revision: int) -> No
         raise ThreadConflict("stale thread revision", thread)
     if thread.task != "annotation":
         raise ThreadConflict("datamodel generation is unavailable", thread)
-    if thread.status != "needs_input" or (thread.work
-            and not may_reselect_after_connection_failure(thread)):
+    if thread.status != "needs_input" or (
+        thread.work and not may_reselect_after_connection_failure(thread)
+    ):
         raise ThreadConflict("saved intent already has an annotation run", thread)
 
 
 def create_thread_router(
-    *, project_id: str, services: ThreadServices, preparations: ThreadPreparations,
+    *,
+    project_id: str,
+    services: ThreadServices,
+    preparations: ThreadPreparations,
     sources: ThreadSources = ThreadSources(),
     capabilities: Callable[[], dict[str, object]] | None = None,
     extraction: ExtractionPreparations = ExtractionPreparations(),
@@ -76,80 +97,139 @@ def create_thread_router(
     export_service_factory: Callable[[], Awaitable[ExportService]] | None = None,
 ) -> APIRouter:
     service_factory, check_branch = services.service_factory, services.check_branch
-    corpus_policy, check_frozen_sources = services.corpus_policy, services.check_frozen_sources
+    corpus_policy, check_frozen_sources = (
+        services.corpus_policy,
+        services.check_frozen_sources,
+    )
     catalogue_reader, usage_policy = services.catalogue_reader, services.usage_policy
     prepare, prepare_model = preparations.annotation, preparations.modelling
-    load_documents, normalize_document_id, corpus_id = sources.load_documents, sources.normalize_document_id, sources.corpus_id
-    extraction_candidate, saved_extraction_candidate = extraction.candidate, extraction.saved_candidate
-    prepare_extraction, prepare_released_extraction = extraction.run, extraction.released
+    load_documents, normalize_document_id, corpus_id = (
+        sources.load_documents,
+        sources.normalize_document_id,
+        sources.corpus_id,
+    )
+    extraction_candidate, saved_extraction_candidate = (
+        extraction.candidate,
+        extraction.saved_candidate,
+    )
+    prepare_extraction, prepare_released_extraction = (
+        extraction.run,
+        extraction.released,
+    )
     prepare_published_extraction = extraction.published
     router = APIRouter(prefix="/api/threads", tags=["reviewed annotation workflow"])
     scope = thread_scope_dependency(project_id=project_id, corpus_policy=corpus_policy)
 
     def canonical_ids(document_ids: list[str]) -> list[str]:
-        resolved = [normalize_document_id(identifier) if normalize_document_id else identifier
-                    for identifier in document_ids]
+        resolved = [
+            normalize_document_id(identifier) if normalize_document_id else identifier
+            for identifier in document_ids
+        ]
         if len(set(resolved)) != len(resolved):
-            raise InvalidRequest("select distinct source documents", code="thread.sources.id_duplicate")
+            raise InvalidRequest(
+                "select distinct source documents", code="thread.sources.id_duplicate"
+            )
         return resolved
 
-    router.include_router(create_modelling_router(
-        scope=scope, service_factory=service_factory,
-        check_branch=check_branch, prepare=prepare_model,
-        check_frozen_sources=check_frozen_sources,
-        catalogue_reader=catalogue_reader,
-    ))
-    router.include_router(create_continuation_router(
-        scope=scope, service_factory=service_factory, check_branch=check_branch,
-    ))
+    router.include_router(
+        create_modelling_router(
+            scope=scope,
+            service_factory=service_factory,
+            check_branch=check_branch,
+            prepare=prepare_model,
+            check_frozen_sources=check_frozen_sources,
+            catalogue_reader=catalogue_reader,
+        )
+    )
+    router.include_router(
+        create_continuation_router(
+            scope=scope,
+            service_factory=service_factory,
+            check_branch=check_branch,
+        )
+    )
     if export_service_factory is not None:
         from .extraction_exports import create_extraction_export_router
-        router.include_router(create_extraction_export_router(
-            scope=scope, service_factory=export_service_factory, check_branch=check_branch,
-        ), prefix="/extraction-exports")
+
+        router.include_router(
+            create_extraction_export_router(
+                scope=scope,
+                service_factory=export_service_factory,
+                check_branch=check_branch,
+            ),
+            prefix="/extraction-exports",
+        )
     if extraction_candidate is not None and prepare_extraction is not None:
-        if prepare_published_extraction is not None and check_frozen_sources is not None:
-            router.include_router(create_extraction_release_router(
-                scope=scope, service_factory=service_factory, check_branch=check_branch,
-                prepare=prepare_published_extraction, check_sources=check_frozen_sources,
-            ))
-        router.include_router(create_extraction_acceptance_router(
-            scope=scope, service_factory=service_factory, check_branch=check_branch,
-        ))
-        router.include_router(create_extraction_router(
-            scope=scope, service_factory=service_factory, check_branch=check_branch,
-            candidate_factory=extraction_candidate, prepare_run=prepare_extraction,
-            saved_candidate_factory=saved_extraction_candidate,
-            prepare_released_run=prepare_released_extraction,
-            prepare_published=prepare_published_extraction,
-        ))
+        if (
+            prepare_published_extraction is not None
+            and check_frozen_sources is not None
+        ):
+            router.include_router(
+                create_extraction_release_router(
+                    scope=scope,
+                    service_factory=service_factory,
+                    check_branch=check_branch,
+                    prepare=prepare_published_extraction,
+                    check_sources=check_frozen_sources,
+                )
+            )
+        router.include_router(
+            create_extraction_acceptance_router(
+                scope=scope,
+                service_factory=service_factory,
+                check_branch=check_branch,
+            )
+        )
+        router.include_router(
+            create_extraction_router(
+                scope=scope,
+                service_factory=service_factory,
+                check_branch=check_branch,
+                candidate_factory=extraction_candidate,
+                prepare_run=prepare_extraction,
+                saved_candidate_factory=saved_extraction_candidate,
+                prepare_released_run=prepare_released_extraction,
+                prepare_published=prepare_published_extraction,
+            )
+        )
     if publication_repository is not None:
         from ..branch_storage import BRANCH_REGISTRY_COLLECTION
         from ..publishing.github import GitHubPublisher
         from ..publishing.operations import MongoPublicationOperations
         from .thread_publishing import create_publishing_router
 
-        router.include_router(create_publishing_router(
-            scope=scope, service_factory=service_factory, check_branch=check_branch,
-            repository=publication_repository, git=GitHubPublisher(publication_repository),
-            operations_factory=lambda service: MongoPublicationOperations(
-                service.repository.threads.database,
-                registry_collection=BRANCH_REGISTRY_COLLECTION,
-            ),
-            check_frozen_sources=check_frozen_sources,
-        ))
+        router.include_router(
+            create_publishing_router(
+                scope=scope,
+                service_factory=service_factory,
+                check_branch=check_branch,
+                repository=publication_repository,
+                git=GitHubPublisher(publication_repository),
+                operations_factory=lambda service: MongoPublicationOperations(
+                    service.repository.threads.database,
+                    registry_collection=BRANCH_REGISTRY_COLLECTION,
+                ),
+                check_frozen_sources=check_frozen_sources,
+            )
+        )
 
     @router.get("/{thread_id}/usage", response_model=UsageSummary)
-    async def usage(thread_id: str, owner: ThreadScope = Depends(scope)) -> UsageSummary:
+    async def usage(
+        thread_id: str, owner: ThreadScope = Depends(scope)
+    ) -> UsageSummary:
         with thread_errors():
             service = await service_factory()
             thread = await service.repository.get(thread_id, owner)
             await check_branch(thread.branch)
-            meter = ConnectionUsageService(service.repository.threads.database,
-                                           resource_policy=usage_policy)
+            meter = ConnectionUsageService(
+                service.repository.threads.database, resource_policy=usage_policy
+            )
             context = UsageContext(project_id=owner.project_id, thread_id=thread_id)
-            resource = next(item for item in meter.resource_scopes(owner.owner_id, context)
-                            if item["kind"] == "thread")
+            resource = next(
+                item
+                for item in meter.resource_scopes(owner.owner_id, context)
+                if item["kind"] == "thread"
+            )
             return await meter.resource_summary(resource)
 
     @router.post("/preview", response_model=AnnotationPreparationView)
@@ -160,7 +240,12 @@ def create_thread_router(
             await check_branch(body.branch)
             return AnnotationPreparationView.model_validate(await prepare(body, owner))
 
-    @router.post("", status_code=202, response_model=PublicThreadView, response_model_exclude_unset=True)
+    @router.post(
+        "",
+        status_code=202,
+        response_model=PublicThreadView,
+        response_model_exclude_unset=True,
+    )
     async def start(
         body: StartAnnotation, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
@@ -182,7 +267,12 @@ def create_thread_router(
             )
             return public_thread(thread)
 
-    @router.post("/intents", status_code=201, response_model=PublicThreadView, response_model_exclude_unset=True)
+    @router.post(
+        "/intents",
+        status_code=201,
+        response_model=PublicThreadView,
+        response_model_exclude_unset=True,
+    )
     async def start_intent(
         body: StartIntent, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
@@ -191,9 +281,13 @@ def create_thread_router(
             document_ids = canonical_ids(body.document_ids)
             service = await service_factory()
             existing = await service.repository.find_existing_intent(
-                body.thread_id, owner, ThreadIntentIdentity(
-                    task=body.task, branch=body.branch,
-                    document_ids=tuple(document_ids), initial_message=body.intent,
+                body.thread_id,
+                owner,
+                ThreadIntentIdentity(
+                    task=body.task,
+                    branch=body.branch,
+                    document_ids=tuple(document_ids),
+                    initial_message=body.intent,
                     model_draft=body.model_draft,
                 ),
             )
@@ -201,35 +295,54 @@ def create_thread_router(
                 return public_thread(existing)
             if body.model_draft is not None:
                 await load_saved_modelling_draft(
-                    service.repository, owner, body.model_draft, body.branch,
+                    service.repository,
+                    owner,
+                    body.model_draft,
+                    body.branch,
                     check_frozen_sources=check_frozen_sources,
                 )
             if load_documents is None:
                 raise HTTPException(503, "Source document loader unavailable")
             documents = await load_documents(document_ids, owner)
-            return public_thread(await service.repository.create(ThreadCreate(
-                **owner.model_dump(), thread_id=body.thread_id,
-                task=body.task, branch=body.branch,
-                documents=documents, initial_message=body.intent,
-                initial_status="needs_input",
-                model_draft=body.model_draft,
-            )))
+            return public_thread(
+                await service.repository.create(
+                    ThreadCreate(
+                        **owner.model_dump(),
+                        thread_id=body.thread_id,
+                        task=body.task,
+                        branch=body.branch,
+                        documents=documents,
+                        initial_message=body.intent,
+                        initial_status="needs_input",
+                        model_draft=body.model_draft,
+                    )
+                )
+            )
 
     @router.get("/capabilities", response_model=ThreadCapabilities)
     async def get_capabilities(
         owner: ThreadScope = Depends(scope),
     ) -> ThreadCapabilities:
         _ = owner
-        return ThreadCapabilities.model_validate(capabilities() if capabilities is not None else {
-            "can_save_intent": load_documents is not None,
-            "annotation_ready": False,
-            "datamodel_generation_ready": False,
-            "reasons": ["configuration_unavailable"],
-            "stages": {"intent": load_documents is not None, "annotation": False,
-                       "datamodel": False},
-        })
+        return ThreadCapabilities.model_validate(
+            capabilities()
+            if capabilities is not None
+            else {
+                "can_save_intent": load_documents is not None,
+                "annotation_ready": False,
+                "datamodel_generation_ready": False,
+                "reasons": ["configuration_unavailable"],
+                "stages": {
+                    "intent": load_documents is not None,
+                    "annotation": False,
+                    "datamodel": False,
+                },
+            }
+        )
 
-    @router.get("", response_model=list[PublicThreadView], response_model_exclude_unset=True)
+    @router.get(
+        "", response_model=list[PublicThreadView], response_model_exclude_unset=True
+    )
     async def listing(
         query: Annotated[ThreadListingQuery, Query()],
         owner: ThreadScope = Depends(scope),
@@ -237,12 +350,19 @@ def create_thread_router(
         with thread_errors():
             service = await service_factory()
             rows = await service.repository.list_for(
-                owner, corpus_id=corpus_id, page=query.page(), filters=query.filters(),
+                owner,
+                corpus_id=corpus_id,
+                page=query.page(),
+                filters=query.filters(),
                 recipe=query.recipe(),
             )
             return [public_thread(row) for row in rows]
 
-    @router.get("/{thread_id}", response_model=PublicThreadView, response_model_exclude_unset=True)
+    @router.get(
+        "/{thread_id}",
+        response_model=PublicThreadView,
+        response_model_exclude_unset=True,
+    )
     async def status(
         thread_id: str, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
@@ -250,9 +370,14 @@ def create_thread_router(
             service = await service_factory()
             return public_thread(await service.repository.get(thread_id, owner))
 
-    @router.put("/{thread_id}/documents", response_model=PublicThreadView, response_model_exclude_unset=True)
+    @router.put(
+        "/{thread_id}/documents",
+        response_model=PublicThreadView,
+        response_model_exclude_unset=True,
+    )
     async def replace_documents(
-        thread_id: str, body: ReplaceDocuments,
+        thread_id: str,
+        body: ReplaceDocuments,
         owner: ThreadScope = Depends(scope),
     ) -> PublicThreadView:
         with thread_errors():
@@ -265,26 +390,48 @@ def create_thread_router(
             await check_branch(thread.branch)
             if load_documents is None:
                 raise HTTPException(503, "Source document loader unavailable")
-            old = {normalize_document_id(doc.document_id) if normalize_document_id
-                   else doc.document_id: doc
-                   for doc in thread.documents}
+            old = {
+                normalize_document_id(doc.document_id)
+                if normalize_document_id
+                else doc.document_id: doc
+                for doc in thread.documents
+            }
             if len(old) != len(thread.documents):
-                raise InvalidRequest("linked source aliases are ambiguous", code="thread.sources.alias_ambiguous")
+                raise InvalidRequest(
+                    "linked source aliases are ambiguous",
+                    code="thread.sources.alias_ambiguous",
+                )
             refreshed = set(refresh_document_ids)
             if not refreshed.issubset(old):
-                raise InvalidRequest("only linked sources can be refreshed", code="thread.sources.refresh_not_linked")
-            new_ids = [identifier for identifier in document_ids
-                       if identifier not in old or identifier in refreshed]
+                raise InvalidRequest(
+                    "only linked sources can be refreshed",
+                    code="thread.sources.refresh_not_linked",
+                )
+            new_ids = [
+                identifier
+                for identifier in document_ids
+                if identifier not in old or identifier in refreshed
+            ]
             loaded = await load_documents(new_ids, owner) if new_ids else ()
             new = {doc.document_id: doc for doc in loaded}
             documents = tuple((old | new)[identifier] for identifier in document_ids)
-            return public_thread(await service.repository.replace_documents(
-                thread_id, owner, documents, body.expected_revision,
-            ))
+            return public_thread(
+                await service.repository.replace_documents(
+                    thread_id,
+                    owner,
+                    documents,
+                    body.expected_revision,
+                )
+            )
 
-    @router.post("/{thread_id}/messages", response_model=PublicThreadView, response_model_exclude_unset=True)
+    @router.post(
+        "/{thread_id}/messages",
+        response_model=PublicThreadView,
+        response_model_exclude_unset=True,
+    )
     async def add_message(
-        thread_id: str, body: AddMessage,
+        thread_id: str,
+        body: AddMessage,
         owner: ThreadScope = Depends(scope),
     ) -> PublicThreadView:
         with thread_errors():
@@ -292,22 +439,34 @@ def create_thread_router(
             thread = await service.repository.get(thread_id, owner)
             await check_branch(thread.branch)
             await service.repository.add_message(
-                thread_id, owner, body.text, body.expected_revision,
-                item_id=body.message_id, notes_only=True,
+                thread_id,
+                owner,
+                body.text,
+                body.expected_revision,
+                item_id=body.message_id,
+                notes_only=True,
             )
             return public_thread(await service.repository.get(thread_id, owner))
 
     async def prepared_annotation_turn(
-        thread_id: str, body: RunAnnotation, owner: ThreadScope,
+        thread_id: str,
+        body: RunAnnotation,
+        owner: ThreadScope,
     ) -> tuple[ThreadService, PreparedRun]:
         service = await service_factory()
         thread = await service.repository.get(thread_id, owner)
         _require_annotation_turn(thread, body.expected_revision)
         await check_branch(thread.branch)
-        targets = [doc for doc in thread.documents
-                   if doc.document_id == body.target_document_id]
+        targets = [
+            doc
+            for doc in thread.documents
+            if doc.document_id == body.target_document_id
+        ]
         if len(targets) != 1:
-            raise InvalidRequest("target document is not linked to this thread", code="thread.sources.target_not_linked")
+            raise InvalidRequest(
+                "target document is not linked to this thread",
+                code="thread.sources.target_not_linked",
+            )
         items = await service.repository.items_for(thread_id, owner, limit=1000)
         if not items or items[0].type != "user_message":
             raise ThreadConflict("initial intent item is missing", thread)
@@ -315,43 +474,71 @@ def create_thread_router(
             thread_id, owner, after_sequence=items[-1].sequence, limit=1
         ):
             raise ThreadConflict("thread exceeds the first-run item limit", thread)
-        intent = "\n\n".join(item.body.text for item in items
-                              if item.type == "user_message")
+        intent = "\n\n".join(
+            item.body.text for item in items if item.type == "user_message"
+        )
         if len(intent) > 16000:
-            raise ThreadConflict("saved intent exceeds the annotation input limit", thread)
-        prepared = await prepare(StartAnnotation(
-            thread_id=thread_id, document_id=body.target_document_id,
-            branch=thread.branch, intent=intent, selection=body.selection,
-            output_choice=body.output_choice,
-            personal_prompt=body.personal_prompt, context_choice=body.context_choice,
-            lane=thread.lane,
-        ), owner)
+            raise ThreadConflict(
+                "saved intent exceeds the annotation input limit", thread
+            )
+        prepared = await prepare(
+            StartAnnotation(
+                thread_id=thread_id,
+                document_id=body.target_document_id,
+                branch=thread.branch,
+                intent=intent,
+                selection=body.selection,
+                output_choice=body.output_choice,
+                personal_prompt=body.personal_prompt,
+                context_choice=body.context_choice,
+                lane=thread.lane,
+            ),
+            owner,
+        )
         if prepared.document != targets[0]:
             raise ThreadConflict("source changed since the thread linked it", thread)
         return service, prepared
 
-    @router.post("/{thread_id}/annotation-preview", response_model=WorkflowPreview, response_model_exclude_unset=True)
+    @router.post(
+        "/{thread_id}/annotation-preview",
+        response_model=WorkflowPreview,
+        response_model_exclude_unset=True,
+    )
     async def annotation_preview(
-        thread_id: str, body: RunAnnotation,
+        thread_id: str,
+        body: RunAnnotation,
         owner: ThreadScope = Depends(scope),
     ) -> WorkflowPreview:
         with thread_errors():
             _, prepared = await prepared_annotation_turn(thread_id, body, owner)
             return prepared_preview(prepared)
 
-    @router.post("/{thread_id}/run", status_code=202, response_model=PublicThreadView, response_model_exclude_unset=True)
+    @router.post(
+        "/{thread_id}/run",
+        status_code=202,
+        response_model=PublicThreadView,
+        response_model_exclude_unset=True,
+    )
     async def run_saved(
-        thread_id: str, body: RunAnnotation,
+        thread_id: str,
+        body: RunAnnotation,
         owner: ThreadScope = Depends(scope),
     ) -> PublicThreadView:
         with thread_errors():
             service, prepared = await prepared_annotation_turn(thread_id, body, owner)
-            if (body.expected_prepared_sha256 is not None
-                    and prepared_input_sha256(prepared) != body.expected_prepared_sha256):
+            if (
+                body.expected_prepared_sha256 is not None
+                and prepared_input_sha256(prepared) != body.expected_prepared_sha256
+            ):
                 raise ThreadConflict("prepared annotation changed since preview")
-            return public_thread(await service.run_prepared(
-                thread_id, owner, prepared, body.expected_revision,
-            ))
+            return public_thread(
+                await service.run_prepared(
+                    thread_id,
+                    owner,
+                    prepared,
+                    body.expected_revision,
+                )
+            )
 
     @router.get("/{thread_id}/items", response_model=list[PublicThreadItemView])
     async def items(
@@ -364,13 +551,20 @@ def create_thread_router(
         with thread_errors():
             service = await service_factory()
             records = await service.repository.items_for(
-                thread_id, owner, after_sequence=after_sequence, limit=limit,
+                thread_id,
+                owner,
+                after_sequence=after_sequence,
+                limit=limit,
                 item_type=item_type,
             )
             thread = await service.repository.get(thread_id, owner)
             return await public_items(service.repository, thread, records)
 
-    @router.get("/{thread_id}/events", response_model=ThreadEventsView, response_model_exclude_unset=True)
+    @router.get(
+        "/{thread_id}/events",
+        response_model=ThreadEventsView,
+        response_model_exclude_unset=True,
+    )
     async def events(
         thread_id: str,
         after_sequence: int = Query(default=0, ge=0),
@@ -390,7 +584,11 @@ def create_thread_router(
                 next_sequence=records[-1].sequence if records else after_sequence,
             )
 
-    @router.put("/{thread_id}/draft", response_model=PublicThreadView, response_model_exclude_unset=True)
+    @router.put(
+        "/{thread_id}/draft",
+        response_model=PublicThreadView,
+        response_model_exclude_unset=True,
+    )
     async def edit(
         thread_id: str, body: EditDraft, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
@@ -419,57 +617,93 @@ def create_thread_router(
                 raise HTTPException(409, "Thread has no prepared annotation run")
             prepared = await service.repository.prepared_for(thread)
             if not isinstance(prepared, PreparedRun):
-                raise HTTPException(409, "Only annotation drafts use this acceptance route")
-            return AcceptanceReceipt.from_wire(await service.accept(
-                AcceptCommand(
-                    **owner.model_dump(),
-                    **body.model_dump(),
-                    thread_id=thread_id,
-                    document=prepared.document,
+                raise HTTPException(
+                    409, "Only annotation drafts use this acceptance route"
                 )
-            ))
+            return AcceptanceReceipt.from_wire(
+                await service.accept(
+                    AcceptCommand(
+                        **owner.model_dump(),
+                        **body.model_dump(),
+                        thread_id=thread_id,
+                        document=prepared.document,
+                    )
+                )
+            )
 
     async def research_example_scope(
-        service: ThreadService, thread_id: str, owner: ThreadScope,
+        service: ThreadService,
+        thread_id: str,
+        owner: ThreadScope,
     ) -> tuple[ThreadRecord, AcceptedScope | None]:
         thread = await service.repository.get(thread_id, owner)
         await check_branch(thread.branch)
         if thread.task != "datamodel" or thread.status != "accepted":
             return thread, None
         work = thread.work
-        prepared = await service.repository.prepared_for(thread) if work is not None else None
-        if not isinstance(prepared, PreparedModellingRun) or len(prepared.inputs.evidence.sources) != 1:
+        prepared = (
+            await service.repository.prepared_for(thread) if work is not None else None
+        )
+        if (
+            not isinstance(prepared, PreparedModellingRun)
+            or len(prepared.inputs.evidence.sources) != 1
+        ):
             return thread, None
         current = thread.current_draft
-        draft = await service.repository.item_for(thread, current.item_id) if current else None
-        kind = draft.body.content.kind if draft is not None and draft.type == "draft" else None
-        task = {"datamodel": "datamodel", "cqs": "cq"}.get(kind) if isinstance(kind, str) else None
+        draft = (
+            await service.repository.item_for(thread, current.item_id)
+            if current
+            else None
+        )
+        kind = (
+            draft.body.content.kind
+            if draft is not None and draft.type == "draft"
+            else None
+        )
+        task = (
+            {"datamodel": "datamodel", "cqs": "cq"}.get(kind)
+            if isinstance(kind, str)
+            else None
+        )
         if task is None:
             return thread, None
         return thread, AcceptedScope(
-            project_id=owner.project_id, branch=thread.branch, task=task,
+            project_id=owner.project_id,
+            branch=thread.branch,
+            task=task,
             snapshot_sha256=prepared.inputs.scope.snapshot.closure_sha256,
             document=prepared.inputs.evidence.sources[0].document,
         )
 
     @router.get("/{thread_id}/share-example", response_model=ShareExampleView)
     async def research_example_state(
-        thread_id: str, owner: ThreadScope = Depends(scope),
+        thread_id: str,
+        owner: ThreadScope = Depends(scope),
     ) -> ShareExampleView:
         with thread_errors():
             service = await service_factory()
-            thread, accepted_scope = await research_example_scope(service, thread_id, owner)
+            thread, accepted_scope = await research_example_scope(
+                service, thread_id, owner
+            )
             if accepted_scope is None:
-                return ShareExampleView(eligible=False, shared=False, accepted_revision=0)
+                return ShareExampleView(
+                    eligible=False, shared=False, accepted_revision=0
+                )
             record = await service.acceptance.accepted_state(accepted_scope)
             producer = record.get("provenance", {}) if record else {}
             current = thread.current_draft
             eligible = False
             if current:
                 try:
-                    loader = reviewed_cq_output if accepted_scope.task == "cq" else reviewed_model_output
+                    loader = (
+                        reviewed_cq_output
+                        if accepted_scope.task == "cq"
+                        else reviewed_model_output
+                    )
                     await loader(
-                        service.repository, thread_id, owner,
+                        service.repository,
+                        thread_id,
+                        owner,
                         draft_item_id=current.item_id,
                         draft_revision=current.revision,
                         check_frozen_sources=service.acceptance.check_sources,
@@ -479,29 +713,50 @@ def create_thread_router(
                     pass
             return ShareExampleView(
                 eligible=eligible,
-                shared=bool(record and current is not None
-                               and producer.get("thread_id") == thread_id
-                               and producer.get("draft_item_id") == current.item_id
-                               and producer.get("draft_revision") == current.revision),
+                shared=bool(
+                    record
+                    and current is not None
+                    and producer.get("thread_id") == thread_id
+                    and producer.get("draft_item_id") == current.item_id
+                    and producer.get("draft_revision") == current.revision
+                ),
                 accepted_revision=record.get("revision", 0) if record else 0,
             )
 
     @router.post("/{thread_id}/share-example", response_model=AcceptanceReceipt)
     async def share_research_example(
-        thread_id: str, body: AcceptDraft, owner: ThreadScope = Depends(scope),
+        thread_id: str,
+        body: AcceptDraft,
+        owner: ThreadScope = Depends(scope),
     ) -> AcceptanceReceipt:
         with thread_errors():
             service = await service_factory()
             _, accepted_scope = await research_example_scope(service, thread_id, owner)
             if accepted_scope is None:
-                raise ThreadConflict("research example requires one reviewed primary source")
-            share = {"datamodel": service.acceptance.share_model, "cq": service.acceptance.share_cq}[accepted_scope.task]
-            return AcceptanceReceipt.from_wire(await share(AcceptCommand(
-                **owner.model_dump(), **body.model_dump(), thread_id=thread_id,
-                document=accepted_scope.document,
-            )))
+                raise ThreadConflict(
+                    "research example requires one reviewed primary source"
+                )
+            share = {
+                "datamodel": service.acceptance.share_model,
+                "cq": service.acceptance.share_cq,
+            }[accepted_scope.task]
+            return AcceptanceReceipt.from_wire(
+                await share(
+                    AcceptCommand(
+                        **owner.model_dump(),
+                        **body.model_dump(),
+                        thread_id=thread_id,
+                        document=accepted_scope.document,
+                    )
+                )
+            )
 
-    @router.post("/{thread_id}/retry", status_code=202, response_model=PublicThreadView, response_model_exclude_unset=True)
+    @router.post(
+        "/{thread_id}/retry",
+        status_code=202,
+        response_model=PublicThreadView,
+        response_model_exclude_unset=True,
+    )
     async def retry(
         thread_id: str, body: RevisionRequest, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
@@ -520,7 +775,11 @@ def create_thread_router(
                 )
             )
 
-    @router.post("/{thread_id}/copy", response_model=PublicThreadView, response_model_exclude_unset=True)
+    @router.post(
+        "/{thread_id}/copy",
+        response_model=PublicThreadView,
+        response_model_exclude_unset=True,
+    )
     async def copy(
         thread_id: str, body: CopyDraft, owner: ThreadScope = Depends(scope)
     ) -> PublicThreadView:
@@ -536,7 +795,11 @@ def create_thread_router(
                 )
             )
 
-    @router.post("/{thread_id}/{action}", response_model=PublicThreadView, response_model_exclude_unset=True)
+    @router.post(
+        "/{thread_id}/{action}",
+        response_model=PublicThreadView,
+        response_model_exclude_unset=True,
+    )
     async def action(
         thread_id: str,
         action: Literal["cancel", "reject"],

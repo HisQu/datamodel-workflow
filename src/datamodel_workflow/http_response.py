@@ -12,13 +12,18 @@ from urllib3.response import BaseHTTPResponse
 
 
 class ResponseReadError(ValueError):
-    def __init__(self, code: Literal["invalid_length", "byte_limit", "deadline"]) -> None:
+    def __init__(
+        self, code: Literal["invalid_length", "byte_limit", "deadline"]
+    ) -> None:
         super().__init__(code)
         self.code = code
 
 
 def read_http_response(
-    response: BaseHTTPResponse, *, deadline: float, max_bytes: int,
+    response: BaseHTTPResponse,
+    *,
+    deadline: float,
+    max_bytes: int,
 ) -> tuple[int, dict[str, str], bytes]:
     """Read decoded bytes, rejecting excess size and decreasing socket deadlines."""
     headers = {key.lower(): value for key, value in response.headers.items()}

@@ -19,21 +19,26 @@ def client() -> TestClient:
     return TestClient(app)
 
 
-@pytest.mark.parametrize("method,path", [
-    ("post", "/api/ner/generate"),
-    ("get", "/api/ner/progress/session-a"),
-    ("post", "/api/ontology/generate"),
-    ("post", "/api/ontology/generate_test"),
-    ("post", "/api/ontology/prompt-preview"),
-    ("get", "/api/ontology/context-mode-capabilities"),
-    ("get", "/api/ontology/progress/session-a"),
-])
+@pytest.mark.parametrize(
+    "method,path",
+    [
+        ("post", "/api/ner/generate"),
+        ("get", "/api/ner/progress/session-a"),
+        ("post", "/api/ontology/generate"),
+        ("post", "/api/ontology/generate_test"),
+        ("post", "/api/ontology/prompt-preview"),
+        ("get", "/api/ontology/context-mode-capabilities"),
+        ("get", "/api/ontology/progress/session-a"),
+    ],
+)
 def test_retired_generation_routes_are_absent(client, method: str, path: str) -> None:
     response = getattr(client, method)(path)
     assert response.status_code == 404
 
 
-def test_historical_ontology_review_remains_registered_after_generation_retirement(client) -> None:
+def test_historical_ontology_review_remains_registered_after_generation_retirement(
+    client,
+) -> None:
     paths = client.app.openapi()["paths"]
     assert "/api/ontology/review" in paths
     assert "/api/ontology/merge-review" in paths

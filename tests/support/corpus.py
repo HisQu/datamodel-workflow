@@ -15,7 +15,9 @@ from datamodel_workflow.routes.corpus import create_corpus_router
 
 
 def corpus_client(
-    database: Any, config: ProjectConfig, *,
+    database: Any,
+    config: ProjectConfig,
+    *,
     customize: Callable[[Any], None] | None = None,
     calls: list[str] | None = None,
 ) -> AsyncClient:
@@ -28,16 +30,20 @@ def corpus_client(
         return service
 
     async def identity(
-        x_owner: str = Header("reader"), x_level: int = Header(0),
+        x_owner: str = Header("reader"),
+        x_level: int = Header(0),
     ) -> dict[str, Any]:
         return {"_id": x_owner, "permission_level": x_level}
 
     app = FastAPI()
     app.dependency_overrides[get_current_user] = identity
-    app.include_router(create_corpus_router(
-        service_factory=factory, policy=config.corpus_policy,
-        imports=config.corpus_imports,
-    ))
+    app.include_router(
+        create_corpus_router(
+            service_factory=factory,
+            policy=config.corpus_policy,
+            imports=config.corpus_imports,
+        )
+    )
     return AsyncClient(
         transport=ASGITransport(app=app, raise_app_exceptions=False),
         base_url="http://test",

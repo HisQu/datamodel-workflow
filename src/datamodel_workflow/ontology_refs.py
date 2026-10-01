@@ -43,7 +43,9 @@ class OntologyRef(BaseModel):
     ref_name: str
     base_ref_name: str | None = None
     commit_sha: str | None = None
-    file_path: str = Field(default_factory=lambda: generation_context_entry().processed_path)
+    file_path: str = Field(
+        default_factory=lambda: generation_context_entry().processed_path
+    )
     ttl_sha256: str | None = None
     ontology_family_id: str = DEFAULT_ONTOLOGY_FAMILY_ID
 

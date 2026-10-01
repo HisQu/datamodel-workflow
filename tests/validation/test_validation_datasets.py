@@ -9,7 +9,12 @@ from datamodel_workflow.errors import InvalidRequest
 from rdflib import BNode, Graph
 
 from datamodel_workflow.text_references import document_reference
-from datamodel_workflow.validation import RdfInput, ValidationInput, ValidationPolicy, run_check
+from datamodel_workflow.validation import (
+    RdfInput,
+    ValidationInput,
+    ValidationPolicy,
+    run_check,
+)
 from datamodel_workflow.validation.datasets import (
     DatasetChange,
     DatasetMember,
@@ -39,11 +44,22 @@ def rdf(path: str, content: str, *, format: str = "turtle") -> RdfInput:
 
 
 def member(identifier: str, value: str, *, revision: str = "r1") -> DatasetMember:
-    source = document_reference(project_id="project", corpus_id="corpus",
-                                document_id=identifier, revision=revision, text=value)
-    return DatasetMember(identifier, revision, source,
-                         rdf(f"{identifier}.ttl", f"@prefix ex: <{EX}> .\n"
-                             f'ex:shared a ex:Shared ; ex:value "{value}" .'))
+    source = document_reference(
+        project_id="project",
+        corpus_id="corpus",
+        document_id=identifier,
+        revision=revision,
+        text=value,
+    )
+    return DatasetMember(
+        identifier,
+        revision,
+        source,
+        rdf(
+            f"{identifier}.ttl",
+            f'@prefix ex: <{EX}> .\nex:shared a ex:Shared ; ex:value "{value}" .',
+        ),
+    )
 
 
 def base() -> ValidationInput:
@@ -56,7 +72,9 @@ def base() -> ValidationInput:
     )
 
 
-def snapshot(*members: DatasetMember, revision: str = "destination-v1") -> DatasetSnapshot:
+def snapshot(
+    *members: DatasetMember, revision: str = "destination-v1"
+) -> DatasetSnapshot:
     return DatasetSnapshot(revision, dataset_manifest_sha256(members), members)
 
 
@@ -67,15 +85,25 @@ def test_cross_record_shape_failure_binds_exact_members_and_report() -> None:
     assert run_check(replace(checked, abox=second.rdf)).shacl.status == "passed"
     reference = snapshot(first)
     changes = (DatasetChange("add", "second", member=second),)
-    result = check_dataset(checked, reference, changes,
-                           project_id="project", corpus_id="corpus")
+    result = check_dataset(
+        checked, reference, changes, project_id="project", corpus_id="corpus"
+    )
     assert result.report.shacl.status == "failed"
     assert result.report.blocking
     assert result.composition.prior_manifest_sha256 == reference.manifest_sha256
-    assert result.composition.manifest_sha256 == dataset_manifest_sha256((first, second))
-    assert result.check_sha256 == check_dataset(
-        checked, reference, changes, project_id="project", corpus_id="corpus",
-    ).check_sha256
+    assert result.composition.manifest_sha256 == dataset_manifest_sha256(
+        (first, second)
+    )
+    assert (
+        result.check_sha256
+        == check_dataset(
+            checked,
+            reference,
+            changes,
+            project_id="project",
+            corpus_id="corpus",
+        ).check_sha256
+    )
 
 
 def test_replace_remove_require_full_old_member_fingerprint() -> None:
@@ -84,23 +112,37 @@ def test_replace_remove_require_full_old_member_fingerprint() -> None:
     old = member_fingerprint(second)
     replacement = member("second", "one", revision="r2")
     changed = check_dataset(
-        base(), reference, (DatasetChange("replace", "second", old, replacement),),
-        project_id="project", corpus_id="corpus",
+        base(),
+        reference,
+        (DatasetChange("replace", "second", old, replacement),),
+        project_id="project",
+        corpus_id="corpus",
     )
     assert changed.report.shacl.status == "passed"
     assert changed.composition.manifest_sha256 != reference.manifest_sha256
     removed = check_dataset(
-        base(), reference, (DatasetChange("remove", "second", old),),
-        project_id="project", corpus_id="corpus",
+        base(),
+        reference,
+        (DatasetChange("remove", "second", old),),
+        project_id="project",
+        corpus_id="corpus",
     )
     assert removed.report.shacl.status == "passed"
     with pytest.raises(InvalidRequest) as rejected:
-        compose_dataset(reference, (DatasetChange("remove", "second", "0" * 64),),
-                        project_id="project", corpus_id="corpus")
+        compose_dataset(
+            reference,
+            (DatasetChange("remove", "second", "0" * 64),),
+            project_id="project",
+            corpus_id="corpus",
+        )
     assert rejected.value.code == "validation.dataset.member_snapshot_mismatch"
     with pytest.raises(InvalidRequest) as rejected:
-        compose_dataset(replace(reference, manifest_sha256="0" * 64), (),
-                        project_id="project", corpus_id="corpus")
+        compose_dataset(
+            replace(reference, manifest_sha256="0" * 64),
+            (),
+            project_id="project",
+            corpus_id="corpus",
+        )
     assert rejected.value.code == "validation.dataset.manifest_mismatch"
     assert member_fingerprint(replace(second, revision="different")) != old
 
@@ -113,43 +155,82 @@ def test_member_scope_bytes_and_operation_shape_fail_before_check() -> None:
     assert rejected.value.code == "validation.dataset.member_scope_mismatch"
     corrupted = replace(first, rdf=replace(first.rdf, content=b"altered"))
     with pytest.raises(InvalidRequest) as rejected:
-        compose_dataset(replace(reference, members=(corrupted,)), (
-            DatasetChange("remove", "first", member_fingerprint(first)),
-        ), project_id="project", corpus_id="corpus")
+        compose_dataset(
+            replace(reference, members=(corrupted,)),
+            (DatasetChange("remove", "first", member_fingerprint(first)),),
+            project_id="project",
+            corpus_id="corpus",
+        )
     assert rejected.value.code == "rdf.input.content_hash_mismatch"
-    foreign = replace(first, source=first.source.model_copy(update={"corpus_id": "other"}))
+    foreign = replace(
+        first, source=first.source.model_copy(update={"corpus_id": "other"})
+    )
     with pytest.raises(InvalidRequest) as rejected:
-        compose_dataset(replace(reference, members=(foreign,)), (
-            DatasetChange("remove", "first", member_fingerprint(foreign)),
-        ), project_id="project", corpus_id="corpus")
+        compose_dataset(
+            replace(reference, members=(foreign,)),
+            (DatasetChange("remove", "first", member_fingerprint(foreign)),),
+            project_id="project",
+            corpus_id="corpus",
+        )
     assert rejected.value.code == "validation.dataset.member_scope_mismatch"
     with pytest.raises(InvalidRequest) as rejected:
-        check_dataset(replace(base(), policy=ValidationPolicy(scope="document")), reference, (),
-                        project_id="project", corpus_id="corpus")
+        check_dataset(
+            replace(base(), policy=ValidationPolicy(scope="document")),
+            reference,
+            (),
+            project_id="project",
+            corpus_id="corpus",
+        )
     assert rejected.value.code == "validation.dataset.corpus_scope_required"
     with pytest.raises(InvalidRequest) as rejected:
-        compose_dataset(reference, (
-            DatasetChange("remove", "first", member_fingerprint(first)),
-            DatasetChange("remove", "first", member_fingerprint(first)),
-        ), project_id="project", corpus_id="corpus")
+        compose_dataset(
+            reference,
+            (
+                DatasetChange("remove", "first", member_fingerprint(first)),
+                DatasetChange("remove", "first", member_fingerprint(first)),
+            ),
+            project_id="project",
+            corpus_id="corpus",
+        )
     assert rejected.value.code == "validation.dataset.change_duplicate"
     with pytest.raises(InvalidRequest) as rejected:
-        compose_dataset(reference, (DatasetChange("add", "first", member=first),),
-                        project_id="project", corpus_id="corpus")
+        compose_dataset(
+            reference,
+            (DatasetChange("add", "first", member=first),),
+            project_id="project",
+            corpus_id="corpus",
+        )
     assert rejected.value.code == "validation.dataset.addition_invalid"
 
 
 def test_blank_nodes_are_isolated_per_member_and_union_is_deterministic() -> None:
-    source = document_reference(project_id="project", corpus_id="corpus",
-                                document_id="one", revision="r1", text="one")
-    first = DatasetMember("one", "r1", source,
-                          rdf("one.nt", f'_:same <{EX}value> "one" .\n', format="nt"))
-    second = DatasetMember("two", "r1", source.model_copy(update={"document_id": "two"}),
-                           rdf("two.nt", f'_:same <{EX}value> "two" .\n', format="nt"))
-    a = compose_dataset(snapshot(first, second), (), project_id="project", corpus_id="corpus")
-    b = compose_dataset(snapshot(second, first), (), project_id="project", corpus_id="corpus")
+    source = document_reference(
+        project_id="project",
+        corpus_id="corpus",
+        document_id="one",
+        revision="r1",
+        text="one",
+    )
+    first = DatasetMember(
+        "one", "r1", source, rdf("one.nt", f'_:same <{EX}value> "one" .\n', format="nt")
+    )
+    second = DatasetMember(
+        "two",
+        "r1",
+        source.model_copy(update={"document_id": "two"}),
+        rdf("two.nt", f'_:same <{EX}value> "two" .\n', format="nt"),
+    )
+    a = compose_dataset(
+        snapshot(first, second), (), project_id="project", corpus_id="corpus"
+    )
+    b = compose_dataset(
+        snapshot(second, first), (), project_id="project", corpus_id="corpus"
+    )
     graph = Graph().parse(data=a.abox.content.decode(), format="nt")
-    assert len({subject for subject in graph.subjects() if isinstance(subject, BNode)}) == 2
+    assert (
+        len({subject for subject in graph.subjects() if isinstance(subject, BNode)})
+        == 2
+    )
     assert a.abox.content == b.abox.content
     assert a.dataset_sha256 == b.dataset_sha256
 
@@ -157,11 +238,14 @@ def test_blank_nodes_are_isolated_per_member_and_union_is_deterministic() -> Non
 def test_independent_change_order_does_not_change_dataset_identity() -> None:
     first, second = member("first", "one"), member("second", "two")
     empty = snapshot()
-    changes = (DatasetChange("add", "second", member=second),
-               DatasetChange("add", "first", member=first))
+    changes = (
+        DatasetChange("add", "second", member=second),
+        DatasetChange("add", "first", member=first),
+    )
     a = compose_dataset(empty, changes, project_id="project", corpus_id="corpus")
-    b = compose_dataset(empty, tuple(reversed(changes)),
-                        project_id="project", corpus_id="corpus")
+    b = compose_dataset(
+        empty, tuple(reversed(changes)), project_id="project", corpus_id="corpus"
+    )
     assert a.dataset_sha256 == b.dataset_sha256
     assert a.changes == b.changes
 
@@ -169,8 +253,11 @@ def test_independent_change_order_does_not_change_dataset_identity() -> None:
 def test_source_revision_change_invalidates_old_member_fingerprint() -> None:
     original = member("first", "one")
     revised_source = document_reference(
-        project_id="project", corpus_id="corpus", document_id="first",
-        revision="source-r2", text="revised source text",
+        project_id="project",
+        corpus_id="corpus",
+        document_id="first",
+        revision="source-r2",
+        text="revised source text",
     )
     revised = replace(original, source=revised_source)
     assert revised.rdf == original.rdf
@@ -180,7 +267,8 @@ def test_source_revision_change_invalidates_old_member_fingerprint() -> None:
         compose_dataset(
             snapshot(revised),
             (DatasetChange("remove", "first", member_fingerprint(original)),),
-            project_id="project", corpus_id="corpus",
+            project_id="project",
+            corpus_id="corpus",
         )
     assert rejected.value.code == "validation.dataset.member_snapshot_mismatch"
 
@@ -191,9 +279,16 @@ def test_snapshot_revision_changes_dataset_and_check_identity() -> None:
     revised = replace(original, revision="destination-v2")
     assert revised.members == original.members
     assert revised.manifest_sha256 == original.manifest_sha256
-    first_check = check_dataset(base(), original, (), project_id="project", corpus_id="corpus")
-    second_check = check_dataset(base(), revised, (), project_id="project", corpus_id="corpus")
+    first_check = check_dataset(
+        base(), original, (), project_id="project", corpus_id="corpus"
+    )
+    second_check = check_dataset(
+        base(), revised, (), project_id="project", corpus_id="corpus"
+    )
     assert first_check.composition.abox.sha256 == second_check.composition.abox.sha256
     assert first_check.report.report_sha256 == second_check.report.report_sha256
-    assert first_check.composition.dataset_sha256 != second_check.composition.dataset_sha256
+    assert (
+        first_check.composition.dataset_sha256
+        != second_check.composition.dataset_sha256
+    )
     assert first_check.check_sha256 != second_check.check_sha256

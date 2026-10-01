@@ -33,11 +33,18 @@ class ContentInput:
 
 def verify_file(value: RdfInput | ContentInput) -> None:
     if not value.path or value.path != value.path.strip():
-        raise InvalidRequest("RDF input path must be nonempty and trimmed", code="rdf.input.path_invalid")
+        raise InvalidRequest(
+            "RDF input path must be nonempty and trimmed", code="rdf.input.path_invalid"
+        )
     if hashlib.sha256(value.content).hexdigest() != value.sha256:
-        raise InvalidRequest(f"SHA-256 mismatch for {value.path}", code="rdf.input.content_hash_mismatch")
+        raise InvalidRequest(
+            f"SHA-256 mismatch for {value.path}", code="rdf.input.content_hash_mismatch"
+        )
     if isinstance(value, RdfInput) and value.format not in {"turtle", "nt"}:
-        raise InvalidRequest(f"unsupported offline RDF format for {value.path}", code="rdf.input.format_unsupported")
+        raise InvalidRequest(
+            f"unsupported offline RDF format for {value.path}",
+            code="rdf.input.format_unsupported",
+        )
 
 
 def canonical_rdf_input(
@@ -53,20 +60,39 @@ def canonical_rdf_input(
 
 _CLASS_TYPES = {OWL.Class, RDFS.Class}
 _PROPERTY_TYPES = {
-    RDF.Property, OWL.ObjectProperty, OWL.DatatypeProperty, OWL.AnnotationProperty,
+    RDF.Property,
+    OWL.ObjectProperty,
+    OWL.DatatypeProperty,
+    OWL.AnnotationProperty,
 }
 _SCHEMA_TYPES = _CLASS_TYPES | _PROPERTY_TYPES | {RDFS.Datatype}
 _BUILTIN_PREFIXES = tuple(map(str, (RDF, RDFS, OWL, SH, XSD)))
 _SCHEMA_LINKS = (
-    RDFS.subClassOf, RDFS.subPropertyOf, RDFS.domain, RDFS.range,
-    OWL.equivalentClass, OWL.equivalentProperty, OWL.disjointWith,
-    OWL.propertyDisjointWith, OWL.inverseOf, OWL.complementOf,
-    OWL.onProperty, OWL.someValuesFrom, OWL.allValuesFrom,
-    OWL.onClass, OWL.onDataRange, OWL.onDatatype, OWL.datatypeComplementOf,
+    RDFS.subClassOf,
+    RDFS.subPropertyOf,
+    RDFS.domain,
+    RDFS.range,
+    OWL.equivalentClass,
+    OWL.equivalentProperty,
+    OWL.disjointWith,
+    OWL.propertyDisjointWith,
+    OWL.inverseOf,
+    OWL.complementOf,
+    OWL.onProperty,
+    OWL.someValuesFrom,
+    OWL.allValuesFrom,
+    OWL.onClass,
+    OWL.onDataRange,
+    OWL.onDatatype,
+    OWL.datatypeComplementOf,
 )
 _SCHEMA_LIST_LINKS = (
-    OWL.unionOf, OWL.intersectionOf, OWL.disjointUnionOf,
-    OWL.propertyChainAxiom, OWL.hasKey, OWL.onProperties,
+    OWL.unionOf,
+    OWL.intersectionOf,
+    OWL.disjointUnionOf,
+    OWL.propertyChainAxiom,
+    OWL.hasKey,
+    OWL.onProperties,
 )
 
 
@@ -94,13 +120,16 @@ def is_schema_declaration_kind(term: URIRef) -> bool:
 def is_schema_axiom_predicate(predicate: URIRef) -> bool:
     """Block ontology/shape edges even when a provider places them in an ABox."""
     return (
-        predicate in _SCHEMA_LINKS or predicate in _SCHEMA_LIST_LINKS
+        predicate in _SCHEMA_LINKS
+        or predicate in _SCHEMA_LIST_LINKS
         or predicate in {RDF.first, RDF.rest, OWL.imports, OWL.versionIRI}
         or str(predicate).startswith(str(SH))
     )
 
 
-def parse_rdf(value: RdfInput, max_triples: int, *, max_bytes: int = 20_000_000) -> Graph:
+def parse_rdf(
+    value: RdfInput, max_triples: int, *, max_bytes: int = 20_000_000
+) -> Graph:
     if max_bytes <= 0:
         raise ValueError("RDF input byte limit must be positive")
     if len(value.content) > max_bytes:
@@ -116,7 +145,10 @@ def parse_rdf(value: RdfInput, max_triples: int, *, max_bytes: int = 20_000_000)
 
 
 def combined_rdf_input(
-    path: str, sources: tuple[RdfInput, ...], *, max_triples: int,
+    path: str,
+    sources: tuple[RdfInput, ...],
+    *,
+    max_triples: int,
     format: Literal["turtle", "nt"] = "turtle",
 ) -> RdfInput:
     """Build exact canonical union bytes from verified, bounded source graphs."""
@@ -206,28 +238,35 @@ def _schema_list_terms(graph: Graph, head: URIRef | BNode) -> set[str]:
 
 
 def data_schema_references(graph: Graph) -> set[str]:
-    refs = {str(predicate) for predicate in graph.predicates() if isinstance(predicate, URIRef)}
+    refs = {
+        str(predicate)
+        for predicate in graph.predicates()
+        if isinstance(predicate, URIRef)
+    }
     refs.update(
-        str(kind) for kind in graph.objects(None, RDF.type)
-        if isinstance(kind, URIRef)
+        str(kind) for kind in graph.objects(None, RDF.type) if isinstance(kind, URIRef)
     )
     return refs
 
 
 def schema_references(
-    tbox: Graph, abox: Graph,
+    tbox: Graph,
+    abox: Graph,
 ) -> set[str]:
     """Collect schema positions, leaving individual and annotation values alone.
 
     This deliberately covers named OWL/RDFS links and schema RDF lists, not all
     possible OWL constructs (notably oneOf/hasValue individual enumerations).
     """
-    refs = {str(predicate) for predicate in tbox.predicates() if isinstance(predicate, URIRef)}
+    refs = {
+        str(predicate)
+        for predicate in tbox.predicates()
+        if isinstance(predicate, URIRef)
+    }
     refs.update(data_schema_references(abox))
     for predicate in _SCHEMA_LINKS:
         refs.update(
-            str(obj) for obj in tbox.objects(None, predicate)
-            if isinstance(obj, URIRef)
+            str(obj) for obj in tbox.objects(None, predicate) if isinstance(obj, URIRef)
         )
     for predicate in _SCHEMA_LIST_LINKS:
         for head in tbox.objects(None, predicate):

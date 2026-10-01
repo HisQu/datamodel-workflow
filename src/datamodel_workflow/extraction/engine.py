@@ -23,14 +23,22 @@ from ..generation.context import (
 from ..generation.execution import RunBudget, run_stage
 from ..generation.limits import RunLimits
 from ..generation.prompts import (
-    expanded_stage_messages, render_messages, render_followup_messages, validate_followup_messages,
+    expanded_stage_messages,
+    render_messages,
+    render_followup_messages,
+    validate_followup_messages,
 )
 from ..generation.stages.modelling import (
     SourceDocument,
     parse_proposal,
 )
 from ..validation.checker import run_check
-from ..validation.models import ExpectedAnswer, RdfInput, ValidationInput, applicable_cqs
+from ..validation.models import (
+    ExpectedAnswer,
+    RdfInput,
+    ValidationInput,
+    applicable_cqs,
+)
 from ..validation.models import ValidationReport as ContractReport
 from .candidate import ExtractionCandidate, verify_candidate
 from .models import ExtractionProposal, ExtractionResult
@@ -57,8 +65,13 @@ def _contract_context(candidate: ExtractionCandidate) -> tuple[str, str]:
     fixed = {
         "shapes": {"path": shapes.path, "content": shapes.content.decode("utf-8")},
         "cqs": [
-            {"id": cq.cq_id, "question": cq.question, "query": cq.query,
-             "scope": cq.scope, "module_id": cq.module_id}
+            {
+                "id": cq.cq_id,
+                "question": cq.question,
+                "query": cq.query,
+                "scope": cq.scope,
+                "module_id": cq.module_id,
+            }
             for cq in contract.cqs
         ],
     }
@@ -66,7 +79,9 @@ def _contract_context(candidate: ExtractionCandidate) -> tuple[str, str]:
 
 
 def render_extraction_messages(
-    candidate: ExtractionCandidate, source: SourceDocument, intent: str,
+    candidate: ExtractionCandidate,
+    source: SourceDocument,
+    intent: str,
 ) -> tuple[Message, ...]:
     """Prepare exact prompt bytes once from authored rules and fixed contract facts."""
     stage = candidate.prompt_set.stages[0]
@@ -76,30 +91,45 @@ def render_extraction_messages(
         "sources": json.dumps(source.model_dump(mode="json"), ensure_ascii=False),
         "datamodel.relevant": ontology_context,
         "frozen_constraints": frozen_constraints,
-        "proposal_schema": json.dumps(ExtractionProposal.model_json_schema(), ensure_ascii=False),
+        "proposal_schema": json.dumps(
+            ExtractionProposal.model_json_schema(), ensure_ascii=False
+        ),
     }
-    return tuple(Message(role=role, content=content)
-                 for role, content in render_messages(candidate.prompt_set, stage.id, values))
+    return tuple(
+        Message(role=role, content=content)
+        for role, content in render_messages(candidate.prompt_set, stage.id, values)
+    )
 
 
 async def run_extraction(
-    prepared: PreparedExtractionRun, *, service: CompletionService,
+    prepared: PreparedExtractionRun,
+    *,
+    service: CompletionService,
     credentials: Credentials | None = None,
 ) -> ExtractionResult:
     """Spend one bounded stage on one source; return a draft and offline checks."""
     candidate = prepared.candidate
     selection = prepared.selection
     if selection is None or not isinstance(candidate, ExtractionCandidate):
-        raise InvalidRequest("Provider execution requires a frozen provider selection and prompt candidate.", code="extraction.execution.provider_prompt_required")
+        raise InvalidRequest(
+            "Provider execution requires a frozen provider selection and prompt candidate.",
+            code="extraction.execution.provider_prompt_required",
+        )
     if prepared.messages is None:
-        raise InvalidRequest("This saved extraction attempt has no frozen messages. Prepare a new attempt before running it.", code="extraction.execution.frozen_messages_required")
+        raise InvalidRequest(
+            "This saved extraction attempt has no frozen messages. Prepare a new attempt before running it.",
+            code="extraction.execution.frozen_messages_required",
+        )
     require_frozen_messages(prepared)
-    validate_followup_messages(candidate.prompt_set, feedback_limit=prepared.feedback_limit)
+    validate_followup_messages(
+        candidate.prompt_set, feedback_limit=prepared.feedback_limit
+    )
     verify_candidate(candidate)
     stage = candidate.prompt_set.stages[0]
     limits = prepared.run_limits
     call = _StageCall(
-        selection, prepared.messages,
+        selection,
+        prepared.messages,
         limits,
     )
     run_budget = RunBudget(limits)
@@ -119,51 +149,83 @@ async def run_extraction(
         call,
         evaluate=evaluate,
         feedback=lambda issues: tuple(
-            Message(role=role, content=content) for role, content in render_followup_messages(
-                expanded_stage_messages(candidate.prompt_set, stage.id, kind="feedback"), issues,
+            Message(role=role, content=content)
+            for role, content in render_followup_messages(
+                expanded_stage_messages(
+                    candidate.prompt_set, stage.id, kind="feedback"
+                ),
+                issues,
             )
         ),
-        finish=tuple(Message(role=role, content=content) for role, content in render_followup_messages(
-            expanded_stage_messages(candidate.prompt_set, stage.id, kind="finish"),
-        )),
+        finish=tuple(
+            Message(role=role, content=content)
+            for role, content in render_followup_messages(
+                expanded_stage_messages(candidate.prompt_set, stage.id, kind="finish"),
+            )
+        ),
         execution=ProviderExecution(service, credentials=credentials),
         run_budget=run_budget,
     )
     verify_candidate(candidate)
     return ExtractionResult(
-        candidate.candidate_sha256, prepared.input_sha256, execution.output,
-        execution.report, checker_report,
+        candidate.candidate_sha256,
+        prepared.input_sha256,
+        execution.output,
+        execution.report,
+        checker_report,
         _unassessed_cqs(candidate.contract, checker_report),
-        bool(execution.output and any(
-            claim.basis == "interpretation" for claim in execution.output.evidence
-        )),
+        bool(
+            execution.output
+            and any(
+                claim.basis == "interpretation" for claim in execution.output.evidence
+            )
+        ),
         execution.turns,
-        execution.transcript, execution.usage_by_call,
+        execution.transcript,
+        execution.usage_by_call,
     )
 
 
-def _unassessed_cqs(contract: ValidationInput, report: ContractReport | None) -> tuple[str, ...]:
+def _unassessed_cqs(
+    contract: ValidationInput, report: ContractReport | None
+) -> tuple[str, ...]:
     if report is None:
         return ()
     applicable = {cq.cq_id for cq in applicable_cqs(contract)}
-    return tuple(cq.cq_id for cq in report.cqs
-                 if cq.cq_id in applicable and cq.comparison.status == "skipped")
+    return tuple(
+        cq.cq_id
+        for cq in report.cqs
+        if cq.cq_id in applicable and cq.comparison.status == "skipped"
+    )
 
 
 def extraction_validation_input(
-    prepared: PreparedExtractionRun, proposal: ExtractionProposal,
-    *, current_sample_expectations: Mapping[str, ExpectedAnswer] | None = None,
+    prepared: PreparedExtractionRun,
+    proposal: ExtractionProposal,
+    *,
+    current_sample_expectations: Mapping[str, ExpectedAnswer] | None = None,
 ) -> ValidationInput:
     """Bind exact proposal bytes and current-source assessment to the frozen contract."""
-    return replace(prepared.candidate.contract,
-        abox=RdfInput("extracted-record.ttl", proposal.abox.encode("utf-8"), utf8_sha256(proposal.abox)),
+    return replace(
+        prepared.candidate.contract,
+        abox=RdfInput(
+            "extracted-record.ttl",
+            proposal.abox.encode("utf-8"),
+            utf8_sha256(proposal.abox),
+        ),
         current_sample_expectations=dict(current_sample_expectations or {}),
-        policy=replace(prepared.candidate.contract.policy, require_reviewed=current_sample_expectations is not None))
+        policy=replace(
+            prepared.candidate.contract.policy,
+            require_reviewed=current_sample_expectations is not None,
+        ),
+    )
 
 
 async def check_extraction_proposal(
-    prepared: PreparedExtractionRun, proposal: ExtractionProposal,
-    *, current_sample_expectations: Mapping[str, ExpectedAnswer] | None = None,
+    prepared: PreparedExtractionRun,
+    proposal: ExtractionProposal,
+    *,
+    current_sample_expectations: Mapping[str, ExpectedAnswer] | None = None,
 ) -> ExtractionResult:
     """Check any sourced draft through the same schema, evidence, CQ and SHACL gate."""
     candidate = prepared.candidate
@@ -171,21 +233,38 @@ async def check_extraction_proposal(
     checker_report: ContractReport | None = None
     try:
         issues = await asyncio.to_thread(
-            run_bounded, precheck_proposal,
-            (proposal, prepared.source, candidate.contract.modules, candidate.contract.policy.max_triples),
+            run_bounded,
+            precheck_proposal,
+            (
+                proposal,
+                prepared.source,
+                candidate.contract.modules,
+                candidate.contract.policy.max_triples,
+            ),
             seconds=candidate.contract.policy.max_seconds,
             label="extraction ABox and source proof",
         )
     except (ValueError, TimeoutError) as error:
-        issues = (AnnotationIssue(code="extraction_precheck_failed", location="abox", message=str(error)),)
+        issues = (
+            AnnotationIssue(
+                code="extraction_precheck_failed", location="abox", message=str(error)
+            ),
+        )
     if not issues:
-        contract = extraction_validation_input(prepared, proposal,
-                                               current_sample_expectations=current_sample_expectations)
+        contract = extraction_validation_input(
+            prepared, proposal, current_sample_expectations=current_sample_expectations
+        )
         checker_report = await asyncio.to_thread(run_check, contract)
         issues = contract_issues(checker_report)
     return ExtractionResult(
-        candidate.candidate_sha256, prepared.input_sha256, proposal,
-        ValidationReport(valid=not issues, issues=issues), checker_report,
+        candidate.candidate_sha256,
+        prepared.input_sha256,
+        proposal,
+        ValidationReport(valid=not issues, issues=issues),
+        checker_report,
         _unassessed_cqs(candidate.contract, checker_report),
-        any(claim.basis == "interpretation" for claim in proposal.evidence), (), (), (),
+        any(claim.basis == "interpretation" for claim in proposal.evidence),
+        (),
+        (),
+        (),
     )

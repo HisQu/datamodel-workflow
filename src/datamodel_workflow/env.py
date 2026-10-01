@@ -6,10 +6,12 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from .application_settings import (
-    ApplicationSettings, load_application_settings,
+    ApplicationSettings,
+    load_application_settings,
     capture_application_environment as capture_application_environment,
 )
 from .runtime_bootstrap import install_global_log_redaction
+
 
 def load_runtime_env() -> None:
     """Load shared defaults, then private deployment values, with log redaction.
@@ -23,7 +25,9 @@ def load_runtime_env() -> None:
     load_dotenv(root / ".env", override=True)
 
 
-def load_application_runtime(*, environ: Mapping[str, str] | None = None) -> ApplicationSettings:
+def load_application_runtime(
+    *, environ: Mapping[str, str] | None = None
+) -> ApplicationSettings:
     """Resolve stable application policy before loading private deployment values."""
     settings = load_application_settings(environ=environ)
     load_runtime_env()

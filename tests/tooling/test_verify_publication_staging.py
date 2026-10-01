@@ -32,7 +32,9 @@ class ReadOnlyGit:
         return self.existing_tag
 
 
-def test_synthetic_candidate_passes_authoritative_checker_and_preflight_is_read_only(monkeypatch):
+def test_synthetic_candidate_passes_authoritative_checker_and_preflight_is_read_only(
+    monkeypatch,
+):
     candidate = harness.staging_candidate(REPOSITORY, BRANCH, HEAD)
     assert not check_candidate(candidate).report.blocking
     read = []
@@ -71,12 +73,21 @@ def test_preflight_rejects_wrong_head_seed_and_occupied_tag(monkeypatch):
 def test_explicit_recovery_commit_allows_advanced_ref_and_tag(monkeypatch):
     candidate = harness.staging_candidate(REPOSITORY, BRANCH, HEAD)
     commit = "c" * 40
-    monkeypatch.setattr(harness.github_io, "read_github_file_at_ref",
-                        lambda repo, path, **kwargs: (
-                            candidate.source_files[path].decode("utf-8"), HEAD,
-                            git_blob_sha(candidate.source_files[path])))
-    report = harness.preflight(candidate, "staging-wp12_v0.0.1",
-                               ReadOnlyGit(commit, commit), recovery_commit=commit)
+    monkeypatch.setattr(
+        harness.github_io,
+        "read_github_file_at_ref",
+        lambda repo, path, **kwargs: (
+            candidate.source_files[path].decode("utf-8"),
+            HEAD,
+            git_blob_sha(candidate.source_files[path]),
+        ),
+    )
+    report = harness.preflight(
+        candidate,
+        "staging-wp12_v0.0.1",
+        ReadOnlyGit(commit, commit),
+        recovery_commit=commit,
+    )
     assert report["recovery_commit"] == commit
 
 
@@ -85,12 +96,22 @@ def test_seed_is_explicit_local_output_and_target_guards(tmp_path):
     paths = harness.write_seed(destination)
     candidate = harness.staging_candidate(REPOSITORY, BRANCH, HEAD)
     assert paths == sorted(candidate.source_files)
-    assert {path: (destination / path).read_bytes() for path in paths} == candidate.source_files
+    assert {
+        path: (destination / path).read_bytes() for path in paths
+    } == candidate.source_files
     with pytest.raises(ValueError):
         harness.write_seed(destination)
-    assert {path: (destination / path).read_bytes() for path in paths} == candidate.source_files
-    assert sorted(path.relative_to(destination).as_posix()
-                  for path in destination.rglob("*") if path.is_file()) == paths
+    assert {
+        path: (destination / path).read_bytes() for path in paths
+    } == candidate.source_files
+    assert (
+        sorted(
+            path.relative_to(destination).as_posix()
+            for path in destination.rglob("*")
+            if path.is_file()
+        )
+        == paths
+    )
     assert harness.validate_target(REPOSITORY, BRANCH, HEAD) == BRANCH
     with pytest.raises(ValueError):
         harness.validate_target(REPOSITORY, "main", HEAD)
@@ -101,15 +122,38 @@ def test_seed_is_explicit_local_output_and_target_guards(tmp_path):
 def test_cli_preflight_does_not_open_mongo_or_publish(monkeypatch, capsys):
     candidate = harness.staging_candidate(REPOSITORY, BRANCH, HEAD)
     monkeypatch.setattr(harness, "GitHubPublisher", lambda repository: ReadOnlyGit())
-    monkeypatch.setattr(harness.github_io, "read_github_file_at_ref",
-                        lambda repo, path, **kwargs: (
-                            candidate.source_files[path].decode("utf-8"), HEAD,
-                            git_blob_sha(candidate.source_files[path])))
-    monkeypatch.setattr(harness, "AsyncMongoClient",
-                        lambda *args, **kwargs: pytest.fail("preflight opened Mongo"))
-    monkeypatch.setattr(harness, "publish",
-                        lambda *args, **kwargs: pytest.fail("preflight published"))
-    assert harness.main(["--repository", REPOSITORY, "--branch", BRANCH,
-                         "--expected-head", HEAD, "--version", "0.0.1",
-                         "--operation-id", "wp12-staging-1"]) == 0
+    monkeypatch.setattr(
+        harness.github_io,
+        "read_github_file_at_ref",
+        lambda repo, path, **kwargs: (
+            candidate.source_files[path].decode("utf-8"),
+            HEAD,
+            git_blob_sha(candidate.source_files[path]),
+        ),
+    )
+    monkeypatch.setattr(
+        harness,
+        "AsyncMongoClient",
+        lambda *args, **kwargs: pytest.fail("preflight opened Mongo"),
+    )
+    monkeypatch.setattr(
+        harness, "publish", lambda *args, **kwargs: pytest.fail("preflight published")
+    )
+    assert (
+        harness.main(
+            [
+                "--repository",
+                REPOSITORY,
+                "--branch",
+                BRANCH,
+                "--expected-head",
+                HEAD,
+                "--version",
+                "0.0.1",
+                "--operation-id",
+                "wp12-staging-1",
+            ]
+        )
+        == 0
+    )
     assert json.loads(capsys.readouterr().out)["mode"] == "preflight"

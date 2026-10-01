@@ -8,7 +8,14 @@ from collections.abc import Awaitable, Callable
 from typing import Any, Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    Query,
+    WebSocket,
+    WebSocketDisconnect,
+)
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from .provider_responses import RunnerCredential, RunnerPage, RunnerPairing
@@ -78,12 +85,16 @@ class FailureFrame(BaseModel):
     type: Literal["failure"]
     request_id: str = Field(min_length=32, max_length=32)
     error_code: Literal[
-        "authentication_required", "capability_blocked", "provider_failed", "outcome_unknown"
+        "authentication_required",
+        "capability_blocked",
+        "provider_failed",
+        "outcome_unknown",
     ]
 
 
-async def _receive_frame(socket: WebSocket, *, timeout: float,
-                         max_bytes: int) -> tuple[dict[str, Any], int]:
+async def _receive_frame(
+    socket: WebSocket, *, timeout: float, max_bytes: int
+) -> tuple[dict[str, Any], int]:
     raw = await asyncio.wait_for(socket.receive_text(), timeout)
     byte_count = len(raw.encode("utf-8"))
     if byte_count > max_bytes:
@@ -95,14 +106,20 @@ async def _receive_frame(socket: WebSocket, *, timeout: float,
 
 
 async def _acknowledge_frame(
-    socket: WebSocket, runners: RunnerService, frame: dict[str, Any],
-    owner_id: str, device_id: str, session_id: str,
+    socket: WebSocket,
+    runners: RunnerService,
+    frame: dict[str, Any],
+    owner_id: str,
+    device_id: str,
+    session_id: str,
 ) -> bool:
     """Validate one inbound observation or outcome against its live session."""
     if frame.get("type") == "heartbeat":
         heartbeat = Heartbeat.model_validate(frame)
         providers = [item.model_dump() for item in heartbeat.reported_providers]
-        if not await runners.dispatch.touch_session(owner_id, device_id, session_id, providers):
+        if not await runners.dispatch.touch_session(
+            owner_id, device_id, session_id, providers
+        ):
             return False
         await socket.send_json({"version": 1, "type": "heartbeat_ack"})
         return True
@@ -110,23 +127,42 @@ async def _acknowledge_frame(
         result = ResultFrame.model_validate(frame)
         request_id = result.request_id
         accepted, duplicate = await runners.dispatch.accept_result(
-            owner_id, device_id, session_id, request_id, result.response,
+            owner_id,
+            device_id,
+            session_id,
+            request_id,
+            result.response,
         )
     elif frame.get("type") == "failure":
         failure = FailureFrame.model_validate(frame)
         request_id = failure.request_id
         accepted, duplicate = await runners.dispatch.accept_failure(
-            owner_id, device_id, session_id, request_id, failure.error_code,
+            owner_id,
+            device_id,
+            session_id,
+            request_id,
+            failure.error_code,
         )
     else:
         raise ValueError("unsupported runner frame")
-    await socket.send_json({"version": 1, "type": "result_ack", "request_id": request_id,
-                            "accepted": accepted, "duplicate": duplicate})
+    await socket.send_json(
+        {
+            "version": 1,
+            "type": "result_ack",
+            "request_id": request_id,
+            "accepted": accepted,
+            "duplicate": duplicate,
+        }
+    )
     return True
 
 
 async def _serve_session(
-    socket: WebSocket, runners: RunnerService, owner_id: str, device_id: str, session_id: str,
+    socket: WebSocket,
+    runners: RunnerService,
+    owner_id: str,
+    device_id: str,
+    session_id: str,
 ) -> None:
     """Deliver work and observe outcomes while checking revocation between frames."""
     policy = runners.policy
@@ -136,18 +172,23 @@ async def _serve_session(
             return
         cancelled = await runners.dispatch.next_cancel(device_id, session_id)
         if cancelled is not None:
-            await socket.send_json({"version": 1, "type": "cancel", "request_id": cancelled})
+            await socket.send_json(
+                {"version": 1, "type": "cancel", "request_id": cancelled}
+            )
         delivery = await runners.dispatch.next_delivery(owner_id, device_id, session_id)
         if delivery is not None:
             await socket.send_json(delivery)
         try:
             frame, _ = await _receive_frame(
-                socket, timeout=policy.revocation_check_seconds,
+                socket,
+                timeout=policy.revocation_check_seconds,
                 max_bytes=policy.max_completion_frame_bytes,
             )
         except TimeoutError:
             continue
-        if not await _acknowledge_frame(socket, runners, frame, owner_id, device_id, session_id):
+        if not await _acknowledge_frame(
+            socket, runners, frame, owner_id, device_id, session_id
+        ):
             await socket.close(code=1008)
             return
 
@@ -157,14 +198,26 @@ def create_runners_router(
 ) -> APIRouter:
     router = APIRouter(prefix="/api/runners", tags=["personal runners"])
 
-    @router.post("/pairings", status_code=201, response_model=RunnerPairing, response_model_exclude_unset=True)
+    @router.post(
+        "/pairings",
+        status_code=201,
+        response_model=RunnerPairing,
+        response_model_exclude_unset=True,
+    )
     async def create_pairing(
         user: dict[str, Any] = Depends(get_authorized_user),
         runners: RunnerService = Depends(service_factory),
     ) -> RunnerPairing:
-        return RunnerPairing.model_validate(await runners.create_pairing(str(user["_id"])))
+        return RunnerPairing.model_validate(
+            await runners.create_pairing(str(user["_id"]))
+        )
 
-    @router.post("/pairings/exchange", status_code=201, response_model=RunnerCredential, response_model_exclude_unset=True)
+    @router.post(
+        "/pairings/exchange",
+        status_code=201,
+        response_model=RunnerCredential,
+        response_model_exclude_unset=True,
+    )
     async def exchange_pairing(
         body: ExchangeRequest,
         runners: RunnerService = Depends(service_factory),
@@ -181,7 +234,9 @@ def create_runners_router(
         user: dict[str, Any] = Depends(get_authorized_user),
         runners: RunnerService = Depends(service_factory),
     ) -> RunnerPage:
-        items, next_cursor = await runners.list_page(str(user["_id"]), after=after, limit=limit)
+        items, next_cursor = await runners.list_page(
+            str(user["_id"]), after=after, limit=limit
+        )
         return RunnerPage.model_validate({"items": items, "next_cursor": next_cursor})
 
     @router.delete("/{device_id}", status_code=204)
@@ -194,7 +249,9 @@ def create_runners_router(
             raise HTTPException(404, "Runner not found")
 
     @router.websocket("/connect")
-    async def connect(socket: WebSocket, runners: RunnerService = Depends(service_factory)) -> None:
+    async def connect(
+        socket: WebSocket, runners: RunnerService = Depends(service_factory)
+    ) -> None:
         await socket.accept()
         session_id = uuid4().hex
         owner_id: str | None = None
@@ -202,7 +259,9 @@ def create_runners_router(
         try:
             policy = runners.policy
             auth_data, _ = await _receive_frame(
-                socket, timeout=policy.auth_timeout_seconds, max_bytes=policy.max_frame_chars,
+                socket,
+                timeout=policy.auth_timeout_seconds,
+                max_bytes=policy.max_frame_chars,
             )
             auth = RunnerAuth.model_validate(auth_data)
             try:
@@ -214,9 +273,15 @@ def create_runners_router(
                 await socket.close(code=1008)
                 return
             owner_id, device_id = device["owner_id"], device["_id"]
-            await socket.send_json({"version": 1, "type": "connected", "device_id": device_id,
-                                    "heartbeat_interval_seconds": policy.heartbeat_interval_seconds,
-                                    "max_completion_frame_bytes": policy.max_completion_frame_bytes})
+            await socket.send_json(
+                {
+                    "version": 1,
+                    "type": "connected",
+                    "device_id": device_id,
+                    "heartbeat_interval_seconds": policy.heartbeat_interval_seconds,
+                    "max_completion_frame_bytes": policy.max_completion_frame_bytes,
+                }
+            )
             await _serve_session(socket, runners, owner_id, device_id, session_id)
         except WebSocketDisconnect:
             return
@@ -224,8 +289,12 @@ def create_runners_router(
             await socket.close(code=1008)
         finally:
             if owner_id is not None and device_id is not None:
-                await asyncio.shield(runners.dispatch.release_session(
-                    owner_id, device_id, session_id,
-                ))
+                await asyncio.shield(
+                    runners.dispatch.release_session(
+                        owner_id,
+                        device_id,
+                        session_id,
+                    )
+                )
 
     return router

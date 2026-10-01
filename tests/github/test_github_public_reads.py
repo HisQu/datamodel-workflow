@@ -34,7 +34,9 @@ def test_public_reads_are_disabled_by_default(unconfigured_auth):
     "read",
     [
         lambda: github_io._read_github("https://api.github.com/repos/HisQu/repo/tags"),
-        lambda: _github_request("https://api.github.com/repos/HisQu/repo/git/ref/heads/main", {}),
+        lambda: _github_request(
+            "https://api.github.com/repos/HisQu/repo/git/ref/heads/main", {}
+        ),
     ],
     ids=["fresh-metadata", "verified-snapshot"],
 )
@@ -42,10 +44,16 @@ def test_public_reads_are_disabled_by_default(unconfigured_auth):
 def test_explicit_read_access_does_not_request_app_credentials(
     monkeypatch, unconfigured_auth, read, access
 ):
-    monkeypatch.setattr(github_io, "github_settings", load_github_settings(environ={
-        "GITHUB_PUBLIC_READS": "true" if access == "public" else "false",
-        "GITHUB_READ_TOKEN": "test-read-token" if access == "token" else "",
-    }))
+    monkeypatch.setattr(
+        github_io,
+        "github_settings",
+        load_github_settings(
+            environ={
+                "GITHUB_PUBLIC_READS": "true" if access == "public" else "false",
+                "GITHUB_READ_TOKEN": "test-read-token" if access == "token" else "",
+            }
+        ),
+    )
     authenticate = Mock(side_effect=AssertionError("Read requested App credentials"))
     monkeypatch.setattr(unconfigured_auth, "headers", authenticate)
 
@@ -67,10 +75,20 @@ def test_explicit_read_access_does_not_request_app_credentials(
 
 
 def test_configured_authentication_takes_precedence_over_read_options(monkeypatch):
-    monkeypatch.setattr(github_io, "github_settings", load_github_settings(environ={
-        "GITHUB_PUBLIC_READS": "true", "GITHUB_READ_TOKEN": "test-read-token",
-    }))
-    headers = {"Authorization": "Bearer test-token", "Accept": "application/vnd.github+json"}
+    monkeypatch.setattr(
+        github_io,
+        "github_settings",
+        load_github_settings(
+            environ={
+                "GITHUB_PUBLIC_READS": "true",
+                "GITHUB_READ_TOKEN": "test-read-token",
+            }
+        ),
+    )
+    headers = {
+        "Authorization": "Bearer test-token",
+        "Accept": "application/vnd.github+json",
+    }
     auth = Mock()
     auth.is_configured.return_value = True
     auth.headers.return_value = headers
@@ -80,10 +98,19 @@ def test_configured_authentication_takes_precedence_over_read_options(monkeypatc
     auth.headers.assert_called_once()
 
 
-def test_configured_authentication_failure_does_not_fall_back_to_read_options(monkeypatch):
-    monkeypatch.setattr(github_io, "github_settings", load_github_settings(environ={
-        "GITHUB_PUBLIC_READS": "true", "GITHUB_READ_TOKEN": "test-read-token",
-    }))
+def test_configured_authentication_failure_does_not_fall_back_to_read_options(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        github_io,
+        "github_settings",
+        load_github_settings(
+            environ={
+                "GITHUB_PUBLIC_READS": "true",
+                "GITHUB_READ_TOKEN": "test-read-token",
+            }
+        ),
+    )
     auth = Mock()
     auth.is_configured.return_value = True
     failure = RuntimeError("Configured authentication failed")
@@ -97,9 +124,16 @@ def test_configured_authentication_failure_does_not_fall_back_to_read_options(mo
 
 
 def test_read_token_takes_precedence_over_public_access(monkeypatch, unconfigured_auth):
-    monkeypatch.setattr(github_io, "github_settings", load_github_settings(environ={
-        "GITHUB_PUBLIC_READS": "true", "GITHUB_READ_TOKEN": "test-read-token",
-    }))
+    monkeypatch.setattr(
+        github_io,
+        "github_settings",
+        load_github_settings(
+            environ={
+                "GITHUB_PUBLIC_READS": "true",
+                "GITHUB_READ_TOKEN": "test-read-token",
+            }
+        ),
+    )
 
     assert github_io.get_github_read_headers() == {
         "Authorization": "Bearer test-read-token",
@@ -110,24 +144,44 @@ def test_read_token_takes_precedence_over_public_access(monkeypatch, unconfigure
 @pytest.mark.parametrize(
     "write",
     [
-        lambda: github_io.put_github_file("repo", "ontology.ttl", "ttl", "message", branch="main"),
+        lambda: github_io.put_github_file(
+            "repo", "ontology.ttl", "ttl", "message", branch="main"
+        ),
         lambda: github_io.create_branch_ref("repo", "draft"),
         lambda: github_io.create_branch_at_commit("repo", "draft", "commit-sha"),
         lambda: github_io.delete_branch_ref("repo", "draft"),
         lambda: github_io.create_tag_ref("repo", "main_v1.0.0", "commit-sha"),
         lambda: github_io.delete_tag_ref("repo", "main_v1.0.0"),
     ],
-    ids=["put-file", "create-branch", "create-pinned-branch", "delete-branch", "create-tag", "delete-tag"],
+    ids=[
+        "put-file",
+        "create-branch",
+        "create-pinned-branch",
+        "delete-branch",
+        "create-tag",
+        "delete-tag",
+    ],
 )
 @pytest.mark.parametrize("read_token", ["", "test-read-token"])
 def test_read_access_never_authorizes_writes_or_their_preflight_http(
     monkeypatch, unconfigured_auth, write, read_token
 ):
-    monkeypatch.setattr(github_io, "github_settings", load_github_settings(environ={
-        "GITHUB_PUBLIC_READS": "true", "GITHUB_READ_TOKEN": read_token,
-    }))
+    monkeypatch.setattr(
+        github_io,
+        "github_settings",
+        load_github_settings(
+            environ={
+                "GITHUB_PUBLIC_READS": "true",
+                "GITHUB_READ_TOKEN": read_token,
+            }
+        ),
+    )
     http = Mock(side_effect=AssertionError("Unauthenticated mutation attempted HTTP"))
-    source = Mock(side_effect=AssertionError("Unauthenticated mutation attempted source preflight"))
+    source = Mock(
+        side_effect=AssertionError(
+            "Unauthenticated mutation attempted source preflight"
+        )
+    )
     monkeypatch.setattr(github_io, "get_snapshot_source", source)
     monkeypatch.setattr(github_io.session, "get", http)
     for method in ("get", "post", "put", "delete", "patch", "request"):
@@ -142,8 +196,13 @@ def test_read_access_never_authorizes_writes_or_their_preflight_http(
 
 def test_metadata_reads_never_reuse_stale_results_or_persist_headers(monkeypatch):
     from requests import Session
+
     assert type(github_io.session) is Session
-    monkeypatch.setattr(github_io, "get_github_read_headers", lambda: {"Authorization": "Bearer fixture"})
+    monkeypatch.setattr(
+        github_io,
+        "get_github_read_headers",
+        lambda: {"Authorization": "Bearer fixture"},
+    )
     replies = [Mock(status_code=200), Mock(status_code=503)]
     fetch = Mock(side_effect=replies)
     monkeypatch.setattr(github_io.session, "get", fetch)

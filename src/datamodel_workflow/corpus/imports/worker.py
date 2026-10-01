@@ -18,14 +18,17 @@ logger = logging.getLogger(__name__)
 
 
 class ScanWorker:
-    def __init__(self, scans: ScanService, corpus: CorpusService, policy: ScanPolicy) -> None:
+    def __init__(
+        self, scans: ScanService, corpus: CorpusService, policy: ScanPolicy
+    ) -> None:
         self.scans = scans
         self.corpus = corpus
         self.policy = policy
 
     async def claim_work(self) -> Coroutine[Any, Any, None] | None:
         claim = await self.scans.claim_next(
-            scope=self.corpus.scope, now=datetime.now(UTC),
+            scope=self.corpus.scope,
+            now=datetime.now(UTC),
             lease_seconds=self.policy.lease_seconds,
         )
         return self._execute(claim) if claim is not None else None
@@ -33,7 +36,8 @@ class ScanWorker:
     async def _execute(self, claim: dict[str, Any]) -> None:
         try:
             await asyncio.wait_for(
-                self.scans.step(self.corpus, claim), self.policy.page_timeout_seconds,
+                self.scans.step(self.corpus, claim),
+                self.policy.page_timeout_seconds,
             )
         except TimeoutError:
             # A late page cannot advance the cursor; the claim lease permits replay.

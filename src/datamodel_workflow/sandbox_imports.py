@@ -13,8 +13,9 @@ class SandboxImportError(ImportError):
 
 
 class _RejectUnloadedModules(MetaPathFinder):
-    def find_spec(self, fullname: str, path: object = None,
-                  target: object = None) -> ModuleSpec | None:
+    def find_spec(
+        self, fullname: str, path: object = None, target: object = None
+    ) -> ModuleSpec | None:
         raise SandboxImportError(f"Sandbox module was not preloaded: {fullname}")
 
 
@@ -26,19 +27,31 @@ def preload_offline_tools(extra_module: str | None = None) -> None:
     network denial. No task bytes have been received yet.
     """
     for module in (
-        "ssl", "xml.sax.expatreader", "rdflib.plugins.parsers.notation3", "rdflib.plugins.parsers.ntriples",
-        "rdflib.plugins.parsers.rdfxml", "rdflib.plugins.parsers.jsonld",
-        "rdflib.plugins.serializers.nt", "rdflib.plugins.serializers.turtle",
+        "ssl",
+        "xml.sax.expatreader",
+        "rdflib.plugins.parsers.notation3",
+        "rdflib.plugins.parsers.ntriples",
+        "rdflib.plugins.parsers.rdfxml",
+        "rdflib.plugins.parsers.jsonld",
+        "rdflib.plugins.serializers.nt",
+        "rdflib.plugins.serializers.turtle",
         "rdflib.plugins.serializers.nquads",
-        "rdflib.plugins.stores.memory", "rdflib.plugins.sparql",
-        "pyshacl", "pyshacl.errors",
-        "datamodel_workflow.rdf", "datamodel_workflow.validation.rdf",
-        "datamodel_workflow.validation.shacl", "datamodel_workflow.validation.cq",
-        "datamodel_workflow.validation.datasets", "datamodel_workflow.generation.candidate",
+        "rdflib.plugins.stores.memory",
+        "rdflib.plugins.sparql",
+        "pyshacl",
+        "pyshacl.errors",
+        "datamodel_workflow.rdf",
+        "datamodel_workflow.validation.rdf",
+        "datamodel_workflow.validation.shacl",
+        "datamodel_workflow.validation.cq",
+        "datamodel_workflow.validation.datasets",
+        "datamodel_workflow.generation.candidate",
         "datamodel_workflow.generation.stages.modelling",
         "datamodel_workflow.datamodel_snapshots.linked_data",
-        "datamodel_workflow.extraction.precheck", "datamodel_workflow.extraction.draft_bundle",
-        "datamodel_workflow.publishing.preparation", "datamodel_workflow.export.projection",
+        "datamodel_workflow.extraction.precheck",
+        "datamodel_workflow.extraction.draft_bundle",
+        "datamodel_workflow.publishing.preparation",
+        "datamodel_workflow.export.projection",
     ):
         importlib.import_module(module)
     if extra_module:
@@ -50,8 +63,10 @@ def preload_offline_tools(extra_module: str | None = None) -> None:
 
     graph = Graph().parse(data="<urn:s> <urn:p> <urn:o> .", format="turtle")
     Graph().parse(data=graph.serialize(format="nt"), format="nt")
-    Graph().parse(data='<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>',
-                  format="xml")
+    Graph().parse(
+        data='<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/>',
+        format="xml",
+    )
     Graph().parse(data='{"@id":"urn:s"}', format="json-ld")
     graph.query("ASK { ?s ?p ?o }")
     validate(graph, shacl_graph=Graph(), meta_shacl=True, do_owl_imports=False)

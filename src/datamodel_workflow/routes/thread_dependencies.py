@@ -12,7 +12,12 @@ from ..threads.models import ThreadScope
 from ..threads.prepared import CheckFrozenSources
 from ..threads.service import ThreadService
 from .thread_contracts import StartAnnotation
-from .thread_extraction import CandidateFactory, PrepareExtraction, ReleasedPrepare, SavedCandidateFactory
+from .thread_extraction import (
+    CandidateFactory,
+    PrepareExtraction,
+    ReleasedPrepare,
+    SavedCandidateFactory,
+)
 from .thread_modelling import PrepareModel
 from .extraction_releases import PublishedPrepare
 
@@ -45,5 +50,7 @@ class ExtractionPreparations:
 @dataclass(frozen=True)
 class ThreadSources:
     corpus_id: str = "rg"
-    load_documents: Callable[[list[str], ThreadScope], Awaitable[tuple[DocumentRef, ...]]] | None = None
+    load_documents: (
+        Callable[[list[str], ThreadScope], Awaitable[tuple[DocumentRef, ...]]] | None
+    ) = None
     normalize_document_id: Callable[[str], str] | None = None

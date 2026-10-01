@@ -71,5 +71,3 @@ def response(text: str) -> CompletionResponse:
         message=Message(role="assistant", content=text),
         usage=Usage(input_tokens=12, output_tokens=9),
     )
-
-

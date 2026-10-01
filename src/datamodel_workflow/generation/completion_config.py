@@ -16,8 +16,12 @@ class SyntheticCompletion:
 
 
 DEFAULT_SYNTHETIC_COMPLETION = SyntheticCompletion(
-    provider="test", model="test", connection_id="installation",
+    provider="test",
+    model="test",
+    connection_id="installation",
 )
-SYNTHETIC_COMPLETIONS = MappingProxyType({
-    DEFAULT_SYNTHETIC_COMPLETION.provider: DEFAULT_SYNTHETIC_COMPLETION,
-})
+SYNTHETIC_COMPLETIONS = MappingProxyType(
+    {
+        DEFAULT_SYNTHETIC_COMPLETION.provider: DEFAULT_SYNTHETIC_COMPLETION,
+    }
+)

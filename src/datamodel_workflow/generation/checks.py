@@ -9,7 +9,14 @@ from .context import AnnotationIssue
 def contract_issues(report: ContractReport) -> tuple[AnnotationIssue, ...]:
     sections = {
         name: getattr(report, name)
-        for name in ("syntax", "vocabulary", "shape_syntax", "shacl", "catalogue", "robot")
+        for name in (
+            "syntax",
+            "vocabulary",
+            "shape_syntax",
+            "shacl",
+            "catalogue",
+            "robot",
+        )
     }
     for cq in report.cqs:
         sections[f"cq.{cq.cq_id}.execution"] = cq.execution
@@ -17,11 +24,16 @@ def contract_issues(report: ContractReport) -> tuple[AnnotationIssue, ...]:
     for fixture in report.regressions:
         sections[f"regression.{fixture.fixture_id}.shacl"] = fixture.shacl
         for cq in fixture.cqs:
-            sections[f"regression.{fixture.fixture_id}.{cq.cq_id}.execution"] = cq.execution
-            sections[f"regression.{fixture.fixture_id}.{cq.cq_id}.comparison"] = cq.comparison
+            sections[f"regression.{fixture.fixture_id}.{cq.cq_id}.execution"] = (
+                cq.execution
+            )
+            sections[f"regression.{fixture.fixture_id}.{cq.cq_id}.comparison"] = (
+                cq.comparison
+            )
     return tuple(
         AnnotationIssue(
-            code="contract_check_failed", location=name,
+            code="contract_check_failed",
+            location=name,
             message="; ".join((section.detail, *section.issues)),
         )
         for name, section in sections.items()

@@ -22,10 +22,7 @@ PREFIXES = """
 
 
 def _entities_by_iri(model: dict, entity_type: str) -> dict[str, dict]:
-    return {
-        entity["iri"]: entity
-        for entity in model["entitiesByType"][entity_type]
-    }
+    return {entity["iri"]: entity for entity in model["entitiesByType"][entity_type]}
 
 
 def test_build_viewer_model_normalizes_class_hierarchy_to_owl_thing():
@@ -123,7 +120,9 @@ def test_build_viewer_model_extracts_property_hierarchy_domain_and_range():
     assert annotation_properties[editorial_note]["parents"] == [
         ontology_viewer.ANNOTATION_PROPERTY_ROOT
     ]
-    assert annotation_properties[editorial_note]["range"] == [str(ontology_viewer.RDFS.Literal)]
+    assert annotation_properties[editorial_note]["range"] == [
+        str(ontology_viewer.RDFS.Literal)
+    ]
 
 
 def test_build_viewer_model_infers_undeclared_entities_from_usage():
@@ -232,7 +231,9 @@ def test_ontology_router_registers_viewer_endpoint():
 
 
 @pytest.mark.asyncio
-async def test_build_ontology_viewer_response_returns_scoped_tag_file_models(monkeypatch):
+async def test_build_ontology_viewer_response_returns_scoped_tag_file_models(
+    monkeypatch,
+):
     ontology_viewer.clear_viewer_cache()
 
     async def _fake_resolve_branch_context(branch):
@@ -243,7 +244,11 @@ async def test_build_ontology_viewer_response_returns_scoped_tag_file_models(mon
 
     def _fake_get_file_from_ref(repo_name, file_path, *, ref_type, ref_name):
         assert repo_name == ontology_routes.ONTOLOGY_REPO_NAME
-        assert ref_type == ("tag" if file_path == ontology_file_manifest()[0].processed_path else "commit")
+        assert ref_type == (
+            "tag"
+            if file_path == ontology_file_manifest()[0].processed_path
+            else "commit"
+        )
         assert ref_name == ("feature_foo_v1.2.3" if ref_type == "tag" else "a" * 40)
         content = "RAW_TTL" if "/raw/" in file_path else processed_ttl
         return content, "a" * 40, f"blob-{file_path}"
@@ -285,8 +290,6 @@ async def test_build_ontology_viewer_response_returns_scoped_tag_file_models(mon
     )
 
 
-
-
 @pytest.mark.asyncio
 async def test_viewer_fetch_and_graph_build_run_off_event_loop(monkeypatch):
     import asyncio
@@ -300,32 +303,57 @@ async def test_viewer_fetch_and_graph_build_run_off_event_loop(monkeypatch):
 
     def files(**kwargs):
         off_loop()
-        return tuple(OntologyModuleFiles(entry, "<urn:a> <urn:b> <urn:c> .", "RAW", "a" * 40, "blob") for entry in ontology_file_manifest())
+        return tuple(
+            OntologyModuleFiles(
+                entry, "<urn:a> <urn:b> <urn:c> .", "RAW", "a" * 40, "blob"
+            )
+            for entry in ontology_file_manifest()
+        )
 
     def model(**kwargs):
         off_loop()
         return {"source": {"warnings": []}}
 
-    monkeypatch.setattr(ontology_routes.branch_storage, "resolve_branch_context", branch_context)
+    monkeypatch.setattr(
+        ontology_routes.branch_storage, "resolve_branch_context", branch_context
+    )
     monkeypatch.setattr(ontology_routes, "read_manifest_modules", files)
-    monkeypatch.setattr(ontology_routes.ontology_viewer, "build_ontology_viewer_model", model)
-    result = await ontology_routes._build_ontology_viewer_response(tag="v1.2.3", branch="main")
+    monkeypatch.setattr(
+        ontology_routes.ontology_viewer, "build_ontology_viewer_model", model
+    )
+    result = await ontology_routes._build_ontology_viewer_response(
+        tag="v1.2.3", branch="main"
+    )
     assert result["files"][0]["model"] == {"source": {"warnings": []}}
 
 
 def test_manifest_reader_pins_all_modules_and_raw_files_to_one_commit():
     from datamodel_workflow.services.ontology_files import read_manifest_modules
     from datamodel_workflow.projects.context import DatamodelSelector
+
     observed = []
+
     def fetch(repo, path, *, ref_type, ref_name):
         observed.append((path, ref_type, ref_name))
         return "<urn:a> <urn:b> <urn:c> .", "a" * 40, "blob"
-    modules = read_manifest_modules(repository="Ontology-Development",
-        selector=DatamodelSelector(ref_type="tag", ref_name="feature_v1.0.0"), fetch_file=fetch, include_raw=True)
+
+    modules = read_manifest_modules(
+        repository="Ontology-Development",
+        selector=DatamodelSelector(ref_type="tag", ref_name="feature_v1.0.0"),
+        fetch_file=fetch,
+        include_raw=True,
+    )
     entries = ontology_file_manifest()
     assert [module.entry.id for module in modules] == [entry.id for entry in entries]
     assert observed[0] == (entries[0].processed_path, "tag", "feature_v1.0.0")
-    assert observed[1:] == [(path, "commit", "a" * 40) for entry in entries for path in (entry.processed_path, entry.raw_path)][1:]
+    assert (
+        observed[1:]
+        == [
+            (path, "commit", "a" * 40)
+            for entry in entries
+            for path in (entry.processed_path, entry.raw_path)
+        ][1:]
+    )
     assert {module.commit_sha for module in modules} == {"a" * 40}
 
 
@@ -335,7 +363,9 @@ def test_manifest_reader_rejects_incomplete_or_mixed_release(failure):
     from datamodel_workflow.errors import IntegrityViolation, ResourceNotFound
     from datamodel_workflow.services.ontology_files import read_manifest_modules
     from datamodel_workflow.projects.context import DatamodelSelector
+
     entries = ontology_file_manifest()
+
     def fetch(repo, path, *, ref_type, ref_name):
         if path == entries[1].processed_path:
             if failure == "missing":
@@ -344,15 +374,27 @@ def test_manifest_reader_rejects_incomplete_or_mixed_release(failure):
                 return " ", "a" * 40, "blob"
             return "TTL", "b" * 40, "blob"
         return "TTL", "a" * 40, "blob"
-    with pytest.raises(IntegrityViolation if failure == "different_commit" else ResourceNotFound) as rejection:
-        read_manifest_modules(repository="Ontology-Development", selector=DatamodelSelector(ref_type="tag", ref_name="main_v1.0.0"), fetch_file=fetch)
-    assert rejection.value.code == ("integrity_violation" if failure == "different_commit" else "not_found")
+
+    with pytest.raises(
+        IntegrityViolation if failure == "different_commit" else ResourceNotFound
+    ) as rejection:
+        read_manifest_modules(
+            repository="Ontology-Development",
+            selector=DatamodelSelector(ref_type="tag", ref_name="main_v1.0.0"),
+            fetch_file=fetch,
+        )
+    assert rejection.value.code == (
+        "integrity_violation" if failure == "different_commit" else "not_found"
+    )
 
 
 def test_viewer_keeps_obo_definitions_for_module_entities():
-    model = ontology_viewer.build_ontology_viewer_model(ttl_content=PREFIXES +
-        ':Person a owl:Class ; <http://purl.obolibrary.org/obo/IAO_0000115> "An OBO definition"@en .',
-        branch="main", version="main_v1.0.0:fco")
+    model = ontology_viewer.build_ontology_viewer_model(
+        ttl_content=PREFIXES
+        + ':Person a owl:Class ; <http://purl.obolibrary.org/obo/IAO_0000115> "An OBO definition"@en .',
+        branch="main",
+        version="main_v1.0.0:fco",
+    )
     person = _entities_by_iri(model, "classes")["http://example.org/Person"]
     assert person["definition"] == [{"value": "An OBO definition", "language": "en"}]
 
@@ -362,13 +404,20 @@ def test_manifest_reader_preserves_transport_failure(status):
     from requests import HTTPError, Timeout, Response
     from datamodel_workflow.services.ontology_files import read_manifest_modules
     from datamodel_workflow.projects.context import DatamodelSelector
+
     error = Timeout("source timed out")
     if status is not None:
         response = Response()
         response.status_code = status
         error = HTTPError(response=response)
+
     def fetch(*args, **kwargs):
         raise error
+
     with pytest.raises(type(error)) as caught:
-        read_manifest_modules(repository="Ontology-Development", selector=DatamodelSelector(ref_type="tag", ref_name="main_v1.0.0"), fetch_file=fetch)
+        read_manifest_modules(
+            repository="Ontology-Development",
+            selector=DatamodelSelector(ref_type="tag", ref_name="main_v1.0.0"),
+            fetch_file=fetch,
+        )
     assert caught.value is error

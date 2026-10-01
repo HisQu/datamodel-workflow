@@ -17,8 +17,15 @@ def test_should_omit_request_body_for_auth_routes():
 
 
 def test_corpus_validation_never_logs_private_source_inputs():
-    errors = [{"loc": ["body", "sections"], "type": "invalid", "msg": "Invalid text",
-               "input": "private source", "ctx": {"error": "private details"}}]
+    errors = [
+        {
+            "loc": ["body", "sections"],
+            "type": "invalid",
+            "msg": "Invalid text",
+            "input": "private source",
+            "ctx": {"error": "private details"},
+        }
+    ]
     assert should_omit_request_body_logging("/api/corpus/revisions")
     assert sanitize_validation_errors(errors, "/api/corpus/revisions") == [
         {"loc": ["body", "sections"], "type": "invalid", "msg": "Invalid text"},
@@ -31,7 +38,9 @@ def test_corpus_validation_never_logs_private_source_inputs():
 
 @pytest.mark.parametrize("path", ["/auth/login", "/api/runners/pairings/exchange"])
 def test_request_body_is_omitted_for_sensitive_routes(path):
-    payload = b'{"login":"user@example.org","password":"secret","code":"pairing-secret"}'
+    payload = (
+        b'{"login":"user@example.org","password":"secret","code":"pairing-secret"}'
+    )
     sanitized = sanitize_request_body_for_logging(
         payload,
         path=path,
@@ -42,8 +51,15 @@ def test_request_body_is_omitted_for_sensitive_routes(path):
 
 
 def test_runner_validation_does_not_expose_pairing_credentials():
-    errors = [{"loc": ["body", "code"], "msg": "Invalid code", "type": "invalid",
-               "input": "pairing-secret", "ctx": {"error": "pairing-secret"}}]
+    errors = [
+        {
+            "loc": ["body", "code"],
+            "msg": "Invalid code",
+            "type": "invalid",
+            "input": "pairing-secret",
+            "ctx": {"error": "pairing-secret"},
+        }
+    ]
     assert sanitize_validation_errors(errors, "/api/runners/pairings/exchange") == [
         {"loc": ["body", "code"], "msg": "Invalid code", "type": "invalid"},
     ]

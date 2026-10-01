@@ -32,19 +32,36 @@ assert "PRIVATE_SCHEMA_SENTINEL" not in json.dumps(schema)
 print(json.dumps(schema))
 """
     result = subprocess.run(
-        [sys.executable, "-c", code], cwd=root,
-        env={**os.environ, "JWT_SECRET_KEY": "PRIVATE_SCHEMA_SENTINEL",
-             "MONGO_URI": "mongodb://PRIVATE_SCHEMA_SENTINEL"},
-        check=True, capture_output=True, text=True,
+        [sys.executable, "-c", code],
+        cwd=root,
+        env={
+            **os.environ,
+            "JWT_SECRET_KEY": "PRIVATE_SCHEMA_SENTINEL",
+            "MONGO_URI": "mongodb://PRIVATE_SCHEMA_SENTINEL",
+        },
+        check=True,
+        capture_output=True,
+        text=True,
     )
     schema = json.loads(result.stdout)
     models = schema["components"]["schemas"]
     thread = models["PublicThreadView"]
-    assert {"_id", "project_id", "owner_id", "lane", "current_attempt_id",
-            "created_at", "updated_at", "revision"} <= set(thread["required"])
+    assert {
+        "_id",
+        "project_id",
+        "owner_id",
+        "lane",
+        "current_attempt_id",
+        "created_at",
+        "updated_at",
+        "revision",
+    } <= set(thread["required"])
     assert thread["properties"]["created_at"]["type"] == "string"
     assert thread["properties"]["updated_at"]["type"] == "string"
-    assert thread["properties"]["retry_at"]["anyOf"] == [{"type": "string"}, {"type": "null"}]
+    assert thread["properties"]["retry_at"]["anyOf"] == [
+        {"type": "string"},
+        {"type": "null"},
+    ]
     assert "work" not in thread["properties"]
     assert models["ThreadEventsView"]["properties"]["items"]["items"] == {
         "$ref": "#/components/schemas/PublicThreadItemView",
@@ -69,37 +86,71 @@ print(json.dumps(schema))
     item = models["PublicThreadItemView"]
     assert item["discriminator"] == {
         "propertyName": "type",
-        "mapping": {kind: f"#/components/schemas/{variant}" for kind, (variant, _) in item_bodies.items()},
+        "mapping": {
+            kind: f"#/components/schemas/{variant}"
+            for kind, (variant, _) in item_bodies.items()
+        },
     }
-    assert {choice["$ref"] for choice in item["oneOf"]} == set(item["discriminator"]["mapping"].values())
+    assert {choice["$ref"] for choice in item["oneOf"]} == set(
+        item["discriminator"]["mapping"].values()
+    )
     for kind, (variant, body) in item_bodies.items():
         envelope = models[variant]
-        assert {"_id", "item_id", "thread_id", "sequence", "type", "body"} <= set(envelope["required"])
+        assert {"_id", "item_id", "thread_id", "sequence", "type", "body"} <= set(
+            envelope["required"]
+        )
         assert envelope["properties"]["type"]["const"] == kind
-        assert envelope["properties"]["body"] == {"$ref": f"#/components/schemas/{body}"}
+        assert envelope["properties"]["body"] == {
+            "$ref": f"#/components/schemas/{body}"
+        }
         assert models[body]["type"] == "object"
         assert models[body]["properties"]
         assert models[body].get("additionalProperties") is not True
         assert "created_at" not in envelope["required"]
-        assert envelope["properties"]["created_at"]["anyOf"] == [{"type": "string"}, {"type": "null"}]
+        assert envelope["properties"]["created_at"]["anyOf"] == [
+            {"type": "string"},
+            {"type": "null"},
+        ]
     assert models["DraftView"]["properties"]["content"]["anyOf"] == [
         {"$ref": "#/components/schemas/AnnotationOutputView"},
         {"$ref": "#/components/schemas/ModellingOutputView"},
         {"$ref": "#/components/schemas/ExtractionOutputView"},
     ]
-    assert set(models["TranscriptMessageView"]["properties"]) == {"role", "content", "tool_calls", "tool_call_id"}
-    for field in [models["StageView"]["properties"]["transcript"], models["GenerationTurnView"]["properties"]["messages"]]:
+    assert set(models["TranscriptMessageView"]["properties"]) == {
+        "role",
+        "content",
+        "tool_calls",
+        "tool_call_id",
+    }
+    for field in [
+        models["StageView"]["properties"]["transcript"],
+        models["GenerationTurnView"]["properties"]["messages"],
+    ]:
         assert field["items"] == {"$ref": "#/components/schemas/TranscriptMessageView"}
-    assert models["CheckpointView"]["properties"]["stage"] == {"$ref": "#/components/schemas/StageView"}
-    public_fields = {name for model in models.values() for name in model.get("properties", {})}
-    assert public_fields.isdisjoint({"provider_state", "session_state", "api_key", "private_key", "access_token"})
+    assert models["CheckpointView"]["properties"]["stage"] == {
+        "$ref": "#/components/schemas/StageView"
+    }
+    public_fields = {
+        name for model in models.values() for name in model.get("properties", {})
+    }
+    assert public_fields.isdisjoint(
+        {"provider_state", "session_state", "api_key", "private_key", "access_token"}
+    )
     paths = schema["paths"]
     assert "/api/thread-batches/preview" in paths
     assert "/api/threads/{thread_id}/publication/prepare" in paths
-    assert paths["/api/threads"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]["items"] == {
+    assert paths["/api/threads"]["get"]["responses"]["200"]["content"][
+        "application/json"
+    ]["schema"]["items"] == {
         "$ref": "#/components/schemas/PublicThreadView",
     }
-    provenance = paths["/api/threads/{thread_id}/drafts/{draft_item_id}/provenance"]["get"]
-    revision = next(parameter for parameter in provenance["parameters"] if parameter["name"] == "revision")
+    provenance = paths["/api/threads/{thread_id}/drafts/{draft_item_id}/provenance"][
+        "get"
+    ]
+    revision = next(
+        parameter
+        for parameter in provenance["parameters"]
+        if parameter["name"] == "revision"
+    )
     assert revision["schema"]["minimum"] == 1
     assert revision["required"] is True

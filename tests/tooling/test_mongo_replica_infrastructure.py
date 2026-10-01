@@ -15,7 +15,8 @@ async def test_disposable_mongo_is_primary_and_commits_transaction(disposable_mo
     async with client.start_session() as session:
         await session.start_transaction()
         await disposable_mongo["transaction_check"].insert_one(
-            {"_id": "committed"}, session=session,
+            {"_id": "committed"},
+            session=session,
         )
         await session.commit_transaction()
     assert await disposable_mongo["transaction_check"].count_documents({}) == 1

@@ -17,8 +17,13 @@ def utc_timestamp(value: datetime) -> datetime:
 
 def is_valid_id(value: object, *, maximum: int = 200) -> bool:
     """Recognize bounded UTF-8 identities without changing the boundary error type."""
-    if (not isinstance(value, str) or not value or value != value.strip()
-            or len(value) > maximum or "\x00" in value):
+    if (
+        not isinstance(value, str)
+        or not value
+        or value != value.strip()
+        or len(value) > maximum
+        or "\x00" in value
+    ):
         return False
     try:
         value.encode("utf-8")
@@ -30,7 +35,9 @@ def is_valid_id(value: object, *, maximum: int = 200) -> bool:
 def valid_id(value: str, label: str, *, maximum: int = 200) -> str:
     """Pure identity parser for model validators and decoded input."""
     if not is_valid_id(value, maximum=maximum):
-        raise ValueError(f"{label} must be nonempty, valid UTF-8 and at most {maximum} characters")
+        raise ValueError(
+            f"{label} must be nonempty, valid UTF-8 and at most {maximum} characters"
+        )
     return value
 
 
@@ -38,7 +45,8 @@ def valid_request_id(value: str, label: str, *, code: str, maximum: int = 200) -
     """Reject a command identity using the owning boundary's rule code."""
     if not is_valid_id(value, maximum=maximum):
         raise InvalidRequest(
-            f"{label} must be nonempty, valid UTF-8 and at most {maximum} characters.", code=code,
+            f"{label} must be nonempty, valid UTF-8 and at most {maximum} characters.",
+            code=code,
         )
     return value
 
@@ -94,8 +102,12 @@ class SourceRevision:
 
 
 class SourceConflict(RuntimeError):
-    def __init__(self, message: str, current: DocumentRef | None,
-                 candidate: DocumentRef | None = None) -> None:
+    def __init__(
+        self,
+        message: str,
+        current: DocumentRef | None,
+        candidate: DocumentRef | None = None,
+    ) -> None:
         super().__init__(message)
         self.current = current
         self.candidate = candidate

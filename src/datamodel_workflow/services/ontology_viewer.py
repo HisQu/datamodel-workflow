@@ -22,14 +22,19 @@ CLASS_ROOT = str(OWL.Thing)
 OBJECT_PROPERTY_ROOT = str(OWL.topObjectProperty)
 DATA_PROPERTY_ROOT = str(OWL.topDataProperty)
 # synthetic since OWL does not define a top-level annotation property
-ANNOTATION_PROPERTY_ROOT = "urn:datamodel-workflow:ontology-viewer:topAnnotationProperty"
+ANNOTATION_PROPERTY_ROOT = (
+    "urn:datamodel-workflow:ontology-viewer:topAnnotationProperty"
+)
 
 CLASSIFICATION_EXPLICIT_NORMALIZED = "explicit_normalized"
 VIEWER_CACHE_MAX = 16
 VIEWER_CACHE_TTL_SECONDS = 15 * 60
 VIEWER_CACHE: OrderedDict[str, dict[str, Any]] = OrderedDict()
 VIEWER_CACHE_TIMESTAMPS: dict[str, float] = {}
-DEFINITION_PREDICATES = (SKOS.definition, URIRef("http://purl.obolibrary.org/obo/IAO_0000115"))
+DEFINITION_PREDICATES = (
+    SKOS.definition,
+    URIRef("http://purl.obolibrary.org/obo/IAO_0000115"),
+)
 
 
 # Store only relevant information to display in the ontology viewer. Those include parents and children for the graph structure, type for the grouping based on that, domain and range for properties we want to show and labels and definitions for display.
@@ -137,15 +142,12 @@ def _declared_type_for_property(
 
 def _range_suggests_data_property(range_iri: str | None) -> bool:
     """
-    Check if the range IRI suggests that the property is a data property 
+    Check if the range IRI suggests that the property is a data property
     (i.e., if the range is rdfs:Literal or an XSD datatype).
     """
     if range_iri is None:
         return False
-    return (
-        range_iri == str(RDFS.Literal)
-        or range_iri.startswith(str(XSD))
-    )
+    return range_iri == str(RDFS.Literal) or range_iri.startswith(str(XSD))
 
 
 def _property_type_hint_from_usage(
@@ -241,7 +243,9 @@ def _localized_annotations(
 ) -> list[dict[str, str]]:
     """Read the supported annotation predicates once, preserving language tags."""
     values: list[dict[str, str]] = []
-    for value in chain.from_iterable(graph.objects(subject, predicate) for predicate in predicates):
+    for value in chain.from_iterable(
+        graph.objects(subject, predicate) for predicate in predicates
+    ):
         localized = _localized_literal(value)
         if localized is not None and localized not in values:
             values.append(localized)
@@ -259,7 +263,9 @@ def _extract_annotations(
         for draft in bucket.values():
             subject = URIRef(draft.iri)
             draft.label = _localized_annotations(graph, subject, (RDFS.label,))
-            draft.definition = _localized_annotations(graph, subject, DEFINITION_PREDICATES)
+            draft.definition = _localized_annotations(
+                graph, subject, DEFINITION_PREDICATES
+            )
 
 
 def _normalize_roots(
@@ -302,7 +308,7 @@ def _collect_declared_entities(
     entities: dict[OntologyEntityType, dict[str, EntityDraft]],
 ) -> None:
     """Collect explicit class and property declarations."""
-    # scan graph for explicit RDF type declarations that we are looking for, 
+    # scan graph for explicit RDF type declarations that we are looking for,
     # and add them as entitydrafts to the appropriate bucket
     for subject in graph.subjects(RDF.type, OWL.Class):
         subject_iri = _iri(subject)
@@ -332,8 +338,8 @@ def _collect_hierarchies(
     warnings: list[str],
 ) -> None:
     """Collect hierarchy edges and retain non-IRI target warnings in order."""
-    # extract subclass and subproperty relations, and add them to the 
-    # appropriate entity drafts; i.e. 
+    # extract subclass and subproperty relations, and add them to the
+    # appropriate entity drafts; i.e.
     # :Student rdfs:subClassOf :Person creates
     # Student.parents = [Person] and Person.children = [Student]
     for child, parent in graph.subject_objects(RDFS.subClassOf):
@@ -356,7 +362,9 @@ def _collect_hierarchies(
                     f"Ignored non-IRI super-property relation target for {child_iri}."
                 )
             continue
-        entity_type = _resolve_subproperty_type(graph, URIRef(child_iri), URIRef(parent_iri))
+        entity_type = _resolve_subproperty_type(
+            graph, URIRef(child_iri), URIRef(parent_iri)
+        )
         _add_relation(entities, entity_type, child_iri, parent_iri)
 
 
@@ -456,7 +464,7 @@ def build_ontology_viewer_model(
     model with owl:Thing, owl:topObjectProperty, owl:topDataProperty and a synthetic top-level annotation property as roots and the extracted entities as children
     spanning the ontology
     """
-    ttl_hash = ttl_sha256(ttl_content) # cache by content hash to avoid re-parsing
+    ttl_hash = ttl_sha256(ttl_content)  # cache by content hash to avoid re-parsing
     cache_key = ttl_hash
     _prune_viewer_cache()
     cached = VIEWER_CACHE.get(cache_key)

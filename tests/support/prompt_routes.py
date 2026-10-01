@@ -17,10 +17,16 @@ def app_with_git(reader, writer, *, write_branch="main", lister=None, date_reade
     app.include_router(
         create_prompt_router(
             default_source=SourceRequest(
-                "HisQu/Prompts", "commit", "a" * 40, "prompts/default.yaml",
+                "HisQu/Prompts",
+                "commit",
+                "a" * 40,
+                "prompts/default.yaml",
             ),
             modelling_source=SourceRequest(
-                "HisQu/Models", "commit", "c" * 40, "prompts/modelling.yaml",
+                "HisQu/Models",
+                "commit",
+                "c" * 40,
+                "prompts/modelling.yaml",
             ),
             write_branch=write_branch,
             reader=reader,

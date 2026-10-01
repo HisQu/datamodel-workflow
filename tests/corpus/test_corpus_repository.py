@@ -20,10 +20,12 @@ def test_validation_rejects_oversized_or_invalid_exact_text():
     from datamodel_workflow.corpus.revision_encoding import validate_source_sections
 
     assert validate_source_sections(("A\r\n", "ä"), 2, 5) == ("A\r\n", "ä")
-    for parts, code in (((), "corpus.source.section_limit"),
-                        (("",), "corpus.source.text_limit"),
-                        (("abc", "def"), "corpus.source.text_limit"),
-                        (("\ud800",), "corpus.source.text_encoding")):
+    for parts, code in (
+        ((), "corpus.source.section_limit"),
+        (("",), "corpus.source.text_limit"),
+        (("abc", "def"), "corpus.source.text_limit"),
+        (("\ud800",), "corpus.source.text_encoding"),
+    ):
         with pytest.raises(InvalidRequest) as failure:
             validate_source_sections(parts, 2, 5)
         assert failure.value.code == code
@@ -42,14 +44,22 @@ async def test_bootstrap_edit_history_exact_text_and_scope(disposable_mongo):
     assert baseline.document.revision == record.revision
     assert baseline.document.text_sha256 == record.revision
     assert baseline.text == original_text
-    edited = await repo.save(scope, "doc", sections=("Peter\r\nä", "Second"),
-                             expected_revision=record.revision, operation_id="op1",
-                             author_id="editor", reason="OCR correction")
+    edited = await repo.save(
+        scope,
+        "doc",
+        sections=("Peter\r\nä", "Second"),
+        expected_revision=record.revision,
+        operation_id="op1",
+        author_id="editor",
+        reason="OCR correction",
+    )
     assert edited.parent == baseline.document
     assert edited.text == "Peter\r\nä\nSecond"
     assert await repo.original(scope, "doc") == baseline.document
     assert (await repo.current(scope, "doc")).document == edited.document
-    assert (await repo.read_revision(scope, "doc", record.revision)).text == original_text
+    assert (
+        await repo.read_revision(scope, "doc", record.revision)
+    ).text == original_text
     assert await repo.current(other, "doc") is None
     assert await repo.read_revision(other, "doc", edited.document.revision) is None
     assert await repo.is_activated(scope, "doc", edited.document.revision)
@@ -81,22 +91,48 @@ async def test_crash_recovery_and_lost_response_replay(disposable_mongo):
 
         failing = CorpusRepository(disposable_mongo, after_step=stop)
         with pytest.raises(RuntimeError) as failure:
-            await failing.save(scope, "d", sections=(text,), expected_revision=expected,
-                               operation_id=operation, author_id="a", reason="fix")
+            await failing.save(
+                scope,
+                "d",
+                sections=(text,),
+                expected_revision=expected,
+                operation_id=operation,
+                author_id="a",
+                reason="fix",
+            )
         assert failure.value is injected_failure
-        replay = await repo.save(scope, "d", sections=(text,), expected_revision=expected,
-                                 operation_id=operation, author_id="a", reason="fix")
+        replay = await repo.save(
+            scope,
+            "d",
+            sections=(text,),
+            expected_revision=expected,
+            operation_id=operation,
+            author_id="a",
+            reason="fix",
+        )
         assert replay.text == text
         assert (await repo.current(scope, "d")).document == replay.document
         assert await repo.is_activated(scope, "d", replay.document.revision)
-    first_replay = await repo.save(scope, "d", sections=("new-0",),
-                                   expected_revision=baseline.document.revision,
-                                   operation_id="op-0", author_id="a", reason="fix")
+    first_replay = await repo.save(
+        scope,
+        "d",
+        sections=("new-0",),
+        expected_revision=baseline.document.revision,
+        operation_id="op-0",
+        author_id="a",
+        reason="fix",
+    )
     assert first_replay.parent == baseline.document
     with pytest.raises(InvalidRequest) as failure:
-        await repo.save(scope, "d", sections=("different",),
-                        expected_revision=baseline.document.revision,
-                        operation_id="op-0", author_id="a", reason="fix")
+        await repo.save(
+            scope,
+            "d",
+            sections=("different",),
+            expected_revision=baseline.document.revision,
+            operation_id="op-0",
+            author_id="a",
+            reason="fix",
+        )
     assert failure.value.code == "corpus.source.operation_reuse"
 
 
@@ -109,27 +145,43 @@ async def test_competing_edits_preserve_loser_and_bounded_many(disposable_mongo)
     original = await repo.bootstrap(scope, SourceRecord("same", "v0", ("a", "b")))
 
     async def edit(operation, text):
-        return await repo.save(scope, "same", sections=(text, "b"),
-                               expected_revision="v0", operation_id=operation,
-                               author_id=operation, reason="edit")
+        return await repo.save(
+            scope,
+            "same",
+            sections=(text, "b"),
+            expected_revision="v0",
+            operation_id=operation,
+            author_id=operation,
+            reason="edit",
+        )
 
-    results = await asyncio.gather(edit("a", "A"), edit("b", "B"), return_exceptions=True)
+    results = await asyncio.gather(
+        edit("a", "A"), edit("b", "B"), return_exceptions=True
+    )
     winner = next(value for value in results if not isinstance(value, Exception))
     conflict = next(value for value in results if isinstance(value, SourceConflict))
     assert conflict.current == winner.document
     loser = await repo.read_revision(scope, "same", conflict.candidate.revision)
     assert loser is not None and loser.parent == original.document
     assert not await repo.is_activated(scope, "same", loser.document.revision)
-    assert [row.document for row in await repo.history(scope, "same")] == [winner.document,
-                                                                              original.document]
+    assert [row.document for row in await repo.history(scope, "same")] == [
+        winner.document,
+        original.document,
+    ]
     second = await repo.bootstrap(scope, SourceRecord("other", "v1", ("text",)))
     many = await repo.current_many(scope, ["missing", "other", "same"])
     assert list(many) == ["other", "same"]
     assert many == {"other": second, "same": winner}
     with pytest.raises(InvalidRequest) as failure:
-        await repo.save(scope, "same", sections=winner.sections,
-                        expected_revision=winner.document.revision,
-                        operation_id="same", author_id="a", reason="unchanged")
+        await repo.save(
+            scope,
+            "same",
+            sections=winner.sections,
+            expected_revision=winner.document.revision,
+            operation_id="same",
+            author_id="a",
+            reason="unchanged",
+        )
     assert failure.value.code == "corpus.source.unchanged"
     with pytest.raises(InvalidRequest) as failure:
         await repo.current_many(scope, ["same", "same"])
@@ -141,7 +193,9 @@ async def test_competing_edits_preserve_loser_and_bounded_many(disposable_mongo)
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_replay_after_other_writer_finishes_pending_and_advances(disposable_mongo):
+async def test_replay_after_other_writer_finishes_pending_and_advances(
+    disposable_mongo,
+):
     injected_failure = RuntimeError("lost response")
     repo = CorpusRepository(disposable_mongo)
     await repo.ensure_indexes()
@@ -154,17 +208,34 @@ async def test_replay_after_other_writer_finishes_pending_and_advances(disposabl
 
     with pytest.raises(RuntimeError) as failure:
         await CorpusRepository(disposable_mongo, after_step=fail_after_head).save(
-            scope, "d", sections=("first",), expected_revision="base",
-            operation_id="first", author_id="a", reason="fix",
+            scope,
+            "d",
+            sections=("first",),
+            expected_revision="base",
+            operation_id="first",
+            author_id="a",
+            reason="fix",
         )
     assert failure.value is injected_failure
     first = await repo.current(scope, "d")  # Recover the pending receipt.
-    later = await repo.save(scope, "d", sections=("later",),
-                            expected_revision=first.document.revision,
-                            operation_id="later", author_id="b", reason="fix")
-    replay = await repo.save(scope, "d", sections=("first",),
-                             expected_revision="base", operation_id="first",
-                             author_id="a", reason="fix")
+    later = await repo.save(
+        scope,
+        "d",
+        sections=("later",),
+        expected_revision=first.document.revision,
+        operation_id="later",
+        author_id="b",
+        reason="fix",
+    )
+    replay = await repo.save(
+        scope,
+        "d",
+        sections=("first",),
+        expected_revision="base",
+        operation_id="first",
+        author_id="a",
+        reason="fix",
+    )
     assert replay.document == first.document
     assert (await repo.current(scope, "d")).document == later.document
 

@@ -32,8 +32,10 @@ def sanitize_validation_errors(errors: list[Any], path: str) -> list[Any]:
     """Pydantic inputs can contain the same private content as the request body."""
     if not _is_sensitive_path(path):
         return errors
-    return [{key: value for key, value in error.items() if key not in {"input", "ctx"}}
-            for error in errors]
+    return [
+        {key: value for key, value in error.items() if key not in {"input", "ctx"}}
+        for error in errors
+    ]
 
 
 def _is_sensitive_key(key: str) -> bool:
@@ -60,7 +62,7 @@ def _redact_json_value(value: Any) -> Any:
 def _truncate(value: str) -> str:
     if len(value) <= http_settings.request_log_max_body_chars:
         return value
-    return f"{value[:http_settings.request_log_max_body_chars]}...[truncated]"
+    return f"{value[: http_settings.request_log_max_body_chars]}...[truncated]"
 
 
 def _sanitize_form_urlencoded_body(body_text: str) -> str:

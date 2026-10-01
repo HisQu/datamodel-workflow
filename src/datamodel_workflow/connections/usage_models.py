@@ -1,4 +1,5 @@
 """Immutable usage allowances and summary contracts; no runtime I/O."""
+
 from __future__ import annotations
 from datetime import datetime
 from typing import Literal
@@ -43,6 +44,7 @@ class UsageSummary(BaseModel):
 
 class ResourceUsagePolicy(BaseModel):
     """Installed call/token allowances; these are not monetary/provider quotas."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
     project: UsagePolicy | None = None
     thread: UsagePolicy | None = None
@@ -51,6 +53,7 @@ class ResourceUsagePolicy(BaseModel):
 
 class UsageContext(BaseModel):
     """Canonical identities supplied by the durable thread claimant."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
     project_id: str = Field(min_length=1)
     thread_id: str = Field(min_length=1)
@@ -61,12 +64,18 @@ class UsageContext(BaseModel):
 
 class ConnectionRoutingPolicy(BaseModel):
     """Routes explicitly permitted by the installed project; never fallback order."""
+
     model_config = ConfigDict(extra="forbid", frozen=True)
-    allowed_routes: tuple[Literal["personal", "installation", "local"], ...] = ("local", "personal")
+    allowed_routes: tuple[Literal["personal", "installation", "local"], ...] = (
+        "local",
+        "personal",
+    )
 
     @field_validator("allowed_routes")
     @classmethod
-    def canonical_routes(cls, values: tuple[Literal["personal", "installation", "local"], ...]) -> tuple[Literal["personal", "installation", "local"], ...]:
+    def canonical_routes(
+        cls, values: tuple[Literal["personal", "installation", "local"], ...]
+    ) -> tuple[Literal["personal", "installation", "local"], ...]:
         if len(set(values)) != len(values):
             raise ValueError("Allowed connection routes must be unique")
         return tuple(sorted(values))
