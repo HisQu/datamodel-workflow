@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from typing import Literal
 
 from rdflib import Graph, OWL, RDF, RDFS, URIRef
 from rdflib.term import Literal as RDFLiteral
@@ -10,12 +9,7 @@ from rg_ontology_processor.mark_annotation_labels import (
     resolve_annotation_classes,
 )
 
-from datamodel_workflow.core.errors import (
-    IntegrityViolation,
-    InvalidRequest,
-    stored_data_errors,
-)
-from .ontology_defaults import ANNOTATION_RELEVANT_LABELS_PATH
+from datamodel_workflow.core.errors import InvalidRequest
 
 ANNOTATION_LABELS_BRANCH = "main"
 
@@ -164,36 +158,3 @@ def resolve_annotation_label_selection(
             code="annotation.labels.empty_selection",
         )
     return selected, "\n".join(selected) + "\n"
-
-
-def get_relevant_annotation_labels_from_github(
-    *,
-    ref_type: Literal["branch", "tag", "commit"] = "branch",
-    ref_name: str = ANNOTATION_LABELS_BRANCH,
-) -> dict[str, object]:
-    """Load labels from the same selected source revision as the guidelines."""
-    from . import github_io
-
-    content, commit_sha, blob_sha = github_io.read_github_file_at_ref(
-        github_io.ONTOLOGY_REPO_NAME,
-        ANNOTATION_RELEVANT_LABELS_PATH,
-        ref_type=ref_type,
-        ref_name=ref_name,
-    )
-    with stored_data_errors():
-        labels = parse_relevant_annotation_labels(content)
-    if not labels:
-        raise IntegrityViolation("Annotation label list is empty.")
-    return {
-        "labels": labels,
-        "content": content,
-        "source": {
-            "repo": f"{github_io.REPO_OWNER}/{github_io.ONTOLOGY_REPO_NAME}",
-            "path": ANNOTATION_RELEVANT_LABELS_PATH,
-            "ref": ref_name,
-            "ref_type": ref_type,
-            "commit_sha": commit_sha,
-            "blob_sha": blob_sha,
-            "sha": blob_sha,
-        },
-    }

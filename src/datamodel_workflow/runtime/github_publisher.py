@@ -7,10 +7,10 @@ from typing import Any
 from urllib.parse import quote
 
 
-from .. import github_io
+from . import github as github_io
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..github_errors import GitHubPublicationConflictError
-from .core import PublicationCandidate
+from ..publishing.core import PublicationCandidate
 
 
 class GitHubPublisher:

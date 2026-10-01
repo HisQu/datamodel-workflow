@@ -186,9 +186,10 @@ def prepare_modelling(
     *,
     prompt_yaml: str,
     source: PromptSource,
+    reader: Callable[[PromptSource], str] | None = None,
 ) -> PreparedModellingRun:
     """Freeze exact source/prompt/base bytes before a caller persists and runs them."""
-    prompt_set = prepare_prompt(prompt_yaml, source)
+    prompt_set = prepare_prompt(prompt_yaml, source, reader=reader)
     require_applicable_sources(
         prompt_set.applicability, (item.document for item in inputs.evidence.sources)
     )

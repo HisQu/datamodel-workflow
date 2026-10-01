@@ -5,7 +5,7 @@ from __future__ import annotations
 from datamodel_workflow.core.errors import IntegrityViolation
 
 from dataclasses import dataclass
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.text_references import DocumentRef
@@ -309,9 +309,11 @@ def build_starters(
     modelling_source: PromptSource,
     modelling_content: str,
     annotation: tuple[PromptSource, str] | None = None,
+    *,
+    reader: Callable[[PromptSource], str] | None = None,
 ) -> tuple[Starter, ...]:
     """Offer one pinned full-model path and one bundled decomposed path."""
-    modelling = prepare_prompt(modelling_content, modelling_source)
+    modelling = prepare_prompt(modelling_content, modelling_source, reader=reader)
     resolve_installed_pipeline(modelling, "datamodel")
     plan, legacy_model = _typed_stages(parse_prompt_set(modelling_content), "mod")
     shared_blocks = {
@@ -384,7 +386,7 @@ def build_starters(
     if annotation is None:
         return (modern, cqs, *artifact_starters, verification, assessment)
     annotation_source, annotation_content = annotation
-    ner = prepare_prompt(annotation_content, annotation_source)
+    ner = prepare_prompt(annotation_content, annotation_source, reader=reader)
     resolve_installed_pipeline(ner, "annotation")
     annotation_stage = _starter_examples(
         _typed_stages(parse_prompt_set(annotation_content), "ner")[0],

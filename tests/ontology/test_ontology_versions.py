@@ -8,20 +8,16 @@ import pytest
 from datamodel_workflow.ontology_refs import OntologyVersionIdentity
 from datamodel_workflow.ontology_versions import (
     BranchValidationError,
-    build_scoped_tag_name,
     normalize_branch_slug,
-    normalize_ontology_version,
     validate_branch_slug,
 )
 
 
 def test_retained_modules_export_the_single_pure_rule_owner() -> None:
-    from datamodel_workflow import branch_storage, github_io
+    from datamodel_workflow import branch_storage
 
     assert branch_storage.normalize_branch_slug is normalize_branch_slug
     assert branch_storage.BranchValidationError is BranchValidationError
-    assert github_io.normalize_ontology_version is normalize_ontology_version
-    assert github_io.build_scoped_tag_name is build_scoped_tag_name
 
 
 @pytest.mark.parametrize("version", ["v1.2.3", "1.2.3", "review_1_v1.2.3"])
@@ -65,7 +61,7 @@ class NoIOImports:
     def find_spec(self, fullname, path=None, target=None):
         blocked = ("MongoDBAPI", "pymongo", "requests", "requests_cache", "dotenv")
         if fullname.split(".")[0] in blocked or fullname.endswith(
-            (".github_io", ".branch_storage", ".env")
+            (".runtime", ".github_io", ".branch_storage", ".env")
         ):
             raise AssertionError(f"Pure identity imported {fullname}")
 
@@ -86,17 +82,11 @@ assert document_reference(
     assert result.returncode == 0, result.stderr
 
 
-def test_legacy_ref_builder_retains_explicit_and_legacy_repo_defaults(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from datamodel_workflow import github_io
+def test_ref_builder_requires_an_explicit_repository() -> None:
     from datamodel_workflow.ontology_refs import build_ontology_ref
 
-    monkeypatch.setattr(github_io, "ONTOLOGY_REPO_NAME", "Legacy-Configured")
-    assert (
-        build_ontology_ref(ref_type="branch", ref_name="main", ttl_content="").repo
-        == "HisQu/Legacy-Configured"
-    )
+    with pytest.raises(TypeError, match="repo_name"):
+        build_ontology_ref(ref_type="branch", ref_name="main", ttl_content="")
     assert (
         build_ontology_ref(
             repo_name="Another/Explicit",

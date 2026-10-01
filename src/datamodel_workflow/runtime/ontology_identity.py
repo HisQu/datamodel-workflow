@@ -5,11 +5,11 @@ import asyncio
 from .. import branch_storage
 from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from ..ontology_file_manifest import generation_context_entry
-from ..github_io import (
+from .github import (
     ONTOLOGY_REPO_NAME,
     read_github_file_at_ref,
-    build_scoped_tag_name,
 )
+from ..ontology_versions import build_scoped_tag_name
 from ..ontology_refs import (
     OntologyIdentity,
     OntologyRef,
@@ -25,6 +25,7 @@ def build_tag_ontology_ref(
     commit_sha: str | None = None,
 ) -> OntologyRef:
     return build_ontology_ref(
+        repo_name=ONTOLOGY_REPO_NAME,
         ref_type="tag",
         ref_name=build_scoped_tag_name(branch_context.branch_slug, ontology_version),
         ttl_content=ttl_content,

@@ -10,7 +10,7 @@ from httpx import ASGITransport, AsyncClient
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.datamodel_snapshots.models import SourceRequest, git_blob_sha
-from datamodel_workflow.generation.prompt_repository import (
+from datamodel_workflow.runtime.prompt_repository import (
     BranchPrompt,
     PromptWriteReceipt,
 )

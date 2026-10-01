@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
-from datamodel_workflow import github_io  # noqa: E402
+from datamodel_workflow.runtime import github as github_io  # noqa: E402
 from datamodel_workflow.branch_storage import BRANCH_REGISTRY_COLLECTION  # noqa: E402
 from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha  # noqa: E402
 from datamodel_workflow.ontology_versions import (  # noqa: E402
@@ -33,7 +33,7 @@ from datamodel_workflow.ontology_versions import (  # noqa: E402
     normalize_branch_slug,
 )
 from datamodel_workflow.publishing import PublicationCandidate, check_candidate, publish  # noqa: E402
-from datamodel_workflow.publishing.github import GitHubPublisher  # noqa: E402
+from datamodel_workflow.runtime.github_publisher import GitHubPublisher  # noqa: E402
 from datamodel_workflow.publishing.operations import MongoPublicationOperations  # noqa: E402
 from datamodel_workflow.validation.identity import digest  # noqa: E402
 from tests.support.publication import real_release_bundle  # noqa: E402

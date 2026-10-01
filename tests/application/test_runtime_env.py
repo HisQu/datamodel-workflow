@@ -62,7 +62,7 @@ import os
 from pathlib import Path
 from unittest.mock import patch
 from datamodel_workflow import env
-from datamodel_workflow.generation import credentials
+from datamodel_workflow.runtime import credentials
 
 class Captured(Exception):
     pass

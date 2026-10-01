@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .prompt_repository import read_pinned_prompt
+
 from ..generation.connection_policy import require_selection_route
 
 import asyncio
@@ -147,6 +149,7 @@ async def prepare_extraction_candidate(
     )
     return await asyncio.to_thread(
         prepare_candidate,
+        reader=read_pinned_prompt,
         prompt_source=prompt_source,
         prompt_text=prompt_file.content.decode("utf-8"),
         contract=contract,
@@ -190,7 +193,9 @@ async def prepare_saved_modelling_candidate(
         source.path,
     )
     prompt_text = prompt_file.content.decode("utf-8")
-    frozen_prompt = await asyncio.to_thread(prepare_prompt, prompt_text, source)
+    frozen_prompt = await asyncio.to_thread(
+        prepare_prompt, prompt_text, source, reader=read_pinned_prompt
+    )
     return await asyncio.to_thread(
         run_bounded,
         candidate_from_modelling,

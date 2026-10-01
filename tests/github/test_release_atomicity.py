@@ -7,7 +7,7 @@ import pytest
 import requests
 from fastapi import HTTPException
 
-from datamodel_workflow import github_io
+from datamodel_workflow.runtime import github as github_io
 from datamodel_workflow.ontology_refs import OntologyVersionIdentity
 from datamodel_workflow.routes import ontology_publication as ontology
 

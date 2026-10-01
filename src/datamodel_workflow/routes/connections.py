@@ -26,7 +26,7 @@ from ..connections.usage import (
     UsagePolicyUpdate,
     UsageSummary,
 )
-from ..generation.credentials import configured_provider_base_urls
+from ..runtime.credentials import configured_provider_base_urls
 
 
 def create_connections_router(

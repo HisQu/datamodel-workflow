@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..runtime.prompt_repository import read_pinned_prompt
+
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 
 from collections.abc import Awaitable, Callable
@@ -201,7 +203,9 @@ async def prepare_modelling_turn(
         ),
         scope=owner,
     )
-    prepared = bind_modelling_turn(base, correction=turn.correction, prior=turn.prior)
+    prepared = bind_modelling_turn(
+        base, correction=turn.correction, prior=turn.prior, reader=read_pinned_prompt
+    )
     if any(doc not in thread.documents for doc in prepared_documents(prepared)):
         raise ThreadConflict("source changed since the thread linked it", thread)
     return prepared

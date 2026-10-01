@@ -35,6 +35,7 @@ from datamodel_workflow.validation.models import (
 from ..validation.catalogue import parse_cq_catalogue
 from ..validation.identity import report_identity
 from ..datamodel_snapshots.content_cache import MongoSnapshotCache
+from .github_auth import get_github_read_headers
 from ..datamodel_snapshots.source import SnapshotSource
 from ..threads.cq.catalogue import CatalogueCQModule, PinnedCQCatalogue
 
@@ -44,8 +45,6 @@ _source: SnapshotSource | None = None
 
 
 def _github_request(url: str, headers: Mapping[str, str]) -> requests.Response:
-    from ..github_io import get_github_read_headers
-
     return requests.get(
         url,
         headers={**get_github_read_headers(), **headers},

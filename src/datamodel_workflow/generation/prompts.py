@@ -11,11 +11,11 @@ from ..core.result_kinds import (
 
 import re
 from importlib import resources
-from collections.abc import Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Literal, Protocol, Self, cast
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from ..datamodel_snapshots.models import SourceRequest
 from datamodel_workflow.core.content_hash import utf8_sha256
@@ -665,15 +665,19 @@ def example_markers(
     return {task: tuple(counts) for task, counts in found.items()}
 
 
+class PromptSyntaxError(ValueError):
+    """Prompt bytes do not describe a bounded YAML mapping."""
+
+
 def parse_prompt_set(content: str) -> PromptSet:
     if len(content.encode("utf-8")) > MAX_PROMPT_BYTES:
-        raise ValueError("prompt set exceeds 128 KiB")
+        raise PromptSyntaxError("prompt set exceeds 128 KiB")
     try:
         payload = yaml.safe_load(content)
     except yaml.YAMLError as error:
-        raise ValueError("invalid prompt YAML") from error
+        raise PromptSyntaxError("invalid prompt YAML") from error
     if not isinstance(payload, dict):
-        raise ValueError("prompt set must be a YAML mapping")
+        raise PromptSyntaxError("prompt set must be a YAML mapping")
     return PromptSet.model_validate(payload)
 
 
@@ -713,7 +717,12 @@ def bundled_artifact_stages_prompt() -> str:
     )
 
 
-def prepare_prompt(content: str, source: PromptSource) -> PromptSet:
+def prepare_prompt(
+    content: str,
+    source: PromptSource,
+    *,
+    reader: Callable[[PromptSource], str] | None = None,
+) -> PromptSet:
     """Validate one installed contract and its personal ownership path."""
     prompt_set = parse_prompt_set(content)
     if source.scope == "personal" and source.path != personal_prompt_path(
@@ -723,7 +732,7 @@ def prepare_prompt(content: str, source: PromptSource) -> PromptSet:
             "selected personal prompt path differs from its set ID",
             code="prompt.personal_path_mismatch",
         )
-    return resolve_prompt_blocks(prompt_set, source)
+    return resolve_prompt_blocks(prompt_set, source, reader=reader)
 
 
 def _resolved_prompt_block(
@@ -747,7 +756,14 @@ def _resolved_prompt_block(
     else:
         assert reader is not None
         pinned = reference.source
-        donor = parse_prompt_set(reader(pinned))
+        content = reader(pinned)
+        try:
+            donor = parse_prompt_set(content)
+        except (PromptSyntaxError, ValidationError) as error:
+            raise InvalidRequest(
+                "The pinned shared prompt block could not be validated. Choose an exact valid block revision.",
+                code="prompt.block_revision_invalid",
+            ) from error
         if pinned.scope == "personal" and pinned.path != personal_prompt_path(
             pinned.owner_id or "", donor.id
         ):
@@ -762,6 +778,10 @@ def _resolved_prompt_block(
             code="prompt.block_missing",
         )
     if utf8_sha256(text) != reference.sha256:
+        if frozen is not None:
+            raise IntegrityViolation(
+                "frozen shared block text differs from its recorded hash"
+            )
         raise InvalidRequest(
             "The shared prompt block differs from its selected content hash.",
             code="prompt.block_hash_mismatch",
@@ -788,13 +808,11 @@ def resolve_prompt_blocks(
         )
     if not prompt_set.block_sources:
         return prompt_set
-    import requests
-    from ..datamodel_snapshots.source import SnapshotSourceError
-
     if reader is None and frozen is None:
-        from .prompt_repository import read_pinned_prompt
-
-        reader = read_pinned_prompt
+        raise InvalidRequest(
+            "Shared prompt block references require an explicit pinned prompt reader.",
+            code="prompt.block_reader_required",
+        )
     blocks = dict(prompt_set.blocks)
     resolved = dict(prompt_set.resolved_block_sources)
     for alias, reference in prompt_set.block_sources.items():
@@ -809,25 +827,13 @@ def resolve_prompt_blocks(
                 "Personal prompt blocks require their original personal owner reference.",
                 code="prompt.block_personal_owner_required",
             )
-        try:
-            block = _resolved_prompt_block(
-                reference,
-                reader=reader,
-                frozen=frozen[alias] if frozen is not None else None,
-            )
-            resolved[alias] = block
-            blocks[alias] = block.text
-        except (
-            ValueError,
-            KeyError,
-            OSError,
-            requests.RequestException,
-            SnapshotSourceError,
-        ) as error:
-            raise InvalidRequest(
-                "The pinned shared prompt block could not be validated. Choose an exact valid block revision.",
-                code="prompt.block_revision_invalid",
-            ) from error
+        block = _resolved_prompt_block(
+            reference,
+            reader=reader,
+            frozen=frozen[alias] if frozen is not None else None,
+        )
+        resolved[alias] = block
+        blocks[alias] = block.text
     return PromptSet.model_validate(
         {
             **prompt_set.model_dump(),
@@ -885,3 +891,25 @@ def render_messages(
         (message.role, _PART.sub(replace, message.template).strip())
         for message in expanded_stage_messages(prompt_set, stage_id)
     )
+
+
+async def save_personal_prompt(
+    *,
+    actor_id: str,
+    source: PromptSource,
+    content: str,
+    reader: Callable[[PromptSource], str] | None = None,
+    writer: Callable[[PromptSource, str], Awaitable[None]],
+) -> PromptSet:
+    """Enforce edit ownership before the injected Git/cache writer is invoked."""
+    if source.scope != "personal" or source.owner_id != actor_id:
+        raise PermissionError("only the personal prompt owner may edit this file")
+    prompt_set = parse_prompt_set(content)
+    if source.path != personal_prompt_path(actor_id, prompt_set.id):
+        raise InvalidRequest(
+            "personal prompt path must match its owner and set ID",
+            code="prompt.personal_path_mismatch",
+        )
+    resolve_prompt_blocks(prompt_set, source, reader=reader)
+    await writer(source, content)
+    return prompt_set

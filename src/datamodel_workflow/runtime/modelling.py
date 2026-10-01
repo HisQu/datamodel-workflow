@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .prompt_repository import read_pinned_prompt
+
 from ..generation.connection_policy import require_selection_route
 
 import asyncio
@@ -522,7 +524,7 @@ async def prepare_modelling_request(
         source.path,
     )
     prompt_yaml = prompt_bytes.content.decode("utf-8")
-    prompt_set = prepare_prompt(prompt_yaml, source)
+    prompt_set = prepare_prompt(prompt_yaml, source, reader=read_pinned_prompt)
     artifact_selections = request.artifact_inputs or {}
     if set(artifact_selections) != set(prompt_set.external_inputs):
         raise InvalidRequest(
@@ -661,7 +663,9 @@ async def prepare_modelling_request(
             ),
         ),
     )
-    prepared = prepare_modelling(inputs, prompt_yaml=prompt_yaml, source=source)
+    prepared = prepare_modelling(
+        inputs, prompt_yaml=prompt_yaml, source=source, reader=read_pinned_prompt
+    )
     prepared_payload(prepared)
     return prepared
 

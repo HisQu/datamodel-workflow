@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from ..generation.prompts import PromptSource
+
 from .queue import QueueSchedule
 
 from .repository import AuditItem
@@ -12,6 +14,7 @@ from datamodel_workflow.core.errors import (
     stored_data_errors,
 )
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
 from uuid import uuid4
@@ -339,6 +342,7 @@ def bind_modelling_turn(
     *,
     correction: str | None,
     prior: PriorModellingProposal | None,
+    reader: Callable[[PromptSource], str] | None = None,
 ) -> PreparedModellingRun:
     """Freeze the exact review context consumed by preview and queued execution."""
     return prepare_modelling(
@@ -354,6 +358,7 @@ def bind_modelling_turn(
         ),
         prompt_yaml=prepared.prompt_yaml,
         source=prepared.prompt_source,
+        reader=reader,
     )
 
 

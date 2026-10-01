@@ -23,7 +23,7 @@ from dotenv import dotenv_values
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from datamodel_workflow.generation.credentials import installation_credentials  # noqa: E402
+from datamodel_workflow.runtime.credentials import installation_credentials  # noqa: E402
 from gta.capabilities import ProviderType, list_registered_model_capabilities  # noqa: E402
 from gta.completion import (  # noqa: E402
     AuthenticationError,

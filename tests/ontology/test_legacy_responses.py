@@ -8,7 +8,8 @@ from fastapi import FastAPI
 from fastapi.routing import APIRoute, iter_route_contexts
 from fastapi.testclient import TestClient
 
-from datamodel_workflow import branch_storage, github_io
+from datamodel_workflow import branch_storage
+from datamodel_workflow.runtime import github as github_io
 from datamodel_workflow.auth import get_authorized_user, get_current_user
 from datamodel_workflow.ontology_contracts import OntologyGeneratedData
 from datamodel_workflow.ontology_merge_review import (

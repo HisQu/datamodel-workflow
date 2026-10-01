@@ -6,7 +6,10 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from datamodel_workflow.auth import get_authorized_user, get_current_user
-from datamodel_workflow.github_io import ONTOLOGY_TTL_PROCESSED, ONTOLOGY_TTL_RAW
+from datamodel_workflow.ontology_defaults import (
+    ONTOLOGY_TTL_PROCESSED,
+    ONTOLOGY_TTL_RAW,
+)
 from datamodel_workflow.github_errors import MovedReleaseTagError
 from datamodel_workflow.ontology_file_manifest import generation_context_entry
 from datamodel_workflow.ontology_refs import ttl_sha256

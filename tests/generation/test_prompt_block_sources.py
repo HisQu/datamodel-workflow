@@ -4,6 +4,9 @@ import json
 
 import pytest
 from pydantic import ValidationError
+from requests import RequestException
+
+from datamodel_workflow.datamodel_snapshots.errors import SnapshotSourceError
 
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
@@ -162,7 +165,7 @@ def test_invalid_or_unavailable_source_is_rejected_before_execution(damage) -> N
 def test_prepared_graph_expands_shared_text_and_keeps_origin_without_execution_git_reads(
     monkeypatch,
 ) -> None:
-    from datamodel_workflow.generation import prompt_repository
+    from datamodel_workflow.runtime import prompt_repository
 
     monkeypatch.setattr(
         prompt_repository,
@@ -170,7 +173,10 @@ def test_prepared_graph_expands_shared_text_and_keeps_origin_without_execution_g
         lambda source: donor() if source == PIN else pytest.fail("unexpected source"),
     )
     prepared = prepare_modelling(
-        modelling_inputs(), prompt_yaml=recipe().model_dump_json(), source=SOURCE
+        modelling_inputs(),
+        prompt_yaml=recipe().model_dump_json(),
+        source=SOURCE,
+        reader=prompt_repository.read_pinned_prompt,
     )
     graph = prepared.resolved_workflow.prompt_set
     assert graph.blocks == {} and graph.block_sources == {}
@@ -193,7 +199,7 @@ def test_extraction_candidate_replays_frozen_block_without_git(monkeypatch) -> N
         prepare_candidate,
         verify_candidate,
     )
-    from datamodel_workflow.generation import prompt_repository
+    from datamodel_workflow.runtime import prompt_repository
     from datamodel_workflow.generation.prompts import prepare_prompt
     from tests.support.extraction import (
         PROMPT,
@@ -215,7 +221,9 @@ def test_extraction_candidate_replays_frozen_block_without_git(monkeypatch) -> N
     )
     content = yaml.safe_dump(value)
     monkeypatch.setattr(prompt_repository, "read_pinned_prompt", lambda _: donor())
-    frozen = prepare_prompt(content, EXTRACT_SOURCE)
+    frozen = prepare_prompt(
+        content, EXTRACT_SOURCE, reader=prompt_repository.read_pinned_prompt
+    )
     monkeypatch.setattr(
         prompt_repository,
         "read_pinned_prompt",
@@ -244,7 +252,7 @@ def test_composed_starter_preserves_same_named_blocks_at_their_original_pins(
     monkeypatch,
 ) -> None:
     import yaml
-    from datamodel_workflow.generation import prompt_repository
+    from datamodel_workflow.runtime import prompt_repository
     from datamodel_workflow.generation.prompts import (
         bundled_annotation_prompt,
         bundled_modelling_prompt,
@@ -283,7 +291,10 @@ def test_composed_starter_preserves_same_named_blocks_at_their_original_pins(
             {"role": "developer", "template": "{block.policy}"}
         )
     composed = build_starters(
-        SOURCE, yaml.safe_dump(model), (SOURCE, yaml.safe_dump(annotation))
+        SOURCE,
+        yaml.safe_dump(model),
+        (SOURCE, yaml.safe_dump(annotation)),
+        reader=prompt_repository.read_pinned_prompt,
     )[0]
     assert reads == [model_pin, annotation_pin]
     assert composed.prompt_set.blocks == {}
@@ -324,10 +335,94 @@ def test_composed_starter_preserves_same_named_blocks_at_their_original_pins(
         }
     )
     prepared = prepare_modelling(
-        inputs, prompt_yaml=composed.prompt_set.model_dump_json(), source=SOURCE
+        inputs,
+        prompt_yaml=composed.prompt_set.model_dump_json(),
+        source=SOURCE,
+        reader=prompt_repository.read_pinned_prompt,
     )
     graph = prepared.resolved_workflow.prompt_set
     assert graph.resolved_block_sources["mod_policy"].source == model_pin
     assert graph.resolved_block_sources["ner_policy"].source == annotation_pin
     assert "Original annotation policy." in str(graph.stages[0].messages)
     assert "Original modelling policy." in str(graph.stages[1].messages)
+
+
+def test_shared_blocks_require_an_explicit_reader_and_inline_recipes_do_not() -> None:
+    with pytest.raises(InvalidRequest) as failure:
+        resolve_prompt_blocks(recipe(), SOURCE)
+    assert failure.value.code == "prompt.block_reader_required"
+    inline = parse_prompt_set(donor())
+    assert resolve_prompt_blocks(inline, PIN) is inline
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        ValueError("reader transport failure"),
+        UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid donor encoding"),
+        KeyError("reader cache failure"),
+        OSError("reader I/O failure"),
+        RequestException("donor network failure"),
+        SnapshotSourceError(
+            "invalid donor transport", code="snapshot.source.pinned_bytes_mismatch"
+        ),
+        IntegrityViolation("invalid stored donor"),
+    ],
+)
+def test_donor_reader_failures_keep_their_own_error_contract(error) -> None:
+    def read(_source):
+        raise error
+
+    with pytest.raises(type(error)) as failure:
+        resolve_prompt_blocks(recipe(), SOURCE, reader=read)
+    assert failure.value is error
+
+
+@pytest.mark.parametrize(
+    "content",
+    ["[", "[]", "x" * (128 * 1024 + 1), "{}"],
+    ids=["yaml", "mapping", "size", "schema"],
+)
+def test_invalid_donor_syntax_has_a_deliberate_block_rule(content) -> None:
+    with pytest.raises(InvalidRequest) as failure:
+        resolve_prompt_blocks(recipe(), SOURCE, reader=lambda _: content)
+    assert failure.value.code == "prompt.block_revision_invalid"
+
+
+@pytest.mark.parametrize(
+    "damage", [{"block_id": "other"}, {"text": "corrupt frozen text"}]
+)
+def test_frozen_block_corruption_remains_an_integrity_failure(damage) -> None:
+    original = recipe()
+    resolved = resolve_prompt_blocks(original, SOURCE, reader=lambda _: donor())
+    frozen = dict(resolved.resolved_block_sources)
+    frozen["shared_policy"] = frozen["shared_policy"].model_copy(update=damage)
+    with pytest.raises(IntegrityViolation) as failure:
+        resolve_prompt_blocks(original, SOURCE, frozen=frozen)
+    assert failure.value.code == "integrity_violation"
+
+
+@pytest.mark.asyncio
+async def test_personal_save_resolves_with_its_injected_reader_before_writing() -> None:
+    from datamodel_workflow.generation.prompts import save_personal_prompt
+
+    personal = PIN.model_copy(update={"path": "prompts/personal/alice/caller.yaml"})
+    original = recipe()
+    calls = []
+
+    def read(source):
+        calls.append(("read", source))
+        return donor()
+
+    async def write(source, content):
+        calls.append(("write", source, content))
+
+    result = await save_personal_prompt(
+        actor_id="alice",
+        source=personal,
+        content=original.model_dump_json(),
+        reader=read,
+        writer=write,
+    )
+    assert result == original
+    assert calls == [("read", PIN), ("write", personal, original.model_dump_json())]

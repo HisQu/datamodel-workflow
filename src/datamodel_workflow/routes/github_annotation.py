@@ -9,18 +9,18 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ..auth import get_current_user
 from .. import branch_storage
-from ..annotation_labels import get_relevant_annotation_labels_from_github
+from ..runtime.annotation_labels import get_relevant_annotation_labels_from_github
 from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from ..github_errors import GitHubFileNotFoundError, MovedReleaseTagError
-from ..github_io import (
-    ANNOTATION_GUIDELINES_PATH,
+from ..ontology_defaults import ANNOTATION_GUIDELINES_PATH
+from ..runtime.github import (
     ONTOLOGY_REPO_NAME,
     REPO_OWNER,
     read_github_file_at_ref,
     list_github_release_tags,
-    build_scoped_tag_name,
     get_changelog_entry_for_tag,
 )
+from ..ontology_versions import build_scoped_tag_name
 from ..i18n import tr as _tr
 from ..ontology_defaults import ANNOTATION_RELEVANT_LABELS_PATH
 from .annotation_responses import (

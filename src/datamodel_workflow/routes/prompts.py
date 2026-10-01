@@ -35,6 +35,7 @@ from ..datamodel_snapshots.source import SnapshotSourceError
 from ..generation.pipelines import resolve_installed_pipeline, stage_type_catalogue
 from ..generation.starters import NER_OPA_STARTER_ID, build_starters
 from ..generation.prompts import (
+    save_personal_prompt,
     PromptSource,
     PromptSet,
     parse_prompt_set,
@@ -42,7 +43,7 @@ from ..generation.prompts import (
     selected_prompt_source,
     resolve_prompt_blocks,
 )
-from ..generation.prompt_repository import (
+from ..runtime.prompt_repository import (
     BranchPrompt,
     PersonalPromptPage,
     PromptWriteReceipt,
@@ -50,7 +51,6 @@ from ..generation.prompt_repository import (
     read_personal_branch,
     read_pinned_prompt,
     prompt_last_changed_at,
-    save_personal_prompt,
     write_personal_branch,
 )
 
@@ -207,7 +207,10 @@ def create_prompt_router(
                 )
                 with stored_data_errors():
                     available = await asyncio.to_thread(
-                        build_starters, model_source, model_content
+                        build_starters,
+                        model_source,
+                        model_content,
+                        reader=read_pinned_prompt,
                     )
             except (requests.RequestException, SnapshotSourceError):
                 raise HTTPException(
@@ -225,7 +228,11 @@ def create_prompt_router(
                     annotation = (ner_source, ner_content)
                     with stored_data_errors():
                         available = await asyncio.to_thread(
-                            build_starters, model_source, model_content, annotation
+                            build_starters,
+                            model_source,
+                            model_content,
+                            annotation,
+                            reader=read_pinned_prompt,
                         )
                 except (
                     IntegrityViolation,
@@ -468,7 +475,11 @@ def create_prompt_router(
                     raise
 
             await save_personal_prompt(
-                actor_id=owner_id, source=source, content=body.content, writer=write
+                reader=read_pinned_prompt,
+                actor_id=owner_id,
+                source=source,
+                content=body.content,
+                writer=write,
             )
             if receipt is None:
                 raise RuntimeError("prompt writer did not return a Git commit")

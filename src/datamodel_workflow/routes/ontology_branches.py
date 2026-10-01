@@ -18,8 +18,8 @@ from ..api_models import (
     OntologyLabelOptionsRequest,
 )
 from ..auth import get_authorized_user, get_current_user
-from ..github_io import (
-    ANNOTATION_RELEVANT_LABELS_PATH,
+from ..ontology_defaults import ANNOTATION_RELEVANT_LABELS_PATH
+from ..runtime.github import (
     ONTOLOGY_REPO_NAME,
     REPO_OWNER,
     create_branch_at_commit,

@@ -3,17 +3,13 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 
 from ..datamodel_snapshots.models import git_blob_sha
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
-from .prompts import (
-    PromptSet,
+from ..generation.prompts import (
     PromptSource,
-    parse_prompt_set,
     personal_prompt_path,
-    resolve_prompt_blocks,
 )
 
 
@@ -61,7 +57,7 @@ def list_personal_branch(
 ) -> PersonalPromptPage:
     """Page this owner's Git directory with file reads pinned to one commit."""
     from ..datamodel_snapshots.source import SnapshotSourceError
-    from ..runtime.snapshots import get_snapshot_source
+    from .snapshots import get_snapshot_source
 
     directory = personal_prompt_path(owner_id, "catalogue").rsplit("/", 1)[0]
     source = get_snapshot_source()
@@ -125,7 +121,7 @@ def read_personal_branch(repository: str, branch: str, path: str) -> BranchPromp
     """Read a verified branch head and its exact file, or the absent file at that head."""
     import requests
 
-    from ..runtime.snapshots import get_snapshot_source
+    from .snapshots import get_snapshot_source
 
     source = get_snapshot_source()
     resolved = source.resolve_ref(repository, "branch", branch)
@@ -144,7 +140,7 @@ def write_personal_branch(
     repository: str, branch: str, path: str, content: str, expected_blob_sha: str | None
 ) -> PromptWriteReceipt:
     """Use the existing GitHub App writer with explicit branch and blob CAS."""
-    from ..github_io import REPO_OWNER, put_github_file
+    from .github import REPO_OWNER, put_github_file
 
     owner, separator, repo_name = repository.partition("/")
     if separator != "/" or owner != REPO_OWNER or not repo_name:
@@ -176,7 +172,7 @@ def write_personal_branch(
 
 def read_pinned_prompt(source: PromptSource) -> str:
     """Read verified bytes through the shared snapshot/Git cache at an exact commit."""
-    from ..runtime.snapshots import get_snapshot_source
+    from .snapshots import get_snapshot_source
 
     pinned = get_snapshot_source().read_pinned_file(
         source.repository,
@@ -188,31 +184,10 @@ def read_pinned_prompt(source: PromptSource) -> str:
 
 def prompt_last_changed_at(source: PromptSource) -> str | None:
     """Read the pinned file's last Git change date through the source adapter."""
-    from ..runtime.snapshots import get_snapshot_source
+    from .snapshots import get_snapshot_source
 
     return get_snapshot_source().last_pinned_file_change(
         source.repository,
         source.commit_sha,
         source.path,
     )
-
-
-async def save_personal_prompt(
-    *,
-    actor_id: str,
-    source: PromptSource,
-    content: str,
-    writer: Callable[[PromptSource, str], Awaitable[None]],
-) -> PromptSet:
-    """Enforce edit ownership before the injected Git/cache writer is invoked."""
-    if source.scope != "personal" or source.owner_id != actor_id:
-        raise PermissionError("only the personal prompt owner may edit this file")
-    prompt_set = parse_prompt_set(content)
-    if source.path != personal_prompt_path(actor_id, prompt_set.id):
-        raise InvalidRequest(
-            "personal prompt path must match its owner and set ID",
-            code="prompt.personal_path_mismatch",
-        )
-    resolve_prompt_blocks(prompt_set, source, reader=read_pinned_prompt)
-    await writer(source, content)
-    return prompt_set

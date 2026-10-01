@@ -17,7 +17,7 @@ from datamodel_workflow.datamodel_snapshots.source import (
     PinnedDirectoryFile,
     SnapshotSourceError,
 )
-from datamodel_workflow.generation.prompt_repository import (
+from datamodel_workflow.runtime.prompt_repository import (
     BranchPrompt,
     PersonalPromptPage,
     PromptWriteReceipt,

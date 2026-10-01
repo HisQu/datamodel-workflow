@@ -190,7 +190,7 @@ def create_thread_router(
         )
     if publication_repository is not None:
         from ..branch_storage import BRANCH_REGISTRY_COLLECTION
-        from ..publishing.github import GitHubPublisher
+        from ..runtime.github_publisher import GitHubPublisher
         from ..publishing.operations import MongoPublicationOperations
         from .thread_publishing import create_publishing_router
 

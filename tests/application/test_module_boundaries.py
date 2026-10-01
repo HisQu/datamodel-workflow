@@ -12,6 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 @pytest.mark.parametrize(
     "module,forbidden",
     [
+        ("annotation_labels", ("application_settings", "runtime")),
+        ("ontology_changelog", ("application_settings", "runtime")),
         ("rdf", ("validation", "datamodel_snapshots", "projects.config")),
         ("datamodel_snapshots", ("validation", "projects.config")),
         ("validation", ("projects.config",)),
@@ -23,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
         ),
         (
             "publishing",
-            ("publishing.github", "publishing.operations", "publishing.preparation"),
+            ("runtime", "publishing.operations", "publishing.preparation"),
         ),
         ("extraction.candidate", ("application_settings", "runtime")),
         (

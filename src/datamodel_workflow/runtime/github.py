@@ -1,199 +1,42 @@
+"""GitHub repository I/O using installation auth and the shared snapshot source."""
+
 from __future__ import annotations
 
 import base64
 import logging
-import re
-import time
-from datetime import datetime, UTC
-from pathlib import Path
-from threading import Lock
 from collections.abc import Mapping
 from typing import Any, Literal
 from urllib.parse import quote
 
-from jose import jwt  # type: ignore[import-untyped]  # python-jose ships no stubs.
-from pydantic import SecretStr
 import requests
 from pymongo.errors import PyMongoError
 
-from .ontology_defaults import (
-    ANNOTATION_GUIDELINES_PATH as ANNOTATION_GUIDELINES_PATH,
-    ANNOTATION_RELEVANT_LABELS_PATH as ANNOTATION_RELEVANT_LABELS_PATH,
-    ONTOLOGY_TTL_PROCESSED as ONTOLOGY_TTL_PROCESSED,
-    ONTOLOGY_TTL_RAW as ONTOLOGY_TTL_RAW,
-)
-from .ontology_versions import (
-    SCOPED_VERSION_RE as SCOPED_VERSION_RE,
-    SEMVER_RE as SEMVER_RE,
-    build_scoped_tag_name as build_scoped_tag_name,
-    normalize_ontology_version as normalize_ontology_version,
-    strip_scoped_tag_name as strip_scoped_tag_name,
-)
-from .runtime.snapshots import get_snapshot_source
-from .datamodel_snapshots.content_cache import SnapshotIntegrityError
-from .datamodel_snapshots.source import SnapshotSourceError
-from .github_errors import (
-    GitHubFileNotFoundError as GitHubFileNotFoundError,
+from ..datamodel_snapshots.content_cache import SnapshotIntegrityError
+from ..datamodel_snapshots.source import SnapshotSourceError
+from ..github_errors import (
+    GitHubFileNotFoundError,
     GitHubPublicationConflictError,
     MovedReleaseTagError,
 )
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
-from .application_settings import load_github_settings
-from .runtime_settings import GitHubSettings
-from .ontology_file_manifest import generation_context_entry
+from ..ontology_file_manifest import generation_context_entry
+from ..ontology_versions import build_scoped_tag_name, strip_scoped_tag_name
+from ..ontology_changelog import extract_changelog_entry
+from .github_auth import (
+    GITHUB_API_URL,
+    get_github_read_headers,
+    get_github_write_headers,
+    github_settings,
+)
+from .snapshots import get_snapshot_source
 
 logger = logging.getLogger(__name__)
-
-GITHUB_API_URL = "https://api.github.com"
-
 REPO_OWNER = "HisQu"
 VERSION_FILE = "VERSION"
 CHANGELOG_FILE = "CHANGELOG.md"
-
-github_settings = load_github_settings()
 ONTOLOGY_REPO_NAME = github_settings.ontology_repo_name
-
 COMMITTER = {"name": "Datamodel-Workflow", "email": "kontakt@datamodel.hisqu.de"}
-
 session = requests.Session()
-
-
-class GitHubAppAuth:
-    def __init__(
-        self,
-        *,
-        app_id: str | None,
-        installation_id: str | None,
-        private_key: str | SecretStr | None,
-        private_key_path: str | None,
-        api_url: str = GITHUB_API_URL,
-    ) -> None:
-        self.app_id = app_id
-        self.installation_id = installation_id
-        self.private_key = (
-            SecretStr(private_key) if isinstance(private_key, str) else private_key
-        )
-        self.private_key_path = private_key_path
-        self.api_url = api_url
-        self._installation_token: str | None = None
-        self._installation_token_expires_at = 0.0
-        self._lock = Lock()
-
-    @classmethod
-    def from_settings(cls, settings: GitHubSettings) -> GitHubAppAuth:
-        return cls(
-            app_id=settings.app_id,
-            installation_id=settings.installation_id,
-            private_key=settings.private_key,
-            private_key_path=settings.private_key_path,
-        )
-
-    def is_configured(self) -> bool:
-        return bool(
-            self.app_id
-            and self.installation_id
-            and (self.private_key or self.private_key_path)
-        )
-
-    def headers(self) -> dict[str, str]:
-        return {
-            "Authorization": f"Bearer {self.installation_token()}",
-            "Accept": "application/vnd.github+json",
-        }
-
-    def installation_token(self) -> str:
-        """
-        Return a valid installation token for the GitHub App, fetching a new one if necessary.
-        """
-        now = time.time()
-        cached_token = self._get_cached_installation_token(now)
-        if cached_token:
-            return cached_token
-
-        # no valid token available, fetch a new one with a lock to avoid race
-        with self._lock:
-            now = time.time()
-            cached_token = self._get_cached_installation_token(now)
-            if cached_token:
-                return cached_token
-
-            if not self.installation_id:
-                raise RuntimeError("GITHUB_APP_INSTALLATION_ID is not configured.")
-
-            response = requests.post(
-                f"{self.api_url}/app/installations/{self.installation_id}/access_tokens",
-                headers={
-                    "Authorization": f"Bearer {self._create_app_jwt()}",
-                    "Accept": "application/vnd.github+json",
-                },
-                timeout=20,
-            )
-            response.raise_for_status()
-            payload = response.json()
-            self._installation_token = payload["token"]
-            self._installation_token_expires_at = (
-                datetime.strptime(payload["expires_at"], "%Y-%m-%dT%H:%M:%SZ")
-                .replace(tzinfo=UTC)
-                .timestamp()
-                if payload.get("expires_at")
-                else now + 3600
-            )
-            return self._installation_token
-
-    def _get_cached_installation_token(self, now: float) -> str | None:
-        # return the cached token if it is still valid and none else
-        if self._installation_token and self._installation_token_expires_at - now > 60:
-            return self._installation_token
-        return None
-
-    def _private_key_value(self) -> str:
-        if self.private_key:
-            return self.private_key.get_secret_value().replace("\\n", "\n")
-        if self.private_key_path:
-            return Path(self.private_key_path).read_text(encoding="utf-8")
-        raise RuntimeError("GitHub App private key is not configured.")
-
-    def _create_app_jwt(self) -> str:
-        if not self.app_id:
-            raise RuntimeError("GITHUB_APP_ID is not configured.")
-
-        now = int(time.time())
-        payload = {
-            "iat": now - 60,
-            "exp": now + 540,
-            "iss": self.app_id,
-        }
-        encoded: str = jwt.encode(payload, self._private_key_value(), algorithm="RS256")
-        return encoded
-
-
-_github_auth = GitHubAppAuth.from_settings(github_settings)
-
-
-def is_github_auth_configured() -> bool:
-    return _github_auth.is_configured()
-
-
-def get_github_write_headers() -> dict[str, str]:
-    return _github_auth.headers()
-
-
-def get_github_read_headers() -> dict[str, str]:
-    """Use App auth first, then explicit read credentials or opt-in public access.
-
-    Read credentials are never used by mutation helpers, even if the supplied
-    token itself has broader permissions at GitHub.
-    """
-    if (
-        github_settings.read_token or github_settings.public_reads
-    ) and not is_github_auth_configured():
-        headers = {"Accept": "application/vnd.github+json"}
-        if github_settings.read_token:
-            headers["Authorization"] = (
-                f"Bearer {github_settings.read_token.get_secret_value()}"
-            )
-        return headers
-    return get_github_write_headers()
 
 
 def _read_github(
@@ -576,49 +419,6 @@ def get_processed_ontology_content(
     return fetched_content or ""
 
 
-_CHANGELOG_HEADER_RE = re.compile(
-    r"^##\s+(?P<version>\d+\.\d+\.\d+)\s+\(\d{4}-\d{2}-\d{2}\)\s*$",
-    re.MULTILINE,
-)
-
-
-def extract_changelog_entry(changelog_content: str, version: str) -> str:
-    """Return the changelog entry body for a given version.
-
-    The changelog is expected to contain entries with headers like:
-    `## 1.13.3 (2026-04-02)`
-
-    The returned entry includes everything below that header until the next header.
-    Leading/trailing blank lines are trimmed.
-    """
-
-    normalized_version = version
-    if "_v" in normalized_version:
-        normalized_version = normalized_version.rsplit("_v", 1)[1]
-    normalized_version = (
-        normalized_version[1:]
-        if normalized_version.startswith("v")
-        else normalized_version
-    )
-    if not changelog_content.strip() or not normalized_version:
-        return ""
-
-    matches = list(_CHANGELOG_HEADER_RE.finditer(changelog_content))
-    for idx, match in enumerate(matches):
-        if match.group("version") != normalized_version:
-            continue
-
-        start = match.end()
-        end = (
-            matches[idx + 1].start()
-            if idx + 1 < len(matches)
-            else len(changelog_content)
-        )
-        return changelog_content[start:end].strip("\n").strip()
-
-    return ""
-
-
 def get_changelog_entry_for_tag(repo_name: str, tag: str) -> str:
     """Fetch CHANGELOG.md for a tag and return the entry body for that version."""
 
@@ -631,19 +431,3 @@ def get_changelog_entry_for_tag(repo_name: str, tag: str) -> str:
         return ""
 
     return extract_changelog_entry(changelog_content or "", tag_to_fetch)
-
-
-def _get_processed_ontology_content(
-    ontology_version: str,
-    *,
-    branch_slug: str = "main",
-    repo_name: str = ONTOLOGY_REPO_NAME,
-    processed_path: str | None = None,
-) -> str:
-    # Backward-compatible helper name for existing callsites.
-    return get_processed_ontology_content(
-        ontology_version,
-        branch_slug=branch_slug,
-        repo_name=repo_name,
-        processed_path=processed_path,
-    )

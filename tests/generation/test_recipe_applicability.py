@@ -15,7 +15,7 @@ from datamodel_workflow.generation.applicability import (
 from datamodel_workflow.generation.context import CompletionSelection, PreparedRun
 from datamodel_workflow.generation.engine import prepare_annotation
 from datamodel_workflow.generation.modelling import prepare_modelling
-from datamodel_workflow.generation.prompt_repository import (
+from datamodel_workflow.runtime.prompt_repository import (
     BranchPrompt,
     PersonalPromptPage,
     PromptWriteReceipt,

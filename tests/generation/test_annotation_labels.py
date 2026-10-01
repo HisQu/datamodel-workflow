@@ -6,7 +6,9 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from datamodel_workflow import annotation_labels
-from datamodel_workflow import github_io
+from datamodel_workflow.runtime import annotation_labels as runtime_annotation_labels
+from datamodel_workflow.ontology_defaults import ANNOTATION_RELEVANT_LABELS_PATH
+from datamodel_workflow.runtime import github as github_io
 from datamodel_workflow.auth import get_current_user
 from datamodel_workflow.github_errors import (
     GitHubFileNotFoundError,
@@ -43,14 +45,14 @@ def test_label_source_reports_distinct_commit_and_blob(monkeypatch):
         return "Person Ort\nPatrozinium", "a" * 40, "b" * 40
 
     monkeypatch.setattr(github_io, "read_github_file_at_ref", fetch)
-    payload = annotation_labels.get_relevant_annotation_labels_from_github(
+    payload = runtime_annotation_labels.get_relevant_annotation_labels_from_github(
         ref_type="tag", ref_name="other_v1.2.3"
     )
     assert payload["labels"] == ["Person", "Ort", "Patrozinium"]
     assert payload["content"] == "Person Ort\nPatrozinium"
     assert payload["source"] == {
         "repo": f"{github_io.REPO_OWNER}/{github_io.ONTOLOGY_REPO_NAME}",
-        "path": annotation_labels.ANNOTATION_RELEVANT_LABELS_PATH,
+        "path": ANNOTATION_RELEVANT_LABELS_PATH,
         "ref": "other_v1.2.3",
         "ref_type": "tag",
         "commit_sha": "a" * 40,
@@ -60,7 +62,7 @@ def test_label_source_reports_distinct_commit_and_blob(monkeypatch):
     assert calls == [
         (
             github_io.ONTOLOGY_REPO_NAME,
-            annotation_labels.ANNOTATION_RELEVANT_LABELS_PATH,
+            ANNOTATION_RELEVANT_LABELS_PATH,
             "tag",
             "other_v1.2.3",
         )

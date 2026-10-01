@@ -72,7 +72,7 @@ from ..generation.modelling import (
 from ..generation.modelling_output import encode_modelling_result
 from ..generation.modelling_inputs import prepared_workflow
 from ..generation.search import SearchHit, SearchReceipt
-from ..generation.prompt_repository import read_pinned_prompt
+from ..runtime.prompt_repository import read_pinned_prompt
 from ..generation.prompts import selected_prompt_source
 from ..knowledge.loading import full_context_from_snapshot
 from .modelling import rebuild_modelling_tool_context
@@ -415,7 +415,9 @@ async def prepare_request(
         max_output_tokens=output.max_output_tokens,
         estimated_output_tokens=output.estimated_output_tokens,
     )
-    return prepare_annotation(inputs, prompt_yaml=prompt_yaml, source=prompt_source)
+    return prepare_annotation(
+        inputs, prompt_yaml=prompt_yaml, source=prompt_source, reader=read_pinned_prompt
+    )
 
 
 def _mock_completion_adapter(prepared: PreparedWork) -> MockAdapter:

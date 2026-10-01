@@ -1,7 +1,12 @@
 import pytest
 from types import SimpleNamespace
 
-import datamodel_workflow.github_io as github_io
+from datamodel_workflow.runtime import github_auth
+from datamodel_workflow.ontology_defaults import ONTOLOGY_TTL_PROCESSED
+from datamodel_workflow.ontology_defaults import ONTOLOGY_TTL_RAW
+from datamodel_workflow.ontology_versions import build_scoped_tag_name
+from datamodel_workflow.ontology_changelog import extract_changelog_entry
+from datamodel_workflow.runtime import github as github_io
 from datamodel_workflow.ontology_file_manifest import generation_context_entry
 
 
@@ -14,7 +19,7 @@ def _fake_github_auth(monkeypatch):
                 "Accept": "application/vnd.github+json",
             }
 
-    monkeypatch.setattr(github_io, "_github_auth", _Auth())
+    monkeypatch.setattr(github_auth, "_github_auth", _Auth())
     monkeypatch.setattr(
         github_io,
         "get_snapshot_source",
@@ -23,11 +28,9 @@ def _fake_github_auth(monkeypatch):
 
 
 def test_build_scoped_tag_name_formats_branch_version():
-    assert github_io.build_scoped_tag_name("main", "1.5.8") == "main_v1.5.8"
-    assert github_io.build_scoped_tag_name("draft-a", "v1.5.8") == "draft-a_v1.5.8"
-    assert (
-        github_io.build_scoped_tag_name("draft-a", "draft-a_v1.5.8") == "draft-a_v1.5.8"
-    )
+    assert build_scoped_tag_name("main", "1.5.8") == "main_v1.5.8"
+    assert build_scoped_tag_name("draft-a", "v1.5.8") == "draft-a_v1.5.8"
+    assert build_scoped_tag_name("draft-a", "draft-a_v1.5.8") == "draft-a_v1.5.8"
 
 
 def test_get_processed_ontology_content_uses_branch_scoped_tag(monkeypatch):
@@ -58,7 +61,7 @@ def test_processed_ontology_helper_accepts_existing_scoped_tag(monkeypatch):
 
     monkeypatch.setattr(github_io, "_get_file_from_tag", _fake_get_file_from_tag)
 
-    content = github_io._get_processed_ontology_content(
+    content = github_io.get_processed_ontology_content(
         "analysis_v1.5.8", branch_slug="analysis"
     )
 
@@ -149,7 +152,7 @@ def test_get_file_from_ref_returns_content_commit_and_blob(monkeypatch):
 
     content, commit_sha, blob_sha = github_io.read_github_file_at_ref(
         github_io.ONTOLOGY_REPO_NAME,
-        github_io.ONTOLOGY_TTL_PROCESSED,
+        ONTOLOGY_TTL_PROCESSED,
         ref_type="branch",
         ref_name="feature/foo",
     )
@@ -161,7 +164,7 @@ def test_get_file_from_ref_returns_content_commit_and_blob(monkeypatch):
         "repository": "HisQu/" + github_io.ONTOLOGY_REPO_NAME,
         "kind": "branch",
         "name": "feature/foo",
-        "path": github_io.ONTOLOGY_TTL_PROCESSED,
+        "path": ONTOLOGY_TTL_PROCESSED,
     }
 
 
@@ -178,7 +181,7 @@ def test_moved_release_tag_keeps_typed_error(monkeypatch):
     with pytest.raises(github_io.MovedReleaseTagError):
         github_io.read_github_file_at_ref(
             github_io.ONTOLOGY_REPO_NAME,
-            github_io.ONTOLOGY_TTL_RAW,
+            ONTOLOGY_TTL_RAW,
             ref_type="tag",
             ref_name="main_v1.0.0",
         )
@@ -187,19 +190,18 @@ def test_moved_release_tag_keeps_typed_error(monkeypatch):
             "HisQu/" + github_io.ONTOLOGY_REPO_NAME,
             "tag",
             "main_v1.0.0",
-            github_io.ONTOLOGY_TTL_RAW,
+            ONTOLOGY_TTL_RAW,
         )
     ]
 
 
 def test_build_scoped_tag_name_rejects_version_from_another_branch():
     assert (
-        github_io.build_scoped_tag_name("test_lotta", "test_lotta_v0.1.0")
-        == "test_lotta_v0.1.0"
+        build_scoped_tag_name("test_lotta", "test_lotta_v0.1.0") == "test_lotta_v0.1.0"
     )
     with pytest.raises(ValueError):
-        github_io.build_scoped_tag_name("main", "test_lotta_v0.1.0")
-    assert github_io.build_scoped_tag_name("main", "v0.1.0") == "main_v0.1.0"
+        build_scoped_tag_name("main", "test_lotta_v0.1.0")
+    assert build_scoped_tag_name("main", "v0.1.0") == "main_v0.1.0"
 
 
 def test_put_github_file_requires_explicit_branch():
@@ -228,7 +230,7 @@ def test_commit_source_keeps_requested_revision_without_redundant_history_lookup
 
     content, commit_sha, blob_sha = github_io.read_github_file_at_ref(
         github_io.ONTOLOGY_REPO_NAME,
-        github_io.ONTOLOGY_TTL_PROCESSED,
+        ONTOLOGY_TTL_PROCESSED,
         ref_type="commit",
         ref_name="c" * 40,
     )
@@ -333,7 +335,7 @@ def test_extract_changelog_entry_returns_body_for_version():
         "older\n"
     )
 
-    body = github_io.extract_changelog_entry(changelog, "1.13.3")
+    body = extract_changelog_entry(changelog, "1.13.3")
 
     assert "first line" in body
     assert "Uploaded by ontology_team" in body
@@ -392,7 +394,7 @@ def test_github_app_auth_fetches_and_caches_installation_token(monkeypatch):
         return _Response()
 
     monkeypatch.setattr(github_io.requests, "post", _fake_post)
-    auth = github_io.GitHubAppAuth(
+    auth = github_auth.GitHubAppAuth(
         app_id="app-id",
         installation_id="12345",
         private_key="private-key",

@@ -8,7 +8,7 @@ from datamodel_workflow.core.errors import InvalidRequest
 
 import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from typing import Any
 
 from gta.completion import (
@@ -244,9 +244,10 @@ def prepare_annotation(
     *,
     prompt_yaml: str,
     source: PromptSource,
+    reader: Callable[[PromptSource], str] | None = None,
 ) -> PreparedRun:
     """Preview entrypoint; loads no data and makes no provider call."""
-    prompt_set = prepare_prompt(prompt_yaml, source)
+    prompt_set = prepare_prompt(prompt_yaml, source, reader=reader)
     require_applicable_sources(prompt_set.applicability, (inputs.document,))
     validate_followup_messages(prompt_set, feedback_limit=inputs.feedback_limit)
     resolve_installed_pipeline(prompt_set, "annotation")

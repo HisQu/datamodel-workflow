@@ -92,17 +92,11 @@ def build_ontology_ref(
     ttl_content: str,
     base_ref_name: str | None = None,
     commit_sha: str | None = None,
-    repo_name: str | None = None,
+    repo_name: str,
     file_path: str | None = None,
     ontology_family_id: str = DEFAULT_ONTOLOGY_FAMILY_ID,
 ) -> OntologyRef:
-    if not repo_name:
-        # Retained callers keep their import-time legacy repo default. Explicit
-        # new-path configuration never imports the GitHub cache or reads env.
-        from .github_io import ONTOLOGY_REPO_NAME
-
-        repo_name = ONTOLOGY_REPO_NAME
-    repo = repo_name or DEFAULT_ONTOLOGY_FAMILY_ID
+    repo = repo_name
     if "/" not in repo:
         repo = f"HisQu/{repo}"
     return OntologyRef(

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from .prompt_repository import read_pinned_prompt
+
 import asyncio
 import json
 from dataclasses import replace
@@ -137,6 +139,7 @@ async def prepare_published_extraction(
             )
         prompt = await _configured_source(config.prompt_source, "extraction prompt")
         candidate = prepare_candidate(
+            reader=read_pinned_prompt,
             prompt_source=selected_prompt_source(config.prompt_source),
             prompt_text=prompt.content.decode("utf-8"),
             contract=contract,

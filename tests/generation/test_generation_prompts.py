@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 from datamodel_workflow.generation.prompts import (
+    save_personal_prompt,
     PromptSet,
     PromptSource,
     bundled_annotation_prompt,
@@ -19,9 +20,8 @@ from datamodel_workflow.generation.prompts import (
     stage_placeholders,
     personal_prompt_path,
 )
-from datamodel_workflow.generation.prompt_repository import (
+from datamodel_workflow.runtime.prompt_repository import (
     read_pinned_prompt,
-    save_personal_prompt,
     write_personal_branch,
 )
 from datamodel_workflow.datamodel_snapshots.models import PinnedSource, git_blob_sha
@@ -333,7 +333,7 @@ def test_personal_git_write_returns_exact_new_commit_and_blob(monkeypatch):
             "content": {"sha": git_blob_sha(content.encode("utf-8"))},
         }
 
-    monkeypatch.setattr("datamodel_workflow.github_io.put_github_file", put)
+    monkeypatch.setattr("datamodel_workflow.runtime.github.put_github_file", put)
     receipt = write_personal_branch(
         "HisQu/Prompts",
         "prompt-edits",
@@ -351,7 +351,9 @@ def test_personal_git_write_returns_exact_new_commit_and_blob(monkeypatch):
         calls.append((args, kwargs))
         return unverified
 
-    monkeypatch.setattr("datamodel_workflow.github_io.put_github_file", put_unverified)
+    monkeypatch.setattr(
+        "datamodel_workflow.runtime.github.put_github_file", put_unverified
+    )
     with pytest.raises(IntegrityViolation) as failure:
         write_personal_branch(
             "HisQu/Prompts",
@@ -368,7 +370,7 @@ def test_personal_git_write_returns_exact_new_commit_and_blob(monkeypatch):
 
 
 def test_shared_github_writer_uses_bounded_timeout_and_blob_cas(monkeypatch):
-    from datamodel_workflow import github_io
+    from datamodel_workflow.runtime import github as github_io
 
     calls = []
 

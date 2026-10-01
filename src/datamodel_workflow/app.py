@@ -27,7 +27,7 @@ import uvicorn
 from . import auth
 from . import branch_storage
 
-from .github_io import is_github_auth_configured
+from .runtime.github_auth import is_github_auth_configured
 from .runtime.snapshots import (
     close_snapshot_source,
     get_snapshot_source,
@@ -97,7 +97,7 @@ from .routes.runners import create_runners_router
 from .routes.profile_portrait import create_profile_portrait_router
 from .connections.service import COLLECTION as CONNECTIONS_COLLECTION, ConnectionService
 from .connections.usage import ConnectionUsageService
-from .generation.credentials import (
+from .runtime.credentials import (
     configured_provider_base_urls,
     installation_credentials,
 )

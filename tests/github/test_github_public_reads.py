@@ -4,27 +4,28 @@ from unittest.mock import Mock
 
 import pytest
 
-from datamodel_workflow import github_io
+from datamodel_workflow.runtime import github_auth
+from datamodel_workflow.runtime import github as github_io
 from datamodel_workflow.application_settings import load_github_settings
 from datamodel_workflow.runtime.snapshots import _github_request
 
 
 @pytest.fixture
 def unconfigured_auth(monkeypatch):
-    auth = github_io.GitHubAppAuth(
+    auth = github_auth.GitHubAppAuth(
         app_id=None,
         installation_id=None,
         private_key=None,
         private_key_path=None,
     )
-    monkeypatch.setattr(github_io, "_github_auth", auth)
+    monkeypatch.setattr(github_auth, "_github_auth", auth)
     return auth
 
 
 def test_public_reads_are_disabled_by_default(unconfigured_auth):
     # The offline test environment contains no application configuration.
-    assert github_io.github_settings.public_reads is False
-    assert github_io.github_settings.read_token is None
+    assert github_auth.github_settings.public_reads is False
+    assert github_auth.github_settings.read_token is None
     assert not unconfigured_auth.is_configured()
     with pytest.raises(RuntimeError):
         github_io.get_github_read_headers()
@@ -45,7 +46,7 @@ def test_explicit_read_access_does_not_request_app_credentials(
     monkeypatch, unconfigured_auth, read, access
 ):
     monkeypatch.setattr(
-        github_io,
+        github_auth,
         "github_settings",
         load_github_settings(
             environ={
@@ -76,7 +77,7 @@ def test_explicit_read_access_does_not_request_app_credentials(
 
 def test_configured_authentication_takes_precedence_over_read_options(monkeypatch):
     monkeypatch.setattr(
-        github_io,
+        github_auth,
         "github_settings",
         load_github_settings(
             environ={
@@ -92,7 +93,7 @@ def test_configured_authentication_takes_precedence_over_read_options(monkeypatc
     auth = Mock()
     auth.is_configured.return_value = True
     auth.headers.return_value = headers
-    monkeypatch.setattr(github_io, "_github_auth", auth)
+    monkeypatch.setattr(github_auth, "_github_auth", auth)
 
     assert github_io.get_github_read_headers() == headers
     auth.headers.assert_called_once()
@@ -102,7 +103,7 @@ def test_configured_authentication_failure_does_not_fall_back_to_read_options(
     monkeypatch,
 ):
     monkeypatch.setattr(
-        github_io,
+        github_auth,
         "github_settings",
         load_github_settings(
             environ={
@@ -115,7 +116,7 @@ def test_configured_authentication_failure_does_not_fall_back_to_read_options(
     auth.is_configured.return_value = True
     failure = RuntimeError("Configured authentication failed")
     auth.headers.side_effect = failure
-    monkeypatch.setattr(github_io, "_github_auth", auth)
+    monkeypatch.setattr(github_auth, "_github_auth", auth)
 
     with pytest.raises(RuntimeError) as rejected:
         github_io.get_github_read_headers()
@@ -125,7 +126,7 @@ def test_configured_authentication_failure_does_not_fall_back_to_read_options(
 
 def test_read_token_takes_precedence_over_public_access(monkeypatch, unconfigured_auth):
     monkeypatch.setattr(
-        github_io,
+        github_auth,
         "github_settings",
         load_github_settings(
             environ={
@@ -167,7 +168,7 @@ def test_read_access_never_authorizes_writes_or_their_preflight_http(
     monkeypatch, unconfigured_auth, write, read_token
 ):
     monkeypatch.setattr(
-        github_io,
+        github_auth,
         "github_settings",
         load_github_settings(
             environ={

@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from ..auth import get_authorized_user
 from ..application_settings import load_github_settings
-from ..github_io import (
+from ..runtime.github_auth import (
     GITHUB_API_URL,
     get_github_write_headers,
     is_github_auth_configured,

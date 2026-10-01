@@ -37,7 +37,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     )
     from .connections.usage import ConnectionUsageService
     from .runtime.runners import build_runner_service
-    from .generation.credentials import (
+    from .runtime.credentials import (
         configured_provider_base_urls,
         installation_credentials,
     )

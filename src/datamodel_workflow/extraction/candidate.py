@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Literal
@@ -194,9 +194,10 @@ def _resolve_authored_prompt(
     prompt_source: PromptSource,
     prompt_text: str,
     frozen_prompt: PromptSet | ResolvedPromptSet | None,
+    reader: Callable[[PromptSource], str] | None,
 ) -> PromptSet:
     if frozen_prompt is None:
-        return prepare_prompt(prompt_text, prompt_source)
+        return prepare_prompt(prompt_text, prompt_source, reader=reader)
     authored = parse_prompt_set(prompt_text)
     if prompt_source.scope == "personal" and prompt_source.path != personal_prompt_path(
         prompt_source.owner_id or "",
@@ -241,9 +242,12 @@ def _identities(
     frozen_prompt: PromptSet | ResolvedPromptSet | None = None,
     *,
     versions: Mapping[str, str],
+    reader: Callable[[PromptSource], str] | None,
 ) -> tuple[ResolvedPromptSet, str, str, str, str]:
     _validate_contract(contract)
-    authored = _resolve_authored_prompt(prompt_source, prompt_text, frozen_prompt)
+    authored = _resolve_authored_prompt(
+        prompt_source, prompt_text, frozen_prompt, reader
+    )
     resolve_installed_pipeline(authored, "extraction")
     prompt_set = ResolvedPromptSet.model_validate(authored.model_dump())
     resolved_prompt_sha256 = json_sha256(prompt_set.model_dump(mode="json"))
@@ -272,6 +276,7 @@ def prepare_candidate(
     contract: ValidationInput,
     model_draft: ModellingDraftRef | None = None,
     frozen_prompt: PromptSet | ResolvedPromptSet | None = None,
+    reader: Callable[[PromptSource], str] | None = None,
 ) -> ExtractionCandidate:
     """Freeze the exact contract and prompt as a reviewable extraction candidate."""
     frozen_contract = deepcopy(contract)
@@ -289,6 +294,7 @@ def prepare_candidate(
         model_draft,
         frozen_prompt,
         versions=versions,
+        reader=reader,
     )
     return ExtractionCandidate(
         prompt_source=prompt_source,

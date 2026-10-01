@@ -13,13 +13,13 @@ from pydantic import TypeAdapter
 from .. import branch_storage
 from ..auth import get_current_user
 from datamodel_workflow.core.text_references import ReferenceId
-from ..github_io import (
+from ..runtime.github import (
     ONTOLOGY_REPO_NAME,
     read_github_file_at_ref,
     list_github_release_tags,
-    build_scoped_tag_name,
     get_changelog_entry_for_tag,
 )
+from ..ontology_versions import build_scoped_tag_name
 from ..github_errors import MovedReleaseTagError
 from ..ontology_file_manifest import generation_context_entry, ontology_manifest_payload
 from ..ontology_refs import (

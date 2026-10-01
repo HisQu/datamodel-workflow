@@ -30,9 +30,11 @@ from ..api_models import (
     OntologyUploadRequest,
 )
 from ..auth import get_authorized_user
-from ..github_io import (
+from ..ontology_defaults import (
     ANNOTATION_GUIDELINES_PATH,
     ANNOTATION_RELEVANT_LABELS_PATH,
+)
+from ..runtime.github import (
     CHANGELOG_FILE,
     ONTOLOGY_REPO_NAME,
     VERSION_FILE,

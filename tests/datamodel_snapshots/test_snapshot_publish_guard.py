@@ -7,7 +7,7 @@ import pytest
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 
-from datamodel_workflow import github_io
+from datamodel_workflow.runtime import github as github_io
 from datamodel_workflow.api_models import OntologyUploadRequest
 from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.auth import get_authorized_user

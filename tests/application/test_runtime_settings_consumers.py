@@ -6,7 +6,8 @@ import pytest
 from fastapi import Response
 from jose import jwt
 
-from datamodel_workflow import auth, github_io, request_logging
+from datamodel_workflow.runtime import github_auth
+from datamodel_workflow import auth, request_logging
 from datamodel_workflow.application_settings import (
     load_auth_policy_settings,
     load_github_settings,
@@ -97,12 +98,12 @@ def test_github_app_retains_escaped_newline_and_lazy_key_path_loading(tmp_path):
             "GITHUB_APP_PRIVATE_KEY": "test-key\\nsecond-line",
         }
     )
-    app = github_io.GitHubAppAuth.from_settings(settings)
+    app = github_auth.GitHubAppAuth.from_settings(settings)
     assert app.is_configured()
     assert app._private_key_value() == "test-key\nsecond-line"
     assert "test-key" not in repr(app.private_key)
     path = tmp_path / "test-key.pem"
-    from_path = github_io.GitHubAppAuth.from_settings(
+    from_path = github_auth.GitHubAppAuth.from_settings(
         load_github_settings(
             environ={
                 "GITHUB_APP_ID": "test-app",
