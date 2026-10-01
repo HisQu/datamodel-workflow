@@ -68,6 +68,7 @@ click==8.4.2
     # via
     #   -c .local/test-constraints.txt
     #   black
+    #   import-linter
     #   uvicorn
 colorama==0.4.6 ; sys_platform == 'win32'
     # via
@@ -126,6 +127,10 @@ google-genai==1.75.0
     # via
     #   -c .local/test-constraints.txt
     #   gta
+grimp==3.17
+    # via
+    #   -c .local/test-constraints.txt
+    #   import-linter
 gta @ git+https://github.com/HisQu/GTA.git@3c28ed1e8eb1da8b18bd80f7be287bcdb5758441
     # via
     #   -c .local/test-constraints.txt
@@ -157,6 +162,10 @@ idna==3.18
     #   email-validator
     #   httpx
     #   requests
+import-linter==2.15
+    # via
+    #   -c .local/test-constraints.txt
+    #   -r .local/test-requirements.in
 iniconfig==2.3.0
     # via
     #   -c .local/test-constraints.txt
@@ -386,6 +395,7 @@ rg-ontology-processor @ git+https://github.com/HisQu/Ontology-Development.git@ba
 rich==15.0.0
     # via
     #   -c .local/test-constraints.txt
+    #   import-linter
     #   typer
 rsa==4.9.1
     # via
@@ -450,6 +460,7 @@ typing-extensions==4.16.0
     #   beautifulsoup4
     #   fastapi
     #   google-genai
+    #   import-linter
     #   mypy
     #   openai
     #   pydantic

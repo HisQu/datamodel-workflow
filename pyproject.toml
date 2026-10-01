@@ -72,6 +72,7 @@ test = [
     "mypy>=1.15,<3",
     "types-PyYAML>=6,<7",
     "types-psutil>=7,<8",
+    "import-linter>=2.7,<3",
 ]
 dev = [
     "httpx2>=2.5.0",
@@ -119,3 +120,254 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 module = ["MongoDBAPI.*", "rg_ontology_processor.*", "embedding.*"]
 ignore_missing_imports = true
+
+# Existing import exceptions may only shrink.
+[tool.importlinter]
+root_package = "datamodel_workflow"
+include_external_packages = true
+exclude_type_checking_imports = false
+
+[[tool.importlinter.contracts]]
+id = "layers"
+name = "Seven ownership layers (all root modules classified)"
+type = "layers"
+containers = [
+    "datamodel_workflow"
+]
+layers = [
+    "api : api_models : app : auth : auth_responses : cli : e2e_batch_runner : request_logging : routes : worker",
+    "application_settings : branch_storage : env : env_utils : model_catalog : mongo_topology : runtime : runtime_bootstrap : runtime_settings : sandbox_config",
+    "connections : runners : threads",
+    "generation : extraction : (pipeline)",
+    "(steps)",
+    "annotation_entities : annotation_guidelines : annotation_labels : annotation_spans : assertion_provenance : corpus : datamodel_snapshots : export : generation_placeholders : github_errors : http_response : i18n : knowledge : ontology_contracts : ontology_defaults : ontology_file_manifest : ontology_merge : ontology_merge_review : ontology_payloads : ontology_refs : ontology_versions : profile_portrait : projects : provenance : publishing : rdf : services : validation : ontology_changelog",
+    "diagnostics : core"
+]
+exhaustive = true
+unmatched_ignore_imports_alerting = "error"
+ignore_imports = [
+    "datamodel_workflow.assertion_provenance -> datamodel_workflow.generation.stages.modelling",
+    "datamodel_workflow.connections.secrets -> datamodel_workflow.application_settings",
+    "datamodel_workflow.corpus.mapping -> datamodel_workflow.extraction.models",
+    "datamodel_workflow.corpus.mapping -> datamodel_workflow.generation.applicability",
+    "datamodel_workflow.corpus.mapping -> datamodel_workflow.generation.stages.modelling",
+    "datamodel_workflow.export.models -> datamodel_workflow.extraction.release",
+    "datamodel_workflow.export.projection -> datamodel_workflow.extraction.release",
+    "datamodel_workflow.export.service -> datamodel_workflow.extraction.release",
+    "datamodel_workflow.extraction.candidate -> datamodel_workflow.threads.models",
+    "datamodel_workflow.extraction.draft_bundle -> datamodel_workflow.threads.models",
+    "datamodel_workflow.generation.connection_policy -> datamodel_workflow.connections.models",
+    "datamodel_workflow.generation.connection_policy -> datamodel_workflow.connections.usage_models",
+    "datamodel_workflow.projects.config -> datamodel_workflow.connections.usage_models",
+    "datamodel_workflow.provenance -> datamodel_workflow.connections.receipts",
+    "datamodel_workflow.services.ontology_files -> datamodel_workflow.application_settings"
+]
+
+[[tool.importlinter.contracts]]
+id = "stage-independence"
+name = "Stage implementations do not depend on pipeline siblings"
+type = "layers"
+containers = [
+    "datamodel_workflow.generation"
+]
+layers = [
+    "applicability : artifact_checks : candidate : checking : checks : completion_config : connection_policy : context : engine : example_index : examples : execution : limits : modelling : modelling_checkpoint : modelling_checks : modelling_evaluation : modelling_inputs : modelling_output : modelling_render : modelling_results : pipelines : prompts : request_tools : saved_artifacts : search : starters : token_accounting : verification",
+    "stages"
+]
+exhaustive = true
+unmatched_ignore_imports_alerting = "error"
+ignore_imports = [
+    "datamodel_workflow.generation.stages.annotate -> datamodel_workflow.generation.context"
+]
+
+[[tool.importlinter.contracts]]
+id = "runtime-adapters"
+name = "Only composition owns storage, networking, GTA and settings"
+type = "forbidden"
+source_modules = []
+forbidden_modules = [
+    "gta",
+    "pymongo",
+    "MongoDBAPI",
+    "requests",
+    "urllib3",
+    "datamodel_workflow.application_settings",
+    "datamodel_workflow.runtime_settings"
+]
+allow_indirect_imports = true
+unmatched_ignore_imports_alerting = "error"
+ignore_imports = [
+    "datamodel_workflow.api -> datamodel_workflow.application_settings",
+    "datamodel_workflow.api -> requests",
+    "datamodel_workflow.app -> MongoDBAPI",
+    "datamodel_workflow.app -> datamodel_workflow.application_settings",
+    "datamodel_workflow.app -> pymongo",
+    "datamodel_workflow.auth -> MongoDBAPI",
+    "datamodel_workflow.auth -> datamodel_workflow.application_settings",
+    "datamodel_workflow.auth -> pymongo",
+    "datamodel_workflow.cli -> requests",
+    "datamodel_workflow.connections.receipts -> gta",
+    "datamodel_workflow.connections.secrets -> datamodel_workflow.application_settings",
+    "datamodel_workflow.connections.service -> gta",
+    "datamodel_workflow.connections.usage -> gta",
+    "datamodel_workflow.connections.usage -> pymongo",
+    "datamodel_workflow.datamodel_snapshots.content_cache -> pymongo",
+    "datamodel_workflow.datamodel_snapshots.http_rdf -> urllib3",
+    "datamodel_workflow.datamodel_snapshots.source -> requests",
+    "datamodel_workflow.e2e_batch_runner -> requests",
+    "datamodel_workflow.export.graph_store -> requests",
+    "datamodel_workflow.export.repository -> pymongo",
+    "datamodel_workflow.extraction.engine -> gta",
+    "datamodel_workflow.extraction.models -> gta",
+    "datamodel_workflow.extraction.prepared -> gta",
+    "datamodel_workflow.generation.context -> gta",
+    "datamodel_workflow.generation.engine -> gta",
+    "datamodel_workflow.generation.execution -> gta",
+    "datamodel_workflow.generation.modelling -> gta",
+    "datamodel_workflow.generation.modelling_checkpoint -> gta",
+    "datamodel_workflow.generation.modelling_output -> gta",
+    "datamodel_workflow.generation.modelling_render -> gta",
+    "datamodel_workflow.generation.modelling_results -> gta",
+    "datamodel_workflow.generation.request_tools -> gta",
+    "datamodel_workflow.generation.search -> gta",
+    "datamodel_workflow.generation.token_accounting -> gta",
+    "datamodel_workflow.github_errors -> requests",
+    "datamodel_workflow.http_response -> urllib3",
+    "datamodel_workflow.knowledge.loading -> gta",
+    "datamodel_workflow.publishing.operations -> pymongo",
+    "datamodel_workflow.request_logging -> datamodel_workflow.application_settings",
+    "datamodel_workflow.routes.connections -> gta",
+    "datamodel_workflow.routes.core_preview -> datamodel_workflow.application_settings",
+    "datamodel_workflow.routes.core_preview -> pymongo",
+    "datamodel_workflow.routes.core_preview -> requests",
+    "datamodel_workflow.routes.datamodel_snapshots -> pymongo",
+    "datamodel_workflow.routes.datamodel_snapshots -> requests",
+    "datamodel_workflow.routes.github_annotation -> requests",
+    "datamodel_workflow.routes.issues -> datamodel_workflow.application_settings",
+    "datamodel_workflow.routes.issues -> requests",
+    "datamodel_workflow.routes.model_catalog -> gta",
+    "datamodel_workflow.routes.ner -> MongoDBAPI",
+    "datamodel_workflow.routes.ontology -> datamodel_workflow.application_settings",
+    "datamodel_workflow.routes.ontology_branches -> datamodel_workflow.application_settings",
+    "datamodel_workflow.routes.ontology_branches -> requests",
+    "datamodel_workflow.routes.ontology_merge -> requests",
+    "datamodel_workflow.routes.ontology_publication -> datamodel_workflow.application_settings",
+    "datamodel_workflow.routes.ontology_publication -> requests",
+    "datamodel_workflow.routes.ontology_reads -> datamodel_workflow.application_settings",
+    "datamodel_workflow.routes.ontology_reads -> requests",
+    "datamodel_workflow.routes.ontology_review -> MongoDBAPI",
+    "datamodel_workflow.routes.profile_portrait -> MongoDBAPI",
+    "datamodel_workflow.routes.profile_portrait -> pymongo",
+    "datamodel_workflow.routes.prompts -> requests",
+    "datamodel_workflow.routes.regest_responses -> MongoDBAPI",
+    "datamodel_workflow.routes.regests -> MongoDBAPI",
+    "datamodel_workflow.routes.regests -> pymongo",
+    "datamodel_workflow.routes.thread_item_responses -> gta",
+    "datamodel_workflow.routes.thread_modelling -> pymongo",
+    "datamodel_workflow.routes.thread_modelling -> requests",
+    "datamodel_workflow.runners.dispatch -> gta",
+    "datamodel_workflow.runners.dispatch -> pymongo",
+    "datamodel_workflow.runners.service -> pymongo",
+    "datamodel_workflow.services.ontology_files -> datamodel_workflow.application_settings",
+    "datamodel_workflow.services.ontology_files -> requests",
+    "datamodel_workflow.threads.acceptance.extraction -> pymongo",
+    "datamodel_workflow.threads.acceptance.service -> pymongo",
+    "datamodel_workflow.threads.batches -> pymongo",
+    "datamodel_workflow.threads.extraction_releases -> pymongo",
+    "datamodel_workflow.threads.pilots -> pymongo",
+    "datamodel_workflow.threads.repository -> pymongo",
+    "datamodel_workflow.threads.run_preview -> gta",
+    "datamodel_workflow.threads.worker -> gta",
+    "datamodel_workflow.worker -> MongoDBAPI",
+    "datamodel_workflow.worker -> datamodel_workflow.application_settings"
+]
+
+[[tool.importlinter.contracts]]
+id = "acyclic"
+name = "All sibling packages and modules are recursively acyclic"
+type = "acyclic_siblings"
+ancestors = [
+    "datamodel_workflow"
+]
+depth = 100
+unmatched_ignore_imports_alerting = "error"
+ignore_imports = [
+    "datamodel_workflow.api_models -> datamodel_workflow.routes.ontology_responses",
+    "datamodel_workflow.application_settings -> datamodel_workflow.corpus.imports.config",
+    "datamodel_workflow.application_settings -> datamodel_workflow.export.config",
+    "datamodel_workflow.application_settings -> datamodel_workflow.projects.config",
+    "datamodel_workflow.application_settings -> datamodel_workflow.threads.config",
+    "datamodel_workflow.assertion_provenance -> datamodel_workflow.generation.stages.modelling",
+    "datamodel_workflow.assertion_provenance -> datamodel_workflow.provenance",
+    "datamodel_workflow.auth -> datamodel_workflow.routes.error_contracts",
+    "datamodel_workflow.connections.usage -> datamodel_workflow.generation.token_accounting",
+    "datamodel_workflow.corpus.mapping -> datamodel_workflow.extraction.models",
+    "datamodel_workflow.corpus.mapping -> datamodel_workflow.generation.applicability",
+    "datamodel_workflow.corpus.mapping -> datamodel_workflow.generation.stages.modelling",
+    "datamodel_workflow.datamodel_snapshots.http_rdf -> datamodel_workflow.datamodel_snapshots.linked_data",
+    "datamodel_workflow.extraction.candidate -> datamodel_workflow.threads.models",
+    "datamodel_workflow.extraction.draft_bundle -> datamodel_workflow.threads.models",
+    "datamodel_workflow.extraction.engine -> datamodel_workflow.extraction.prepared",
+    "datamodel_workflow.generation.candidate -> datamodel_workflow.generation.stages.artifacts",
+    "datamodel_workflow.generation.candidate -> datamodel_workflow.generation.stages.modelling",
+    "datamodel_workflow.generation.checking -> datamodel_workflow.generation.stages.modelling",
+    "datamodel_workflow.generation.context -> datamodel_workflow.generation.examples",
+    "datamodel_workflow.generation.context -> datamodel_workflow.generation.prompts",
+    "datamodel_workflow.generation.engine -> datamodel_workflow.generation.examples",
+    "datamodel_workflow.generation.engine -> datamodel_workflow.generation.execution",
+    "datamodel_workflow.generation.engine -> datamodel_workflow.generation.pipelines",
+    "datamodel_workflow.generation.engine -> datamodel_workflow.generation.prompts",
+    "datamodel_workflow.routes.corpus -> datamodel_workflow.routes.corpus_imports",
+    "datamodel_workflow.routes.corpus -> datamodel_workflow.routes.provenance",
+    "datamodel_workflow.routes.corpus_imports -> datamodel_workflow.routes.provenance",
+    "datamodel_workflow.runtime.corpus.derivative_store -> datamodel_workflow.runtime.corpus.repository",
+    "datamodel_workflow.runtime.extraction -> datamodel_workflow.runtime.generation",
+    "datamodel_workflow.threads.acceptance.extraction -> datamodel_workflow.threads.acceptance.service",
+    "datamodel_workflow.threads.acceptance.extraction -> datamodel_workflow.threads.event_provenance",
+    "datamodel_workflow.threads.acceptance.extraction -> datamodel_workflow.threads.extraction",
+    "datamodel_workflow.threads.acceptance.extraction -> datamodel_workflow.threads.extraction_releases",
+    "datamodel_workflow.threads.acceptance.extraction -> datamodel_workflow.threads.repository",
+    "datamodel_workflow.threads.acceptance.preparation -> datamodel_workflow.threads.modelling_drafts",
+    "datamodel_workflow.threads.acceptance.preparation -> datamodel_workflow.threads.prepared",
+    "datamodel_workflow.threads.acceptance.preparation -> datamodel_workflow.threads.repository",
+    "datamodel_workflow.threads.acceptance.service -> datamodel_workflow.threads.prepared",
+    "datamodel_workflow.threads.acceptance.service -> datamodel_workflow.threads.records",
+    "datamodel_workflow.threads.acceptance.service -> datamodel_workflow.threads.repository",
+    "datamodel_workflow.threads.context_models -> datamodel_workflow.threads.cq.contracts",
+    "datamodel_workflow.threads.cq.decisions -> datamodel_workflow.threads.item_bodies",
+    "datamodel_workflow.threads.cq.decisions -> datamodel_workflow.threads.prepared",
+    "datamodel_workflow.threads.cq.decisions -> datamodel_workflow.threads.records",
+    "datamodel_workflow.threads.cq.decisions -> datamodel_workflow.threads.repository",
+    "datamodel_workflow.threads.cq.decisions -> datamodel_workflow.threads.service",
+    "datamodel_workflow.threads.cq.sources -> datamodel_workflow.threads.modelling_drafts",
+    "datamodel_workflow.threads.cq.sources -> datamodel_workflow.threads.prepared",
+    "datamodel_workflow.threads.cq.sources -> datamodel_workflow.threads.records",
+    "datamodel_workflow.threads.cq.sources -> datamodel_workflow.threads.repository",
+    "datamodel_workflow.threads.cq.sources -> datamodel_workflow.threads.saved_artifacts",
+    "datamodel_workflow.threads.cq.sources -> datamodel_workflow.threads.service",
+    "datamodel_workflow.threads.extraction -> datamodel_workflow.threads.queue",
+    "datamodel_workflow.threads.extraction -> datamodel_workflow.threads.service",
+    "datamodel_workflow.threads.item_bodies -> datamodel_workflow.threads.preparation_storage",
+    "datamodel_workflow.threads.item_storage -> datamodel_workflow.threads.preparation_storage",
+    "datamodel_workflow.threads.preparation_storage -> datamodel_workflow.threads.prepared",
+    "datamodel_workflow.threads.prepared -> datamodel_workflow.threads.repository"
+]
+
+[[tool.importlinter.contracts]]
+id = "core-isolation"
+name = "Core imports no other project ownership"
+type = "forbidden"
+source_modules = []
+forbidden_modules = []
+allow_indirect_imports = true
+unmatched_ignore_imports_alerting = "error"
+
+[[tool.importlinter.contracts]]
+id = "root-initializer"
+name = "Root initializer imports no project implementations"
+type = "forbidden"
+source_modules = []
+forbidden_modules = []
+as_packages = false
+allow_indirect_imports = true
+unmatched_ignore_imports_alerting = "error"

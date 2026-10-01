@@ -33,6 +33,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -69,6 +71,9 @@ jobs:
 
       - name: Function complexity ratchet
         run: python scripts/check_complexity.py
+
+      - name: Architecture import contracts and shrinking baseline
+        run: python scripts/check_import_contracts.py --base "${{ github.event.pull_request.head.sha || github.sha }}^"
 
       - name: Syntax compile guard
         run: python -m compileall -q src tests scripts
