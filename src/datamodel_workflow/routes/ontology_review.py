@@ -3,7 +3,7 @@
 from __future__ import annotations
 from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
-from ..api_models import OntologyRejectRequest
+from ..http_transport.request_payloads import OntologyRejectRequest
 from ..http_transport.auth_dependencies import (
     get_authorized_user,
     get_authorized_root_user,

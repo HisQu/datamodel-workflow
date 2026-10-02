@@ -4,7 +4,7 @@ import re
 from typing import Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
-from .ontology.ontology_references import OntologyVersionIdentity
+from ..ontology.ontology_references import OntologyVersionIdentity
 
 
 def _coalesce_ontology_identity(
@@ -72,18 +72,13 @@ class AnnotationCopyDraftRequest(BaseModel):
         return normalized.removeprefix("v")
 
 
-class AnnotationAcceptRequest(BaseModel):
-    regest_id: str
-    version: str
-    branch: str = "main"
+class AnnotationAcceptRequest(AnnotationReviewRequest):
     header_entities: list[dict[str, object]]
     subentry_entities: list[dict[str, object]]
 
 
-class AnnotationRejectRequest(BaseModel):
-    regest_id: str
-    version: str
-    branch: str = "main"
+class AnnotationRejectRequest(AnnotationReviewRequest):
+    pass
 
 
 class OntologyFileUpload(BaseModel):

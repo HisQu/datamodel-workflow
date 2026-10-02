@@ -12,7 +12,7 @@ from ..annotation.label_selection import (
     carried_annotation_labels,
     extract_annotation_label_options,
 )
-from ..api_models import (
+from ..http_transport.request_payloads import (
     OntologyBranchCreateRequest,
     OntologyBranchImportRequest,
     OntologyLabelOptionsRequest,

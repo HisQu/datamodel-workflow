@@ -1,8 +1,8 @@
 from typing import ClassVar
 
-from datamodel_workflow.api_models import OntologyBranchCreateRequest
-from datamodel_workflow.api_models import OntologyUploadRequest
-from datamodel_workflow.api_models import (
+from datamodel_workflow.http_transport.request_payloads import (
+    OntologyBranchCreateRequest,
+    OntologyUploadRequest,
     OntologyMergeDecision,
     OntologyMergePublishRequest,
 )

@@ -20,7 +20,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..runtime.ontology_source import read_manifest_processed_ontology_contents
 from ..runtime.io_failures import SOURCE_FAILURES
-from ..api_models import (
+from ..http_transport.request_payloads import (
     OntologyMergeAboxUpdateRequest,
     OntologyMergePrepareRequest,
     OntologyMergeReviewRequest,

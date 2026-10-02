@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from datamodel_workflow.runtime import ontology_source
 
 from datamodel_workflow.runtime import github as github_io
-from datamodel_workflow.api_models import OntologyUploadRequest
+from datamodel_workflow.http_transport.request_payloads import OntologyUploadRequest
 from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.http_transport.auth_dependencies import get_authorized_user
 from datamodel_workflow.datamodel_snapshots.ports import ResolvedRef

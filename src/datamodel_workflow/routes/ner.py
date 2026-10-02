@@ -10,7 +10,7 @@ from ..annotation.entity_normalization import (
     normalize_subentry_entities as _normalize_subentry_entities,
 )
 from datamodel_workflow.annotation.spans import infer_regest_annotation_spans
-from ..api_models import (
+from ..http_transport.request_payloads import (
     AnnotationAcceptRequest,
     AnnotationCopyDraftRequest,
     AnnotationRejectRequest,

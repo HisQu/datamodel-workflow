@@ -23,7 +23,7 @@ from ..rdf.graphs import RdfParseError, parse_rdf_syntax
 from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..annotation.guideline_generation import generate_annotation_guidelines
 from ..annotation.label_selection import resolve_annotation_label_selection
-from ..api_models import (
+from ..http_transport.request_payloads import (
     OntologyFileUpload,
     OntologyMergePublishRequest,
     OntologyUploadRequest,
