@@ -6,10 +6,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from datamodel_workflow.runtime.settings.application import (
-    ApplicationSettings,
-    load_application_settings,
-)
+from datamodel_workflow.runtime.settings.application import load_application_settings
 from datamodel_workflow.annotation.models import AnnotationDraft
 from datamodel_workflow.core.completion import Message, SessionState, ToolCall, Usage
 from datamodel_workflow.core.errors import IntegrityViolation
@@ -20,7 +17,6 @@ from datamodel_workflow.generation.context import GenerationTurn
 from datamodel_workflow.generation.search import SearchHit, SearchReceipt
 from datamodel_workflow.pipeline.recording import verified_recorded_results
 from datamodel_workflow.pipeline.models import (
-    Checkpoint,
     RecordedRun,
     Recipe,
     RecipeStep,
@@ -29,18 +25,15 @@ from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.pipeline.recipes import bundled_recipe
 from datamodel_workflow.routes.pipeline import create_pipeline_router
 from datamodel_workflow.runtime.corpus.repository import CorpusRepository
-from datamodel_workflow.runtime.pipeline import PipelineRuntime
-from datamodel_workflow.runtime.pipeline_storage import PipelineStore
 from datamodel_workflow.steps.kinds.installed import REGISTRY
-from datamodel_workflow.threads.pipeline import CheckpointBody
 from tests.pipeline.fixtures import (
-    Database,
     SCOPE,
     SOURCE,
     ontology_context,
     prepared,
     source_document,
 )
+from tests.support.pipeline_recording import checkpoint, stored_run, visible
 
 
 def client(service, scope=SCOPE):
@@ -54,67 +47,6 @@ def client(service, scope=SCOPE):
 
     app.include_router(create_pipeline_router(service_factory=factory, scope=owner))
     return TestClient(app)
-
-
-def settings():
-    return ApplicationSettings(
-        project={
-            "project_id": "project",
-            "corpus_id": "corpus",
-            "corpus_policy": {"read_user_ids": ["owner"]},
-        }
-    )
-
-
-async def stored_run(frozen, *, checkpoint=None, configuration=None, database=None):
-    database = database if database is not None else Database()
-    store = PipelineStore(database)
-    thread = await store.enqueue(frozen, branch="main")
-    if checkpoint is not None:
-        address = await store.blobs.put_blob(checkpoint.model_dump_json().encode())
-        thread = await store.append(
-            thread,
-            CheckpointBody(
-                run_id=frozen.run_id,
-                ordinal=checkpoint.ordinal,
-                item_id=f"{frozen.run_id}:{checkpoint.step_id}",
-                payload_sha256=address,
-            ),
-            actor_id="owner",
-        )
-    return PipelineRuntime(store, configuration or settings(), REGISTRY), thread
-
-
-def checkpoint(frozen, *, result=None, transcript=(), turns=()):
-    report = result.report if result is not None else StageReport(valid=False)
-    return Checkpoint(
-        run_id=frozen.run_id,
-        input_sha256=frozen.input_sha256,
-        ordinal=0,
-        step_id=frozen.steps[0].id,
-        result=result,
-        report=report,
-        actor_id="owner",
-        actor_mode="software",
-        created_at="2026-10-02T00:00:00Z",
-        transcript=transcript,
-        turns=turns,
-        usage_by_call=(Usage(input_tokens=7, output_tokens=3),),
-        calls_used=2,
-        estimated_tokens_used=10,
-        elapsed_seconds=1,
-    )
-
-
-def visible(monkeypatch, denied=()):
-    seen = []
-
-    async def visibility(_repository, scope, references):
-        seen.extend(references)
-        return set(references) - set(denied)
-
-    monkeypatch.setattr(CorpusRepository, "visible_references", visibility)
-    return seen
 
 
 @pytest.mark.asyncio

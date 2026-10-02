@@ -33,6 +33,7 @@ from datamodel_workflow.runtime.connection_usage import (
 from datamodel_workflow.core.usage import UsageContext
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.errors import InvalidRequest
+from datamodel_workflow.pipeline.result_lineage import ResultLineage
 from datamodel_workflow.core.artifacts import ArtifactRef, SavedArtifactOrigin
 from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.scopes import ThreadScope
@@ -114,6 +115,16 @@ class PrepareCommand(FrozenModel):
     temperature: float | None = None
 
 
+def require_recipe_source_owner(source: PromptSource, scope: ThreadScope) -> None:
+    if source.scope == "personal":
+        if source.owner_id != scope.owner_id or not source.path.startswith(
+            f"prompts/personal/{scope.owner_id}/"
+        ):
+            raise InvalidRequest("Recipe belongs to another owner", code="recipe.owner")
+    elif source.path.startswith("prompts/personal/"):
+        raise InvalidRequest("Personal recipes need an owner", code="recipe.owner")
+
+
 class PipelineRuntime(PipelineService):
     store: PipelineStore
 
@@ -129,26 +140,47 @@ class PipelineRuntime(PipelineService):
             store, registry, CurrentCorpusAccess(settings, store.database)
         )
 
+    async def _check_history_sources(
+        self, scope: ThreadScope, references: tuple[DocumentRef, ...]
+    ) -> None:
+        access = CurrentCorpusAccess(self.settings, self.store.database)
+        await access.require_readonly_sources(scope.owner_id, references)
+
     async def recording(
         self, thread_id: str, scope: ThreadScope, run_id: str | None = None
     ) -> RecordedRun:
-        access = CurrentCorpusAccess(self.settings, self.store.database)
-
-        async def check_sources(
-            scope: ThreadScope, references: tuple[DocumentRef, ...]
-        ) -> None:
-            await access.require_readonly_sources(scope.owner_id, references)
-
         return await self.results.recording(
-            thread_id, scope, run_id=run_id, check_sources=check_sources
+            thread_id, scope, run_id=run_id, check_sources=self._check_history_sources
+        )
+
+    async def result_lineage(
+        self, reference: ArtifactRef, scope: ThreadScope
+    ) -> ResultLineage:
+        return await self.results.lineage(
+            reference, scope, check_sources=self._check_history_sources
+        )
+
+    async def result_history(
+        self, reference: ArtifactRef, scope: ThreadScope
+    ) -> RecordedRun:
+        return await self.results.history(
+            reference, scope, check_sources=self._check_history_sources
         )
 
     def recipe_source_for(
         self,
         choice: PersonalPromptChoice | None = None,
         recipe_id: str | None = None,
+        *,
+        scope: ThreadScope | None = None,
     ) -> PromptSource:
         """Pin a configured recipe at a commit; with an ID, pick the one providing it."""
+        if (
+            choice is not None
+            and scope is not None
+            and choice.owner_id != scope.owner_id
+        ):
+            raise InvalidRequest("Recipe belongs to another owner", code="recipe.owner")
         workflow = self.settings.workflow
         configured = [
             source
@@ -164,9 +196,14 @@ class PipelineRuntime(PipelineService):
                 "Recipe source is unconfigured", code="recipe.source_unconfigured"
             )
         if choice is not None or recipe_id is None:
-            return self._pinned(configured[0], choice)
+            source = self._pinned(configured[0], choice)
+            if scope is not None:
+                require_recipe_source_owner(source, scope)
+            return source
         for configured_source in configured:
             source = self._pinned(configured_source, None)
+            if scope is not None:
+                require_recipe_source_owner(source, scope)
             if load_recipe(read_pinned_prompt(source), source).id == recipe_id:
                 return source
         raise InvalidRequest(
@@ -178,6 +215,8 @@ class PipelineRuntime(PipelineService):
     def _pinned(
         default: SourceRequest, choice: PersonalPromptChoice | None
     ) -> PromptSource:
+        if choice is None and default.path.startswith("prompts/personal/"):
+            raise InvalidRequest("Personal recipes need an owner", code="recipe.owner")
         if default.ref_type != "commit":
             from .snapshots import get_snapshot_source
 
@@ -393,8 +432,7 @@ class PipelineRuntime(PipelineService):
             source = await asyncio.to_thread(
                 self.recipe_source_for, None, thread.recipe_id
             )
-        if source.scope == "personal" and source.owner_id != scope.owner_id:
-            raise InvalidRequest("Recipe belongs to another owner", code="recipe.owner")
+        require_recipe_source_owner(source, scope)
         recipe = load_recipe(
             await asyncio.to_thread(read_pinned_prompt, source), source
         )

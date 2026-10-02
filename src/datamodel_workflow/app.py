@@ -58,11 +58,13 @@ from .routes.datamodel_snapshots import create_snapshot_router
 from .routes.threads import create_thread_router
 from .routes.thread_publishing import PublicationTarget
 from .routes.pipeline import create_pipeline_router
+from .routes.recipe_editor import create_recipe_editor_router
 from .routes.thread_contracts import thread_scope_dependency
 from .routes.thread_batches import create_batch_router
 from .routes.prompts import create_prompt_router
 from .routes.validation import create_validation_router
 from .runtime.pipeline import PipelineRuntime, build_pipeline_runtime
+from .runtime.recipe_layouts import RecipeLayouts
 from .runtime.inputs import CurrentCorpusAccess
 from .runtime.exports import export_service
 from .runtime.export_journal import ExportRepository
@@ -247,6 +249,10 @@ async def _pipeline_runtime() -> PipelineRuntime:
     return await build_pipeline_runtime(application_settings)
 
 
+async def _recipe_layouts() -> RecipeLayouts:
+    return RecipeLayouts(await get_db())
+
+
 async def _check_branch(branch: str) -> None:
     await branch_storage.resolve_branch_context(branch)
 
@@ -289,6 +295,16 @@ app.include_router(
 app.include_router(
     create_pipeline_router(
         service_factory=_pipeline_runtime,
+        scope=thread_scope_dependency(
+            project_id=application_settings.project.project_id,
+            corpus_policy=current_corpus_access.allows_read,
+        ),
+    )
+)
+app.include_router(
+    create_recipe_editor_router(
+        service_factory=_pipeline_runtime,
+        layout_factory=_recipe_layouts,
         scope=thread_scope_dependency(
             project_id=application_settings.project.project_id,
             corpus_policy=current_corpus_access.allows_read,

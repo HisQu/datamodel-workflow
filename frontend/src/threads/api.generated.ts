@@ -21,6 +21,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recipes/{recipe_id}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Graph */
+        get: operations["read_graph_api_recipes__recipe_id__graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Layout */
+        get: operations["read_layout_api_recipes__recipe_id__layout_get"];
+        /** Save Layout */
+        put: operations["save_layout_api_recipes__recipe_id__layout_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recipes/{recipe_id}/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate */
+        post: operations["validate_api_recipes__recipe_id__validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** History */
+        post: operations["history_api_results_history_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/results/lineage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lineage */
+        post: operations["lineage_api_results_lineage_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/runs": {
         parameters: {
             query?: never;
@@ -2355,6 +2441,46 @@ export interface components {
             report: components["schemas"]["StageReport"];
             usage: components["schemas"]["Usage"];
         };
+        /** GraphEdge */
+        GraphEdge: {
+            /** Consumer */
+            consumer: string;
+            /** Port */
+            port: string;
+            /** Producer */
+            producer: string;
+            /** Result Type */
+            result_type: string;
+        };
+        /** GraphNode */
+        GraphNode: {
+            /** Id */
+            id: string;
+            /** Inputs */
+            inputs: {
+                [key: string]: components["schemas"]["GraphPort"];
+            };
+            /** Kind */
+            kind: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "ai" | "computed" | "human";
+            /** Needs */
+            needs: string[];
+            /** Ordinal */
+            ordinal: number;
+            /** Output */
+            output: string;
+        };
+        /** GraphPort */
+        GraphPort: {
+            /** Required */
+            required: boolean;
+            /** Types */
+            types: string[];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -2460,6 +2586,24 @@ export interface components {
             message: string;
         };
         JsonValue: unknown;
+        /** LayoutRevision */
+        LayoutRevision: {
+            layout: components["schemas"]["RecipeLayout"];
+            /** Revision */
+            revision: number;
+            /** Semantic Sha256 */
+            semantic_sha256: string;
+        };
+        /** LineageNode */
+        LineageNode: {
+            /** Binding */
+            binding: string;
+            /** Inputs */
+            inputs: {
+                [key: string]: string;
+            };
+            reference: components["schemas"]["ArtifactRef"];
+        };
         /** ManifestSource */
         ManifestSource: {
             /** Blob Sha */
@@ -2608,6 +2752,13 @@ export interface components {
             prompt_sha256: string;
             /** Reviewer Id */
             reviewer_id: string;
+        };
+        /** NodePosition */
+        NodePosition: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /** ObservedCheck */
         ObservedCheck: {
@@ -3579,6 +3730,33 @@ export interface components {
             /** Project Id */
             project_id: string;
         };
+        /** RecipeGraph */
+        RecipeGraph: {
+            /** Edges */
+            edges: components["schemas"]["GraphEdge"][];
+            /** External Inputs */
+            external_inputs: {
+                [key: string]: string;
+            };
+            /** Nodes */
+            nodes: components["schemas"]["GraphNode"][];
+            recipe: components["schemas"]["Recipe"];
+            /** Semantic Sha256 */
+            semantic_sha256: string;
+        };
+        /** RecipeLayout */
+        RecipeLayout: {
+            /**
+             * Collapsed
+             * @default []
+             */
+            collapsed?: string[];
+            /** Positions */
+            positions?: {
+                [key: string]: components["schemas"]["NodePosition"];
+            };
+            viewport?: components["schemas"]["Viewport"] | null;
+        };
         /** RecipeStep */
         RecipeStep: {
             /** Example Slots */
@@ -3904,6 +4082,21 @@ export interface components {
             /** Thread Id */
             thread_id: string;
         };
+        /** ResultLineage */
+        ResultLineage: {
+            /** Documents */
+            documents: components["schemas"]["DocumentRef"][];
+            /** Input Sha256 */
+            input_sha256: string;
+            /** Nodes */
+            nodes: components["schemas"]["LineageNode"][];
+            recipe: components["schemas"]["Recipe"];
+            /** Recipe Sha256 */
+            recipe_sha256: string;
+            result: components["schemas"]["ArtifactRef"];
+            /** Run Id */
+            run_id: string;
+        };
         /** ReviewedCQ */
         ReviewedCQ: {
             /** Ask */
@@ -4189,6 +4382,14 @@ export interface components {
             items: components["schemas"]["SavedArtifactCandidateView"][];
             /** Next After Sequence */
             next_after_sequence: number | null;
+        };
+        /** SaveLayout */
+        SaveLayout: {
+            /** Expected Revision */
+            expected_revision: number;
+            layout: components["schemas"]["RecipeLayout"];
+            /** Semantic Sha256 */
+            semantic_sha256: string;
         };
         /** ScientificReview */
         ScientificReview: {
@@ -4861,6 +5062,13 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** ValidateRecipe */
+        ValidateRecipe: {
+            /** Content */
+            content: string;
+            /** Personal Commit */
+            personal_commit?: string | null;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -4928,6 +5136,15 @@ export interface components {
              */
             status: "passed" | "failed" | "unassessed";
             tbox: components["schemas"]["ArtifactRef"];
+        };
+        /** Viewport */
+        Viewport: {
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Zoom */
+            zoom: number;
         };
         /**
          * WorkflowContextChoice
@@ -5020,6 +5237,222 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ThreadBatchView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_graph_api_recipes__recipe_id__graph_get: {
+        parameters: {
+            query?: {
+                personal_commit?: string | null;
+            };
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                recipe_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeGraph"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_layout_api_recipes__recipe_id__layout_get: {
+        parameters: {
+            query?: {
+                personal_commit?: string | null;
+            };
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                recipe_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutRevision"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_layout_api_recipes__recipe_id__layout_put: {
+        parameters: {
+            query?: {
+                personal_commit?: string | null;
+            };
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                recipe_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveLayout"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LayoutRevision"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_api_recipes__recipe_id__validate_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path: {
+                recipe_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateRecipe"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecipeGraph"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_api_results_history_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArtifactRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordedRunView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lineage_api_results_lineage_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArtifactRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResultLineage"];
                 };
             };
             /** @description Validation Error */

@@ -41,6 +41,7 @@ def thread_schema() -> dict[str, object]:
         from fastapi import FastAPI, Response
         from fastapi.routing import APIRoute
         from datamodel_workflow.routes.pipeline import create_pipeline_router
+        from datamodel_workflow.routes.recipe_editor import create_recipe_editor_router
         from datamodel_workflow.routes.thread_batches import create_batch_router
         from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
         from datamodel_workflow.routes.thread_publishing import PublicationTarget
@@ -70,6 +71,13 @@ def thread_schema() -> dict[str, object]:
         app.include_router(
             create_pipeline_router(
                 service_factory=unavailable,
+                scope=thread_scope_dependency(project_id="schema"),
+            )
+        )
+        app.include_router(
+            create_recipe_editor_router(
+                service_factory=unavailable,
+                layout_factory=unavailable,
                 scope=thread_scope_dependency(project_id="schema"),
             )
         )

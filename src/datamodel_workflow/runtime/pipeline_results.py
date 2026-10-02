@@ -19,6 +19,7 @@ from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun, RecordedRun
 from datamodel_workflow.pipeline.recording import verified_recorded_results
+from datamodel_workflow.pipeline.result_lineage import ResultLineage, result_lineage
 from datamodel_workflow.core.completion import Message
 from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.steps.registry import StepRegistry
@@ -280,6 +281,56 @@ class PipelineResults:
                 )
             }
         )
+
+    async def lineage(
+        self,
+        reference: ArtifactRef,
+        scope: ThreadScope,
+        *,
+        check_sources: Callable[
+            [ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]
+        ],
+    ) -> ResultLineage:
+        recorded = await self.recorded(reference, scope, check_sources=check_sources)
+        lineage = result_lineage(
+            RecordedRun(prepared=recorded.prepared, checkpoints=recorded.checkpoints)
+        )
+        await self._check_recorded_inputs(recorded, check_sources)
+        return lineage
+
+    async def history(
+        self,
+        reference: ArtifactRef,
+        scope: ThreadScope,
+        *,
+        check_sources: Callable[
+            [ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]
+        ],
+    ) -> RecordedRun:
+        recorded = await self.recorded(reference, scope, check_sources=check_sources)
+        await self._check_recorded_inputs(recorded, check_sources)
+        return RecordedRun(
+            prepared=recorded.prepared,
+            checkpoints=tuple(
+                portable_checkpoint(item) for item in recorded.checkpoints
+            ),
+        )
+
+    async def _check_recorded_inputs(
+        self,
+        recorded: RecordedResult,
+        check_sources: Callable[
+            [ThreadScope, tuple[DocumentRef, ...]], Awaitable[None]
+        ],
+    ) -> None:
+        for result in recorded.prepared.bound_inputs.values():
+            stored = await self.lookup(
+                result.reference, recorded.prepared.scope, check_sources=check_sources
+            )
+            if stored.result != result:
+                raise IntegrityViolation(
+                    "Frozen input differs from its recorded authority"
+                )
 
     async def lookup_selector(
         self, selector: ResultSelector, scope: ThreadScope

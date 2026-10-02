@@ -243,7 +243,7 @@ def _selection_markers(step: RecipeStep) -> tuple[set[str], set[str]]:
     return examples, parts
 
 
-def _output_type(
+def resolve_output_type(
     step: RecipeStep,
     spec: StepSpec,
     prior: Mapping[str, str],
@@ -307,7 +307,7 @@ def resolve(
             producer for producer in step.inputs.values() if producer in prior
         )
         _check_messages(step, spec)
-        prior[step.id] = _output_type(step, spec, prior, external_types)
+        prior[step.id] = resolve_output_type(step, spec, prior, external_types)
         resolved.append(step)
     if any(
         step.id not in consumed and not registry.get(step.kind).terminal
