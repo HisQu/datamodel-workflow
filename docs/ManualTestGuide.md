@@ -1,17 +1,14 @@
 # Manual test guide: real models (Phase 5)
 
-**For Johannes.** This is the first test with real models. Software tests use a scripted
-provider only, so they say nothing about quality. Fill in the results template at the end
-and send it back; fixes start from it.
+**For Johannes.** This guide covers real-model quality evaluation. One authorized GTA KISSKI
+live check has already run; broader evaluation and the results template below remain yours.
 
 ## 1. Before you start
 
-1. **Push the branch** `refactor/datamodel-workflow`. The recipes must be readable at an
-   exact Git commit.
-2. **Point the local configuration at the new recipes.** In `.local/wp2/project.yaml`, the
-   three `prompt_source` entries still name the old prompt sets (`rg_annotation_v1.yaml`,
-   `rg_modelling_v1.yaml`, `extraction_v1.yaml`), which the new pipeline rejects. Set
-   `ref_name` to the pushed commit and `path` to:
+1. **Use the pushed branch** `refactor/datamodel-workflow`; check with `git branch --show-current`.
+   The branch is already pushed. Recipes must be readable at an exact Git commit.
+2. **Verify the local configuration uses the new recipes.** In `.local/wp2/project.yaml`,
+   check that each `prompt_source` is pinned to the pushed commit and uses these paths:
 
    | Entry | Path |
    |---|---|
@@ -20,15 +17,20 @@ and send it back; fixes start from it.
    | `workflow.extraction.prompt_source` | `src/datamodel_workflow/generation/prompt_sets/extraction_recipe.yaml` |
 
    A run uses the configured recipe whose `id` matches its thread, so all three can stay
-   configured at once. Use `cq_shacl_recipe.yaml` in place of `ner_opa_recipe.yaml` to test
-   CQ & SHACL.
+   configured at once. The current file already has these paths; do not redo valid settings.
+   Use `cq_shacl_recipe.yaml` in place of `ner_opa_recipe.yaml` to test CQ & SHACL.
 3. **Choose a connection.** Add your own API key under Profile → Connections, or pair
    DMW Connect for a local CLI model. Runs record which connection they used, never the
    key.
 4. **Optional: examples.** Accepted examples need an example index
    (`scripts/build_example_index.py`). Without one, runs report `missing_index` and still
    work.
-5. **Start the stack:** `python scripts/local_wp2.py start` starts the backend (port 8012),
+5. **Optional fictional UI smoke check:** `.venv_test/Scripts/python.exe scripts/local_demo.py start`
+   starts scripted fictional states at `http://127.0.0.1:3013`; log in as `demo` /
+   `fictional-demo-password` and inspect the paused, accepted, rejected and mixed-batch states.
+   This makes no model calls and does not test quality. For real-model evaluation, use the
+   separate WP2 stack below; the demo is not the evaluation environment.
+6. **Start WP2 for the real-model evaluation:** `python scripts/local_wp2.py start` starts the backend (port 8012),
    the worker and the frontend (port 3012). Use `status` to check and `stop` to finish.
 
 ## 2. The test set
