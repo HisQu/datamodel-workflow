@@ -2,6 +2,12 @@
 
 import os
 import socket
+from pathlib import Path
+from types import SimpleNamespace
+from urllib.parse import urlsplit
+
+import pytest_socket
+from gta.model_definitions import DEFAULT_KISSKI_BASE_URL
 
 import pytest
 import requests
@@ -53,3 +59,67 @@ def test_external_socket_is_blocked():
         socket.socket() as connection,
     ):
         connection.connect(("192.0.2.1", 443))
+
+
+def test_live_socket_policy_replaces_loopback_guard_and_keeps_other_tiers_offline(
+    monkeypatch, request
+):
+    host = urlsplit(DEFAULT_KISSKI_BASE_URL).hostname
+    provider_ip = "192.0.2.10"
+    calls = []
+
+    class FakeSocket:
+        family = socket.AF_INET
+
+        def connect(self, address):
+            calls.append(address)
+
+        def close(self):
+            pass
+
+    def resolve(name, *_):
+        assert name in {host, "127.0.0.1", "::1"}
+        address = provider_ip if name == host else name
+        return [(socket.AF_INET, socket.SOCK_STREAM, 0, "", (address, 443))]
+
+    monkeypatch.setattr(pytest_socket, "_true_socket", FakeSocket)
+    monkeypatch.setattr(pytest_socket, "_true_connect", FakeSocket.connect)
+    monkeypatch.setattr(socket, "socket", FakeSocket)
+    monkeypatch.setattr(socket, "getaddrinfo", resolve)
+    # Reproduce Windows' collection-time connect guard before the first live test.
+    pytest_socket.socket_allow_hosts(["127.0.0.1", "::1"])
+    with (
+        pytest.warns(UserWarning, match="A test tried to use socket"),
+        pytest.raises(SocketConnectBlockedError),
+    ):
+        socket.socket().connect((provider_ip, 443))
+
+    conftest = request.config.pluginmanager.get_plugin(
+        str(Path(__file__).resolve().parents[1] / "conftest.py")
+    )
+    for tier in ("live", "integration", None):
+        node = SimpleNamespace(
+            get_closest_marker=lambda name, tier=tier: (
+                object() if name == tier else None
+            )
+        )
+        fixture = conftest.forbid_live_services.__wrapped__(
+            monkeypatch, SimpleNamespace(node=node)
+        )
+        next(fixture)
+        if tier == "live":
+            socket.socket().connect((provider_ip, 443))
+            socket.socket().connect(("127.0.0.1", 1234))
+            with (
+                pytest.warns(UserWarning, match="A test tried to use socket"),
+                pytest.raises(SocketConnectBlockedError),
+            ):
+                socket.socket().connect(("192.0.2.99", 443))
+        else:
+            with (
+                pytest.warns(UserWarning, match="A test tried to use socket"),
+                pytest.raises((SocketBlockedError, SocketConnectBlockedError)),
+            ):
+                socket.socket().connect((provider_ip, 443))
+        fixture.close()
+    assert calls == [(provider_ip, 443), ("127.0.0.1", 1234)]

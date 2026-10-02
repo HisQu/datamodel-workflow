@@ -12,6 +12,7 @@ import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import pytest
 import pytest_socket
@@ -171,8 +172,15 @@ def forbid_live_services(
     import requests
 
     if request.node.get_closest_marker("live") is not None:
-        # Opt-in live tests reach exactly one external service: KISSKI.
+        # Replace the collection-time loopback guard; enable_socket leaves connect guarded.
+        from gta.model_definitions import DEFAULT_KISSKI_BASE_URL
+
+        host = urlsplit(DEFAULT_KISSKI_BASE_URL).hostname
+        assert host is not None
         pytest_socket.enable_socket()
+        pytest_socket.socket_allow_hosts(
+            ["127.0.0.1", "::1", host], allow_unix_socket=True
+        )
     elif request.node.get_closest_marker("integration") is not None:
         # Disposable Mongo uses loopback on both CI/Linux and local Windows.
         # Keep every external destination blocked even in the integration tier.
