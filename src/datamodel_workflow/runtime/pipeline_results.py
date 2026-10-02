@@ -20,17 +20,14 @@ from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun, RecordedRun
 from datamodel_workflow.pipeline.recording import (
     portable_checkpoint,
+    recorded_discovered_sources,
     verified_recorded_results,
 )
 from datamodel_workflow.pipeline.result_lineage import ResultLineage, result_lineage
 from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.steps.models import StepFrame, StepServices
-from datamodel_workflow.steps.kinds.context import OntologyContext, SourcesContext
-from datamodel_workflow.generation.search import (
-    SearchSession,
-    parse_corpus_search_transcript,
-)
+from datamodel_workflow.steps.kinds.context import SourcesContext
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.corpus.sources import merge_evidence_sources
 from datamodel_workflow.pipeline.results import (
@@ -114,32 +111,7 @@ class PipelineResults:
     def discovered_sources(
         self, recorded: RecordedResult | RecordedRun
     ) -> tuple[SourceDocument, ...]:
-        session = None
-        for checkpoint in recorded.checkpoints:
-            step = recorded.prepared.steps[checkpoint.ordinal]
-            if "corpus_search" not in step.tools or not checkpoint.transcript:
-                continue
-            ontology = OntologyContext.model_validate_json(
-                json.dumps(step.context["ontology"])
-            )
-            sources = SourcesContext.model_validate_json(
-                json.dumps(step.context["sources"])
-            )
-            if ontology.corpus_search_policy is None or not sources.documents:
-                raise IntegrityViolation(
-                    "Stored search transcript lacks its frozen policy"
-                )
-            if session is None:
-                session = SearchSession(
-                    policy=ontology.corpus_search_policy,
-                    project_id=recorded.prepared.scope.project_id,
-                    corpus_id=sources.documents[0].document.corpus_id,
-                    prepared_sources=merge_evidence_sources(
-                        sources.documents, sources.materials
-                    ),
-                )
-            parse_corpus_search_transcript(checkpoint.transcript, session=session)
-        return session.discovered_sources if session is not None else ()
+        return recorded_discovered_sources(recorded.prepared, recorded.checkpoints)
 
     async def recorded(
         self,

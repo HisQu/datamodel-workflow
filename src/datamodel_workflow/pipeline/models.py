@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, JsonValue
 
+from datamodel_workflow.core.completion import CallRecord
 from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.core.completion import SamplingSettings
 from datamodel_workflow.core.models import FrozenModel
@@ -86,6 +87,14 @@ class PreparedRun(FrozenModel):
     temperature: float | None = None
 
 
+class SoftwareRevision(FrozenModel):
+    """The DMW build that executed a step, observed once per process."""
+
+    version: str | None = None
+    revision: str | None = Field(default=None, pattern=r"^[0-9a-f]{40}$")
+    modified: bool | None = None
+
+
 class Checkpoint(FrozenModel):
     run_id: str
     input_sha256: str
@@ -101,6 +110,8 @@ class Checkpoint(FrozenModel):
     transcript: tuple[Message, ...] = ()
     usage_by_call: tuple[Usage, ...] = ()
     sampling_by_call: tuple[SamplingSettings | None, ...] = ()
+    calls: tuple[CallRecord, ...] = ()
+    software: SoftwareRevision | None = None
     calls_used: int = Field(ge=0)
     estimated_tokens_used: int = Field(ge=0)
     elapsed_seconds: float = Field(ge=0)

@@ -28,6 +28,7 @@ from datamodel_workflow.pipeline.provenance import build_provenance
 from datamodel_workflow.pipeline.runner import RunPorts, run
 from datamodel_workflow.runtime.bounded_execution import run_bounded
 from datamodel_workflow.runtime.provider import build_provider_execution
+from datamodel_workflow.runtime.software_revision import observed_software_revision
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.steps.models import HumanInput, StepServices
 from tests.pipeline.fixtures import accept_result, prepared
@@ -154,6 +155,7 @@ async def first_pass(kisski, value, name):
             build_provider_execution(service, kisski.credentials()),
             StepServices(run_bounded, accept=accept_result),
             save,
+            software=observed_software_revision(),
         )
         try:
             paused = await run(value, ports)

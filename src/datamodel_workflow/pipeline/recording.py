@@ -1,11 +1,20 @@
 """Verify frozen history once and reconstruct its typed step results."""
 
+import json
+
 from datamodel_workflow.core.completion import Message
+from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.corpus.sources import merge_evidence_sources
+from datamodel_workflow.generation.search import (
+    SearchSession,
+    parse_corpus_search_transcript,
+)
+from datamodel_workflow.steps.kinds.context import OntologyContext, SourcesContext
 from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.steps.registry import StepRegistry
 from .context import verify_prepared
-from .models import Checkpoint, RecordedRun
+from .models import Checkpoint, PreparedRun, RecordedRun
 
 
 def verified_recorded_results(
@@ -38,6 +47,7 @@ def verified_recorded_results(
                 checkpoint.sampling_by_call
                 and len(checkpoint.sampling_by_call) != len(checkpoint.usage_by_call)
             )
+            or len(checkpoint.calls) not in (0, len(checkpoint.usage_by_call))
         ):
             raise IntegrityViolation(
                 "Recorded usage differs from cumulative calls or frozen limits"
@@ -104,4 +114,53 @@ def portable_checkpoint(checkpoint: Checkpoint) -> Checkpoint:
             "transcript": tuple(message(value) for value in checkpoint.transcript),
             "turns": turns,
         }
+    )
+
+
+def recorded_discovered_sources(
+    prepared: PreparedRun, checkpoints: tuple[Checkpoint, ...]
+) -> tuple[SourceDocument, ...]:
+    """Replay recorded corpus replies against their frozen search policy."""
+    session = None
+    for checkpoint in checkpoints:
+        step = prepared.steps[checkpoint.ordinal]
+        if "corpus_search" not in step.tools or not checkpoint.transcript:
+            continue
+        ontology = OntologyContext.model_validate_json(
+            json.dumps(step.context["ontology"])
+        )
+        sources = SourcesContext.model_validate_json(
+            json.dumps(step.context["sources"])
+        )
+        if ontology.corpus_search_policy is None or not sources.documents:
+            raise IntegrityViolation("Stored search transcript lacks its frozen policy")
+        if session is None:
+            session = SearchSession(
+                policy=ontology.corpus_search_policy,
+                project_id=prepared.scope.project_id,
+                corpus_id=sources.documents[0].document.corpus_id,
+                prepared_sources=merge_evidence_sources(
+                    sources.documents, sources.materials
+                ),
+            )
+        parse_corpus_search_transcript(checkpoint.transcript, session=session)
+    return session.discovered_sources if session is not None else ()
+
+
+def recorded_evidence_sources(
+    prepared: PreparedRun, checkpoints: tuple[Checkpoint, ...]
+) -> tuple[SourceDocument, ...]:
+    """Exact primary, material and discovered sources available to recorded steps."""
+    sources = prepared.documents
+    for checkpoint in checkpoints:
+        step = prepared.steps[checkpoint.ordinal]
+        if "sources" in step.context:
+            context = SourcesContext.model_validate_json(
+                json.dumps(step.context["sources"])
+            )
+            sources = merge_evidence_sources(
+                sources, merge_evidence_sources(context.documents, context.materials)
+            )
+    return merge_evidence_sources(
+        sources, recorded_discovered_sources(prepared, checkpoints)
     )

@@ -49,6 +49,7 @@ from datamodel_workflow.generation.context import (
 )
 from datamodel_workflow.generation.execution import ToolRuntime
 from .provider import build_provider_execution, validate_selection
+from .software_revision import observed_software_revision
 from datamodel_workflow.core.limits import (
     OutputChoice,
     RunLimits,
@@ -796,6 +797,7 @@ class PipelineExecutor:
                 ),
             ),
             checkpoint,
+            software=observed_software_revision(),
             tools=(lambda step: (self.tools or tool_builder)(prepared, step)),
             discovered_sources=lambda: (
                 tool_builder.sessions[prepared.run_id].sources

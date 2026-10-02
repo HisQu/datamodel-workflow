@@ -103,6 +103,9 @@ def load_application_runtime(
     """Resolve stable application policy before loading private deployment values."""
     from .application import load_application_settings
 
+    from datamodel_workflow.runtime.software_revision import observed_software_revision
+
     settings = load_application_settings(environ=environ)
     load_runtime_env()
+    observed_software_revision()
     return settings

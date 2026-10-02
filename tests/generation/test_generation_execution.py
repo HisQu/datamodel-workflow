@@ -938,7 +938,11 @@ async def test_interrupted_stage_retains_received_response_before_processing(pha
     )
     first = response(calls=(call,)) if phase == "tool_access" else response("invalid")
     first = first.model_copy(
-        update={"sampling": SamplingSettings(temperature=0.3, source="model_default")}
+        update={
+            "sampling": SamplingSettings(temperature=0.3, source="model_default"),
+            "provider_model": "reported-model",
+            "request_id": "partial-call",
+        }
     )
     adapter = MockAdapter([first, cause])
 
@@ -974,6 +978,10 @@ async def test_interrupted_stage_retains_received_response_before_processing(pha
     ] == [first.message.content]
     assert len(partial.usage_by_call) == len(partial.sampling_by_call) == 1
     assert partial.sampling_by_call[0].temperature == 0.3
+    assert len(partial.calls) == 1
+    assert partial.calls[0].provider_model == "reported-model"
+    assert partial.calls[0].request_id == "partial-call"
+    assert partial.calls[0].sampling == partial.sampling_by_call[0]
     if phase == "evaluation":
         assert partial.turns[0].raw_response == "invalid"
         assert partial.turns[0].messages == Prepared().messages

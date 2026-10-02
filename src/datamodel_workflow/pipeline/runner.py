@@ -40,6 +40,7 @@ from .models import (
     RecipeStep,
     RunResult,
     RecordedRun,
+    SoftwareRevision,
 )
 from datamodel_workflow.steps.kinds.human import parse_human_payload
 from datamodel_workflow.steps.models import HumanInput, StepResult
@@ -57,6 +58,7 @@ class RunPorts:
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
     origin: Callable[[PreparedStep, str], SavedArtifactOrigin] | None = None
     discovered_sources: Callable[[], tuple[SourceDocument, ...]] | None = None
+    software: SoftwareRevision | None = None
 
 
 @dataclass(frozen=True)
@@ -381,6 +383,8 @@ async def run(
             transcript=execution.transcript,
             usage_by_call=execution.usage_by_call,
             sampling_by_call=execution.sampling_by_call,
+            calls=execution.calls,
+            software=ports.software,
             calls_used=budget.calls_used,
             estimated_tokens_used=budget.estimated_tokens_used,
             elapsed_seconds=budget.elapsed_seconds(),

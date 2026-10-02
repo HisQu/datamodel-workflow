@@ -11,6 +11,7 @@ from typing import Literal, Protocol
 from uuid import uuid4
 
 from datamodel_workflow.core.completion import (
+    CallRecord,
     CompletionRequest,
     CompletionResponse,
     SamplingSettings,
@@ -177,6 +178,7 @@ class StageExecution[Output]:
     transcript: tuple[Message, ...] = ()
     usage_by_call: tuple[Usage, ...] = ()
     sampling_by_call: tuple[SamplingSettings | None, ...] = ()
+    calls: tuple[CallRecord, ...] = ()
 
 
 class StageInterrupted[Output](Exception):
@@ -261,7 +263,7 @@ class _StageProgress[Output]:
     session: SessionState | None = None
     turns: list[GenerationTurn] = field(default_factory=list)
     usage_by_call: list[Usage] = field(default_factory=list)
-    sampling_by_call: list[SamplingSettings | None] = field(default_factory=list)
+    calls: list[CallRecord] = field(default_factory=list)
     output: Output | None = None
     report: StageReport | None = None
     feedback_attempts: int = 0
@@ -278,12 +280,13 @@ class _StageProgress[Output]:
     def build_execution(self) -> StageExecution[Output]:
         assert self.report is not None
         return StageExecution(
-            self.output,
-            self.report,
-            tuple(self.turns),
-            self.messages,
-            tuple(self.usage_by_call),
-            tuple(self.sampling_by_call),
+            output=self.output,
+            report=self.report,
+            turns=tuple(self.turns),
+            transcript=self.messages,
+            usage_by_call=tuple(self.usage_by_call),
+            sampling_by_call=tuple(call.sampling for call in self.calls),
+            calls=tuple(self.calls),
         )
 
 
@@ -377,7 +380,7 @@ async def _complete_round[Output](
         return None
     progress.provider_calls += 1
     progress.usage_by_call.append(response.usage)
-    progress.sampling_by_call.append(response.sampling)
+    progress.calls.append(CallRecord.observed(request, response))
     progress.session = response.session
     progress.record_message(response.message)
     return response
