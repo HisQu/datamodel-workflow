@@ -160,6 +160,7 @@ def domain_errors(
     except HTTPException:
         raise
     except Exception as error:
+        # Policy serialization uses the same sanitized HTTP failure boundary.
         with domain_errors():
             response = translate(error) if translate is not None else None
         raise response or map_domain_error(error) or server_failure(error) from None

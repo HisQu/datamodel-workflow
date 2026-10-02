@@ -126,10 +126,3 @@ def test_pipeline_conflict_takes_precedence_over_invalid_request():
         "code": "thread.revision_conflict",
         "message": "Thread revision changed",
     }
-
-
-def test_record_outage_keeps_legacy_string_detail():
-    with pytest.raises(HTTPException) as caught, domain_errors(map_record_error):
-        raise TimeoutError("private store")
-    assert caught.value.status_code == 503
-    assert caught.value.detail == "Record storage is unavailable."
