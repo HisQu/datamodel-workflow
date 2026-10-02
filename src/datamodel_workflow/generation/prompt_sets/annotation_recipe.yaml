@@ -108,6 +108,8 @@ steps:
 
       (... continue for ALL subentries provided in the input ...)
 
+      If the text has no subentries, write the line `Subentries:` and nothing after it.
+
       --- END REQUIRED OUTPUT FORMAT ---'
   kind: annotate
 - id: review

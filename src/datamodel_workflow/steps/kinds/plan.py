@@ -28,6 +28,25 @@ def annotation_ids(draft: AnnotationDraft) -> tuple[str, ...]:
     )
 
 
+def coverage_message(expected: tuple[str, ...], actual: tuple[str, ...]) -> str:
+    """Name the exact IDs so a correction round can fix them."""
+    parts = [
+        "account for each annotation exactly once by its ID",
+        f"expected: {', '.join(expected) or 'none'}",
+    ]
+    missing = [item for item in expected if item not in actual]
+    unknown = sorted({item for item in actual if item not in expected})
+    repeated = sorted({item for item in actual if actual.count(item) > 1})
+    for label, items in (
+        ("missing", missing),
+        ("unknown", unknown),
+        ("repeated", repeated),
+    ):
+        if items:
+            parts.append(f"{label}: {', '.join(items)}")
+    return "; ".join(parts)
+
+
 async def check(value: BaseModel, frame: StepFrame) -> StageReport:
     plan = PlanProposal.model_validate(value)
     issues: list[Issue] = []
@@ -51,7 +70,7 @@ async def check(value: BaseModel, frame: StepFrame) -> StageReport:
                 Issue(
                     code="plan.annotation_coverage",
                     location="annotation_accounting",
-                    message="account for each annotation exactly once by its section.entity_N ID",
+                    message=coverage_message(expected, actual),
                 )
             )
         if any(not item.reason.strip() for item in accounts):
