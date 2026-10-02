@@ -47,6 +47,7 @@ def preload_offline_tools(extra_module: str | None = None) -> None:
         "datamodel_workflow.core.scopes",
         "datamodel_workflow.core.source",
         "datamodel_workflow.rdf",
+        "datamodel_workflow.knowledge.selection",
         "datamodel_workflow.validation.rdf",
         "datamodel_workflow.validation.shacl",
         "datamodel_workflow.validation.cq",

@@ -250,8 +250,21 @@ async def build_context(
         labels, categories = (
             parse_annotation_guidelines(guidelines) if guidelines else ((), ())
         )
+        sources = (
+            tuple(
+                artifact.source
+                for module in manifest.modules
+                for artifact in module.artifacts
+                if artifact.role == "guidelines"
+            )
+            if guidelines
+            else ()
+        )
         return GuidelinesContext(
-            text=guidelines, allowed_labels=labels, category_names=categories
+            text=guidelines,
+            allowed_labels=labels,
+            category_names=categories,
+            sources=sources,
         ).model_dump(mode="json")
 
     async def instruction_provider(request: ContextRequest) -> JsonValue:

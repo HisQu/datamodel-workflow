@@ -807,3 +807,40 @@ async def test_frozen_stage_call_limit_caps_correction_rounds(with_tools):
     assert len(adapter.requests) == len(result.usage_by_call) == 2
     assert not result.report.valid
     assert "provider_call_limit" in {issue.code for issue in result.report.issues}
+
+
+@pytest.mark.asyncio
+async def test_frozen_lookups_share_transcript_usage_and_stage_call_cap():
+    from tests.support.knowledge import lookup_context
+
+    calls = (
+        ToolCall(id="axiom", name="term_axioms", arguments={"iri": str(EX.Petition)}),
+        ToolCall(
+            id="guideline", name="guideline_lookup", arguments={"query": "petition"}
+        ),
+    )
+    adapter = MockAdapter(
+        [response(calls=calls), response("final"), response("must not run")]
+    )
+    result = await run_stage(
+        Prepared(max_provider_calls_per_stage=2),
+        evaluate=evaluate,
+        feedback=feedback,
+        finish=FINISH_MESSAGES,
+        execution=build_provider_execution(CompletionService(adapter)),
+        tools=ToolRuntime(
+            lookup_context(), limits=RunLimits(max_provider_calls_per_stage=2)
+        ),
+    )
+    assert result.report.valid and result.output == "final"
+    assert len(adapter.requests) == len(result.usage_by_call) == 2
+    replies = {
+        item.tool_call_id: json.loads(item.content)
+        for item in result.transcript
+        if item.role == "tool"
+    }
+    assert "Reviewed axiom" in replies["axiom"]["content"]
+    assert (
+        replies["guideline"]["revision_sha256"]
+        == lookup_context().guidelines.revision_sha256
+    )

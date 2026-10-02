@@ -130,16 +130,25 @@ def is_schema_axiom_predicate(predicate: URIRef) -> bool:
     )
 
 
-def parse_rdf_syntax(content: bytes | str, format: Literal["turtle", "nt"]) -> Graph:
+def parse_rdf_syntax(
+    content: bytes | str,
+    format: Literal["turtle", "nt"],
+    *,
+    public_id: str | None = None,
+) -> Graph:
     """Normalize only native RDF parser failures, without a resource policy."""
     try:
-        return Graph().parse(data=content, format=format)
+        return Graph().parse(data=content, format=format, publicID=public_id)
     except (SyntaxError, ParserError, UnicodeError, ValueError, IndexError) as error:
         raise RdfParseError(str(error)) from error
 
 
 def parse_rdf(
-    value: RdfInput, max_triples: int, *, max_bytes: int = 20_000_000
+    value: RdfInput,
+    max_triples: int,
+    *,
+    max_bytes: int = 20_000_000,
+    public_id: str | None = None,
 ) -> Graph:
     if max_bytes <= 0:
         raise InvalidRequest(
@@ -153,7 +162,7 @@ def parse_rdf(
     if len(value.content) > max_bytes:
         raise RdfParseError(f"{value.path} exceeds the {max_bytes} byte input limit")
     try:
-        graph = parse_rdf_syntax(value.content, value.format)
+        graph = parse_rdf_syntax(value.content, value.format, public_id=public_id)
     except RdfParseError as exc:
         raise RdfParseError(f"invalid RDF in {value.path}: {exc}") from exc
     if len(graph) > max_triples:

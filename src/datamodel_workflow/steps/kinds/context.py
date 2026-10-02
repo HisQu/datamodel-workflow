@@ -2,6 +2,9 @@
 
 from datamodel_workflow.core.models import FrozenModel
 from pydantic import Field
+from datamodel_workflow.annotation.guidelines import (
+    GuidelinesContext as GuidelinesContext,
+)
 from datamodel_workflow.core.source import SourceDocument
 from datamodel_workflow.ontology_design.checking import DraftEditScope
 from datamodel_workflow.validation.models import RdfInput, ValidationInput
@@ -17,12 +20,6 @@ class SourcesContext(FrozenModel):
     materials: tuple[SourceDocument, ...] = ()
     header_text: str = ""
     subentry_texts: tuple[str, ...] = ()
-
-
-class GuidelinesContext(FrozenModel):
-    allowed_labels: tuple[str, ...] = ()
-    category_names: tuple[str, ...] = ()
-    text: str = ""
 
 
 class OntologyContext(FrozenModel):

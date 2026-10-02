@@ -219,3 +219,52 @@ def test_invalid_arguments_and_truncation_are_explicit() -> None:
         "truncated": True,
         "total_characters": 7000,
     }
+
+
+def test_frozen_axiom_and_guideline_tools_preserve_identity_and_offsets():
+    from tests.support.knowledge import lookup_context, frozen_guidelines
+    from datamodel_workflow.annotation.guidelines import GuidelinesContext
+
+    context = lookup_context()
+    axioms = execute_request_tool("term_axioms", {"iri": str(EX.Petition)}, context)
+    assert "Reviewed axiom" in axioms["content"]
+    assert axioms["snapshot_sha256"] == context.snapshot_sha256
+    guidelines = execute_request_tool(
+        "guideline_lookup", {"query": "petition", "limit": 1}, context
+    )
+    assert guidelines["revision_sha256"] == context.guidelines.revision_sha256
+    for section in guidelines["sections"]:
+        assert (
+            section["text"]
+            == context.guidelines.text[section["start"] : section["end"]]
+        )
+    assert guidelines["sources"][0]["path"] == "guidelines.md"
+    current = frozen_guidelines("Changed current guidelines")
+    assert current.revision_sha256 != context.guidelines.revision_sha256
+    assert (
+        execute_request_tool(
+            "guideline_lookup", {"query": "petition", "limit": 1}, context
+        )
+        == guidelines
+    )
+    assert execute_request_tool(
+        "guideline_lookup",
+        {"query": "petition"},
+        replace(context, guidelines=GuidelinesContext(text="Unversioned")),
+    ) == {"available": False, "reason": "guideline_revision_unavailable"}
+    assert (
+        GuidelinesContext(text="", sources=context.guidelines.sources).revision_sha256
+        is None
+    )
+    with pytest.raises(ToolInputError):
+        execute_request_tool(
+            "guideline_lookup", {"query": "petition", "revision": "current"}, context
+        )
+    with pytest.raises(ToolInputError):
+        execute_request_tool("term_axioms", {"iri": str(EX.Unknown)}, context)
+    with pytest.raises(ToolInputError):
+        execute_request_tool(
+            "guideline_lookup",
+            {"query": "petition"},
+            replace(context, enabled_tools=("term_axioms",)),
+        )

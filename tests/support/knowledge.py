@@ -109,3 +109,59 @@ def request_tool_context() -> RequestToolContext:
         shapes_by_term={str(EX.Petition): ("Petition has a petitioner",)},
         resolved_references={"@1/14": "s1"},
     )
+
+
+AXIOM_TBOX = f"""
+@prefix ex: <{EX}> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+ex:Petition a owl:Class ; rdfs:subClassOf _:restriction .
+_:restriction a owl:Restriction ; owl:onProperty ex:hasAuthor ;
+    owl:someValuesFrom [ owl:intersectionOf (ex:Person [
+        a owl:Restriction ; owl:onProperty ex:hasName ; owl:minCardinality 1
+    ]) ] .
+[] a owl:Axiom ; owl:annotatedSource ex:Petition ;
+    owl:annotatedProperty rdfs:subClassOf ; owl:annotatedTarget _:restriction ;
+    rdfs:comment "Reviewed axiom" .
+ex:Person rdfs:comment "Unrelated neighboring named definition" .
+"""
+GUIDELINE_TEXT = "#### Label: Petition\nAnnotate exact petition spans.\n\n#### Label: Person\nUse exact personal names."
+
+
+def frozen_guidelines(text=GUIDELINE_TEXT):
+    from datamodel_workflow.annotation.guidelines import GuidelinesContext
+    from datamodel_workflow.core.content_hash import utf8_sha256
+    from datamodel_workflow.datamodel_snapshots.models import (
+        ManifestSource,
+        git_blob_sha,
+    )
+
+    return GuidelinesContext(
+        text=text,
+        allowed_labels=("Petition", "Person"),
+        sources=(
+            ManifestSource(
+                repository="owner/model",
+                commit_sha="a" * 40,
+                path="guidelines.md",
+                sha256=utf8_sha256(text),
+                blob_sha=git_blob_sha(text.encode()),
+            ),
+        ),
+    )
+
+
+def lookup_context():
+    from dataclasses import replace
+    from datamodel_workflow.core.content_hash import utf8_sha256
+    from datamodel_workflow.knowledge.selection import frozen_ontology
+    from datamodel_workflow.rdf import RdfInput
+
+    context = request_tool_context()
+    source = RdfInput("core.ttl", AXIOM_TBOX.encode(), utf8_sha256(AXIOM_TBOX))
+    return replace(
+        context,
+        enabled_tools=("term_axioms", "guideline_lookup"),
+        ontology=frozen_ontology((source,), 1000),
+        guidelines=frozen_guidelines(),
+    )

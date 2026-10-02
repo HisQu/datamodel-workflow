@@ -17,6 +17,8 @@ from ..corpus.config import CorpusSearchPolicy
 from datamodel_workflow.core.errors import InvalidRequest
 from ..knowledge.index import KnowledgeIndex, Term
 from ..knowledge.ranking import rank_terms
+from ..knowledge.selection import FrozenOntology
+from ..annotation.guidelines import GuidelinesContext, guideline_lookup
 from datamodel_workflow.core.text_references import require_document_text
 from ..validation.models import CompetencyQuestion
 from datamodel_workflow.knowledge.examples import (
@@ -43,6 +45,14 @@ MAX_TOOL_ARGUMENT_CHARACTERS = 4096
 
 
 _TOOLS = {
+    "term_axioms": (
+        "Exact RDF axioms and blank-node restrictions of one pinned term.",
+        "iri",
+    ),
+    "guideline_lookup": (
+        "Search the exact consumed annotation guideline revision.",
+        "query",
+    ),
     "term_details": ("Full details and directed relations of one known term.", "iri"),
     "term_neighbors": ("Bounded graph neighbors of one known term.", "iri"),
     "term_search": ("Search known terms by name or definition.", "query"),
@@ -99,6 +109,7 @@ def tool_definitions(
                 "maxLength": MAX_TOOL_QUERY_CHARACTERS,
             }
         if name in {
+            "guideline_lookup",
             "term_neighbors",
             "term_search",
             "term_contracts",
@@ -133,8 +144,10 @@ class RequestToolContext:
     project_id: str
     branch: str
     snapshot_sha256: str
-    index: KnowledgeIndex
+    index: KnowledgeIndex | None
     enabled_tools: tuple[str, ...]
+    ontology: FrozenOntology | None = None
+    guidelines: GuidelinesContext | None = None
     sources: tuple[SourceDocument, ...] = ()
     example_groups: tuple[AcceptedExampleGroup, ...] = ()
     cqs_by_term: Mapping[str, tuple[CompetencyQuestion, ...]] = field(
@@ -148,11 +161,21 @@ class RequestToolContext:
         if (
             not self.project_id
             or not self.branch
-            or self.index.closure_sha256 != self.snapshot_sha256
+            or (
+                self.index is not None
+                and self.index.closure_sha256 != self.snapshot_sha256
+            )
         ):
             raise ToolContextError(
                 "request tool context has an invalid scope or snapshot"
             )
+        if (
+            any(name.startswith("term_") for name in self.enabled_tools)
+            and self.index is None
+        ):
+            raise ToolContextError("ontology lookup needs its pinned knowledge index")
+        if "term_axioms" in self.enabled_tools and self.ontology is None:
+            raise ToolContextError("axiom lookup needs its frozen RDF closure")
         source_ids = {source.source_id for source in self.sources}
         if len(source_ids) != len(self.sources):
             raise ToolContextError("duplicate prepared source ID")
@@ -169,8 +192,9 @@ class RequestToolContext:
             if not alias or source_id not in source_ids:
                 raise ToolContextError("resolved reference is not a prepared source")
         self._validate_examples()
-        if (
-            set(self.cqs_by_term) - self.index.terms.keys()
+        if (self.cqs_by_term or self.shapes_by_term) and (
+            self.index is None
+            or set(self.cqs_by_term) - self.index.terms.keys()
             or set(self.shapes_by_term) - self.index.terms.keys()
         ):
             raise ToolContextError("contract lookup references an unknown pinned term")
@@ -242,6 +266,8 @@ def _clip(value: str, size: int) -> dict[str, Any]:
 
 
 def _term(context: RequestToolContext, iri: str) -> Term:
+    if context.index is None:
+        raise ToolContextError("ontology lookup needs its pinned knowledge index")
     term = context.index.terms.get(iri)
     if term is None:
         raise ToolInputError("term is absent from the pinned knowledge index")
@@ -301,6 +327,20 @@ def _similar_examples(
     }
 
 
+def ontology_axioms(
+    iri: str, snapshot: str, ontology: FrozenOntology
+) -> dict[str, Any]:
+    selected = ontology.select(iris=(iri,), max_characters=12_000)
+    return {
+        "iri": iri,
+        "snapshot_sha256": snapshot,
+        "format": "nt",
+        "content": selected.content,
+        "total_triples": selected.total_triples,
+        "omitted_triples": selected.omitted_triples,
+    }
+
+
 def execute_request_tool(
     name: str,
     arguments: Mapping[str, Any],
@@ -321,14 +361,24 @@ def execute_request_tool(
         required,
         limit=name
         in {
+            "guideline_lookup",
             "term_neighbors",
             "term_search",
             "term_contracts",
         },
     )
+    if name == "guideline_lookup":
+        assert value is not None
+        return guideline_lookup(value, limit, context.guidelines, _clip, 1000)
+    if name == "term_axioms":
+        assert value is not None
+        _term(context, value)
+        assert context.ontology is not None
+        return ontology_axioms(value, context.snapshot_sha256, context.ontology)
     if name == "term_details":
         assert value is not None
         term = _term(context, value)
+        assert context.index is not None
         relations = context.index.relations.get(value, ())
         return {
             "iri": value,
@@ -348,6 +398,7 @@ def execute_request_tool(
     if name == "term_neighbors":
         assert value is not None
         _term(context, value)
+        assert context.index is not None
         neighbors = context.index.neighbors.get(value, ())
         return {
             "iri": value,
@@ -363,6 +414,7 @@ def execute_request_tool(
         }
     if name == "term_search":
         assert value is not None
+        assert context.index is not None
         ranked = rank_terms(context.index, value)
         return {
             "query": value,

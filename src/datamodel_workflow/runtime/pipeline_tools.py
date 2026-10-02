@@ -7,7 +7,9 @@ from gta.completion import Message, estimate_tokens
 from collections.abc import Container
 from dataclasses import dataclass, field
 from pydantic import TypeAdapter
-from rdflib import Graph, URIRef
+from datamodel_workflow.knowledge.selection import FrozenOntology, frozen_ontology
+from datamodel_workflow.rdf import RdfInput
+from .bounded_execution import run_bounded
 
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.source import SourceDocument
@@ -24,6 +26,7 @@ from datamodel_workflow.generation.search import (
 from datamodel_workflow.knowledge.loading import knowledge_from_frozen_inputs
 from datamodel_workflow.corpus.sources import merge_evidence_sources
 from datamodel_workflow.steps.kinds.context import (
+    GuidelinesContext,
     ExamplesContext,
     OntologyContext,
     SourcesContext,
@@ -60,14 +63,17 @@ def _shapes_by_term(
     ontology: OntologyContext, terms: Container[str]
 ) -> dict[str, set[str]]:
     shapes: dict[str, set[str]] = {}
-    graph = Graph()
-    for source in ontology.shape_modules:
-        graph.parse(data=source.content.decode("utf-8"), format=source.format)
-    for subject, predicate, obj in graph:
-        line = f"{subject.n3()} {predicate.n3()} {obj.n3()} ."
-        for term in (subject, predicate, obj):
-            if isinstance(term, URIRef) and str(term) in terms:
-                shapes.setdefault(str(term), set()).add(line)
+    graph = run_bounded(
+        frozen_ontology,
+        (ontology.shape_modules, ontology.base.policy.max_triples),
+        seconds=ontology.base.policy.max_seconds,
+        label="request shape lookup",
+    )
+    for triple in graph.triples:
+        line = " ".join(triple) + " ."
+        for term in triple:
+            if term.startswith("<") and term[1:-1] in terms:
+                shapes.setdefault(term[1:-1], set()).add(line)
     return shapes
 
 
@@ -77,6 +83,26 @@ class PipelineTools:
     branch: str
     discovered: tuple[DocumentRef, ...] = ()
     sessions: dict[str, SearchSession] = field(default_factory=dict)
+    axiom_indexes: dict[
+        tuple[tuple[RdfInput, ...], tuple[tuple[str, str], ...], int], FrozenOntology
+    ] = field(default_factory=dict)
+
+    def _axioms(
+        self, ontology: OntologyContext, manifest: SnapshotManifest
+    ) -> FrozenOntology:
+        bases = tuple(
+            (module.tbox.path, module.ontology_iri) for module in manifest.modules
+        )
+        key = (ontology.base.modules, bases, ontology.base.policy.max_triples)
+        if key not in self.axiom_indexes:
+            self.axiom_indexes[key] = run_bounded(
+                frozen_ontology,
+                (ontology.base.modules, ontology.base.policy.max_triples),
+                seconds=ontology.base.policy.max_seconds,
+                label="request ontology lookup",
+                kwargs={"bases": dict(bases)},
+            )
+        return self.axiom_indexes[key]
 
     def _discovered(self, references: tuple[DocumentRef, ...]) -> None:
         self.discovered = tuple(dict.fromkeys((*self.discovered, *references)))
@@ -101,6 +127,25 @@ class PipelineTools:
     def __call__(self, prepared: PreparedRun, step: PreparedStep) -> ToolRuntime | None:
         if not step.tools:
             return None
+        guidelines = (
+            GuidelinesContext.model_validate_json(
+                json.dumps(step.context["guidelines"])
+            )
+            if "guidelines" in step.context
+            else None
+        )
+        if set(step.tools) <= {"guideline_lookup"}:
+            return ToolRuntime(
+                RequestToolContext(
+                    project_id=prepared.scope.project_id,
+                    branch=self.branch,
+                    snapshot_sha256=prepared.snapshot.closure_sha256,
+                    index=None,
+                    enabled_tools=step.tools,
+                    guidelines=guidelines,
+                ),
+                limits=prepared.limits,
+            )
         ontology = OntologyContext.model_validate_json(
             json.dumps(step.context.get("ontology"))
         )
@@ -145,13 +190,22 @@ class PipelineTools:
             )
             for iri in knowledge.index.terms
         }
-        shapes = _shapes_by_term(ontology, knowledge.index.terms)
+        shapes = (
+            _shapes_by_term(ontology, knowledge.index.terms)
+            if "term_contracts" in step.tools
+            else {}
+        )
+        axioms = (
+            self._axioms(ontology, manifest) if "term_axioms" in step.tools else None
+        )
         context = RequestToolContext(
             project_id=prepared.scope.project_id,
             branch=self.branch,
             snapshot_sha256=prepared.snapshot.closure_sha256,
             index=knowledge.index,
             enabled_tools=step.tools,
+            ontology=axioms,
+            guidelines=guidelines,
             sources=sources,
             example_groups=groups,
             resolved_references={
