@@ -107,6 +107,16 @@ def _requested_counts(
     return counts
 
 
+def _require_guideline_revision(guidelines: GuidelinesContext | None) -> str:
+    revision = guidelines.revision_sha256 if guidelines is not None else None
+    if revision is None:
+        raise InvalidRequest(
+            "Consumed guideline revision is unavailable",
+            code="pipeline.example_guidelines_unavailable",
+        )
+    return revision
+
+
 def _resolved_slots(
     request: ContextRequest, guidelines: GuidelinesContext | None
 ) -> dict[str, str]:
@@ -119,12 +129,7 @@ def _resolved_slots(
                 "Example ontology revision differs from run",
                 code="pipeline.example_ontology_revision",
             )
-        revision = guidelines.revision_sha256 if guidelines is not None else None
-        if revision is None:
-            raise InvalidRequest(
-                "Consumed guideline revision is unavailable",
-                code="pipeline.example_guidelines_unavailable",
-            )
+        revision = _require_guideline_revision(guidelines)
         if rule.guideline_revision not in ("run", revision):
             raise InvalidRequest(
                 "Example guideline revision differs from run",
@@ -363,6 +368,8 @@ async def load_example_context(
 ) -> JsonValue:
     counts = _requested_counts(settings, request, context_choice)
     pins = _resolved_slots(request, guidelines)
+    if counts.get("annotation", 0) and "annotation" not in pins:
+        pins["annotation"] = _require_guideline_revision(guidelines)
     if not counts:
         return {"groups": []}
     from MongoDBAPI.database_connector import get_db

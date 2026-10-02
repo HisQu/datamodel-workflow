@@ -2,9 +2,13 @@
 
 import json
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 
+from datamodel_workflow.annotation.guidelines import GuidelinesContext
+from datamodel_workflow.annotation.models import AnnotationDraft, AnnotationEntity
+from datamodel_workflow.annotation.parsing import validate_annotation
 from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
@@ -35,8 +39,8 @@ def reference(document_id, text="Alice"):
     )
 
 
-def accepted(document, question="Who is named?"):
-    result = REGISTRY.codec("cqs").encode(
+def accepted(document, question="Who is named?", *, result=None):
+    result = result or REGISTRY.codec("cqs").encode(
         "cq",
         CQProposal.model_validate_json(
             json.dumps(
@@ -106,6 +110,9 @@ class Selection:
                 return self.blobs.get(key)
 
         class Access:
+            def require_read(inner, owner_id, project_id, corpus_id):
+                pass
+
             async def visible_frozen_sources(inner, owner_id, references):
                 return tuple(item for item in references if item.document_id in visible)
 
@@ -139,6 +146,128 @@ class Selection:
 
 def current(document):
     return SimpleNamespace(document=document, sections=("Alice",))
+
+
+def install_example_loading(monkeypatch, fixture):
+    from MongoDBAPI import database_connector
+
+    get_db = AsyncMock(return_value=fixture.value.database)
+    monkeypatch.setattr(database_connector, "get_db", get_db)
+    monkeypatch.setattr(pipeline_examples, "CorpusRepository", fixture.repository)
+    monkeypatch.setattr(
+        pipeline_examples, "CurrentCorpusAccess", lambda *_: fixture.value.access
+    )
+    monkeypatch.setattr(
+        pipeline_examples, "AsyncSnapshotBlobs", lambda *_: fixture.value.blobs
+    )
+    monkeypatch.setattr(
+        pipeline_examples, "_ranker", AsyncMock(return_value=fixture.value.ranker)
+    )
+    return get_db
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("marker", ["examples", "examples.annotation"])
+async def test_legacy_annotation_markers_select_current_guideline_revision(
+    monkeypatch, marker
+):
+    guidelines = []
+    for label in ("OldLabel", "Person"):
+        frozen = frozen_guidelines(f"#### Label: {label}\nUse exact personal names.")
+        guidelines.append(
+            GuidelinesContext(**{**frozen.model_dump(), "allowed_labels": (label,)})
+        )
+    old, current_guidelines = guidelines
+    documents = [reference(name) for name in ("old", "current", "unknown")]
+    rows, blobs = [], {}
+    for document, consumed, versioned in zip(
+        documents, (old, current_guidelines, old), (True, True, False), strict=True
+    ):
+        draft = AnnotationDraft(
+            header=(
+                AnnotationEntity(
+                    type=consumed.allowed_labels[0], value="Alice", start=0, end=5
+                ),
+            ),
+            subentries=(),
+        )
+        checked, report = validate_annotation(
+            draft,
+            header_text="Alice",
+            subentry_texts=(),
+            allowed_labels=consumed.allowed_labels,
+        )
+        assert report.valid and checked == draft
+        result = REGISTRY.codec("annotations").encode("annotate", checked, report)
+        row, content = accepted(document, result=result)
+        if versioned:
+            row["guideline_revision_sha256"] = consumed.revision_sha256
+        rows.append(row)
+        blobs[row["payload_sha256"]] = content
+    fixture = Selection(
+        rows,
+        blobs,
+        {document.document_id: current(document) for document in documents},
+        visible={document.document_id for document in documents},
+        scores={
+            pipeline_examples.document_vector_id(document): 3 - index
+            for index, document in enumerate(documents)
+        },
+    )
+    fixture.value.request.step = RecipeStep(
+        id="annotate",
+        kind="annotate",
+        messages=(PromptMessage(role="user", template="{" + marker + ":3}"),),
+    )
+    install_example_loading(monkeypatch, fixture)
+    context = await pipeline_examples.load_example_context(
+        SETTINGS, fixture.value.request, branch="main", guidelines=current_guidelines
+    )
+    (group,) = context["groups"]
+    assert [example["document"]["document_id"] for example in group["examples"]] == [
+        "current"
+    ]
+    assert (
+        group["examples"][0]["accepted_output"]["draft"]["header"][0]["type"]
+        == "Person"
+    )
+    assert (
+        fixture.queries[0]["guideline_revision_sha256"]
+        == current_guidelines.revision_sha256
+    )
+    assert "slot_id" not in group and "guideline_revision_sha256" not in group
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("marker", ["examples", "examples.annotation"])
+@pytest.mark.parametrize("guidelines", [None, GuidelinesContext()])
+@pytest.mark.parametrize("count", [0, 1])
+async def test_legacy_annotation_guidelines_are_required_only_when_enabled(
+    monkeypatch, marker, guidelines, count
+):
+    fixture = Selection([], {}, {}, visible=set(), scores={})
+    fixture.value.request.step = RecipeStep(
+        id="annotate",
+        kind="annotate",
+        messages=(
+            PromptMessage(role="user", template="{" + marker + f":{count}" + "}"),
+        ),
+    )
+    get_db = install_example_loading(monkeypatch, fixture)
+    if count:
+        with pytest.raises(InvalidRequest) as failure:
+            await pipeline_examples.load_example_context(
+                SETTINGS, fixture.value.request, branch="main", guidelines=guidelines
+            )
+        assert failure.value.code == "pipeline.example_guidelines_unavailable"
+        get_db.assert_not_awaited()
+    else:
+        context = await pipeline_examples.load_example_context(
+            SETTINGS, fixture.value.request, branch="main", guidelines=guidelines
+        )
+        assert context["groups"][0]["examples"] == []
+        assert context["groups"][0]["selection_reason"] == "examples_disabled"
+    assert fixture.queries == []
 
 
 @pytest.mark.asyncio
@@ -340,12 +469,13 @@ def test_named_and_default_markers_keep_their_own_counts_and_global_bound():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("task", ["cq", "datamodel"])
 async def test_default_group_preserves_shape_and_does_not_require_guidelines(
-    monkeypatch,
+    monkeypatch, task
 ):
     fixture = Selection([], {}, {}, visible=set(), scores={})
     monkeypatch.setattr(pipeline_examples, "CorpusRepository", fixture.repository)
-    groups = await pipeline_examples._groups(fixture.value, {"cq": 1}, {})
+    groups = await pipeline_examples._groups(fixture.value, {task: 1}, {})
     assert "slot_id" not in groups[0]
     assert "rule" not in groups[0]
     assert "ontology_revision_sha256" not in groups[0]
