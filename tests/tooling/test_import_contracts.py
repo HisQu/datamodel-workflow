@@ -330,7 +330,7 @@ allow_indirect_imports = true
         "api",
         "app",
         "auth",
-        "request_logging",
+        "http_transport.request_logging",
         "worker",
         "cli",
         "routes",
@@ -347,19 +347,19 @@ def test_settings_owner_policy_preserves_only_existing_entry_points(
     policy = (
         OWNER_POLICY.replace(
             'layers = ["transport", "runtime : settings", "new : core"]',
-            'layers = ["api : app : auth : request_logging : worker : cli : routes : transport", "runtime : settings", "new : core"]',
+            'layers = ["api : app : auth : http_transport : worker : cli : routes : transport", "runtime : settings", "new : core"]',
         )
         + '\n[[tool.importlinter.contracts]]\nid = "settings-boundary"\nname = "Settings owners"\ntype = "forbidden"\nsource_modules = []\nforbidden_modules = ["sample.settings"]\nallow_indirect_imports = true\n'
     )
     # External adapter ownership remains a separate contract.
     policy = policy.replace(', "sample.settings"', "")
     files = {
-        name: ""
+        name.replace(".", "/"): ""
         for name in (
             "api",
             "app",
             "auth",
-            "request_logging",
+            "http_transport.request_logging",
             "worker",
             "cli",
             "routes",
@@ -371,7 +371,7 @@ def test_settings_owner_policy_preserves_only_existing_entry_points(
     }
     files["settings/" + settings_module] = ""
     target = "sample.settings." + settings_module
-    files[owner] = (
+    files[owner.replace(".", "/")] = (
         f"from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import {target}"
     )
     graph = graph_with_edges([("sample." + owner, target)])
@@ -381,5 +381,12 @@ def test_settings_owner_policy_preserves_only_existing_entry_points(
     stream = io.StringIO()
     native_policy(policy, graph).write(stream)
     result = native_check(tmp_path, files, stream.getvalue())
-    allowed = {"api", "app", "auth", "request_logging", "worker", "runtime"}
+    allowed = {
+        "api",
+        "app",
+        "auth",
+        "http_transport.request_logging",
+        "worker",
+        "runtime",
+    }
     assert result.returncode == (0 if owner in allowed else 1), result.stdout
