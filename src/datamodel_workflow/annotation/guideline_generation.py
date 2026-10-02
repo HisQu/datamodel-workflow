@@ -7,7 +7,7 @@ from rg_ontology_processor.generate_annotation_guidelines import (
     generate_guidelines_from_contents,
 )
 
-from .annotation_labels import (
+from .label_selection import (
     parse_relevant_annotation_labels,
     resolve_annotation_label_selection,
 )

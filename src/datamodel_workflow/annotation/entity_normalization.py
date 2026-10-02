@@ -13,24 +13,16 @@ def coerce_subentry_index(value: object) -> int | None:
         return None
 
 
-def infer_subentry_index_base(
-    indices: list[int], total_subentries: int | None = None
-) -> int:
+def infer_subentry_index_base(indices: list[int]) -> int:
     if not indices:
         return 0
     if any(idx == 0 for idx in indices):
         return 0
-    if (
-        total_subentries is not None
-        and total_subentries > 0
-        and any(idx >= total_subentries for idx in indices)
-    ):
-        return 1
     return 1
 
 
 def normalize_subentry_entities(
-    subentry_entities: object, target_base: int, total_subentries: int | None = None
+    subentry_entities: object, target_base: int
 ) -> list[dict[str, object]]:
     if not isinstance(subentry_entities, list):
         return []
@@ -53,7 +45,7 @@ def normalize_subentry_entities(
             indices.append(idx)
         normalized_entities.append(entity_dict)
 
-    source_base = infer_subentry_index_base(indices, total_subentries=total_subentries)
+    source_base = infer_subentry_index_base(indices)
     shift = target_base - source_base
 
     for entity_dict in normalized_entities:

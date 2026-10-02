@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 @pytest.mark.parametrize(
     "module,forbidden",
     [
-        ("annotation_labels", ("runtime.settings", "runtime")),
+        ("annotation.label_selection", ("runtime.settings", "runtime")),
         ("ontology.release_changelog", ("runtime.settings", "runtime")),
         ("rdf", ("validation", "datamodel_snapshots", "projects.config")),
         ("datamodel_snapshots", ("validation", "projects.config")),

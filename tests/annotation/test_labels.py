@@ -5,7 +5,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from datamodel_workflow import annotation_labels
+from datamodel_workflow.annotation import label_selection as annotation_labels
 from datamodel_workflow.runtime import annotation_labels as runtime_annotation_labels
 from datamodel_workflow.ontology.ontology_defaults import (
     ANNOTATION_RELEVANT_LABELS_PATH,

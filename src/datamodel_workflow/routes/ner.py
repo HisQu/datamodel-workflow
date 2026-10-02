@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..runtime import annotation_records, records
 from datamodel_workflow.http_transport.errors import domain_errors, map_record_error
-from ..annotation_entities import (
+from ..annotation.entity_normalization import (
     normalize_subentry_entities as _normalize_subentry_entities,
 )
 from datamodel_workflow.annotation.spans import infer_regest_annotation_spans
@@ -402,7 +402,6 @@ def create_ner_router() -> APIRouter:
             normalized_subentry_entities = _normalize_subentry_entities(
                 annotation_entry.subentry_entities,
                 target_base=0,
-                total_subentries=len(raw_regest.subentries),
             )
             header_entities, subentry_entities, omitted_entities = (
                 infer_regest_annotation_spans(

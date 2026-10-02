@@ -12,7 +12,7 @@ from ..ontology.ontology_defaults import ANNOTATION_GUIDELINES_PATH
 from ..ontology.ontology_versions import build_scoped_tag_name
 from .io_failures import SOURCE_FAILURES
 
-from ..annotation_labels import (
+from ..annotation.label_selection import (
     ANNOTATION_LABELS_BRANCH,
     parse_relevant_annotation_labels,
 )

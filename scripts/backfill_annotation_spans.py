@@ -16,7 +16,9 @@ if str(REPO_ROOT / "src") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "src"))
 
 # Direct script invocation establishes the repository import path first.
-from datamodel_workflow.annotation_entities import normalize_subentry_entities  # noqa: E402
+from datamodel_workflow.annotation.entity_normalization import (  # noqa: E402
+    normalize_subentry_entities,
+)
 from datamodel_workflow.annotation.spans import has_valid_annotation_span  # noqa: E402
 
 logger = logging.getLogger(__name__)
@@ -302,7 +304,6 @@ async def _backfill_collection(
 
         normalized_subentry_entities = _normalize_subentry_entities(
             document.get("subentry_entities") or [],
-            total_subentries=len(raw_regest.subentries),
             subentry_index_base=subentry_index_base,
         )
         result = apply_regest_annotation_spans(
@@ -356,14 +357,12 @@ def _positive_int(value: str) -> int:
 def _normalize_subentry_entities(
     entities: list[Any],
     *,
-    total_subentries: int,
     subentry_index_base: str,
 ) -> list[dict[str, Any]]:
     if subentry_index_base == "auto":
         return normalize_subentry_entities(
             entities,
             target_base=0,
-            total_subentries=total_subentries,
         )
 
     normalized_entities: list[dict[str, Any]] = []

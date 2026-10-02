@@ -142,7 +142,7 @@ layers = [
     "threads",
     "generation : pipeline",
     "steps",
-    "annotation : annotation_entities : annotation_guidelines : annotation_labels : connections : corpus : datamodel_snapshots : export : extraction : generation_placeholders : github_errors : http_response : i18n : knowledge : ontology : ontology_contracts : ontology_file_manifest : ontology_merge : ontology_merge_review : ontology_payloads : ontology_design : profile_portrait : projects : provenance : publishing : rdf : record_views : runners : services : validation",
+    "annotation : connections : corpus : datamodel_snapshots : export : extraction : generation_placeholders : github_errors : http_response : i18n : knowledge : ontology : ontology_contracts : ontology_file_manifest : ontology_merge : ontology_merge_review : ontology_payloads : ontology_design : profile_portrait : projects : provenance : publishing : rdf : record_views : runners : services : validation",
     "diagnostics : core"
 ]
 exhaustive = true

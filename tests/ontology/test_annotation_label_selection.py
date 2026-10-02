@@ -2,7 +2,7 @@
 
 import pytest
 
-from datamodel_workflow.annotation_labels import (
+from datamodel_workflow.annotation.label_selection import (
     extract_annotation_label_options,
     resolve_annotation_label_selection,
 )

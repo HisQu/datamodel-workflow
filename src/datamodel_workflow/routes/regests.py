@@ -19,7 +19,7 @@ from ..record_views import AnnotationRecord, OntologyRecord, RawRecord
 from datamodel_workflow.http_transport.errors import domain_errors, map_record_error
 
 from datamodel_workflow.runtime import ontology_branches as branch_storage
-from ..annotation_entities import (
+from ..annotation.entity_normalization import (
     normalize_subentry_entities as _normalize_subentry_entities,
 )
 from ..auth import get_authorized_user, get_current_user
@@ -130,7 +130,6 @@ def _annotated_regest_data(
     normalized_subentry_entities = _normalize_subentry_entities(
         selected_annotation.subentry_entities if selected_annotation else [],
         target_base=1,
-        total_subentries=len(raw_regest.subentries),
     )
 
     # Group subentry entities by index
