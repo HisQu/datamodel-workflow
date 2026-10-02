@@ -11,6 +11,7 @@ from typing import Literal, Protocol
 from uuid import uuid4
 
 from datamodel_workflow.core.completion import (
+    CallRecord,
     CompletionRequest,
     CompletionResponse,
     Message,
@@ -175,6 +176,7 @@ class StageExecution[Output]:
     turns: tuple[GenerationTurn, ...]
     transcript: tuple[Message, ...] = ()
     usage_by_call: tuple[Usage, ...] = ()
+    calls: tuple[CallRecord, ...] = ()
 
 
 def _incomplete(report: StageReport | None, code: str, message: str) -> StageReport:
@@ -251,6 +253,7 @@ class _StageProgress[Output]:
     session: SessionState | None = None
     turns: list[GenerationTurn] = field(default_factory=list)
     usage_by_call: list[Usage] = field(default_factory=list)
+    calls: list[CallRecord] = field(default_factory=list)
     output: Output | None = None
     report: StageReport | None = None
     feedback_attempts: int = 0
@@ -352,6 +355,7 @@ async def _complete_round[Output](
         return None
     progress.provider_calls += 1
     progress.usage_by_call.append(response.usage)
+    progress.calls.append(CallRecord.observed(request, response))
     progress.session = response.session
     return response
 
@@ -537,4 +541,5 @@ async def run_stage[Output](
         tuple(progress.turns),
         progress.messages,
         tuple(progress.usage_by_call),
+        tuple(progress.calls),
     )

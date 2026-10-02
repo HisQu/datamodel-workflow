@@ -5,6 +5,11 @@ from datetime import datetime
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF
 
+from datamodel_workflow.assertion_provenance import (
+    RecordedAssertionArtifact,
+    emit_assertion_provenance,
+)
+from datamodel_workflow.core.completion import CallRecord
 from datamodel_workflow.core.content_hash import canonical_json
 from datamodel_workflow.provenance import (
     RecordedEvent,
@@ -12,13 +17,37 @@ from datamodel_workflow.provenance import (
     document,
     emit_recorded_event,
     entity,
+    identity_iri,
     person,
     software_agent,
 )
 
-from .models import Checkpoint, PreparedRun
+from .models import Checkpoint, PreparedRun, SoftwareRevision
 from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.steps.registry import StepRegistry
+
+# Which recorded values make an agent a different actor. Everything else that
+# shaped a result is a used entity; transport facts stay on the call record.
+# Raising the schema changes identities of new records only; old runs rebuild
+# from their own recorded values and keep their IRIs.
+AGENT_IDENTITY_SCHEMA = 1
+DMW_IDENTITY_FIELDS = ("version", "revision", "modified")
+MODEL_IDENTITY_FIELDS = (
+    "provider",
+    "connection_mode",
+    "requested_model",
+    "provider_model",
+    "cli_name",
+    "cli_version",
+)
+# Result kinds whose payload carries an ABox with per-assertion source evidence.
+EVIDENCED_RESULTS = ("model", "extraction")
+# The status a human or automatic decision sets on its target; nothing is deleted.
+DECISION_STATUS = {
+    "accept": "accepted",
+    "change": "changes_requested",
+    "reject": "rejected",
+}
 
 
 def _result(
@@ -51,6 +80,7 @@ def _exchanges(
     checkpoint: Checkpoint,
     facts: URIRef,
     action: URIRef,
+    models: tuple[URIRef, ...] = (),
 ) -> None:
     responses = tuple(
         message for message in checkpoint.transcript if message.role == "assistant"
@@ -71,10 +101,193 @@ def _exchanges(
             "response": response.model_dump(mode="json"),
             "usage": usage.model_dump(mode="json") if usage is not None else None,
         }
+        if index < len(checkpoint.calls):
+            # Environment facts (GTA, SDK, request ID) are recorded, not identity.
+            recorded["call"] = checkpoint.calls[index].model_dump(mode="json")
+        if index < len(models):
+            graph.add((exchange, PROV.wasAttributedTo, models[index]))
         graph.add((exchange, DCTERMS.type, Literal("model-exchange")))
         graph.add((exchange, PROV.value, Literal(canonical_json(recorded))))
         graph.add((exchange, PROV.wasGeneratedBy, action))
         graph.add((exchange, PROV.wasDerivedFrom, facts))
+
+
+def dmw_identity(software: SoftwareRevision | None) -> dict[str, object]:
+    values = software.model_dump() if software is not None else {}
+    return {
+        "schema": AGENT_IDENTITY_SCHEMA,
+        "role": "dmw",
+        **{name: values.get(name) for name in DMW_IDENTITY_FIELDS},
+    }
+
+
+def model_identity(call: CallRecord) -> dict[str, object]:
+    client = call.client
+    values = {
+        "provider": call.provider,
+        "connection_mode": call.connection_mode,
+        "requested_model": call.requested_model,
+        "provider_model": call.provider_model,
+        "cli_name": client.cli_name if client is not None else None,
+        "cli_version": client.cli_version if client is not None else None,
+    }
+    return {
+        "schema": AGENT_IDENTITY_SCHEMA,
+        "role": "model",
+        **{name: values[name] for name in MODEL_IDENTITY_FIELDS},
+    }
+
+
+def _dmw_agent(graph: Graph, project: str, software: SoftwareRevision | None) -> URIRef:
+    version = software.version if software and software.version else "unknown version"
+    if software is not None and software.revision is not None:
+        revision = software.revision[:12] + ("+modified" if software.modified else "")
+    else:
+        revision = "unknown revision"
+    return software_agent(
+        graph, project, dmw_identity(software), f"DMW {version} ({revision})"
+    )
+
+
+def _model_agent(graph: Graph, project: str, call: CallRecord) -> URIRef:
+    reported = call.provider_model or f"{call.requested_model}, reported model unknown"
+    client = call.client
+    cli = (
+        f", {client.cli_name} {client.cli_version or 'unknown version'}"
+        if client is not None and client.cli_name
+        else ""
+    )
+    label = f"{call.provider} {reported} ({call.connection_mode}{cli})"
+    return software_agent(graph, project, model_identity(call), label)
+
+
+def _delegate(
+    graph: Graph, project: str, delegate: URIRef, responsible: URIRef, action: URIRef
+) -> None:
+    """Delegation for one activity only; a bare actedOnBehalfOf would be global."""
+    node = identity_iri(
+        project, "delegation", (str(delegate), str(responsible), str(action))
+    )
+    graph.add((node, RDF.type, PROV.Delegation))
+    graph.add((delegate, PROV.qualifiedDelegation, node))
+    graph.add((node, PROV.agent, responsible))
+    graph.add((node, PROV.hadActivity, action))
+
+
+def _generation_settings(graph: Graph, project: str, call: CallRecord) -> URIRef:
+    """The settings actually sent, content-addressed so equal settings collapse."""
+    sent = call.sampling
+    values = {
+        "max_output_tokens": call.max_output_tokens,
+        "temperature": sent.temperature if sent is not None else None,
+        "top_p": sent.top_p if sent is not None else None,
+        "source": sent.source if sent is not None else "unreported",
+    }
+    settings = entity(graph, project, "generation-settings", values)
+    graph.add((settings, DCTERMS.type, Literal("generation-settings")))
+    graph.add((settings, PROV.value, Literal(canonical_json(values))))
+    return settings
+
+
+def _recorded_calls(
+    prepared: PreparedRun, checkpoint: Checkpoint
+) -> tuple[CallRecord, ...]:
+    """Recorded call facts; older checkpoints fall back to the frozen selection."""
+    if checkpoint.calls:
+        return checkpoint.calls
+    selection = prepared.selection
+    if not checkpoint.usage_by_call or selection is None:
+        return ()
+    return tuple(
+        CallRecord(
+            provider=selection.provider,
+            connection_mode=selection.connection_mode,
+            requested_model=selection.model,
+            max_output_tokens=prepared.limits.max_output_tokens,
+        )
+        for _ in checkpoint.usage_by_call
+    )
+
+
+def _software_actors(
+    graph: Graph,
+    project: str,
+    prepared: PreparedRun,
+    checkpoint: Checkpoint,
+    action: URIRef,
+    dmw: URIRef,
+) -> tuple[URIRef, ...]:
+    """DMW acts for the run's owner; each model acts for DMW, per activity."""
+    _delegate(
+        graph, project, dmw, person(graph, project, prepared.scope.owner_id), action
+    )
+    models = []
+    for call in _recorded_calls(prepared, checkpoint):
+        model = _model_agent(graph, project, call)
+        graph.add((action, PROV.wasAssociatedWith, model))
+        _delegate(graph, project, model, dmw, action)
+        graph.add((action, PROV.used, _generation_settings(graph, project, call)))
+        models.append(model)
+    return tuple(models)
+
+
+def _assertions(
+    graph: Graph,
+    project: str,
+    prepared: PreparedRun,
+    result: StepResult,
+    registry: StepRegistry,
+    output: URIRef,
+    action: URIRef,
+) -> None:
+    if result.reference.kind not in EVIDENCED_RESULTS:
+        return
+    value = registry.codec(result.reference.kind).decode(result)
+    abox, evidence = getattr(value, "abox", None), getattr(value, "evidence", None)
+    if not isinstance(abox, str) or not abox.strip() or not evidence:
+        return
+    emit_assertion_provenance(
+        graph,
+        RecordedAssertionArtifact(
+            project_id=project,
+            output=output,
+            action=action,
+            abox=abox,
+            evidence=tuple(evidence),
+            sources=prepared.documents,
+        ),
+    )
+
+
+def _status(
+    graph: Graph,
+    project: str,
+    result: StepResult,
+    registry: StepRegistry,
+    action: URIRef,
+    results: dict[str, URIRef],
+) -> None:
+    """Record the status a decision sets on its target as its own entity.
+
+    Nothing earlier is changed or removed, so the history stays monotone.
+    """
+    kind = result.reference.kind
+    if kind not in ("decision", "accepted"):
+        return
+    value = registry.codec(kind).decode(result)
+    target = getattr(value, "target", None)
+    decision = getattr(value, "decision", "accept")
+    status = DECISION_STATUS.get(decision)
+    if target is None or status is None:
+        return
+    recorded = {"status": status, "target_sha256": target.sha256}
+    node = entity(graph, project, "assertion-status", (str(action), recorded))
+    graph.add((node, DCTERMS.type, Literal("assertion-status")))
+    graph.add((node, PROV.value, Literal(canonical_json(recorded))))
+    graph.add((node, PROV.wasGeneratedBy, action))
+    target_entity = results.get(target.producer_id)
+    if target_entity is not None:
+        graph.add((node, PROV.wasDerivedFrom, target_entity))
 
 
 def build_provenance(
@@ -126,9 +339,7 @@ def build_provenance(
         actor = (
             person(graph, project, checkpoint.actor_id)
             if checkpoint.actor_mode == "person"
-            else software_agent(
-                graph, project, checkpoint.actor_id, checkpoint.actor_id
-            )
+            else _dmw_agent(graph, project, checkpoint.software)
         )
         action = emit_recorded_event(
             graph,
@@ -147,6 +358,11 @@ def build_provenance(
         )
         graph.add((action, DCTERMS.type, Literal(spec.mode)))
         associate_plan(graph, project, action, actor, plan)
+        models = (
+            _software_actors(graph, project, prepared, checkpoint, action, actor)
+            if checkpoint.actor_mode == "software"
+            else ()
+        )
         facts = entity(
             graph, project, "checkpoint", (prepared.run_id, checkpoint.ordinal)
         )
@@ -157,6 +373,11 @@ def build_provenance(
             *(results[producer] for producer in step.inputs.values()),
         ):
             graph.add((output, PROV.wasDerivedFrom, reference))
-        _exchanges(graph, project, prepared.run_id, checkpoint, facts, action)
+        _exchanges(graph, project, prepared.run_id, checkpoint, facts, action, models)
+        if checkpoint.result is not None:
+            _assertions(
+                graph, project, prepared, checkpoint.result, registry, output, action
+            )
+            _status(graph, project, checkpoint.result, registry, action, results)
         results[step.id] = output
     return graph

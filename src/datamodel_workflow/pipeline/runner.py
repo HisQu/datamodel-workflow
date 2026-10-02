@@ -30,7 +30,14 @@ from datamodel_workflow.core.limits import RunLimits
 
 from .context import render, render_feedback, render_finish
 from .recording import verified_recorded_results
-from .models import Checkpoint, PreparedRun, PreparedStep, RunResult, RecordedRun
+from .models import (
+    Checkpoint,
+    PreparedRun,
+    PreparedStep,
+    RecordedRun,
+    RunResult,
+    SoftwareRevision,
+)
 from datamodel_workflow.steps.models import HumanInput, StepResult
 from datamodel_workflow.steps.registry import StepRegistry, StepSpec
 from datamodel_workflow.steps.models import StepFrame, StepServices
@@ -46,6 +53,7 @@ class RunPorts:
     now: Callable[[], datetime] = lambda: datetime.now(UTC)
     origin: Callable[[PreparedStep, str], SavedArtifactOrigin] | None = None
     discovered_sources: Callable[[], tuple[SourceDocument, ...]] | None = None
+    software: SoftwareRevision | None = None
 
 
 @dataclass(frozen=True)
@@ -341,6 +349,8 @@ async def run(
             turns=execution.turns,
             transcript=execution.transcript,
             usage_by_call=execution.usage_by_call,
+            calls=execution.calls,
+            software=ports.software,
             calls_used=budget.calls_used,
             estimated_tokens_used=budget.estimated_tokens_used,
             elapsed_seconds=budget.elapsed_seconds(),

@@ -85,7 +85,63 @@ class CompletionRequest(FrozenModel):
     temperature: float | None = None
 
 
+class SamplingSent(FrozenModel):
+    """Sampling values the provider adapter reported sending."""
+
+    temperature: float | None = None
+    top_p: float | None = None
+    source: Literal["request", "model_default"]
+
+
+class ClientFacts(FrozenModel):
+    """Non-secret facts about the client that performed a call, as reported."""
+
+    adapter_id: str = Field(min_length=1, max_length=200)
+    gta_version: str | None = None
+    gta_revision: str | None = None
+    sdk_name: str | None = None
+    sdk_version: str | None = None
+    cli_name: str | None = None
+    cli_version: str | None = None
+
+
 class CompletionResponse(FrozenModel):
     message: Message
     usage: Usage = Field(default_factory=Usage)
     session: SessionState | None = None
+    provider_model: str | None = None
+    request_id: str | None = None
+    runtime_facts: ClientFacts | None = None
+    sampling: SamplingSent | None = None
+
+
+class CallRecord(FrozenModel):
+    """What one provider call ran with, as observed; never read from configuration.
+
+    The requested model is what DMW asked for; the provider model is what the
+    provider reported. Values nobody reported stay None.
+    """
+
+    provider: str = Field(min_length=1)
+    connection_mode: ConnectionMode
+    requested_model: str = Field(min_length=1)
+    provider_model: str | None = None
+    request_id: str | None = None
+    max_output_tokens: int | None = None
+    sampling: SamplingSent | None = None
+    client: ClientFacts | None = None
+
+    @classmethod
+    def observed(
+        cls, request: CompletionRequest, response: CompletionResponse
+    ) -> CallRecord:
+        return cls(
+            provider=request.provider,
+            connection_mode=request.connection_mode,
+            requested_model=request.model,
+            provider_model=response.provider_model,
+            request_id=response.request_id,
+            max_output_tokens=request.max_output_tokens,
+            sampling=response.sampling,
+            client=response.runtime_facts,
+        )
