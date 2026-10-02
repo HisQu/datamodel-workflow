@@ -6,7 +6,6 @@ MongoDB transaction. A missing policy records usage without imposing a new limit
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from datetime import datetime, UTC
 from typing import Any, cast
 from uuid import uuid4
@@ -24,190 +23,34 @@ from datamodel_workflow.connections.models import ConnectionUnavailable
 from .connection_receipts import RECEIPTS_COLLECTION, ProviderResponseFacts
 from .connections import COLLECTION
 from datamodel_workflow.core.usage import (
-    MAX_BSON_INTEGER,
     ResourceUsagePolicy,
     UsageContext,
-    UsagePolicy as UsagePolicy,
     UsagePolicyUpdate as UsagePolicyUpdate,
     UsageSummary as UsageSummary,
 )
 from datamodel_workflow.core.content_hash import json_sha256
-from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
+from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.runtime.provider import estimated_request_tokens
 from datamodel_workflow.core.completion import (
     Message as RecordedMessage,
     ToolDefinition as RecordedToolDefinition,
+    Usage as RecordedUsage,
 )
-from ..generation.token_accounting import (
-    output_reservation_tokens,
+from datamodel_workflow.connections.usage_policy import (
+    UsageReservation,
+    UsageLimitExceeded,
+    UsagePolicyConflict,
+    initial_usage,
+    normalize_usage,
+    build_usage_summary,
+    calculate_reservation_tokens,
+    check_usage_allowance,
+    reconcile_reported_usage,
+    build_resource_scopes,
+    check_usage_policy_update,
 )
 
 RESOURCE_COLLECTION = "dmw_resource_usage"
-
-
-@dataclass(frozen=True, kw_only=True)
-class UsageReservation:
-    """Submission identity, request facts and the token allowance to reserve."""
-
-    reservation_id: str
-    estimated_tokens: int
-    max_output_tokens: int | None
-    estimated_output_tokens: int | None = None
-    request_sha256: str | None = None
-    requested_model: str | None = None
-
-
-class UsageLimitExceeded(InvalidRequest):
-    """Configured connection or resource allowance denies another transport attempt."""
-
-
-class UsagePolicyConflict(InvalidRequest):
-    """The connection policy changed or cannot be reduced below usage already charged."""
-
-
-def initial_usage() -> dict[str, Any]:
-    """Additive state; the absence of a policy preserves existing dispatch."""
-    return {
-        "policy": None,
-        "policy_version": 0,
-        "reserved_calls": 0,
-        "completed_calls": 0,
-        "pending_calls": 0,
-        "unknown_calls": 0,
-        "guard_tokens": 0,
-        "reported_input_tokens": 0,
-        "reported_output_tokens": 0,
-        "reported_cached_input_tokens": 0,
-        "reported_input_calls": 0,
-        "reported_output_calls": 0,
-        "reported_cached_input_calls": 0,
-        "observed_at": None,
-    }
-
-
-def _summary(document: dict[str, Any]) -> UsageSummary:
-    usage = {**initial_usage(), **document.get("usage", {})}
-    return UsageSummary(
-        policy=usage["policy"],
-        policy_version=usage["policy_version"],
-        reserved_calls=usage["reserved_calls"],
-        completed_calls=usage["completed_calls"],
-        pending_calls=usage["pending_calls"],
-        unknown_calls=usage["unknown_calls"],
-        guard_tokens=usage["guard_tokens"],
-        reported_input_tokens=(
-            usage["reported_input_tokens"] if usage["reported_input_calls"] else None
-        ),
-        reported_output_tokens=(
-            usage["reported_output_tokens"] if usage["reported_output_calls"] else None
-        ),
-        reported_cached_input_tokens=(
-            usage["reported_cached_input_tokens"]
-            if usage["reported_cached_input_calls"]
-            else None
-        ),
-        reported_input_calls=usage["reported_input_calls"],
-        reported_output_calls=usage["reported_output_calls"],
-        reported_cached_input_calls=usage["reported_cached_input_calls"],
-        observed_at=usage["observed_at"],
-    )
-
-
-def _reservation_tokens(
-    reservation_id: str,
-    estimated_tokens: int,
-    max_output_tokens: int | None,
-    estimated_output_tokens: int | None,
-) -> int:
-    if not reservation_id or len(reservation_id) > 120:
-        raise InvalidRequest(
-            "invalid usage reservation", code="usage.reservation.invalid_id"
-        )
-    if (
-        type(estimated_tokens) is not int
-        or not 0 <= estimated_tokens <= MAX_BSON_INTEGER
-    ):
-        raise InvalidRequest(
-            "invalid usage reservation",
-            code="usage.reservation.invalid_estimated_tokens",
-        )
-    if max_output_tokens is not None and (
-        type(max_output_tokens) is not int
-        or not 1 <= max_output_tokens <= MAX_BSON_INTEGER
-    ):
-        raise InvalidRequest(
-            "invalid usage reservation", code="usage.reservation.invalid_output_cap"
-        )
-    guard_tokens = estimated_tokens + output_reservation_tokens(
-        max_output_tokens, estimated_output_tokens
-    )
-    if guard_tokens > MAX_BSON_INTEGER:
-        raise InvalidRequest(
-            "usage reservation exceeds storage integer range",
-            code="usage.reservation.storage_limit",
-        )
-    return guard_tokens
-
-
-def _check_allowance(
-    document: dict[str, Any], guard_tokens: int, max_output_tokens: int | None
-) -> None:
-    usage = {**initial_usage(), **document.get("usage", {})}
-    if (
-        usage["reserved_calls"] >= MAX_BSON_INTEGER
-        or usage["guard_tokens"] > MAX_BSON_INTEGER - guard_tokens
-    ):
-        raise UsageLimitExceeded(
-            "usage_counter_storage_limit", code="usage.counter.storage_limit"
-        )
-    policy = usage["policy"]
-    if policy is None:
-        return
-    if policy["max_output_tokens"] is not None and max_output_tokens is None:
-        raise UsageLimitExceeded(
-            "connection_usage_limit_exceeded", code="usage.limit.output_cap_required"
-        )
-    if usage["reserved_calls"] + 1 > policy["max_calls"]:
-        raise UsageLimitExceeded(
-            "connection_usage_limit_exceeded", code="usage.limit.calls"
-        )
-    if usage["guard_tokens"] + guard_tokens > policy["max_estimated_tokens"]:
-        raise UsageLimitExceeded(
-            "connection_usage_limit_exceeded", code="usage.limit.tokens"
-        )
-    if (
-        policy["max_output_tokens"] is not None
-        and max_output_tokens is not None
-        and max_output_tokens > policy["max_output_tokens"]
-    ):
-        raise UsageLimitExceeded(
-            "connection_usage_limit_exceeded", code="usage.limit.output_cap"
-        )
-
-
-def _reconciled_usage(
-    guard_tokens: int, usage: Usage | None
-) -> tuple[bool, dict[str, int]]:
-    actual = (
-        usage.input_tokens + usage.output_tokens
-        if usage is not None
-        and usage.input_tokens is not None
-        and usage.output_tokens is not None
-        else None
-    )
-    complete = actual is not None
-    increments = {
-        "pending_calls": -1,
-        "completed_calls": 1,
-        "guard_tokens": actual - guard_tokens if actual is not None else 0,
-        "unknown_calls": 0 if complete else 1,
-    }
-    for name in ("input_tokens", "output_tokens", "cached_input_tokens"):
-        value = getattr(usage, name) if usage is not None else None
-        if value is not None:
-            increments[f"reported_{name}"] = value
-            increments[f"reported_{name.replace('_tokens', '_calls')}"] = 1
-    return complete, increments
 
 
 async def _update_usage(
@@ -218,7 +61,7 @@ async def _update_usage(
     *,
     session: Any,
 ) -> None:
-    usage = {**initial_usage(), **document.get("usage", {})}
+    usage = normalize_usage(document)
     if "usage" not in document:
         for key, value in increments.items():
             usage[key] += value
@@ -265,7 +108,7 @@ class ConnectionUsageService:
             raise ConnectionUnavailable(
                 "connection_unavailable", code="connection.unavailable"
             )
-        return _summary(document)
+        return build_usage_summary(document)
 
     async def set_policy(
         self,
@@ -273,10 +116,6 @@ class ConnectionUsageService:
         connection_id: str,
         update: UsagePolicyUpdate,
     ) -> UsageSummary:
-        policy = UsagePolicy.model_validate(
-            update.model_dump(exclude={"expected_version"})
-        )
-
         async def change(session: Any) -> UsageSummary:
             document = await self.connections.find_one(
                 {"_id": connection_id, "owner_id": owner_id, "status": "active"},
@@ -287,51 +126,28 @@ class ConnectionUsageService:
                 raise ConnectionUnavailable(
                     "connection_unavailable", code="connection.unavailable"
                 )
-            usage = {**initial_usage(), **document.get("usage", {})}
-            if usage["policy_version"] != update.expected_version:
-                raise UsagePolicyConflict(
-                    "usage_policy_changed", code="usage.policy.stale"
-                )
-            if (
-                usage["reserved_calls"] > policy.max_calls
-                or usage["guard_tokens"] > policy.max_estimated_tokens
-            ):
-                raise UsagePolicyConflict(
-                    "usage_policy_below_charged_usage",
-                    code="usage.policy.below_charged",
-                )
-            result = await self.connections.update_one(
-                {
-                    "_id": connection_id,
-                    "owner_id": owner_id,
-                    "status": "active",
-                    "usage.policy_version": update.expected_version,
-                },
-                {
+            policy = check_usage_policy_update(document, update)
+            identity: dict[str, Any] = {
+                "_id": connection_id,
+                "owner_id": owner_id,
+                "status": "active",
+            }
+            if "usage" not in document:
+                initial = initial_usage() | {
+                    "policy": policy.model_dump(),
+                    "policy_version": 1,
+                }
+                identity["usage"] = {"$exists": False}
+                mutation: dict[str, Any] = {"$set": {"usage": initial}}
+            else:
+                identity["usage.policy_version"] = update.expected_version
+                mutation = {
                     "$set": {"usage.policy": policy.model_dump()},
                     "$inc": {"usage.policy_version": 1},
-                },
-                session=session,
+                }
+            result = await self.connections.update_one(
+                identity, mutation, session=session
             )
-            # Legacy connection records have no usage field yet.
-            if (
-                not result.matched_count
-                and "usage" not in document
-                and update.expected_version == 0
-            ):
-                initial = initial_usage()
-                initial["policy"] = policy.model_dump()
-                initial["policy_version"] = 1
-                result = await self.connections.update_one(
-                    {
-                        "_id": connection_id,
-                        "owner_id": owner_id,
-                        "status": "active",
-                        "usage": {"$exists": False},
-                    },
-                    {"$set": {"usage": initial}},
-                    session=session,
-                )
             if not result.matched_count:
                 raise UsagePolicyConflict(
                     "usage_policy_changed", code="usage.policy.stale"
@@ -343,40 +159,15 @@ class ConnectionUsageService:
             )
             if updated is None:
                 raise IntegrityViolation("Updated connection usage disappeared")
-            return _summary(updated)
+            return build_usage_summary(updated)
 
         async with self.database.client.start_session() as session:
             return cast(UsageSummary, await session.with_transaction(change))
 
-    def resource_scopes(
-        self, owner_id: str, context: UsageContext
-    ) -> tuple[dict[str, Any], ...]:
-        identities = [
-            {"kind": "project", "project_id": context.project_id},
-            {
-                "kind": "thread",
-                "project_id": context.project_id,
-                "owner_id": owner_id,
-                "thread_id": context.thread_id,
-            },
-        ]
-        if context.batch_id is not None:
-            identities.append(
-                {
-                    "kind": "batch",
-                    "project_id": context.project_id,
-                    "owner_id": owner_id,
-                    "batch_id": context.batch_id,
-                }
-            )
-        return tuple(
-            {"_id": json_sha256(identity), **identity} for identity in identities
-        )
-
     async def resource_summary(self, scope: dict[str, Any]) -> UsageSummary:
         """Operator/caller-authorized projection; this method grants no access."""
         document = await self.resources.find_one(scope, {"usage": 1})
-        summary = _summary(document or {})
+        summary = build_usage_summary(document or {})
         policy = getattr(self.resource_policy, scope["kind"])
         return summary.model_copy(update={"policy": policy})
 
@@ -390,18 +181,11 @@ class ConnectionUsageService:
         context: UsageContext | None = None,
         connection_mode: str = "api",
     ) -> None:
-        reservation_id = reservation.reservation_id
-        estimated_tokens, max_output_tokens = (
+        guard_tokens = calculate_reservation_tokens(
+            reservation.reservation_id,
             reservation.estimated_tokens,
             reservation.max_output_tokens,
-        )
-        estimated_output_tokens = reservation.estimated_output_tokens
-        request_sha256, requested_model = (
-            reservation.request_sha256,
-            reservation.requested_model,
-        )
-        guard_tokens = _reservation_tokens(
-            reservation_id, estimated_tokens, max_output_tokens, estimated_output_tokens
+            reservation.estimated_output_tokens,
         )
         if context is None and any(
             (
@@ -419,7 +203,7 @@ class ConnectionUsageService:
         ):
             raise IntegrityViolation("batch_usage_scope_unavailable")
         personal = connection_mode == "api" and connection_id != "installation"
-        scopes = self.resource_scopes(owner_id, context) if context is not None else ()
+        scopes = build_resource_scopes(owner_id, context) if context is not None else ()
         if not personal and not scopes:
             raise IntegrityViolation("resource_usage_scope_unavailable")
         # Bootstrap empty aggregates independently; only the following transaction
@@ -457,13 +241,13 @@ class ConnectionUsageService:
                     raise IntegrityViolation(
                         "Authoritative resource usage bucket disappeared"
                     )
-                usage = {**initial_usage(), **document.get("usage", {})}
+                usage = normalize_usage(document)
                 policy = getattr(self.resource_policy, scope["kind"])
                 usage["policy"] = policy.model_dump() if policy is not None else None
                 document = {**document, "usage": usage}
                 targets.append((self.resources, scope, document))
             receipt = {
-                "_id": reservation_id,
+                "_id": reservation.reservation_id,
                 "owner_id": owner_id,
                 "connection_id": connection_id,
                 "provider": provider,
@@ -474,16 +258,20 @@ class ConnectionUsageService:
                 "state": "pending",
                 "guard_tokens": guard_tokens,
                 "created_at": now,
-                "request_sha256": request_sha256,
-                "requested_model": requested_model,
-                "max_output_tokens": max_output_tokens,
+                "request_sha256": reservation.request_sha256,
+                "requested_model": reservation.requested_model,
+                "max_output_tokens": reservation.max_output_tokens,
                 "estimated_output_tokens": (
-                    estimated_output_tokens if max_output_tokens is None else None
+                    reservation.estimated_output_tokens
+                    if reservation.max_output_tokens is None
+                    else None
                 ),
             }
             await self.receipts.insert_one(receipt, session=session)
             for _, _, document in targets:
-                _check_allowance(document, guard_tokens, max_output_tokens)
+                check_usage_allowance(
+                    document, guard_tokens, reservation.max_output_tokens
+                )
             increments = {
                 "reserved_calls": 1,
                 "pending_calls": 1,
@@ -526,7 +314,12 @@ class ConnectionUsageService:
             )
             if receipt is None:
                 return False
-            complete, increments = _reconciled_usage(receipt["guard_tokens"], usage)
+            complete, increments = reconcile_reported_usage(
+                receipt["guard_tokens"],
+                RecordedUsage.model_validate(usage.model_dump())
+                if usage is not None
+                else None,
+            )
             result = await self.receipts.update_one(
                 {
                     "_id": reservation_id,

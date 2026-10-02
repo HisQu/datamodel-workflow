@@ -2,7 +2,12 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.runtime.connection_usage import UsageReservation
+from datamodel_workflow.connections.usage_policy import (
+    UsageLimitExceeded,
+    UsagePolicyConflict,
+    UsageReservation,
+)
+
 
 import asyncio
 
@@ -25,8 +30,6 @@ from datamodel_workflow.runtime.connections import ConnectionService
 from datamodel_workflow.runtime.connection_usage import (
     ConnectionUsageService,
     MeteredAdapter,
-    UsageLimitExceeded,
-    UsagePolicyConflict,
     UsagePolicyUpdate,
 )
 from datamodel_workflow.routes.connections import create_connections_router

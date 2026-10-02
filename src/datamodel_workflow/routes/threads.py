@@ -4,6 +4,7 @@ from collections.abc import Awaitable, Callable
 from typing import Literal
 from datamodel_workflow.runtime.connection_usage import ConnectionUsageService
 from datamodel_workflow.core.usage import UsageContext, UsageSummary
+from datamodel_workflow.connections.usage_policy import build_resource_scopes
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.export.service import ExportService
 from datamodel_workflow.core.reports import StageReport
@@ -85,7 +86,7 @@ async def usage_summary(
     )
     resource = next(
         item
-        for item in meter.resource_scopes(owner.owner_id, context)
+        for item in build_resource_scopes(owner.owner_id, context)
         if item["kind"] == kind
     )
     return await meter.resource_summary(resource)

@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.runtime.connection_usage import UsageReservation
+from datamodel_workflow.connections.usage_policy import (
+    build_resource_scopes,
+    UsageLimitExceeded,
+    initial_usage,
+    UsageReservation,
+)
+
+
 import asyncio
 import pytest
 from gta.completion import CompletionRequest, CompletionResponse, Message, Usage
@@ -13,8 +20,6 @@ from datamodel_workflow.runtime.connections import ConnectionService
 from datamodel_workflow.runtime.connection_usage import (
     ConnectionUsageService,
     MeteredAdapter,
-    UsageLimitExceeded,
-    initial_usage,
 )
 from datamodel_workflow.core.usage import (
     ResourceUsagePolicy,
@@ -97,7 +102,7 @@ async def test_concurrent_mixed_connections_share_one_atomic_project_allowance(
     assert sum(isinstance(result, CompletionResponse) for result in results) == 1
     assert sum(isinstance(result, UsageLimitExceeded) for result in results) == 3
     assert len(sent) == 1
-    project_scope = meter.resource_scopes(
+    project_scope = build_resource_scopes(
         "alice", UsageContext(project_id="project", thread_id="x")
     )[0]
     summary = await meter.resource_summary(project_scope)
@@ -153,7 +158,7 @@ async def test_batch_allowance_covers_children_and_finalize_is_idempotent(
     assert not await meter.finalize(
         "alice", "device", "first", Usage(input_tokens=1, output_tokens=1)
     )
-    scopes = meter.resource_scopes("alice", contexts[0])
+    scopes = build_resource_scopes("alice", contexts[0])
     for scope in scopes:
         summary = await meter.resource_summary(scope)
         assert (
@@ -162,7 +167,7 @@ async def test_batch_allowance_covers_children_and_finalize_is_idempotent(
             summary.pending_calls,
             summary.guard_tokens,
         ) == (1, 1, 0, 30)
-    denied_thread = meter.resource_scopes("alice", contexts[1])[1]
+    denied_thread = build_resource_scopes("alice", contexts[1])[1]
     assert (await meter.resource_summary(denied_thread)).reserved_calls == 0
 
 
@@ -199,7 +204,7 @@ async def test_cancelled_transport_remains_charged_across_resource_scopes(
         await metered.complete(request("local"), None)
     assert failure.value.code == "usage.limit.calls"
     assert adapter.calls == 1
-    for scope in meter.resource_scopes("alice", context):
+    for scope in build_resource_scopes("alice", context):
         summary = await meter.resource_summary(scope)
         assert (
             summary.reserved_calls,
@@ -268,7 +273,7 @@ async def test_missing_context_cannot_bypass_limits_and_summary_uses_current_pol
     stricter = ConnectionUsageService(
         disposable_mongo, resource_policy=ResourceUsagePolicy(project=allowance(1))
     )
-    scope = stricter.resource_scopes("alice", context)[0]
+    scope = build_resource_scopes("alice", context)[0]
     summary = await stricter.resource_summary(scope)
     assert summary.policy.max_calls == 1 and summary.reserved_calls == 1
     with pytest.raises(UsageLimitExceeded) as failure:
@@ -305,7 +310,7 @@ async def test_vanished_charged_bucket_is_integrity_failure_and_rolls_back_final
         ),
         context=context,
     )
-    scopes = meter.resource_scopes("alice", context)
+    scopes = build_resource_scopes("alice", context)
     if missing_bucket == "connection":
         await meter.connections.delete_one({"_id": connection})
     else:
@@ -360,7 +365,7 @@ async def test_bootstrap_preserves_corrupt_scope_and_cannot_grant_reservation(
 ):
     meter = ConnectionUsageService(disposable_mongo)
     context = UsageContext(project_id="project", thread_id="thread")
-    scope = meter.resource_scopes("alice", context)[0]
+    scope = build_resource_scopes("alice", context)[0]
     corrupt = {**scope, "project_id": "different-project", "usage": initial_usage()}
     await meter.resources.insert_one(corrupt)
     with pytest.raises(IntegrityViolation) as failure:

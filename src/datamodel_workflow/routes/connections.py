@@ -19,9 +19,9 @@ from ..connections.models import (
     CreateConnection,
 )
 from datamodel_workflow.runtime.connections import ConnectionService
+from datamodel_workflow.connections.usage_policy import UsagePolicyConflict
 from datamodel_workflow.runtime.connection_usage import (
     ConnectionUsageService,
-    UsagePolicyConflict,
     UsagePolicyUpdate,
     UsageSummary,
 )
