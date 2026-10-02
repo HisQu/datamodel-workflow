@@ -30,6 +30,7 @@ from pydantic_settings import (
 )
 
 from ...projects.config import ProjectConfig
+from ...corpus.cq_capture import CQManagerCaptureConfig
 from ...datamodel_snapshots.config import SnapshotCatalog
 from ...threads.config import WorkflowConfig
 from ...runners.config import RunnerPolicy
@@ -70,6 +71,7 @@ class ApplicationSettings(BaseSettings):
     )
 
     project: ProjectConfig = Field(default_factory=ProjectConfig)
+    cq_capture: CQManagerCaptureConfig = Field(default_factory=CQManagerCaptureConfig)
     snapshot_catalog: SnapshotCatalog | None = None
     workflow: WorkflowConfig = Field(default_factory=WorkflowConfig)
     runners: RunnerPolicy = Field(default_factory=RunnerPolicy)
