@@ -9,15 +9,13 @@ from pydantic import ValidationError
 from pydantic_settings import SettingsError
 
 from datamodel_workflow.runtime.connection_secrets import load_connection_keyring_secret
-from datamodel_workflow.application_settings import (
+from datamodel_workflow.runtime.settings.deployment import (
     AuthPolicySettings,
     DatabaseSettings,
     GitHubSettings,
     HttpSettings,
     InstallationProviderSettings,
     MailSettings,
-    capture_application_environment,
-    load_application_settings,
     load_auth_policy_settings,
     load_cli_password,
     load_corpus_source_uri,
@@ -27,6 +25,10 @@ from datamodel_workflow.application_settings import (
     load_http_settings,
     load_installation_provider_settings,
     load_mail_settings,
+)
+from datamodel_workflow.runtime.settings.application import (
+    capture_application_environment,
+    load_application_settings,
 )
 from datamodel_workflow.corpus.imports.config import MongoConnection
 from datamodel_workflow.corpus.imports.inputs import ImportLimits, ImportRecipe
@@ -56,7 +58,7 @@ def test_empty_explicit_runtime_sources_have_immutable_defaults(loader, model):
 def test_foundation_source_stays_private_and_stable_across_runtime_bootstrap(
     monkeypatch,
 ):
-    from datamodel_workflow import env
+    from datamodel_workflow.runtime.settings import bootstrap as env
 
     monkeypatch.setenv("DMW_PROJECT__CORPUS_ID", "approved-process")
     monkeypatch.setenv("MONGO_DB", "before-bootstrap")

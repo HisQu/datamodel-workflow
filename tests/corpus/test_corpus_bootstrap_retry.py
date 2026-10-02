@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from datamodel_workflow.application_settings import load_database_settings
+from datamodel_workflow.runtime.settings.deployment import load_database_settings
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope

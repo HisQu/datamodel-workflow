@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import BinaryIO, NoReturn, cast
 
 from ..rdf import RdfParseError
-from ..sandbox_config import SandboxPolicy
+from datamodel_workflow.runtime.settings.sandbox import SandboxPolicy
 from .sandbox_imports import forbid_lazy_imports, preload_offline_tools
 
 from ..diagnostics import (

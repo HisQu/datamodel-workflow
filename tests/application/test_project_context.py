@@ -12,7 +12,7 @@ import pytest
 from datamodel_workflow.github_errors import SourceReadError
 from pydantic import ValidationError
 
-from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.projects.config import DatamodelSourceConfig, ProjectConfig
 from datamodel_workflow.core.context import (
@@ -215,10 +215,11 @@ class NoRuntimeImports(importlib.abc.MetaPathFinder):
         if fullname.split('.')[0] in forbidden or legacy:
             raise AssertionError('Unexpected runtime import: ' + fullname)
 sys.meta_path.insert(0, NoRuntimeImports())
-from datamodel_workflow import application_settings, ontology_refs
+from datamodel_workflow.ontology import ontology_references
+from datamodel_workflow.runtime.settings import application as application_settings
 import datamodel_workflow.core.context as context
 from datamodel_workflow.services import ontology_files
-identity = ontology_refs.OntologyVersionIdentity(branch='MAIN', version='v1.2.3')
+identity = ontology_references.OntologyVersionIdentity(branch='MAIN', version='v1.2.3')
 assert identity.tag_name == 'main_v1.2.3'
 assert application_settings.ApplicationSettings().project.project_id == 'rg'
 """

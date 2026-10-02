@@ -8,7 +8,7 @@ import pytest
 from MongoDBAPI.annotated import AnnotatedRegestCreate, AnnotatedRegestInDB
 from MongoDBAPI.ontologies import OntologyInDB
 
-from datamodel_workflow import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 
 
 @pytest.mark.asyncio

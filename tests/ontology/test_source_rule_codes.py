@@ -8,8 +8,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pymongo.errors import DuplicateKeyError
 
-from datamodel_workflow import branch_storage
-from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.runtime import ontology_branches as branch_storage
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.core.context import (

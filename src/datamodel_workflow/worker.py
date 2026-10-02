@@ -7,7 +7,7 @@ import asyncio
 import signal
 from pathlib import Path
 
-from .application_settings import load_database_settings
+from datamodel_workflow.runtime.settings.deployment import load_database_settings
 import contextlib
 
 
@@ -23,7 +23,10 @@ def _shutdown_event() -> asyncio.Event:
 
 
 async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
-    from .env import capture_application_environment, load_application_runtime
+    from datamodel_workflow.runtime.settings.application import (
+        capture_application_environment,
+    )
+    from datamodel_workflow.runtime.settings.bootstrap import load_application_runtime
 
     application_environment = capture_application_environment()
     settings = load_application_runtime(environ=application_environment)

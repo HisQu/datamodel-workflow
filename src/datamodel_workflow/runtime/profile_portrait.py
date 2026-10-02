@@ -10,7 +10,7 @@ from bson import Binary
 from MongoDBAPI.database_connector import get_collection
 from pymongo import ReturnDocument
 
-from ..application_settings import load_database_settings
+from datamodel_workflow.runtime.settings.deployment import load_database_settings
 from ..core.errors import ResourceNotFound
 from ..profile_portrait import PortraitPolicy, normalize_portrait
 

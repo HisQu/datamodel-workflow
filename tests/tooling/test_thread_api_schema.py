@@ -27,7 +27,7 @@ schema = thread_schema()
 assert dict(os.environ) == before
 assert schema == thread_schema()
 assert "datamodel_workflow.app" not in sys.modules
-assert "datamodel_workflow.runtime_bootstrap" not in sys.modules
+assert "datamodel_workflow.runtime.settings.bootstrap" not in sys.modules
 assert "PRIVATE_SCHEMA_SENTINEL" not in json.dumps(schema)
 print(json.dumps(schema))
 """

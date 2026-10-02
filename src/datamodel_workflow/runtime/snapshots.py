@@ -16,7 +16,7 @@ from typing import Any
 import requests
 from pymongo import MongoClient
 
-from ..application_settings import load_database_settings
+from datamodel_workflow.runtime.settings.deployment import load_database_settings
 from ..datamodel_snapshots.builder import SnapshotBuild
 from ..datamodel_snapshots.resolver import SnapshotResolver
 from datamodel_workflow.core.errors import (

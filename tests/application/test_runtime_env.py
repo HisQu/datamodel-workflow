@@ -4,7 +4,7 @@ import sys
 
 import pytest
 
-import datamodel_workflow.env as runtime_env
+import datamodel_workflow.runtime.settings.bootstrap as runtime_env
 
 
 def test_load_runtime_env_preserves_shared_then_private_file_precedence(monkeypatch):
@@ -61,7 +61,8 @@ import importlib
 import os
 from pathlib import Path
 from unittest.mock import patch
-from datamodel_workflow import env
+from datamodel_workflow.runtime.settings import bootstrap as env
+from datamodel_workflow.runtime.settings.application import capture_application_environment
 from datamodel_workflow.runtime import credentials
 
 class Captured(Exception):
@@ -77,7 +78,7 @@ original = credentials.installation_credentials
 def capture(environ=None):
     values = original(environ)
     assert values["openai"].api_key == "bootstrap-only-fixture"
-    assert "OPENAI_API_KEY" not in env.capture_application_environment()
+    assert "OPENAI_API_KEY" not in capture_application_environment()
     raise Captured
 
 with patch.object(env, "load_dotenv", dotenv), patch.object(credentials, "installation_credentials", capture):

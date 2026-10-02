@@ -5,7 +5,7 @@ import logging
 from typing import Any, Literal
 from MongoDBAPI.annotated import get_collection
 from MongoDBAPI.ontologies import OntologyCreate
-from .. import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..core.errors import InvalidRequest
 from ..generation_placeholders import clear_generation_placeholder_fields
 

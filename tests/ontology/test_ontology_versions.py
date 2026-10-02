@@ -14,7 +14,7 @@ from datamodel_workflow.ontology.ontology_versions import (
 
 
 def test_retained_modules_export_the_single_pure_rule_owner() -> None:
-    from datamodel_workflow import branch_storage
+    from datamodel_workflow.runtime import ontology_branches as branch_storage
 
     assert branch_storage.normalize_branch_slug is normalize_branch_slug
     assert branch_storage.BranchValidationError is BranchValidationError

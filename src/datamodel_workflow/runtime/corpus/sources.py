@@ -88,7 +88,7 @@ def installed_corpus_source(
     config: ProjectConfig, database: Any
 ) -> CorpusService[CorpusRepository]:
     """Compose managed revisions with an explicitly installed seed adapter."""
-    from ...application_settings import load_database_settings
+    from datamodel_workflow.runtime.settings.deployment import load_database_settings
     from ...corpus.models import CorpusScope
     from ...corpus.service import CorpusService
     from .search import search_current

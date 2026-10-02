@@ -138,7 +138,7 @@ containers = [
 ]
 layers = [
     "api : api_models : app : auth : auth_responses : cli : e2e_batch_runner : http_transport : request_logging : routes : worker",
-    "application_settings : branch_storage : env : env_utils : mongo_topology : runtime : runtime_bootstrap : runtime_settings : sandbox_config",
+    "mongo_topology : runtime",
     "threads",
     "generation : pipeline",
     "steps",
@@ -166,7 +166,7 @@ unmatched_ignore_imports_alerting = "error"
 
 [[tool.importlinter.contracts]]
 id = "runtime-adapters"
-name = "Only composition owns storage, networking, GTA and settings"
+name = "Only composition owns storage, networking and GTA"
 type = "forbidden"
 source_modules = []
 forbidden_modules = [
@@ -174,26 +174,29 @@ forbidden_modules = [
     "pymongo",
     "MongoDBAPI",
     "requests",
-    "urllib3",
-    "datamodel_workflow.application_settings",
-    "datamodel_workflow.runtime_settings"
+    "urllib3"
 ]
 allow_indirect_imports = true
 unmatched_ignore_imports_alerting = "error"
 ignore_imports = [
-    "datamodel_workflow.api -> datamodel_workflow.application_settings",
     "datamodel_workflow.api -> requests",
     "datamodel_workflow.app -> MongoDBAPI",
-    "datamodel_workflow.app -> datamodel_workflow.application_settings",
     "datamodel_workflow.app -> pymongo",
     "datamodel_workflow.auth -> MongoDBAPI",
-    "datamodel_workflow.auth -> datamodel_workflow.application_settings",
     "datamodel_workflow.auth -> pymongo",
     "datamodel_workflow.cli -> requests",
-    "datamodel_workflow.request_logging -> datamodel_workflow.application_settings",
-    "datamodel_workflow.worker -> MongoDBAPI",
-    "datamodel_workflow.worker -> datamodel_workflow.application_settings"
+    "datamodel_workflow.worker -> MongoDBAPI"
 ]
+
+[[tool.importlinter.contracts]]
+id = "settings-boundary"
+name = "Only composition and its existing entry points load settings"
+type = "forbidden"
+source_modules = []
+forbidden_modules = ["datamodel_workflow.runtime.settings"]
+allow_indirect_imports = true
+unmatched_ignore_imports_alerting = "error"
+ignore_imports = []
 
 [[tool.importlinter.contracts]]
 id = "acyclic"

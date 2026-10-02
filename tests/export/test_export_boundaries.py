@@ -24,7 +24,7 @@ class RejectAdapters(importlib.abc.MetaPathFinder):
             raise AssertionError('Pure export API imported adapter: ' + fullname)
 sys.meta_path.insert(0, RejectAdapters())
 importlib.import_module('datamodel_workflow.' + MODULE)
-for name in ('runtime', 'application_settings', 'threads.repository', 'threads.acceptance', 'projects.config'):
+for name in ('runtime', 'runtime.settings', 'threads.repository', 'threads.acceptance', 'projects.config'):
     prefix = 'datamodel_workflow.' + name
     assert not any(key == prefix or key.startswith(prefix + '.') for key in sys.modules), prefix
 """

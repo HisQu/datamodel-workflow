@@ -6,7 +6,7 @@ import requests
 from pydantic import ValidationError
 
 from .auth_responses import TokenResponse
-from .application_settings import load_cli_password
+from datamodel_workflow.runtime.settings.deployment import load_cli_password
 
 
 class WorkflowHTTPError(RuntimeError):

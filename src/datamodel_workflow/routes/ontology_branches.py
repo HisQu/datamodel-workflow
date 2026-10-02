@@ -7,7 +7,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from .. import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..annotation_labels import (
     carried_annotation_labels,
     extract_annotation_label_options,

@@ -68,7 +68,7 @@ def native_policy(project: str, graph: grimp.ImportGraph) -> configparser.Config
     composition = {root + "." + name.strip() for name in composition_layer.split(":")}
     roots = graph.find_children(root)
     for contract in contracts:
-        if contract["id"] == "runtime-adapters":
+        if contract["id"] in {"runtime-adapters", "settings-boundary"}:
             contract["source_modules"] = sorted(
                 module
                 for module in graph.modules
@@ -78,6 +78,16 @@ def native_policy(project: str, graph: grimp.ImportGraph) -> configparser.Config
                     for owner in composition
                 )
             )
+            if contract["id"] == "settings-boundary":
+                # These five entry points already loaded deployment settings before
+                # grouping settings under runtime. New owners receive no permission.
+                entry_points = {
+                    root + "." + name
+                    for name in ("api", "app", "auth", "request_logging", "worker")
+                }
+                contract["source_modules"] = sorted(
+                    set(contract["source_modules"]) - entry_points
+                )
             forbidden = contract["forbidden_modules"]
             contract["forbidden_modules"] = sorted(
                 module

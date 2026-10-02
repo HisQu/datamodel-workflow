@@ -11,7 +11,7 @@ from pydantic import ValidationError
 from rdflib import Graph
 from rdflib.compare import isomorphic
 
-from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.auth import get_current_user
 from datamodel_workflow.datamodel_snapshots.config import SnapshotCatalog
 from datamodel_workflow.datamodel_snapshots.models import PinnedSource

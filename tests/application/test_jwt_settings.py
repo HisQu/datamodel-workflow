@@ -14,7 +14,10 @@ from pydantic import ValidationError
 from pydantic_settings import SettingsError
 
 from datamodel_workflow import auth
-from datamodel_workflow.application_settings import get_jwt_settings, load_jwt_settings
+from datamodel_workflow.runtime.settings.deployment import (
+    get_jwt_settings,
+    load_jwt_settings,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -159,7 +162,7 @@ def test_auth_and_schema_imports_do_not_resolve_jwt_or_start_application():
     code = """
 import sys
 from unittest.mock import patch
-from datamodel_workflow import application_settings
+from datamodel_workflow.runtime.settings import deployment as application_settings
 
 def forbidden_jwt():
     raise AssertionError('Route/schema import resolved JWT configuration')
@@ -177,7 +180,7 @@ with patch.object(application_settings, 'get_jwt_settings', forbidden_jwt):
     assert auth.router.routes
     assert thread_schema()['paths']
     assert 'datamodel_workflow.app' not in sys.modules
-    assert 'datamodel_workflow.runtime_bootstrap' not in sys.modules
+    assert 'datamodel_workflow.runtime.settings.bootstrap' not in sys.modules
 """
     environment = {
         name: value

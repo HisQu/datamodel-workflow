@@ -14,10 +14,8 @@ from typing import Any
 from pydantic import JsonValue
 
 from datamodel_workflow.annotation.guidelines import GuidelinesContext
-from datamodel_workflow.application_settings import (
-    ApplicationSettings,
-    load_database_settings,
-)
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
+from datamodel_workflow.runtime.settings.deployment import load_database_settings
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.corpus.models import CorpusScope

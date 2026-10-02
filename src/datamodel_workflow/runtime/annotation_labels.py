@@ -6,7 +6,7 @@ import asyncio
 import logging
 from typing import Literal
 
-from .. import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..core.errors import InvalidRequest
 from ..ontology.ontology_defaults import ANNOTATION_GUIDELINES_PATH
 from ..ontology.ontology_versions import build_scoped_tag_name

@@ -11,8 +11,8 @@ from jose import jwt  # type: ignore[import-untyped]  # python-jose ships no stu
 from pydantic import SecretStr
 import requests
 
-from ..application_settings import load_github_settings
-from ..runtime_settings import GitHubSettings
+from datamodel_workflow.runtime.settings.deployment import load_github_settings
+from datamodel_workflow.runtime.settings.deployment import GitHubSettings
 
 GITHUB_API_URL = "https://api.github.com"
 github_settings = load_github_settings()

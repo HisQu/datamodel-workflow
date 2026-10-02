@@ -467,7 +467,7 @@ async def test_bootstrap_keeps_settings_separate_from_installed_catalogue_and_wo
     monkeypatch, catalogue
 ):
     from pathlib import Path
-    from datamodel_workflow import env as runtime_env
+    from datamodel_workflow.runtime.settings import bootstrap as runtime_env
 
     for name in (
         "KISSKI_API_KEY",
@@ -489,7 +489,11 @@ async def test_bootstrap_keeps_settings_separate_from_installed_catalogue_and_wo
         return True
 
     monkeypatch.setattr(runtime_env, "load_dotenv", dotenv)
-    settings_environment = runtime_env.capture_application_environment()
+    from datamodel_workflow.runtime.settings.application import (
+        capture_application_environment,
+    )
+
+    settings_environment = capture_application_environment()
     assert "OPENAI_API_KEY" not in settings_environment
     settings = runtime_env.load_application_runtime(environ=settings_environment)
     captured = installation_credentials()

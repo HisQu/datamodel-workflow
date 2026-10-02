@@ -14,7 +14,7 @@ from datamodel_workflow.github_errors import MovedReleaseTagError
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.runtime import ontology_source as ontology_routes
 from datamodel_workflow.routes.ontology import create_ontology_router
-from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.projects.config import DatamodelSourceConfig, ProjectConfig
 
 

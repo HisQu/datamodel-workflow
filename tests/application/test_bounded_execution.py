@@ -21,7 +21,7 @@ from datamodel_workflow.runtime.bounded_execution import (
     close_sandbox,
     configure_sandbox,
 )
-from datamodel_workflow.sandbox_config import SandboxPolicy
+from datamodel_workflow.runtime.settings.sandbox import SandboxPolicy
 from datamodel_workflow.core.errors import (
     IntegrityViolation,
     InvalidRequest,

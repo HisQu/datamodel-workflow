@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from datamodel_workflow.application_settings import (
+from datamodel_workflow.runtime.settings.application import (
     ApplicationSettings,
     load_application_settings,
 )
@@ -73,7 +73,7 @@ def test_direct_settings_retain_injected_project_without_loading_ambient_sources
         pytest.fail("Direct settings must not acquire a configuration file source")
 
     monkeypatch.setattr(
-        "datamodel_workflow.application_settings._read_config", forbidden_read
+        "datamodel_workflow.runtime.settings.application._read_config", forbidden_read
     )
     assert settings.current() is settings
     access = CurrentCorpusAccess(settings)

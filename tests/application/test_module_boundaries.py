@@ -12,8 +12,8 @@ ROOT = Path(__file__).resolve().parents[2]
 @pytest.mark.parametrize(
     "module,forbidden",
     [
-        ("annotation_labels", ("application_settings", "runtime")),
-        ("ontology.release_changelog", ("application_settings", "runtime")),
+        ("annotation_labels", ("runtime.settings", "runtime")),
+        ("ontology.release_changelog", ("runtime.settings", "runtime")),
         ("rdf", ("validation", "datamodel_snapshots", "projects.config")),
         ("datamodel_snapshots", ("validation", "projects.config")),
         ("validation", ("projects.config",)),
@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parents[2]
             ),
         ),
         ("threads.pipeline", ("routes", "runtime")),
-        ("extraction.candidate", ("application_settings", "runtime")),
+        ("extraction.candidate", ("runtime.settings", "runtime")),
         (
             "knowledge.examples",
             ("threads", "runtime"),
@@ -57,7 +57,7 @@ ROOT = Path(__file__).resolve().parents[2]
             "provenance.assertion_evidence",
             (
                 "threads",
-                "application_settings",
+                "runtime.settings",
                 "runtime",
                 "projects.config",
             ),

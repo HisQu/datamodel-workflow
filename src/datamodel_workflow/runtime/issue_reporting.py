@@ -7,7 +7,7 @@ from typing import Any
 
 import requests
 
-from ..application_settings import load_github_settings
+from datamodel_workflow.runtime.settings.deployment import load_github_settings
 from .github_auth import (
     GITHUB_API_URL,
     get_github_write_headers,

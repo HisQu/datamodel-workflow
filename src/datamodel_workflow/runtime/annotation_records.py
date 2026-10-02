@@ -5,7 +5,7 @@ from typing import Any
 from MongoDBAPI.annotated import AnnotatedRegestCreate
 from MongoDBAPI.database_connector import get_collection
 
-from datamodel_workflow import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from datamodel_workflow.generation_placeholders import generation_placeholder_fields
 
 

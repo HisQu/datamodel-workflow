@@ -6,7 +6,7 @@ import pytest
 from pydantic import SecretStr
 
 from datamodel_workflow.runtime import snapshots
-from datamodel_workflow.runtime_settings import DatabaseSettings
+from datamodel_workflow.runtime.settings.deployment import DatabaseSettings
 
 
 def test_snapshot_pool_uses_typed_database_and_closes_before_recreation(monkeypatch):

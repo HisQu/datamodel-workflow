@@ -6,7 +6,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ..auth import get_current_user
-from .. import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..runtime.annotation_labels import (
     get_relevant_annotation_labels_from_github,
     read_annotation_guideline,

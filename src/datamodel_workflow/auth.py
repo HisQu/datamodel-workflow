@@ -33,7 +33,7 @@ from .auth_responses import (
     AuthTokenRequestResult,
     TokenResponse as TokenOut,
 )
-from .application_settings import (
+from datamodel_workflow.runtime.settings.deployment import (
     get_jwt_settings,
     load_auth_policy_settings,
     load_database_settings,

@@ -6,11 +6,17 @@ from pymongo.asynchronous.collection import AsyncCollection
 import sys
 import logging
 
-from .runtime_bootstrap import ensure_stdlib_uuid_preload, install_global_log_redaction
+from datamodel_workflow.runtime.settings.bootstrap import (
+    ensure_stdlib_uuid_preload,
+    install_global_log_redaction,
+)
 
 ensure_stdlib_uuid_preload()
 
-from .env import capture_application_environment, load_application_runtime
+from datamodel_workflow.runtime.settings.application import (
+    capture_application_environment,
+)
+from datamodel_workflow.runtime.settings.bootstrap import load_application_runtime
 
 install_global_log_redaction()
 # Capture application settings before compatibility bootstrap mutates process values.
@@ -24,8 +30,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 import uvicorn
 from . import auth
-from . import branch_storage
-
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from .runtime.github_auth import is_github_auth_configured
 from .runtime.snapshots import (
     close_snapshot_source,
@@ -62,7 +67,7 @@ from .runtime.exports import export_service
 from .runtime.export_journal import ExportRepository
 from .export.service import ExportService
 from .export.config import ExportConfig
-from .application_settings import (
+from datamodel_workflow.runtime.settings.deployment import (
     get_jwt_settings,
     load_database_settings,
     load_http_settings,

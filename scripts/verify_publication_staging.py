@@ -27,7 +27,7 @@ sys.path.insert(0, str(ROOT))
 
 from datamodel_workflow.runtime import github as github_io  # noqa: E402
 from datamodel_workflow.runtime.bounded_execution import run_bounded  # noqa: E402
-from datamodel_workflow.branch_storage import BRANCH_REGISTRY_COLLECTION  # noqa: E402
+from datamodel_workflow.runtime.ontology_branches import BRANCH_REGISTRY_COLLECTION  # noqa: E402
 from datamodel_workflow.datamodel_snapshots.models import SnapshotManifest, git_blob_sha  # noqa: E402
 from datamodel_workflow.ontology.ontology_versions import (  # noqa: E402
     build_scoped_tag_name,

@@ -7,10 +7,8 @@ from unittest.mock import AsyncMock, MagicMock, Mock
 import pytest
 from pymongo.errors import ConnectionFailure
 
-from datamodel_workflow.application_settings import (
-    ApplicationSettings,
-    get_jwt_settings,
-)
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
+from datamodel_workflow.runtime.settings.deployment import get_jwt_settings
 from datamodel_workflow.corpus.models import CorpusUnavailable
 from datamodel_workflow.runtime.corpus.visibility import CorpusVisibility
 from datamodel_workflow.mongo_topology import MongoDeploymentError, require_transactions
@@ -127,12 +125,12 @@ async def test_api_startup_rejects_topology_before_indexes_or_branch_write(
 
 def worker_dependencies(monkeypatch, hello):
     from MongoDBAPI import database_connector
-    from datamodel_workflow import env
+    from datamodel_workflow.runtime.settings import bootstrap as env
     from datamodel_workflow.runtime import bounded_execution
     from datamodel_workflow.runtime import pipeline, snapshots
     from datamodel_workflow.threads import worker
 
-    from datamodel_workflow.sandbox_config import SandboxPolicy
+    from datamodel_workflow.runtime.settings.sandbox import SandboxPolicy
 
     settings = ApplicationSettings(
         sandbox=SandboxPolicy(workers=3, max_tasks_per_worker=7)

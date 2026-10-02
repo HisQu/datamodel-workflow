@@ -14,7 +14,8 @@ from pydantic_settings import SettingsError
 from datamodel_workflow.core.content_hash import utf8_sha256
 from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.core.source import SourceDocument
-from ..application_settings import ApplicationSettings, load_database_settings
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
+from datamodel_workflow.runtime.settings.deployment import load_database_settings
 from ..corpus.models import CorpusReadAccessDenied, CorpusScope
 from ..corpus.config import CorpusPolicy
 from ..corpus.config import CorpusSearchPolicy

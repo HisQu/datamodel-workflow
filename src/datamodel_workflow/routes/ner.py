@@ -3,7 +3,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
-from .. import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..runtime import annotation_records, records
 from datamodel_workflow.http_transport.errors import domain_errors, map_record_error
 from ..annotation_entities import (

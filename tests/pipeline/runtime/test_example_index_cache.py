@@ -2,7 +2,7 @@
 
 import pytest
 
-from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.runtime import pipeline_examples
 
 

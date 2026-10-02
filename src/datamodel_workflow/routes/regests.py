@@ -18,7 +18,7 @@ from ..runtime import records
 from ..record_views import AnnotationRecord, OntologyRecord, RawRecord
 from datamodel_workflow.http_transport.errors import domain_errors, map_record_error
 
-from .. import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
 )

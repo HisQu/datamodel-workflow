@@ -5,8 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 import requests
-from .. import branch_storage
-from ..application_settings import ApplicationSettings
+from datamodel_workflow.runtime import ontology_branches as branch_storage
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from ..core.context import ActorRef, DatamodelSelector, RunContext
 from ..github_errors import GitHubFileNotFoundError, GitHubPublicationConflictError
 from ..ontology.ontology_versions import build_scoped_tag_name

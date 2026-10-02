@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 
 from datamodel_workflow.core.errors import InvalidRequest
-from datamodel_workflow.branch_storage import BranchNotFoundError
+from datamodel_workflow.runtime.ontology_branches import BranchNotFoundError
 from datamodel_workflow.pipeline.context import prepare, verify_prepared
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from datamodel_workflow.pipeline.models import AutomationPolicy

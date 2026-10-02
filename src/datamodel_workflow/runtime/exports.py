@@ -5,7 +5,7 @@ from datamodel_workflow.runtime.bounded_execution import run_bounded
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Any
 
-from ..application_settings import load_export_bearer_token
+from datamodel_workflow.runtime.settings.deployment import load_export_bearer_token
 from datamodel_workflow.core.errors import ResourceNotFound
 from ..export.config import ExportConfig
 from ..export.errors import ExportWriteDenied

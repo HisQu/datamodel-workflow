@@ -10,7 +10,7 @@ from typing import Any
 
 from pymongo import AsyncMongoClient
 
-from ..application_settings import load_corpus_source_uri
+from datamodel_workflow.runtime.settings.deployment import load_corpus_source_uri
 from ..corpus.imports.config import MongoConnection, MongoSourceConfig, ScanPolicy
 from ..corpus.imports.readers import (
     MongoReadError,

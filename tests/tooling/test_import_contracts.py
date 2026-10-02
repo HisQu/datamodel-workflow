@@ -322,3 +322,64 @@ allow_indirect_imports = true
     result = native_check(tmp_path, files, stream.getvalue())
     assert result.returncode == 1
     assert "Root remains light BROKEN" in result.stdout
+
+
+@pytest.mark.parametrize(
+    "owner",
+    [
+        "api",
+        "app",
+        "auth",
+        "request_logging",
+        "worker",
+        "cli",
+        "routes",
+        "new",
+        "runtime",
+    ],
+)
+@pytest.mark.parametrize(
+    "settings_module", ["application", "deployment", "bootstrap", "sandbox"]
+)
+def test_settings_owner_policy_preserves_only_existing_entry_points(
+    tmp_path: Path, owner: str, settings_module: str
+) -> None:
+    policy = (
+        OWNER_POLICY.replace(
+            'layers = ["transport", "runtime : settings", "new : core"]',
+            'layers = ["api : app : auth : request_logging : worker : cli : routes : transport", "runtime : settings", "new : core"]',
+        )
+        + '\n[[tool.importlinter.contracts]]\nid = "settings-boundary"\nname = "Settings owners"\ntype = "forbidden"\nsource_modules = []\nforbidden_modules = ["sample.settings"]\nallow_indirect_imports = true\n'
+    )
+    # External adapter ownership remains a separate contract.
+    policy = policy.replace(', "sample.settings"', "")
+    files = {
+        name: ""
+        for name in (
+            "api",
+            "app",
+            "auth",
+            "request_logging",
+            "worker",
+            "cli",
+            "routes",
+            "transport",
+            "runtime",
+            "new",
+            "core",
+        )
+    }
+    files["settings/" + settings_module] = ""
+    target = "sample.settings." + settings_module
+    files[owner] = (
+        f"from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import {target}"
+    )
+    graph = graph_with_edges([("sample." + owner, target)])
+    graph.add_module("sample.settings")
+    for name in files:
+        graph.add_module("sample." + name.replace("/", "."))
+    stream = io.StringIO()
+    native_policy(policy, graph).write(stream)
+    result = native_check(tmp_path, files, stream.getvalue())
+    allowed = {"api", "app", "auth", "request_logging", "worker", "runtime"}
+    assert result.returncode == (0 if owner in allowed else 1), result.stdout

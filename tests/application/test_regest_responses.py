@@ -7,7 +7,7 @@ from bson import ObjectId
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from datamodel_workflow import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from datamodel_workflow.runtime import records
 from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.routes import regests

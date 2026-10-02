@@ -101,7 +101,7 @@ async def _close_mongo_client() -> None:
 
 
 async def _resolve_branch_annotation_collection(branch: str) -> str:
-    from datamodel_workflow import branch_storage
+    from datamodel_workflow.runtime import ontology_branches as branch_storage
 
     context = await branch_storage.resolve_branch_context(branch)
     return context.annotation_collection

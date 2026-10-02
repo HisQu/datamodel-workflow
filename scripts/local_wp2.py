@@ -262,7 +262,7 @@ def prepare_runtime(profile: LauncherProfile | None = None) -> str:
     if not profile_path.exists():
         # Reuse the verified snapshot catalog; the viewer has no source inventory.
         sys.path.insert(0, str(ROOT / "src"))
-        from datamodel_workflow.application_settings import (
+        from datamodel_workflow.runtime.settings.application import (
             load_application_settings,
         )
 

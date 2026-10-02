@@ -11,7 +11,7 @@ from MongoDBAPI import RG_raw as rg_raw
 from MongoDBAPI.database_connector import get_collection
 from pymongo.asynchronous.collection import AsyncCollection
 
-from datamodel_workflow import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from datamodel_workflow.core.errors import IntegrityViolation, ResourceNotFound
 from datamodel_workflow.generation_placeholders import generation_placeholder_projection
 from datamodel_workflow.record_views import RawRecord

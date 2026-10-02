@@ -176,7 +176,9 @@ def prepare_demo_sources(root: Path) -> dict[str, Any]:
 
 
 def write_demo_settings(path: Path) -> None:
-    from datamodel_workflow.application_settings import load_application_settings
+    from datamodel_workflow.runtime.settings.application import (
+        load_application_settings,
+    )
 
     settings = load_application_settings(
         overrides=prepare_demo_sources(path.parent / "source"),
@@ -190,7 +192,7 @@ async def bootstrap_demo_user(database: Any) -> str:
     """Provision the sole auth prerequisite, never workflow state."""
     from argon2 import PasswordHasher
     from datetime import UTC, datetime
-    from datamodel_workflow.application_settings import load_database_settings
+    from datamodel_workflow.runtime.settings.deployment import load_database_settings
     from urllib.parse import urlsplit
 
     uri = load_database_settings().uri

@@ -15,9 +15,9 @@ from MongoDBAPI.annotated import AnnotatedRegestCreate, AnnotatedRegestInDB
 from MongoDBAPI import collection_scopes
 from MongoDBAPI.database_connector import get_collection
 from MongoDBAPI.ontologies import OntologyCreate, OntologyInDB
-from .application_settings import load_database_settings
+from datamodel_workflow.runtime.settings.deployment import load_database_settings
 
-from .ontology.ontology_versions import (
+from ..ontology.ontology_versions import (
     MAIN_BRANCH as MAIN_BRANCH,
     BranchValidationError as BranchValidationError,
     normalize_branch_slug as normalize_branch_slug,

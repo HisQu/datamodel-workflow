@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from typing import Any
 from urllib.parse import parse_qsl, urlencode
-from .application_settings import load_http_settings
+from datamodel_workflow.runtime.settings.deployment import load_http_settings
 
 
 http_settings = load_http_settings()

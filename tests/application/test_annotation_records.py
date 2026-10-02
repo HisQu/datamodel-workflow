@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pymongo.errors import PyMongoError
 
-from datamodel_workflow import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from datamodel_workflow.auth import get_authorized_root_user, get_authorized_user
 from datamodel_workflow.generation_placeholders import is_generation_placeholder_entry
 from datamodel_workflow.routes import ner

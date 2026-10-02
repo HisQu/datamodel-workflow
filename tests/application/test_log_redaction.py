@@ -1,5 +1,5 @@
-import datamodel_workflow.runtime_bootstrap as bootstrap_module
-from datamodel_workflow.env import load_runtime_env
+import datamodel_workflow.runtime.settings.bootstrap as bootstrap_module
+from datamodel_workflow.runtime.settings.bootstrap import load_runtime_env
 
 
 def test_redact_sensitive_text_masks_mongodb_password():
@@ -23,7 +23,8 @@ def test_redact_sensitive_text_masks_mongodb_connection_attempt():
 
 def test_load_runtime_env_installs_global_log_redaction(monkeypatch):
     monkeypatch.setattr(
-        "datamodel_workflow.env.load_dotenv", lambda *args, **kwargs: False
+        "datamodel_workflow.runtime.settings.bootstrap.load_dotenv",
+        lambda *args, **kwargs: False,
     )
     load_runtime_env()
     factory = bootstrap_module.logging.getLogRecordFactory()

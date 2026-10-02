@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from ..branch_storage import OntologyBranchInDB
+from datamodel_workflow.runtime.ontology_branches import OntologyBranchInDB
 from ..ontology_contracts import OntologyPrompts, OntologyPromptTokenReport
 from .annotation_responses import GitHubFileSource, SuccessResponse
 

@@ -8,7 +8,7 @@ from jose import jwt
 
 from datamodel_workflow.runtime import github_auth
 from datamodel_workflow import auth, request_logging
-from datamodel_workflow.application_settings import (
+from datamodel_workflow.runtime.settings.deployment import (
     load_auth_policy_settings,
     load_github_settings,
     load_http_settings,

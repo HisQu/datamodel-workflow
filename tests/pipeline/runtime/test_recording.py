@@ -6,7 +6,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from datamodel_workflow.application_settings import (
+from datamodel_workflow.runtime.settings.application import (
     ApplicationSettings,
     load_application_settings,
 )

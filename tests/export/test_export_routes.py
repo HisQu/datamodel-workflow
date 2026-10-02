@@ -9,7 +9,7 @@ import httpx
 import pytest
 
 from datamodel_workflow.auth import get_authorized_user
-from datamodel_workflow.application_settings import load_application_settings
+from datamodel_workflow.runtime.settings.application import load_application_settings
 from datamodel_workflow.export.config import (
     ExportConfig,
     ExportTarget,
@@ -17,7 +17,9 @@ from datamodel_workflow.export.config import (
 )
 from datamodel_workflow.export.errors import ExportWriteDenied
 from datamodel_workflow.export.service import ExportService
-from datamodel_workflow.env import capture_application_environment
+from datamodel_workflow.runtime.settings.application import (
+    capture_application_environment,
+)
 from datamodel_workflow.routes.extraction_exports import create_extraction_export_router
 from datamodel_workflow.routes.thread_contracts import thread_scope_dependency
 from datamodel_workflow.runtime.exports import export_service

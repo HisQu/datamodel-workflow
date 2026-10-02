@@ -22,8 +22,8 @@ from gta.completion.providers import create_api_completion_service
 from gta.completion.errors import InvalidRequestError as GTAInvalidRequestError
 from gta.completion.service import CompletionAdapter
 
-from datamodel_workflow.application_settings import ApplicationSettings
-from datamodel_workflow.branch_storage import resolve_branch_context
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
+from datamodel_workflow.runtime.ontology_branches import resolve_branch_context
 from datamodel_workflow.connections.models import ConnectionUnavailable, Provider
 from datamodel_workflow.runtime.connections import ConnectionService
 from datamodel_workflow.runtime.connection_usage import (
@@ -866,7 +866,9 @@ async def build_pipeline_runtime(
 
     if database is None:
         from MongoDBAPI.database_connector import get_db
-        from datamodel_workflow.application_settings import load_database_settings
+        from datamodel_workflow.runtime.settings.deployment import (
+            load_database_settings,
+        )
 
         database = await get_db(load_database_settings().name)
     store = PipelineStore(database)

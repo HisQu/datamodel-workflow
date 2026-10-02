@@ -14,7 +14,7 @@ from gta.completion import (
 )
 
 from datamodel_workflow.annotation.guidelines import GuidelinesContext
-from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.datamodel_snapshots.models import (
     ManifestArtifact,
     SnapshotManifest,

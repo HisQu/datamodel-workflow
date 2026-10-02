@@ -10,7 +10,7 @@ from collections.abc import Mapping
 
 from pydantic import JsonValue
 
-from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.core.context import DatamodelSnapshotRef
 from datamodel_workflow.core.errors import InvalidRequest
 from datamodel_workflow.core.content_hash import utf8_sha256

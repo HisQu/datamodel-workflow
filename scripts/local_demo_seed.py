@@ -326,14 +326,14 @@ def seed_demo(
 
 
 async def bootstrap() -> None:
-    from datamodel_workflow.env import (
+    from datamodel_workflow.runtime.settings.application import (
         capture_application_environment,
-        load_application_runtime,
     )
+    from datamodel_workflow.runtime.settings.bootstrap import load_application_runtime
 
     load_application_runtime(environ=capture_application_environment())
     from MongoDBAPI import database_connector
-    from datamodel_workflow.application_settings import load_database_settings
+    from datamodel_workflow.runtime.settings.deployment import load_database_settings
     from datamodel_workflow.runtime.demo import bootstrap_demo_user
 
     try:

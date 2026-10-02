@@ -7,8 +7,10 @@ from collections.abc import Mapping
 from gta.capabilities import ProviderType
 from gta.completion import Credentials
 
-from ..application_settings import load_installation_provider_settings
-from ..runtime_settings import ProviderCredentialSettings
+from datamodel_workflow.runtime.settings.deployment import (
+    load_installation_provider_settings,
+)
+from datamodel_workflow.runtime.settings.deployment import ProviderCredentialSettings
 
 
 def configured_provider_base_urls(

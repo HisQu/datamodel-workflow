@@ -17,7 +17,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 
-from .. import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..runtime.ontology_source import read_manifest_processed_ontology_contents
 from ..runtime.io_failures import SOURCE_FAILURES
 from ..api_models import (

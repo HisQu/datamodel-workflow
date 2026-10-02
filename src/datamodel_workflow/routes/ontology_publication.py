@@ -20,7 +20,7 @@ from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from ..rdf import RdfParseError, parse_rdf_syntax
 
-from .. import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..annotation_guidelines import generate_annotation_guidelines
 from ..annotation_labels import resolve_annotation_label_selection
 from ..api_models import (

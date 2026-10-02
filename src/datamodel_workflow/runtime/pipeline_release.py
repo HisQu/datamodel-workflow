@@ -24,7 +24,7 @@ from datamodel_workflow.core.models import FrozenModel
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.datamodel_snapshots.models import PinnedSource, SourceRequest
-from datamodel_workflow.application_settings import ApplicationSettings
+from datamodel_workflow.runtime.settings.application import ApplicationSettings
 from datamodel_workflow.runtime.export_journal import ExportRepository
 from datamodel_workflow.export.service import DestinationResolver, ExportService
 from datamodel_workflow.extraction.models import ExtractionProposal

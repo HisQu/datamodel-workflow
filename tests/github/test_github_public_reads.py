@@ -6,7 +6,7 @@ import pytest
 
 from datamodel_workflow.runtime import github_auth
 from datamodel_workflow.runtime import github as github_io
-from datamodel_workflow.application_settings import load_github_settings
+from datamodel_workflow.runtime.settings.deployment import load_github_settings
 from datamodel_workflow.runtime.snapshots import _github_request
 
 

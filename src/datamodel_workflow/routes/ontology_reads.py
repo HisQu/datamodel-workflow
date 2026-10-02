@@ -6,17 +6,17 @@ import asyncio
 import logging
 from typing import Any, Literal
 from pydantic import TypeAdapter
+from ..core.content_hash import utf8_sha256
 from ..core.text_references import ReferenceId
 from ..core.context import DatamodelSelector
 from fastapi import APIRouter, Depends, HTTPException, Request
-from .. import branch_storage
+from datamodel_workflow.runtime import ontology_branches as branch_storage
 from ..auth import get_current_user
 from ..github_errors import MovedReleaseTagError
 from ..http_transport.errors import domain_errors, request_data_errors
 from ..i18n import tr as _tr
 from ..ontology_file_manifest import ontology_manifest_payload
 from ..ontology.ontology_references import build_ontology_ref
-from ..core.content_hash import utf8_sha256
 from ..ontology.ontology_versions import build_scoped_tag_name
 from ..runtime.github import ONTOLOGY_REPO_NAME, list_github_release_tags
 from ..runtime.io_failures import SOURCE_FAILURES
