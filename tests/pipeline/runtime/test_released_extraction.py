@@ -23,40 +23,14 @@ from datamodel_workflow.runtime.pipeline_storage import PipelineStore
 from datamodel_workflow.threads.pipeline import PipelineService, PipelineWorker
 from tests.pipeline.fixtures import EX, prepared, scripted_service
 from tests.support.extraction import extraction_source
-from tests.support.extraction_release import release_fixture
+from tests.support.extraction_release import (
+    ReleaseAccess as Access,
+    extraction_proposal as proposal,
+    release_fixture,
+)
 
 pytest_plugins = ("tests.support.mongo",)
 SCOPE = ThreadScope(project_id="test", owner_id="alice")
-
-
-class Access:
-    settings = None
-
-    def __init__(self, database):
-        self.database = database
-
-    async def require_frozen_sources(self, owner_id, references):
-        assert owner_id == SCOPE.owner_id
-
-
-def proposal(document):
-    return {
-        "summary": "The exact source states a person",
-        "abox": f"<{EX}alice> a <{EX}Person> .",
-        "evidence": [
-            {
-                "subject_iri": EX + "alice",
-                "predicate_iri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
-                "object": {"kind": "uri", "value": EX + "Person"},
-                "source_id": document.source_id,
-                "segment_id": "whole",
-                "start": 0,
-                "end": len(document.text),
-                "quote": document.text,
-                "basis": "explicit",
-            }
-        ],
-    }
 
 
 @pytest.mark.integration

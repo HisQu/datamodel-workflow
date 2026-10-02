@@ -222,6 +222,7 @@ async def prepared(
     context=None,
     scope=SCOPE,
     extra_context=None,
+    recipe=None,
 ):
     documents = documents or (source_document(),)
     context = context or ontology_context()
@@ -282,7 +283,7 @@ async def prepared(
         return provide
 
     return await prepare(
-        bundled_recipe(name, SOURCE),
+        recipe or bundled_recipe(name, SOURCE),
         documents,
         bound_inputs or {},
         automation or AutomationPolicy(),

@@ -50,6 +50,7 @@ async def executor_ports(
     dispatch=None,
     owner_id="owner",
     claim_token="claim",
+    access_type=None,
 ):
     database = Database()
     thread = RecipeThread(
@@ -73,7 +74,7 @@ async def executor_ports(
         project=ProjectConfig(connection_policy={"allowed_routes": list(routes)}),
         connections=connections,
         usage=METER,
-        access=Access(database),
+        access=(access_type or Access)(database),
         dispatch=dispatch,
         installation=installation,
     )
@@ -157,3 +158,41 @@ async def test_stale_claim_stops_before_any_provider_is_built():
     with pytest.raises(InvalidRequest) as failure:
         await executor_ports(selection, claim_token="replaced")
     assert failure.value.code == "pipeline.claim_changed"
+
+
+class RevocableAccess(Access):
+    """The owner's read grant can be withdrawn while a step is running."""
+
+    revoked = False
+
+    async def require_frozen_sources(self, owner_id, references):
+        await super().require_frozen_sources(owner_id, references)
+        if RevocableAccess.revoked:
+            from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+
+            raise CorpusReadAccessDenied("frozen source is no longer visible")
+
+
+@pytest.mark.asyncio
+async def test_revoked_source_access_stops_the_next_provider_call():
+    from gta.completion import CompletionRequest, Message
+
+    from datamodel_workflow.corpus.models import CorpusReadAccessDenied
+
+    selection = CompletionSelection(
+        provider="openai", model="gpt-x", connection_id="personal-1"
+    )
+    ports, _ = await executor_ports(selection, access_type=RevocableAccess)
+    checked = ports.execution.service.service.adapter
+    request = CompletionRequest(
+        provider="openai",
+        model="gpt-x",
+        messages=(Message(role="user", content="x"),),
+    )
+    RevocableAccess.revoked = True
+    try:
+        # The check runs before the metered adapter, so nothing is reserved or sent.
+        with pytest.raises(CorpusReadAccessDenied):
+            await checked.complete(request)
+    finally:
+        RevocableAccess.revoked = False

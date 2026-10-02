@@ -105,8 +105,8 @@ def test_revision_conflict_has_stable_rule_code():
     assert response.json()["detail"]["code"] == "thread.revision_conflict"
 
 
-@pytest.mark.asyncio
-async def test_checkpoint_result_is_visible_as_typed_harness_draft():
+async def annotated_thread(status="draft"):
+    """A thread whose prepared run saved one annotation checkpoint."""
     frozen = await prepared(REGISTRY, name="annotation")
     result = REGISTRY.codec("annotations").encode(
         "annotate",
@@ -161,12 +161,16 @@ async def test_checkpoint_result_is_visible_as_typed_harness_draft():
                     ),
                 ),
             ),
+            "status": status,
         }
     )
 
-    class DisplayService:
+    class DisplayService(Service):
         registry = REGISTRY
-        store = None
+
+        def __init__(self):
+            super().__init__()
+            self.thread = thread
 
         async def prepared_for(self, thread):
             return frozen
@@ -174,12 +178,36 @@ async def test_checkpoint_result_is_visible_as_typed_harness_draft():
         async def checkpoints(self, thread):
             return (checkpoint,)
 
-    service = DisplayService()
-    service.store = service
-    items = await displayed_items(service, thread)
+        async def submit(self, thread_id, scope, revision, prepared):
+            raise AssertionError("reading a thread never starts a run")
+
+    return DisplayService(), origin
+
+
+@pytest.mark.asyncio
+async def test_checkpoint_result_is_visible_as_typed_harness_draft():
+    service, origin = await annotated_thread()
+    items = await displayed_items(service, service.thread)
     assert items[0].root.type == "draft"
     assert items[0].root.body.content.draft.header[0].value == "Alice"
     assert items[0].root.item_id == origin.item_id
+
+
+@pytest.mark.asyncio
+async def test_polling_and_events_report_the_same_finished_result():
+    service, origin = await annotated_thread(status="complete")
+    http = client(service)
+    polled = http.get("/api/threads/thread").json()
+    events = http.get("/api/threads/thread/events").json()
+    assert polled == events["thread"]
+    assert polled["status"] == "accepted"  # the harness name for a complete run
+    assert polled["current_draft"]["item_id"] == origin.item_id
+    assert [item["item_id"] for item in events["items"]] == [origin.item_id]
+    assert events["next_sequence"] == 1
+    later = http.get("/api/threads/thread/events", params={"after_sequence": 1})
+    assert later.json()["items"] == []
+    assert later.json()["thread"] == polled
+    assert service.commands == []
 
 
 @pytest.mark.parametrize("kind", ["extraction", "new_result"])

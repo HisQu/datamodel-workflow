@@ -25,6 +25,7 @@ from datamodel_workflow.provenance import (
     PROVENANCE_TERM_ROLES,
 )
 from datamodel_workflow.rdf import combined_rdf_input
+from tests.pipeline.fixtures import EX
 from tests.support.extraction import (
     extraction_contract,
     extraction_source,
@@ -159,3 +160,36 @@ def release_fixture(*, reviewed: bool = False) -> ExtractionRelease:
         release_sha256="0" * 64,
     )
     return release.model_copy(update={"release_sha256": release_identity(release)})
+
+
+class ReleaseAccess:
+    """Source access that only admits the test owner."""
+
+    settings = None
+
+    def __init__(self, database):
+        self.database = database
+
+    async def require_frozen_sources(self, owner_id, references):
+        assert owner_id == "alice"
+
+
+def extraction_proposal(document):
+    """A provider reply that states one person, quoted from the whole source."""
+    return {
+        "summary": "The exact source states a person",
+        "abox": f"<{EX}alice> a <{EX}Person> .",
+        "evidence": [
+            {
+                "subject_iri": EX + "alice",
+                "predicate_iri": "http://www.w3.org/1999/02/22-rdf-syntax-ns#type",
+                "object": {"kind": "uri", "value": EX + "Person"},
+                "source_id": document.source_id,
+                "segment_id": "whole",
+                "start": 0,
+                "end": len(document.text),
+                "quote": document.text,
+                "basis": "explicit",
+            }
+        ],
+    }
