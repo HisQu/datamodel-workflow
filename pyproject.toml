@@ -57,6 +57,7 @@ include = ["*"]
 [tool.setuptools.package-data]
 "datamodel_workflow" = ["ontology_file_manifest.json"]
 "datamodel_workflow.generation" = ["prompt_sets/*.yaml"]
+"datamodel_workflow.runtime" = ["demo_replies.json"]
 
 [dependency-groups]
 local = [

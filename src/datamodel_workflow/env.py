@@ -20,6 +20,10 @@ def load_runtime_env() -> None:
     settings are resolved afterwards by their named settings owners.
     """
     install_global_log_redaction()
+    import os
+
+    if os.environ.get("DMW_DEMO_ROOT"):
+        return
     root = Path(__file__).resolve().parents[2]
     load_dotenv(root / "env.shared", override=False)
     load_dotenv(root / ".env", override=True)

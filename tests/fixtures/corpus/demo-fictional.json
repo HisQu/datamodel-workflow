@@ -1,0 +1,6 @@
+[
+  {"id":"regest-1","text":"Petrus Lutke cler. Monast. dioc. de can. et preb. eccl. s. Martini Monast. vac. p.o. Johannis Smet 3. mai. 1452.","source_note":"Fictional RG-style example; not historical evidence."},
+  {"id":"regest-2","text":"Johannes de Bocholt presb. Traiect. dioc. de par. eccl. in Wesel Colon. dioc. vac. p. resign. Theoderici Kock 14. iun. 1453.","source_note":"Fictional RG-style example; not historical evidence."},
+  {"id":"regest-3","text":"Anna de Dorne pet. de lic. studendi in opp. fict. 2. apr. 1454.","source_note":"Invented demo record; no historical claim."},
+  {"id":"regest-invalid","text":"Theodericus Faber cler. fict. pet. de benef. 5. oct. 1455.","source_note":"Invented check rejection demonstration; no historical claim."}
+]

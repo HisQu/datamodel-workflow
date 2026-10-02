@@ -75,7 +75,14 @@ def get_snapshot_source() -> SnapshotSource:
                 blobs=database["dmw_snapshot_blobs"],
                 manifests=database["dmw_snapshot_manifests"],
             )
-            _source = SnapshotSource(cache, _github_request)
+            from .demo import DemoSnapshotSource, demo_root
+
+            root = demo_root()
+            _source = (
+                DemoSnapshotSource(cache, root)
+                if root is not None
+                else SnapshotSource(cache, _github_request)
+            )
         return _source
 
 

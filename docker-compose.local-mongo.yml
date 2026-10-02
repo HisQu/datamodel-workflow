@@ -1,17 +1,17 @@
 services:
   mongo:
     image: mongo@sha256:86835e8da0f94efd61334decb320fa43e8a60027688cbd856bf29d065b470338
-    command: ["mongod", "--replSet", "dmw-local", "--bind_ip_all", "--port", "27027"]
+    command: ["mongod", "--replSet", "dmw-local", "--bind_ip_all", "--port", "${DMW_LOCAL_MONGO_PORT:-27027}"]
     ports:
-      - "127.0.0.1:27027:27027"
+      - "127.0.0.1:${DMW_LOCAL_MONGO_PORT:-27027}:${DMW_LOCAL_MONGO_PORT:-27027}"
     volumes:
       - wp2-mongo:/data/db
     healthcheck:
       test:
         - CMD-SHELL
         - >-
-          mongosh --quiet --port 27027 --eval
-          "if (!db.hello().setName) rs.initiate({_id:'dmw-local',members:[{_id:0,host:'127.0.0.1:27027'}]});
+          mongosh --quiet --port ${DMW_LOCAL_MONGO_PORT:-27027} --eval
+          "if (!db.hello().setName) rs.initiate({_id:'dmw-local',members:[{_id:0,host:'127.0.0.1:${DMW_LOCAL_MONGO_PORT:-27027}'}]});
           if (!db.hello().isWritablePrimary) quit(1)"
       interval: 2s
       timeout: 5s

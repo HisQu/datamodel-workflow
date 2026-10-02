@@ -43,6 +43,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
     )
 
     installed_provider_credentials = installation_credentials()
+    from .runtime.demo import demo_completion_factory
     from .runtime.snapshots import close_snapshot_source
     from .threads.worker import singleton_lock
     from .threads.pipeline import PipelineWorker
@@ -91,6 +92,7 @@ async def run_worker(*, lock_file: Path, until_idle: bool) -> None:
                     dispatch=runner_service.dispatch,
                     project=settings.project,
                     installation=installed_provider_credentials,
+                    completion_factory=demo_completion_factory(),
                 ),
             )
             await service.store.recover_interrupted()

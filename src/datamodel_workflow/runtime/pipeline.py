@@ -662,12 +662,15 @@ class PipelineExecutor:
         acceptance: Callable[..., Awaitable[Any]] | None = None,
         tools: Callable[[PreparedRun, PreparedStep], ToolRuntime | None] | None = None,
         concurrency: int = 4,
+        completion_factory: Callable[[PreparedRun, int], CompletionService | None]
+        | None = None,
     ) -> None:
         self.registry, self.project = registry, project
         self.connections, self.usage, self.access = connections, usage, access
         self.dispatch, self.installation = dispatch, installation or {}
         self.acceptance, self.tools = acceptance, tools
         self.limiter = CompletionLimiter(concurrency)
+        self.completion_factory = completion_factory
 
     async def __call__(
         self,
@@ -715,7 +718,10 @@ class PipelineExecutor:
         if needs_provider:
             try:
                 service, credentials = await self._provider(
-                    prepared, thread, check_access
+                    prepared,
+                    thread,
+                    check_access,
+                    completed_calls=resume[-1].calls_used if resume else 0,
                 )
             except ConnectionUnavailable as error:
                 raise RunNeedsInput("connection_unavailable") from error
@@ -765,6 +771,8 @@ class PipelineExecutor:
         prepared: PreparedRun,
         thread: RecipeThread,
         check_access: Callable[[], Awaitable[None]],
+        *,
+        completed_calls: int = 0,
     ) -> tuple[CompletionService, Credentials | None]:
         """The run's stored selection names its connection; keys stay here."""
         selection = prepared.selection
@@ -774,6 +782,14 @@ class PipelineExecutor:
             )
         credentials: Credentials | None = None
         route = require_selection_route(selection, self.project.connection_policy)
+        if self.completion_factory is not None:
+            scripted = self.completion_factory(prepared, completed_calls)
+            if scripted is not None:
+                return CompletionService(
+                    AccessCheckedAdapter(scripted.adapter, check_access),
+                    limiter=scripted.limiter,
+                    policy=scripted.policy,
+                ), None
         context = DispatchContext(
             thread.owner_id,
             thread.project_id,
@@ -783,6 +799,7 @@ class PipelineExecutor:
             thread.batch_id,
             thread.batch_id is not None,
         )
+
         def wrap_adapter(adapter: CompletionAdapter) -> CompletionAdapter:
             return AccessCheckedAdapter(
                 MeteredAdapter(

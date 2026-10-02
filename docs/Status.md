@@ -72,3 +72,9 @@
 - **Lotta:** the FCO mapping.
 
 Production TLS and firewall, login throttling and the upstream branch review stay separate (Phase 5). The GTA continuation authorizes one KISSKI live-tier run; broader real-model evaluation remains Johannes's.
+
+Designer demo: ready for independent re-check. `python scripts/local_demo.py start`
+reuses the local launcher with fictional file-imported documents and scripted seeds.
+UI: `http://127.0.0.1:3013`; fake login: `demo` / `fictional-demo-password`.
+Whole-app HTTP tests cover annotation acceptance, recording/provenance and NER & OPA
+pausing at review; all seven designer states are seeded through the normal API/worker.

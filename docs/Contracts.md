@@ -401,6 +401,36 @@ StepSpec
 
 ---
 
+### API map for frontend design
+
+`/openapi.json` defines the exact request/response schemas. `{id}` below means a
+thread identity unless stated otherwise. Screens are design responsibilities, not
+new frontend work. The current harness aliases remain until the design team decides.
+
+| Resource | Main mounted endpoints | Screen responsibility |
+|---|---|---|
+| Corpus | `/api/corpus/source`, `/history`, `/revisions`, `/records/search`; `/api/corpus/imports/upload`, `/imports/{import_id}/activate`, `/derivatives`, `/derivative` | Source browsing, correction and import |
+| Recipes | `/api/prompt-sets/default`, `/starters`, `/stage-types`, personal recipe reads/writes and preview | Choose/edit versioned recipes; existing `prompt-sets` name |
+| Steps | `GET /api/steps` | Registry-derived step palette |
+| Threads | `/api/threads`, `/{id}`, `/{id}/items`, `/events`, `/continue`, `/continue-in-new-thread`, `/send-to-design` | Inbox, history and continuation |
+| Runs | `POST /api/runs`, `/runs/preview`; `GET /api/runs/{id}`, `/{id}/recording`; `POST /api/runs/{id}/cancel` | Prepare, start, track and audit one recipe |
+| Batches | `POST /api/batches`; `/api/thread-batches` list/create, preview and `/{batch_id}` | Apply the same recipe to many documents |
+| Human input | `POST /api/runs/{id}/human-input`; thread review/accept and CQ decisions | Submit recorded review, edits, decisions and acceptance |
+| Results | `/api/threads/{id}/items`, `/saved-artifacts`, `/drafts/{draft_item_id}/provenance` | Inspect/reuse typed results and provenance; no separate result store |
+| Releases | `/api/threads/extraction-releases/prepare`, `/pilots`, `/approve`, `/{release_sha256}`; thread publication readiness/prepare/publish | Review pilots and publish/release the model |
+| Exports | `/api/threads/extraction-exports`, `/download`, `/{operation_id}`, `/{operation_id}/retry` | Download or resume accepted-data export |
+| Connections | `/api/connections`, `/{connection_id}/test`, `/{connection_id}/usage`, `/{connection_id}/usage-policy` | Personal encrypted keys and usage guards |
+| Runners | `/api/runners`, pairing operations, `/{device_id}`; websocket `/api/runners/connect` | Pair, inspect and revoke a local provider device |
+
+Harness aliases: `/api/threads/{id}/run`, `/model`, `/extract` and their previews
+translate old screen commands to recipes; `/api/threads/{id}/human-input` aliases
+run human input. `task` fields on retained harness requests select a recipe only;
+the stored run/batch has no task family. `/api/batches` and `/api/thread-batches`
+share one batch service. Publication, release and export are capabilities, not
+alternate workflow engines. Authentication uses `/auth/login` and `/auth/me`.
+
+---
+
 ## 8a. Owners outside DMW
 
 **Decided by Johannes on 2026-10-02.** Some concerns belong to a separately owned

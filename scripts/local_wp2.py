@@ -18,6 +18,8 @@ import sys
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 from typing import Any
 from urllib.error import URLError
@@ -41,6 +43,38 @@ LOCAL_MONGO_DB = "dmw_refactor_wp2"
 PORTS = {"backend": 8012, "frontend": 3012}
 SERVICES = ("backend", "worker", "frontend")
 PROJECT = "dmw-refactor-wp2"
+
+
+@dataclass(frozen=True)
+class LauncherProfile:
+    name: str
+    backend_port: int
+    frontend_port: int
+    mongo_port: int
+    database: str
+
+
+DEMO_PROFILE = LauncherProfile("demo", 8013, 3013, 27028, "dmw_demo_disposable")
+
+
+def profile_values(
+    profile: LauncherProfile | None,
+) -> tuple[Path, Path, str, str, str, str, dict[str, int], str]:
+    if profile is None:
+        return RUNTIME, STATE, API, UI, LOCAL_MONGO_URI, LOCAL_MONGO_DB, PORTS, PROJECT
+    runtime = ROOT / ".local" / profile.name
+    return (
+        runtime,
+        runtime / "state.json",
+        f"http://127.0.0.1:{profile.backend_port}",
+        f"http://127.0.0.1:{profile.frontend_port}",
+        f"mongodb://127.0.0.1:{profile.mongo_port}",
+        profile.database,
+        {"backend": profile.backend_port, "frontend": profile.frontend_port},
+        f"dmw-refactor-{profile.name}",
+    )
+
+
 SYSTEM_VARIABLES = {
     "PATH",
     "SYSTEMROOT",
@@ -105,14 +139,18 @@ def command_lock(runtime: Path | None = None) -> Iterator[None]:
         yield
 
 
-def read_state() -> dict[str, Any]:
+def read_state(profile: LauncherProfile | None = None) -> dict[str, Any]:
+    _, STATE, _, _, _, _, _, _ = profile_values(profile)
     value: dict[str, Any] = (
         json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
     )
     return value
 
 
-def save_state(state: dict[str, Any]) -> None:
+def save_state(
+    state: dict[str, Any], *, profile: LauncherProfile | None = None
+) -> None:
+    _, STATE, _, _, _, _, _, _ = profile_values(profile)
     temporary = STATE.with_suffix(".tmp")
     temporary.write_text(json.dumps(state, indent=2), encoding="utf-8")
     temporary.replace(STATE)
@@ -139,7 +177,10 @@ def owned_process(record: dict[str, Any]) -> psutil.Process | None:
         return None
 
 
-def compose(*arguments: str) -> subprocess.CompletedProcess[str]:
+def compose(
+    *arguments: str, profile: LauncherProfile | None = None
+) -> subprocess.CompletedProcess[str]:
+    RUNTIME, _, _, _, _, _, _, PROJECT = profile_values(profile)
     docker = shutil.which("docker")
     if not docker:
         raise RuntimeError(
@@ -173,6 +214,22 @@ def compose(*arguments: str) -> subprocess.CompletedProcess[str]:
             *arguments,
         ],
         cwd=ROOT,
+        env={
+            **runtime_environment(RUNTIME),
+            **{
+                name: os.environ[name]
+                for name in (
+                    "USERPROFILE",
+                    "PROGRAMFILES",
+                    "PROGRAMFILES(X86)",
+                    "PROGRAMDATA",
+                    "DOCKER_CONFIG",
+                )
+                if name in os.environ
+            },
+            "DMW_LOCAL_MONGO_PORT": str(profile.mongo_port if profile else 27027),
+            "DOCKER_HOST": endpoint,
+        },
         capture_output=True,
         text=True,
         check=True,
@@ -180,7 +237,9 @@ def compose(*arguments: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def prepare_runtime() -> str:
+def prepare_runtime(profile: LauncherProfile | None = None) -> str:
+    RUNTIME, _, _, _, _, _, _, _ = profile_values(profile)
+    DEMO = profile == DEMO_PROFILE
     for directory in ("logs", "cache", "config", "tmp"):
         (RUNTIME / directory).mkdir(parents=True, exist_ok=True)
     (RUNTIME / "empty.env").write_text("", encoding="utf-8")
@@ -193,15 +252,21 @@ def prepare_runtime() -> str:
         raise RuntimeError(
             f"Invalid local JWT secret: {secret_path}; expected at least 32 characters."
         )
-    profile = RUNTIME / "project.yaml"
-    if not profile.exists():
+    if DEMO:
+        sys.path.insert(0, str(ROOT / "src"))
+        from datamodel_workflow.runtime.demo import write_demo_settings
+
+        write_demo_settings(RUNTIME / "project.yaml")
+        return secret
+    profile_path = RUNTIME / "project.yaml"
+    if not profile_path.exists():
         # Reuse the verified snapshot catalog; the viewer has no source inventory.
         sys.path.insert(0, str(ROOT / "src"))
         from datamodel_workflow.application_settings import (
             load_application_settings,
         )
 
-        profile.write_text(
+        profile_path.write_text(
             yaml.safe_dump(
                 load_application_settings(
                     overrides={
@@ -419,9 +484,15 @@ def github_read_token() -> str:
     )
 
 
-def child_environment(secret: str) -> dict[str, str]:
+def child_environment(
+    secret: str, *, profile: LauncherProfile | None = None
+) -> dict[str, str]:
     """Backend configuration; the read token is added only by the launcher."""
-    env = runtime_environment()
+    RUNTIME, _, _, UI, LOCAL_MONGO_URI, LOCAL_MONGO_DB, _, PROJECT = profile_values(
+        profile
+    )
+    DEMO = profile == DEMO_PROFILE
+    env = runtime_environment(RUNTIME)
     env.update(
         {
             "PYTHON_DOTENV_DISABLED": "1",
@@ -433,7 +504,7 @@ def child_environment(secret: str) -> dict[str, str]:
             "MONGO_URI": LOCAL_MONGO_URI,
             "MONGO_DB": LOCAL_MONGO_DB,
             "JWT_SECRET": secret,
-            "JWT_ISSUER": "dmw-refactor-wp2",
+            "JWT_ISSUER": PROJECT,
             "COOKIE_DOMAIN": "",
             "COOKIE_SECURE": "false",
             "COOKIE_SAMESITE": "lax",
@@ -444,21 +515,35 @@ def child_environment(secret: str) -> dict[str, str]:
             "UVICORN_WORKERS": "1",
         }
     )
+    if DEMO:
+        env["DMW_DEMO"] = "1"
+        env["DMW_DEMO_ROOT"] = str(RUNTIME / "source")
+        env["GITHUB_PUBLIC_READS"] = "false"
+        source = ROOT / ".local" / "kisski.env"
+        if source.is_file():
+            values = dotenv_values(source, interpolate=False)
+            for key in ("KISSKI_API_KEY", "OPENAI_API_KEY_KISSKI"):
+                value = values.get(key)
+                if isinstance(value, str) and value.strip():
+                    env[key] = value
+        env["DMW_CONNECTION_KEYRING"] = local_connection_keyring(RUNTIME)
+        return env
     env.update(provider_profile_environment())
     env.update(github_app_profile_environment())
     if "DMW_CONNECTION_KEYRING" not in env:
-        env["DMW_CONNECTION_KEYRING"] = local_connection_keyring()
+        env["DMW_CONNECTION_KEYRING"] = local_connection_keyring(RUNTIME)
     env.update(corpus_source_profile_environment())
     return env
 
 
-def frontend_environment() -> dict[str, str]:
+def frontend_environment(profile: LauncherProfile | None = None) -> dict[str, str]:
     """CRA receives no database, JWT, GitHub or model-provider configuration."""
-    env = runtime_environment()
+    RUNTIME, _, API, _, _, _, PORTS, _ = profile_values(profile)
+    env = runtime_environment(RUNTIME)
     env.update(
         {
             "HOST": "127.0.0.1",
-            "PORT": "3012",
+            "PORT": str(PORTS["frontend"]),
             "BROWSER": "none",
             "REACT_APP_API_BASE": API,
             "WDS_SOCKET_HOST": "127.0.0.1",
@@ -546,8 +631,13 @@ def stop_process(record: dict[str, Any]) -> None:
             process.kill()
 
 
-def status() -> None:
-    state = read_state()
+def status(profile: LauncherProfile | None = None) -> None:
+    RUNTIME, _, API, UI, _, _, PORTS, _ = profile_values(profile)
+    read_state_for_profile = (
+        partial(read_state, profile=profile) if profile else read_state
+    )
+    compose_for_profile = partial(compose, profile=profile) if profile else compose
+    state = read_state_for_profile()
     for label in SERVICES:
         record = state.get(label)
         running = record is not None and owned_process(record) is not None
@@ -558,24 +648,64 @@ def status() -> None:
             )
         print(f"{label}: {'running' if running else 'stopped'}{detail}")
     if (RUNTIME / "empty.env").exists():
-        print(compose("ps", "--all").stdout.strip())
+        print(compose_for_profile("ps", "--all").stdout.strip())
     print(f"Frontend: {UI}\nAPI: {API}\nLogs: {RUNTIME / 'logs'}")
 
 
-def start() -> None:
-    state = read_state()
+def start(profile: LauncherProfile | None = None) -> None:
+    RUNTIME, _, API, UI, _, _, PORTS, _ = profile_values(profile)
+    DEMO = profile == DEMO_PROFILE
+    read_state_for_profile = (
+        partial(read_state, profile=profile) if profile else read_state
+    )
+    save_state_for_profile = (
+        partial(save_state, profile=profile) if profile else save_state
+    )
+    compose_for_profile = partial(compose, profile=profile) if profile else compose
+    prepare_runtime_for_profile = (
+        partial(prepare_runtime, profile=profile) if profile else prepare_runtime
+    )
+    child_environment_for_profile = (
+        partial(child_environment, profile=profile) if profile else child_environment
+    )
+    frontend_environment_for_profile = (
+        partial(frontend_environment, profile=profile)
+        if profile
+        else frontend_environment
+    )
+    status_for_profile = partial(status, profile=profile) if profile else status
+    state = read_state_for_profile()
     running = [
         label
         for label in SERVICES
         if state.get(label) and owned_process(state[label]) is not None
     ]
     if len(running) == len(SERVICES):
-        status()
+        if DEMO:
+            from scripts.local_demo_seed import seed_demo
+
+            python = (
+                ROOT
+                / ".venv_test"
+                / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+            )
+            seed_demo(
+                API,
+                python=python,
+                env=child_environment_for_profile(prepare_runtime_for_profile()),
+                runtime=RUNTIME,
+                verify_only=True,
+            )
+        status_for_profile()
         return
     if running:
         raise RuntimeError(
             "Only part of this instance is running. Run stop, then start."
         )
+    launch_for_profile = partial(launch, runtime=RUNTIME) if profile else launch
+    ready_for_profile = (
+        partial(await_ready, runtime=RUNTIME) if profile else await_ready
+    )
     # Refuse conflicts before starting Mongo or either application process.
     occupied = [str(port) for port in PORTS.values() if _port_is_open(port)]
     if occupied:
@@ -583,7 +713,9 @@ def start() -> None:
             f"Ports already in use: {', '.join(occupied)}. No existing process was stopped."
         )
     python = (
-        ROOT / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        ROOT
+        / (".venv_test" if DEMO else ".venv")
+        / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     )
     node = shutil.which("node")
     frontend_script = (
@@ -599,13 +731,14 @@ def start() -> None:
             raise RuntimeError(
                 f"Frontend auto-loads {name}; remove it from this isolated checkout before starting."
             )
-    read_token = github_read_token()
-    env = child_environment(prepare_runtime())
-    env["GITHUB_READ_TOKEN"] = read_token
+    read_token = None if DEMO else github_read_token()
+    env = child_environment_for_profile(prepare_runtime_for_profile())
+    if read_token is not None:
+        env["GITHUB_READ_TOKEN"] = read_token
     state = {}
-    save_state(state)
+    save_state_for_profile(state)
     try:
-        compose(
+        compose_for_profile(
             "up",
             "--detach",
             "--wait",
@@ -615,7 +748,7 @@ def start() -> None:
             "never",
             "mongo",
         )
-        state["backend"] = launch(
+        state["backend"] = launch_for_profile(
             "backend",
             [
                 str(python),
@@ -627,14 +760,18 @@ def start() -> None:
                 "--host",
                 "127.0.0.1",
                 "--port",
-                "8012",
+                str(PORTS["backend"]),
             ],
             ROOT,
             env,
         )
-        save_state(state)
-        await_ready("backend", state["backend"], API + "/openapi.json")
-        state["worker"] = launch(
+        save_state_for_profile(state)
+        ready_for_profile("backend", state["backend"], API + "/openapi.json")
+        if DEMO:
+            from scripts.local_demo_seed import seed_demo
+
+            seed_demo(API, python=python, env=env, runtime=RUNTIME)
+        state["worker"] = launch_for_profile(
             "worker",
             [
                 str(python),
@@ -646,15 +783,15 @@ def start() -> None:
             ROOT,
             env,
         )
-        save_state(state)
-        state["frontend"] = launch(
+        save_state_for_profile(state)
+        state["frontend"] = launch_for_profile(
             "frontend",
             [node, str(ROOT / "scripts" / "local_wp2_frontend.cjs")],
             FRONTEND,
-            frontend_environment(),
+            frontend_environment_for_profile(),
         )
-        save_state(state)
-        await_ready("frontend", state["frontend"], UI)
+        save_state_for_profile(state)
+        ready_for_profile("frontend", state["frontend"], UI)
         if owned_process(state["worker"]) is None:
             raise RuntimeError(
                 f"Worker exited. See {RUNTIME / 'logs' / 'worker.err.log'}."
@@ -663,14 +800,22 @@ def start() -> None:
         for label in reversed(SERVICES):
             if record := state.get(label):
                 stop_process(record)
-        save_state({})
-        compose("stop", "mongo")
+        save_state_for_profile({})
+        compose_for_profile("stop", "mongo")
         raise
-    status()
+    status_for_profile()
 
 
-def stop() -> None:
-    state = read_state()
+def stop(profile: LauncherProfile | None = None) -> None:
+    RUNTIME, _, _, _, _, _, _, _ = profile_values(profile)
+    read_state_for_profile = (
+        partial(read_state, profile=profile) if profile else read_state
+    )
+    save_state_for_profile = (
+        partial(save_state, profile=profile) if profile else save_state
+    )
+    compose_for_profile = partial(compose, profile=profile) if profile else compose
+    state = read_state_for_profile()
     # Validate all saved identities before stopping anything.
     for record in state.values():
         owned_process(record)
@@ -678,21 +823,24 @@ def stop() -> None:
         if record := state.get(label):
             stop_process(record)
     if (RUNTIME / "empty.env").exists():
-        compose("stop", "mongo")
-        save_state({})
+        compose_for_profile("stop", "mongo")
+        save_state_for_profile({})
     print(
         "WP2 services stopped. Local accounts, database volume and settings are preserved."
     )
 
 
-def main() -> int:
+def main(profile: LauncherProfile | None = None) -> int:
+    RUNTIME = profile_values(profile)[0]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("start", "stop", "status"))
     arguments = parser.parse_args()
     RUNTIME.mkdir(parents=True, exist_ok=True)
     try:
-        with command_lock():
-            {"start": start, "stop": stop, "status": status}[arguments.command]()
+        with command_lock(RUNTIME):
+            {"start": start, "stop": stop, "status": status}[arguments.command](
+                profile=profile
+            )
         return 0
     except (
         RuntimeError,

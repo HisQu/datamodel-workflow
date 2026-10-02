@@ -537,3 +537,221 @@ def test_occupied_ports_abort_before_starting_or_stopping_any_service(
     with pytest.raises(RuntimeError):
         local_wp2.start()
     side_effect.assert_not_called()
+
+
+def test_demo_environment_never_loads_wp2_profiles_or_inherited_sources(
+    monkeypatch, tmp_path
+):
+    runtime = tmp_path / ".local" / "demo"
+    monkeypatch.setattr(local_wp2, "RUNTIME", runtime)
+    monkeypatch.setattr(local_wp2, "ROOT", tmp_path)
+    monkeypatch.setenv("RG_SOURCE_URI", "mongodb://forbidden")
+    monkeypatch.setenv("KISSKI_API_KEY", "inherited-forbidden")
+    forbidden = Mock(side_effect=AssertionError("Demo loaded a WP2 profile"))
+    for name in (
+        "provider_profile_environment",
+        "github_app_profile_environment",
+        "corpus_source_profile_environment",
+        "github_read_token",
+    ):
+        monkeypatch.setattr(local_wp2, name, forbidden)
+    (tmp_path / ".local").mkdir()
+    (tmp_path / ".local" / "kisski.env").write_text(
+        "KISSKI_API_KEY=explicit-fake-key\nRG_SOURCE_URI=mongodb://forbidden\nMONGO_URI=mongodb://forbidden\nGITHUB_READ_TOKEN=forbidden\n",
+        encoding="utf-8",
+    )
+    env = local_wp2.child_environment("local-jwt", profile=local_wp2.DEMO_PROFILE)
+    assert env["KISSKI_API_KEY"] == "explicit-fake-key"
+    assert env["DMW_DEMO_ROOT"] == str(runtime / "source")
+    assert "RG_SOURCE_URI" not in env
+    assert "GITHUB_READ_TOKEN" not in env
+    assert env["MONGO_URI"] == "mongodb://127.0.0.1:27028"
+    forbidden.assert_not_called()
+
+
+def test_demo_profile_has_separate_loopback_resources(monkeypatch, tmp_path):
+    monkeypatch.setattr(local_wp2, "ROOT", tmp_path)
+    runtime, _, api, ui, mongo, database, _, _ = local_wp2.profile_values(
+        local_wp2.DEMO_PROFILE
+    )
+    assert runtime == tmp_path / ".local" / "demo"
+    assert api == "http://127.0.0.1:8013"
+    assert ui == "http://127.0.0.1:3013"
+    assert mongo == "mongodb://127.0.0.1:27028"
+    assert database == "dmw_demo_disposable"
+    assert local_wp2.frontend_environment(local_wp2.DEMO_PROFILE)["PORT"] == "3013"
+
+
+def test_demo_upload_sends_json_file_matching_existing_import_contract():
+    import asyncio
+    import httpx
+    from starlette.requests import Request
+    from scripts.local_demo_seed import import_corpus
+    from datamodel_workflow.corpus.imports.inputs import (
+        ImportLimits,
+        ImportRecipe,
+        parse_import_bytes,
+    )
+
+    async def decode_upload(request):
+        async def receive():
+            return {"type": "http.request", "body": request.content, "more_body": False}
+
+        incoming = Request(
+            {
+                "type": "http",
+                "method": "POST",
+                "path": request.url.path,
+                "headers": [(key.lower(), value) for key, value in request.headers.raw],
+            },
+            receive,
+        )
+        async with incoming.form() as fields:
+            assert fields["file"].content_type == "application/json"
+            recipe = ImportRecipe.model_validate_json(fields["recipe"])
+            parsed = parse_import_bytes(
+                await fields["file"].read(), recipe, ImportLimits()
+            )
+            assert len(parsed.records) == 6
+            identities = [row.document_id for row in parsed.records]
+            assert identities == sorted(identities)
+            assert next(
+                row for row in parsed.records if row.document_id == "demo/petition-1"
+            ).sections == (
+                "[Fictional example] In 1452 Petcr petitioned.",
+                "He asked permission to study in another town.",
+            )
+
+    def respond(request):
+        if request.url.path.endswith("/upload"):
+            asyncio.run(decode_upload(request))
+            return httpx.Response(
+                201, json={"import_id": "uploaded", "preview_sha256": "a" * 64}
+            )
+        assert request.url.path == "/api/corpus/imports/uploaded/activate"
+        return httpx.Response(200, json={"state": "activated"})
+
+    with httpx.Client(
+        base_url="http://127.0.0.1", transport=httpx.MockTransport(respond)
+    ) as client:
+        corpus = import_corpus(
+            client, Path(__file__).resolve().parents[1] / "fixtures" / "corpus"
+        )
+    assert len(corpus) == 6
+
+
+def test_demo_http_error_keeps_public_code_and_omits_private_inputs():
+    import httpx
+    from scripts.local_demo_seed import request
+
+    def respond(_request):
+        return httpx.Response(
+            422,
+            json={
+                "detail": {
+                    "code": "corpus.import.json_records",
+                    "message": "Expected a JSON list",
+                    "input": "private corpus",
+                    "token": "private-key",
+                }
+            },
+        )
+
+    with (
+        httpx.Client(
+            base_url="http://127.0.0.1", transport=httpx.MockTransport(respond)
+        ) as client,
+        pytest.raises(RuntimeError) as failure,
+    ):
+        request(client, "POST", "/api/corpus/imports/upload")
+    assert "corpus.import.json_records" in str(failure.value)
+    assert "Expected a JSON list" in str(failure.value)
+    assert "private" not in str(failure.value)
+
+
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "designer-edited",
+        "initial-valid",
+        "initial-invalid",
+        "missing-history",
+        "partial",
+    ],
+)
+def test_demo_restart_verifies_unfinished_seed_and_preserves_designer_edits(
+    monkeypatch, tmp_path, scenario
+):
+    import httpx
+    from scripts import local_demo_seed
+    from datamodel_workflow.runtime import (
+        demo,
+    )  # Load provider imports before replacing the test client.
+
+    assert demo.DEMO_LOGIN == "demo"
+    completion = tmp_path / "seed-state.json"
+    if scenario == "designer-edited":
+        completion.write_text('{"seed_version": 1}', encoding="utf-8")
+    expected = {
+        "demo-annotation-review": "paused",
+        "demo-annotation-accepted": "complete",
+        "demo-model-review": "paused",
+        "demo-checks-rejected": "invalid",
+        "demo-continued": "complete",
+        "demo-sent-to-design": "draft",
+    }
+    calls = []
+
+    def respond(request):
+        path = request.url.path
+        calls.append(path)
+        if path == "/auth/login":
+            return httpx.Response(200, json={"access_token": "fake-token"})
+        if path == "/auth/me":
+            return httpx.Response(200, json={"id": "fake-user"})
+        if path == "/api/threads":
+            identities = list(expected)[:1] if scenario == "partial" else expected
+            return httpx.Response(
+                200, json=[{"_id": identity} for identity in identities]
+            )
+        if path == "/api/thread-batches/demo-mixed-batch":
+            statuses = (
+                ["accepted"] * 3
+                if scenario == "designer-edited"
+                else ["accepted", "needs_review", "needs_input"]
+            )
+            return httpx.Response(
+                200, json={"items": [{"status": status} for status in statuses]}
+            )
+        identity = path.rsplit("/", 1)[-1]
+        status = "complete" if scenario == "designer-edited" else expected[identity]
+        if scenario == "initial-invalid" and identity == "demo-model-review":
+            status = "invalid"
+        history = (
+            [] if scenario == "missing-history" else [{"body": {"type": "continued"}}]
+        )
+        return httpx.Response(200, json={"status": status, "items": history})
+
+    client = httpx.Client(
+        base_url="http://127.0.0.1", transport=httpx.MockTransport(respond)
+    )
+    monkeypatch.setattr(local_demo_seed.httpx, "Client", lambda **_kwargs: client)
+    process = Mock()
+    monkeypatch.setattr(local_demo_seed.subprocess, "run", process)
+    arguments = {
+        "python": Path("python.exe"),
+        "env": {},
+        "runtime": tmp_path,
+        "verify_only": True,
+    }
+    if scenario in {"designer-edited", "initial-valid"}:
+        local_demo_seed.seed_demo("http://127.0.0.1", **arguments)
+        assert completion.is_file()
+        assert len([path for path in calls if path.startswith("/api/runs/")]) >= 6
+    else:
+        with pytest.raises(RuntimeError):
+            local_demo_seed.seed_demo("http://127.0.0.1", **arguments)
+        assert not completion.exists()
+    assert (
+        process.call_count == 1
+    )  # Auth bootstrap only; never run a worker on restart.

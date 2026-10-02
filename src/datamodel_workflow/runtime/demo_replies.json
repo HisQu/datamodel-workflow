@@ -1,0 +1,22 @@
+{
+  "scripts": {
+    "annotation": [
+      "Header:\nEntities: [Person: \"${name}\"]\nSubentries:"
+    ],
+    "ner_opa": [
+      "Header:\nEntities: [Person: \"${name}\"]\nSubentries:",
+      "{\"summary\": \"Fictional demo name\", \"questions\": [{\"id\": \"name\", \"question\": \"Is the fictional source name recorded?\", \"rationale\": \"Exact source token only.\"}], \"annotation_accounting\": [{\"annotation_id\": \"header.entity_1\", \"disposition\": \"used\", \"reason\": \"The fictional name is recorded.\"}]}",
+      "{\"summary\": \"Fictional example only\", \"tbox\": \"${tbox}\", \"abox\": \"@prefix ex: <https://example.test/fictional/> . ex:person ex:name \\\"${name}\\\" .\", \"shapes\": \"\", \"queries\": [{\"question_id\": \"name\", \"query\": \"ASK { <https://example.test/fictional/person> <https://example.test/fictional/name> \\\"${name}\\\" }\"}], \"evidence\": [{\"subject_iri\": \"https://example.test/fictional/person\", \"predicate_iri\": \"https://example.test/fictional/name\", \"object\": {\"kind\": \"literal\", \"value\": \"${name}\"}, \"source_id\": \"${source_id}\", \"segment_id\": \"${segment_id}\", \"start\": 0, \"end\": \"${end}\", \"quote\": \"${name}\", \"basis\": \"explicit\"}]}"
+    ]
+  },
+  "expectations": {
+    "turtle": {
+      "recipe": "ner_opa",
+      "plan_reply": 1,
+      "model_reply": 2,
+      "question_id": "name",
+      "ask": true,
+      "reviewed_revision": "fictional-fixture-author-v1"
+    }
+  }
+}

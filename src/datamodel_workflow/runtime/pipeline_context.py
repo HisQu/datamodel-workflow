@@ -122,8 +122,11 @@ class _OntologyProvider:
     index: FrozenOntology | None = None
 
     async def __call__(self, request: ContextRequest) -> JsonValue:
+        from .demo import freeze_demo_expectations
+
+        ontology = freeze_demo_expectations(self.ontology, request)
         if not request.step.ontology_parts:
-            return self.ontology.model_dump(mode="json")
+            return ontology.model_dump(mode="json")
         base = self.ontology.base
         if self.index is None:
             self.index = await asyncio.to_thread(
@@ -143,7 +146,7 @@ class _OntologyProvider:
             alias: _resolve_ontology_part(rule, base, self.manifest, self.index)
             for alias, rule in request.step.ontology_parts.items()
         }
-        return self.ontology.model_copy(update={"parts": parts}).model_dump(mode="json")
+        return ontology.model_copy(update={"parts": parts}).model_dump(mode="json")
 
 
 def _released_base(

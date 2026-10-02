@@ -218,6 +218,9 @@ def load_application_settings(
     }
     # scripts/dev_server.py owns this existing launcher option, not the backend.
     captured.pop("dmw_dev_log_dir", None)
+    # Local source-adapter selection is composition, not serialized project policy.
+    captured.pop("dmw_demo_root", None)
+    captured.pop("dmw_demo", None)
     # The connection secret owner reads this only when encrypting/decrypting keys.
     # It must never enter the serializable project configuration or its identity.
     for name in _PRIVATE_DMW_VARIABLES:
