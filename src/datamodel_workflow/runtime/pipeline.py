@@ -783,25 +783,40 @@ class PipelineExecutor:
             thread.batch_id,
             thread.batch_id is not None,
         )
+        def wrap_adapter(adapter: CompletionAdapter) -> CompletionAdapter:
+            return AccessCheckedAdapter(
+                MeteredAdapter(
+                    adapter,
+                    self.usage,
+                    thread.owner_id,
+                    selection.connection_id,
+                    estimated_output_tokens=prepared.limits.estimated_output_tokens,
+                    context=UsageContext(
+                        project_id=thread.project_id,
+                        thread_id=thread.thread_id,
+                        batch_id=thread.batch_id,
+                        attempt_id=prepared.run_id,
+                        batch_work=thread.batch_id is not None,
+                    ),
+                ),
+                check_access,
+            )
+
         if route == "local":
             if self.dispatch is None:
                 raise RunnerNotReady("runner_dispatch_unavailable")
-            adapter: CompletionAdapter = RemoteCompletionAdapter(
+            adapter = RemoteCompletionAdapter(
                 self.dispatch, context=context, device_id=selection.connection_id
             )
-            retry = RetryPolicy(
-                max_attempts=1,
-                timeout_seconds=self.dispatch.policy.completion_deadline_seconds,
+            service = CompletionService(
+                wrap_adapter(adapter),
+                limiter=self.limiter,
+                policy=RetryPolicy(
+                    max_attempts=1,
+                    timeout_seconds=self.dispatch.policy.completion_deadline_seconds,
+                ),
             )
-            service = CompletionService(adapter, limiter=self.limiter, policy=retry)
         else:
-            try:
-                service = create_api_completion_service(selection.provider)
-            except GTAInvalidRequestError as error:
-                raise ConnectionUnavailable(
-                    "Provider unavailable", code="connection.provider.unavailable"
-                ) from error
-            adapter = service.adapter
             credentials = (
                 self.installation.get(cast(Provider, selection.provider))
                 if selection.connection_id == "installation"
@@ -816,21 +831,14 @@ class PipelineExecutor:
                     "Credentials unavailable",
                     code="connection.installation.unavailable",
                 )
-        metered = MeteredAdapter(
-            adapter,
-            self.usage,
-            thread.owner_id,
-            selection.connection_id,
-            estimated_output_tokens=prepared.limits.estimated_output_tokens,
-            context=UsageContext(
-                project_id=thread.project_id,
-                thread_id=thread.thread_id,
-                batch_id=thread.batch_id,
-                attempt_id=prepared.run_id,
-                batch_work=thread.batch_id is not None,
-            ),
-        )
-        service.adapter = AccessCheckedAdapter(metered, check_access)
+            try:
+                service = create_api_completion_service(
+                    selection.provider, wrap=wrap_adapter
+                )
+            except GTAInvalidRequestError as error:
+                raise ConnectionUnavailable(
+                    "Provider unavailable", code="connection.provider.unavailable"
+                ) from error
         return service, credentials
 
 

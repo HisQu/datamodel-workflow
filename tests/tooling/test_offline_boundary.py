@@ -94,8 +94,14 @@ def test_live_socket_policy_replaces_loopback_guard_and_keeps_other_tiers_offlin
     ):
         socket.socket().connect((provider_ip, 443))
 
-    conftest = request.config.pluginmanager.get_plugin(
-        str(Path(__file__).resolve().parents[1] / "conftest.py")
+    expected_conftest = os.path.normcase(
+        os.path.realpath(Path(__file__).resolve().parents[1] / "conftest.py")
+    )
+    conftest = next(
+        plugin
+        for name, plugin in request.config.pluginmanager.list_name_plugin()
+        if isinstance(name, str)
+        and os.path.normcase(os.path.realpath(name)) == expected_conftest
     )
     for tier in ("live", "integration", None):
         node = SimpleNamespace(

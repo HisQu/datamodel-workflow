@@ -414,8 +414,9 @@ re-implement, hard-code or work around the other project's mechanics.
 | **DMW Connect** (in this repository) | dispatch to a user's local runner and its completion deadline | (DMW is the owner) |
 
 **The GTA interface (updated by Johannes's GTA continuation, 2026-10-02):**
-- API connections use `create_api_completion_service(provider)`. DMW keeps the
-  returned service and wraps its adapter with usage metering and access checks.
+- API connections use `create_api_completion_service(provider, wrap=...)`. DMW keeps
+  the returned service; the wrapper adds usage metering and access checks during
+  construction and delegates adapter closure. GTA shares its API limiter per event loop.
 - GTA owns the API service's policy and limiter. DMW passes no `policy`,
   `client_timeout_seconds` or `deadline_seconds` override for now.
 - The run loop retains DMW's stage/run deadline backstop. Local Connect dispatch

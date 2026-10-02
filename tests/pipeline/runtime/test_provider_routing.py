@@ -232,8 +232,10 @@ async def test_api_factory_retains_service_policy_limiter_and_wrapped_attempts(
     limiter = supplied.limiter
     calls = []
 
-    def factory(selected_provider):
+    def factory(selected_provider, *, wrap):
+        nonlocal supplied
         calls.append(selected_provider)
+        supplied = CompletionService(wrap(transport), limiter=limiter)
         return supplied
 
     class Usage:
@@ -279,7 +281,7 @@ async def test_api_factory_retains_service_policy_limiter_and_wrapped_attempts(
 
 @pytest.mark.asyncio
 async def test_factory_unavailable_provider_preserves_connection_failure(monkeypatch):
-    def factory(provider):
+    def factory(provider, *, wrap):
         raise GTAInvalidRequestError("unavailable")
 
     monkeypatch.setattr(pipeline, "create_api_completion_service", factory)
@@ -327,3 +329,20 @@ async def test_live_factory_keeps_gta_service_and_enforces_only_call_budget(
     assert live.guard.calls == transport.calls == 1
     await service.close()
     assert transport.closed == 1
+
+
+@pytest.mark.asyncio
+async def test_api_runs_share_gta_limiter_without_overriding_local_dispatch():
+    selection = CompletionSelection(
+        provider="openai", model="offline", connection_id="personal-1"
+    )
+    first, _ = await executor_ports(selection)
+    second, _ = await executor_ports(selection)
+    first_service = first.execution.service.service
+    second_service = second.execution.service.service
+    try:
+        assert first_service is not second_service
+        assert first_service.limiter is second_service.limiter
+    finally:
+        await first_service.close()
+        await second_service.close()
