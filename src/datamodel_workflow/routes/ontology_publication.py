@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.github_errors import SourceReadError
 
 from .ontology_responses import (
     OntologyPublicationResponse,
@@ -18,7 +17,6 @@ from datetime import date
 from types import MappingProxyType
 from typing import Any, Literal
 
-import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 from ..rdf import RdfParseError, parse_rdf_syntax
 
@@ -40,14 +38,11 @@ from ..runtime.github import (
     ONTOLOGY_REPO_NAME,
     VERSION_FILE,
     read_github_file_at_ref,
-    advance_branch,
-    commit_files,
     create_tag_ref,
     get_head_commit_sha,
     get_tag_ref_sha,
-    git_request,
 )
-from ..github_errors import GitHubFileNotFoundError, GitHubPublicationConflictError
+from ..github_errors import GitHubPublicationConflictError
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
 from ..ontology_file_manifest import (
     OntologyManifestError,
@@ -56,8 +51,6 @@ from ..ontology_file_manifest import (
     validate_complete_file_ids,
 )
 from ..ontology_refs import OntologyVersionIdentity
-from ..application_settings import ApplicationSettings
-from ..datamodel_snapshots.errors import SnapshotSourceError
 from ..ontology_merge_review import (
     validate_generated_abox,
     validate_generated_tbox,
@@ -67,7 +60,9 @@ from ..i18n import tr as _tr
 from rg_ontology_processor import OntologyProcessingError, process_ttl_contents
 
 
-from .ontology_review import create_published_ontology_version
+from ..runtime.ontology_records import create_published_ontology_version
+from ..runtime.ontology_source import read_optional_release_file, publish_release_files
+from ..runtime.io_failures import SOURCE_FAILURES
 
 logger = logging.getLogger(__name__)
 
@@ -126,22 +121,6 @@ def process_ontology_file_set(raw_contents: dict[str, str]) -> dict[str, str]:
     return {entry.id: processed[entry.id] for entry in ontology_file_manifest()}
 
 
-def read_optional_release_file(path: str, expected_head: str) -> str | None:
-    try:
-        return read_github_file_at_ref(
-            ONTOLOGY_REPO_NAME,
-            path,
-            ref_type="commit",
-            ref_name=expected_head,
-        )[0]
-    except (requests.HTTPError, GitHubFileNotFoundError) as error:
-        if isinstance(error, GitHubFileNotFoundError) or (
-            error.response is not None and error.response.status_code == 404
-        ):
-            return None
-        raise
-
-
 def _resolve_release_annotation_labels(
     *,
     processed_contents: dict[str, str],
@@ -158,13 +137,6 @@ def _resolve_release_annotation_labels(
         annotation_labels,
         existing_content=existing,
     )
-
-
-def _generate_guidelines_for_processed_files(
-    processed_contents: dict[str, str],
-    annotation_labels_content: str,
-) -> str:
-    return generate_annotation_guidelines(processed_contents, annotation_labels_content)
 
 
 @dataclass(frozen=True, slots=True)
@@ -197,7 +169,7 @@ def prepare_ontology_file_release(
         annotation_labels=annotation_labels,
         expected_head=expected_head,
     )
-    guidelines = _generate_guidelines_for_processed_files(processed, labels_content)
+    guidelines = generate_annotation_guidelines(processed, labels_content)
     files = {
         path: content
         for entry in ontology_file_manifest()
@@ -218,7 +190,7 @@ def prepare_ontology_file_release(
 def _publication_base(branch: str) -> str:
     try:
         return get_head_commit_sha(ONTOLOGY_REPO_NAME, branch)
-    except (SnapshotSourceError, requests.RequestException, SourceReadError):
+    except SOURCE_FAILURES:
         raise HTTPException(
             409, "The current publication branch could not be verified."
         ) from None
@@ -269,25 +241,6 @@ async def _upload_ontology_files_to_github(
     )
 
 
-def _publish_release_files(
-    files: dict[str, str], message: str, branch: str, expected_head: str
-) -> str:
-    parent = git_request(ONTOLOGY_REPO_NAME, "GET", f"commits/{expected_head}")
-    commit = commit_files(
-        ONTOLOGY_REPO_NAME,
-        {path: content.encode("utf-8") for path, content in files.items()},
-        base_tree=str(parent["tree"]["sha"]),
-        parent_commit=expected_head,
-        message=message,
-    )
-    if _publication_base(branch) != expected_head:
-        raise GitHubPublicationConflictError(
-            "Publication branch changed; review again."
-        )
-    advance_branch(ONTOLOGY_REPO_NAME, branch, commit)
-    return commit
-
-
 async def publish_ontology_file_release(
     *,
     publication: OntologyReleasePublication,
@@ -319,7 +272,7 @@ async def publish_ontology_file_release(
     )
     files.update({VERSION_FILE: version + "\n", CHANGELOG_FILE: changelog})
     try:
-        commit = _publish_release_files(
+        commit = publish_release_files(
             files,
             f"{publication.commit_prefix or '[RELEASE]'} release ontology {version}",
             branch_context.github_branch,
@@ -355,11 +308,8 @@ async def publish_ontology_file_release(
     )
 
 
-def require_legacy_publication(source_settings: ApplicationSettings) -> None:
-    if (
-        source_settings.snapshot_catalog is not None
-        or source_settings.workflow.publication_repository is not None
-    ):
+def require_legacy_publication(allowed: bool) -> None:
+    if not allowed:
         raise HTTPException(
             409,
             "This project uses reviewed thread publication. Prepare and approve the "
@@ -369,7 +319,8 @@ def require_legacy_publication(source_settings: ApplicationSettings) -> None:
 
 
 def create_ontology_publication_router(
-    source_settings: ApplicationSettings,
+    *,
+    legacy_publication: bool = True,
 ) -> APIRouter:
     router = APIRouter()
 
@@ -395,7 +346,7 @@ def create_ontology_publication_router(
         Returns:
             Success response with file paths and commit SHA
         """
-        require_legacy_publication(source_settings)
+        require_legacy_publication(legacy_publication)
         with domain_errors():
             try:
                 response, _ = await _upload_ontology_files_to_github(
@@ -405,7 +356,7 @@ def create_ontology_publication_router(
                 )
                 return OntologyPublicationResponse.model_validate(response)
 
-            except (requests.RequestException, SourceReadError) as e:
+            except SOURCE_FAILURES as e:
                 raise server_failure(e) from None
 
     @router.post(
@@ -419,7 +370,7 @@ def create_ontology_publication_router(
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> OntologyMergePublishedResponse:
         """Publish a prepared merge to Git and then finalize the ontology snippet."""
-        require_legacy_publication(source_settings)
+        require_legacy_publication(legacy_publication)
         with domain_errors():
             try:
                 branch_context = await branch_storage.resolve_branch_context(
@@ -535,7 +486,7 @@ def create_ontology_publication_router(
                 )
             except HTTPException:
                 raise
-            except (requests.RequestException, SourceReadError) as exc:
+            except SOURCE_FAILURES as exc:
                 raise server_failure(exc) from None
 
     return router

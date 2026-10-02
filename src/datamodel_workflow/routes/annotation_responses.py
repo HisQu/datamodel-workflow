@@ -90,16 +90,6 @@ class AnnotationLabelsResponse(SuccessResponse):
     version: str | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
-class GitHubReleaseTag(BaseModel):
-    name: str
-    scoped_name: str
-    commit: str
-
-
-class GitHubTagsResponse(SuccessResponse):
-    tags: list[GitHubReleaseTag]
-
-
 class AnnotationGuidelineResponse(SuccessResponse):
     content: str
     version: str

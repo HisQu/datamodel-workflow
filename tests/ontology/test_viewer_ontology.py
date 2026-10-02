@@ -6,8 +6,8 @@ from rdflib import Graph
 from datamodel_workflow.ontology_file_manifest import ontology_file_manifest
 from datamodel_workflow.ontology_refs import ttl_sha256
 from datamodel_workflow.routes import ontology_reads as ontology_routes
+from datamodel_workflow.runtime import ontology_source
 from datamodel_workflow.routes.ontology_reads import create_ontology_reads_router
-from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.services.ontology_files import OntologyModuleFiles
 from datamodel_workflow.services import ontology_viewer
 
@@ -221,7 +221,7 @@ def test_build_viewer_model_from_graph_matches_ttl_builder():
 
 
 def test_ontology_router_registers_viewer_endpoint():
-    router = create_ontology_reads_router(ApplicationSettings())
+    router = create_ontology_reads_router()
 
     assert any(
         getattr(route, "path", None) == "/api/github_ontology/viewer/{tag}"
@@ -259,7 +259,7 @@ async def test_build_ontology_viewer_response_returns_scoped_tag_file_models(
         _fake_resolve_branch_context,
     )
     monkeypatch.setattr(
-        ontology_routes,
+        ontology_source,
         "read_github_file_at_ref",
         _fake_get_file_from_ref,
     )
@@ -301,7 +301,7 @@ async def test_viewer_fetch_and_graph_build_run_off_event_loop(monkeypatch):
         with pytest.raises(RuntimeError):
             asyncio.get_running_loop()
 
-    def files(**kwargs):
+    def files(*args, **kwargs):
         off_loop()
         return tuple(
             OntologyModuleFiles(
@@ -317,7 +317,7 @@ async def test_viewer_fetch_and_graph_build_run_off_event_loop(monkeypatch):
     monkeypatch.setattr(
         ontology_routes.branch_storage, "resolve_branch_context", branch_context
     )
-    monkeypatch.setattr(ontology_routes, "read_manifest_modules", files)
+    monkeypatch.setattr(ontology_routes, "release_modules", files)
     monkeypatch.setattr(
         ontology_routes.ontology_viewer, "build_ontology_viewer_model", model
     )

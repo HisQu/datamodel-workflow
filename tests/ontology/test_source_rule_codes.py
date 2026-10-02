@@ -124,7 +124,7 @@ def test_branch_import_rejects_same_branch_with_original_status_and_code(monkeyp
         branch_storage, "list_annotated_regest_ids", AsyncMock(return_value=[])
     )
     app = FastAPI()
-    app.include_router(create_ontology_branches_router(ApplicationSettings()))
+    app.include_router(create_ontology_branches_router())
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "editor"}
     with TestClient(app) as client:
         response = client.post(

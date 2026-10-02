@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-import datamodel_workflow.routes.ontology_review as ontology_routes
+import datamodel_workflow.runtime.ontology_records as ontology_routes
 from datamodel_workflow.core.errors import InvalidRequest
 
 
@@ -122,3 +122,62 @@ async def test_publish_creates_a_new_ontology_version_without_updating_source(
     assert ontology_data.value is None
     update_ontology.assert_not_awaited()
     get_ontology.assert_awaited_once_with(branch_context, "10100004", "0.0.2")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("delete_annotations", [False, True])
+async def test_ontology_removal_handles_linked_annotations_before_deleting_record(
+    monkeypatch, delete_annotations
+):
+    from unittest.mock import AsyncMock
+    from types import SimpleNamespace
+
+    context = ontology_routes.branch_storage.build_branch_context("main")
+    ontology = SimpleNamespace(mongo_id="ontology-id")
+    linked = [{"_id": "annotation-id"}]
+    sever = AsyncMock()
+    collection = SimpleNamespace(
+        find=lambda query: SimpleNamespace(to_list=AsyncMock(return_value=linked)),
+        update_one=sever,
+    )
+    delete_annotation = AsyncMock()
+    delete_ontology = AsyncMock(return_value=True)
+    monkeypatch.setattr(
+        ontology_routes.branch_storage,
+        "resolve_branch_context",
+        AsyncMock(return_value=context),
+    )
+    monkeypatch.setattr(
+        ontology_routes.branch_storage,
+        "get_ontology_by_id_and_version",
+        AsyncMock(return_value=ontology),
+    )
+    monkeypatch.setattr(
+        ontology_routes, "get_collection", AsyncMock(return_value=collection)
+    )
+    monkeypatch.setattr(
+        ontology_routes.branch_storage,
+        "delete_annotated_regest_by_mongo_id",
+        delete_annotation,
+    )
+    monkeypatch.setattr(
+        ontology_routes.branch_storage, "delete_ontology", delete_ontology
+    )
+    assert (
+        await ontology_routes.remove_ontology(
+            branch="main",
+            regest_id="r1",
+            version="1.0.0",
+            delete_linked_annotations=delete_annotations,
+        )
+        == "deleted"
+    )
+    if delete_annotations:
+        delete_annotation.assert_awaited_once_with(context, "annotation-id")
+        sever.assert_not_awaited()
+    else:
+        sever.assert_awaited_once_with(
+            {"_id": "annotation-id"}, {"$unset": {"ontology": ""}}
+        )
+        delete_annotation.assert_not_awaited()
+    delete_ontology.assert_awaited_once_with(context, "ontology-id")

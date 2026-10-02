@@ -281,8 +281,8 @@ def test_guideline_route_reports_commit_not_blob(monkeypatch):
     monkeypatch.setattr(
         github_annotation.branch_storage, "resolve_branch_context", resolve
     )
-    monkeypatch.setattr(github_annotation, "read_github_file_at_ref", fetch)
-    monkeypatch.setattr(github_annotation, "get_changelog_entry_for_tag", lambda *_: "")
+    monkeypatch.setattr(github_io, "read_github_file_at_ref", fetch)
+    monkeypatch.setattr(github_io, "get_changelog_entry_for_tag", lambda *_: "")
     response = _client().get(
         "/api/github_annotation/file/1.2.3", params={"branch": "other"}
     )
@@ -304,7 +304,7 @@ def test_moved_release_tag_is_a_conflict_for_labels_and_guidelines(monkeypatch):
     monkeypatch.setattr(
         github_annotation, "get_relevant_annotation_labels_from_github", moved
     )
-    monkeypatch.setattr(github_annotation, "read_github_file_at_ref", moved)
+    monkeypatch.setattr(github_io, "read_github_file_at_ref", moved)
     client = _client()
     labels = client.get(
         "/api/github_annotation/labels", params={"branch": "other", "version": "1.2.3"}
@@ -359,7 +359,7 @@ def test_guideline_driver_value_error_is_a_fault_not_invalid_request(
     monkeypatch.setattr(
         github_annotation.branch_storage, "resolve_branch_context", resolve
     )
-    monkeypatch.setattr(github_annotation, "read_github_file_at_ref", fetch)
+    monkeypatch.setattr(github_io, "read_github_file_at_ref", fetch)
     response = _client().get(
         "/api/github_annotation/file/1.2.3", params={"branch": "other"}
     )

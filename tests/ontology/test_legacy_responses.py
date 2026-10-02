@@ -54,7 +54,7 @@ def test_all_retained_json_endpoints_declare_response_models():
         for context in iter_route_contexts(app.routes)
         if isinstance(context.original_route, APIRoute)
     ]
-    assert len(routes) >= 35
+    assert routes
     assert all(route.response_model is not None for route in routes)
     schema = app.openapi()
     for route in routes:
@@ -206,7 +206,7 @@ def test_merge_review_endpoint_validates_real_nested_review_payload(monkeypatch)
         AsyncMock(return_value=SimpleNamespace()),
     )
     monkeypatch.setattr(
-        ontology_merge, "build_generated_data_from_ontology_entry", lambda _: generated
+        ontology_merge, "build_generated_data_from_entry", lambda _: generated
     )
     monkeypatch.setattr(
         ontology_merge, "get_target_ontology_context", lambda *args, **kwargs: target

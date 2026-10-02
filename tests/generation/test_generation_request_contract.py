@@ -1,6 +1,5 @@
 from typing import ClassVar
 
-from datamodel_workflow.api_models import OntologyReviewResponse
 from datamodel_workflow.api_models import OntologyBranchCreateRequest
 from datamodel_workflow.api_models import OntologyUploadRequest
 from datamodel_workflow.api_models import (
@@ -10,11 +9,7 @@ from datamodel_workflow.api_models import (
 import pytest
 from pydantic import ValidationError
 from datamodel_workflow.ontology_refs import build_ontology_ref, ttl_sha256
-from datamodel_workflow.routes.ontology_review import (
-    build_generated_data_from_ontology_entry,
-    _load_prompts_from_debug_output,
-)
-import datamodel_workflow.routes.ontology_review as ontology_routes
+from datamodel_workflow.ontology_payloads import build_generated_data_from_entry
 
 
 def test_ontology_upload_request_uses_identity_as_write_target():
@@ -102,22 +97,6 @@ def test_build_ontology_ref_normalizes_repo_and_hashes_ttl():
     assert ref.ttl_sha256 == ttl_sha256("ttl payload")
 
 
-def test_review_contract_defaults_prompts_when_missing():
-    response = OntologyReviewResponse.model_validate(
-        {
-            "success": True,
-            "data": {
-                "explanation": "exp",
-                "tbox": "tbox",
-                "abox": "abox",
-            },
-        }
-    )
-
-    assert response.data.prompts.system == ""
-    assert response.data.prompts.user == ""
-
-
 def test_build_generated_data_from_entry_parses_stringified_prompts():
     class _Entry:
         explanation = "exp"
@@ -137,7 +116,7 @@ def test_build_generated_data_from_entry_parses_stringified_prompts():
             "private": "archived internal blob"
         }
 
-    payload = build_generated_data_from_ontology_entry(_Entry())
+    payload = build_generated_data_from_entry(_Entry())
 
     assert payload.explanation == "exp"
     assert payload.prompts.system == "sys prompt"
@@ -162,39 +141,7 @@ def test_build_generated_data_from_entry_normalizes_prompt_cr_artifacts():
             "user": "u1\\ru2\ru3",
         }
 
-    payload = build_generated_data_from_ontology_entry(_Entry())
+    payload = build_generated_data_from_entry(_Entry())
 
     assert payload.prompts.system == "line1\nline2\nline3"
     assert payload.prompts.user == "u1\nu2\nu3"
-
-
-def test_build_generated_data_uses_debug_output_when_prompts_empty(monkeypatch):
-    class _Entry:
-        explanation = "exp"
-        tbox = "tbox"
-        abox = "abox"
-        prompts: ClassVar[dict[str, str]] = {}
-        regest_id = "reg-legacy"
-        version = "1.0.0"
-
-    def _fake_load_prompts(regest_id: str, version: str):
-        assert regest_id == "reg-legacy"
-        assert version == "1.0.0"
-        return {"system": "debug sys", "user": "debug usr"}
-
-    monkeypatch.setattr(
-        ontology_routes,
-        "_load_prompts_from_debug_output",
-        _fake_load_prompts,
-    )
-
-    payload = build_generated_data_from_ontology_entry(_Entry())
-
-    assert payload.explanation == "exp"
-    assert payload.prompts.system == "debug sys"
-    assert payload.prompts.user == "debug usr"
-
-
-def test_load_prompts_from_debug_output_returns_empty_for_missing_file():
-    prompts = _load_prompts_from_debug_output("missing-regest", "0.0.0")
-    assert prompts == {}

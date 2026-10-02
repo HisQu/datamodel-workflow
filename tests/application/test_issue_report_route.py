@@ -1,8 +1,11 @@
+import pytest
+import requests
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from datamodel_workflow.auth import get_authorized_user
-from datamodel_workflow.routes import issues
+from datamodel_workflow.runtime import issue_reporting as issues
 from datamodel_workflow.routes.issues import create_issue_router
 
 
@@ -16,11 +19,14 @@ def _client() -> TestClient:
     return TestClient(app)
 
 
-def test_issue_report_creates_github_issue_with_username(monkeypatch):
+def test_issue_report_preserves_title_body_and_username(monkeypatch):
     captured = {}
 
     class _Response:
         status_code = 201
+
+        def raise_for_status(self):
+            pass
 
         def json(self):
             return {
@@ -44,16 +50,16 @@ def test_issue_report_creates_github_issue_with_username(monkeypatch):
     )
     monkeypatch.setattr(issues.requests, "post", _fake_post)
 
+    body = "A" * 180 + "\n\nMore details."
     response = client.post(
-        "/api/issues/report",
-        json={"title": "Bug report", "body": "Something broke."},
+        "/api/issues/report", json={"title": "Bug report", "body": body}
     )
 
     assert response.status_code == 200
     assert response.json()["issue_number"] == 1
     assert captured["url"].endswith("/repos/HisQu/datamodel-workflow/issues")
     assert captured["json"]["title"] == "Bug report"
-    assert captured["json"]["body"] == "Reported by: reviewer\n\nSomething broke."
+    assert captured["json"]["body"] == f"Reported by: reviewer\n\n{body}"
     assert "internal-id" not in captured["json"]["body"]
 
 
@@ -68,37 +74,16 @@ def test_issue_report_requires_github_app_auth(monkeypatch):
     assert response.status_code == 503
 
 
-def test_issue_report_keeps_body_separate_from_title(monkeypatch):
-    captured = {}
+@pytest.mark.parametrize("failure", [requests.ConnectionError, requests.HTTPError])
+def test_issue_source_failure_is_safe(monkeypatch, failure):
+    def unavailable(*_args, **_kwargs):
+        raise failure("private installation credential")
 
-    class _Response:
-        status_code = 201
-
-        def json(self):
-            return {
-                "html_url": "https://github.com/HisQu/datamodel-workflow/issues/2",
-                "number": 2,
-            }
-
-    def _fake_post(url, headers, json, timeout):
-        captured["json"] = json
-        return _Response()
-
-    client = _client()
     monkeypatch.setattr(issues, "is_github_auth_configured", lambda: True)
-    monkeypatch.setattr(
-        issues,
-        "get_github_write_headers",
-        lambda: {"Authorization": "Bearer installation-token"},
+    monkeypatch.setattr(issues, "get_github_write_headers", lambda: {})
+    monkeypatch.setattr(issues.requests, "post", unavailable)
+    response = _client().post(
+        "/api/issues/report", json={"title": "Bug", "body": "Report"}
     )
-    monkeypatch.setattr(issues.requests, "post", _fake_post)
-
-    long_first_line = "A" * 180
-    response = client.post(
-        "/api/issues/report",
-        json={"title": "Short title", "body": f"{long_first_line}\n\nMore details."},
-    )
-
-    assert response.status_code == 200
-    assert captured["json"]["title"] == "Short title"
-    assert long_first_line in captured["json"]["body"]
+    assert response.status_code == 502
+    assert "private installation credential" not in response.text

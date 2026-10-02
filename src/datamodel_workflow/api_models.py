@@ -4,7 +4,6 @@ import re
 from typing import Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
-from .ontology_contracts import OntologyGeneratedData
 from .ontology_refs import OntologyVersionIdentity
 
 
@@ -173,17 +172,6 @@ class OntologyLabelOptionsRequest(BaseModel):
     ontology_files: list[OntologyFileUpload]
 
 
-class OntologyReviewRequest(BaseModel):
-    regest_id: str
-    version: str
-    branch: str = "main"
-
-
-class OntologyReviewResponse(BaseModel):
-    success: bool
-    data: OntologyGeneratedData
-
-
 # Source snippet and target ontology versions are separate merge request fields.
 class OntologyMergeReviewRequest(BaseModel):
     regest_id: str
@@ -229,13 +217,8 @@ class OntologyMergeDecision(BaseModel):
         return self
 
 
-class OntologyMergeDecisionDebugRequest(OntologyMergeReviewRequest):
+class OntologyMergePrepareRequest(OntologyMergeReviewRequest):
     decisions: list[OntologyMergeDecision] = Field(default_factory=list)
-
-
-# only for naming clarity
-class OntologyMergePrepareRequest(OntologyMergeDecisionDebugRequest):
-    pass
 
 
 class OntologyMergePublishRequest(BaseModel):
@@ -271,24 +254,6 @@ class OntologyMergePublishRequest(BaseModel):
         data["branch"] = identity.branch
         data["ontology_identity"] = identity
         return data
-
-    @field_validator("annotation_version", mode="before")
-    @classmethod
-    def _normalize_annotation_version(cls, value: object) -> str | None:
-        if value is None:
-            return None
-        normalized = str(value).strip()
-        return normalized or None
-
-
-class OntologyAcceptRequest(BaseModel):
-    regest_id: str
-    version: str
-    branch: str = "main"
-    annotation_version: str | None = None
-    explanation: str
-    tbox: str
-    abox: str
 
     @field_validator("annotation_version", mode="before")
     @classmethod

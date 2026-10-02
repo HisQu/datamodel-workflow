@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.github_errors import SourceReadError
 
 from .annotation_responses import SuccessResponse
 from .ontology_responses import (
     OntologyMergeReviewResponse,
-    OntologyMergeDebugResponse,
     OntologyMergeConflictsResponse,
     OntologyMergeAppliedResponse,
 )
@@ -17,14 +15,13 @@ import asyncio
 import logging
 from typing import Any
 
-import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .. import branch_storage
-from .ontology_reads import read_manifest_processed_ontology_contents
+from ..runtime.ontology_source import read_manifest_processed_ontology_contents
+from ..runtime.io_failures import SOURCE_FAILURES
 from ..api_models import (
     OntologyMergeAboxUpdateRequest,
-    OntologyMergeDecisionDebugRequest,
     OntologyMergePrepareRequest,
     OntologyMergeReviewRequest,
     OntologyMergeTboxUpdateRequest,
@@ -37,15 +34,12 @@ from ..ontology_merge_review import (
     get_target_ontology_context,
     validate_generated_abox,
     validate_generated_tbox,
-    validate_and_write_debug_decisions,
 )
 from ..i18n import tr as _tr
 
 
-from .ontology_review import (
-    build_generated_data_from_ontology_entry,
-    persist_ontology_updates,
-)
+from ..ontology_payloads import build_generated_data_from_entry
+from ..runtime.ontology_records import persist_ontology_updates
 
 logger = logging.getLogger(__name__)
 
@@ -76,7 +70,7 @@ async def review_ontology_merge(
                 )
 
             # Get TargetOntologyContext (contains version, entities and the graph)
-            generated_payload = build_generated_data_from_ontology_entry(ontology_entry)
+            generated_payload = build_generated_data_from_entry(ontology_entry)
             target_context = await asyncio.to_thread(
                 get_target_ontology_context,
                 request.target_ontology_version,
@@ -100,7 +94,7 @@ async def review_ontology_merge(
             )
         except HTTPException:
             raise
-        except (requests.RequestException, SourceReadError) as exc:
+        except SOURCE_FAILURES as exc:
             raise server_failure(exc) from None
 
 
@@ -200,70 +194,6 @@ async def update_ontology_merge_review_abox(
             raise
 
 
-async def write_ontology_merge_decisions_debug(
-    request: OntologyMergeDecisionDebugRequest,
-    http_request: Request,
-    current_user: dict[str, Any] = Depends(get_authorized_user),
-) -> OntologyMergeDebugResponse:
-    """Validate current primary decisions and write package-compatible debug JSON."""
-    with domain_errors():
-        try:
-            branch_context = await branch_storage.resolve_branch_context(request.branch)
-            ontology_entry = await branch_storage.get_ontology_by_id_and_version(
-                branch_context,
-                request.regest_id,
-                request.version,
-            )
-            if not ontology_entry:
-                raise HTTPException(
-                    status_code=404,
-                    detail=_tr(
-                        http_request,
-                        "ontology.not_found_for_version",
-                        regest_id=request.regest_id,
-                        version=request.version,
-                    ),
-                )
-            target_context = await asyncio.to_thread(
-                get_target_ontology_context,
-                request.target_ontology_version,
-                content_loader=lambda version: (
-                    read_manifest_processed_ontology_contents(
-                        version, branch_slug=branch_context.branch_slug
-                    )
-                ),
-            )
-            debug_path, normalized_decisions = await asyncio.to_thread(
-                validate_and_write_debug_decisions,
-                regest_id=request.regest_id,
-                version=request.version,
-                decisions=[
-                    decision.model_dump(exclude_none=True)
-                    for decision in request.decisions
-                ],
-                generated_tbox=str(ontology_entry.tbox or ""),
-                target_context=target_context,
-            )
-            return OntologyMergeDebugResponse.model_validate(
-                {
-                    "success": True,
-                    "debug_path": debug_path,
-                    "decisions": normalized_decisions,
-                }
-            )
-        except HTTPException:
-            raise
-        except (requests.RequestException, SourceReadError) as exc:
-            raise HTTPException(
-                status_code=502,
-                detail=_tr(
-                    http_request,
-                    "ontology.could_not_load_base_version",
-                    version=request.target_ontology_version,
-                ),
-            ) from exc
-
-
 async def prepare_ontology_merge(
     request: OntologyMergePrepareRequest,
     http_request: Request,
@@ -337,7 +267,7 @@ async def prepare_ontology_merge(
             )
         except HTTPException:
             raise
-        except (requests.RequestException, SourceReadError) as exc:
+        except SOURCE_FAILURES as exc:
             raise HTTPException(
                 status_code=502,
                 detail=_tr(
@@ -361,11 +291,6 @@ def create_ontology_merge_router() -> APIRouter:
     router.patch("/api/ontology/merge-review/abox", response_model=SuccessResponse)(
         update_ontology_merge_review_abox
     )
-    router.post(
-        "/api/ontology/merge-decisions/debug",
-        response_model=OntologyMergeDebugResponse,
-        response_model_exclude_unset=True,
-    )(write_ontology_merge_decisions_debug)
     router.post(
         "/api/ontology/merge-prepare",
         response_model=OntologyMergeConflictsResponse | OntologyMergeAppliedResponse,

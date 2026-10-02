@@ -121,7 +121,7 @@ ignore_missing_imports = true
 module = ["MongoDBAPI.*", "rg_ontology_processor.*", "embedding.*"]
 ignore_missing_imports = true
 
-# Existing import exceptions may only shrink.
+# Only the six composition entry points bind concrete adapters directly: api, app, auth, cli, request_logging and worker.
 [tool.importlinter]
 root_package = "datamodel_workflow"
 include_external_packages = true
@@ -140,7 +140,7 @@ layers = [
     "threads",
     "generation : pipeline",
     "steps",
-    "annotation : annotation_entities : annotation_guidelines : annotation_labels : assertion_provenance : connections : corpus : datamodel_snapshots : export : extraction : generation_placeholders : github_errors : http_response : i18n : knowledge : ontology_contracts : ontology_defaults : ontology_file_manifest : ontology_merge : ontology_merge_review : ontology_payloads : ontology_refs : ontology_versions : ontology_design : profile_portrait : projects : provenance : publishing : rdf : runners : services : validation : ontology_changelog",
+    "annotation : annotation_entities : annotation_guidelines : annotation_labels : assertion_provenance : connections : corpus : datamodel_snapshots : export : extraction : generation_placeholders : github_errors : http_response : i18n : knowledge : ontology_contracts : ontology_defaults : ontology_file_manifest : ontology_merge : ontology_merge_review : ontology_payloads : ontology_refs : ontology_versions : ontology_design : profile_portrait : projects : provenance : publishing : rdf : record_views : runners : services : validation : ontology_changelog",
     "diagnostics : core"
 ]
 exhaustive = true
@@ -188,26 +188,7 @@ ignore_imports = [
     "datamodel_workflow.auth -> datamodel_workflow.application_settings",
     "datamodel_workflow.auth -> pymongo",
     "datamodel_workflow.cli -> requests",
-    "datamodel_workflow.e2e_batch_runner -> requests",
     "datamodel_workflow.request_logging -> datamodel_workflow.application_settings",
-    "datamodel_workflow.routes.github_annotation -> requests",
-    "datamodel_workflow.routes.issues -> datamodel_workflow.application_settings",
-    "datamodel_workflow.routes.issues -> requests",
-    "datamodel_workflow.routes.ner -> MongoDBAPI",
-    "datamodel_workflow.routes.ontology -> datamodel_workflow.application_settings",
-    "datamodel_workflow.routes.ontology_branches -> datamodel_workflow.application_settings",
-    "datamodel_workflow.routes.ontology_branches -> requests",
-    "datamodel_workflow.routes.ontology_merge -> requests",
-    "datamodel_workflow.routes.ontology_publication -> datamodel_workflow.application_settings",
-    "datamodel_workflow.routes.ontology_publication -> requests",
-    "datamodel_workflow.routes.ontology_reads -> datamodel_workflow.application_settings",
-    "datamodel_workflow.routes.ontology_reads -> requests",
-    "datamodel_workflow.routes.ontology_review -> MongoDBAPI",
-    "datamodel_workflow.routes.profile_portrait -> MongoDBAPI",
-    "datamodel_workflow.routes.profile_portrait -> pymongo",
-    "datamodel_workflow.routes.regest_responses -> MongoDBAPI",
-    "datamodel_workflow.routes.regests -> MongoDBAPI",
-    "datamodel_workflow.routes.regests -> pymongo",
     "datamodel_workflow.worker -> MongoDBAPI",
     "datamodel_workflow.worker -> datamodel_workflow.application_settings"
 ]

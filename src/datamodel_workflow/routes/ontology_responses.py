@@ -204,20 +204,6 @@ class OntologyMergeReviewResponse(SuccessResponse):
     data: OntologyMergeReviewData
 
 
-class MergeDecision(BaseModel):
-    operation: Literal["add", "merge", "reject"]
-    source_iri: str
-    target_iri: str | None = None
-    target_document: str | None = None
-    fields: dict[str, Literal["add", "replace", "reject"]] | None = None
-    note: str | None = None
-
-
-class OntologyMergeDebugResponse(SuccessResponse):
-    debug_path: str
-    decisions: list[MergeDecision]
-
-
 class MergePatch(BaseModel):
     applied_decision_count: int
     entity_mappings: dict[str, str]

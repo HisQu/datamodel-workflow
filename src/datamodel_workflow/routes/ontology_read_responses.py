@@ -25,23 +25,6 @@ class OntologyTagPage(BaseModel):
     tags: list[OntologyTag]
 
 
-class OntologyRefChoice(BaseModel):
-    ref_type: Literal["branch", "tag"]
-    ref_name: str
-    branch_slug: str
-    branch_name: str
-    base_ref_name: str | None
-    latest_version: str | None = None
-    version: str | None = None
-    commit_sha: str | None
-
-
-class OntologyRefPage(BaseModel):
-    success: Literal[True]
-    repo: str
-    refs: list[OntologyRefChoice]
-
-
 class OntologyFileContent(BaseModel):
     content: str
     path: str
@@ -62,11 +45,6 @@ class OntologyFilesView(BaseModel):
     base_ref_name: str | None
     files: OntologySourceFiles
     ontology_ref: OntologyRef | None
-
-
-class OntologyVersionFilesView(OntologyFilesView):
-    version: str
-    changelog_entry: str
 
 
 class OntologyViewerFile(BaseModel):

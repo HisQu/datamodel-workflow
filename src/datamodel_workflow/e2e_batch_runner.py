@@ -1,4 +1,4 @@
-"""Run one exact datamodel recipe over an ID cohort through ordinary DMW batches."""
+"""Run one exact recipe over an ID cohort through ordinary DMW batches."""
 
 from __future__ import annotations
 
@@ -8,10 +8,18 @@ import re
 import time
 from pathlib import Path
 
-import requests
-
 from .api import WorkflowHTTPError, workflow_client_from_cli, workflow_outcome
 from .routes.thread_batches import BatchRequest, StartBatch
+from .runtime.io_failures import SOURCE_FAILURES
+
+_BATCH_FAILURES: tuple[type[BaseException], ...] = (
+    OSError,
+    ValueError,
+    KeyError,
+    TypeError,
+    AttributeError,
+    *SOURCE_FAILURES,
+)
 
 
 def _parse_ids_file(path: str, *, max_documents: int = 20) -> list[str]:
@@ -52,7 +60,7 @@ def _parse_ids_file(path: str, *, max_documents: int = 20) -> list[str]:
 
 def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Preview, start and inspect a DMW datamodel cohort. Review stays in child threads."
+        description="Preview, start and inspect a DMW recipe cohort. Review stays in child threads."
     )
     parser.add_argument("--base-url", default="http://localhost:8000")
     parser.add_argument("--login", required=True)
@@ -84,8 +92,8 @@ def run_batch(args: argparse.Namespace) -> int:
     if not ids:
         raise ValueError("ID file contains no documents")
     template = json.loads(Path(args.request).read_text(encoding="utf-8"))
-    if not isinstance(template, dict) or template.get("task") != "datamodel":
-        raise ValueError("request must be a datamodel BatchRequest JSON object")
+    if not isinstance(template, dict):
+        raise ValueError("request must be a BatchRequest JSON object")
     if "document_ids" in template and template["document_ids"] != ids:
         raise ValueError("request document_ids differ from the ID file")
     preview_body = BatchRequest.model_validate_json(
@@ -146,14 +154,7 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
         return 1
-    except (
-        OSError,
-        ValueError,
-        KeyError,
-        TypeError,
-        AttributeError,
-        requests.RequestException,
-    ) as error:
+    except _BATCH_FAILURES as error:
         print(json.dumps({"error": str(error)}, indent=2))
         return 1
 

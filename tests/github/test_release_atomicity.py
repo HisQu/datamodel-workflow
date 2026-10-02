@@ -1,3 +1,4 @@
+from datamodel_workflow.runtime import ontology_source
 import base64
 import json
 from types import SimpleNamespace
@@ -83,9 +84,12 @@ def remote(monkeypatch):
     monkeypatch.setattr(github_io.requests, "request", request)
     monkeypatch.setattr(github_io, "invalidate_snapshot_refs", lambda *a, **kw: None)
     monkeypatch.setattr(
-        ontology,
+        ontology_source,
         "get_head_commit_sha",
         lambda *a: "concurrent" if state.concurrent else state.head,
+    )
+    monkeypatch.setattr(
+        ontology, "get_head_commit_sha", ontology_source.get_head_commit_sha
     )
     return state
 
@@ -110,7 +114,7 @@ def test_concurrent_branch_change_is_rejected(remote, race_on_patch):
     remote.race_on_patch = race_on_patch
     remote.concurrent = not race_on_patch
     with pytest.raises(github_io.GitHubPublicationConflictError):
-        ontology._publish_release_files({"a.ttl": "a"}, "release", "main", "base")
+        ontology_source.publish_release_files({"a.ttl": "a"}, "release", "main", "base")
     assert remote.head != "release"
     assert not remote.tags
 
@@ -136,10 +140,10 @@ def release(monkeypatch, remote):
             "blob",
         )
 
-    monkeypatch.setattr(ontology, "read_github_file_at_ref", load_file)
+    monkeypatch.setattr(ontology_source, "read_github_file_at_ref", load_file)
     monkeypatch.setattr(ontology, "process_ontology_file_set", lambda _: processed)
     monkeypatch.setattr(
-        ontology, "_generate_guidelines_for_processed_files", lambda *a: "guidelines"
+        ontology, "generate_annotation_guidelines", lambda *a: "guidelines"
     )
     monkeypatch.setattr(ontology, "_tr", lambda *a, **kw: "success")
     monkeypatch.setattr(
@@ -258,6 +262,7 @@ async def test_legacy_merge_carries_forward_modules_from_pinned_base(
         return by_path[path], ref_name, "blob"
 
     write = AsyncMock(return_value=({}, context))
+    monkeypatch.setattr(ontology_source, "read_github_file_at_ref", load_file)
     monkeypatch.setattr(ontology, "read_github_file_at_ref", load_file)
     monkeypatch.setattr(ontology, "publish_ontology_file_release", write)
     payload = SimpleNamespace(

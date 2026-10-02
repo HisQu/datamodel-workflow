@@ -1,12 +1,16 @@
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pymongo.errors import PyMongoError
 
 from datamodel_workflow.auth import get_authorized_user, get_current_user
 from datamodel_workflow.routes.regests import create_regests_router
 from datamodel_workflow.routes import regests as regests_module
 from datamodel_workflow import branch_storage
+from datamodel_workflow.runtime import records
 
 
 def _build_test_client() -> TestClient:
@@ -48,9 +52,7 @@ def test_get_single_regest_returns_annotated_payload_after_accept_flow(monkeypat
     async def _fake_resolve_branch(_branch):
         return branch_storage.build_branch_context("main")
 
-    monkeypatch.setattr(
-        regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw
-    )
+    monkeypatch.setattr(records.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
     monkeypatch.setattr(
         regests_module.branch_storage,
         "get_annotated_regests_by_regest_id",
@@ -108,9 +110,7 @@ def test_get_single_regest_ontology_payload_falls_back_when_annotation_not_linke
     async def _fake_resolve_branch(_branch):
         return branch_storage.build_branch_context("main")
 
-    monkeypatch.setattr(
-        regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw
-    )
+    monkeypatch.setattr(records.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
     monkeypatch.setattr(
         regests_module.branch_storage,
         "get_annotated_regests_by_regest_id",
@@ -153,9 +153,7 @@ def test_get_single_regest_returns_500_when_annotation_read_fails(monkeypatch, c
     async def _fake_resolve_branch(_branch):
         return branch_storage.build_branch_context("main")
 
-    monkeypatch.setattr(
-        regests_module.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw
-    )
+    monkeypatch.setattr(records.rg_raw, "get_regest_raw_by_regest_id", _fake_get_raw)
     monkeypatch.setattr(
         regests_module.branch_storage,
         "get_annotated_regests_by_regest_id",
@@ -185,7 +183,7 @@ def test_get_regests_metadata_returns_500_when_collection_read_fails(
     async def _fake_resolve_branch(_branch):
         return branch_storage.build_branch_context("main")
 
-    monkeypatch.setattr(regests_module, "get_collection", _boom_get_collection)
+    monkeypatch.setattr(records, "get_collection", _boom_get_collection)
     monkeypatch.setattr(
         regests_module.branch_storage,
         "resolve_branch_context",
@@ -250,7 +248,7 @@ def test_get_regests_metadata_applies_regest_id_filter_for_ontology(monkeypatch)
     async def _fake_resolve_branch(_branch):
         return branch_storage.build_branch_context("main")
 
-    monkeypatch.setattr(regests_module, "get_collection", _fake_get_collection)
+    monkeypatch.setattr(records, "get_collection", _fake_get_collection)
     monkeypatch.setattr(
         regests_module.branch_storage,
         "resolve_branch_context",
@@ -320,7 +318,7 @@ def test_get_regests_metadata_uses_branch_specific_collections(monkeypatch):
     async def _fake_resolve_branch(_branch):
         return branch_storage.build_branch_context(_branch)
 
-    monkeypatch.setattr(regests_module, "get_collection", _fake_get_collection)
+    monkeypatch.setattr(records, "get_collection", _fake_get_collection)
     monkeypatch.setattr(
         regests_module.branch_storage,
         "resolve_branch_context",
@@ -340,4 +338,32 @@ def test_get_regests_metadata_uses_branch_specific_collections(monkeypatch):
 
     assert response.status_code == 200
     assert "annotations__analysis" in seen_collections
-    assert "ontologies__analysis" in seen_collections
+    assert "ontologies__analysis" not in seen_collections
+
+
+@pytest.mark.parametrize(
+    "method, path, operation, payload",
+    [
+        ("get", "/api/regest/123", "read_raw", None),
+        ("get", "/api/regests/random", "random_record", None),
+        ("get", "/api/regests/neighbors/123", "neighbors", None),
+        ("get", "/api/regests/metadata", "metadata_page", None),
+        ("post", "/api/regests/export", "export_documents", {"regest_ids": ["123"]}),
+    ],
+)
+def test_record_storage_failures_use_runtime_error_group(
+    monkeypatch, method, path, operation, payload
+):
+    monkeypatch.setattr(
+        branch_storage,
+        "resolve_branch_context",
+        AsyncMock(return_value=branch_storage.build_branch_context("main")),
+    )
+    monkeypatch.setattr(
+        records,
+        operation,
+        AsyncMock(side_effect=PyMongoError("PRIVATE-DATABASE-DETAIL")),
+    )
+    response = _build_test_client().request(method, path, json=payload)
+    assert response.status_code == 503
+    assert "PRIVATE-DATABASE-DETAIL" not in response.text

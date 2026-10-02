@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from datamodel_workflow.github_errors import SourceReadError
 
 from typing import Any
 
-import requests
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .. import branch_storage
@@ -30,7 +28,6 @@ from ..runtime.github import (
 )
 from ..github_errors import GitHubPublicationConflictError
 from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
-from ..application_settings import ApplicationSettings
 from ..i18n import tr as _tr
 
 from .ontology_publication import (
@@ -39,9 +36,10 @@ from .ontology_publication import (
     raw_ontology_contents_from_uploads,
     process_ontology_file_set,
     prepare_ontology_file_release,
-    read_optional_release_file,
     publish_ontology_file_release,
 )
+from ..runtime.ontology_source import read_optional_release_file
+from ..runtime.io_failures import SOURCE_FAILURES
 from .ontology_responses import (
     OntologyBranchesResponse,
     OntologyLabelOptionsResponse,
@@ -89,7 +87,7 @@ async def import_ontology_branch_examples(
             raise
 
 
-def create_ontology_branches_router(source_settings: ApplicationSettings) -> APIRouter:
+def create_ontology_branches_router(*, legacy_publication: bool = True) -> APIRouter:
     router = APIRouter()
 
     @router.get(
@@ -157,7 +155,7 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                 ) from None
             except branch_storage.BranchNotFoundError:
                 raise ResourceNotFound("Ontology branch was not found.") from None
-            except (requests.RequestException, SourceReadError):
+            except SOURCE_FAILURES:
                 raise HTTPException(
                     502,
                     detail={
@@ -176,7 +174,7 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
         http_request: Request,
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> OntologyBranchCreatedResponse:
-        require_legacy_publication(source_settings)
+        require_legacy_publication(legacy_publication)
         with domain_errors():
             try:
                 identity = payload.ontology_identity
@@ -236,7 +234,7 @@ def create_ontology_branches_router(source_settings: ApplicationSettings) -> API
                 raise HTTPException(
                     409, detail="The ontology branch changed; retry branch creation."
                 ) from None
-            except (requests.RequestException, SourceReadError):
+            except SOURCE_FAILURES:
                 raise HTTPException(
                     502, detail=_tr(http_request, "common.internal_server_error")
                 ) from None

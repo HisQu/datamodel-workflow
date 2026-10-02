@@ -1,12 +1,11 @@
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-
-from MongoDBAPI.ontologies import get_collection
-from MongoDBAPI import RG_raw as rg_raw
-from MongoDBAPI.annotated import AnnotatedRegestCreate
+from pydantic import BaseModel
 
 from .. import branch_storage
+from ..runtime import annotation_records, records
+from .record_errors import record_errors
 from ..annotation_entities import (
     normalize_subentry_entities as _normalize_subentry_entities,
 )
@@ -20,7 +19,6 @@ from ..api_models import (
 from ..auth import get_authorized_user, get_authorized_root_user
 from ..generation_placeholders import (
     clear_generation_placeholder_fields,
-    generation_placeholder_fields,
     is_generation_placeholder_entry,
 )
 from ..i18n import tr as _tr
@@ -31,23 +29,12 @@ from .annotation_responses import (
     SuccessResponse,
     SuccessMessageResponse,
 )
-from datamodel_workflow.http_errors import domain_errors
-
-DB_NAME = branch_storage.DB_NAME
 
 
 def _annotation_entity_to_dict(entity: Any) -> dict[str, Any]:
-    if hasattr(entity, "model_dump"):
+    if isinstance(entity, BaseModel):
         return dict(entity.model_dump(exclude_none=True))
-    if hasattr(entity, "dict"):
-        return dict(entity.dict(exclude_none=True))
-    if isinstance(entity, dict):
-        return {key: value for key, value in entity.items() if value is not None}
-    return {
-        key: value
-        for key, value in dict(getattr(entity, "__dict__", {})).items()
-        if value is not None
-    }
+    return {key: value for key, value in dict(entity).items() if value is not None}
 
 
 def _annotation_entities_to_dicts(entities: Any) -> list[dict[str, Any]]:
@@ -116,29 +103,18 @@ async def _reject_annotation_impl(
             ),
         )
 
-    # Find and delete linked ontologies
-    ont_collection = await get_collection(DB_NAME, branch_context.ontology_collection)
-    linked_ontologies = await ont_collection.find(
-        {
-            "annotations": {
-                "$elemMatch": {
-                    "annotations_collection_id": str(annotation_entry.mongo_id)
-                }
-            }
-        }
-    ).to_list(length=None)
-
-    for ont in linked_ontologies:
-        success = await branch_storage.delete_ontology(branch_context, str(ont["_id"]))
-        if not success:
-            raise HTTPException(
-                status_code=400,
-                detail=_tr(
-                    http_request,
-                    "ner.failed_delete_linked_ontology",
-                    ontology_id=str(ont["_id"]),
-                ),
-            )
+    failed_ontology = await annotation_records.delete_linked_ontologies(
+        branch_context, str(annotation_entry.mongo_id)
+    )
+    if failed_ontology:
+        raise HTTPException(
+            status_code=400,
+            detail=_tr(
+                http_request,
+                "ner.failed_delete_linked_ontology",
+                ontology_id=failed_ontology,
+            ),
+        )
 
     success = await branch_storage.delete_annotated_regest(
         branch_context, request.regest_id, request.version
@@ -185,7 +161,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> AnnotationCopySourcesResponse:
         """List accepted annotation versions that can seed a new review draft."""
-        with domain_errors():
+        with record_errors():
             normalized_target_version = _normalize_annotation_version_for_lookup(
                 target_version
             )
@@ -244,10 +220,8 @@ def create_ner_router() -> APIRouter:
         branch: str = "main",
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> AnnotationVersionsResponse:
-        """List annotation versions that already exist for a regest. Placeholder
-        entries are also included since .../generate excludes them as well and will
-        throw an error if a generation with a placeholder is attempted."""
-        with domain_errors():
+        """List accepted annotations and drafts already stored for this document."""
+        with record_errors():
             branch_context = await branch_storage.resolve_branch_context(branch)
             annotations = await branch_storage.get_annotated_regests_by_regest_id(
                 branch_context, regest_id
@@ -286,7 +260,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> AnnotationReviewResponse:
         """Create a target annotation draft seeded from an existing annotation version."""
-        with domain_errors():
+        with record_errors():
             if request.source_version == request.target_version:
                 raise HTTPException(
                     status_code=400,
@@ -340,17 +314,13 @@ def create_ner_router() -> APIRouter:
             subentry_entities = _annotation_entities_to_dicts(
                 getattr(source_annotation, "subentry_entities", [])
             )
-            copy_data = AnnotatedRegestCreate(
-                regest_id=request.regest_id,
-                version=request.target_version,
-                header_entities=header_entities,
-                subentry_entities=subentry_entities,
-                dependency=getattr(source_annotation, "dependency", None),
-                **generation_placeholder_fields(),
-            )
             try:
-                copied_annotation_id = await branch_storage.add_annotated_regest(
-                    branch_context, copy_data
+                copied_annotation_id = await annotation_records.copy_draft(
+                    branch_context,
+                    source_annotation,
+                    request.target_version,
+                    header_entities,
+                    subentry_entities,
                 )
             except branch_storage.AnnotationAlreadyExists:
                 raise HTTPException(
@@ -397,7 +367,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> AnnotationReviewResponse:
         """Fetch generated annotations for review before accepting/rejecting."""
-        with domain_errors():
+        with record_errors():
             # Fetch the annotation from database
             branch_context = await branch_storage.resolve_branch_context(request.branch)
             annotation_entry = (
@@ -417,7 +387,7 @@ def create_ner_router() -> APIRouter:
                     ),
                 )
 
-            raw_regest = await rg_raw.get_regest_raw_by_regest_id(request.regest_id)
+            raw_regest = await records.read_raw(request.regest_id)
             if not raw_regest:
                 raise HTTPException(
                     status_code=404,
@@ -473,7 +443,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> SuccessResponse:
         """Accept and save modified annotations to the database."""
-        with domain_errors():
+        with record_errors():
             # Persist normalized 0-based indices to keep pipeline/indexing consistent.
             normalized_subentry_entities = _normalize_subentry_entities(
                 request.subentry_entities,
@@ -517,7 +487,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_user),
     ) -> SuccessMessageResponse:
         """Reject generated annotations (allowed for permission_level >= 1)."""
-        with domain_errors():
+        with record_errors():
             return SuccessMessageResponse.model_validate(
                 await _reject_annotation_impl(request, http_request)
             )
@@ -533,7 +503,7 @@ def create_ner_router() -> APIRouter:
         current_user: dict[str, Any] = Depends(get_authorized_root_user),
     ) -> SuccessMessageResponse:
         """Delete generated annotations (requires permission_level >= 2)."""
-        with domain_errors():
+        with record_errors():
             return SuccessMessageResponse.model_validate(
                 await _reject_annotation_impl(request, http_request)
             )

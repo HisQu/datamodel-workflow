@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from datamodel_workflow import branch_storage
+from datamodel_workflow.runtime import records
 from datamodel_workflow.auth import get_authorized_user
 from datamodel_workflow.routes import regests
 
@@ -60,7 +61,7 @@ def test_regest_export_returns_explicit_documents_with_bson_identity(monkeypatch
         )
         return result
 
-    monkeypatch.setattr(regests, "get_collection", collection)
+    monkeypatch.setattr(records, "get_collection", collection)
     monkeypatch.setattr(
         branch_storage,
         "resolve_branch_context",

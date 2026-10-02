@@ -40,6 +40,13 @@ def test_historical_ontology_review_remains_registered_after_generation_retireme
     client,
 ) -> None:
     paths = client.app.openapi()["paths"]
-    assert "/api/ontology/review" in paths
+    assert "/api/ontology/review" not in paths
+    assert "/api/ontology/accept" not in paths
+    assert "/api/ontology/merge-decisions/debug" not in paths
+    assert "/api/github_ontology/manifest" in paths
+    assert "/api/github_ontology/file-manifest" not in paths
+    assert "/api/github_ontology/files/by-ref" in paths
+    assert "/api/github_ontology/refs" not in paths
+    assert "/api/github_ontology/files/{tag}" not in paths
     assert "/api/ontology/merge-review" in paths
     assert "/api/ontology/workspace-diagnostics" not in paths

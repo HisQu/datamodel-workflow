@@ -19,6 +19,7 @@ from datamodel_workflow.profile_portrait import (
     normalize_portrait,
 )
 from datamodel_workflow.routes import profile_portrait
+from datamodel_workflow.runtime import profile_portrait as portrait_runtime
 
 pytest_plugins = ("tests.support.mongo",)
 
@@ -71,7 +72,7 @@ async def test_portrait_upload_refresh_delete_and_owner_scope(
         return users
 
     monkeypatch.setattr(auth, "get_collection", collection)
-    monkeypatch.setattr(profile_portrait, "get_collection", collection)
+    monkeypatch.setattr(portrait_runtime, "get_collection", collection)
     app = FastAPI()
     app.include_router(auth.router, prefix="/auth")
     app.include_router(
@@ -146,7 +147,7 @@ async def test_rejected_portrait_preserves_previous_image(
         return users
 
     monkeypatch.setattr(auth, "get_collection", collection)
-    monkeypatch.setattr(profile_portrait, "get_collection", collection)
+    monkeypatch.setattr(portrait_runtime, "get_collection", collection)
     app = FastAPI()
     app.include_router(
         profile_portrait.create_profile_portrait_router(
@@ -191,8 +192,8 @@ async def test_portrait_processor_fault_is_safe_and_does_not_write(
     async def forbidden(*_args):
         pytest.fail("Portrait fault must not reach storage")
 
-    monkeypatch.setattr(profile_portrait, "normalize_portrait", broken)
-    monkeypatch.setattr(profile_portrait, "get_collection", forbidden)
+    monkeypatch.setattr(portrait_runtime, "normalize_portrait", broken)
+    monkeypatch.setattr(portrait_runtime, "get_collection", forbidden)
     app = FastAPI()
     app.dependency_overrides[auth.get_current_user] = lambda: {"_id": "reader"}
     app.include_router(

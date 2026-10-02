@@ -41,6 +41,10 @@ from MongoDBAPI.database_connector import close_mongo_client, get_db
 from .mongo_topology import require_transactions
 from .routes.ner import create_ner_router
 from .routes.ontology import create_ontology_router
+from .runtime.ontology_source import (
+    OntologyReadSource,
+    legacy_ontology_publication_allowed,
+)
 from .routes.core_preview import create_core_preview_router
 from .routes.github_annotation import create_github_annotation_router
 from .routes.github_webhook import create_github_webhook_router
@@ -366,7 +370,10 @@ app.include_router(
     tags=["ner"],
 )
 app.include_router(
-    create_ontology_router(settings=application_settings),
+    create_ontology_router(
+        legacy_publication=legacy_ontology_publication_allowed(application_settings),
+        source=OntologyReadSource(application_settings),
+    ),
     tags=["ontology"],
 )
 app.include_router(

@@ -12,13 +12,13 @@ from pymongo.errors import PyMongoError
 from datamodel_workflow.datamodel_snapshots.errors import SnapshotSourceError
 from datamodel_workflow.github_errors import SourceReadError
 
-SOURCE_FAILURES: tuple[type[BaseException], ...] = (
+SOURCE_FAILURES: tuple[type[Exception], ...] = (
     requests.RequestException,
     SourceReadError,
     SnapshotSourceError,
 )
-STORAGE_FAILURES: tuple[type[BaseException], ...] = (PyMongoError, TimeoutError)
-PROVIDER_FAILURES: tuple[type[BaseException], ...] = (GTAProviderError,)
+STORAGE_FAILURES: tuple[type[Exception], ...] = (PyMongoError, TimeoutError)
+PROVIDER_FAILURES: tuple[type[Exception], ...] = (GTAProviderError,)
 
 
 def remote_status(error: BaseException) -> int | None:

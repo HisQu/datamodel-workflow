@@ -42,7 +42,7 @@ def test_batch_helper_uses_exact_preview_hash_and_reports_review_needed(
     request.write_text(
         json.dumps(
             {
-                "task": "datamodel",
+                "recipe_id": "cq_shacl",
                 "branch": "main",
                 "document_ids": ["10100003"],
                 "intent": "Model the source",
@@ -63,6 +63,7 @@ def test_batch_helper_uses_exact_preview_hash_and_reports_review_needed(
             if url.endswith("/capabilities"):
                 return {"max_batch_documents": 10}
             if url.endswith("/preview"):
+                assert body["recipe_id"] == "cq_shacl"
                 return {"prepared_input_sha256": "a" * 64, "items": []}
             assert body["expected_prepared_sha256"] == "a" * 64
             return {

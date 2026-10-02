@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from datamodel_workflow import branch_storage
+from datamodel_workflow.runtime import records
 from datamodel_workflow.auth import get_current_user
 from datamodel_workflow.routes import regests
 
@@ -33,7 +34,7 @@ def viewer(monkeypatch):
         branch_storage, "get_annotated_regests_by_regest_id", AsyncMock(return_value=[])
     )
     monkeypatch.setattr(
-        regests.rg_raw,
+        records.rg_raw,
         "get_regest_raw_by_regest_id",
         AsyncMock(
             return_value=SimpleNamespace(
@@ -55,7 +56,7 @@ def test_single_and_random_share_exact_raw_format_and_one_based_ordinals(
     cursor.to_list = AsyncMock(return_value=[{"id": "r2"}])
     collection = Mock(count_documents=AsyncMock(return_value=2))
     collection.find.return_value = cursor
-    monkeypatch.setattr(regests, "get_collection", AsyncMock(return_value=collection))
+    monkeypatch.setattr(records, "get_collection", AsyncMock(return_value=collection))
     single = viewer.get("/api/regest/r2").json()
     response = viewer.get("/api/regests/random", params={"seed": 5})
     assert response.status_code == 200
@@ -228,7 +229,7 @@ def test_raw_metadata_page_and_count_share_branch_exclusion_filter(
             ]
         )
     )
-    monkeypatch.setattr(regests, "get_collection", AsyncMock(return_value=collection))
+    monkeypatch.setattr(records, "get_collection", AsyncMock(return_value=collection))
     params = {"regest_type": "raw", "branch": "analysis", "page_size": 1}
     if regest_id:
         params["regest_id"] = regest_id
@@ -270,7 +271,7 @@ def test_annotation_metadata_preserves_distinct_vs_version_row_count_and_sort(
         aggregate=AsyncMock(side_effect=[page, grouped]),
         count_documents=AsyncMock(return_value=2),
     )
-    monkeypatch.setattr(regests, "get_collection", AsyncMock(return_value=collection))
+    monkeypatch.setattr(records, "get_collection", AsyncMock(return_value=collection))
     params = {
         "regest_type": "annotated",
         "branch": "analysis",

@@ -6,6 +6,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
+from datamodel_workflow.runtime import ontology_source
 
 from datamodel_workflow.runtime import github as github_io
 from datamodel_workflow.api_models import OntologyUploadRequest
@@ -57,17 +58,17 @@ async def test_publish_requires_verified_head_before_branch_advance(
         reads.append((ref_type, ref_name))
         return "Previous changelog", ref_name, "b" * 40
 
-    monkeypatch.setattr(ontology, "read_github_file_at_ref", read)
+    monkeypatch.setattr(ontology_source, "read_github_file_at_ref", read)
     monkeypatch.setattr(ontology, "get_tag_ref_sha", lambda *_: None)
     monkeypatch.setattr(
-        ontology, "git_request", Mock(return_value={"tree": {"sha": "tree"}})
+        ontology_source, "git_request", Mock(return_value={"tree": {"sha": "tree"}})
     )
     commit = Mock(return_value=CREATED)
     advance = Mock()
     tag = Mock()
     metadata = AsyncMock()
-    monkeypatch.setattr(ontology, "commit_files", commit)
-    monkeypatch.setattr(ontology, "advance_branch", advance)
+    monkeypatch.setattr(ontology_source, "commit_files", commit)
+    monkeypatch.setattr(ontology_source, "advance_branch", advance)
     monkeypatch.setattr(ontology, "create_tag_ref", tag)
     monkeypatch.setattr(
         ontology.branch_storage, "update_branch_latest_version", metadata
@@ -130,7 +131,9 @@ def test_thread_publication_configuration_closes_legacy_bypasses(
         else ApplicationSettings(workflow={"publication_repository": "HisQu/fixture"})
     )
     # An unconfigured legacy adapter is still available; this is a settings guard.
-    ontology.require_legacy_publication(ApplicationSettings())
+    ontology.require_legacy_publication(
+        ontology_source.legacy_ontology_publication_allowed(ApplicationSettings())
+    )
     payload = {
         "ontology_files": uploads(),
         "annotation_labels": ["Person"],
@@ -151,13 +154,21 @@ def test_thread_publication_configuration_closes_legacy_bypasses(
     else:
         payload.update({"version": "1.0.0"})
     app = FastAPI()
-    app.include_router(create_ontology_router(settings=settings))
+    app.include_router(
+        create_ontology_router(
+            legacy_publication=ontology_source.legacy_ontology_publication_allowed(
+                settings
+            ),
+            source=ontology_source.OntologyReadSource(settings),
+        )
+    )
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "reviewer"}
     write = Mock(
         side_effect=AssertionError("legacy publication bypassed release review")
     )
-    for symbol in ("commit_files", "advance_branch", "create_tag_ref"):
-        monkeypatch.setattr(ontology, symbol, write)
+    for symbol in ("commit_files", "advance_branch"):
+        monkeypatch.setattr(ontology_source, symbol, write)
+    monkeypatch.setattr(ontology, "create_tag_ref", write)
     monkeypatch.setattr(ontology_branches, "create_branch_at_commit", write)
     with TestClient(app) as client:
         response = client.post(path, json=payload)

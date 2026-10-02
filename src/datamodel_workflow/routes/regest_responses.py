@@ -2,7 +2,6 @@
 
 from typing import Literal
 
-from MongoDBAPI.provenance import GenerationDependency
 from pydantic import BaseModel, Field, JsonValue
 
 from .annotation_responses import (
@@ -97,6 +96,11 @@ class AnnotationOntologyLink(BaseModel):
 
 class OntologyAnnotationLink(BaseModel):
     annotations_collection_id: str
+
+
+class GenerationDependency(BaseModel):
+    ner_commit: str | None = None
+    opa_commit: str | None = None
 
 
 class AnnotationRegestDocument(RegestDocumentIdentity):

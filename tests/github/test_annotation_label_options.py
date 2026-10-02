@@ -3,8 +3,8 @@
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from datamodel_workflow.runtime import ontology_source
 
-from datamodel_workflow.application_settings import ApplicationSettings
 from datamodel_workflow.auth import get_authorized_user, get_current_user
 from datamodel_workflow.ontology_defaults import (
     ANNOTATION_GUIDELINES_PATH,
@@ -34,12 +34,8 @@ def _uploads():
 
 def _client():
     app = FastAPI()
-    app.include_router(
-        ontology_branches.create_ontology_branches_router(ApplicationSettings())
-    )
-    app.include_router(
-        ontology_publication.create_ontology_publication_router(ApplicationSettings())
-    )
+    app.include_router(ontology_branches.create_ontology_branches_router())
+    app.include_router(ontology_publication.create_ontology_publication_router())
     app.dependency_overrides[get_current_user] = lambda: {"_id": "reader"}
     app.dependency_overrides[get_authorized_user] = lambda: {"_id": "editor"}
     return TestClient(app)
@@ -123,7 +119,7 @@ def test_complete_file_contract_rejects_invalid_options_before_reading_policy(
     )
     monkeypatch.setattr(ontology_publication, "get_head_commit_sha", lambda *_: HEAD)
     monkeypatch.setattr(
-        ontology_publication,
+        ontology_source,
         "commit_files",
         lambda *_args, **_kwargs: pytest.fail("Invalid input attempted a Git commit"),
     )
@@ -231,7 +227,7 @@ def test_branch_creation_prepares_selected_policy_before_creating_pinned_branch(
         ontology_branches.branch_storage, "create_branch_record", record
     )
     monkeypatch.setattr(ontology_branches, "get_head_commit_sha", lambda *_: HEAD)
-    monkeypatch.setattr(ontology_publication, "read_github_file_at_ref", read)
+    monkeypatch.setattr(ontology_source, "read_github_file_at_ref", read)
     monkeypatch.setattr(
         ontology_branches,
         "create_branch_at_commit",
