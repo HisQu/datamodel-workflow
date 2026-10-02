@@ -24,6 +24,7 @@ from datamodel_workflow.pipeline.models import (
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.pipeline.recipes import bundled_recipe
 from datamodel_workflow.routes.pipeline import create_pipeline_router
+from datamodel_workflow.routes.provenance import create_thread_provenance_router
 from datamodel_workflow.runtime.corpus.repository import CorpusRepository
 from datamodel_workflow.steps.kinds.installed import REGISTRY
 from tests.pipeline.fixtures import (
@@ -268,6 +269,97 @@ async def test_recording_removes_replay_state_from_all_message_homes_and_roundtr
         exported.estimated_tokens_used,
         exported.usage_by_call,
     ) == (saved.calls_used, saved.estimated_tokens_used, saved.usage_by_call)
+    assert await service.store.checkpoints(thread) == (saved,)
+
+
+@pytest.mark.asyncio
+async def test_provenance_removes_replay_state_and_preserves_recorded_facts():
+    import json
+
+    from rdflib import Graph, Literal
+    from rdflib.namespace import DCTERMS, PROV
+
+    from datamodel_workflow.core.completion import SamplingSettings
+    from datamodel_workflow.pipeline.provenance import build_provenance
+    from datamodel_workflow.pipeline.recording import portable_checkpoint
+
+    frozen = await prepared(REGISTRY, name="annotation")
+    result = REGISTRY.codec("annotations").encode(
+        "annotate", AnnotationDraft(header=(), subentries=()), StageReport(valid=True)
+    )
+    origin = SavedArtifactOrigin(
+        thread_id=frozen.run_id,
+        attempt_id=frozen.run_id,
+        item_id=f"{frozen.run_id}:annotate",
+        stage_id="annotate",
+        sha256=result.reference.sha256,
+    )
+    result = result.model_copy(
+        update={"reference": result.reference.model_copy(update={"origin": origin})}
+    )
+    state = SessionState(
+        version=1,
+        provider="test",
+        model="test",
+        connection_mode="api",
+        data={"key": "DO_NOT_EXPORT", "grant": "DO_NOT_EXPORT"},
+    )
+    hidden = Message(role="assistant", provider_state=state)
+    answer = Message(role="assistant", content="Visible answer", provider_state=state)
+    turn = GenerationTurn(
+        messages=(hidden, answer),
+        raw_response="Visible answer",
+        assistant_message=answer,
+        usage=Usage(input_tokens=7, output_tokens=3),
+        report=result.report,
+    )
+    saved = checkpoint(
+        frozen, result=result, transcript=(hidden, answer), turns=(turn,)
+    ).model_copy(
+        update={
+            "sampling_by_call": (
+                SamplingSettings(temperature=0.4, top_p=0.9, source="model_default"),
+            )
+        }
+    )
+    service, thread = await stored_run(frozen, checkpoint=saved)
+    checked = []
+
+    async def authorized(scope, references):
+        checked.append((scope, references))
+
+    service.results.check_sources = authorized
+
+    async def factory():
+        return service
+
+    app = FastAPI()
+    app.include_router(
+        create_thread_provenance_router(scope=lambda: SCOPE, service_factory=factory),
+        prefix="/api/threads",
+    )
+    response = TestClient(app).get(
+        f"/api/threads/{thread.thread_id}/drafts/{origin.item_id}/provenance",
+        params={"revision": 1},
+    )
+    assert response.status_code == 200, response.text
+    assert checked == [(SCOPE, (frozen.documents[0].document,))]
+    assert "DO_NOT_EXPORT" not in response.text
+    graph = Graph().parse(data=response.json()["content"], format="nt")
+    portable = portable_checkpoint(saved)
+    assert Literal(portable.model_dump_json()) in set(graph.objects(None, PROV.value))
+    exchanges = tuple(graph.subjects(DCTERMS.type, Literal("model-exchange")))
+    assert len(exchanges) == 1
+    exchange = json.loads(str(graph.value(exchanges[0], PROV.value)))
+    assert exchange == {
+        "response": portable.transcript[-1].model_dump(mode="json"),
+        "usage": saved.usage_by_call[0].model_dump(mode="json"),
+    }
+    # Acceptance and export also call this shared builder with raw checkpoints.
+    assert set(graph) == set(build_provenance(frozen, (saved,), REGISTRY))
+    assert portable.result == saved.result
+    assert portable.sampling_by_call == saved.sampling_by_call
+    assert portable.usage_by_call == saved.usage_by_call
     assert await service.store.checkpoints(thread) == (saved,)
 
 

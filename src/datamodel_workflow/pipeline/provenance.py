@@ -17,6 +17,7 @@ from datamodel_workflow.provenance.recorded_events import (
 )
 
 from .models import Checkpoint, PreparedRun
+from .recording import portable_checkpoint
 from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.steps.registry import StepRegistry
 
@@ -109,6 +110,7 @@ def build_provenance(
         for alias, result in prepared.bound_inputs.items()
     }
     for checkpoint in checkpoints:
+        checkpoint = portable_checkpoint(checkpoint)
         step = prepared.steps[checkpoint.ordinal]
         spec = registry.get(step.kind)
         inputs = (

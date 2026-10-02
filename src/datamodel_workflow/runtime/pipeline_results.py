@@ -18,9 +18,11 @@ from datamodel_workflow.core.reports import StageReport
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.core.text_references import DocumentRef
 from datamodel_workflow.pipeline.models import Checkpoint, PreparedRun, RecordedRun
-from datamodel_workflow.pipeline.recording import verified_recorded_results
+from datamodel_workflow.pipeline.recording import (
+    portable_checkpoint,
+    verified_recorded_results,
+)
 from datamodel_workflow.pipeline.result_lineage import ResultLineage, result_lineage
-from datamodel_workflow.core.completion import Message
 from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.steps.models import StepFrame, StepServices
@@ -477,35 +479,3 @@ class PipelineResults:
             return await codec.check(codec.decode(result), original)
 
         return check
-
-
-def portable_checkpoint(checkpoint: Checkpoint) -> Checkpoint:
-    """Remove opaque provider replay state from every recorded message home."""
-
-    def message(value: Message) -> Message:
-        return value.model_copy(
-            update={
-                "provider_state": None,
-                "content": value.content
-                if value.content is not None or value.tool_calls
-                else "",
-            }
-        )
-
-    turns = tuple(
-        turn.model_copy(
-            update={
-                "messages": tuple(message(value) for value in turn.messages),
-                "assistant_message": message(turn.assistant_message)
-                if turn.assistant_message is not None
-                else None,
-            }
-        )
-        for turn in checkpoint.turns
-    )
-    return checkpoint.model_copy(
-        update={
-            "transcript": tuple(message(value) for value in checkpoint.transcript),
-            "turns": turns,
-        }
-    )

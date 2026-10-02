@@ -1,10 +1,11 @@
 """Verify frozen history once and reconstruct its typed step results."""
 
+from datamodel_workflow.core.completion import Message
 from datamodel_workflow.core.errors import IntegrityViolation
 from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.steps.registry import StepRegistry
 from .context import verify_prepared
-from .models import RecordedRun
+from .models import Checkpoint, RecordedRun
 
 
 def verified_recorded_results(
@@ -72,3 +73,35 @@ def verified_recorded_results(
             registry.codec(result.reference.kind).decode(result)
             results[checkpoint.step_id] = result
     return results
+
+
+def portable_checkpoint(checkpoint: Checkpoint) -> Checkpoint:
+    """Remove opaque provider replay state from every recorded message home."""
+
+    def message(value: Message) -> Message:
+        return value.model_copy(
+            update={
+                "provider_state": None,
+                "content": value.content
+                if value.content is not None or value.tool_calls
+                else "",
+            }
+        )
+
+    turns = tuple(
+        turn.model_copy(
+            update={
+                "messages": tuple(message(value) for value in turn.messages),
+                "assistant_message": message(turn.assistant_message)
+                if turn.assistant_message is not None
+                else None,
+            }
+        )
+        for turn in checkpoint.turns
+    )
+    return checkpoint.model_copy(
+        update={
+            "transcript": tuple(message(value) for value in checkpoint.transcript),
+            "turns": turns,
+        }
+    )
