@@ -6,6 +6,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
+from datamodel_workflow.core.errors import InvalidRequest
+
+from ..models import valid_request_id
 from .inputs import ImportRecipe, ParsedImport
 
 
@@ -46,3 +49,25 @@ class AbsenceDecisionCommand:
     action: str
     reason: str
     expected_preview_sha256: str
+
+
+def check_import_page_identity(
+    operation_id: str,
+    request_sha256: str | None,
+    after_id: str | None,
+    next_after: str | None,
+) -> None:
+    valid_request_id(operation_id, "operation ID", code="corpus.operation_id")
+    if request_sha256 is not None and (
+        len(request_sha256) != 64
+        or any(character not in "0123456789abcdef" for character in request_sha256)
+    ):
+        raise InvalidRequest(
+            "request SHA-256 must be lowercase hexadecimal",
+            code="corpus.import.request_hash",
+        )
+    for cursor in (after_id, next_after):
+        if cursor is not None:
+            valid_request_id(
+                cursor, "source page cursor", code="corpus.import.page_cursor"
+            )

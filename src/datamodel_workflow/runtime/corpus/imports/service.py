@@ -25,6 +25,7 @@ from ....corpus.imports.commands import (
     ImportCapture,
     ImportPageIdentity,
     ImportPayload,
+    check_import_page_identity,
 )
 from .absence import AbsenceDecisions
 from .page_journal import PageJournal
@@ -101,28 +102,6 @@ class ImportService:
                 ("activated_at", -1),
             ]
         )
-
-    @staticmethod
-    def _validate_page_identity(
-        operation_id: str,
-        request_sha256: str | None,
-        after_id: str | None,
-        next_after: str | None,
-    ) -> None:
-        valid_request_id(operation_id, "operation ID", code="corpus.operation_id")
-        if request_sha256 is not None and (
-            len(request_sha256) != 64
-            or any(character not in "0123456789abcdef" for character in request_sha256)
-        ):
-            raise InvalidRequest(
-                "request SHA-256 must be lowercase hexadecimal",
-                code="corpus.import.request_hash",
-            )
-        for cursor in (after_id, next_after):
-            if cursor is not None:
-                valid_request_id(
-                    cursor, "source page cursor", code="corpus.import.page_cursor"
-                )
 
     def _validate_import_bytes(self, raw: bytes, parsed: ParsedImport) -> None:
         if not isinstance(raw, bytes) or not 1 <= len(raw) <= self.limits.max_bytes:
@@ -232,7 +211,7 @@ class ImportService:
         )
         raw, recipe, parsed = payload.raw, payload.recipe, payload.parsed
         identity = self.reviewer.identity(scope, owner_id)
-        self._validate_page_identity(operation_id, request_sha256, after_id, next_after)
+        check_import_page_identity(operation_id, request_sha256, after_id, next_after)
         self._validate_import_bytes(raw, parsed)
         rights, retrieved_at = self._validate_source_details(
             source, rights, retrieved_at
@@ -457,14 +436,7 @@ class ImportService:
         self, scope: CorpusScope, owner_id: str, operation_id: str, request_sha256: str
     ) -> Row | None:
         """Reconcile a lost live-page response before attempting another source read."""
-        valid_request_id(operation_id, "operation ID", code="corpus.operation_id")
-        if len(request_sha256) != 64 or any(
-            character not in "0123456789abcdef" for character in request_sha256
-        ):
-            raise InvalidRequest(
-                "request SHA-256 must be lowercase hexadecimal",
-                code="corpus.import.request_hash",
-            )
+        check_import_page_identity(operation_id, request_sha256, None, None)
         import_id = import_operation_key(scope, owner_id, operation_id)
         existing = await self.manifests.find_one({"_id": import_id})
         if existing is None:

@@ -10,6 +10,7 @@ import pytest
 
 from datamodel_workflow.runtime.corpus.derivative_store import DerivativeStore
 from datamodel_workflow.corpus.derivatives import segment_lines
+from datamodel_workflow.corpus.imports.commands import check_import_page_identity
 from datamodel_workflow.corpus.imports.inputs import (
     ImportInputError,
     ImportLimits,
@@ -232,11 +233,23 @@ def test_segmentation_budget_and_empty_output_are_caller_rules(repository):
         ("operation", "a" * 64, "", "corpus.import.page_cursor"),
     ],
 )
-def test_import_page_identity_rules(operation, request_hash, after, code):
-    ImportService._validate_page_identity("operation", "a" * 64, None, "next")
+@pytest.mark.asyncio
+async def test_import_page_identity_rules(
+    repository, operation, request_hash, after, code
+):
+    check_import_page_identity("operation", "a" * 64, None, "next")
     with pytest.raises(InvalidRequest) as failure:
-        ImportService._validate_page_identity(operation, request_hash, after, None)
+        check_import_page_identity(operation, request_hash, after, None)
     assert failure.value.code == code
+    if after is None:
+        service = ImportService(repository, ImportLimits())
+        service.manifests.find_one = AsyncMock()
+        with pytest.raises(InvalidRequest) as failure:
+            await service.resume(
+                CorpusScope("project", "corpus"), "owner", operation, request_hash
+            )
+        assert failure.value.code == code
+        service.manifests.find_one.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
