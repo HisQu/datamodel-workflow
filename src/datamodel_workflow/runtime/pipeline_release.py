@@ -50,7 +50,11 @@ from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.pipeline.provenance import build_provenance
 from datamodel_workflow.steps.models import StepServices
 from datamodel_workflow.pipeline.results import StoredResult
-from datamodel_workflow.steps.kinds.human import Decision, AcceptedRecord
+from datamodel_workflow.steps.kinds.human import (
+    Decision,
+    AcceptedRecord,
+    SupersededAcceptance,
+)
 from datamodel_workflow.steps.kinds.extract import model_contract
 from datamodel_workflow.steps.kinds.context import OntologyContext
 from datamodel_workflow.rdf.graphs import RdfInput, canonical_rdf_input
@@ -93,6 +97,7 @@ class ExtractionAcceptance:
     expected_revision: int
     next_dataset: dict[str, Any]
     checked: DatasetCheck
+    supersedes: SupersededAcceptance | None = None
 
 
 class DatasetReview(FrozenModel):
@@ -698,8 +703,12 @@ class PipelineRelease:
                 code="pipeline.accept_dataset",
             )
         recorded = await self.results.recorded(result.reference, prepared.scope)
-        graph = build_provenance(
-            recorded.prepared, recorded.checkpoints, self.results.registry
+        graph = await asyncio.to_thread(
+            build_provenance,
+            recorded.prepared,
+            recorded.checkpoints,
+            self.results.registry,
+            bounded_executor=self.bounded_executor,
         )
         provenance = canonical_rdf_input("provenance.nt", graph, format="nt")
         accepted = AcceptedExtraction(
@@ -732,7 +741,53 @@ class PipelineRelease:
                 next_snapshot, mode="json"
             ),
         }
-        return ExtractionAcceptance(accepted, key, expected, row, checked)
+        supersedes = await self.replaced_dataset_member(
+            prepared, branch, release, prior
+        )
+        return ExtractionAcceptance(accepted, key, expected, row, checked, supersedes)
+
+    async def replaced_dataset_member(
+        self,
+        prepared: PreparedRun,
+        branch: str,
+        release: ExtractionRelease,
+        prior: DatasetMember | None,
+    ) -> SupersededAcceptance | None:
+        """Resolve the exact member revision through the immutable acceptance journal.
+
+        Missing or ambiguous recorded authority remains unknown. The
+        caller commits this receipt only if the corresponding dataset CAS wins.
+        """
+        if prior is None:
+            return None
+        rows = (
+            await self.database["acceptance_operations"]
+            .find(
+                {
+                    "project_id": prepared.scope.project_id,
+                    "owner_id": prepared.scope.owner_id,
+                    "branch": branch,
+                    "accepted_extraction.release.release_sha256": release.release_sha256,
+                    "accepted_extraction.source": prior.source.model_dump(mode="json"),
+                    "accepted_extraction.dataset_revision": prior.revision,
+                }
+            )
+            .to_list(length=2)
+        )
+        if len(rows) != 1:
+            return None
+        row = rows[0]
+        accepted = TypeAdapter(AcceptedExtraction).validate_json(
+            json.dumps(row["accepted_extraction"])
+        )
+        if accepted.abox != prior.rdf or not row.get("run_id"):
+            return None
+        receipt = AcceptedRecord.model_validate(row["receipt"])
+        return SupersededAcceptance(
+            target=receipt.target,
+            run_id=row["run_id"],
+            operation_id=receipt.operation_id,
+        )
 
     async def preview_acceptance(
         self,
@@ -819,15 +874,22 @@ class PipelineRelease:
             raise IntegrityViolation("Accepted record differs from its frozen release")
         await self.results.check_sources(scope, (accepted.source,))
         target = ArtifactRef.model_validate_json(json.dumps(row["reference"]))
-        await self.results.recorded(target, scope)
-        assert target.origin is not None
-        thread = await self.results.store.get(target.origin.thread_id, scope)
-        pointer = next(
-            item.body
-            for item in thread.items
-            if isinstance(item.body, PreparedBody)
-            and item.body.run_id == target.origin.attempt_id
+        producer = await self.results.recorded(target, scope)
+        recorded_receipt = AcceptedRecord.model_validate_json(
+            json.dumps(row["receipt"])
         )
+        thread = await self.results.store.get(row["thread_id"], scope)
+        pointer = next(
+            (
+                item.body
+                for item in thread.items
+                if isinstance(item.body, PreparedBody)
+                and item.body.run_id == row["run_id"]
+            ),
+            None,
+        )
+        if pointer is None:
+            raise IntegrityViolation("Accepted operation preparation does not exist")
         checkpoints = await self.results.store.checkpoints(
             thread.model_copy(update={"prepared": pointer})
         )
@@ -845,12 +907,25 @@ class PipelineRelease:
             if (
                 receipt.target == target
                 and receipt.operation_id == accepted.operation_id
+                and receipt == recorded_receipt
                 and checkpoint.report.valid
             ):
                 facts = await self.results.recorded(checkpoint.result.reference, scope)
-                graph = build_provenance(
-                    facts.prepared, facts.checkpoints, self.results.registry
+                graph = await asyncio.to_thread(
+                    build_provenance,
+                    facts.prepared,
+                    facts.checkpoints,
+                    self.results.registry,
+                    bounded_executor=self.bounded_executor,
                 )
+                if producer.prepared.run_id != facts.prepared.run_id:
+                    graph += await asyncio.to_thread(
+                        build_provenance,
+                        producer.prepared,
+                        producer.checkpoints,
+                        self.results.registry,
+                        bounded_executor=self.bounded_executor,
+                    )
                 return replace(
                     accepted,
                     provenance=canonical_rdf_input("provenance.nt", graph, format="nt"),

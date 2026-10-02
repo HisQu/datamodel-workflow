@@ -16,7 +16,6 @@ from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 from datamodel_workflow.ontology_design.proposals import (
     AssertionEvidence,
     EvidenceCheck,
-    validate_assertion_evidence,
 )
 from datamodel_workflow.core.source import SourceDocument
 from .recorded_events import document, entity, identity_iri
@@ -89,6 +88,8 @@ def _verified_claim(
 def emit_assertion_provenance(
     graph: Graph,
     artifact: RecordedAssertionArtifact,
+    *,
+    check: EvidenceCheck,
 ) -> EvidenceCheck:
     """Project each recorded claim; only validated support gets source selectors.
 
@@ -102,7 +103,6 @@ def emit_assertion_provenance(
         for source in artifact.sources
         if source.document.project_id == artifact.project_id
     )
-    check = validate_assertion_evidence(artifact.abox, artifact.evidence, sources)
     invalid = {issue.location for issue in check.issues}
     global_failure = bool(
         invalid - {f"evidence.{index}" for index in range(len(artifact.evidence))}

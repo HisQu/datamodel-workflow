@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query
 from datamodel_workflow.core.errors import InvalidRequest, ResourceNotFound
 from datamodel_workflow.core.scopes import ThreadScope
 from datamodel_workflow.runtime.pipeline import PipelineRuntime
+from datamodel_workflow.runtime.bounded_execution import run_bounded
 from datamodel_workflow.pipeline.provenance import build_provenance
 from datamodel_workflow.threads.pipeline import CheckpointBody
 from datamodel_workflow.runtime.corpus.imports.service import ImportService
@@ -73,8 +74,12 @@ def create_thread_provenance_router(
                 "Result revision changed", code="thread.result_revision"
             )
         await service.results.lookup(selected.result.reference, owner)
-        graph = build_provenance(
-            frozen, checkpoints[: recorded.ordinal + 1], service.registry
+        graph = await asyncio.to_thread(
+            build_provenance,
+            frozen,
+            checkpoints[: recorded.ordinal + 1],
+            service.registry,
+            bounded_executor=run_bounded,
         )
         return provenance_response(
             canonical_rdf_input("pipeline.nt", graph, format="nt")

@@ -1,5 +1,7 @@
 """Local call delegation uses delivery-recorded Connect identity."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import json
 
 import pytest
@@ -17,7 +19,7 @@ async def test_local_model_delegates_through_its_recorded_runner(version):
     prepared, checkpoints = await completed_run()
     runner = RunnerFacts(device_id="recorded-device", connect_version=version)
     local = with_calls(checkpoints, connection_mode="local", runner=runner)
-    graph = build_provenance(prepared, local, REGISTRY)
+    graph = build_provenance(prepared, local, REGISTRY, bounded_executor=run_bounded)
     labels = agents(graph)
     connect = next(
         agent for label, agent in labels.items() if label.startswith("DMW Connect ")
@@ -44,18 +46,30 @@ async def test_runner_identity_uses_only_frozen_version_and_device(monkeypatch):
     prepared, checkpoints = await completed_run()
     runner = RunnerFacts(device_id="recorded-device", connect_version="0.9.3")
     recorded = with_calls(checkpoints, connection_mode="local", runner=runner)
-    original = build_provenance(prepared, recorded, REGISTRY)
+    original = build_provenance(
+        prepared, recorded, REGISTRY, bounded_executor=run_bounded
+    )
     monkeypatch.setenv("DMW_CONNECT_VERSION", "future-version")
-    assert set(build_provenance(prepared, recorded, REGISTRY)) == set(original)
+    assert set(
+        build_provenance(prepared, recorded, REGISTRY, bounded_executor=run_bounded)
+    ) == set(original)
     for field, value in (("device_id", "another-device"), ("connect_version", "0.9.4")):
         changed = with_calls(recorded, runner=runner.model_copy(update={field: value}))
         assert set(
-            agents(build_provenance(prepared, changed, REGISTRY)).values()
+            agents(
+                build_provenance(
+                    prepared, changed, REGISTRY, bounded_executor=run_bounded
+                )
+            ).values()
         ) != set(agents(original).values())
     without_runner = with_calls(recorded, runner=None)
     assert not any(
         label.startswith("DMW Connect ")
-        for label in agents(build_provenance(prepared, without_runner, REGISTRY))
+        for label in agents(
+            build_provenance(
+                prepared, without_runner, REGISTRY, bounded_executor=run_bounded
+            )
+        )
     )
     # Schema versions belong to each saved call, rather than the export environment.
     assert all(call.identity_schema == 1 for item in recorded for call in item.calls)

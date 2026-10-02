@@ -2,6 +2,7 @@
 
 from datetime import datetime
 
+from pydantic import BaseModel
 from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF
 
@@ -10,7 +11,8 @@ from datamodel_workflow.provenance.assertion_evidence import (
     emit_assertion_provenance,
 )
 from datamodel_workflow.core.completion import CallRecord, RunnerFacts
-from datamodel_workflow.core.source import SourceDocument
+from datamodel_workflow.core.artifacts import ArtifactRef
+from datamodel_workflow.core.execution import BoundedExecutor
 from datamodel_workflow.core.content_hash import canonical_json
 from datamodel_workflow.provenance.recorded_events import (
     RecordedEvent,
@@ -25,6 +27,9 @@ from datamodel_workflow.provenance.recorded_events import (
 
 from .models import Checkpoint, PreparedRun, SoftwareRevision
 from .recording import portable_checkpoint, recorded_evidence_sources
+from datamodel_workflow.ontology_design.proposals import validate_assertion_evidence
+from datamodel_workflow.steps.kinds.context import OntologyContext
+from datamodel_workflow.steps.kinds.human import AcceptedRecord, Decision
 from datamodel_workflow.steps.models import StepResult
 from datamodel_workflow.steps.registry import StepRegistry
 
@@ -46,8 +51,6 @@ AGENT_IDENTITY_FIELDS = {
         "runner": ("connect_version", "device_id"),
     },
 }
-# Result kinds whose payload carries an ABox with per-assertion source evidence.
-EVIDENCED_RESULTS = ("model", "extraction")
 # The status a human or automatic decision sets on its target; nothing is deleted.
 DECISION_STATUS = {
     "accept": "accepted",
@@ -56,10 +59,13 @@ DECISION_STATUS = {
 }
 
 
-def _result(
-    graph: Graph, project: str, result: StepResult, registry: StepRegistry, run_id: str
+def _reference_entity(
+    graph: Graph,
+    project: str,
+    reference: ArtifactRef,
+    registry: StepRegistry,
+    run_id: str,
 ) -> URIRef:
-    reference = result.reference
     identity = reference.model_dump(mode="json")
     output = entity(
         graph,
@@ -75,6 +81,13 @@ def _result(
     graph.add(
         (output, RDF.type, URIRef(registry.codec(reference.kind).provenance_type))
     )
+    return output
+
+
+def _result(
+    graph: Graph, project: str, result: StepResult, registry: StepRegistry, run_id: str
+) -> URIRef:
+    output = _reference_entity(graph, project, result.reference, registry, run_id)
     graph.add((output, PROV.value, Literal(canonical_json(result.payload))))
     return output
 
@@ -263,71 +276,108 @@ def _software_actors(
 
 def _assertions(
     graph: Graph,
-    project: str,
-    sources: tuple[SourceDocument, ...],
-    result: StepResult,
-    registry: StepRegistry,
+    prepared: PreparedRun,
+    checkpoints: tuple[Checkpoint, ...],
+    value: BaseModel,
     output: URIRef,
     action: URIRef,
+    bounded_executor: BoundedExecutor,
 ) -> None:
-    if result.reference.kind not in EVIDENCED_RESULTS:
-        return
-    value = registry.codec(result.reference.kind).decode(result)
+    checkpoint = checkpoints[-1]
     abox, evidence = getattr(value, "abox", None), getattr(value, "evidence", None)
     if not isinstance(abox, str) or not abox.strip() or not evidence:
         return
+    context = OntologyContext.model_validate_json(
+        canonical_json(prepared.steps[checkpoint.ordinal].context["ontology"])
+    )
+    sources = tuple(
+        source
+        for source in recorded_evidence_sources(prepared, checkpoints)
+        if source.document.project_id == prepared.scope.project_id
+    )
+    check = bounded_executor(
+        validate_assertion_evidence,
+        (abox, tuple(evidence), sources),
+        seconds=context.base.policy.max_seconds,
+        label="Assertion provenance evidence check",
+        kwargs={"max_triples": context.base.policy.max_triples},
+    )
     emit_assertion_provenance(
         graph,
         RecordedAssertionArtifact(
-            project_id=project,
+            project_id=prepared.scope.project_id,
             output=output,
             action=action,
             abox=abox,
             evidence=tuple(evidence),
             sources=sources,
         ),
+        check=check,
+    )
+
+
+def _status_event(
+    graph: Graph,
+    project: str,
+    registry: StepRegistry,
+    action: URIRef,
+    target: ArtifactRef,
+    run_id: str,
+    recorded: dict[str, str],
+) -> None:
+    node = entity(graph, project, "assertion-status", (str(action), recorded))
+    graph.add((node, DCTERMS.type, Literal("assertion-status")))
+    graph.add((node, PROV.value, Literal(canonical_json(recorded))))
+    graph.add((node, PROV.wasGeneratedBy, action))
+    graph.add(
+        (
+            node,
+            PROV.wasDerivedFrom,
+            _reference_entity(graph, project, target, registry, run_id),
+        )
     )
 
 
 def _status(
     graph: Graph,
     project: str,
-    result: StepResult,
+    value: BaseModel,
     registry: StepRegistry,
     action: URIRef,
-    results: dict[str, StepResult],
     run_id: str,
 ) -> None:
-    """Record the status a decision sets on its target as its own entity.
-
-    Nothing earlier is changed or removed, so the history stays monotone.
-    """
-    kind = result.reference.kind
-    if kind not in ("decision", "accepted"):
+    """Record decisions and explicit replacements without rewriting prior history."""
+    if not isinstance(value, (Decision, AcceptedRecord)):
         return
-    value = registry.codec(kind).decode(result)
-    target = getattr(value, "target", None)
-    decision = getattr(value, "decision", "accept")
-    status = DECISION_STATUS.get(decision)
-    if target is None or status is None:
-        return
-    recorded = {"status": status, "target_sha256": target.sha256}
-    node = entity(graph, project, "assertion-status", (str(action), recorded))
-    graph.add((node, DCTERMS.type, Literal("assertion-status")))
-    graph.add((node, PROV.value, Literal(canonical_json(recorded))))
-    graph.add((node, PROV.wasGeneratedBy, action))
-    target_result = next(
-        (item for item in results.values() if item.reference == target), None
+    status = (
+        DECISION_STATUS[value.decision] if isinstance(value, Decision) else "accepted"
     )
-    if target_result is not None:
-        target_entity = _result(graph, project, target_result, registry, run_id)
-        graph.add((node, PROV.wasDerivedFrom, target_entity))
+    recorded = {"status": status, "target_sha256": value.target.sha256}
+    _status_event(graph, project, registry, action, value.target, run_id, recorded)
+    if isinstance(value, AcceptedRecord) and value.supersedes is not None:
+        prior = value.supersedes
+        _status_event(
+            graph,
+            project,
+            registry,
+            action,
+            prior.target,
+            prior.run_id,
+            {
+                "status": "superseded",
+                "target_sha256": prior.target.sha256,
+                "operation_id": prior.operation_id,
+                "replaced_by_operation_id": value.operation_id,
+            },
+        )
 
 
 def build_provenance(
     prepared: PreparedRun,
     checkpoints: tuple[Checkpoint, ...],
     registry: StepRegistry,
+    *,
+    bounded_executor: BoundedExecutor,
 ) -> Graph:
     """Unknown provider identities remain unknown; reuse records no approval."""
     graph = Graph()
@@ -355,7 +405,6 @@ def build_provenance(
         alias: _result(graph, project, result, registry, prepared.run_id)
         for alias, result in prepared.bound_inputs.items()
     }
-    recorded_results = dict(prepared.bound_inputs)
     for checkpoint in checkpoints:
         checkpoint = portable_checkpoint(checkpoint)
         step = prepared.steps[checkpoint.ordinal]
@@ -411,26 +460,25 @@ def build_provenance(
             graph.add((output, PROV.wasDerivedFrom, reference))
         _exchanges(graph, project, prepared.run_id, checkpoint, facts, action, models)
         if checkpoint.result is not None:
+            value = registry.codec(checkpoint.result.reference.kind).decode(
+                checkpoint.result
+            )
             _assertions(
                 graph,
-                project,
-                recorded_evidence_sources(
-                    prepared, checkpoints[: checkpoint.ordinal + 1]
-                ),
-                checkpoint.result,
-                registry,
+                prepared,
+                checkpoints[: checkpoint.ordinal + 1],
+                value,
                 output,
                 action,
+                bounded_executor,
             )
             _status(
                 graph,
                 project,
-                checkpoint.result,
+                value,
                 registry,
                 action,
-                recorded_results,
                 prepared.run_id,
             )
-            recorded_results[step.id] = checkpoint.result
         results[step.id] = output
     return graph

@@ -29,7 +29,7 @@ from datamodel_workflow.core.artifacts import ArtifactRef
 from datamodel_workflow.pipeline.results import StoredResult
 from datamodel_workflow.steps.registry import StepRegistry
 from datamodel_workflow.runtime.snapshot_content_cache import AsyncSnapshotBlobs
-from datamodel_workflow.steps.kinds.human import AcceptedRecord
+from datamodel_workflow.steps.kinds.human import AcceptedRecord, SupersededAcceptance
 from datamodel_workflow.pipeline.models import PreparedRun
 from datamodel_workflow.steps.models import StepResult
 
@@ -135,6 +135,12 @@ class PipelineAcceptance:
         )
         slot = self.accepted_slot(result, identity, documents)
         previous = await self.accepted.find_one({"_id": slot})
+        supersedes = (
+            extraction.supersedes
+            if extraction is not None
+            else self.replaced_annotation(result, previous)
+        )
+        receipt = receipt.model_copy(update={"supersedes": supersedes})
         revision = int(previous["revision"]) + 1 if previous is not None else 1
         row = {
             "_id": slot,
@@ -232,7 +238,9 @@ class PipelineAcceptance:
         if recorded is not None:
             prior = AcceptedRecord.model_validate_json(json.dumps(recorded["receipt"]))
             if (
-                prior != receipt
+                prior.target != receipt.target
+                or prior.actor_id != receipt.actor_id
+                or prior.operation_id != receipt.operation_id
                 or recorded["branch"] != self.branch
                 or recorded["run_id"] != self.prepared.run_id
                 or recorded["documents"]
@@ -248,6 +256,23 @@ class PipelineAcceptance:
                 )
             return prior
         return None
+
+    @staticmethod
+    def replaced_annotation(
+        result: StepResult, previous: dict[str, Any] | None
+    ) -> SupersededAcceptance | None:
+        """The stable annotation slot, rather than equal hashes, defines replacement."""
+        if result.reference.kind != "annotations" or previous is None:
+            return None
+        if not all(previous.get(key) for key in ("reference", "run_id", "receipt")):
+            return None
+        if not previous["receipt"].get("operation_id"):
+            return None
+        return SupersededAcceptance(
+            target=ArtifactRef.model_validate(previous["reference"]),
+            run_id=previous["run_id"],
+            operation_id=previous["receipt"]["operation_id"],
+        )
 
     def accepted_slot(
         self,

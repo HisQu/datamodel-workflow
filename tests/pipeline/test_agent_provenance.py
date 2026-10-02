@@ -1,5 +1,7 @@
 """Who acted is versioned by recorded values only; delegation is per activity."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import json
 
 import pytest
@@ -42,13 +44,21 @@ async def test_checkpoints_record_each_call_and_the_dmw_revision():
 @pytest.mark.asyncio
 async def test_agents_are_labelled_by_version_and_reported_model():
     value, checkpoints = await completed_run()
-    labels = set(agents(build_provenance(value, checkpoints, REGISTRY)))
+    labels = set(
+        agents(
+            build_provenance(value, checkpoints, REGISTRY, bounded_executor=run_bounded)
+        )
+    )
     assert "DMW 1.1.0 (aaaaaaaaaaaa)" in labels
     assert any(
         label.startswith("test test, reported model unknown") for label in labels
     )
     reported = with_calls(checkpoints, provider_model="test-2026-10-01")
-    labels = set(agents(build_provenance(value, reported, REGISTRY)))
+    labels = set(
+        agents(
+            build_provenance(value, reported, REGISTRY, bounded_executor=run_bounded)
+        )
+    )
     assert any(label.startswith("test test-2026-10-01 (") for label in labels)
 
 
@@ -57,20 +67,32 @@ async def test_same_configuration_in_two_runs_gives_the_same_agents():
     first = await completed_run()
     second = await completed_run()
     assert first[0].run_id != second[0].run_id
-    assert set(agents(build_provenance(*first, REGISTRY)).values()) == set(
-        agents(build_provenance(*second, REGISTRY)).values()
+    assert set(
+        agents(
+            build_provenance(*first, REGISTRY, bounded_executor=run_bounded)
+        ).values()
+    ) == set(
+        agents(
+            build_provenance(*second, REGISTRY, bounded_executor=run_bounded)
+        ).values()
     )
 
 
 @pytest.mark.asyncio
 async def test_a_reported_model_is_identity_but_the_client_environment_is_not():
     value, checkpoints = await completed_run()
-    base = set(agents(build_provenance(value, checkpoints, REGISTRY)).values())
+    base = set(
+        agents(
+            build_provenance(value, checkpoints, REGISTRY, bounded_executor=run_bounded)
+        ).values()
+    )
     client = ClientFacts(
         adapter_id="gta.Adapter", gta_version="0.5.0", sdk_version="2.0"
     )
     newer_client = with_calls(checkpoints, client=client)
-    graph = build_provenance(value, newer_client, REGISTRY)
+    graph = build_provenance(
+        value, newer_client, REGISTRY, bounded_executor=run_bounded
+    )
     assert set(agents(graph).values()) == base
     exchanges = [
         json.loads(str(value_))
@@ -79,20 +101,38 @@ async def test_a_reported_model_is_identity_but_the_client_environment_is_not():
     ]
     assert all(item["call"]["client"]["gta_version"] == "0.5.0" for item in exchanges)
     other_model = with_calls(checkpoints, provider_model="another-model")
-    assert set(agents(build_provenance(value, other_model, REGISTRY)).values()) != base
+    assert (
+        set(
+            agents(
+                build_provenance(
+                    value, other_model, REGISTRY, bounded_executor=run_bounded
+                )
+            ).values()
+        )
+        != base
+    )
     newer_dmw = tuple(
         item.model_copy(
             update={"software": SOFTWARE.model_copy(update={"revision": "b" * 40})}
         )
         for item in checkpoints
     )
-    assert set(agents(build_provenance(value, newer_dmw, REGISTRY)).values()) != base
+    assert (
+        set(
+            agents(
+                build_provenance(
+                    value, newer_dmw, REGISTRY, bounded_executor=run_bounded
+                )
+            ).values()
+        )
+        != base
+    )
 
 
 @pytest.mark.asyncio
 async def test_delegation_is_qualified_per_activity_and_never_global():
     value, checkpoints = await completed_run()
-    graph = build_provenance(value, checkpoints, REGISTRY)
+    graph = build_provenance(value, checkpoints, REGISTRY, bounded_executor=run_bounded)
     assert not list(graph.triples((None, PROV.actedOnBehalfOf, None)))
     labels = agents(graph)
     dmw = labels["DMW 1.1.0 (aaaaaaaaaaaa)"]
@@ -115,20 +155,26 @@ async def test_delegation_is_qualified_per_activity_and_never_global():
 @pytest.mark.asyncio
 async def test_rebuilding_an_old_run_gives_the_identical_graph():
     value, checkpoints = await completed_run()
-    first = set(build_provenance(value, checkpoints, REGISTRY))
-    assert first == set(build_provenance(value, checkpoints, REGISTRY))
+    first = set(
+        build_provenance(value, checkpoints, REGISTRY, bounded_executor=run_bounded)
+    )
+    assert first == set(
+        build_provenance(value, checkpoints, REGISTRY, bounded_executor=run_bounded)
+    )
 
 
 @pytest.mark.asyncio
 async def test_unknown_values_stay_absent_and_old_records_still_build():
     value, checkpoints = await completed_run(software=None)
-    graph = build_provenance(value, checkpoints, REGISTRY)
+    graph = build_provenance(value, checkpoints, REGISTRY, bounded_executor=run_bounded)
     assert "DMW unknown version (unknown revision)" in agents(graph)
     assert not any("None" in str(term) for triple in graph for term in triple)
     old = tuple(
         item.model_copy(update={"calls": (), "software": None}) for item in checkpoints
     )
-    labels = agents(build_provenance(value, old, REGISTRY))
+    labels = agents(
+        build_provenance(value, old, REGISTRY, bounded_executor=run_bounded)
+    )
     assert any("reported model unknown" in label for label in labels)
 
 
@@ -139,7 +185,7 @@ async def test_generation_settings_actually_sent_are_used_entities():
         checkpoints,
         sampling=SamplingSettings(temperature=0.0, top_p=0.9, source="request"),
     )
-    graph = build_provenance(value, sent, REGISTRY)
+    graph = build_provenance(value, sent, REGISTRY, bounded_executor=run_bounded)
     settings = list(graph.subjects(DCTERMS.type, Literal("generation-settings")))
     assert len(settings) == 1  # equal settings collapse into one entity
     recorded = json.loads(str(graph.value(settings[0], PROV.value)))
@@ -155,7 +201,7 @@ async def test_generation_settings_actually_sent_are_used_entities():
 @pytest.mark.asyncio
 async def test_model_results_carry_assertion_level_provenance():
     value, checkpoints = await completed_run()
-    graph = build_provenance(value, checkpoints, REGISTRY)
+    graph = build_provenance(value, checkpoints, REGISTRY, bounded_executor=run_bounded)
     annotations = list(graph.subjects(RDF.type, OA_ANNOTATION))
     assert annotations, "each evidenced assertion gets a source annotation"
 
@@ -212,7 +258,7 @@ def test_software_revision_prefers_a_valid_deployment_value(monkeypatch):
 @pytest.mark.asyncio
 async def test_review_and_accept_record_the_status_they_set():
     value, checkpoints = await completed_run()
-    graph = build_provenance(value, checkpoints, REGISTRY)
+    graph = build_provenance(value, checkpoints, REGISTRY, bounded_executor=run_bounded)
     statuses = list(graph.subjects(DCTERMS.type, Literal("assertion-status")))
     assert len(statuses) == 2  # the review decision and the acceptance
     model = next(item for item in checkpoints if item.step_id == "turtle")
@@ -250,7 +296,7 @@ async def test_assertion_selectors_include_frozen_materials():
         for step in value.steps
     )
     value = value.model_copy(update={"documents": (), "steps": steps})
-    graph = build_provenance(value, checkpoints, REGISTRY)
+    graph = build_provenance(value, checkpoints, REGISTRY, bounded_executor=run_bounded)
     assert list(graph.subjects(RDF.type, OA_ANNOTATION))
     assert not list(graph.subjects(DCTERMS.type, Literal("unverified-source-evidence")))
 
@@ -279,6 +325,7 @@ async def test_review_of_bound_alias_links_exact_original_reference():
         value,
         tuple(review if item.step_id == "review" else item for item in checkpoints),
         REGISTRY,
+        bounded_executor=run_bounded,
     )
     target = next(
         node
@@ -325,7 +372,7 @@ async def test_provenance_strips_opaque_state_from_all_message_homes():
         checkpoint.model_copy(update={"transcript": transcript, "turns": turns}),
         *checkpoints[1:],
     )
-    graph = build_provenance(value, checkpoints, REGISTRY)
+    graph = build_provenance(value, checkpoints, REGISTRY, bounded_executor=run_bounded)
     assert "SECRET_REPLAY_STATE" not in graph.serialize(format="nt")
     assert "SECRET_REPLAY_STATE" in checkpoints[0].model_dump_json()
 
@@ -398,6 +445,8 @@ async def test_assertion_selectors_include_recorded_search_sources():
                 }
             )
         changed.append(checkpoint)
-    graph = build_provenance(value, tuple(changed), REGISTRY)
+    graph = build_provenance(
+        value, tuple(changed), REGISTRY, bounded_executor=run_bounded
+    )
     assert list(graph.subjects(RDF.type, OA_ANNOTATION))
     assert not list(graph.subjects(DCTERMS.type, Literal("unverified-source-evidence")))

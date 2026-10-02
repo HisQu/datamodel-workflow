@@ -1,5 +1,7 @@
 """Portable history reads enforce current access without running or rewriting it."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 from copy import deepcopy
 
 import pytest
@@ -356,7 +358,9 @@ async def test_provenance_removes_replay_state_and_preserves_recorded_facts():
         "usage": saved.usage_by_call[0].model_dump(mode="json"),
     }
     # Acceptance and export also call this shared builder with raw checkpoints.
-    assert set(graph) == set(build_provenance(frozen, (saved,), REGISTRY))
+    assert set(graph) == set(
+        build_provenance(frozen, (saved,), REGISTRY, bounded_executor=run_bounded)
+    )
     assert portable.result == saved.result
     assert portable.sampling_by_call == saved.sampling_by_call
     assert portable.usage_by_call == saved.usage_by_call

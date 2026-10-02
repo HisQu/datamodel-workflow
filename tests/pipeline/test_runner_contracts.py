@@ -92,7 +92,9 @@ async def test_ner_opa_pauses_resumes_and_accepts_with_provenance(count):
             assert result.checkpoints[-1].result.payload[
                 "target"
             ] == result.checkpoints[2].result.reference.model_dump(mode="json")
-            graph = build_provenance(value, result.checkpoints, REGISTRY)
+            graph = build_provenance(
+                value, result.checkpoints, REGISTRY, bounded_executor=run_bounded
+            )
             assert len(tuple(graph.subjects(RDF.type, PROV.Plan))) == 1
             assert len(tuple(graph.subjects(RDF.type, PROV.Activity))) >= 5
             assert len(tuple(graph.triples((None, PROV.wasGeneratedBy, None)))) >= 5
@@ -330,7 +332,9 @@ async def test_tool_only_failure_checkpoint_records_transcript_usage_and_provena
     assert saved[0].sampling_by_call == sampling
     assert saved[0].turns == ()
     assert saved[0].transcript == transcript and saved[0].usage_by_call == usage
-    graph = build_provenance(value, tuple(saved), REGISTRY)
+    graph = build_provenance(
+        value, tuple(saved), REGISTRY, bounded_executor=run_bounded
+    )
     exchanges = tuple(graph.subjects(DCTERMS.type, Literal("model-exchange")))
     assert len(exchanges) == calls
     recorded = json.loads(str(graph.value(exchanges[0], PROV.value)))

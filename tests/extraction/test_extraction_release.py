@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from tests.support.assertion_provenance import checked_assertion_provenance
+
 import json
 
 from datetime import UTC, datetime
@@ -172,7 +174,6 @@ def test_fixed_provenance_contract_covers_actual_assertion_and_event_output() ->
     from rdflib.namespace import RDF, RDFS
     from datamodel_workflow.provenance.assertion_evidence import (
         RecordedAssertionArtifact,
-        emit_assertion_provenance,
     )
     from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe
     from datamodel_workflow.steps.mapping import map_source
@@ -225,7 +226,7 @@ def test_fixed_provenance_contract_covers_actual_assertion_and_event_output() ->
         software_agent(graph, "test", "mapper", "mapping-v1"),
         entity(graph, "test", "recipe", recipe.sha256),
     )
-    check = emit_assertion_provenance(
+    check = checked_assertion_provenance(
         graph,
         RecordedAssertionArtifact(
             project_id="test",

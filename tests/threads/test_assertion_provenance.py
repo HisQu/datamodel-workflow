@@ -1,5 +1,7 @@
 """Exact RDF assertion provenance without guessed passages or execution authority."""
 
+from tests.support.assertion_provenance import checked_assertion_provenance
+
 from dataclasses import replace
 
 import pytest
@@ -9,7 +11,6 @@ from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 from datamodel_workflow.provenance.assertion_evidence import (
     OA,
     RecordedAssertionArtifact,
-    emit_assertion_provenance,
 )
 from datamodel_workflow.ontology_design.proposals import AssertionEvidence
 from datamodel_workflow.core.source import SourceDocument
@@ -80,7 +81,7 @@ def _artifact(**changes) -> RecordedAssertionArtifact:
 def test_selector_binds_recorded_second_mention_to_exact_revision_and_actual_producer():
     graph = Graph()
     artifact = _artifact()
-    check = emit_assertion_provenance(graph, artifact)
+    check = checked_assertion_provenance(graph, artifact)
     assert check.issues == ()
     statement = next(graph.subjects(RDF.type, RDF.Statement))
     assert (statement, RDF.subject, URIRef("urn:factoid:1")) in graph
@@ -115,7 +116,7 @@ def test_interpretation_remains_distinct_and_literal_metadata_is_preserved():
         rationale="private interpretation rationale",
     )
     graph = Graph()
-    emit_assertion_provenance(
+    checked_assertion_provenance(
         graph,
         _artifact(
             abox='<urn:factoid:1> <urn:asserts:state> "Metensis"@la .',
@@ -136,7 +137,9 @@ def test_typed_literal_reification_matches_the_parsed_abox_value():
     claim = _claim(object=RdfTerm("literal", "1", datatype=str(XSD.integer)))
     graph = Graph()
     assert (
-        emit_assertion_provenance(graph, _artifact(abox=abox, evidence=(claim,))).issues
+        checked_assertion_provenance(
+            graph, _artifact(abox=abox, evidence=(claim,))
+        ).issues
         == ()
     )
     statement = next(graph.subjects(RDF.type, RDF.Statement))
@@ -157,7 +160,7 @@ def test_combining_marks_and_crlf_offsets_use_unchanged_document_codepoints():
     start = TEXT.index(quote)
     artifact = _artifact(evidence=(_claim(start=start, end=len(TEXT), quote=quote),))
     graph = Graph()
-    assert emit_assertion_provenance(graph, artifact).issues == ()
+    assert checked_assertion_provenance(graph, artifact).issues == ()
     selector = next(graph.subjects(RDF.type, OA.TextPositionSelector))
     assert int(graph.value(selector, OA.start)) == start
     assert int(graph.value(selector, OA.end)) == len(TEXT)
@@ -175,7 +178,7 @@ def test_shared_evidence_check_parses_the_abox_once_for_all_claims(monkeypatch):
         return parse(abox, max_triples)
 
     monkeypatch.setattr(modelling, "_abox_graph", counted)
-    emit_assertion_provenance(
+    checked_assertion_provenance(
         Graph(), _artifact(evidence=(_claim(), _claim(quote="wrong")))
     )
     assert calls == [ABOX]
@@ -197,7 +200,7 @@ def test_unsupported_claim_retains_event_origin_without_selector_or_source_deriv
 ):
     graph = Graph()
     artifact = _artifact(evidence=(_claim(**changes),))
-    emit_assertion_provenance(graph, artifact)
+    checked_assertion_provenance(graph, artifact)
     assertion = next(graph.subjects(RDF.type, PROV.Entity))
     assert (assertion, PROV.wasGeneratedBy, artifact.action) in graph
     assert (assertion, PROV.wasDerivedFrom, artifact.output) in graph
@@ -209,7 +212,7 @@ def test_unsupported_claim_retains_event_origin_without_selector_or_source_deriv
 
 def test_invalid_claim_does_not_suppress_independently_valid_claim():
     graph = Graph()
-    emit_assertion_provenance(
+    checked_assertion_provenance(
         graph, _artifact(evidence=(_claim(quote="wrong"), _claim()))
     )
     assert len(list(graph.subjects(RDF.type, OA.TextPositionSelector))) == 1
@@ -230,7 +233,7 @@ def test_invalid_claim_does_not_suppress_independently_valid_claim():
 def test_incomplete_historical_inputs_remain_auditable_without_grounding(changes):
     graph = Graph()
     artifact = _artifact(**changes)
-    check = emit_assertion_provenance(graph, artifact)
+    check = checked_assertion_provenance(graph, artifact)
     assert check.issues
     assert list(graph.triples((None, PROV.wasGeneratedBy, artifact.action)))
     assert not list(graph.subjects(RDF.type, OA.TextPositionSelector))
@@ -250,7 +253,7 @@ def test_sources_and_repeated_attempts_do_not_share_claim_or_selector_identity()
         ),
     ):
         graph = Graph()
-        emit_assertion_provenance(graph, artifact)
+        checked_assertion_provenance(graph, artifact)
         outputs.append(
             (
                 set(graph.subjects(RDF.type, RDF.Statement)),
@@ -261,7 +264,7 @@ def test_sources_and_repeated_attempts_do_not_share_claim_or_selector_identity()
     # Different revision/corpus bindings must participate in assertion identity too.
     assert len({next(iter(statements)) for statements, _ in outputs}) == 4
     graph = Graph()
-    emit_assertion_provenance(graph, original)
+    checked_assertion_provenance(graph, original)
     first = canonical_rdf_input("p.nt", graph, format="nt")
-    emit_assertion_provenance(graph, original)
+    checked_assertion_provenance(graph, original)
     assert canonical_rdf_input("p.nt", graph, format="nt").content == first.content

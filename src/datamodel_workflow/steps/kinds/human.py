@@ -37,10 +37,21 @@ class CQDecision(FrozenModel):
     reason: str = Field(min_length=1)
 
 
+class SupersededAcceptance(FrozenModel):
+    """Exact earlier acceptance replaced by this operation, frozen at its CAS."""
+
+    target: ArtifactRef
+    run_id: str = Field(min_length=1)
+    operation_id: str = Field(min_length=1)
+
+
 class AcceptedRecord(FrozenModel):
     target: ArtifactRef
     actor_id: str = Field(min_length=1)
     operation_id: str = Field(min_length=1)
+    supersedes: SupersededAcceptance | None = Field(
+        default=None, exclude_if=lambda value: value is None
+    )
 
 
 def human(frame: StepFrame) -> HumanInput:

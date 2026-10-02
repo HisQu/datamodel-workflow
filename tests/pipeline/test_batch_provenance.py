@@ -1,5 +1,7 @@
 """Batch delegates ordinary runs and provenance uses recorded actors and inputs."""
 
+from datamodel_workflow.runtime.bounded_execution import run_bounded
+
 import pytest
 from pydantic import BaseModel
 from rdflib import Literal
@@ -117,13 +119,19 @@ def test_provenance_uses_registry_and_recorded_actor_without_model_inference():
         estimated_tokens_used=0,
         elapsed_seconds=0,
     )
-    graph = build_provenance(prepared, (checkpoint,), registry)
+    graph = build_provenance(
+        prepared, (checkpoint,), registry, bounded_executor=run_bounded
+    )
     assert len(list(graph.subjects(RDF.type, PROV.Plan))) == 1
     assert len(list(graph.subjects(RDF.type, PROV.Person))) == 1
     assert not list(graph.subjects(RDF.type, PROV.SoftwareAgent))
     assert list(graph.subjects(DCTERMS.type, Literal("custom-result")))
     assert len(list(graph.triples((None, PROV.used, None)))) == 4
-    assert set(graph) == set(build_provenance(prepared, (checkpoint,), registry))
+    assert set(graph) == set(
+        build_provenance(
+            prepared, (checkpoint,), registry, bounded_executor=run_bounded
+        )
+    )
 
 
 @pytest.mark.asyncio

@@ -118,6 +118,15 @@ async def test_annotation_head_replaces_source_and_snapshot_but_retains_receipts
     assert journal[0]["receipt"] == old.model_dump(mode="json")
     assert journal[0]["documents"] == [source.document.model_dump(mode="json")]
     assert journal[0]["snapshot_sha256"] == first_run.snapshot.closure_sha256
+    assert "supersedes" not in old.model_dump(mode="json")
+    assert new.supersedes.target == old.target
+    assert new.supersedes.run_id == first_run.run_id
+    assert new.supersedes.operation_id == old.operation_id
+    assert await acceptance(first_run)(annotations("Alice"), "owner", "old") == old
+    assert await acceptance(next_run)(annotations("Alice Smith"), "owner", "new") == new
+    third = await acceptance(next_run)(annotations("Alice Jones"), "owner", "third")
+    assert third.supersedes.operation_id == "new"
+    assert await acceptance(next_run)(annotations("Alice Smith"), "owner", "new") == new
     with pytest.raises(InvalidRequest) as conflict:
         await acceptance(first_run, "other")(annotations("Alice"), "owner", "old")
     assert conflict.value.code == "pipeline.accept_operation_conflict"

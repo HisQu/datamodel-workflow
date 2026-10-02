@@ -211,7 +211,9 @@ async def test_ner_opa_recipe_with_a_real_model(kisski, request):
         kisski, value, request, steps_before_review=3
     )
     assert_exact_annotations(paused.checkpoints[0], document)
-    graph = build_provenance(value, result.checkpoints, REGISTRY)
+    graph = build_provenance(
+        value, result.checkpoints, REGISTRY, bounded_executor=run_bounded
+    )
     assert len(tuple(graph.subjects(RDF.type, PROV.Plan))) == 1
     assert len(tuple(graph.subjects(RDF.type, PROV.Activity))) >= 5
 
