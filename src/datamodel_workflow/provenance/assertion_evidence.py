@@ -19,7 +19,7 @@ from datamodel_workflow.ontology_design.proposals import (
     validate_assertion_evidence,
 )
 from datamodel_workflow.core.source import SourceDocument
-from .provenance import document, entity, identity_iri
+from .recorded_events import document, entity, identity_iri
 
 OA = Namespace("http://www.w3.org/ns/oa#")
 

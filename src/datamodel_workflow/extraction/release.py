@@ -18,7 +18,10 @@ from datamodel_workflow.core.errors import (
     stored_data_errors,
 )
 from ..rdf import RdfInput, declared_terms, external_references, parse_rdf, verify_file
-from ..provenance import PROVENANCE_NAMESPACE, PROVENANCE_SERIALIZER_SHA256
+from ..provenance.recorded_events import (
+    PROVENANCE_NAMESPACE,
+    PROVENANCE_SERIALIZER_SHA256,
+)
 from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
 from ..validation.identity import digest
 from ..validation.models import ValidationInput, applicable_cqs

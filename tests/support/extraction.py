@@ -53,7 +53,7 @@ def rdf_input(path: str, content: bytes) -> RdfInput:
 
 def provenance_schema_input() -> RdfInput:
     """Synthetic declarations for the actual fixed serializer contract, never policy approval."""
-    from datamodel_workflow.provenance import PROVENANCE_TERM_ROLES
+    from datamodel_workflow.provenance.recorded_events import PROVENANCE_TERM_ROLES
 
     from rdflib.namespace import OWL, RDF, RDFS
 

@@ -15,7 +15,13 @@ from datamodel_workflow.core.errors import (
     ResourceNotFound,
     stored_data_errors,
 )
-from ..provenance import RecordedEvent, document, emit_recorded_event, entity, person
+from ..provenance.recorded_events import (
+    RecordedEvent,
+    document,
+    emit_recorded_event,
+    entity,
+    person,
+)
 from ..rdf import RdfInput, canonical_rdf_input
 from datamodel_workflow.core.text_references import TextSha256
 from .models import SourceRevision

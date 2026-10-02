@@ -6,7 +6,7 @@ from rdflib import Graph, Literal, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF
 
 from datamodel_workflow.core.content_hash import canonical_json
-from datamodel_workflow.provenance import (
+from datamodel_workflow.provenance.recorded_events import (
     RecordedEvent,
     associate_plan,
     document,

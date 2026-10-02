@@ -54,7 +54,7 @@ ROOT = Path(__file__).resolve().parents[2]
         ("pipeline.recipes", ("threads", "runtime", "routes")),
         ("steps.kinds.installed", ("threads", "runtime", "routes")),
         (
-            "assertion_provenance",
+            "provenance.assertion_evidence",
             (
                 "threads",
                 "application_settings",
@@ -72,7 +72,7 @@ import importlib
 import sys
 
 sys.path.insert(0, 'src')
-if MODULE in {'generation.context', 'pipeline.runner', 'pipeline.recipes', 'steps.kinds.installed', 'generation.saved_artifacts', 'assertion_provenance', 'corpus.mapping', 'threads.pipeline', 'extraction.precheck', 'export.projection'}:
+if MODULE in {'generation.context', 'pipeline.runner', 'pipeline.recipes', 'steps.kinds.installed', 'generation.saved_artifacts', 'provenance.assertion_evidence', 'corpus.mapping', 'threads.pipeline', 'extraction.precheck', 'export.projection'}:
     # GTA eagerly imports dotenv; load that dependency before guarding domain imports.
     import gta
 class RejectAdapters(importlib.abc.MetaPathFinder):

@@ -6,7 +6,7 @@ import pytest
 from rdflib import Graph
 from rdflib.namespace import PROV, RDF
 
-from datamodel_workflow.provenance import (
+from datamodel_workflow.provenance.recorded_events import (
     EVENT_ROLES,
     RecordedEvent,
     emit_recorded_event,

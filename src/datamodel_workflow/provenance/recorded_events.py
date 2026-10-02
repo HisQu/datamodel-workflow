@@ -4,17 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any, Literal as EventLiteral
+from typing import Any, Literal as EventLiteral
 
 from rdflib import Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 
 from datamodel_workflow.core.content_hash import json_sha256
 from datamodel_workflow.core.text_references import DocumentRef
-
-if TYPE_CHECKING:
-    pass
-
 
 PROVENANCE_NAMESPACE = "urn:dmw:provenance:"
 PROVENANCE_SERIALIZER_VERSION = "dmw-symbolic-provenance-v2"
@@ -152,15 +148,6 @@ def activity(graph: Graph, project_id: str, role: str, identity: Any) -> URIRef:
     uri = identity_iri(project_id, f"activity:{role}", identity)
     graph.add((uri, RDF.type, PROV.Activity))
     return uri
-
-
-def requested_model(graph: Graph, project_id: str, provider: str, model: str) -> URIRef:
-    """Configured request evidence, never a claim about the actual producer."""
-    requested = entity(
-        graph, project_id, "requested-model", (provider, model), f"{provider}/{model}"
-    )
-    graph.add((requested, DCTERMS.type, Literal("requested_model")))
-    return requested
 
 
 def person(graph: Graph, project_id: str, owner_id: str) -> URIRef:

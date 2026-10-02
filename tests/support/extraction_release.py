@@ -19,7 +19,7 @@ from datamodel_workflow.extraction.release import (
     ScientificReview,
     release_identity,
 )
-from datamodel_workflow.provenance import (
+from datamodel_workflow.provenance.recorded_events import (
     PROVENANCE_SERIALIZER_SHA256,
     PROVENANCE_SERIALIZER_VERSION,
     PROVENANCE_TERM_ROLES,

@@ -23,7 +23,7 @@ from datamodel_workflow.extraction.release import (
     require_current_provenance_mapping,
     UnsupportedProvenanceMapping,
 )
-from datamodel_workflow.provenance import (
+from datamodel_workflow.provenance.recorded_events import (
     PROVENANCE_SERIALIZER_SHA256,
     PROVENANCE_TERM_ROLES,
 )
@@ -112,14 +112,15 @@ def test_frozen_release_does_not_use_current_serializer_fingerprint(
 ) -> None:
     release = release_fixture()
     monkeypatch.setattr(
-        "datamodel_workflow.provenance.PROVENANCE_SERIALIZER_SHA256", "f" * 64
+        "datamodel_workflow.provenance.recorded_events.PROVENANCE_SERIALIZER_SHA256",
+        "f" * 64,
     )
     verify_release(release)
     assert release_reference(release).release_sha256 == release.release_sha256
 
 
 def _different_mapping_release():
-    from datamodel_workflow.provenance import PROVENANCE_NAMESPACE
+    from datamodel_workflow.provenance.recorded_events import PROVENANCE_NAMESPACE
 
     release = release_fixture()
     mapping = json.loads(release.mapping_source.content)
@@ -169,13 +170,13 @@ def test_different_provenance_mapping_requires_republication_by_exact_code() -> 
 def test_fixed_provenance_contract_covers_actual_assertion_and_event_output() -> None:
     from rdflib import Graph, Literal, URIRef
     from rdflib.namespace import RDF, RDFS
-    from datamodel_workflow.assertion_provenance import (
+    from datamodel_workflow.provenance.assertion_evidence import (
         RecordedAssertionArtifact,
         emit_assertion_provenance,
     )
     from datamodel_workflow.corpus.mapping import MappingField, MappingRecipe
     from datamodel_workflow.steps.mapping import map_source
-    from datamodel_workflow.provenance import (
+    from datamodel_workflow.provenance.recorded_events import (
         RecordedEvent,
         activity,
         associate_plan,
