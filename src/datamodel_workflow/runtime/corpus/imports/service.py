@@ -18,8 +18,7 @@ from bson import BSON
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
-from datamodel_workflow.core.text_references import document_reference
-from ....corpus.imports.inputs import ImportLimits, ParsedImport, ParsedRecord
+from ....corpus.imports.inputs import ImportLimits, ParsedImport
 from ....corpus.imports.commands import (
     AbsenceDecisionCommand,
     ImportCapture,
@@ -27,15 +26,19 @@ from ....corpus.imports.commands import (
     ImportPayload,
     check_import_page_identity,
 )
+from ....corpus.imports.staging import (
+    ImportRevisionContext,
+    import_base_revision,
+    plan_import_record,
+)
+from ..head_state import source_head, generation_member
 from .absence import AbsenceDecisions
 from .page_journal import PageJournal
 from .staging import GenerationStager
 from .review import ImportReviewer
 from ....corpus.models import (
     CorpusScope,
-    RevisionCandidate,
     SourceConflict,
-    SourceRevision,
     valid_request_id,
 )
 from ..repository import CorpusRepository
@@ -54,18 +57,6 @@ MAX_MANIFEST_BSON = 12_000_000
 
 def _hash_bytes(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
-
-
-def _source_base(source_key: str, member: Row | None, head: Row | None) -> str | None:
-    if (
-        member
-        and member["source_key"] == source_key
-        and member["disposition"] == "present"
-    ):
-        return cast(str, member["revision"])
-    if head and head.get("upstream_source_key") == source_key:
-        return cast(str | None, head.get("upstream_revision"))
-    return None
 
 
 class ImportService:
@@ -250,19 +241,26 @@ class ImportService:
                     code="corpus.import.operation_reuse",
                 )
             return await self.preview(scope, owner_id, import_id)
-        heads = await self.corpus.read_heads(scope, ids)
+        heads = {
+            document_id: source_head(row)
+            for document_id, row in (await self.corpus.read_heads(scope, ids)).items()
+        }
         _, current = await self.corpus.current_many_with_version(scope, tuple(ids))
-        active_members = await self.corpus.generations.current_members(
+        active_member_rows = await self.corpus.generations.current_members(
             scope,
             tuple(ids),
             session=None,
         )
+        active_members = {
+            document_id: generation_member(row)
+            for document_id, row in active_member_rows.items()
+        }
         source_state = await self.sources.find_one({"_id": source_key})
         bases_by_id = {
-            document_id: _source_base(
+            document_id: import_base_revision(
                 source_key,
-                active_members.get(document_id),
                 heads.get(document_id),
+                active_members.get(document_id),
             )
             for document_id in ids
         }
@@ -287,74 +285,36 @@ class ImportService:
             raise IntegrityViolation("import base revision is missing")
         rows: list[Row] = []
         candidates: list[Row] = []
+        context = ImportRevisionContext(scope, source_key, recipe_sha)
         for record in parsed.records:
-            head = heads.get(record.document_id)
-            member = active_members.get(record.document_id)
             base_revision = bases_by_id[record.document_id]
-            base_ref = (
+            base = (
                 bases[revision_storage_key(scope, record.document_id, base_revision)]
                 if base_revision
                 else None
             )
-            incoming_revision = "import-" + corpus_identity_sha256(
-                (
-                    scope.project_id,
-                    scope.corpus_id,
-                    source_key,
-                    record.document_id,
-                    base_revision,
-                    record.text_sha256,
-                    record.sections,
-                    recipe_sha,
-                )
+            staged, candidate = plan_import_record(
+                record,
+                context,
+                head=heads.get(record.document_id),
+                member=active_members.get(record.document_id),
+                current=current.get(record.document_id),
+                base_revision=base_revision,
+                base=base,
             )
-            if base_ref and base_ref.sections == record.sections:
-                incoming_revision = cast(str, base_revision)
-            elif (
-                head
-                and head.get("upstream_source_key") is None
-                and head["current_revision"] == head["original_revision"]
-                and record.document_id in current
-                and current[record.document_id].sections == record.sections
-            ):
-                incoming_revision = head["current_revision"]
-            existing_current = current.get(record.document_id)
-            if incoming_revision != base_revision and (
-                existing_current is None
-                or incoming_revision != existing_current.document.revision
-            ):
-                candidates.append(
-                    self._import_candidate(
-                        scope,
-                        record,
-                        incoming_revision,
-                        base_ref,
-                        base_revision,
-                        source_key,
-                        recipe_sha,
-                    )
-                )
+            if candidate is not None:
+                candidates.append(self.corpus.candidate_row(scope, candidate))
             rows.append(
                 {
                     "document_id": record.document_id,
                     "row_locator": record.row_locator,
                     "metadata": record.metadata,
                     "text_sha256": record.text_sha256,
-                    "revision": incoming_revision,
-                    "base_revision": base_revision,
-                    "expected_current_revision": (
-                        current[record.document_id].document.revision
-                        if record.document_id in current
-                        else None
-                    ),
-                    "expected_upstream_revision": base_revision,
-                    "expected_source_key": (
-                        member["source_key"]
-                        if member
-                        else head.get("upstream_source_key")
-                        if head
-                        else None
-                    ),
+                    "revision": staged.revision,
+                    "base_revision": staged.base_revision,
+                    "expected_current_revision": staged.expected_current_revision,
+                    "expected_upstream_revision": staged.base_revision,
+                    "expected_source_key": staged.expected_source_key,
                 }
             )
         # Keep candidate insertion under the existing idempotency owner while
@@ -391,46 +351,6 @@ class ImportService:
         }
         await self._seal_manifest(scope, owner_id, manifest)
         return await self.preview(scope, owner_id, import_id)
-
-    def _import_candidate(
-        self,
-        scope: CorpusScope,
-        record: ParsedRecord,
-        revision: str,
-        base_ref: SourceRevision | None,
-        base_revision: str | None,
-        source_key: str,
-        recipe_sha: str,
-    ) -> Row:
-        """Bind one selected import record to its exact parent and source receipt."""
-        document = document_reference(
-            project_id=scope.project_id,
-            corpus_id=scope.corpus_id,
-            document_id=record.document_id,
-            revision=revision,
-            text="\n".join(record.sections),
-        )
-        return self.corpus.candidate_row(
-            scope,
-            RevisionCandidate(
-                document_id=record.document_id,
-                sections=record.sections,
-                revision=revision,
-                parent=base_ref.document if base_ref else None,
-                author_id="import",
-                reason="Imported source",
-                origin="import",
-                fingerprint=corpus_identity_sha256(
-                    (
-                        document.model_dump(),
-                        record.sections,
-                        base_revision,
-                        source_key,
-                        recipe_sha,
-                    )
-                ),
-            ),
-        )
 
     async def resume(
         self, scope: CorpusScope, owner_id: str, operation_id: str, request_sha256: str
