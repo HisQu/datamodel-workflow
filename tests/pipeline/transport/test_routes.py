@@ -1,5 +1,8 @@
 """Current URL aliases submit the same prepared recipe to one service."""
 
+from types import SimpleNamespace
+
+from pydantic import BaseModel
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from datamodel_workflow.auth import get_authorized_user
@@ -8,8 +11,10 @@ from datamodel_workflow.threads.pipeline import RecipeThread, PipelineConflict
 import pytest
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from datamodel_workflow.core.reports import StageReport
+from datamodel_workflow.extraction.models import ExtractionProposal
 from datamodel_workflow.generation.context import AnnotationDraft, AnnotationEntity
 from datamodel_workflow.pipeline.kinds.installed import REGISTRY
+from datamodel_workflow.pipeline.registry import ResultCodec, StepRegistry
 from datamodel_workflow.pipeline.models import Checkpoint
 from datamodel_workflow.threads.pipeline import (
     CheckpointBody,
@@ -175,3 +180,64 @@ async def test_checkpoint_result_is_visible_as_typed_harness_draft():
     assert items[0].root.type == "draft"
     assert items[0].root.body.content.draft.header[0].value == "Alice"
     assert items[0].root.item_id == origin.item_id
+
+
+@pytest.mark.parametrize("kind", ["extraction", "new_result"])
+def test_saved_result_catalogue_accepts_registered_types(kind):
+    class Payload(BaseModel):
+        content: str
+
+    service = Service()
+    service.registry = StepRegistry(
+        specs=REGISTRY.specs,
+        external_codecs={kind: ResultCodec(kind, Payload, "urn:test:Result")}
+        if kind == "new_result"
+        else REGISTRY.external_codecs,
+    )
+    value = (
+        ExtractionProposal(summary="saved", abox="", evidence=())
+        if kind == "extraction"
+        else Payload(content="saved")
+    )
+    result = service.registry.codec(kind).encode(
+        "producer", value, StageReport(valid=True)
+    )
+    origin = SavedArtifactOrigin(
+        thread_id="thread",
+        attempt_id="run",
+        item_id="item",
+        stage_id="producer",
+        sha256=result.reference.sha256,
+        draft_revision=1,
+    )
+    result = result.model_copy(
+        update={"reference": result.reference.model_copy(update={"origin": origin})}
+    )
+    service.thread = service.thread.model_copy(update={"prepared": True})
+
+    async def checkpoints(thread):
+        return (SimpleNamespace(result=result, ordinal=0, step_id="producer"),)
+
+    service.checkpoints = checkpoints
+    response = client(service).get(
+        "/api/threads/thread/saved-artifacts", params={"kind": kind}
+    )
+    assert response.status_code == 200
+    candidate = response.json()["items"][0]
+    assert candidate["kind"] == kind
+    assert candidate["selector"] == {
+        "thread_id": "thread",
+        "item_id": "item",
+        "stage_id": "producer",
+        "sha256": result.reference.sha256,
+    }
+
+
+def test_saved_result_catalogue_rejects_unknown_type_with_rule_code():
+    service = Service()
+    service.registry = REGISTRY
+    response = client(service).get(
+        "/api/threads/thread/saved-artifacts", params={"kind": "unknown"}
+    )
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "pipeline.unknown_result"

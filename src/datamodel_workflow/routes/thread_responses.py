@@ -8,7 +8,6 @@ from typing import Any, Literal
 from pydantic import ConfigDict, Field, field_serializer, field_validator
 
 from datamodel_workflow.core.text_references import DocumentRef, ReferenceId, TextSha256
-from datamodel_workflow.core.result_kinds import SavedArtifactKind
 from datamodel_workflow.generation.saved_artifacts import (
     SavedArtifactSelector,
 )
@@ -157,7 +156,7 @@ class ThreadCapabilities(PublicReference):
 
 class SavedArtifactCandidateView(PublicReference):
     selector: SavedArtifactSelector
-    kind: SavedArtifactKind
+    kind: str
     source_type: Literal["draft", "stage_checkpoint"]
     created_at: datetime | None = None
     draft_revision: int | None = None

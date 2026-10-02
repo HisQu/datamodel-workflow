@@ -56,6 +56,13 @@ class HumanInputsBody(FrozenModel):
     inputs: tuple[HumanInput, ...]
 
 
+class ContinuationContext(FrozenModel):
+    """Frozen instructions and explicitly bound results; history stays untouched."""
+
+    intent: str
+    input_references: dict[str, ArtifactRef] = Field(default_factory=dict)
+
+
 class ContinuedBody(FrozenModel):
     type: Literal["continued"] = "continued"
     source_thread_id: str
@@ -63,6 +70,7 @@ class ContinuedBody(FrozenModel):
     new_thread_id: str | None = None
     operation_id: str | None = None
     compact: bool = False
+    context: ContinuationContext | None = None
 
 
 class SentToDesignBody(FrozenModel):
@@ -149,6 +157,46 @@ class RecipeThread(ThreadScope):
     batch_id: str | None = None
     claim_token: str | None = None
     pending_step_id: str | None = None
+
+
+def continuation_context(
+    thread: RecipeThread, prepared: PreparedRun | None, *, compact: bool
+) -> ContinuationContext:
+    """Carry selected inputs and latest human instructions, never approval state."""
+    references = {}
+    corrections = {}
+    for item in thread.items:
+        body = item.body
+        if isinstance(body, ContinuedBody) and body.context is not None:
+            references.update(body.context.input_references)
+        inputs = (
+            (body.input,)
+            if isinstance(body, HumanBody)
+            else body.inputs
+            if isinstance(body, HumanInputsBody)
+            else ()
+        )
+        for supplied in inputs:
+            corrections[supplied.step_id] = supplied
+    if prepared is not None:
+        references.update(
+            {alias: result.reference for alias, result in prepared.bound_inputs.items()}
+        )
+    intent = thread.intent
+    if compact:
+        notes = [
+            f"{supplied.step_id} ({supplied.payload.get('decision', 'input')}): {supplied.reason}"
+            for supplied in corrections.values()
+            if supplied.reason.strip()
+        ]
+        intent = "\n\n".join(
+            dict.fromkeys(
+                part.strip()
+                for part in (*thread.intent.split("\n\n"), *notes)
+                if part.strip()
+            )
+        )
+    return ContinuationContext(intent=intent, input_references=references)
 
 
 class PipelineConflict(InvalidRequest):
@@ -420,12 +468,19 @@ class PipelineService:
             raise InvalidRequest(
                 "Cannot continue active work", code="thread.continue_active"
             )
+        prepared = (
+            await self.store.prepared_for(thread)
+            if thread.prepared is not None
+            else None
+        )
+        context = continuation_context(thread, prepared, compact=compact)
         body = ContinuedBody(
             source_thread_id=thread_id,
             source_revision=thread.revision,
             new_thread_id=new_thread_id,
             operation_id=operation_id,
             compact=compact,
+            context=context,
         )
         child = None
         if new_thread_id is not None:
@@ -438,7 +493,7 @@ class PipelineService:
                 status="draft",
                 documents=thread.documents,
                 document_ids=thread.document_ids,
-                intent=thread.intent,
+                intent=context.intent,
                 items=(
                     PipelineItem(
                         sequence=1,

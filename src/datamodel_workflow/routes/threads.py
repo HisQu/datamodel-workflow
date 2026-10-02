@@ -41,7 +41,6 @@ from .thread_responses import (
 )
 from .pipeline_views import displayed_items, public_view
 from .thread_item_responses import PublicThreadItemView
-from datamodel_workflow.core.result_kinds import SavedArtifactKind
 from datamodel_workflow.generation.saved_artifacts import SavedArtifactSelector
 from .pipeline_preview import prepared_preview
 from pydantic import Field
@@ -656,13 +655,14 @@ def create_thread_router(
     @router.get("/{thread_id}/saved-artifacts", response_model=SavedArtifactsView)
     async def saved_artifacts(
         thread_id: str,
-        kind: SavedArtifactKind,
+        kind: str,
         after_sequence: int = Query(default=0, ge=0),
         limit: int = Query(default=50, ge=1, le=200),
         owner: ThreadScope = Depends(scope),
     ) -> SavedArtifactsView:
         with pipeline_errors():
             service = await service_factory()
+            service.registry.codec(kind)
             thread = await service.store.get(thread_id, owner)
             checkpoints = (
                 await service.store.checkpoints(thread) if thread.prepared else ()

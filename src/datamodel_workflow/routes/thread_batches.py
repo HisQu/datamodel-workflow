@@ -58,7 +58,7 @@ class BatchRequest(FrozenModel):
     release_sha256: str | None = None
     member_inputs: dict[str, BatchMemberInputs] = Field(default_factory=dict)
     recipe_id: str | None = None
-    automation: AutomationPolicy = AutomationPolicy()
+    automation: AutomationPolicy | None = None
 
 
 class StartBatch(BatchRequest):

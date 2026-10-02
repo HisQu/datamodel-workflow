@@ -1331,13 +1331,7 @@ export interface components {
         };
         /** BatchRequest */
         BatchRequest: {
-            /**
-             * @default {
-             *       "automatic_acceptance": false,
-             *       "human_steps": []
-             *     }
-             */
-            automation?: components["schemas"]["AutomationPolicy"];
+            automation?: components["schemas"]["AutomationPolicy"] | null;
             /**
              * Branch
              * @default main
@@ -1582,6 +1576,18 @@ export interface components {
             /** Provider Session Retention */
             provider_session_retention?: "provider" | null;
         };
+        /**
+         * ContinuationContext
+         * @description Frozen instructions and explicitly bound results; history stays untouched.
+         */
+        ContinuationContext: {
+            /** Input References */
+            input_references?: {
+                [key: string]: components["schemas"]["ArtifactRef"];
+            };
+            /** Intent */
+            intent: string;
+        };
         /** ContinuationPreview */
         ContinuationPreview: {
             /** Active Corrections */
@@ -1628,6 +1634,7 @@ export interface components {
              * @default false
              */
             compact?: boolean;
+            context?: components["schemas"]["ContinuationContext"] | null;
             /** New Thread Id */
             new_thread_id?: string | null;
             /** Operation Id */
@@ -3936,7 +3943,7 @@ export interface components {
         };
         /** RunRecipe */
         RunRecipe: {
-            automation?: components["schemas"]["AutomationPolicy"];
+            automation?: components["schemas"]["AutomationPolicy"] | null;
             /** Bound Inputs */
             bound_inputs?: {
                 [key: string]: components["schemas"]["StepResult"];
@@ -3974,11 +3981,8 @@ export interface components {
             created_at?: string | null;
             /** Draft Revision */
             draft_revision?: number | null;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "annotations" | "cqs" | "plan" | "tbox" | "abox" | "shacl" | "model" | "verification" | "assessment";
+            /** Kind */
+            kind: string;
             selector: components["schemas"]["SavedArtifactSelector"];
             /**
              * Source Type
@@ -4099,11 +4103,8 @@ export interface components {
         SelectedArtifactPreview: {
             /** Alias */
             alias: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "annotations" | "cqs" | "plan" | "tbox" | "abox" | "shacl" | "model" | "verification" | "assessment";
+            /** Kind */
+            kind: string;
             origin: components["schemas"]["SavedArtifactOrigin"];
         };
         /** SelectedCQPreview */
@@ -4310,13 +4311,7 @@ export interface components {
         };
         /** StartBatch */
         StartBatch: {
-            /**
-             * @default {
-             *       "automatic_acceptance": false,
-             *       "human_steps": []
-             *     }
-             */
-            automation?: components["schemas"]["AutomationPolicy"];
+            automation?: components["schemas"]["AutomationPolicy"] | null;
             /** Batch Id */
             batch_id: string;
             /**
@@ -6289,7 +6284,7 @@ export interface operations {
         parameters: {
             query: {
                 after_sequence?: number;
-                kind: "annotations" | "cqs" | "plan" | "tbox" | "abox" | "shacl" | "model" | "verification" | "assessment";
+                kind: string;
                 limit?: number;
             };
             header?: {

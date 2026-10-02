@@ -322,3 +322,44 @@ def test_a_run_uses_the_configured_recipe_source_that_provides_its_recipe(
     with pytest.raises(InvalidRequest) as failure:
         service.recipe_source_for(None, "map")
     assert failure.value.code == "recipe.source_unconfigured"
+
+
+@pytest.mark.asyncio
+async def test_compact_continuation_retains_history_and_latest_human_corrections():
+    from datamodel_workflow.pipeline.models import HumanInput
+    from datamodel_workflow.threads.pipeline import HumanBody
+
+    store = PipelineStore(Database())
+    service = PipelineService(store)
+    scope = ThreadScope(project_id="project", owner_id="owner")
+    thread = await service.create(
+        "compact",
+        scope,
+        branch="main",
+        recipe_id="recipe",
+        document_ids=(),
+        intent="Original",
+    )
+    for reason in ("Old correction", "Current correction"):
+        thread = await store.append(
+            thread,
+            HumanBody(
+                run_id="run",
+                input=HumanInput(
+                    step_id="review",
+                    actor_id="owner",
+                    reason=reason,
+                    payload={"decision": "change"},
+                ),
+            ),
+            actor_id="owner",
+        )
+    history = thread.items
+    compacted = await service.continue_run(
+        "compact", scope, thread.revision, compact=True
+    )
+    assert compacted.items[:-1] == history
+    context = compacted.items[-1].body.context
+    assert context.intent == "Original\n\nreview (change): Current correction"
+    assert "Old correction" not in context.intent
+    assert (await store.get("compact", scope)).items[: len(history)] == history

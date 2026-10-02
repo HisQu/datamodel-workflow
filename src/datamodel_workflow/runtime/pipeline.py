@@ -77,6 +77,8 @@ from datamodel_workflow.runners.dispatch import (
 from datamodel_workflow.threads.pipeline import (
     RunNeedsInput,
     CreatedBody,
+    ContinuedBody,
+    MessageBody,
     PipelineItem,
     DocumentsBody,
     HumanInputsBody,
@@ -102,7 +104,7 @@ class PrepareCommand(FrozenModel):
     recipe: Recipe | None = None
     input_references: dict[str, ArtifactRef] = Field(default_factory=dict)
     bound_inputs: dict[str, StepResult] = Field(default_factory=dict)
-    automation: AutomationPolicy = Field(default_factory=AutomationPolicy)
+    automation: AutomationPolicy | None = None
     output_choice: OutputChoice | None = None
     context_choice: WorkflowContextChoice | None = None
     expected_prepared_sha256: str | None = None
@@ -412,9 +414,26 @@ class PipelineRuntime(PipelineService):
             )
         access = CurrentCorpusAccess(self.settings, self.store.database)
         resolver, _ = build_result_resolver(self.store, self.registry, access)
+        intent = thread.intent
+        inherited_references: dict[str, ArtifactRef] = {}
+        for index, item in reversed(tuple(enumerate(thread.items))):
+            if isinstance(item.body, ContinuedBody) and item.body.context is not None:
+                inherited_references = item.body.context.input_references
+                intent = "\n\n".join(
+                    [
+                        item.body.context.intent,
+                        *(
+                            later.body.text
+                            for later in thread.items[index + 1 :]
+                            if isinstance(later.body, MessageBody)
+                        ),
+                    ]
+                )
+                break
         references = {
             "external." + alias.removeprefix("external."): reference
             for alias, reference in {
+                **inherited_references,
                 **{
                     alias: result.reference
                     for alias, result in command.bound_inputs.items()
@@ -431,7 +450,7 @@ class PipelineRuntime(PipelineService):
             self.settings,
             scope,
             documents,
-            intent=command.intent if command.intent is not None else thread.intent,
+            intent=command.intent if command.intent is not None else intent,
             context_choice=command.context_choice,
             bound_inputs=inputs,
             branch=thread.branch,
@@ -550,7 +569,7 @@ class PipelineRuntime(PipelineService):
 
         return await BatchService(
             BatchPorts(prepare_document, start, validate_prepared=validate)
-        ).start_batch(first.recipe, documents, command.automation)
+        ).start_batch(first.recipe, documents, first.automation)
 
     async def start_batch(
         self,

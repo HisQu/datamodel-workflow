@@ -14,7 +14,6 @@ from ..generation.context import (
 )
 from ..generation.applicability import RecipeApplicability
 from datamodel_workflow.generation.prompts import PromptSource
-from datamodel_workflow.core.result_kinds import SavedArtifactKind
 from datamodel_workflow.core.artifacts import SavedArtifactOrigin
 from ..generation.stages.modelling import ProposedQuestion
 from datamodel_workflow.core.text_references import DocumentRef
@@ -90,7 +89,7 @@ class SelectedCQPreview(PreviewModel):
 
 class SelectedArtifactPreview(PreviewModel):
     alias: str
-    kind: SavedArtifactKind
+    kind: str
     origin: SavedArtifactOrigin
 
 

@@ -193,7 +193,7 @@ async def prepare(
     recipe: Recipe,
     documents: tuple[SourceDocument, ...],
     bound_inputs: Mapping[str, StepResult],
-    automation: AutomationPolicy,
+    automation: AutomationPolicy | None,
     scope: ThreadScope,
     snapshot: DatamodelSnapshotRef,
     selection: CompletionSelection | None,
@@ -206,6 +206,7 @@ async def prepare(
     temperature: float | None = None,
 ) -> PreparedRun:
     """Prepare the identical immutable plan consumed by preview and execution."""
+    automation = recipe.automation if automation is None else automation
     if set(automation.human_steps) - {step.id for step in recipe.steps}:
         raise InvalidRequest(
             "Automation names an unknown step", code="pipeline.automation_step"

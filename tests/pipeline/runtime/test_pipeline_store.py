@@ -218,3 +218,31 @@ async def test_an_exact_result_goes_back_to_design_without_changing_its_source(
     assert after.items[: len(source.items)] == source.items
     assert after.items[-1].body == link
     assert await store.checkpoints(after) == outcome.checkpoints
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+async def test_compacted_new_thread_carries_frozen_context_without_rewriting_history(
+    disposable_mongo,
+):
+    from datamodel_workflow.core.scopes import ThreadScope
+    from datamodel_workflow.threads.pipeline import PipelineService
+
+    store = PipelineStore(disposable_mongo)
+    service = PipelineService(store)
+    scope = ThreadScope(project_id="project", owner_id="owner")
+    original = await service.create(
+        "source",
+        scope,
+        branch="main",
+        recipe_id="recipe",
+        document_ids=(),
+        intent="Original\n\nOriginal",
+    )
+    child = await service.continue_run(
+        "source", scope, original.revision, new_thread_id="child", compact=True
+    )
+    assert child.items[0].body.context.intent == "Original"
+    parent = await store.get("source", scope)
+    assert parent.items[:-1] == original.items
+    assert parent.items[-1].body == child.items[0].body
