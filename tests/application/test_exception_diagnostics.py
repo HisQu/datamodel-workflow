@@ -3,7 +3,6 @@
 import json
 import linecache
 import sys
-from pathlib import Path
 
 import pytest
 from fastapi import HTTPException
@@ -33,8 +32,9 @@ def test_diagnostic_identifies_exact_raise_site_without_reading_source(monkeypat
     def forbidden(*args, **kwargs):
         pytest.fail("Diagnostic attempted source lookup")
 
-    monkeypatch.setattr(linecache, "getline", forbidden)
-    encoded = exception_diagnostic(error)
+    with monkeypatch.context() as lookup_guard:
+        lookup_guard.setattr(linecache, "getline", forbidden)
+        encoded = exception_diagnostic(error)
     diagnostic = json.loads(encoded)
     assert diagnostic["exceptions"] == [
         {
@@ -43,7 +43,7 @@ def test_diagnostic_identifies_exact_raise_site_without_reading_source(monkeypat
             "frames_omitted": 0,
             "frames": [
                 {
-                    "file": str(Path(__file__)),
+                    "file": _private_failure.__code__.co_filename,
                     "line": line,
                     "function": "_private_failure",
                 }
@@ -132,7 +132,7 @@ def test_parent_chain_and_worker_coordinates_survive_shared_formatter():
         "test_parent_chain_and_worker_coordinates_survive_shared_formatter"
     )
     assert diagnostic["exceptions"][-1]["frames"][-1] == {
-        "file": str(Path(__file__)),
+        "file": _private_failure.__code__.co_filename,
         "line": line,
         "function": "_private_failure",
     }
@@ -167,7 +167,7 @@ def test_http_error_id_links_sanitized_log_to_original_raise_site(
     diagnostic = json.loads(caplog.records[-1].args[-1])
     frame = diagnostic["exceptions"][-1]["frames"][-1]
     assert (frame["file"], frame["line"], frame["function"]) == (
-        str(Path(__file__)),
+        _private_failure.__code__.co_filename,
         line,
         "_private_failure",
     )
