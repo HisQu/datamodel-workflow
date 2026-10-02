@@ -148,7 +148,6 @@ def test_read_token_takes_precedence_over_public_access(monkeypatch, unconfigure
         lambda: github_io.put_github_file(
             "repo", "ontology.ttl", "ttl", "message", branch="main"
         ),
-        lambda: github_io.create_branch_ref("repo", "draft"),
         lambda: github_io.create_branch_at_commit("repo", "draft", "commit-sha"),
         lambda: github_io.delete_branch_ref("repo", "draft"),
         lambda: github_io.create_tag_ref("repo", "main_v1.0.0", "commit-sha"),
@@ -156,7 +155,6 @@ def test_read_token_takes_precedence_over_public_access(monkeypatch, unconfigure
     ],
     ids=[
         "put-file",
-        "create-branch",
         "create-pinned-branch",
         "delete-branch",
         "create-tag",

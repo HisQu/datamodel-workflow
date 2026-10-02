@@ -19,8 +19,7 @@ from ..github_errors import (
     SourceReadError,
 )
 from datamodel_workflow.core.errors import IntegrityViolation, InvalidRequest
-from ..ontology_file_manifest import generation_context_entry
-from ..ontology_versions import build_scoped_tag_name, strip_scoped_tag_name
+from ..ontology_versions import strip_scoped_tag_name
 from ..ontology_changelog import extract_changelog_entry
 from .github_auth import (
     GITHUB_API_URL,
@@ -49,22 +48,6 @@ def _read_github(
         params=params,
         timeout=(5, 30),
     )
-
-
-def _get_file_sha(repo_name: str, file_path: str, branch: str = "main") -> str | None:
-    try:
-        return read_github_file_at_ref(
-            repo_name,
-            file_path,
-            ref_type="branch",
-            ref_name=branch,
-        )[2]
-    except GitHubFileNotFoundError:
-        return None
-    except requests.HTTPError as error:
-        if error.response is not None and error.response.status_code == 404:
-            return None
-        raise
 
 
 def put_github_file(
@@ -230,18 +213,6 @@ def list_github_release_tags(
     ]
 
 
-def _get_file_from_branch(
-    repo_name: str, file_path: str, branch: str = "main"
-) -> tuple[str, str]:
-    content, _, blob_sha = read_github_file_at_ref(
-        repo_name,
-        file_path,
-        ref_type="branch",
-        ref_name=branch,
-    )
-    return content, blob_sha
-
-
 def _get_file_from_tag(repo_name: str, file_path: str, tag: str) -> tuple[str, str]:
     try:
         content, _, blob_sha = read_github_file_at_ref(
@@ -354,19 +325,6 @@ def get_tag_ref_sha(repo_name: str, tag_name: str) -> str | None:
     return str(value["object"]["sha"]) if value is not None else None
 
 
-def create_branch_ref(
-    repo_name: str, branch_name: str, source_branch: str = "main"
-) -> str:
-    """Create a new branch pointing to the head commit of the source branch,
-    and return the commit SHA.
-    """
-    # Establish mutation authority before resolving or caching the source ref.
-    get_github_write_headers()
-    commit_sha = get_head_commit_sha(repo_name, source_branch)
-    create_branch_at_commit(repo_name, branch_name, commit_sha)
-    return commit_sha
-
-
 def create_branch_at_commit(repo_name: str, branch_name: str, commit_sha: str) -> None:
     """Create a branch from the exact base used to prepare its release."""
     git_request(
@@ -413,19 +371,6 @@ def delete_tag_ref(repo_name: str, tag_name: str) -> None:
         headers=get_github_write_headers(),
     ).raise_for_status()
     invalidate_snapshot_refs(repo_name, tag_name=tag_name)
-
-
-def get_processed_ontology_content(
-    ontology_version: str,
-    *,
-    branch_slug: str = "main",
-    repo_name: str = ONTOLOGY_REPO_NAME,
-    processed_path: str | None = None,
-) -> str:
-    processed_path = processed_path or generation_context_entry().processed_path
-    tag_to_fetch = build_scoped_tag_name(branch_slug, ontology_version)
-    fetched_content, _ = _get_file_from_tag(repo_name, processed_path, tag_to_fetch)
-    return fetched_content or ""
 
 
 def get_changelog_entry_for_tag(repo_name: str, tag: str) -> str:

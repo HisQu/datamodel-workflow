@@ -7,7 +7,6 @@ from datamodel_workflow.ontology_defaults import ONTOLOGY_TTL_RAW
 from datamodel_workflow.ontology_versions import build_scoped_tag_name
 from datamodel_workflow.ontology_changelog import extract_changelog_entry
 from datamodel_workflow.runtime import github as github_io
-from datamodel_workflow.ontology_file_manifest import generation_context_entry
 
 
 @pytest.fixture(autouse=True)
@@ -31,42 +30,6 @@ def test_build_scoped_tag_name_formats_branch_version():
     assert build_scoped_tag_name("main", "1.5.8") == "main_v1.5.8"
     assert build_scoped_tag_name("draft-a", "v1.5.8") == "draft-a_v1.5.8"
     assert build_scoped_tag_name("draft-a", "draft-a_v1.5.8") == "draft-a_v1.5.8"
-
-
-def test_get_processed_ontology_content_uses_branch_scoped_tag(monkeypatch):
-    captured = {}
-
-    def _fake_get_file_from_tag(repo_name: str, file_path: str, tag: str):
-        captured["repo_name"] = repo_name
-        captured["file_path"] = file_path
-        captured["tag"] = tag
-        return "ttl-content", "sha-1"
-
-    monkeypatch.setattr(github_io, "_get_file_from_tag", _fake_get_file_from_tag)
-
-    content = github_io.get_processed_ontology_content("1.5.8", branch_slug="main")
-
-    assert content == "ttl-content"
-    assert captured["repo_name"] == github_io.ONTOLOGY_REPO_NAME
-    assert captured["file_path"] == generation_context_entry().processed_path
-    assert captured["tag"] == "main_v1.5.8"
-
-
-def test_processed_ontology_helper_accepts_existing_scoped_tag(monkeypatch):
-    captured = {}
-
-    def _fake_get_file_from_tag(repo_name: str, file_path: str, tag: str):
-        captured["tag"] = tag
-        return "ttl-content", "sha-2"
-
-    monkeypatch.setattr(github_io, "_get_file_from_tag", _fake_get_file_from_tag)
-
-    content = github_io.get_processed_ontology_content(
-        "analysis_v1.5.8", branch_slug="analysis"
-    )
-
-    assert content == "ttl-content"
-    assert captured["tag"] == "analysis_v1.5.8"
 
 
 def test_get_github_tags_filters_by_branch(monkeypatch):
@@ -238,40 +201,6 @@ def test_commit_source_keeps_requested_revision_without_redundant_history_lookup
     assert content == "ttl"
     assert commit_sha == "c" * 40
     assert blob_sha == "b" * 40
-
-
-def test_create_branch_ref_posts_head_ref(monkeypatch):
-    captured = {}
-
-    def _fake_get_head(_repo_name, source_branch="main"):
-        captured["source_branch"] = source_branch
-        return "sha-source"
-
-    class _Response:
-        def raise_for_status(self):
-            return None
-
-        def json(self):
-            return {}
-
-    def _fake_request(method, url, *, headers, timeout, json):
-        captured["url"] = url
-        captured["json"] = json
-        return _Response()
-
-    monkeypatch.setattr(github_io, "get_head_commit_sha", _fake_get_head)
-    monkeypatch.setattr(github_io.requests, "request", _fake_request)
-    monkeypatch.setattr(
-        github_io, "invalidate_snapshot_refs", lambda *_args, **_kwargs: None
-    )
-
-    commit_sha = github_io.create_branch_ref(
-        github_io.ONTOLOGY_REPO_NAME, "analysis", "main"
-    )
-
-    assert commit_sha == "sha-source"
-    assert captured["source_branch"] == "main"
-    assert captured["json"] == {"ref": "refs/heads/analysis", "sha": "sha-source"}
 
 
 def test_invalidate_snapshot_refs_preserves_immutable_blob_cache(monkeypatch):
